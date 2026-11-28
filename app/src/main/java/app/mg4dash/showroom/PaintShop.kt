@@ -115,11 +115,19 @@ object PaintShop {
 
     // ── The last painted car of each view kept on disk (26/11): the first page after a start shows it at once ──
     private fun diskDir(ctx: Context) = java.io.File(ctx.filesDir, "car_paint")   // files, not cache: the storage cleaner leaves it
-    private fun diskKey(k: String) = "$k|${app.mg4dash.BuildConfig.VERSION_CODE}"
+    /**
+     * The saved picture is the right one for this car, this version and this install: a test build keeps its version
+     * number but may bring new car pictures (28/11, the rear bench), so the install time counts too.
+     */
+    private fun diskKey(k: String) = "$k|${app.mg4dash.BuildConfig.VERSION_CODE}|$installedAt"
+    @Volatile private var installedAt = 0L
+    private fun installedAt(ctx: Context): Long = installedAt.takeIf { it != 0L }
+        ?: (try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime } catch (_: Exception) { 1L }).also { installedAt = it }
 
     private fun fromDisk(ctx: Context, view: View, k: String): Bitmap? = try {
         val dir = diskDir(ctx)
         val keyFile = java.io.File(dir, "${view.key}.key"); val png = java.io.File(dir, "${view.key}.png")
+        installedAt(ctx)
         if (keyFile.isFile && png.isFile && keyFile.readText() == diskKey(k)) {
             val t0 = android.os.SystemClock.uptimeMillis()
             BitmapFactory.decodeFile(png.path)?.also { app.mg4dash.system.Log.i("Perf", "car read from disk ${view} in ${android.os.SystemClock.uptimeMillis() - t0} ms") }
@@ -129,6 +137,7 @@ object PaintShop {
     private fun toDisk(ctx: Context, view: View, k: String, b: Bitmap) {
         Thread({
             try {
+                installedAt(ctx)
                 val dir = diskDir(ctx).apply { mkdirs() }
                 val tmp = java.io.File(dir, "${view.key}.tmp")
                 tmp.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }   // lossless
