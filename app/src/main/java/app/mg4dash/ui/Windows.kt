@@ -64,7 +64,7 @@ object Windows {
      * picks it and closes the window. A long list scrolls within the screen's height.
      */
     fun pick(a: Activity, title: String, labels: List<CharSequence>, icons: List<android.graphics.drawable.Drawable?>? = null,
-             selected: Int = -1, iconTint: List<Int?>? = null, onPick: (Int) -> Unit): AlertDialog {
+                   selected: Int = -1, iconTint: List<Int?>? = null, sub: String? = null, onPick: (Int) -> Unit): AlertDialog {
         lateinit var d: AlertDialog
         val group = Rows.group(a)
         labels.forEachIndexed { i, label ->
@@ -84,16 +84,13 @@ object Windows {
             if (i == selected) row.addView(TextView(a).apply { text = "✓"; setTextColor(Themes.select(a)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f) })
             Rows.add(group, row)
         }
-        val screen = a.resources.displayMetrics.heightPixels
-        val scroll = object : android.widget.ScrollView(a) {
-            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(screen - dp(a, 190), View.MeasureSpec.AT_MOST))
-        }.apply {
+        val scroll = android.widget.ScrollView(a).apply {
             // A long list: a scroll bar that stays, faded edges (24/11)
             isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
             isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(a, 36)); overScrollMode = View.OVER_SCROLL_NEVER
             addView(group)
         }
-        d = show(a, title, scroll, widthDp = 820)
+        d = show(a, title, scroll, widthDp = 820, sub = sub)
         // The chosen row in sight
         if (selected >= 0) scroll.post {
             val rows = (0 until group.childCount).map { group.getChildAt(it) }.filter { it.tag == Rows.TAG_ROW }

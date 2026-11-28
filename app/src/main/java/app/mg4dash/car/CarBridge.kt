@@ -1034,17 +1034,21 @@ object CarBridge {
 
     private fun VehicleState.drive(field: String): Int? = when (field) {
         "driveMode" -> driveMode; "regenLevel" -> regenLevel; "onePedal" -> onePedal; "steeringMode" -> steeringMode
-        "brakePedalMode" -> brakePedalMode; "lasMode" -> lasMode; "fcwState" -> fcwState; "fcwBrakeMode" -> fcwBrakeMode; "enduranceMode" -> enduranceMode; "tsr" -> tsr; "udw" -> udw; else -> null
+        "brakePedalMode" -> brakePedalMode; "lasMode" -> lasMode; "fcwState" -> fcwState; "fcwBrakeMode" -> fcwBrakeMode; "enduranceMode" -> enduranceMode; "tsr" -> tsr; "udw" -> udw
+        else -> assist[DriveSettings.Assist.byName[field]]
     }
 
     private fun VehicleState.drive(field: String, v: Int?): VehicleState = when (field) {
         "driveMode" -> copy(driveMode = v); "regenLevel" -> copy(regenLevel = v); "onePedal" -> copy(onePedal = v)
         "steeringMode" -> copy(steeringMode = v); "brakePedalMode" -> copy(brakePedalMode = v); "lasMode" -> copy(lasMode = v)
         "fcwState" -> copy(fcwState = v); "fcwBrakeMode" -> copy(fcwBrakeMode = v); "enduranceMode" -> copy(enduranceMode = v)
-        "tsr" -> copy(tsr = v); "udw" -> copy(udw = v); else -> this
+        "tsr" -> copy(tsr = v); "udw" -> copy(udw = v)
+        else -> DriveSettings.Assist.byName[field]?.let { option ->
+            if (v != null && assist[option] != v) copy(assist = assist + (option to v)) else this
+        } ?: this
     }
 
-    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "enduranceMode")
+    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "enduranceMode") + DriveSettings.Assist.byName.keys
 
     /** Rereads the driving settings: a pending choice stays until confirmed or given up; a setting that stops answering keeps its last value. */
     private fun refreshDrive() {
@@ -1148,6 +1152,11 @@ object CarBridge {
 
     /** Lane keeping: 1 off, 2 warning, 3 assist, 5 emergency. */
     fun setLaneMode(mode: Int) = drive("lane keeping $mode", mapOf("lasMode" to mode)) { DriveSettings.setLaneMode(mode) }
+
+    fun setAssist(option: DriveSettings.Assist, value: Int) {
+        if (value !in option.levels || (!BuildConfig.MOCK && !option.supported(Firmware.gen))) return
+        drive(option.name, mapOf(option.name to value)) { DriveSettings.setAssist(option, value) }
+    }
 
     /** Front collision: 0 off, 1 warning, 2 warning + braking. */
     fun setFcw(choice: Int) {

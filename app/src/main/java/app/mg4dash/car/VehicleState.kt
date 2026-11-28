@@ -52,10 +52,11 @@ data class VehicleState(
     val steeringMode: Int? = null,
     val brakePedalMode: Int? = null,
     val enduranceMode: Int? = null,
-    // Driving aids (read only)
+    // Driving aids
     val lasMode: Int? = null,
     val fcwState: Int? = null,
     val fcwBrakeMode: Int? = null,
+    val assist: Map<DriveSettings.Assist, Int> = emptyMap(),
     /** Traffic sign recognition: 1 on, 0 off. */
     val tsr: Int? = null,
     /** Drowsiness warning: 1 on, 0 off. */

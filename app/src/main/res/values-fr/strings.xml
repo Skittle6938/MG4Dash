@@ -1234,7 +1234,16 @@
     <string name="pf_start">Partir de</string>
     <string name="pf_from_current">Tableau de bord affiché</string>
     <string name="pf_from_defaults">Les réglages par défaut</string>
-    <string name="pf_phone">Téléphone associé (facultatif)</string>
+    <string name="pf_phone">Téléphone associé</string>
+    <string name="pf_auto_select">Sélection automatique du profil</string>
+    <string name="pf_phone_empty">Jumelle un téléphone dans les réglages Bluetooth de la voiture pour le choisir ici.</string>
+    <string name="pf_rename">Renommer %1$s</string>
+    <string name="pf_lane_sensitivity">Sensibilité de sortie de voie</string>
+    <string name="pf_fcw_sensitivity">Sensibilité de l’alerte de collision avant</string>
+    <string name="pf_drowsiness_sensitivity">Sensibilité de l’alerte de somnolence</string>
+    <string name="pf_lane_sound">Son de l’alerte de sortie de voie</string>
+    <string name="pf_lane_vibration">Vibration de l’alerte de sortie de voie</string>
+    <string name="pf_sensitivity_high">Élevée</string>
     <string name="pf_phone_none">Aucun</string>
     <string name="pf_phone_desc">À la première connexion de ce téléphone après un démarrage, MG4Dash passe sur ce profil.</string>
     <string name="pf_save">Enregistrer</string>

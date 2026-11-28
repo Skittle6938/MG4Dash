@@ -414,11 +414,11 @@ By default the curve gives 15 % at night, 35 % at dusk, 70 % on a grey day and 1
 
 ## Profiles
 
-Choose a profile from the menu at the top of **Settings** or the *Profile* shortcut tile. Under **Manage profiles**, select a driver on the left and choose which categories to apply. You can keep up to five profiles and pair each with a phone for automatic selection.
+Choose one of up to five profiles at the top of **Settings** or from the *Profile* shortcut tile. In **Manage profiles**, tap the driver’s name to rename it and select the categories to apply. Under **Associated phone**, choose a paired phone. Its switch pauses or resumes automatic profile selection.
 
 - **Dashboard** includes the layout, widgets, shortcuts, appearance, media and radar preferences. Leave it off to keep the dashboard already on screen.
-- **Driving**, **Driving aids** and **Comfort** use fixed values. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores what you saved, including after a temporary change on the road.
-- **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies all values and switches into a new profile.
+- Dash applies **Driving aids** first, then **Driving**, **Dashboard** and **Comfort**. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores the saved values.
+- **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies the categories and their switches. You can then associate the new profile with its own phone.
 - **Settings › General › Steering wheel stars** assigns a short, long or double press on **★ left** and **☆ right** to a profile, a Dash page or the windows. Use *Test presses* to check the buttons on your firmware.
 
 ![Profile window](docs/screenshots/profile_window.png)

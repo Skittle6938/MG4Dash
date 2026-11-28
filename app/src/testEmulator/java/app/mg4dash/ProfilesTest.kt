@@ -105,7 +105,8 @@ class ProfilesTest {
         while (Profiles.list(ctx).size > 1) Profiles.delete(ctx, Profiles.list(ctx).last().id)
         assertEquals(Profiles.Refusal.LAST, Profiles.delete(ctx, Profiles.current(ctx).id))
         // Renamed, with a phone
-        assertNull(Profiles.update(ctx, Profiles.current(ctx).id, "Alex", "AA:BB:CC:DD:EE:FF"))
+        assertNull(Profiles.rename(ctx, Profiles.current(ctx).id, "Alex"))
+        Profiles.setPhone(ctx, Profiles.current(ctx).id, "AA:BB:CC:DD:EE:FF", true)
         assertEquals("AA:BB:CC:DD:EE:FF", Profiles.current(ctx).phone)
     }
 

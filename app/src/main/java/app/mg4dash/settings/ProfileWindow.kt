@@ -12,25 +12,30 @@ import app.mg4dash.system.Profiles
 import app.mg4dash.ui.Themes
 
 /**
- * Profile picker, identity and phone pairing.
+ * Profile picker and creation dialog.
  */
 object ProfileWindow {
     /** The banner's button, its name following the current profile. */
     fun button(activity: Activity, onSwitched: () -> Unit): TextView = TextView(activity).apply {
         val d = activity.resources.displayMetrics.density
+        text = bannerText(activity)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.BUTTON_SP); gravity = Gravity.CENTER; maxLines = 2
+        setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity, R.color.chip_text))
+        setBackgroundResource(R.drawable.bg_chip); setPadding((20 * d).toInt(), 0, (20 * d).toInt(), 0)
+        setOnClickListener { menu(activity, it, onSwitched) }
+    }
+
+    private fun bannerText(activity: Activity): CharSequence {
         val active = Profiles.current(activity)
         val owner = Profiles.dashboardOwner(activity)
         val name = activity.getString(R.string.pf_menu, active.name) + "  ▾"
-        text = if (owner.id == active.id) name else android.text.SpannableStringBuilder(name).apply {
+        if (owner.id == active.id) return name
+        return android.text.SpannableStringBuilder(name).apply {
             append("\n")
             val start = length
             append(activity.getString(R.string.pf_owner, owner.name))
             setSpan(android.text.style.RelativeSizeSpan(0.7f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.BUTTON_SP); gravity = Gravity.CENTER; maxLines = 2
-        setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity, R.color.chip_text))
-        setBackgroundResource(R.drawable.bg_chip); setPadding((20 * d).toInt(), 0, (20 * d).toInt(), 0)
-        setOnClickListener { menu(activity, it, onSwitched) }
     }
 
     /** Quick switch; the manager selects a draft independently from the active driver. */
@@ -38,8 +43,12 @@ object ProfileWindow {
         val list = Profiles.list(activity)
         val labels = list.map { it.name } + activity.getString(R.string.pf_manage)
         app.mg4dash.ui.SourceMenu.choose(activity, anchor, labels, list.indexOf(Profiles.current(activity))) { i ->
-            if (i == list.size) ProfileManager(activity, onSwitched).show()
-            else if (Profiles.switchTo(activity, list[i].id, "Settings")) onSwitched()
+            if (i == list.size) ProfileManager(activity, onSwitched).show {
+                if (anchor is TextView) anchor.text = bannerText(activity)
+            }
+            else Profiles.switchTo(activity, list[i].id, "Settings") {
+                if (!activity.isFinishing && !activity.isDestroyed) onSwitched()
+            }
         }
     }
 
@@ -48,8 +57,8 @@ object ProfileWindow {
         android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.map { it.address to (it.name ?: it.address) }?.sortedBy { it.second } ?: emptyList()
     } catch (_: Throwable) { emptyList() }
 
-    /** Edit a profile identity without activating it. */
-    fun edit(activity: Activity, profile: Profiles.Profile?, duplicate: Profiles.Profile? = null,
+    /** Create a profile without activating it. */
+    fun create(activity: Activity, duplicate: Profiles.Profile? = null,
              onSaved: (Profiles.Profile) -> Unit) {
         val d = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
@@ -65,13 +74,13 @@ object ProfileWindow {
         val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(28), dp(4), dp(28), 0) }
         box.addView(label(R.string.pf_name))
         val name = EditText(activity).apply {
-            setText(profile?.name ?: ""); setSingleLine(); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setSingleLine(); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             filters = arrayOf(android.text.InputFilter.LengthFilter(Profiles.NAME_MAX))
             setTextColor(Themes.color(activity, R.color.text_value))
         }
         box.addView(name, LinearLayout.LayoutParams(-1, dp(60)))
         var fromCurrent = true
-        if (profile == null && duplicate == null) {
+        if (duplicate == null) {
             box.addView(label(R.string.pf_start))
             val row = LinearLayout(activity)
             lateinit var a: TextView; lateinit var b: TextView
@@ -81,42 +90,22 @@ object ProfileWindow {
             row.addView(a, LinearLayout.LayoutParams(0, -1, 1f)); row.addView(b, LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = dp(10) })
             paint(); box.addView(row)
         }
-        box.addView(label(R.string.pf_phone))
-        val phones = pairedPhones()
-        var phone = profile?.phone
-        fun phoneText() = phone?.let { p -> phones.firstOrNull { it.first == p }?.second ?: p } ?: activity.getString(R.string.pf_phone_none)
-        val phoneBtn = chip(phoneText() + "  ▾") {}
-        phoneBtn.setOnClickListener { v ->
-            val labels = listOf(activity.getString(R.string.pf_phone_none)) + phones.map { it.second }
-            app.mg4dash.ui.SourceMenu.choose(activity, v, labels, phones.indexOfFirst { it.first == phone } + 1) { i ->
-                phone = if (i == 0) null else phones[i - 1].first; phoneBtn.text = phoneText() + "  ▾"
-            }
-        }
-        box.addView(phoneBtn, LinearLayout.LayoutParams(-1, dp(56)))
-        box.addView(TextView(activity).apply {
-            text = activity.getString(R.string.pf_phone_desc); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setTextColor(Themes.color(activity, R.color.text_title)); setPadding(0, dp(6), 0, 0)
-        })
         val error = TextView(activity).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Themes.color(activity, R.color.accent_heat)); setPadding(0, dp(8), 0, 0) }
         box.addView(error)
         lateinit var dialog: android.app.AlertDialog
         fun save() {
             val n = name.text.toString()
-            val (saved, refused) = when {
-                duplicate != null -> Profiles.duplicate(activity, duplicate.id, n)
-                profile == null -> Profiles.create(activity, n, fromCurrent, phone)
-                else -> profile.copy(name = n.trim(), phone = phone) to Profiles.update(activity, profile.id, n, phone)
-            }
+            val (saved, refused) = if (duplicate == null) Profiles.create(activity, n, fromCurrent)
+                else Profiles.duplicate(activity, duplicate.id, n)
             if (refused != null) { error.text = activity.getString(refusalText(refused)); return }
             if (saved != null) {
-                if (duplicate != null && phone != null) Profiles.update(activity, saved.id, saved.name, phone)
                 dialog.dismiss()
                 onSaved(saved)
             }
         }
         box.setPadding(0, 0, 0, 0)
         val holder = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; addView(android.widget.ScrollView(activity).apply { addView(box) }, LinearLayout.LayoutParams(-1, -2)) }
-        dialog = app.mg4dash.ui.Windows.show(activity, activity.getString(if (duplicate != null) R.string.pf_duplicate else if (profile == null) R.string.pf_new else R.string.pf_edit), holder, widthDp = 900,
+        dialog = app.mg4dash.ui.Windows.show(activity, activity.getString(if (duplicate != null) R.string.pf_duplicate else R.string.pf_new), holder, widthDp = 900,
             buttons = listOf(app.mg4dash.ui.Rows.actionButton(activity, activity.getString(R.string.pf_save)) { save() }))
         app.mg4dash.ui.CarKeyboard.attachInDialog(name, dialog, box, onDone = { save() })
     }

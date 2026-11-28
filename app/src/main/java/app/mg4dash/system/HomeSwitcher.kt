@@ -178,6 +178,7 @@ object HomeSwitcher {
     fun switchToStock(context: Context, auto: Boolean = false): Boolean {
         Prefs(context).valetMode = true
         ProfileVehicle.cancel()
+        Profiles.resume(context)
         WheelSide.values().forEach { WheelNative.sync(context, it) }
         Prefs(context).valetAuto = auto
         Maintenance.hideLyricsOverlay()

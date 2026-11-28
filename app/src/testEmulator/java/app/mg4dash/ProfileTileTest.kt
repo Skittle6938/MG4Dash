@@ -40,19 +40,24 @@ class ProfileTileTest {
     private val list = listOf(Profiles.Profile("p1", "Alex", "AA:AA:AA:AA:AA:AA"), Profiles.Profile("p2", "Sophie", "BB:BB:BB:BB:BB:BB"), Profiles.Profile("p3", "Invité"))
 
     @Test fun pairedPhone() {
-        assertEquals("p2", PhoneProfile.choose(list, "p1", "bb:bb:bb:bb:bb:bb", null, manual = false, decided = false))
-        assertNull("already on it", PhoneProfile.choose(list, "p2", "BB:BB:BB:BB:BB:BB", null, manual = false, decided = false))
+        assertEquals("p2", PhoneProfile.choose(list, "p1", listOf("bb:bb:bb:bb:bb:bb"), manual = false, decided = false))
+        assertNull("already on it", PhoneProfile.choose(list, "p2", listOf("BB:BB:BB:BB:BB:BB"), manual = false, decided = false))
     }
 
-    @Test fun phoneNotPaired() = assertNull(PhoneProfile.choose(list, "p1", "CC:CC:CC:CC:CC:CC", null, manual = false, decided = false))
+    @Test fun phoneNotPaired() = assertNull(PhoneProfile.choose(list, "p1", listOf("CC:CC:CC:CC:CC:CC"), manual = false, decided = false))
 
     /** Two phones connected: the one of the calls wins over the music's. */
-    @Test fun twoPhones() = assertEquals("p1", PhoneProfile.choose(list, "p3", "AA:AA:AA:AA:AA:AA", "BB:BB:BB:BB:BB:BB", manual = false, decided = false))
+    @Test fun twoPhones() {
+        val connected = listOf("AA:AA:AA:AA:AA:AA", "BB:BB:BB:BB:BB:BB")
+        assertEquals("p1", PhoneProfile.choose(list, "p3", connected, manual = false, decided = false))
+        val paused = list.map { if (it.id == "p1") it.copy(phoneEnabled = false) else it }
+        assertEquals("p2", PhoneProfile.choose(paused, "p3", connected, manual = false, decided = false))
+    }
 
     /** A choice made by hand is kept; once per start. */
     @Test fun manualChoiceKept() {
-        assertNull(PhoneProfile.choose(list, "p3", "AA:AA:AA:AA:AA:AA", null, manual = true, decided = false))
-        assertNull(PhoneProfile.choose(list, "p3", "AA:AA:AA:AA:AA:AA", null, manual = false, decided = true))
+        assertNull(PhoneProfile.choose(list, "p3", listOf("AA:AA:AA:AA:AA:AA"), manual = true, decided = false))
+        assertNull(PhoneProfile.choose(list, "p3", listOf("AA:AA:AA:AA:AA:AA"), manual = false, decided = true))
         // A switch from Settings or the tile marks the choice
         Profiles.create(ctx, "B", fromCurrent = true)
         Profiles.switchTo(ctx, Profiles.list(ctx).last().id, "Settings")

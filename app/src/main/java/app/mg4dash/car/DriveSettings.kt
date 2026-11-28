@@ -53,9 +53,13 @@ object DriveSettings {
     private const val DESCRIPTOR_VEHICLE = "com.saicmotor.sdk.vehiclesettings.IVehicleSettingService"
     private const val TX_ELK_GET_MODE = 0x53
     private const val TX_ELK_SET_MODE = 0x54
+    private const val TX_ELK_GET_SENSITIVITY = 0x55
+    private const val TX_ELK_SET_SENSITIVITY = 0x56
     private const val PROP_AEB_SWITCH = 0x2140a108
     private const val PROP_AEB_SYS_MODE = 0x302000a
     private const val PROP_AEB_MODE = 0x302000b
+    private const val PROP_AEB_SENSITIVITY = 0x302000e
+    private const val PROP_UDW_SENSITIVITY = 0x3010007
     private const val SIG_CUSTOM_STEERING = 0x2040004
     private const val SIG_CUSTOM_PEDAL = 0x2040005
 
@@ -70,6 +74,25 @@ object DriveSettings {
     const val AEB_ALARM_BRAKE = 2
 
     enum class Custom { STEERING, PEDAL }
+
+    enum class Assist(val levels: IntRange, private val a9: String, private val sdk: String = a9,
+                      internal val vpmProperty: Int? = null) {
+        LANE_SENSITIVITY(1..3, "LasSensitivity", "LaneKeepingAsstSen"),
+        FCW_SENSITIVITY(1..3, "FcwSensitivity", vpmProperty = PROP_AEB_SENSITIVITY),
+        DROWSINESS_SENSITIVITY(1..3, "UdwSensitivityState", "UnsteadyDrivingWarningSen", PROP_UDW_SENSITIVITY),
+        LANE_SOUND(0..1, "LasWarningSound"), LANE_VIBRATION(0..1, "LasWarningVibration");
+
+        internal fun method(route: Route) = if (route == Route.A9) a9 else sdk
+
+        fun supported(gen: Firmware.Gen) = when (this) {
+            LANE_SOUND, LANE_VIBRATION -> gen == Firmware.Gen.SWI132
+            else -> gen != Firmware.Gen.UNKNOWN
+        }
+
+        companion object {
+            val byName = values().associateBy { it.name }
+        }
+    }
 
     // ── Custom mode scale (CustomDriveScale.kt): index 0 comfort, 1 normal, 2 sport ──
     private val PEDAL_VALUES = intArrayOf(1, 0, 2)
@@ -184,8 +207,10 @@ object DriveSettings {
     private fun callVsm(name: String, vararg args: Int): Any? = invoke(routeVsm(), name, *args)
 
     /** callVsmVoid (l. 1376): true if the method ran without an exception. */
-    private fun callVsmVoid(name: String, vararg args: Int): Boolean {
-        val t = routeVsm() ?: return false
+    private fun callVsmVoid(name: String, vararg args: Int) = invokeVoid(routeVsm(), name, *args)
+
+    private fun invokeVoid(target: Any?, name: String, vararg args: Int): Boolean {
+        val t = target ?: return false
         return try {
             val types = Array<Class<*>>(args.size) { Int::class.javaPrimitiveType!! }
             t.javaClass.getMethod(name, *types).invoke(t, *args.toTypedArray())
@@ -252,7 +277,7 @@ object DriveSettings {
         val data = Parcel.obtain()
         return try {
             data.writeInterfaceToken(DESCRIPTOR_VEHICLE); data.writeInt(value)
-            binder.transact(txCode, data, null, IBinder.FLAG_ONEWAY); true
+            binder.transact(txCode, data, null, IBinder.FLAG_ONEWAY)
         } catch (_: Exception) { false } finally { data.recycle() }
     }
 
@@ -344,6 +369,31 @@ object DriveSettings {
     }
     private const val PROP_TSR = 0x5030049
 
+    /** MG4Control's ELK, FCW and UDW settings. The SDK returns a different sentinel for each family. */
+    private fun readAssist(option: Assist): Int? {
+        if (!option.supported(Firmware.gen)) return null
+        val getter = "get" + option.method(route)
+        val value = when {
+            route != Route.VPM_133 -> callVsm(getter) as? Int
+            option.vpmProperty != null -> vpmInt(option.vpmProperty)
+            option == Assist.LANE_SENSITIVITY -> (callVsm133(getter) as? Int)?.takeIf { it in option.levels }
+                ?: elkBinderGet(TX_ELK_GET_SENSITIVITY)
+            else -> null
+        }
+        return value?.takeIf { it in option.levels }
+    }
+
+    fun setAssist(option: Assist, value: Int): Boolean {
+        if (!option.supported(Firmware.gen) || value !in option.levels) return false
+        val setter = "set" + option.method(route)
+        return when {
+            route != Route.VPM_133 -> callVsmVoid(setter, value)
+            option.vpmProperty != null -> setVpmRecovery(option.vpmProperty, value)
+            option == Assist.LANE_SENSITIVITY -> invokeVoid(vsm(), setter, value) || elkBinderSet(TX_ELK_SET_SENSITIVITY, value)
+            else -> false
+        }
+    }
+
     /** Every setting into the vehicle state; a setting that does not answer stays null (greyed on the card). */
     fun read(s: VehicleState): VehicleState {
         val regen = regenLevel()
@@ -356,6 +406,7 @@ object DriveSettings {
             } as? Int)?.takeIf { it in 0..1 },
             steeringMode = custom(Custom.STEERING), brakePedalMode = custom(Custom.PEDAL),
             lasMode = laneMode(), fcwState = fcwState(), fcwBrakeMode = fcwMode(),
+            assist = Assist.values().mapNotNull { option -> readAssist(option)?.let { option to it } }.toMap(),
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },
         )
     }

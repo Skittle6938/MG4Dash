@@ -75,7 +75,7 @@ class SettingsMovesShots {
             MainActivity::class.java.getDeclaredMethod("mapMenu", kotlin.jvm.functions.Function0::class.java).apply { isAccessible = true }.invoke(a, null)
             window(a, "map_menu_$look.png")
             ShadowDialog.reset()
-            app.mg4dash.settings.ProfileWindow.edit(a, app.mg4dash.system.Profiles.current(a)) {}; window(a, "profile_$look.png")
+            app.mg4dash.settings.ProfileManager(a) {}.show(); window(a, "profile_$look.png")
             ShadowDialog.reset()
             app.mg4dash.ui.CardsEditor.askUrl(a, "") {}; window(a, "web_address_$look.png")
             ShadowDialog.reset()

@@ -14,7 +14,7 @@ object Profiles {
     const val MAX = 5
     const val NAME_MAX = 16
 
-    data class Profile(val id: String, val name: String, val phone: String? = null)
+    data class Profile(val id: String, val name: String, val phone: String? = null, val phoneEnabled: Boolean = phone != null)
 
     enum class Refusal { EMPTY, TOO_LONG, TAKEN, FULL, LAST }
 
@@ -118,7 +118,12 @@ object Profiles {
         }
         return try {
             val a = JSONArray(raw)
-            (0 until a.length()).map { a.getJSONObject(it).let { o -> Profile(o.getString("id"), o.getString("name"), o.optString("phone").ifEmpty { null }) } }
+            (0 until a.length()).map { index ->
+                val o = a.getJSONObject(index)
+                val phone = o.optString("phone").takeIf { it.isNotBlank() && !o.isNull("phone") }
+                // Before the switch existed, every associated phone activated its profile.
+                Profile(o.getString("id"), o.getString("name"), phone, phone != null && o.optBoolean("phoneEnabled", true))
+            }
         } catch (e: Exception) { null }?.takeIf { it.isNotEmpty() } ?: run {
             // Damaged list: the first profile again, the settings in place kept
             Log.w(TAG, "profiles list unreadable: the Main profile again")
@@ -128,7 +133,9 @@ object Profiles {
     }
 
     private fun write(c: Context, list: List<Profile>) {
-        val a = JSONArray(); list.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("phone", it.phone ?: "")) }
+        val a = JSONArray()
+        list.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name)
+            .put("phone", it.phone ?: "").put("phoneEnabled", it.phoneEnabled)) }
         store(c).edit().putString("list", a.toString()).commit()
     }
 
@@ -172,11 +179,15 @@ object Profiles {
         return p to null
     }
 
-    /** [id]'s name and phone changed. */
-    fun update(c: Context, id: String, name: String, phone: String?): Refusal? {
+    fun rename(c: Context, id: String, name: String): Refusal? {
         refusal(c, name, except = id)?.let { return it }
-        write(c, list(c).map { if (it.id == id) it.copy(name = name.trim(), phone = phone?.takeIf { p -> p.isNotBlank() }) else it })
+        write(c, list(c).map { if (it.id == id) it.copy(name = name.trim()) else it })
         return null
+    }
+
+    fun setPhone(c: Context, id: String, address: String?, enabled: Boolean) {
+        val phone = address?.takeIf { it.isNotBlank() }
+        write(c, list(c).map { if (it.id == id) it.copy(phone = phone, phoneEnabled = phone != null && enabled) else it })
     }
 
     /** [id] deleted: never the last; the current one hands over first (to the next in the list). */
@@ -280,7 +291,10 @@ object Profiles {
 
     /** Open the chosen layout in the existing dashboard editor without applying any vehicle category. */
     fun displayDashboard(c: Context, id: String) {
-        if (list(c).none { it.id == id } || (dashboardOwner(c).id == id && !store(c).getBoolean("dashboard_pending_$id", false))) return
+        if (list(c).none { it.id == id }) return
+        // An explicit dashboard edit supersedes a layout still waiting behind a vehicle preset.
+        if (store(c).contains("switching")) resume(c)
+        if (dashboardOwner(c).id == id && !store(c).getBoolean("dashboard_pending_$id", false)) return
         val e = store(c).edit()
         saveVisible(c, e)
         e.putString("dashboard_editing", id).commit()
@@ -288,24 +302,31 @@ object Profiles {
         store(c).edit().remove("dashboard_editing").putInt("generation", generation(c) + 1).commit()
     }
 
-    fun switchTo(c: Context, id: String, why: String): Boolean {
+    fun switchTo(c: Context, id: String, why: String, onChanged: () -> Unit = {}): Boolean {
         val from = current(c)
         val to = list(c).firstOrNull { it.id == id } ?: return false
         if (why != "phone") manualThisStart = true
         val s = store(c)
+        val owner = dashboardOwner(c).id
         val activateDashboard = enabled(c, id, ProfileCategory.DASHBOARD) &&
-            (dashboardOwner(c).id != id || s.getBoolean("dashboard_pending_$id", false))
-        if (from.id == id && !activateDashboard) {
-            ProfileVehicle.apply(c, id)
-            return false
+            (owner != id || s.getBoolean("dashboard_pending_$id", false))
+        val changed = from.id != id || activateDashboard || s.contains("switching")
+        if (changed) {
+            val e = s.edit()
+            saveVisible(c, e)
+            // The selected driver and the still-visible dashboard can differ while the car responds.
+            e.putString("dashboard_owner", owner).putString("current", id)
+                .putString("switching", "${from.id}>${to.id}").commit()
         }
-        val e = s.edit()
-        saveVisible(c, e)
-        e.putString("switching", "${from.id}>${to.id}").commit()
-        val changed = finish(c, id)
-        ProfileVehicle.apply(c, id)
+        fun showSelection() {
+            if (!changed || s.getString("switching", null)?.substringAfter('>') != id) return
+            finish(c, id, saveOutgoing = true)
+            listeners.forEach { try { it(to) } catch (err: Exception) { Log.w(TAG, "after switch: ${err.message}") } }
+            onChanged()
+        }
+        if (!activateDashboard) showSelection()
+        ProfileVehicle.apply(c, id, if (activateDashboard) ::showSelection else null)
         Log.i(TAG, "profile ${from.name} → ${to.name} ($why)")
-        if (changed) listeners.forEach { try { it(to) } catch (err: Exception) { Log.w(TAG, "after switch: ${err.message}") } }
         return changed
     }
 
@@ -316,18 +337,20 @@ object Profiles {
         s.edit().putString("dashboard_owner", id).remove("dashboard_pending_$id").commit()
     }
 
-    private fun finish(c: Context, to: String): Boolean {
+    private fun finish(c: Context, to: String, saveOutgoing: Boolean = false) {
         val s = store(c)
         val load = enabled(c, to, ProfileCategory.DASHBOARD) &&
             (dashboardOwner(c).id != to || s.getBoolean("dashboard_pending_$to", false))
-        val changed = current(c).id != to || load
         val owner = dashboardOwner(c).id
-        if (load) loadDashboard(c, to)
+        if (load) {
+            // The old layout could still be edited while the car was waking. During crash recovery
+            // the live data may already be partly replaced, so keep the snapshot taken at selection.
+            if (saveOutgoing) s.edit().also { saveVisible(c, it) }.commit()
+            loadDashboard(c, to)
+        }
         val e = s.edit().putString("current", to).remove("switching")
         if (!load) e.putString("dashboard_owner", owner)
-        if (changed) e.putInt("generation", generation(c) + 1)
-        e.commit()
-        return changed
+        e.putInt("generation", generation(c) + 1).commit()
     }
 
     /** Replay only the dashboard transaction after process death. A vehicle command belongs to an explicit activation. */
