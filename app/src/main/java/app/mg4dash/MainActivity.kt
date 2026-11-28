@@ -1247,6 +1247,23 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (powerBuiltXpower?.let { it != prefs.xpower } == true) app.mg4dash.ui.Themes.recreateSmooth(this)
     }
 
+    /** The media card's options (28/11, from Settings › Media and sound): what plays when MG4Dash starts. */
+    internal fun mediaOptions() {
+        val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_media), R.drawable.ic_music)
+        val sources = listOf(getString(R.string.st_src_auto), getString(R.string.st_src_car), "Radio", "Bluetooth", "USB", "CarPlay / Android Auto")
+        popup.choice(getString(R.string.st_start_source), getString(R.string.st_start_source_desc), sources, { prefs.startSource }) { prefs.startSource = it }
+        popup.choice(getString(R.string.st_start_playback), null,
+            listOf(getString(R.string.st_play_resume), getString(R.string.st_play_pause), getString(R.string.st_play_play)), { prefs.startPlayback }) { prefs.startPlayback = it }
+        popup.toggle(getString(R.string.st_pause_ready), getString(R.string.st_pause_ready_desc), { prefs.pauseOutOfReady }) { prefs.pauseOutOfReady = it }
+        // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
+        if (app.mg4dash.system.RadioDashUpdater.installed(this)) {
+            popup.toggle(getString(R.string.st_radio_bands), getString(R.string.st_radio_bands_desc), { prefs.radioDashBands }) { prefs.radioDashBands = it }
+            if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
+                popup.toggle(getString(R.string.st_radio_am), getString(R.string.st_radio_am_desc), { prefs.radioDashAm }) { prefs.radioDashAm = it; app.mg4dash.ui.Themes.publish(this) }
+        }
+        popup.show()
+    }
+
     /** The shortcuts card's options (24/11): Home Assistant, which its shortcuts use. */
     private fun shortcutsOptions(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup =
         popup.action(getString(R.string.st_ha_settings), getString(R.string.st_ha_desc), getString(R.string.opt_open)) {
@@ -1538,6 +1555,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // Source at the top left ("Radio ▾"): a touch opens the list of available sources
         listOf(b.srcRadio, b.srcMedia, b.srcAa).forEach { it.visibility = View.GONE }
         app.mg4dash.ui.SourceMenu.attach(this, b.mediaSource)
+        // Its options on a long press, as the other cards (Marc, 28/11): the start source and playback, from Settings
+        listOf(b.mediaCard, b.mediaInfo).forEach { it.setOnLongClickListener { mediaOptions(); true } }
         b.mediaInfo.setOnClickListener {
             if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
             val owner = MediaHub.ownerComponent()
