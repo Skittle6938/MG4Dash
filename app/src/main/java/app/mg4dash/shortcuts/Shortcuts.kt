@@ -409,7 +409,13 @@ object Shortcuts {
                 if (result == null) { app.mg4dash.ui.Toasts.show(activity, if (noWifi) R.string.ha_no_wifi else R.string.ha_error, long = true); return@post }
                 val labels = result.map { (id, name) -> if (name.isNotBlank()) "$name  ·  $id" else id }
                 searchList(activity, activity.getString(R.string.sc_ha), labels) { w ->
-                    result[w].let { (id, name) -> onPick(Slot.Ha(id, name.ifBlank { id.substringAfter('.') })) }
+                    result[w].let { (id, name) ->
+                        val slot = Slot.Ha(id, name.ifBlank { id.substringAfter('.') })
+                        // Sent at once, or after a big confirmation window (for a garage door, a gate…)
+                        val choices = listOf(activity.getString(R.string.ha_send_direct), activity.getString(R.string.ha_send_ask))
+                        app.mg4dash.ui.Windows.pick(activity, slot.label, choices, selected = if (asksFirst(prefs, id)) 1 else 0,
+                            sub = activity.getString(R.string.ha_send_how)) { k -> setAsksFirst(prefs, id, k == 1); onPick(slot) }
+                    }
                 }
             }
         }
@@ -481,6 +487,18 @@ object Shortcuts {
         else -> "homeassistant/toggle"
     }
 
+    /** Commands sent only after a big confirmation window (28/11, Marc: a garage door, a gate). */
+    private const val KEY_CONFIRM = "ha_confirm"
+
+    fun asksFirst(prefs: Prefs, entityId: String) = entityId in (prefs.raw.getStringSet(KEY_CONFIRM, null) ?: emptySet())
+
+    fun setAsksFirst(prefs: Prefs, entityId: String, ask: Boolean) {
+        val set = (prefs.raw.getStringSet(KEY_CONFIRM, null) ?: emptySet()).toMutableSet()
+        if (ask) set += entityId else set -= entityId
+        prefs.raw.edit().putStringSet(KEY_CONFIRM, set).apply()
+    }
+
+    /** Runs an HA command, or first asks with a big window when it is marked so ([asksFirst]). */
     fun runHa(context: Context, slot: Slot.Ha) {
         val app = context.applicationContext
         val prefs = Prefs(app)
@@ -488,6 +506,19 @@ object Shortcuts {
             ToastsUi.show(app, R.string.ha_not_configured, long = true)
             return
         }
+        if (asksFirst(prefs, slot.entityId)) {
+            app.startActivity(android.content.Intent(app, HaConfirmActivity::class.java)
+                .putExtra(HaConfirmActivity.EXTRA_ENTITY, slot.entityId).putExtra(HaConfirmActivity.EXTRA_LABEL, slot.label)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        sendHa(app, slot)
+    }
+
+    /** Sends an HA command at once. */
+    fun sendHa(context: Context, slot: Slot.Ha) {
+        val app = context.applicationContext
+        val prefs = Prefs(app)
         thread {
             var noWifi = false
             val ok = try {

@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Dak</string>
     <string name="sr_roof_body">Carrosseriekleur</string>
     <string name="sr_roof_black">Zwart dak</string>
-    <string name="sr_stock">Origineel</string>
     <string name="sr_three_quarter">Driekwart</string>
     <string name="sr_profile">Profiel</string>
     <string name="sr_mg4_colours">MG4-kleuren</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Alleen het bestuurdersraam meldt zijn positie; de andere drie worden geschat op basis van hoe lang MG4Dash ze bewoog.</string>
     <string name="wc_mg4control">MG4Control kan de ramen ook sluiten bij vertrek: laat er maar één van beide aan.</string>
     <string name="wc_beep_volume">Volume van de piep</string>
+    <string name="ha_confirm_title">Deze opdracht versturen?</string>
+    <string name="ha_confirm_send">Bevestigen</string>
+    <string name="ha_send_how">Bij indrukken</string>
+    <string name="ha_send_direct">Direct versturen</string>
+    <string name="ha_send_ask">Eerst om bevestiging vragen</string>
 </resources>

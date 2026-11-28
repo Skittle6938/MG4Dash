@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Tavan</string>
     <string name="sr_roof_body">Gövde rengi</string>
     <string name="sr_roof_black">Siyah tavan</string>
-    <string name="sr_stock">Orijinal</string>
     <string name="sr_three_quarter">Üç çeyrek</string>
     <string name="sr_profile">Profil</string>
     <string name="sr_mg4_colours">MG4 renkleri</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Yalnızca sürücü camı konumunu bildirir; diğer üçü MG4Dash\'in onları ne kadar süre hareket ettirdiğine göre tahmin edilir.</string>
     <string name="wc_mg4control">MG4Control da ayrılırken camları kapatabilir: yalnızca birini açık tut.</string>
     <string name="wc_beep_volume">Bip ses seviyesi</string>
+    <string name="ha_confirm_title">Bu komut gönderilsin mi?</string>
+    <string name="ha_confirm_send">Onayla</string>
+    <string name="ha_send_how">Basıldığında</string>
+    <string name="ha_send_direct">Hemen gönder</string>
+    <string name="ha_send_ask">Önce onay iste</string>
 </resources>

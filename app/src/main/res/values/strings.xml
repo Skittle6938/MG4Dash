@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Roof</string>
     <string name="sr_roof_body">Body colour</string>
     <string name="sr_roof_black">Black roof</string>
-    <string name="sr_stock">Original</string>
     <string name="sr_three_quarter">Three-quarter</string>
     <string name="sr_profile">Profile</string>
     <string name="sr_mg4_colours">MG4 colours</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Only the driver\'s window reports its position; the three others are estimated from how long MG4Dash moved them.</string>
     <string name="wc_mg4control">MG4Control can also close the windows when leaving: keep only one of the two on.</string>
     <string name="wc_beep_volume">Beep volume</string>
+    <string name="ha_confirm_title">Send this command?</string>
+    <string name="ha_confirm_send">Confirm</string>
+    <string name="ha_send_how">When it is pressed</string>
+    <string name="ha_send_direct">Send at once</string>
+    <string name="ha_send_ask">Ask for confirmation first</string>
 </resources>

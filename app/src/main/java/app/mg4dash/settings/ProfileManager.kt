@@ -309,7 +309,9 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
         fun paint() {
             group.removeAllViews()
             val state = CarBridge.state.value
-            fields.filter { it.availableIn(state) || it in draft }.forEach { f ->
+            // Only what can apply with the profile's own choices (28/11, Marc): steering and pedal in Custom, climate
+            // settings with the climate on…; shown again as soon as a choice makes them possible
+            fields.filter { (it.availableIn(state) || it in draft) && app.mg4dash.system.ProfileVehicle.appliesWith(a, it, draft, state) }.forEach { f ->
                 val choice = draft[f]
                 val available = f.availableIn(state)
                 val options = if (available) (f.optionsFor(state) + listOfNotNull(choice)).distinct() else emptyList()

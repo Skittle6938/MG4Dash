@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Tetto</string>
     <string name="sr_roof_body">Colore carrozzeria</string>
     <string name="sr_roof_black">Tetto nero</string>
-    <string name="sr_stock">Originale</string>
     <string name="sr_three_quarter">Tre quarti</string>
     <string name="sr_profile">Profilo</string>
     <string name="sr_mg4_colours">Colori MG4</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Solo il finestrino del guidatore indica la posizione; gli altri tre sono stimati dal tempo per cui MG4Dash li ha mossi.</string>
     <string name="wc_mg4control">Anche MG4Control può chiudere i finestrini all\'uscita: tienine attivo solo uno.</string>
     <string name="wc_beep_volume">Volume del bip</string>
+    <string name="ha_confirm_title">Inviare questo comando?</string>
+    <string name="ha_confirm_send">Conferma</string>
+    <string name="ha_send_how">Quando viene premuto</string>
+    <string name="ha_send_direct">Invia subito</string>
+    <string name="ha_send_ask">Chiedi conferma prima</string>
 </resources>

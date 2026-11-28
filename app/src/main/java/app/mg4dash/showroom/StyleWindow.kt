@@ -47,7 +47,9 @@ object StyleWindow {
         stage.addView(head, FrameLayout.LayoutParams(-2, -2))
         var profile = false
         val (viewSeg, showView) = sk.segments(listOf(a.getString(R.string.sr_three_quarter), a.getString(R.string.sr_profile)), 16f) { i -> profile = i == 1; place(car, stage, look, profile) }
-        stage.addView(viewSeg, FrameLayout.LayoutParams(kit.dp(300), -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dp(20) })
+        // Random, Three-quarter and Profile together under the car, centred, the same width each (28/11, Marc)
+        val under = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        stage.addView(under, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dp(20) })
         root.addView(stage, LinearLayout.LayoutParams(0, -1, 1f))
 
         // ── Right: the choices ──
@@ -66,11 +68,8 @@ object StyleWindow {
         val (tabs, showTab) = sk.segments(listOf(a.getString(R.string.sr_tab_model), a.getString(R.string.sr_tab_colour), a.getString(R.string.sr_tab_livery))) { i -> tab = i; render() }
         panel.addView(tabs, kit.lp(-1, -2, t = 14))
         panel.addView(content, kit.lp(-1, 0, 1f, t = 16))
-        // Random and Stock under the car, on the left (28/11, Marc): more room in the panel
-        val foot = kit.row()
-        foot.addView(option(a, kit, a.getString(R.string.sr_random), null, false) { look.random(); render() }, kit.lp(kit.dp(170), kit.dp(50)))
-        foot.addView(option(a, kit, a.getString(R.string.sr_stock), null, false) { look.original(); render() }, kit.lp(kit.dp(170), kit.dp(50), l = 10))
-        stage.addView(foot, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { bottomMargin = kit.dp(20); leftMargin = kit.dp(24) })
+        under.addView(option(a, kit, a.getString(R.string.sr_random), null, false) { look.random(); render() }, kit.lp(kit.dp(150), kit.dp(50)))
+        under.addView(viewSeg, kit.lp(kit.dp(300), kit.dp(50), l = 6))
         root.addView(panel, LinearLayout.LayoutParams(kit.dp(760), -1))
 
         render = {

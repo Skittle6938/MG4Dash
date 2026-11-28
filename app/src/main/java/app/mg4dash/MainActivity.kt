@@ -75,6 +75,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // A voice memo cut short (power cut): made an .m4a and kept
         app.mg4dash.memo.MemoRecorder.recover(this)
         app.mg4dash.ui.Themes.apply(this)
+        // The car's bars hidden before the first frame: a rebuilt home (profile switch) no longer shows the side bar
+        // for a moment (28/11, Marc)
+        Fullscreen.apply(this)
         themeSig = app.mg4dash.ui.Themes.signature(this)
         // Heated seats read after the screen was built (app restart): rebuild
         // to show their buttons, instead of waiting for a return to the home screen (#19).
@@ -956,9 +959,21 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     /** Called by the dock when the clock / Wi-Fi slot changes. */
+    /** A profile switch: the new layout at once, not at the next 5 s check (28/11, Marc). */
+    private val onProfileSwitch: (app.mg4dash.system.Profiles.Profile) -> Unit = {
+        runOnUiThread {
+            // Only the home in front (a popup open over it: the 5 s check takes over). Not on the emulator build, whose
+            // unit tests keep earlier screens registered across tests
+            if (!BuildConfig.MOCK && !isFinishing && !isDestroyed && hasWindowFocus() && app.mg4dash.ui.Themes.signature(this) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this)) {
+                app.mg4dash.ui.Themes.publish(this); app.mg4dash.ui.Themes.recreateSmooth(this)
+            }
+        }
+    }
+
     override fun onResume() {
         if (closedForMaintenance) { super.onResume(); return }
         super.onResume()
+        app.mg4dash.system.Profiles.onSwitch(onProfileSwitch)
         CarBridge.setForeground(true)
         // As the stock launcher: back in front (Home), the SAIC phone's call shrinks to its floating card (#93)
         if (!BuildConfig.MOCK) app.mg4dash.system.SaicPhone.onHome(this)
@@ -999,6 +1014,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onPause() {
         if (closedForMaintenance) { super.onPause(); return }
         super.onPause()
+        app.mg4dash.system.Profiles.offSwitch(onProfileSwitch)
         setAwake(null)
         app.mg4dash.ui.DataAlert.detach(this)
         CarBridge.setForeground(false)

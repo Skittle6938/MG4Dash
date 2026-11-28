@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Dach</string>
     <string name="sr_roof_body">Wagenfarbe</string>
     <string name="sr_roof_black">Schwarzes Dach</string>
-    <string name="sr_stock">Original</string>
     <string name="sr_three_quarter">Dreiviertel</string>
     <string name="sr_profile">Profil</string>
     <string name="sr_mg4_colours">MG4-Farben</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Nur das Fahrerfenster meldet seine Position; die drei anderen werden nach der Ansteuerdauer durch MG4Dash geschätzt.</string>
     <string name="wc_mg4control">MG4Control kann die Fenster beim Verlassen ebenfalls schließen: nur eines von beiden aktiv lassen.</string>
     <string name="wc_beep_volume">Lautstärke des Tons</string>
+    <string name="ha_confirm_title">Diesen Befehl senden?</string>
+    <string name="ha_confirm_send">Bestätigen</string>
+    <string name="ha_send_how">Beim Drücken</string>
+    <string name="ha_send_direct">Sofort senden</string>
+    <string name="ha_send_ask">Vorher Bestätigung verlangen</string>
 </resources>

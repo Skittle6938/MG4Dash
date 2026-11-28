@@ -321,8 +321,10 @@ object ProfileVehicle {
                 if (!current()) return
                 val now = SystemClock.uptimeMillis()
                 val next = queue.firstOrNull() ?: run {
+                    showDashboard()
                     pending = check; main.postDelayed(check, if (sentAt.isEmpty()) 0L else SETTLE_MS); return
                 }
+                // The layout as soon as aids and driving are written, not after the check (28/11, Marc: it lagged)
                 if (next.category == ProfileCategory.COMFORT) showDashboard()
                 if (write(next) || now - started > WAIT_KNOWN_MS) {
                     queue.remove(next)

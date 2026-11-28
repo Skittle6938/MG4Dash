@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Techo</string>
     <string name="sr_roof_body">Color de carrocería</string>
     <string name="sr_roof_black">Techo negro</string>
-    <string name="sr_stock">Original</string>
     <string name="sr_three_quarter">Tres cuartos</string>
     <string name="sr_profile">Perfil</string>
     <string name="sr_mg4_colours">Colores MG4</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Solo la ventanilla del conductor indica su posición; las otras tres se estiman según el tiempo que MG4Dash las movió.</string>
     <string name="wc_mg4control">MG4Control también puede cerrar las ventanillas al salir: deja solo uno de los dos activo.</string>
     <string name="wc_beep_volume">Volumen del pitido</string>
+    <string name="ha_confirm_title">¿Enviar este comando?</string>
+    <string name="ha_confirm_send">Confirmar</string>
+    <string name="ha_send_how">Al pulsarlo</string>
+    <string name="ha_send_direct">Enviar directamente</string>
+    <string name="ha_send_ask">Pedir confirmación antes</string>
 </resources>
