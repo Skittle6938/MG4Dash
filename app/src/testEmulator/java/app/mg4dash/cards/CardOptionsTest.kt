@@ -65,6 +65,19 @@ class CardOptionsTest {
 
     private val slots = "tl=climate;tc=consumption,map;tr=media;bl=energy;bc=radar;br=trip,power,phone"
 
+    /** The media card's long press (28/11): the start source and playback, moved from Settings › Media and sound. */
+    @Test fun mediaLongPressOpensItsOptions() {
+        val a = home(slots)
+        assertTrue("long press taken", a.findViewById<View>(app.mg4dash.R.id.mediaCard).performLongClick())
+        idle(2)
+        val d = ShadowDialog.getLatestDialog()
+        assertNotNull("a window", d?.takeIf { it.isShowing })
+        val t = texts(d.window!!.decorView)
+        listOf(app.mg4dash.R.string.st_media, app.mg4dash.R.string.st_start_source, app.mg4dash.R.string.st_start_playback, app.mg4dash.R.string.st_pause_ready)
+            .forEach { assertTrue("${a.getString(it)} in $t", a.getString(it) in t) }
+        d.dismiss(); idle(1)
+    }
+
     /** A long press on each card with options opens the options window, titled with the card's name. */
     @Test fun longPressOpensTheOptionsWindow() {
         val a = home(slots)

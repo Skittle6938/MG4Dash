@@ -186,22 +186,8 @@ class SettingsActivity : AppCompatActivity() {
         text(barP, getString(R.string.pf_all), 14f, R.color.text_title)
         // Full screen and the top bar hidden during calls: always (24/11, their settings are gone)
         // Audio source: drop-down menu (same style as the card menus)
-        // Media (24/11): the source and the playback at startup, and the bar's Android Auto button
+        // Media (24/11): the start source and playback went to the media card's long press (28/11); the bar's Android Auto button stays
         val src = panel(mediaL, getString(R.string.st_media).uppercase())
-        val srcLabels = listOf(getString(R.string.st_src_auto), getString(R.string.st_src_car), "Radio", "Bluetooth", "USB", "CarPlay / Android Auto")
-        dropdown(src, getString(R.string.st_start_source), srcLabels, { prefs.startSource }) { prefs.startSource = it }
-        text(src, getString(R.string.st_start_source_desc), 16f, R.color.text_title)
-        // Only for those with Radio Dash: DAB and FM as two home sources
-        if (app.mg4dash.system.RadioDashUpdater.installed(this))
-            toggle(src, R.string.st_radio_bands, R.string.st_radio_bands_desc, { prefs.radioDashBands }) { prefs.radioDashBands = it }
-        // AM band in Radio Dash (Radio Dash #2): off by default; only on firmwares whose radio can have it
-        // (SWI69 and its family have no AM)
-        if (app.mg4dash.system.RadioDashUpdater.installed(this) && app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
-            toggle(src, R.string.st_radio_am, R.string.st_radio_am_desc, { prefs.radioDashAm }) { prefs.radioDashAm = it; app.mg4dash.ui.Themes.publish(this) }
-        // Play at startup (replaces Radio Dash's automatic resume)
-        dropdown(src, getString(R.string.st_start_playback),
-            listOf(getString(R.string.st_play_resume), getString(R.string.st_play_pause), getString(R.string.st_play_play)), { prefs.startPlayback }) { prefs.startPlayback = it }
-        toggle(src, R.string.st_pause_ready, R.string.st_pause_ready_desc, { prefs.pauseOutOfReady }) { prefs.pauseOutOfReady = it }
         // Bar's Android Auto button: the app it opens (long press cuts its connection)
         val aaLabels = listOf(getString(R.string.dock_aa_stock), getString(R.string.dock_cp_stock), getString(R.string.dock_other_app))
         fun aaIndex(): Int = when (val t = prefs.dockAaTarget) { null -> 0; app.mg4dash.system.Apps.CARPLAY.flattenToString() -> 1; else -> 2 }
