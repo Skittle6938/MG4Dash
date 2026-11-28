@@ -785,7 +785,6 @@
     <string name="st_tab_net">Connections</string>
     <string name="st_tab_system">System</string>
     <string name="st_tab_screen">Screen</string>
-    <string name="st_tab_media">Media and sounds</string>
     <string name="st_tab_general">General</string>
     <string name="st_bar_section">BAR</string>
     <string name="st_formats">FORMATS</string>
@@ -830,8 +829,6 @@
     <string name="st_play_play">Always playing</string>
     <string name="st_pause_ready">Pause when leaving READY</string>
     <string name="st_pause_ready_desc">Pauses playback when the car leaves READY.</string>
-    <string name="st_aa_button">Android Auto button of the bar</string>
-    <string name="st_aa_button_desc">Double tap the button to cut the phone connection (the app is disabled, the icon turns red); double tap again to restore it. Long press: choose the app.</string>
     <string name="dock_conn_disabled">%1$s disabled: the phone will no longer connect. Long press again to restore it.</string>
     <string name="dock_conn_enabled">%1$s restored</string>
     <string name="dock_conn_off">%1$s is disabled: the Cut Android Auto tile of the shortcuts menu restores it.</string>

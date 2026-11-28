@@ -785,7 +785,6 @@
     <string name="st_tab_net">Connessioni</string>
     <string name="st_tab_system">Sistema</string>
     <string name="st_tab_screen">Schermo</string>
-    <string name="st_tab_media">Media e suoni</string>
     <string name="st_tab_general">Generale</string>
     <string name="st_bar_section">BARRA</string>
     <string name="st_formats">FORMATI</string>
@@ -830,8 +829,6 @@
     <string name="st_play_play">Sempre in riproduzione</string>
     <string name="st_pause_ready">Pausa all\'uscita da READY</string>
     <string name="st_pause_ready_desc">Mette in pausa la riproduzione quando l\'auto esce da READY.</string>
-    <string name="st_aa_button">Pulsante Android Auto della barra</string>
-    <string name="st_aa_button_desc">Tocca due volte il pulsante per interrompere la connessione del telefono (l\'app viene disattivata, l\'icona diventa rossa); tocca di nuovo due volte per ripristinarla. Pressione lunga: scegli l\'app.</string>
     <string name="dock_conn_disabled">%1$s disattivato: il telefono non si collegherà più. Tieni premuto di nuovo per ripristinarlo.</string>
     <string name="dock_conn_enabled">%1$s ripristinato</string>
     <string name="dock_conn_off">%1$s è disattivato: la casella Interrompi Android Auto del menu scorciatoie lo ripristina.</string>

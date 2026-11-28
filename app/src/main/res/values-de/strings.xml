@@ -785,7 +785,6 @@
     <string name="st_tab_net">Verbindungen</string>
     <string name="st_tab_system">System</string>
     <string name="st_tab_screen">Bildschirm</string>
-    <string name="st_tab_media">Medien und Klänge</string>
     <string name="st_tab_general">Allgemein</string>
     <string name="st_bar_section">LEISTE</string>
     <string name="st_formats">FORMATE</string>
@@ -830,8 +829,6 @@
     <string name="st_play_play">Immer abspielen</string>
     <string name="st_pause_ready">Pause beim Verlassen von READY</string>
     <string name="st_pause_ready_desc">Pausiert die Wiedergabe, wenn das Auto READY verlässt.</string>
-    <string name="st_aa_button">Android-Auto-Taste der Leiste</string>
-    <string name="st_aa_button_desc">Doppeltippen, um die Telefonverbindung zu trennen (die App wird deaktiviert, das Symbol wird rot); erneut doppeltippen, um sie wiederherzustellen. Lange drücken: App wählen.</string>
     <string name="dock_conn_disabled">%1$s deaktiviert: Das Telefon verbindet sich nicht mehr. Erneut lange drücken zum Wiederherstellen.</string>
     <string name="dock_conn_enabled">%1$s wiederhergestellt</string>
     <string name="dock_conn_off">%1$s ist deaktiviert: die Kachel „Android Auto trennen“ im Schnellzugriff-Menü stellt es wieder her.</string>

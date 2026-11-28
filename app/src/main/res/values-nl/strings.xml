@@ -785,7 +785,6 @@
     <string name="st_tab_net">Verbindingen</string>
     <string name="st_tab_system">Systeem</string>
     <string name="st_tab_screen">Scherm</string>
-    <string name="st_tab_media">Media en geluid</string>
     <string name="st_tab_general">Algemeen</string>
     <string name="st_bar_section">BALK</string>
     <string name="st_formats">NOTATIES</string>
@@ -830,8 +829,6 @@
     <string name="st_play_play">Altijd afspelen</string>
     <string name="st_pause_ready">Pauze bij het verlaten van READY</string>
     <string name="st_pause_ready_desc">Pauzeert het afspelen wanneer de auto READY verlaat.</string>
-    <string name="st_aa_button">Android Auto-knop van de balk</string>
-    <string name="st_aa_button_desc">Dubbeltik op de knop om de telefoonverbinding te verbreken (de app wordt uitgeschakeld, het pictogram wordt rood); nogmaals dubbeltikken om ze te herstellen. Lang drukken: app kiezen.</string>
     <string name="dock_conn_disabled">%1$s uitgeschakeld: de telefoon maakt geen verbinding meer. Nogmaals lang drukken om te herstellen.</string>
     <string name="dock_conn_enabled">%1$s hersteld</string>
     <string name="dock_conn_off">%1$s is uitgeschakeld: de tegel Android Auto loskoppelen in het snelmenu herstelt het.</string>
