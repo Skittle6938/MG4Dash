@@ -102,7 +102,8 @@ class VehicleActivity : PageActivity() {
         // Doors and windows (28/11, validated mock-up): the column right of the car, the windows drawn in its doors
         openings = app.mg4dash.showroom.OpeningsColumn(this,
             onLock = { val l = openings.locked; lifecycleScope.launch(Dispatchers.IO) { if (l != null) CarBridge.setDoors(!l) else CarBridge.lockDoors() } },
-            onWindows = { open -> app.mg4dash.car.CarWindows.all(open, "vehicle page") })
+            onWindows = { open -> app.mg4dash.car.CarWindows.all(open, "vehicle page") },
+            onStop = { app.mg4dash.car.CarWindows.stopAll("vehicle page") })
         stage.mountOpenings(openings)
         // The headlights' pool on the floor, over the whole page (it falls on the left column)
         // Under the page's content, over its background: the light is behind the frames, their text stays sharp over it
@@ -122,7 +123,7 @@ class VehicleActivity : PageActivity() {
                         val (gear, lightsOn) = withContext(Dispatchers.IO) { readGear() to readLights() }
                         stage.showGear(gear); stage.lights.lightsOn = lightsOn; beamOverlay.refresh()
                         val (windows, locked) = withContext(Dispatchers.IO) { readOpenings() }
-                        openings.windows = windows; openings.locked = locked
+                        openings.windows = windows; openings.locked = locked; openings.moving = app.mg4dash.car.CarWindows.moving
                         openings.windowsShown = app.mg4dash.BuildConfig.MOCK || app.mg4dash.car.CarWindows.available
                         stage.car.showWindows(windows[0], windows[2])
                         kotlinx.coroutines.delay(GEAR_POLL_MS)

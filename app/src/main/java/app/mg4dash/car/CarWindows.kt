@@ -41,7 +41,9 @@ object CarWindows {
     private val worker: Handler get() = testWorker ?: realWorker
 
     /** Tests: positions back to closed, no move running. */
-    @androidx.annotation.VisibleForTesting internal fun reset() { repeats.clear(); estimates.values.forEach { it.set(0f) } }
+    @androidx.annotation.VisibleForTesting internal fun reset() {
+        repeats.clear(); timers.clear(); dones.clear(); courses.clear(); estimates.values.forEach { it.set(0f) }
+    }
     private val estimates = Win.entries.associateWith { WindowEstimate() }
     /** Moves running: the next repeat, by window. Only on [worker]. */
     private val repeats = HashMap<Win, Runnable>()
@@ -106,28 +108,60 @@ object CarWindows {
         }
     }
 
+    /** Delayed steps of a running move (auto check and end), by window. Only on [worker]. */
+    private val timers = HashMap<Win, MutableList<Runnable>>()
+    /** The running move's end callback and the course time its estimate runs on, by window. Only on [worker]. */
+    private val dones = HashMap<Win, (Boolean) -> Unit>()
+    private val courses = HashMap<Win, Long>()
+
+    private fun later(w: Win, ms: Long, block: () -> Unit) {
+        lateinit var r: Runnable
+        r = Runnable { timers[w]?.remove(r); block() }
+        timers.getOrPut(w) { mutableListOf() } += r
+        worker.postDelayed(r, ms)
+    }
+
+    /** On [worker]: the move of [w] is over ([full]: it went the whole way). */
+    private fun finish(w: Win, full: Boolean, rateMs: Long) {
+        timers.remove(w)?.forEach { worker.removeCallbacks(it) }
+        estimates.getValue(w).stop(SystemClock.elapsedRealtime(), rateMs, fullCourse = full)
+        courses.remove(w)
+        dones.remove(w)?.invoke(full)
+    }
+
+    /** A window moving now (the Stop button in the accent colour). */
+    val moving: Boolean get() = estimates.values.any { it.moving }
+
+    /** Stop button: every move ends at once where it is, "stop" sent to all four windows. */
+    fun stopAll(origin: String) {
+        Log.i(TAG, "stop all ($origin)")
+        worker.post { Win.entries.forEach { w -> if (!stop(w, origin)) send(w, STOP, quiet = true) } }
+    }
+
     /** On [worker]. One window, the whole way. */
     private fun move(w: Win, open: Boolean, done: (Boolean) -> Unit) {
         stop(w, "replaced")
         val now = SystemClock.elapsedRealtime(); val course = courseMs()
         val est = estimates.getValue(w)
-        est.start(if (open) 1 else -1, now, if (w.auto) AUTO_TRAVEL_MS else course)
+        dones[w] = done
         if (w.auto) {
+            courses[w] = AUTO_TRAVEL_MS
+            est.start(if (open) 1 else -1, now, AUTO_TRAVEL_MS)
             val before = readDriver()
             val ok = send(w, if (open) AUTO_DOWN else AUTO_UP, quiet = false)
             // Some firmwares ignore the auto move (SWI133 for opening, WinClose 1.3): if the window has not moved
             // after a moment and is not at its stop yet, it gets the held command like the others
-            worker.postDelayed({
+            later(w, AUTO_CHECK_MS) {
                 val after = readDriver()
                 if (autoDidNotMove(before, after, open)) {
                     Log.i(TAG, "${w.name}: auto move ignored (${before} → ${after}), held instead")
                     est.stop(SystemClock.elapsedRealtime(), AUTO_TRAVEL_MS, fullCourse = false)
-                    hold(w, open, course, est, done)
-                } else worker.postDelayed({ est.stop(SystemClock.elapsedRealtime(), AUTO_TRAVEL_MS, fullCourse = ok); done(ok) }, AUTO_TRAVEL_MS - AUTO_CHECK_MS)
-            }, AUTO_CHECK_MS)
+                    hold(w, open, course)
+                } else later(w, AUTO_TRAVEL_MS - AUTO_CHECK_MS) { finish(w, ok, AUTO_TRAVEL_MS) }
+            }
             return
         }
-        hold(w, open, course, est, done)
+        hold(w, open, course)
     }
 
     /** The auto move did nothing: read before and after, the window not already at the stop it was sent to. */
@@ -138,9 +172,11 @@ object CarWindows {
     }
 
     /** On [worker]: "up" or "down" again every [REPEAT_MS] for [course]. */
-    private fun hold(w: Win, open: Boolean, course: Long, est: WindowEstimate, done: (Boolean) -> Unit) {
+    private fun hold(w: Win, open: Boolean, course: Long) {
         val now = SystemClock.elapsedRealtime()
-        if (!est.moving) est.start(if (open) 1 else -1, now, course)
+        val est = estimates.getValue(w)
+        est.start(if (open) 1 else -1, now, course)
+        courses[w] = course
         val value = if (open) DOWN else UP
         var sent = 0; var failed = 0
         val r = object : Runnable {
@@ -148,10 +184,8 @@ object CarWindows {
                 val elapsed = SystemClock.elapsedRealtime() - now
                 if (elapsed >= course) {
                     repeats.remove(w); send(w, STOP, quiet = true)
-                    val full = failed == 0
-                    est.stop(SystemClock.elapsedRealtime(), course, fullCourse = full)
                     Log.i(TAG, "${w.name}: ${if (open) "down" else "up"} ${course} ms, $sent sent, $failed refused")
-                    done(full); return
+                    finish(w, failed == 0, course); return
                 }
                 if (send(w, value, quiet = true)) sent++ else failed++
                 worker.postDelayed(this, REPEAT_MS)
@@ -161,13 +195,16 @@ object CarWindows {
         r.run()
     }
 
-    /** On [worker]. Ends a running move of [w] where it is. */
-    private fun stop(w: Win, why: String) {
-        val r = repeats.remove(w) ?: return
-        worker.removeCallbacks(r)
+    /** On [worker]. Ends a running move of [w] where it is; false if none was running. */
+    private fun stop(w: Win, why: String): Boolean {
+        val r = repeats.remove(w)
+        if (r != null) worker.removeCallbacks(r)
+        val running = r != null || timers[w]?.isNotEmpty() == true || estimates.getValue(w).moving
+        if (!running) return false
         send(w, STOP, quiet = true)
-        estimates.getValue(w).stop(SystemClock.elapsedRealtime(), courseMs(), fullCourse = false)
+        finish(w, false, courses[w] ?: courseMs())
         Log.i(TAG, "${w.name}: stopped ($why)")
+        return true
     }
 
     private fun send(w: Win, value: Int, quiet: Boolean): Boolean =
