@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Delay before closing</string>
     <string name="wc_beep">Warning beep</string>
     <string name="wc_beep_desc">One beep a second during the delay</string>
-    <string name="wc_lock">Lock the doors afterwards</string>
     <string name="wc_last">Last close</string>
     <string name="wc_last_none">None yet</string>
     <string name="wc_last_done">Complete, %1$s</string>

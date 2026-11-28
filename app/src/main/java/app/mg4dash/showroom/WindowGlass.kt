@@ -35,7 +35,14 @@ class WindowGlass(private val context: Context) {
     private class Mask(val bitmap: Bitmap, val x: Int, val y: Int, val boxH: Int)
 
     private val masks = HashMap<String, Mask?>()
-    private val cache = LinkedHashMap<String, Bitmap>()
+    /**
+     * The windows' pictures, last used last. Never recycled here: a picture dropped from the cache may still be drawn
+     * this frame or held by the screen's display list (28/11: a window at its stop kept the oldest entry, a moving
+     * one pushed it out and recycled it just before it was drawn, MG4Dash crashed in a loop). The GC frees them.
+     */
+    private val cache = object : LinkedHashMap<String, Bitmap>(16, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > CACHE_SIZE
+    }
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val out = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
     private val keep = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
@@ -89,7 +96,6 @@ class WindowGlass(private val context: Context) {
         val b = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
         Canvas(b).apply { drawBitmap(src, 0f, 0f, null); drawBitmap(src, 0f, shift(pct / 100f, m.boxH), out) }
         cache[key] = b
-        while (cache.size > 16) cache.remove(cache.keys.first())?.recycle()
         return b
     }
 
@@ -128,7 +134,6 @@ class WindowGlass(private val context: Context) {
             }
         }
         cache[key] = result
-        while (cache.size > 12) cache.remove(cache.keys.first())?.recycle()
         return result
     }
 
@@ -140,6 +145,7 @@ class WindowGlass(private val context: Context) {
         /** How far the glass went down, in the picture's pixels: the window's box height and 6 more, times the opening. */
         internal fun shift(open: Float, boxH: Int) = open * (boxH + 6)
 
+        @androidx.annotation.VisibleForTesting internal const val CACHE_SIZE = 16
         private const val CLOSED = .02f
         private const val OPEN = .97f
         private const val MARGIN = 2
