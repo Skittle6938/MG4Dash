@@ -106,8 +106,8 @@ class CarImage(context: Context) : View(context) {
         val windows = cfg != null && previous == null && !fadeIn && (windowFront != null || windowRear != null)
         val q = cfg?.view == PaintShop.View.Q34
         val m = cfg?.let { PaintShop.meta(context).getValue(it.view) }
-        if (windows && m != null && glass.seeThrough(q)) {
-            // Light theme, profile: the car drawn in its own layer, the open windows cut out of it (the page through)
+        if (windows && m != null) {
+            // The car in its own layer, the open windows cut out of it: the cabin then the page seen through them
             val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
             drawCar(canvas, img, 1f)
             glass.cut(canvas, box, m.w, q, windowFront, windowRear)
