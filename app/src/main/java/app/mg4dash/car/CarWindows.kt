@@ -33,7 +33,15 @@ object CarWindows {
     private const val KEY_COURSE = "win_course_ms"
 
     private var appContext: Context? = null
-    private val worker: Handler by lazy { Handler(HandlerThread("MG4Windows").apply { start() }.looper) }
+    private val realWorker: Handler by lazy { Handler(HandlerThread("MG4Windows").apply { start() }.looper) }
+    /** Tests: the windows' work on the test's looper, the commands to a fake car, the driver's window read from it. */
+    @androidx.annotation.VisibleForTesting internal var testWorker: Handler? = null
+    @androidx.annotation.VisibleForTesting internal var testSend: ((Win, Int) -> Boolean)? = null
+    @androidx.annotation.VisibleForTesting internal var testDriver: (() -> Float?)? = null
+    private val worker: Handler get() = testWorker ?: realWorker
+
+    /** Tests: positions back to closed, no move running. */
+    @androidx.annotation.VisibleForTesting internal fun reset() { repeats.clear(); estimates.values.forEach { it.set(0f) } }
     private val estimates = Win.entries.associateWith { WindowEstimate() }
     /** Moves running: the next repeat, by window. Only on [worker]. */
     private val repeats = HashMap<Win, Runnable>()
@@ -76,6 +84,7 @@ object CarWindows {
 
     /** The driver's window, read (0 closed to 1 open), null if unreadable. Off the main thread. */
     fun readDriver(): Float? {
+        testDriver?.let { return it() }
         if (BuildConfig.MOCK) return null
         val v = if (VehicleServiceWindows.ready) VehicleServiceWindows.position(0)
             else CarProps.readFloatArea(Win.FRONT_LEFT.prop, AREA) ?: CarProps.readFloatArea(Win.FRONT_LEFT.prop, 0)
@@ -162,6 +171,6 @@ object CarWindows {
     }
 
     private fun send(w: Win, value: Int, quiet: Boolean): Boolean =
-        if (VehicleServiceWindows.ready) VehicleServiceWindows.set(w.ordinal, value)
+        testSend?.invoke(w, value) ?: if (VehicleServiceWindows.ready) VehicleServiceWindows.set(w.ordinal, value)
         else CarProps.setFloatArea(w.prop, AREA, value.toFloat(), "window ${w.name}", quiet)
 }

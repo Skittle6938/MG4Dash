@@ -1,0 +1,179 @@
+package app.mg4dash
+
+import android.os.Handler
+import android.os.Looper
+import app.mg4dash.car.CarBridge
+import app.mg4dash.car.CarWindows
+import app.mg4dash.car.CarWindows.Win
+import app.mg4dash.car.WindowAutoClose
+import app.mg4dash.showroom.OpeningsColumn
+import app.mg4dash.showroom.WindowGlass
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Windows on a fake car (28/11): the commands sent to each window and when, the doors' lock, the settings, the
+ * drawing's rules and the words, and the new strings in every language.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class WindowsCarTest {
+    private val sent = mutableListOf<Triple<Long, Win, Int>>()
+    private var t0 = 0L
+    private var driver: Float? = 0f
+    private val ctx get() = RuntimeEnvironment.getApplication()
+
+    @Before fun fakeCar() {
+        CarWindows.init(ctx)
+        CarWindows.reset()
+        CarWindows.testWorker = Handler(Looper.getMainLooper())
+        t0 = android.os.SystemClock.elapsedRealtime()
+        CarWindows.testSend = { w, v -> sent += Triple(android.os.SystemClock.elapsedRealtime() - t0, w, v); true }
+        CarWindows.testDriver = { driver }
+        app.mg4dash.system.Prefs(ctx).raw.edit().clear().commit()
+    }
+
+    @After fun realCar() { CarWindows.testWorker = null; CarWindows.testSend = null; CarWindows.testDriver = null }
+
+    private fun run(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+    private fun to(w: Win) = sent.filter { it.second == w }
+
+    @Test fun closeAllSendsAutoUpToTheDriverAndHoldsUpOnTheOthers() {
+        // The driver's window moves by itself: .6 when sent, .3 when checked
+        var reads = 0
+        CarWindows.testDriver = { if (reads++ == 0) .6f else .3f }
+        var done: Boolean? = null
+        CarWindows.all(open = false, origin = "test") { done = it }
+        run(8_000)
+        assertEquals(listOf(CarWindows.AUTO_UP), to(Win.FRONT_LEFT).map { it.third })
+        for (w in listOf(Win.FRONT_RIGHT, Win.REAR_LEFT, Win.REAR_RIGHT)) {
+            val cmds = to(w)
+            assertEquals("ends with stop", CarWindows.STOP, cmds.last().third)
+            val ups = cmds.dropLast(1)
+            assertTrue(ups.all { it.third == CarWindows.UP })
+            // Every 120 ms for the 5 s course: about 42 commands
+            assertTrue("${ups.size} commands", ups.size in 40..44)
+            ups.zipWithNext().forEach { (a, b) -> assertEquals(CarWindows.REPEAT_MS, b.first - a.first) }
+            assertTrue(cmds.last().first >= CarWindows.COURSE_DEFAULT_MS)
+        }
+        assertEquals(true, done)
+    }
+
+    @Test fun openAllSendsAutoDownAndDown() {
+        var reads = 0
+        CarWindows.testDriver = { if (reads++ == 0) .2f else .5f }
+        CarWindows.all(open = true, origin = "test")
+        run(8_000)
+        assertEquals(listOf(CarWindows.AUTO_DOWN), to(Win.FRONT_LEFT).map { it.third })
+        assertTrue(to(Win.REAR_RIGHT).dropLast(1).all { it.third == CarWindows.DOWN })
+        val p = CarWindows.positions()
+        listOf(1, 2, 3).forEach { assertEquals(1f, p[it]!!, 0f) }
+    }
+
+    /** SWI133: the driver's auto move does nothing, the window gets the held command like the others. */
+    @Test fun driverHeldWhenTheAutoMoveDoesNothing() {
+        driver = .6f
+        CarWindows.all(open = false, origin = "test")
+        run(8_000)
+        val cmds = to(Win.FRONT_LEFT).map { it.third }
+        assertEquals(CarWindows.AUTO_UP, cmds.first())
+        assertTrue(cmds.count { it == CarWindows.UP } >= 40)
+        assertEquals(CarWindows.STOP, cmds.last())
+    }
+
+    @Test fun theCourseTimeIsKeptWithinItsBounds() {
+        CarWindows.setCourseMs(ctx, 500); assertEquals(CarWindows.COURSE_MIN_MS, CarWindows.courseMs(ctx))
+        CarWindows.setCourseMs(ctx, 60_000); assertEquals(CarWindows.COURSE_MAX_MS, CarWindows.courseMs(ctx))
+        CarWindows.setCourseMs(ctx, 7_500); assertEquals(7_500L, CarWindows.courseMs(ctx))
+    }
+
+    /** SWI69 and SWI133 / SWI68 R71 move the windows; SWI68 R46 has no windows API and hides them. */
+    @Test fun backendByFirmware() {
+        val G = app.mg4dash.system.Firmware.Gen.SWI68
+        assertFalse(CarWindows.noWindowsApi(app.mg4dash.system.Firmware.Gen.SWI69, "SWI69-29958-1100R45", false))
+        assertFalse(CarWindows.noWindowsApi(app.mg4dash.system.Firmware.Gen.SWI133, "SWI133-1-1100R10", false))
+        assertFalse(CarWindows.noWindowsApi(G, "SWI68-1-1100R71", true))
+        assertTrue(CarWindows.noWindowsApi(G, "SWI68-1-1100R46", false))
+        assertFalse("no revision: not hidden", CarWindows.noWindowsApi(G, "SWI68", false))
+    }
+
+    @Test fun doorsLock() {
+        (1..4).forEach { assertEquals(true, CarBridge.lockedFrom(it)) }
+        assertEquals(false, CarBridge.lockedFrom(0))
+        assertNull(CarBridge.lockedFrom(null)); assertNull(CarBridge.lockedFrom(7))
+        assertEquals(1, CarBridge.lockValue(true)); assertEquals(2, CarBridge.lockValue(false))
+    }
+
+    @Test fun settingsDefaultsAndBounds() {
+        val s = WindowAutoClose.settings(ctx)
+        assertFalse("off by default", s.enabled)
+        assertEquals(20, s.speedKmh); assertEquals(5, s.timeMin); assertEquals(5, s.delayS)
+        assertTrue(s.speedOn && s.timeOn && s.beep); assertFalse(s.both); assertFalse(s.lock)
+        assertEquals(5_000L, CarWindows.courseMs(ctx))
+        WindowAutoClose.save(ctx, s.copy(speedKmh = 200, timeMin = 99, delayS = 99))
+        val b = WindowAutoClose.settings(ctx)
+        assertEquals(50, b.speedKmh); assertEquals(15, b.timeMin); assertEquals(30, b.delayS)
+        assertEquals(false, s.arming().requireBoth)
+        assertEquals(true, s.copy(both = true).arming().requireBoth)
+        assertNull(s.copy(speedOn = false).arming().speedKmh)
+        assertNull(s.copy(timeOn = false).arming().afterMs)
+    }
+
+    @Test fun locksAfterTheCloseOnlyWhenAsked() {
+        var locks = 0
+        WindowAutoClose.locker = { locks++ }
+        try {
+            WindowAutoClose.save(ctx, WindowAutoClose.settings(ctx).copy(lock = false))
+            WindowAutoClose.close(ctx); run(8_000)
+            assertEquals(0, locks)
+            WindowAutoClose.save(ctx, WindowAutoClose.settings(ctx).copy(lock = true))
+            WindowAutoClose.close(ctx); run(8_000)
+            assertEquals(1, locks)
+            assertEquals(WindowAutoClose.Result.DONE, WindowAutoClose.last(ctx)?.first)
+        } finally { WindowAutoClose.locker = { CarBridge.lockDoors() } }
+    }
+
+    @Test fun glassRules() {
+        assertFalse(WindowGlass.shown(null)); assertFalse(WindowGlass.shown(.01f)); assertTrue(WindowGlass.shown(.02f))
+        assertFalse(WindowGlass.onlyDark(.96f)); assertTrue(WindowGlass.onlyDark(.97f))
+        assertEquals(.5f * (141 + 6), WindowGlass.shift(.5f, 141), .001f)
+        assertEquals(0f, WindowGlass.shift(0f, 141), 0f)
+    }
+
+    @Test fun windowsWord() {
+        assertEquals("Windows", OpeningsColumn.windowsWord(ctx, listOf(0f, 0f, null, .01f)))
+        assertEquals("1 open", OpeningsColumn.windowsWord(ctx, listOf(.5f, 0f, 0f, 0f)))
+        assertEquals("3 open", OpeningsColumn.windowsWord(ctx, listOf(1f, .3f, 0f, .02f)))
+    }
+
+    @Config(qualifiers = "fr")
+    @Test fun windowsWordInFrench() {
+        assertEquals("Vitres", OpeningsColumn.windowsWord(ctx, listOf(0f, 0f, 0f, 0f)))
+        assertEquals("1 ouverte", OpeningsColumn.windowsWord(ctx, listOf(0f, 0f, 1f, 0f)))
+        assertEquals("2 ouvertes", OpeningsColumn.windowsWord(ctx, listOf(1f, 1f, 0f, 0f)))
+    }
+
+    /** Every new string in the 8 languages, none empty. */
+    @Test fun stringsInEveryLanguage() {
+        val f = listOf(File("../i18n/strings.psv"), File("i18n/strings.psv")).first { it.isFile }
+        val rows = f.readLines().associate { l -> l.substringBefore('|') to l.split('|') }
+        val keys = listOf("vh_locked", "vh_unlocked", "vh_doors", "vh_windows", "vh_windows_open_one", "vh_windows_open_n", "st_tab_windows",
+            "wc_panel_auto", "wc_enable", "wc_enable_desc", "wc_arm", "wc_speed", "wc_time", "wc_both", "wc_both_desc", "wc_delay", "wc_beep",
+            "wc_beep_desc", "wc_lock", "wc_last", "wc_last_none", "wc_last_done", "wc_last_partial", "wc_last_cancelled", "wc_panel_windows",
+            "wc_course", "wc_course_desc", "wc_sensor_note", "wc_mg4control")
+        keys.forEach { assertTrue(it, it in rows) }
+        keys.forEach { k -> val cols = rows.getValue(k); assertEquals(k, 9, cols.size); assertTrue(k, cols.drop(1).all { it.isNotBlank() }) }
+    }
+}

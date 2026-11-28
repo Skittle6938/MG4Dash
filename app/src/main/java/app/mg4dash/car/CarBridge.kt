@@ -128,12 +128,18 @@ object CarBridge {
     fun setHvac(on: Boolean) { if (_state.value.hvacOn != on) togglePower() }
 
     /** Doors locked? (stock SystemUI: 0 = open, 1 to 4 = locked). */
-    fun doorsLocked(): Boolean? = CarProps.readIntArea(VEHICLE_LOCK, 0x1000000)?.let { it in 1..4 }
+    fun doorsLocked(): Boolean? = lockedFrom(CarProps.readIntArea(VEHICLE_LOCK, 0x1000000))
+
+    /** The lock property read: 1 to 4 locked, 0 unlocked, anything else unknown. */
+    internal fun lockedFrom(raw: Int?): Boolean? = raw?.let { if (it in 1..4) true else if (it == 0) false else null }
+
+    /** The value written to lock (1) or unlock (2). */
+    internal fun lockValue(lock: Boolean) = if (lock) 1 else 2
 
     /** Locks ([lock]) or unlocks the doors, whatever is read now (shortcuts menu: from the state shown). */
     fun setDoors(lock: Boolean): Boolean {
         if (BuildConfig.MOCK) return true
-        return CarProps.setIntArea(VEHICLE_LOCK, 0x1000000, if (lock) 1 else 2, if (lock) "doors: lock" else "doors: unlock")
+        return CarProps.setIntArea(VEHICLE_LOCK, 0x1000000, lockValue(lock), if (lock) "doors: lock" else "doors: unlock")
     }
 
     /** Locks or unlocks the doors, like the stock quick panel tile. Returns the action done. */

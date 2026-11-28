@@ -103,14 +103,8 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
             line.strokeWidth = dp(1.5f); line.color = 0xFF8C9AB5.toInt()
             canvas.drawRoundRect(r, dp(3f), dp(3f), line)
         }
-        val open = windows.count { (it ?: 0f) >= OPEN_AT }
-        text.color = if (open > 0) accent else color(R.color.text_sub)
-        val word = when (open) {
-            0 -> context.getString(R.string.vh_windows)
-            1 -> context.getString(R.string.vh_windows_open_one)
-            else -> context.getString(R.string.vh_windows_open_n, open)
-        }
-        canvas.drawText(word, cx, windowsWordY, text)
+        text.color = if (openCount(windows) > 0) accent else color(R.color.text_sub)
+        canvas.drawText(windowsWord(context, windows), cx, windowsWordY, text)
     }
 
     /** A padlock: body 16 x 12 dp and shackle, on 26 dp, 1.8 dp stroke; [open]: the shackle lifted off on the right. */
@@ -147,5 +141,14 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         return true
     }
 
-    companion object { const val OPEN_AT = .02f }
+    companion object {
+        const val OPEN_AT = .02f
+        fun openCount(windows: List<Float?>) = windows.count { (it ?: 0f) >= OPEN_AT }
+        /** "Windows" when all closed, else "1 open" / "n open". */
+        fun windowsWord(c: Context, windows: List<Float?>): String = when (val n = openCount(windows)) {
+            0 -> c.getString(R.string.vh_windows)
+            1 -> c.getString(R.string.vh_windows_open_one)
+            else -> c.getString(R.string.vh_windows_open_n, n)
+        }
+    }
 }

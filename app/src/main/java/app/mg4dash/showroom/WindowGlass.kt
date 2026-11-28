@@ -46,7 +46,7 @@ class WindowGlass(private val context: Context) {
         val k = box.width() / imageW
         val p = if (threeQuarter) "q" else "s"
         listOf("${p}_win_f" to front, "${p}_win_r" to rear).forEach { (name, open) ->
-            if (open == null || open < CLOSED) return@forEach
+            if (open == null || !shown(open)) return@forEach
             val m = mask(name) ?: return@forEach
             // The edge's 1.5 screen pixels, in the picture's pixels
             val edge = 1.5f / k
@@ -61,7 +61,7 @@ class WindowGlass(private val context: Context) {
         val key = "$name|$pct|${Math.round(edge * 10)}"
         cache[key]?.let { return it }
         val src = m.bitmap
-        val d = pct / 100f * (m.boxH + 6)
+        val d = shift(pct / 100f, m.boxH)
         val result = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
         val rc = Canvas(result)
         fun layer(build: (Canvas) -> Unit) {
@@ -73,7 +73,7 @@ class WindowGlass(private val context: Context) {
             c.drawBitmap(src, 0f, 0f, null); c.drawBitmap(src, 0f, d, out)
             tint.shader = null; tint.color = DARK; c.drawPaint(tint)
         }
-        if (open < OPEN) {
+        if (!onlyDark(open)) {
             // What is left of the glass: barely tinted, lighter at the top of the picture
             layer { c ->
                 c.drawBitmap(src, 0f, 0f, null); c.drawBitmap(src, 0f, d, keep)
@@ -92,6 +92,13 @@ class WindowGlass(private val context: Context) {
     }
 
     companion object {
+        /** Drawn at all: from 2 % open. */
+        internal fun shown(open: Float?) = open != null && open >= CLOSED
+        /** Nearly all open: only the dark part, no glass left to show. */
+        internal fun onlyDark(open: Float) = open >= OPEN
+        /** How far the glass went down, in the picture's pixels: the window's box height and 6 more, times the opening. */
+        internal fun shift(open: Float, boxH: Int) = open * (boxH + 6)
+
         private const val CLOSED = .02f
         private const val OPEN = .97f
         private const val MARGIN = 2
