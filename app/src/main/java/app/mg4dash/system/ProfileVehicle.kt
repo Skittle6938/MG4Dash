@@ -229,6 +229,9 @@ object ProfileVehicle {
         }
     }
 
+    /** One-pedal driving depends on the battery's charge (Marc, 28/11): sent, never checked nor reported. */
+    internal fun unchecked(f: PresetField, v: Int?) = f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL
+
     /** Seat heating goes down one level per press (3 → 2 → 1 → off → 3): presses from [from] to [to]. */
     internal fun seatPresses(from: Int, to: Int) = ((from - to) % 4 + 4) % 4
 
@@ -281,7 +284,7 @@ object ProfileVehicle {
             if (!current()) return
             val s = state()
             val refused = targets.keys.filter { f ->
-                appliesWith(c, f, targets, s) && f.read(s).let { it != null && it != targets[f] }
+                !unchecked(f, targets[f]) && appliesWith(c, f, targets, s) && f.read(s).let { it != null && it != targets[f] }
             }
             val ms = SystemClock.uptimeMillis() - started
             if (refused.isNotEmpty()) {
@@ -303,7 +306,7 @@ object ProfileVehicle {
             var retried = false
             for ((f, at) in sentAt.entries.toList()) {
                 val v = targets.getValue(f)
-                if (!appliesWith(c, f, targets, s)) continue
+                if (unchecked(f, v) || !appliesWith(c, f, targets, s)) continue
                 val actual = f.read(s)
                 if (actual == v) continue
                 val fresh = (f.observation()?.time ?: 0L) > at

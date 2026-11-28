@@ -1050,6 +1050,9 @@ object CarBridge {
 
     private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "enduranceMode") + DriveSettings.Assist.byName.keys
 
+    /** A driving setting the car may decline on its own (one-pedal driving, by the battery's charge): never reported. */
+    internal fun quietlyRefused(key: String) = key == "onePedal"
+
     /** Rereads the driving settings: a pending choice stays until confirmed or given up; a setting that stops answering keeps its last value. */
     private fun refreshDrive() {
         val read = DriveSettings.read(_state.value)
@@ -1057,7 +1060,11 @@ object CarBridge {
         val (s, refused) = settle(_state.value, read, System.currentTimeMillis())
         _state.value = s
         _drivePending.value = pending.keys.toSet()
-        refused?.let { Log.w(TAG, "SET $it not confirmed by the car"); _driveRefused.tryEmit(it) }
+        refused?.let {
+            Log.w(TAG, "SET $it not confirmed by the car")
+            // One-pedal driving depends on the battery's charge: the car may rightly not turn it on, no message (Marc, 28/11)
+            if (!quietlyRefused(it)) _driveRefused.tryEmit(it)
+        }
     }
 
     /** [cur] after the car's [read] at [now]: pending choices kept, confirmed or given up; and a field given up, if any. */

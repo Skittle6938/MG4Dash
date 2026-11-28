@@ -39,6 +39,14 @@ class ProfileApplyRulesTest {
         assertTrue(ProfileVehicle.appliesWith(null, PresetField.LANE_SENSITIVITY, mapOf(PresetField.LANE to 3), car))
     }
 
+    /** One-pedal driving depends on the battery's charge: never checked, never reported (Marc, 28/11). */
+    @Test fun onePedalNeverChecked() {
+        assertTrue(ProfileVehicle.unchecked(PresetField.REGEN, app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL))
+        assertFalse(ProfileVehicle.unchecked(PresetField.REGEN, 2))
+        assertTrue(app.mg4dash.car.CarBridge.quietlyRefused("onePedal"))
+        assertFalse(app.mg4dash.car.CarBridge.quietlyRefused("driveMode"))
+    }
+
     /** Seat heating steps down one level per press, from 3 back round to off. */
     @Test fun seatPresses() {
         assertEquals(0, ProfileVehicle.seatPresses(2, 2))
