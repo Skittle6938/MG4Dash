@@ -28,6 +28,11 @@ object WindowAutoClose {
     private const val KEY_BOTH = "win_autoclose_both"
     private const val KEY_DELAY = "win_autoclose_delay_s"
     private const val KEY_BEEP = "win_autoclose_beep"
+    private const val KEY_BEEP_VOLUME = "win_autoclose_beep_volume"
+    const val VOLUME_MIN = 10
+    const val VOLUME_MAX = 100
+    const val VOLUME_STEP = 5
+    const val VOLUME_DEFAULT = 80
     private const val KEY_LOCK = "win_autoclose_lock"
     private const val KEY_LAST = "win_autoclose_last"
     private const val KEY_LAST_AT = "win_autoclose_last_at"
@@ -35,7 +40,7 @@ object WindowAutoClose {
     enum class Result { DONE, PARTIAL, CANCELLED }
 
     data class Settings(val enabled: Boolean, val speedOn: Boolean, val speedKmh: Int, val timeOn: Boolean, val timeMin: Int,
-                        val both: Boolean, val delayS: Int, val beep: Boolean, val lock: Boolean) {
+                        val both: Boolean, val delayS: Int, val beep: Boolean, val lock: Boolean, val beepVolume: Int = VOLUME_DEFAULT) {
         fun arming() = WindowAutoCloseTrigger.Arming(speedKmh = speedKmh.toFloat().takeIf { speedOn }, afterMs = (timeMin * 60_000L).takeIf { timeOn }, requireBoth = both)
     }
 
@@ -61,13 +66,16 @@ object WindowAutoClose {
             both = p.getBoolean(KEY_BOTH, false),
             delayS = p.getInt(KEY_DELAY, WindowAutoCloseTrigger.DELAY_DEFAULT_S).coerceIn(WindowAutoCloseTrigger.DELAY_MIN_S, WindowAutoCloseTrigger.DELAY_MAX_S),
             beep = p.getBoolean(KEY_BEEP, true), lock = p.getBoolean(KEY_LOCK, false),
+            beepVolume = p.getInt(KEY_BEEP_VOLUME, VOLUME_DEFAULT).coerceIn(VOLUME_MIN, VOLUME_MAX),
         )
     }
 
     fun save(c: Context, s: Settings) {
         prefs(c).edit().putBoolean(KEY_ENABLED, s.enabled).putBoolean(KEY_SPEED_ON, s.speedOn).putInt(KEY_SPEED, s.speedKmh)
             .putBoolean(KEY_TIME_ON, s.timeOn).putInt(KEY_TIME, s.timeMin).putBoolean(KEY_BOTH, s.both).putInt(KEY_DELAY, s.delayS)
-            .putBoolean(KEY_BEEP, s.beep).putBoolean(KEY_LOCK, s.lock).apply()
+            .putBoolean(KEY_BEEP, s.beep).putBoolean(KEY_LOCK, s.lock).putInt(KEY_BEEP_VOLUME, s.beepVolume.coerceIn(VOLUME_MIN, VOLUME_MAX)).apply()
+        // A new volume: the next beep uses it
+        worker.post { try { tone?.release() } catch (_: Exception) { }; tone = null }
         apply(c)
     }
 
@@ -128,7 +136,7 @@ object WindowAutoClose {
                 WindowAutoCloseTrigger.Outcome.CANCELLED -> { Log.i(TAG, "auto close: cancelled (lever out of P)"); record(Result.CANCELLED); release() }
                 WindowAutoCloseTrigger.Outcome.CLOSE -> close(c)
                 // Countdown and beep only while the option is on (this loop only runs then)
-                else -> if (trigger.dueAt != null && settings(c).enabled && settings(c).beep) beep()
+                else -> if (trigger.dueAt != null && settings(c).enabled && settings(c).beep) beep(settings(c).beepVolume)
             }
             worker.postDelayed(this, TICK_MS)
         }
@@ -152,9 +160,10 @@ object WindowAutoClose {
         prefs(c).edit().putString(KEY_LAST, r.name).putLong(KEY_LAST_AT, System.currentTimeMillis()).apply()
     }
 
-    private fun beep() {
+    /** One beep at [volume] % (also the settings' try, the beep heard as it will be). */
+    fun beep(volume: Int) {
         try {
-            val t = tone ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80).also { tone = it }
+            val t = tone ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume.coerceIn(VOLUME_MIN, VOLUME_MAX)).also { tone = it }
             t.startTone(ToneGenerator.TONE_PROP_BEEP, BEEP_MS)
         } catch (e: Exception) { Log.w(TAG, "beep: ${e.message}") }
     }

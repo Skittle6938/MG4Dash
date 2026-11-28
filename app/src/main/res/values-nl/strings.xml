@@ -1550,4 +1550,5 @@
     <string name="wc_course_desc">Hoe lang de passagiers- en achterramen nodig hebben om helemaal te openen of sluiten</string>
     <string name="wc_sensor_note">Alleen het bestuurdersraam meldt zijn positie; de andere drie worden geschat op basis van hoe lang MG4Dash ze bewoog.</string>
     <string name="wc_mg4control">MG4Control kan de ramen ook sluiten bij vertrek: laat er maar één van beide aan.</string>
+    <string name="wc_beep_volume">Volume van de piep</string>
 </resources>

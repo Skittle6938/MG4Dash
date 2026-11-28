@@ -1550,4 +1550,5 @@
     <string name="wc_course_desc">Lo que tardan las ventanillas del pasajero y traseras en abrirse o cerrarse del todo</string>
     <string name="wc_sensor_note">Solo la ventanilla del conductor indica su posición; las otras tres se estiman según el tiempo que MG4Dash las movió.</string>
     <string name="wc_mg4control">MG4Control también puede cerrar las ventanillas al salir: deja solo uno de los dos activo.</string>
+    <string name="wc_beep_volume">Volumen del pitido</string>
 </resources>

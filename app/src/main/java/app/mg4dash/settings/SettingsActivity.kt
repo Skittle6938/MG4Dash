@@ -543,6 +543,10 @@ class SettingsActivity : AppCompatActivity() {
         toggle(auto, R.string.wc_both, R.string.wc_both_desc, { s().both }) { v -> set { it.copy(both = v) } }
         stepper(getString(R.string.wc_delay), null, T.DELAY_MIN_S, T.DELAY_MAX_S, 1, "s", { s().delayS }) { v -> set { it.copy(delayS = v) } }
         toggle(auto, R.string.wc_beep, R.string.wc_beep_desc, { s().beep }) { v -> set { it.copy(beep = v) } }
+        // Its volume, heard at each change (28/11, Marc)
+        stepper(getString(R.string.wc_beep_volume), null, W.VOLUME_MIN, W.VOLUME_MAX, W.VOLUME_STEP, "%", { s().beepVolume }) { v ->
+            set { it.copy(beepVolume = v) }; W.beep(v)
+        }
         toggle(auto, R.string.wc_lock, null, { s().lock }) { v -> set { it.copy(lock = v) } }
         val lastText = W.last(this)?.let { (r, at) ->
             val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(at))

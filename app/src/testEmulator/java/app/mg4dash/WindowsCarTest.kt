@@ -125,6 +125,11 @@ class WindowsCarTest {
         WindowAutoClose.save(ctx, s.copy(speedKmh = 200, timeMin = 99, delayS = 99))
         val b = WindowAutoClose.settings(ctx)
         assertEquals(50, b.speedKmh); assertEquals(15, b.timeMin); assertEquals(30, b.delayS)
+        // The beep's volume: 80 % by default, 10 to 100 %
+        assertEquals(80, s.beepVolume)
+        WindowAutoClose.save(ctx, s.copy(beepVolume = 0)); assertEquals(10, WindowAutoClose.settings(ctx).beepVolume)
+        WindowAutoClose.save(ctx, s.copy(beepVolume = 250)); assertEquals(100, WindowAutoClose.settings(ctx).beepVolume)
+        WindowAutoClose.save(ctx, s.copy(beepVolume = 45)); assertEquals(45, WindowAutoClose.settings(ctx).beepVolume)
         assertEquals(false, s.arming().requireBoth)
         assertEquals(true, s.copy(both = true).arming().requireBoth)
         assertNull(s.copy(speedOn = false).arming().speedKmh)
@@ -172,7 +177,7 @@ class WindowsCarTest {
         val keys = listOf("vh_locked", "vh_unlocked", "vh_doors", "vh_windows", "vh_windows_open_one", "vh_windows_open_n", "st_tab_windows",
             "wc_panel_auto", "wc_enable", "wc_enable_desc", "wc_arm", "wc_speed", "wc_time", "wc_both", "wc_both_desc", "wc_delay", "wc_beep",
             "wc_beep_desc", "wc_lock", "wc_last", "wc_last_none", "wc_last_done", "wc_last_partial", "wc_last_cancelled", "wc_panel_windows",
-            "wc_course", "wc_course_desc", "wc_sensor_note", "wc_mg4control")
+            "wc_course", "wc_course_desc", "wc_sensor_note", "wc_mg4control", "wc_beep_volume")
         keys.forEach { assertTrue(it, it in rows) }
         keys.forEach { k -> val cols = rows.getValue(k); assertEquals(k, 9, cols.size); assertTrue(k, cols.drop(1).all { it.isNotBlank() }) }
     }

@@ -1550,4 +1550,5 @@
     <string name="wc_course_desc">Quanto impiegano i finestrini passeggero e posteriori ad aprirsi o chiudersi del tutto</string>
     <string name="wc_sensor_note">Solo il finestrino del guidatore indica la posizione; gli altri tre sono stimati dal tempo per cui MG4Dash li ha mossi.</string>
     <string name="wc_mg4control">Anche MG4Control può chiudere i finestrini all\'uscita: tienine attivo solo uno.</string>
+    <string name="wc_beep_volume">Volume del bip</string>
 </resources>
