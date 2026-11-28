@@ -155,6 +155,8 @@ class ProfilesTest {
             "mCurrentFocus", "mg4dash", "relative_humidity_2m", "time", "list", "current", "generation", "switching",
             // Chrono runs and pending restore are JSON fields, not SharedPreferences settings
             "at", "kind", "mode",
+            // Per-device key capture lives outside the settings exported to USB.
+            "input_", "original_",
             // car.json fields (PaintShop)
             "w", "h", "cabin_", "cabin_l_day", "file",
             // the profiles' own file

@@ -5,18 +5,7 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Profiles (study v4, steps 9 to 12): several drivers, or several ways of driving for one person. Each profile keeps its
- * home, its look and its habits ([isPersonal]); what touches the car and the running of MG4Dash stays shared.
- *
- * All the settings stay in their one file (mg4launcher), read as always: a profile is a copy of its personal part, kept
- * in this object's own file (mg4_profiles) with the list of profiles (name, phone paired) and the current one. The start
- * sound's file (mg4_sound_triggers) follows the profile whole.
- *
- * A switch goes in four steps, each marked: the current profile's personal settings put away, taken off, the chosen
- * profile's put in their place, and then it is the current one. A cut in the middle (the car switched off) is finished at
- * the next start ([resume]). The open screens are rebuilt by the theme's signature ([generation]).
- */
+/** Driver identities, dashboard ownership and restartable switches. Vehicle presets are fixed, explicit choices. */
 object Profiles {
     private const val TAG = "Profiles"
     const val FILE = "mg4_profiles"
@@ -98,7 +87,7 @@ object Profiles {
     /** Shared, by family: the energy monitor, the consumption curve, the car's windows, the trips list, the tutorial's steps seen. */
     val SHARED_PREFIXES = listOf("em_", "cc_", "win_", "trip_", "trips_", "tutorial_", "profile_",
         // Each profile's own drive choice (24/11), kept in the profiles' file with the profile
-        "drive_on_")
+        "drive_on_", "wheel_shortcut_")
 
     /** [key] follows the profile; anything else in the settings stays shared. */
     fun isPersonal(key: String): Boolean = key in PERSONAL || PERSONAL_PREFIXES.any { key.startsWith(it) }
@@ -143,6 +132,8 @@ object Profiles {
         store(c).edit().putString("list", a.toString()).commit()
     }
 
+    fun dashboardOwner(c: Context): Profile = list(c).firstOrNull { it.id == store(c).getString("dashboard_owner", null) } ?: current(c)
+
     fun current(c: Context): Profile = list(c).let { l -> l.firstOrNull { it.id == store(c).getString("current", null) } ?: l.first() }
 
     /** Changes at each switch: in the theme's signature, so that the open screens rebuild even with the same theme. */
@@ -174,7 +165,8 @@ object Profiles {
         val p = Profile(id, name.trim(), phone?.takeIf { it.isNotBlank() })
         val data = if (fromCurrent) snapshot(settings(c)) else firstInstall()
         val snd = if (fromCurrent) snapshot(sound(c), all = true) else JSONObject()
-        store(c).edit().putString("data_$id", data.toString()).putString("sound_$id", snd.toString()).commit()
+        store(c).edit().putString("data_$id", data.toString()).putString("sound_$id", snd.toString())
+            .putBoolean("drive_on_$id", false).commit()
         write(c, l + p)
         Log.i(TAG, "profile ${p.name} created (${if (fromCurrent) "from ${current(c).name}" else "from the defaults"})")
         return p to null
@@ -191,9 +183,15 @@ object Profiles {
     fun delete(c: Context, id: String, after: () -> Unit = {}): Refusal? {
         val l = list(c)
         if (l.size <= 1) return Refusal.LAST
+        if (l.none { it.id == id }) return null
         if (current(c).id == id) switchTo(c, l.first { it.id != id }.id, "deleted")
+        if (dashboardOwner(c).id == id) displayDashboard(c, current(c).id)
         write(c, list(c).filter { it.id != id })
-        store(c).edit().remove("data_$id").remove("sound_$id").remove("drive_$id").commit()
+        val e = store(c).edit()
+        (listOf("data", "sound", "drive", "drive_on", "dashboard_pending") + ProfileCategory.values().flatMap { listOf("apply_" + it.key, "preset_" + it.key) })
+            .forEach { e.remove("${it}_$id") }
+        e.commit()
+        WheelShortcuts.forgetProfile(c, id)
         after()
         return null
     }
@@ -219,39 +217,129 @@ object Profiles {
     /** A profile chosen by hand since this start (Settings, the tile): the paired phone no longer switches. */
     @Volatile var manualThisStart = false
 
-    /** Switches to [id] ([why] for the log; "phone" for the paired phone); false if it is already the current one or unknown. */
+    fun enabled(c: Context, id: String, category: ProfileCategory): Boolean =
+        if (category == ProfileCategory.DRIVING) DriveMemory.enabled(c, id)
+        else store(c).getBoolean("apply_${category.key}_$id", category == ProfileCategory.DASHBOARD)
+
+    fun enable(c: Context, id: String, category: ProfileCategory, on: Boolean) {
+        if (category == ProfileCategory.DRIVING) DriveMemory.setEnabled(c, id, on)
+        else store(c).edit().putBoolean("apply_${category.key}_$id", on).apply()
+    }
+
+    fun values(c: Context, id: String, category: ProfileCategory): Map<PresetField, Int> {
+        val s = store(c)
+        val raw = s.getString("preset_${category.key}_$id", null)
+        if (raw == null && category == ProfileCategory.DRIVING) {
+            val old = DriveMemory.Drive.decode(s.getString("drive_$id", null)) ?: return emptyMap()
+            return listOfNotNull(old.mode?.let { PresetField.MODE to it },
+                (if (old.onePedal == 1) app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL else old.regen)?.let { PresetField.REGEN to it })
+                .filter { (field, value) -> field.accepts(value) }.toMap()
+        }
+        val obj = try { JSONObject(raw ?: "{}") } catch (_: org.json.JSONException) { return emptyMap() }
+        return PresetField.forCategory(category).mapNotNull { f -> obj.optInt(f.name, Int.MIN_VALUE).takeIf(f::accepts)?.let { f to it } }.toMap()
+    }
+
+    fun saveValues(c: Context, id: String, category: ProfileCategory, values: Map<PresetField, Int>) {
+        if (list(c).none { it.id == id } || category == ProfileCategory.DASHBOARD) return
+        val obj = JSONObject()
+        values.filter { (f, v) -> f.category == category && f.accepts(v) }.forEach { (f, v) -> obj.put(f.name, v) }
+        store(c).edit().putString("preset_${category.key}_$id", obj.toString()).apply()
+    }
+
+    private fun saveVisible(c: Context, e: SharedPreferences.Editor) {
+        val owner = dashboardOwner(c).id
+        if (!store(c).getBoolean("dashboard_pending_$owner", false)) {
+            e.putString("data_$owner", snapshot(settings(c)).toString())
+                .putString("sound_$owner", snapshot(sound(c), all = true).toString())
+        }
+    }
+
+    /** Copy a saved preset, including an unapplied dashboard draft. The destination keeps its switches and identity. */
+    fun copyCategories(c: Context, source: String, target: String, categories: Set<ProfileCategory>) {
+        if (source == target || !list(c).map { it.id }.containsAll(listOf(source, target))) return
+        if (ProfileCategory.DASHBOARD in categories) {
+            val s = store(c)
+            val live = dashboardOwner(c).id == source && !s.getBoolean("dashboard_pending_$source", false)
+            val data = if (live) snapshot(settings(c)).toString() else s.getString("data_$source", null) ?: firstInstall().toString()
+            val snd = if (live) snapshot(sound(c), all = true).toString() else s.getString("sound_$source", "{}")
+            s.edit().putString("data_$target", data).putString("sound_$target", snd)
+                .putBoolean("dashboard_pending_$target", dashboardOwner(c).id == target).commit()
+        }
+        categories.filter { it != ProfileCategory.DASHBOARD }.forEach { saveValues(c, target, it, values(c, source, it)) }
+    }
+
+    fun duplicate(c: Context, source: String, name: String): Pair<Profile?, Refusal?> {
+        if (list(c).none { it.id == source }) return null to Refusal.EMPTY
+        val result = create(c, name, false)
+        result.first?.let { new ->
+            copyCategories(c, source, new.id, ProfileCategory.values().toSet())
+            ProfileCategory.values().forEach { enable(c, new.id, it, enabled(c, source, it)) }
+        }
+        return result
+    }
+
+    /** Open the chosen layout in the existing dashboard editor without applying any vehicle category. */
+    fun displayDashboard(c: Context, id: String) {
+        if (list(c).none { it.id == id } || (dashboardOwner(c).id == id && !store(c).getBoolean("dashboard_pending_$id", false))) return
+        val e = store(c).edit()
+        saveVisible(c, e)
+        e.putString("dashboard_editing", id).commit()
+        loadDashboard(c, id)
+        store(c).edit().remove("dashboard_editing").putInt("generation", generation(c) + 1).commit()
+    }
+
     fun switchTo(c: Context, id: String, why: String): Boolean {
         val from = current(c)
         val to = list(c).firstOrNull { it.id == id } ?: return false
         if (why != "phone") manualThisStart = true
-        if (to.id == from.id) return false
         val s = store(c)
-        // The car's drive mode and regeneration noted for the profile left (option, step 12)
-        try { DriveMemory.note(c, from.id) } catch (e: Throwable) { Log.w(TAG, "drive: ${e.message}") }
-        // 1. The current profile's personal settings put away (marked: a cut after this is finished at the next start)
-        s.edit().putString("data_${from.id}", snapshot(settings(c)).toString()).putString("sound_${from.id}", snapshot(sound(c), all = true).toString())
-            .putString("switching", "${from.id}>${to.id}").commit()
-        // 2 and 3. Taken off, the chosen profile's put in their place; 4. it is the current one
-        finish(c, to.id)
+        val activateDashboard = enabled(c, id, ProfileCategory.DASHBOARD) &&
+            (dashboardOwner(c).id != id || s.getBoolean("dashboard_pending_$id", false))
+        if (from.id == id && !activateDashboard) {
+            ProfileVehicle.apply(c, id)
+            return false
+        }
+        val e = s.edit()
+        saveVisible(c, e)
+        e.putString("switching", "${from.id}>${to.id}").commit()
+        val changed = finish(c, id)
+        ProfileVehicle.apply(c, id)
         Log.i(TAG, "profile ${from.name} → ${to.name} ($why)")
-        try { DriveMemory.putBack(c, to.id) } catch (e: Throwable) { Log.w(TAG, "drive: ${e.message}") }
-        listeners.forEach { try { it(to) } catch (e: Throwable) { Log.w(TAG, "after the switch: ${e.message}") } }
-        return true
+        if (changed) listeners.forEach { try { it(to) } catch (err: Exception) { Log.w(TAG, "after switch: ${err.message}") } }
+        return changed
     }
 
-    private fun finish(c: Context, to: String) {
+    private fun loadDashboard(c: Context, id: String) {
         val s = store(c)
-        put(settings(c), JSONObject(s.getString("data_$to", null) ?: "{}"), all = false)
-        put(sound(c), JSONObject(s.getString("sound_$to", null) ?: "{}"), all = true)
-        s.edit().putString("current", to).putInt("generation", (generation(c) + 1) % 100).remove("switching").commit()
+        put(settings(c), JSONObject(s.getString("data_$id", null) ?: firstInstall().toString()), all = false)
+        put(sound(c), JSONObject(s.getString("sound_$id", null) ?: "{}"), all = true)
+        s.edit().putString("dashboard_owner", id).remove("dashboard_pending_$id").commit()
     }
 
-    /** A switch cut in the middle (the car switched off): finished now, at the start. */
+    private fun finish(c: Context, to: String): Boolean {
+        val s = store(c)
+        val load = enabled(c, to, ProfileCategory.DASHBOARD) &&
+            (dashboardOwner(c).id != to || s.getBoolean("dashboard_pending_$to", false))
+        val changed = current(c).id != to || load
+        val owner = dashboardOwner(c).id
+        if (load) loadDashboard(c, to)
+        val e = s.edit().putString("current", to).remove("switching")
+        if (!load) e.putString("dashboard_owner", owner)
+        if (changed) e.putInt("generation", generation(c) + 1)
+        e.commit()
+        return changed
+    }
+
+    /** Replay only the dashboard transaction after process death. A vehicle command belongs to an explicit activation. */
     fun resume(c: Context): Boolean {
-        val mark = store(c).getString("switching", null) ?: return false
-        val to = mark.substringAfter('>')
-        Log.i(TAG, "a switch to $to was cut: finished now")
-        finish(c, to)
+        val s = store(c)
+        s.getString("dashboard_editing", null)?.let { id ->
+            loadDashboard(c, id)
+            s.edit().remove("dashboard_editing").putInt("generation", generation(c) + 1).commit()
+            return true
+        }
+        val mark = s.getString("switching", null) ?: return false
+        finish(c, mark.substringAfter('>'))
         return true
     }
 

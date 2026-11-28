@@ -138,11 +138,19 @@ object CardsEditor {
                 }
             }
             val done = button("✓", null, R.string.wc_done, true) { close(activity); onChange() }
+            val owner = app.mg4dash.system.Profiles.dashboardOwner(activity)
+            val ownerLabel = context.getString(R.string.pf_owner, owner.name)
             if (vertical) {
                 val w = (dock?.width ?: dp(72)) - dp(8)
                 controls.addView(done, LinearLayout.LayoutParams(w, -2))
                 controls.addView(reset, LinearLayout.LayoutParams(w, -2).apply { topMargin = dp(14) })
                 controls.addView(pick, LinearLayout.LayoutParams(w, -2).apply { topMargin = dp(14) })
+                if (app.mg4dash.system.Profiles.list(activity).size > 1) {
+                    controls.addView(TextView(context).apply {
+                        text = ownerLabel; setTextColor(ink); textSize = 14f
+                        gravity = Gravity.CENTER; maxLines = 4
+                    }, LinearLayout.LayoutParams(w, -2))
+                }
                 // No room for the hint on the bar: said once
                 Toasts.show(context, R.string.wc_hint, long = true)
             } else {
@@ -150,7 +158,7 @@ object CardsEditor {
                 controls.background = GradientDrawable().apply { cornerRadius = resources.getDimension(R.dimen.radius_panel); setColor(ground) }
                 controls.setPadding(dp(16), dp(4), dp(16), dp(4))
                 controls.addView(TextView(context).apply {
-                    text = context.getString(R.string.wc_hint); setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    text = if (app.mg4dash.system.Profiles.list(activity).size > 1) ownerLabel + "\n" + context.getString(R.string.wc_hint) else context.getString(R.string.wc_hint); setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
                     maxLines = 2
                 }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(24) })
                 listOf(pick, reset, done).forEachIndexed { i, b ->

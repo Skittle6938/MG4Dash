@@ -69,14 +69,9 @@ class ProfileTripsTest {
         assertTrue(TripLog.load(sp).none { it.by("p1", "p1") })
     }
 
-    @Test fun driveCommands() {
-        val stored = DriveMemory.Drive(mode = 2, regen = 3, onePedal = 0)
-        assertEquals(listOf("mode" to 2, "regen" to 3), DriveMemory.commands(stored, DriveMemory.Drive(4, 1, 0)))
-        assertTrue("already so: nothing sent", DriveMemory.commands(stored, DriveMemory.Drive(2, 3, 0)).isEmpty())
-        assertEquals(listOf("onePedal" to 1), DriveMemory.commands(DriveMemory.Drive(2, 3, 1), DriveMemory.Drive(2, 3, 0)))
-        assertEquals(listOf("regen" to 3), DriveMemory.commands(stored, DriveMemory.Drive(2, 3, 1)))
-        assertTrue("never noted: nothing", DriveMemory.commands(null, DriveMemory.Drive(2, 3, 0)).isEmpty())
-        assertEquals(stored, DriveMemory.Drive.decode(stored.encode()))
+    @Test fun legacyDriveRecordsKeepUnknownFieldsUnknown() {
+        assertEquals(DriveMemory.Drive(2, null, 0), DriveMemory.Drive.decode("2,,0"))
+        assertNull(DriveMemory.Drive.decode("2,0"))
     }
 
     /** The option off (default): a switch notes nothing. */
@@ -84,9 +79,9 @@ class ProfileTripsTest {
         val (b, _) = Profiles.create(ctx, "B", fromCurrent = true)
         Profiles.switchTo(ctx, b!!.id, "test")
         assertNull(ctx.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE).getString("drive_p1", null))
-        // On: the drive of the profile left is noted
+        // Even after opting in, a temporary change can never be learnt on departure.
         sp.edit().putBoolean("profiles_drive", true).commit()
         Profiles.switchTo(ctx, "p1", "test")
-        assertTrue(ctx.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE).getString("drive_${b.id}", null) != null)
+        assertNull(ctx.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE).getString("drive_${b.id}", null))
     }
 }

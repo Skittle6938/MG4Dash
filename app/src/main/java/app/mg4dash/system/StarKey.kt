@@ -48,11 +48,16 @@ object StarKey {
         "com.saicmotor.hmi.aroundview" to "com.saicmotor.hmi.aroundview.AvmService",
     )
 
+    internal fun code(i: Intent) = i.getIntExtra("android.intent.extra.hardkey.keycode",
+        i.getIntExtra("keycode", i.getIntExtra("keyCode", -1)))
+
     fun start(context: Context) {
         val app = context.applicationContext
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                val code = i.getIntExtra("android.intent.extra.hardkey.keycode", -1)
+                val code = code(i)
+                val side = WheelShortcuts.side(code, Firmware.gen)
+                if (side != null && (WheelShortcuts.testing || WheelKeyFilter.learningActive || WheelShortcuts.assigned(app, side))) return
                 val down = i.getBooleanExtra("android.intent.extra.hardkey.down", false)
                 val long = i.getBooleanExtra("android.intent.extra.hardkey.longpress", false)
                 // Diagnostic (#33): each wheel button received, visible in the settings log
@@ -121,6 +126,18 @@ object StarKey {
                 starAvm(app)
             }
         }
+        // Window and vehicle shortcuts accept only broadcasts from a platform input sender.
+        val shortcuts = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val side = WheelShortcuts.side(code(i), Firmware.gen) ?: return
+                if (WheelKeyFilter.learningActive || WheelKeyFilter.routes(app, side)) return
+                val down = i.getBooleanExtra("android.intent.extra.hardkey.down", false) || i.getBooleanExtra("down", false)
+                val long = i.getBooleanExtra("android.intent.extra.hardkey.longpress", false) || i.getBooleanExtra("longpress", false)
+                WheelShortcuts.report(app, side, down, long)
+            }
+        }
+        app.registerReceiver(shortcuts, IntentFilter(ACTION), "android.permission.INJECT_EVENTS", null)
+        WheelSide.values().forEach { WheelNative.sync(app, it) }
         SaicHvacPage.prepare(app)
         try { app.registerReceiver(receiver, IntentFilter(ACTION)); Log.i(TAG, "listening to steering wheel buttons") }
         catch (e: Exception) { Log.w(TAG, "listening failed: ${e.message}") }

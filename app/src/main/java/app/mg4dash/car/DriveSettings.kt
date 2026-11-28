@@ -349,6 +349,11 @@ object DriveSettings {
         val regen = regenLevel()
         return s.copy(
             driveMode = driveMode(), regenLevel = regen, onePedal = onePedal(regen),
+            enduranceMode = (when (route) {
+                Route.A9 -> callVsm("getEnduranceMode")
+                Route.VSM_68 -> callVsm("getLongerEndurance")
+                Route.VPM_133 -> null
+            } as? Int)?.takeIf { it in 0..1 },
             steeringMode = custom(Custom.STEERING), brakePedalMode = custom(Custom.PEDAL),
             lasMode = laneMode(), fcwState = fcwState(), fcwBrakeMode = fcwMode(),
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },

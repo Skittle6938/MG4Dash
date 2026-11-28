@@ -1,0 +1,88 @@
+package app.mg4dash.settings
+
+import android.app.Activity
+import android.app.Dialog
+import android.content.Intent
+import android.provider.Settings
+import android.widget.LinearLayout
+import app.mg4dash.R
+import app.mg4dash.car.CarWindows
+import app.mg4dash.system.*
+import app.mg4dash.ui.*
+
+internal class WheelWindow(private val a: Activity) {
+    private val columns = LinearLayout(a)
+    private fun s(id: Int) = a.getString(id)
+
+    fun show() {
+        paint()
+        val test = Rows.actionButton(a, s(R.string.wh_test)) {
+            val message = Windows.message(a, s(R.string.wh_press))
+            WheelShortcuts.test { side, press -> message.text = s(side.title) + " · " + s(press.title) }
+            Windows.show(a, s(R.string.wh_test), message, onDismiss = { WheelShortcuts.test(null) })
+        }
+        val input = Rows.ghostButton(a, s(R.string.wh_input)) { configureInput() }
+        Windows.show(a, s(R.string.wh_title), columns, widthDp = 1300, sub = s(R.string.pf_all), buttons = listOf(input, test))
+    }
+
+    private fun paint() {
+        columns.removeAllViews()
+        WheelSide.values().forEach { side ->
+            val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            box.addView(Rows.header(a, s(side.title)).apply { textSize = 23f; letterSpacing = 0.03f })
+            val group = Rows.group(a)
+            WheelPress.values().forEach { press ->
+                Rows.add(group, Rows.row(a, s(press.title), WheelShortcuts.label(a, WheelShortcuts.action(a, side, press)), Rows.chevron(a), 23f) {
+                    pick(side, press)
+                })
+            }
+            box.addView(group)
+            if (WheelShortcuts.assigned(a, side)) box.addView(Rows.ghostButton(a, s(R.string.wh_restore)) {
+                WheelShortcuts.clear(a, side); paint()
+            })
+            columns.addView(box, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (side == WheelSide.RIGHT) leftMargin = (16 * a.resources.displayMetrics.density).toInt()
+            })
+        }
+    }
+
+    private fun pick(side: WheelSide, press: WheelPress) {
+        val current = WheelShortcuts.action(a, side, press)
+        fun set(target: String?) { WheelShortcuts.set(a, side, press, target); paint() }
+        val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_page)
+        val windows = listOf(WheelShortcuts.OPEN, WheelShortcuts.CLOSE, WheelShortcuts.STOP)
+        if (CarWindows.available) ids += windows.mapNotNull(WheelShortcuts::windowLabel)
+        Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
+            when (i) {
+                0 -> set(null)
+                1 -> {
+                    val profiles = Profiles.list(a)
+                    Windows.pick(a, s(R.string.wh_profile), profiles.map { it.name }, selected = profiles.indexOfFirst { current == "profile/" + it.id }) { set("profile/" + profiles[it].id) }
+                }
+                2 -> {
+                    val pages = WheelPage.values()
+                    Windows.pick(a, s(R.string.wh_page), pages.map { s(it.title) }, selected = pages.indexOfFirst { current == "page/" + it.name }) { set("page/" + pages[it].name) }
+                }
+                else -> set(windows[i - 3])
+            }
+        }
+    }
+
+    private fun configureInput() {
+        if (!WheelKeyFilter.connected) {
+            Windows.confirm(a, s(R.string.wh_input), s(R.string.wh_service_desc), s(R.string.dock_settings), danger = false) {
+                try { a.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                catch (_: android.content.ActivityNotFoundException) { Toasts.show(a, R.string.dv_unavailable) }
+            }
+            return
+        }
+        val sides = WheelSide.values()
+        Windows.pick(a, s(R.string.wh_input), sides.map { s(it.title) }) { i ->
+            val side = sides[i]
+            var dialog: Dialog? = null
+            WheelKeyFilter.learn(side) { dialog?.dismiss() }
+            dialog = Windows.show(a, s(side.title), Windows.message(a, a.getString(R.string.wh_learn, s(side.title))),
+                onDismiss = { WheelKeyFilter.learn(null, null) })
+        }
+    }
+}

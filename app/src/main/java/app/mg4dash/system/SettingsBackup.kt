@@ -58,7 +58,8 @@ object SettingsBackup {
         (o.history || !isHistory(key)) && (o.haToken || key != TOKEN)
 
     /** [key] of the profiles' file: the list, the current one, each profile's settings and drive memory; not a switch underway. */
-    private fun profileKey(key: String) = key == "list" || key == "current" || key.startsWith("data_") || key.startsWith("sound_") || key.startsWith("drive_")
+    private fun profileKey(key: String) = key in setOf("list", "current", "next_id", "dashboard_owner") ||
+        listOf("data_", "sound_", "drive_", "apply_", "preset_", "dashboard_pending_").any(key::startsWith)
 
     // ── Writing ──
 

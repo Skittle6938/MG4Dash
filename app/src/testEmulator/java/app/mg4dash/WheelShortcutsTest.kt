@@ -1,0 +1,106 @@
+package app.mg4dash
+
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import app.mg4dash.system.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class WheelShortcutsTest {
+    private val c: Context get() = RuntimeEnvironment.getApplication()
+    private val seen = mutableListOf<WheelPress>()
+    private fun keys(double: Boolean) = StarGestures(Handler(Looper.getMainLooper()), { double }, seen::add)
+    private fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+    private fun tap(k: StarGestures) { k.event(true, false); k.event(false, false) }
+
+    @Test fun stockAndMG4ControlAliasesAcrossFamilies() {
+        for (gen in Firmware.Gen.values()) {
+            assertEquals(WheelSide.LEFT, WheelShortcuts.side(17, gen))
+            listOf(18, 286).forEach { assertEquals(WheelSide.RIGHT, WheelShortcuts.side(it, gen)) }
+            assertEquals(if (Firmware.familyOf(gen) == Firmware.Family.A9) WheelSide.LEFT else null, WheelShortcuts.side(5, gen))
+            listOf(88, 288, 301).forEach { assertNull(WheelShortcuts.side(it, gen)) }
+        }
+        for (name in listOf("android.intent.extra.hardkey.keycode", "keycode", "keyCode"))
+            assertEquals(286, StarKey.code(Intent().putExtra(name, 286)))
+    }
+
+    @Test fun shortIsImmediateUnlessThereIsADoubleBinding() {
+        tap(keys(false)); assertEquals(listOf(WheelPress.SHORT), seen); seen.clear()
+        val k = keys(true); tap(k); advance(299); assertTrue(seen.isEmpty())
+        advance(1); assertEquals(listOf(WheelPress.SHORT), seen)
+    }
+
+    @Test fun twoTapsAreOneDoubleAndHeldRepeatsNeverProduceShort() {
+        val k = keys(true)
+        tap(k); advance(180); tap(k); advance(600)
+        assertEquals(listOf(WheelPress.DOUBLE), seen); seen.clear()
+        k.event(true, false); advance(500)
+        k.event(true, true); k.event(true, true); k.event(false, true); k.event(false, false); advance(500)
+        assertEquals(listOf(WheelPress.LONG), seen)
+    }
+
+    @Test fun nativeLongOnReleaseAndIndependentStars() {
+        val left = keys(true); val right = keys(false)
+        left.event(false, true); tap(left); right.event(true, false); right.event(false, true)
+        assertEquals(listOf(WheelPress.LONG), seen)
+        advance(300); assertEquals(listOf(WheelPress.LONG, WheelPress.SHORT), seen)
+    }
+
+    @Test fun learnedAndroidStarConsumesOnlyThatDeviceAndReturnsToStockWhenCleared() {
+        val filter = org.robolectric.Robolectric.buildService(WheelKeyFilter::class.java).create().get()
+        val target = Profiles.create(c, "Driver", false).first!!
+        val side = WheelSide.RIGHT
+        var learnt = false
+        WheelKeyFilter.learn(side) { learnt = true }
+        fun key(token: String, down: Boolean, code: Int = 240) = filter.physicalKey(token, code, 31, down, 0, false)
+        assertFalse(key("home", true, android.view.KeyEvent.KEYCODE_HOME))
+        assertTrue(key("wheel/240/31", true)); assertTrue(learnt); assertTrue(key("wheel/240/31", false))
+        assertFalse(key("wheel/240/31", true))
+        WheelShortcuts.set(c, side, WheelPress.SHORT, "profile/" + target.id)
+        assertFalse(key("keyboard/240/31", true))
+        assertTrue(key("wheel/240/31", true)); assertTrue(key("wheel/240/31", false))
+        assertEquals(target.id, Profiles.current(c).id)
+        WheelShortcuts.clear(c, side)
+        assertFalse(key("wheel/240/31", true))
+    }
+
+    @Test fun nativeAssignmentRetainsItsRealOriginalAcrossRestartAndRelease() {
+        val local = c.getSharedPreferences("wheel-test", Context.MODE_PRIVATE)
+        var value: Int? = null
+        val writes = mutableListOf<Int>()
+        fun reconcile(owned: Boolean) = WheelNative.reconcileAssignment(local, "right", 7, owned, { value }, writes::add)
+        assertFalse(reconcile(true)); assertTrue(writes.isEmpty()); assertFalse(local.contains("right"))
+        value = 0
+        assertFalse(reconcile(true)); assertEquals(listOf(7), writes)
+        value = 7; assertTrue(reconcile(true)); assertEquals(0, local.getInt("right", -99))
+        assertFalse(reconcile(false)); assertEquals(listOf(7, 0), writes)
+        value = 0; assertTrue(reconcile(false)); assertFalse(local.contains("right"))
+        value = 3; reconcile(true); value = 7; reconcile(true)
+        value = 2; assertTrue(reconcile(false)); assertEquals(7, writes.last())
+        assertFalse(local.contains("right"))
+    }
+
+    @Test fun clearingPendingPressAndTesterNeverExecuteVehicleActions() {
+        val test = mutableListOf<Pair<WheelSide, WheelPress>>()
+        val b = Profiles.create(c, "Other", false).first!!
+        WheelShortcuts.set(c, WheelSide.LEFT, WheelPress.SHORT, "profile/" + b.id)
+        val before = Profiles.current(c).id
+        WheelShortcuts.test { side, press -> test += side to press }
+        WheelShortcuts.report(c, WheelSide.LEFT, true, false); WheelShortcuts.report(c, WheelSide.LEFT, false, false)
+        advance(300); assertEquals(listOf(WheelSide.LEFT to WheelPress.SHORT), test); assertEquals(before, Profiles.current(c).id)
+        WheelShortcuts.test(null)
+        WheelShortcuts.report(c, WheelSide.LEFT, true, false); WheelShortcuts.report(c, WheelSide.LEFT, false, false)
+        assertEquals(b.id, Profiles.current(c).id)
+        val k = keys(true); tap(k); k.reset(); advance(800); assertTrue(seen.isEmpty())
+    }
+}

@@ -177,6 +177,8 @@ object HomeSwitcher {
      */
     fun switchToStock(context: Context, auto: Boolean = false): Boolean {
         Prefs(context).valetMode = true
+        ProfileVehicle.cancel()
+        WheelSide.values().forEach { WheelNative.sync(context, it) }
         Prefs(context).valetAuto = auto
         Maintenance.hideLyricsOverlay()
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
