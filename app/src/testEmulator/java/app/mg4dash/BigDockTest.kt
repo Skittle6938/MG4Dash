@@ -51,14 +51,14 @@ class BigDockTest {
         assertTrue("six buttons: ${clickable(bar)}", clickable(bar) >= 6)
     }
 
-    /** The wide bar: half as wide again in the mode (×2 would eat the screen), ×2 elsewhere. */
+    /** The wide bar: half as wide again, in the mode and elsewhere (28/11: ×2 was as big as Grand affichage's bar). */
     @Test fun wideBarNarrowerInTheMode() {
         prefs.raw.edit().putBoolean("vertical_dock", true).putBoolean("wide_bar", true).putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", Prefs.STYLE_BIG).commit()
         val big = home()
         assertEquals(108, Dock.barDp(big))
         assertEquals(Math.round(108 * BigDisplay.DPI / 160f).toFloat(), big.findViewById<View>(R.id.dock).layoutParams.width.toFloat(), 1f)
         prefs.homeStyle = 0
-        assertEquals(144, Dock.barDp(home()))
+        assertEquals(108, Dock.barDp(home()))
     }
 
     /** MG's fog button keeps its pixels: the bar's top under it is 68 px high whatever the mode. */

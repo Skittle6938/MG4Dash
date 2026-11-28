@@ -127,7 +127,10 @@ object WheelShortcuts {
         else -> null
     }
     fun label(c: Context, target: String?): String {
-        Shortcuts.Slot.Ha.decode(target)?.let { return c.getString(R.string.du_ha) + " · " + it.label.ifBlank { it.entityId } }
+        Shortcuts.Slot.Ha.decode(target)?.let {
+            val name = c.getString(R.string.du_ha) + " · " + it.label.ifBlank { it.entityId }
+            return if (Shortcuts.asksFirst(Prefs(c), it.entityId)) name + " · " + c.getString(R.string.ha_confirm_short) else name
+        }
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
         return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: R.string.wh_none)
