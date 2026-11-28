@@ -46,3 +46,7 @@ résultat = voiture × (1 − O) + (calque posé sur le fond de la scène) × O.
 En pratique : dessiner la voiture dans un calque à part, y effacer O (DST_OUT), puis dessiner par-dessus le calque `winin` découpé par O (DST_IN sur une copie, ou un shader) ; le fond de la scène apparaît là où le calque est transparent. Le reste ne change pas : vitre restante à peine teintée, trait léger sur son bord haut.
 
 Non traité : le reflet de la voiture sous la vue de profil (le laisser tel quel), et les vitres du côté droit, toujours dessinées fermées et teintées dans le calque.
+
+Retouche du 28/11, 15 h 30 (Marc : « la rangée arrière, le dossier a l'air trop en avant ») : banquette arrière et ses trois appuie-tête reculés de 13 cm dans le modèle, l'appuie-tête arrive à la fin de l'ouverture, juste avant le montant. Les quatre calques `*_winin_*.png` ont été refaits, mêmes noms, mêmes places.
+
+Retouche du 28/11, 15 h 45 (demande de Marc, photos de sa voiture à l'appui) : la banquette arrière est reculée de 15 cm et son dossier et ses appuie-tête sont inclinés vers l'arrière (30 cm par mètre de hauteur). En profil, les appuie-tête arrière sont maintenant cachés derrière le montant ; en vue 3/4 on voit la banquette. Les quatre calques `*_winin_*.png` et l'aperçu sont remplacés, mêmes noms, mêmes tailles, mêmes positions.
