@@ -88,7 +88,8 @@ class VehicleActivity : PageActivity() {
         look = CarLook(this)
         header.addView(headButton(R.string.vh_sound) { startActivity(android.content.Intent(this, SoundActivity::class.java)) }, kit.lp(-2, -2, r = 12))
         header.addView(headButton(R.string.vh_saic) { Apps.open(this, Apps.stock(this, Apps.VEHICLE, Apps.VEHICLE_HMI), "SAIC") }, kit.lp(-2, -2, r = 12))
-        header.addView(kit.text(getString(R.string.vh_mg4control), 18f, R.color.on_action).apply {
+        // MG4Control's button only when it is installed (Marc, 28/11)
+        if (mg4ControlInstalled(this)) header.addView(kit.text(getString(R.string.vh_mg4control), 18f, R.color.on_action).apply {
             setPadding(kit.dp(20), kit.dp(12), kit.dp(20), kit.dp(12))
             setBackgroundResource(R.drawable.bg_aa_tile)
             setOnClickListener { Apps.open(this@VehicleActivity, Apps.MG4_CONTROL, "MG4 Control") }
@@ -143,6 +144,9 @@ class VehicleActivity : PageActivity() {
     /** The windows (FL FR RL RR) and the doors' lock. */
     private fun readOpenings(): Pair<List<Float?>, Boolean?> = if (app.mg4dash.BuildConfig.MOCK) MOCK_WINDOWS to MOCK_LOCKED
         else try { app.mg4dash.car.CarWindows.positions() to CarBridge.doorsLocked() } catch (_: Exception) { listOf<Float?>(null, null, null, null) to null }
+
+    /** MG4Control installed on this car. */
+    internal fun mg4ControlInstalled(c: android.content.Context) = app.mg4dash.system.Firmware.installed(c, Apps.MG4_CONTROL.packageName)
 
     private fun readGear(): Int? = if (app.mg4dash.BuildConfig.MOCK) MOCK_GEAR else try { app.mg4dash.car.ReadyState.gearRaw() } catch (_: Exception) { null }
 
