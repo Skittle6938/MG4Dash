@@ -1,17 +1,27 @@
 package app.mg4dash
 
 import android.content.Context
+import android.net.Network
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import app.mg4dash.settings.ProfileWindow
 import app.mg4dash.settings.ProfileManager
+import app.mg4dash.settings.WheelWindow
+import app.mg4dash.shortcuts.Shortcuts
+import app.mg4dash.system.Prefs
 import app.mg4dash.system.Profiles
+import app.mg4dash.system.WheelPress
+import app.mg4dash.system.WheelShortcuts
+import app.mg4dash.system.WheelSide
+import app.mg4dash.system.WifiFirst
 import app.mg4dash.ui.SwitchView
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -24,8 +34,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowBluetoothDevice
+import org.robolectric.shadows.ShadowNetwork
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLConnection
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /** Profiles, step 10: the menu of the Settings banner and the New profile window. */
@@ -53,6 +71,88 @@ class ProfileWindowTest {
 
     private fun row(root: View, text: String) = generateSequence<View>(texts(root).first { it.text.toString() == text }) { it.parent as? View }
         .first { it.isClickable }
+
+    @Implements(Network::class)
+    class HomeAssistantWifi : ShadowNetwork() {
+        companion object { val calls = LinkedBlockingQueue<List<String>>() }
+
+        @Implementation fun openConnection(url: URL): URLConnection {
+            require(url.host == "dash-test.local")
+            return object : HttpURLConnection(url) {
+                private val body = ByteArrayOutputStream()
+                override fun connect() = Unit
+                override fun usingProxy() = false
+                override fun getResponseCode() = 200
+                override fun getOutputStream() = body
+                override fun getInputStream() = (if (requestMethod == "GET")
+                    """[{"entity_id":"sensor.temp"},{"entity_id":"script.arrival","attributes":{"friendly_name":"Arrivée | maison"}}]"""
+                    else "[]").byteInputStream()
+                override fun disconnect() {
+                    calls.put(listOf(requestMethod, url.path, getRequestProperty("Authorization"), body.toString("UTF-8")))
+                }
+            }
+        }
+    }
+
+    @Test @Config(shadows = [HomeAssistantWifi::class])
+    fun configuredWheelPicksAnActionFromHomeAssistantAndDoublePressSendsItOnce() {
+        val a = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val prefs = Prefs(a)
+        WheelWindow(a).show()
+        val wheel = ShadowDialog.getLatestDialog().window!!.decorView
+        fun rightDouble() {
+            val label = texts(wheel).last { it.text == a.getString(R.string.wh_double) }
+            generateSequence<View>(label) { it.parent as? View }.first { it.isClickable }.performClick()
+        }
+        fun menu() = ShadowDialog.getLatestDialog()
+        fun offersHa() = texts(menu().window!!.decorView).any { it.text == a.getString(R.string.sc_ha) }
+        val calls = HomeAssistantWifi.calls
+        calls.clear()
+        val previousCheck = WifiFirst.check
+        val previousAsync = WifiFirst.async
+        try {
+            prefs.haUrl = "http://dash-test.local"
+            rightDouble(); assertFalse(offersHa()); menu().dismiss()
+            prefs.haToken = "wheel-test"
+            WifiFirst.check = { false }
+            WifiFirst.async = { it.run() }
+            WifiFirst.wifiUp(ShadowNetwork.newInstance(17))
+            rightDouble(); assertTrue(offersHa())
+            row(menu().window!!.decorView, a.getString(R.string.sc_ha)).performClick()
+            assertEquals(listOf("GET", "/api/states", "Bearer wheel-test", ""), calls.poll(5, TimeUnit.SECONDS))
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            fun list() = descendants(menu().window!!.decorView).filterIsInstance<ListView>().firstOrNull()
+            while (list() == null && System.nanoTime() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            val entities = requireNotNull(list())
+            assertEquals(1, entities.count)
+            entities.performItemClick(null, 0, 0)
+            val action = Shortcuts.Slot.Ha("script.arrival", "Arrivée | maison")
+            assertEquals(action.encode(), WheelShortcuts.action(a, WheelSide.RIGHT, WheelPress.DOUBLE))
+            assertTrue(texts(wheel).any { it.text == "Home Assistant · Arrivée | maison" })
+            assertTrue(Shortcuts.get(prefs, 0) === Shortcuts.Slot.Empty)
+            fun tap() {
+                WheelShortcuts.report(a, WheelSide.RIGHT, true, false)
+                WheelShortcuts.report(a, WheelSide.RIGHT, false, false)
+            }
+            tap(); tap()
+            val post = requireNotNull(calls.poll(5, TimeUnit.SECONDS))
+            assertEquals(listOf("POST", "/api/services/script/turn_on", "Bearer wheel-test"), post.take(3))
+            assertEquals("script.arrival", JSONObject(post.last()).getString("entity_id"))
+            prefs.haUrl = ""
+            rightDouble(); assertFalse(offersHa()); menu().dismiss()
+            tap(); tap(); idle()
+            assertTrue(calls.isEmpty())
+            assertEquals(action.encode(), WheelShortcuts.action(a, WheelSide.RIGHT, WheelPress.DOUBLE))
+        } finally {
+            WheelShortcuts.clear(a, WheelSide.RIGHT)
+            WifiFirst.reset()
+            WifiFirst.check = previousCheck
+            WifiFirst.async = previousAsync
+        }
+    }
 
     @Test fun bannerShowsTheCurrentProfile() {
         val a = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get(); idle()

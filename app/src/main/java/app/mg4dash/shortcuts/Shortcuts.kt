@@ -43,7 +43,18 @@ object Shortcuts {
     sealed class Slot {
         object Empty : Slot()
         data class App(val component: ComponentName) : Slot()
-        data class Ha(val entityId: String, val label: String) : Slot()
+        data class Ha(val entityId: String, val label: String) : Slot() {
+            fun encode() = "ha|$entityId|$label"
+
+            companion object {
+                fun decode(value: String?): Ha? {
+                    if (value?.startsWith("ha|") != true) return null
+                    val parts = value.split('|', limit = 3)
+                    if (parts.size != 3 || parts[1].isBlank()) return null
+                    return Ha(parts[1], parts[2])
+                }
+            }
+        }
         /** Turns ADB on, as the adbutil app (instead of launching it), with its state. */
         object Adb : Slot()
     }
@@ -53,7 +64,7 @@ object Shortcuts {
         val p = v.split('|')
         return when (p[0]) {
             "app" -> ComponentName.unflattenFromString(p.getOrElse(1) { "" })?.let { Slot.App(it) } ?: Slot.Empty
-            "ha" -> if (p.size >= 3) Slot.Ha(p[1], p.drop(2).joinToString("|")) else Slot.Empty
+            "ha" -> Slot.Ha.decode(v) ?: Slot.Empty
             "adb" -> Slot.Adb
             else -> Slot.Empty
         }
@@ -63,7 +74,7 @@ object Shortcuts {
         val v = when (s) {
             Slot.Empty -> null
             is Slot.App -> "app|" + s.component.flattenToString()
-            is Slot.Ha -> "ha|${s.entityId}|${s.label}"
+            is Slot.Ha -> s.encode()
             Slot.Adb -> "adb"
         }
         // A new action starts with the automatic state (#97)
@@ -318,7 +329,7 @@ object Shortcuts {
         app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_edit), choices.toList()) { w ->
                 when (choices[w]) {
                     choices[0] -> pickApp(activity, choices[0]) { cn -> if (cn != null) { set(prefs, i, Slot.App(cn)); refresh() } }
-                    choices[1] -> pickHa(activity) { id, label -> set(prefs, i, Slot.Ha(id, label)); refresh() }
+                    choices[1] -> pickHa(activity) { set(prefs, i, it); refresh() }
                     activity.getString(R.string.sc_clear) -> { set(prefs, i, Slot.Empty); refresh() }
                     activity.getString(R.string.sc_adb) -> { set(prefs, i, Slot.Adb); refresh() }
                     activity.getString(R.string.sw_fav_count) -> pickDensity(activity, refresh)
@@ -376,9 +387,9 @@ object Shortcuts {
     private val HA_DOMAINS = listOf("script", "automation", "scene", "button", "input_button", "cover", "switch", "light", "lock", "input_boolean")
 
     /** Lists Home Assistant's actionable entities and lets the user choose. */
-    private fun pickHa(activity: Activity, onPick: (String, String) -> Unit) {
+    internal fun pickHa(activity: Activity, onPick: (Slot.Ha) -> Unit) {
         val prefs = Prefs(activity)
-        if (prefs.haUrl.isBlank() || prefs.haToken.isBlank()) {
+        if (!prefs.haConfigured) {
             app.mg4dash.ui.Toasts.show(activity, R.string.ha_not_configured, long = true); return
         }
         thread {
@@ -394,11 +405,11 @@ object Shortcuts {
                 Log.w(TAG, "Home Assistant: ${e.message}"); null
             }
             main.post {
-                if (activity.isFinishing) return@post
+                if (activity.isFinishing || activity.isDestroyed) return@post
                 if (result == null) { app.mg4dash.ui.Toasts.show(activity, if (noWifi) R.string.ha_no_wifi else R.string.ha_error, long = true); return@post }
                 val labels = result.map { (id, name) -> if (name.isNotBlank()) "$name  ·  $id" else id }
                 searchList(activity, activity.getString(R.string.sc_ha), labels) { w ->
-                    result[w].let { (id, name) -> onPick(id, name.ifBlank { id.substringAfter('.') }) }
+                    result[w].let { (id, name) -> onPick(Slot.Ha(id, name.ifBlank { id.substringAfter('.') })) }
                 }
             }
         }
@@ -470,9 +481,13 @@ object Shortcuts {
         else -> "homeassistant/toggle"
     }
 
-    fun runHa(activity: Activity, slot: Slot.Ha) {
-        val prefs = Prefs(activity)
-        val app = activity.applicationContext
+    fun runHa(context: Context, slot: Slot.Ha) {
+        val app = context.applicationContext
+        val prefs = Prefs(app)
+        if (!prefs.haConfigured) {
+            ToastsUi.show(app, R.string.ha_not_configured, long = true)
+            return
+        }
         thread {
             var noWifi = false
             val ok = try {

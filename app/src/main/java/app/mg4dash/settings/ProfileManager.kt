@@ -24,6 +24,11 @@ import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.system.*
 import app.mg4dash.ui.*
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Two independently scrollable columns, with the activation action always in reach. */
 internal class ProfileManager(private val a: Activity, private val switched: () -> Unit) {
@@ -299,18 +304,19 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
 
     private fun editPreset(p: Profiles.Profile, category: ProfileCategory) {
         val draft = Profiles.values(a, p.id, category).toMutableMap()
-        val fields = PresetField.forCategory(category).filter { it.supported() || it in draft }
+        val fields = PresetField.forCategory(category)
         val group = Rows.group(a)
         fun paint() {
             group.removeAllViews()
-            fields.forEach { f ->
-                val state = CarBridge.state.value
+            val state = CarBridge.state.value
+            fields.filter { it.availableIn(state) || it in draft }.forEach { f ->
                 val choice = draft[f]
-                val options = if (f.supported()) (f.optionsFor(state) + listOfNotNull(choice)).distinct() else emptyList()
+                val available = f.availableIn(state)
+                val options = if (available) (f.optionsFor(state) + listOfNotNull(choice)).distinct() else emptyList()
                 val note = when (f) {
                     PresetField.STEERING, PresetField.PEDAL -> label(R.string.dv_custom_only)
                     PresetField.ECONOMY -> if (!app.mg4dash.car.DriveSettings.enduranceSettable) label(R.string.dv_unavailable) else null
-                    else -> if (!f.supported() || (state.connected && f.read(state) == null)) label(R.string.dv_unavailable) else null
+                    else -> if (!available || (state.connected && f.read(state) == null)) label(R.string.dv_unavailable) else null
                 }
                 Rows.add(group, Rows.row(a, label(f.title), note, Rows.value(a, choice?.let { f.label(a, it) } ?: label(R.string.pf_keep))) {
                     val labels = listOf(label(R.string.pf_keep)) + options.map { f.label(a, it) }
@@ -356,9 +362,13 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
                 addView(save, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(14) })
             }, LinearLayout.LayoutParams(-1, dp(68)))
         }
+        val watch = if (category == ProfileCategory.AIDS) MainScope() else null
         d = Windows.fullscreen(a, body, shown = {
             it.window?.setBackgroundDrawableResource(android.R.color.transparent)
             it.window?.setLayout(minOf(dp(1000), a.resources.displayMetrics.widthPixels - dp(32)), -1)
-        })
+        }, onDismiss = { watch?.cancel() })
+        watch?.launch {
+            CarBridge.state.map { it.assist.keys }.distinctUntilChanged().collect { paint() }
+        }
     }
 }

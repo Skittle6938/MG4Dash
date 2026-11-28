@@ -52,6 +52,8 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
 
     fun supported() = assist == null || app.mg4dash.BuildConfig.MOCK || assist.supported(Firmware.gen)
 
+    fun availableIn(s: VehicleState) = supported() && (assist?.isLaneWarning != true || assist in s.assist)
+
     fun options(): List<Int> = if (this == TEMPERATURE) (0 until CarBridge.tempSlots).map {
         (CarBridge.tempForSlot(it, CarBridge.tempSlots) * 2).roundToInt()
     }.distinct() else choices.toList()

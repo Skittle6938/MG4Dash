@@ -1155,6 +1155,7 @@ object CarBridge {
 
     fun setAssist(option: DriveSettings.Assist, value: Int) {
         if (value !in option.levels || (!BuildConfig.MOCK && !option.supported(Firmware.gen))) return
+        if (option.isLaneWarning && option !in _state.value.assist) return
         drive(option.name, mapOf(option.name to value)) { DriveSettings.setAssist(option, value) }
     }
 

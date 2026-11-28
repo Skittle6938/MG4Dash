@@ -157,7 +157,7 @@ object HaLive {
         if (watches.isEmpty()) { running = false; return }
         val context = app ?: return
         val prefs = Prefs(context)
-        if (prefs.haUrl.isBlank() || prefs.haToken.isBlank()) { main.postDelayed(tick, PERIOD_MS * 6); return }
+        if (!prefs.haConfigured) { main.postDelayed(tick, PERIOD_MS * 6); return }
         // Only the tiles really on screen: not behind the map's page, nor while another app is in front
         val shown = watches.filter { w -> w.view.get()?.let { it.isShown && it.windowVisibility == View.VISIBLE } == true }
             .map { it.entity }.toSet()
