@@ -108,10 +108,30 @@ class BigDisplayShots {
             prefs.raw.edit().putBoolean("vertical_dock", true).putInt("theme_mode", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
             val ctx = RuntimeEnvironment.getApplication()
             app.mg4dash.system.Profiles.update(ctx, app.mg4dash.system.Profiles.current(ctx).id, "Alex", null)
-            app.mg4dash.system.Profiles.create(ctx, "Sophie", fromCurrent = true)
+            val other = app.mg4dash.system.Profiles.create(ctx, "Sophie", fromCurrent = true).first!!
+            val driving = app.mg4dash.system.ProfileCategory.DRIVING
+            app.mg4dash.system.Profiles.enable(ctx, other.id, app.mg4dash.system.ProfileCategory.DASHBOARD, false)
+            app.mg4dash.system.Profiles.enable(ctx, other.id, driving, true)
+            app.mg4dash.system.Profiles.saveValues(ctx, other.id, driving,
+                mapOf(app.mg4dash.system.PresetField.MODE to 2, app.mg4dash.system.PresetField.REGEN to 2))
             val a = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get(); idle()
             save(a.window.decorView, "pf_settings_$lang.png")
             shoot(app.mg4dash.pages.TripsActivity::class.java, "pf_trips_$lang.png")
+            app.mg4dash.settings.ProfileManager(a) {}.show(); idle()
+            val manager = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            val matches = ArrayList<View>()
+            manager.window!!.decorView.findViewsWithText(matches, other.name, View.FIND_VIEWS_WITH_TEXT)
+            generateSequence(matches.first()) { it.parent as? View }.first { it.isClickable }.performClick()
+            save(manager.window!!.decorView, "profile_manager_$lang.png")
+            manager.dismiss()
+            if (lang == "fr") {
+                app.mg4dash.system.WheelShortcuts.set(ctx, app.mg4dash.system.WheelSide.LEFT, app.mg4dash.system.WheelPress.SHORT, "profile/" + other.id)
+                app.mg4dash.system.WheelShortcuts.set(ctx, app.mg4dash.system.WheelSide.RIGHT, app.mg4dash.system.WheelPress.LONG, "page/VEHICLE")
+                app.mg4dash.settings.WheelWindow(a).show(); idle()
+                val wheel = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+                save(wheel.window!!.decorView, "profile_stars_fr.png")
+                wheel.dismiss()
+            }
             app.mg4dash.settings.ProfileWindow.edit(a, null) {}
             idle()
             val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()

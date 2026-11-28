@@ -414,11 +414,12 @@ By default the curve gives 15 % at night, 35 % at dusk, 70 % on a grey day and 1
 
 ## Profiles
 
-Up to 5 profiles, for several drivers or several ways of driving, from the **Profile: Main ▾** menu at the top of Settings or the *Profile* tile of the shortcuts menu. Each profile keeps its own home (style, layout and cards, shortcuts), its look, its brightness curves, its audio source at startup, its map and web app, its Home Assistant, its weather city, its units and clock, and its speed camera alerts. Updates, ADB, maintenance mode, the energy data and the trips stay shared.
+Choose a profile from the menu at the top of **Settings** or the *Profile* shortcut tile. Under **Manage profiles**, select a driver on the left and choose which categories to apply. You can keep up to five profiles and pair each with a phone for automatic selection.
 
-- *New profile*: a name, started from the current profile or from the defaults.
-- *Phone paired* (optional): at the first connection of this phone after a start, MG4Dash switches to its profile by itself.
-- *Take back this profile's drive mode and regeneration* (in the profile's window, per profile): leaving the profile, MG4Dash notes the drive mode and regeneration; switching back to it, it puts them back.
+- **Dashboard** includes the layout, widgets, shortcuts, appearance, media and radar preferences. Leave it off to keep the dashboard already on screen.
+- **Driving**, **Driving aids** and **Comfort** use fixed values. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores what you saved, including after a temporary change on the road.
+- **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies all values and switches into a new profile.
+- **Settings › General › Steering wheel stars** assigns a short, long or double press on **★ left** and **☆ right** to a profile, a Dash page or the windows. Use *Test presses* to check the buttons on your firmware.
 
 ![Profile window](docs/screenshots/profile_window.png)
 

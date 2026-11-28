@@ -414,13 +414,14 @@ Par défaut, la courbe donne 15 % la nuit, 35 % au crépuscule, 70 % par temps g
 
 ## Profils
 
-Jusqu'à 5 profils, pour plusieurs conducteurs ou plusieurs façons de conduire, depuis le menu **Profil : Principal ▾** en haut des Réglages ou la tuile *Profil* du menu de raccourcis. Chaque profil garde son propre accueil (style, disposition et cartes, raccourcis), son apparence, ses courbes de luminosité, sa source audio au démarrage, sa carte et sa web app, son Home Assistant, sa ville météo, ses unités et son horloge, et ses alertes radars. Les mises à jour, l'ADB, le Mode Entretien, les données énergie et les trajets restent partagés.
+Choisis un profil en haut des **Réglages** ou depuis la tuile *Profil*. Dans **Gérer les profils**, sélectionne un conducteur à gauche et coche les catégories à appliquer. Tu peux créer jusqu’à cinq profils et associer chacun à un téléphone pour le sélectionner automatiquement.
 
-- *Nouveau profil* : un nom, à partir du profil actuel ou des réglages par défaut.
-- *Téléphone associé (facultatif)* : à la première connexion de ce téléphone après un démarrage, MG4Dash passe tout seul sur son profil.
-- *Reprendre le mode de conduite et la régénération de ce profil* (dans la fenêtre du profil, pour chaque profil) : en quittant le profil, MG4Dash note le mode de conduite et la régénération ; en y revenant, il les remet.
+- **Tableau de bord** regroupe la disposition, les widgets, les raccourcis, l’apparence, les médias et les réglages radar. Décoche-le pour garder le tableau de bord à l’écran.
+- **Conduite**, **Aides à la conduite** et **Confort** enregistrent des valeurs fixes. *Conserver* laisse un réglage à sa valeur actuelle. *Lire les valeurs de la voiture…* permet de choisir celles à recopier. **Réappliquer le profil** remet les valeurs enregistrées, même après un changement temporaire en route.
+- **Copier depuis…** copie les catégories choisies et garde les interrupteurs du profil destinataire. **Dupliquer le profil** reprend tous ses réglages et ses interrupteurs.
+- Dans **Réglages › Général › Touches étoile**, associe un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash ou aux vitres. *Tester les appuis* permet de vérifier les touches sur ton autoradio.
 
-![Fenêtre du profil](docs/screenshots/profile_window.png)
+![Gestion des profils](docs/screenshots/profile_window_fr.png)
 
 ## Avertisseur de radars
 

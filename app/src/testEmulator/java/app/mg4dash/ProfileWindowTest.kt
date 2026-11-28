@@ -9,6 +9,7 @@ import android.widget.TextView
 import app.mg4dash.settings.ProfileWindow
 import app.mg4dash.system.Profiles
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,6 +47,30 @@ class ProfileWindowTest {
         assertTrue(texts(a.window.decorView).any { it.text.toString() == "Tous les profils" })
     }
 
+    @Test fun selectingAndEditingAnotherProfileOnlyWritesWhenExplicitlyApplied() {
+        val target = Profiles.create(ctx, "Hiver", false).first!!
+        val a = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get()
+        val category = app.mg4dash.system.ProfileCategory.DRIVING
+        app.mg4dash.settings.ProfileManager(a) {}.show(); idle()
+        val manager = ShadowDialog.getLatestDialog()
+        fun row(root: View, text: String) = generateSequence<View>(texts(root).first { it.text == text }) { it.parent as? View }
+            .first { it.isClickable }
+        row(manager.window!!.decorView, "Hiver").performClick()
+        assertEquals("p1", Profiles.current(ctx).id)
+        row(manager.window!!.decorView, a.getString(category.title)).performClick()
+        val edit = ShadowDialog.getLatestDialog()
+        row(edit.window!!.decorView, a.getString(R.string.dv_mode)).performClick()
+        val pick = ShadowDialog.getLatestDialog()
+        row(pick.window!!.decorView, a.getString(R.string.dm_eco)).performClick()
+        assertTrue(Profiles.values(ctx, target.id, category).isEmpty())
+        row(edit.window!!.decorView, a.getString(R.string.pf_save)).performClick()
+        assertEquals(2, Profiles.values(ctx, target.id, category)[app.mg4dash.system.PresetField.MODE])
+        assertFalse(Profiles.enabled(ctx, target.id, category))
+        assertEquals("p1", Profiles.current(ctx).id)
+        row(manager.window!!.decorView, a.getString(R.string.pf_activate)).performClick()
+        assertEquals(target.id, Profiles.current(ctx).id)
+    }
+
     @Test fun newProfileWindow() {
         val a = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get(); idle()
         var switched = 0
@@ -60,10 +85,11 @@ class ProfileWindowTest {
         // The same name as another: refused
         name.setText("principal"); texts(d.window!!.decorView).first { it.text.toString() == a.getString(app.mg4dash.R.string.pf_save) }.performClick(); idle()
         assertTrue(d.isShowing)
-        // A new name: created, switched to, closed
+        // Creating a profile selects it for editing. Only explicit activation changes the driver.
         name.setText("Sophie"); texts(d.window!!.decorView).first { it.text.toString() == a.getString(app.mg4dash.R.string.pf_save) }.performClick(); idle()
         assertTrue(!d.isShowing)
-        assertEquals("Sophie", Profiles.current(ctx).name)
+        assertEquals("Principal", Profiles.current(ctx).name)
+        assertTrue(Profiles.list(ctx).any { it.name == "Sophie" })
         assertEquals(1, switched)
     }
 }

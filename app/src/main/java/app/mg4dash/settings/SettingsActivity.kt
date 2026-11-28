@@ -227,6 +227,9 @@ class SettingsActivity : AppCompatActivity() {
         })
 
         // ════ Vehicle tab: units, equipment, climate, and startup sound ════
+        val wheelPanel = panel(genR, getString(R.string.wh_title))
+        row(wheelPanel, button(getString(R.string.wh_configure)) { WheelWindow(this).show() })
+        text(wheelPanel, getString(R.string.pf_all), 14f, R.color.text_title)
         val units = panel(genL, getString(R.string.st_formats))
         dropdown(units, getString(R.string.st_units), listOf(getString(R.string.st_units_car), "km · kWh/100 km", "miles · mi/kWh"), { prefs.units }) { prefs.units = it }
         dropdown(units, getString(R.string.st_pressure), listOf(getString(R.string.st_mode_auto_short), "bar", "psi", "kPa"), { prefs.pressureUnit }) { prefs.pressureUnit = it }

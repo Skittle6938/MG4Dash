@@ -220,6 +220,12 @@
             </intent-filter>
         </receiver>
         <!-- Voice memos: records whatever screen is shown, until Stop or the car switched off -->
+        <service android:name=".system.WheelKeyFilter" android:label="@string/wh_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/wheel_keys" />
+        </service>
+
         <service android:name=".memo.MemoService" android:exported="false" />
     </application>
 </manifest>

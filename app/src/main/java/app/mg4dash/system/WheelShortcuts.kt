@@ -1,0 +1,153 @@
+package app.mg4dash.system
+
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import app.mg4dash.MainActivity
+import app.mg4dash.R
+import app.mg4dash.apps.AppsActivity
+import app.mg4dash.car.CarWindows
+import app.mg4dash.pages.*
+import app.mg4dash.settings.SettingsActivity
+import app.mg4dash.ui.Toasts
+
+enum class WheelSide(val title: Int) { LEFT(R.string.wh_left), RIGHT(R.string.wh_right) }
+enum class WheelPress(val title: Int) { SHORT(R.string.wh_short), LONG(R.string.wh_long), DOUBLE(R.string.wh_double) }
+
+enum class WheelPage(val title: Int, val screen: Class<*>) {
+    HOME(R.string.dock_home, MainActivity::class.java), VEHICLE(R.string.dock_vehicle, VehicleActivity::class.java),
+    ENERGY(R.string.dock_energy, EnergyActivity::class.java), CLIMATE(R.string.dock_climate, ClimateActivity::class.java),
+    PHONE(R.string.dock_phone, PhoneActivity::class.java), SOUND(R.string.title_sound, SoundActivity::class.java),
+    TRIPS(R.string.title_trips, TripsActivity::class.java), APPS(R.string.apps_all, AppsActivity::class.java),
+    SETTINGS(R.string.dock_settings, SettingsActivity::class.java)
+}
+
+/** One recognizer per physical star. Repeated down and isolated up reports are harmless. */
+internal class StarGestures(
+    private val handler: Handler, private val doubleAssigned: () -> Boolean,
+    private val emit: (WheelPress) -> Unit
+) {
+    private var pressed = false
+    private var held = false
+    private var second = false
+    private var waiting = false
+    private val short = Runnable { if (waiting) { waiting = false; emit(WheelPress.SHORT) } }
+    private val long = Runnable {
+        if (pressed && !held) {
+            held = true
+            if (second) { second = false; emit(WheelPress.SHORT) }
+            emit(WheelPress.LONG)
+        }
+    }
+
+    fun event(down: Boolean, nativeLong: Boolean) {
+        if (down && !pressed) {
+            pressed = true
+            held = false
+            second = waiting
+            waiting = false
+            handler.removeCallbacks(short)
+            handler.postDelayed(long, 500)
+        }
+        if (nativeLong && pressed) long.run()
+        if (down || !pressed) return
+        pressed = false
+        handler.removeCallbacks(long)
+        when {
+            held -> Unit
+            second -> emit(WheelPress.DOUBLE)
+            doubleAssigned() -> { waiting = true; handler.postDelayed(short, 300) }
+            else -> emit(WheelPress.SHORT)
+        }
+        second = false
+    }
+
+    fun reset() {
+        handler.removeCallbacks(short); handler.removeCallbacks(long)
+        pressed = false; held = false; waiting = false; second = false
+    }
+}
+
+object WheelShortcuts {
+    const val OPEN = "windows/open"
+    const val CLOSE = "windows/close"
+    const val STOP = "windows/stop"
+    private val main = Handler(Looper.getMainLooper())
+    private val gestures = mutableMapOf<WheelSide, StarGestures>()
+    private var tester: ((WheelSide, WheelPress) -> Unit)? = null
+    internal val testing get() = tester != null
+    private fun prefs(c: Context) = c.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE)
+    private fun key(s: WheelSide, p: WheelPress) = "wheel_shortcut_${s.name}_${p.name}"
+    fun action(c: Context, s: WheelSide, p: WheelPress) = prefs(c).getString(key(s, p), null)
+    fun assigned(c: Context, s: WheelSide) = WheelPress.values().any { action(c, s, it) != null }
+    fun set(c: Context, s: WheelSide, p: WheelPress, value: String?) {
+        gestures[s]?.reset()
+        prefs(c).edit().putString(key(s, p), value).apply()
+        if (!assigned(c, s)) WheelKeyFilter.forget(c, s)
+        WheelNative.sync(c, s)
+    }
+    fun clear(c: Context, s: WheelSide) {
+        gestures[s]?.reset()
+        prefs(c).edit().also { e -> WheelPress.values().forEach { e.remove(key(s, it)) } }.apply()
+        WheelKeyFilter.forget(c, s)
+        WheelNative.sync(c, s)
+    }
+    fun forgetProfile(c: Context, id: String) {
+        for (s in WheelSide.values()) for (p in WheelPress.values())
+            if (action(c, s, p) == "profile/$id") set(c, s, p, null)
+    }
+    fun test(listener: ((WheelSide, WheelPress) -> Unit)?) {
+        gestures.values.forEach { it.reset() }
+        tester = listener
+    }
+    // MG4Control's MG4ControlService documents 17 / 286 / 18. Dash's A9 launcher also reports left as 5.
+    internal fun side(code: Int, gen: Firmware.Gen): WheelSide? = when {
+        code == 17 -> WheelSide.LEFT
+        code == 18 || code == 286 -> WheelSide.RIGHT
+        code == 5 && Firmware.familyOf(gen) == Firmware.Family.A9 -> WheelSide.LEFT
+        else -> null
+    }
+
+    fun report(c: Context, side: WheelSide, down: Boolean, long: Boolean) {
+        if (!testing && (!assigned(c, side) || Prefs(c).valetMode)) { gestures[side]?.reset(); return }
+        gestures.getOrPut(side) {
+            val app = c.applicationContext
+            StarGestures(main, { testing || action(app, side, WheelPress.DOUBLE) != null }) { press ->
+                val listener = tester
+                if (listener != null) listener(side, press)
+                else if (!Prefs(app).valetMode) run(app, action(app, side, press))
+            }
+        }.event(down, long)
+    }
+
+    fun windowLabel(target: String?): Int? = when (target) {
+        OPEN -> R.string.wh_open_windows; CLOSE -> R.string.wh_close_windows; STOP -> R.string.wh_stop_windows
+        else -> null
+    }
+    fun label(c: Context, target: String?): String {
+        if (target?.startsWith("profile/") == true)
+            return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
+        return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: R.string.wh_none)
+    }
+
+    private fun run(c: Context, target: String?) {
+        target ?: return
+        when {
+            target.startsWith("profile/") -> {
+                val id = target.substringAfter('/')
+                val profile = Profiles.list(c).find { it.id == id } ?: return
+                Profiles.switchTo(c, id, "wheel")
+                Toasts.show(c, c.getString(R.string.pf_switched, profile.name))
+            }
+            target.startsWith("page/") -> {
+                val page = WheelPage.values().find { it.name == target.substringAfter('/') } ?: return
+                c.startActivity(Intent(c, page.screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+            windowLabel(target) != null -> {
+                if (!CarWindows.available) { Toasts.show(c, R.string.dv_unavailable); return }
+                if (target == STOP) CarWindows.stopAll("wheel") else CarWindows.all(target == OPEN, "wheel")
+            }
+        }
+    }
+}

@@ -45,6 +45,12 @@ class AdapterService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.ICarAd
     fun queryClient(code: Int): IBinder? = binderInt(1, code)
 }
 
+/** SWI69 IPK, queryClient 5. The saved right-star assignment is separate from the instantaneous key event. */
+internal class IpkStarService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.ipk.ICarIpkService") {
+    fun hvacCustomSwitch() = int(10)
+    fun setHvacCustomSwitch(value: Int) = voidInt(9, value)
+}
+
 /** Climate (queryClient 7). The "switch" calls move one step, with no argument. */
 class HvacService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.hvac.ICarHvacService") {
     val hvacPowerStatus get() = bool(6)

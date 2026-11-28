@@ -44,6 +44,15 @@ object CarBridge {
     private val _state = MutableStateFlow(VehicleState())
     val state: StateFlow<VehicleState> = _state
 
+    // Profile confirmation must read telemetry, before optimistic values and display holds are applied.
+    internal data class Reading(val state: VehicleState, val time: Long = android.os.SystemClock.uptimeMillis())
+    @Volatile internal var observedDriving: Reading? = null
+        private set
+    @Volatile internal var observedClimate: Reading? = null
+        private set
+    @Volatile internal var observedHeating: Reading? = null
+        private set
+
     @Volatile private var adapter: AdapterService? = null
     @Volatile private var hvac: HvacService? = null
     @Volatile private var ev: EvService? = null
@@ -225,6 +234,9 @@ object CarBridge {
     /** Binder of the car state service (queryClient 0xb: gear, READY), for [ReadyState]. Off the main thread. */
     internal fun carStateBinder(): IBinder? = query(0xb)
 
+    internal fun ipkStar(): IpkStarService? = if (Firmware.gen == Firmware.Gen.SWI69)
+        query(5)?.takeIf { it.interfaceDescriptor == "com.saicmotor.carapi.ipk.ICarIpkService" }?.let(::IpkStarService) else null
+
     private fun query(code: Int): IBinder? = try {
         adapter?.queryClient(code)
     } catch (e: Exception) {
@@ -343,7 +355,9 @@ object CarBridge {
         val l = CarProps.readIntArea(SEAT_HEAT_L, HEAT_AREA)?.takeIf { it in 0..3 }
         val r = CarProps.readIntArea(SEAT_HEAT_R, HEAT_AREA)?.takeIf { it in 0..3 }
         val w = CarProps.readIntArea(WHEEL_HEAT, HEAT_AREA)?.takeIf { it >= 0 }?.let { if (it > 0) 1 else 0 }
-        if (l != s.seatHeatL || r != s.seatHeatR || w != s.wheelHeat) _state.value = s.copy(seatHeatL = l, seatHeatR = r, wheelHeat = w)
+        val read = s.copy(seatHeatL = l, seatHeatR = r, wheelHeat = w)
+        observedHeating = Reading(read)
+        if (read != s) _state.value = read
         // A failed read (startup, car asleep) must no longer make the buttons disappear (#19)
         if (l != null) appContext?.let { c ->
             val sp = app.mg4dash.system.Prefs(c).raw
@@ -361,7 +375,7 @@ object CarBridge {
         _state.value = if (left) _state.value.copy(seatHeatL = next) else _state.value.copy(seatHeatR = next)
         heatHoldUntil = System.currentTimeMillis() + 2_500
         if (BuildConfig.MOCK) return
-        scope.launch {
+        scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             CarProps.setIntArea(if (left) SEAT_HEAT_L else SEAT_HEAT_R, HEAT_AREA, 1, "heated seat ${if (left) "L" else "R"}")
             delay(2_600); refreshHeating()
         }
@@ -373,7 +387,7 @@ object CarBridge {
         _state.value = _state.value.copy(wheelHeat = if (on) 0 else 1)
         heatHoldUntil = System.currentTimeMillis() + 2_500
         if (BuildConfig.MOCK) return
-        scope.launch {
+        scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             CarProps.setIntArea(WHEEL_HEAT, HEAT_AREA, 1, "heated wheel")
             delay(2_600); refreshHeating()
         }
@@ -471,7 +485,13 @@ object CarBridge {
     private fun refreshHvac() {
         if (hvac != null) detectTempRange()
         val h = hvac ?: run {
-            if (Firmware.family != Firmware.Family.A9) { _state.value = held(LegacyCar.readHvac(_state.value)); afterHvacRead(legacy = true) }
+            if (Firmware.family != Firmware.Family.A9) {
+                val previous = _state.value
+                val read = LegacyCar.readHvac(previous)
+                if (read !== previous) observedClimate = Reading(read)
+                _state.value = held(read)
+                afterHvacRead(legacy = true)
+            }
             return
         }
         refreshA9Hvac(h)
@@ -605,7 +625,7 @@ object CarBridge {
             autoAirVolume = safe { h.autoAirVolume }?.takeIf { it in 0..2 },
             defrostLinked = safe { h.defrostLinkage }?.takeIf { it in 0..1 }?.let { it == 0 },
             ecoLinked = safe { h.ecoLinkage }?.takeIf { it in 1..2 }?.let { it == 1 },
-        ).let { held(it) }
+        ).also { observedClimate = Reading(it) }.let { held(it) }
     }
 
     private fun refreshEnergy() {
@@ -693,7 +713,7 @@ object CarBridge {
     /** Climate command on old SDK firmwares (blocking, so off the main thread). */
     private fun legacy(label: String, action: () -> Boolean) {
         ownCommandAt = android.os.SystemClock.elapsedRealtime()
-        scope.launch {
+        scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             val front = ourFrontTask()
             val ok = try { action() } catch (e: Exception) { Log.w(TAG, "SET $label: ${e.message}"); false }
             Log.i(TAG, "SET $label (old SDK) → $ok")
@@ -891,7 +911,7 @@ object CarBridge {
     private fun command(label: String, action: (HvacService) -> Unit) {
         if (BuildConfig.MOCK) { MockCar.command(label, _state); return }
         ownCommandAt = android.os.SystemClock.elapsedRealtime()
-        scope.launch {
+        scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             val h = hvac ?: run { Log.w(TAG, "$label ignored: climate not connected"); return@launch }
             try {
                 action(h)
@@ -1024,11 +1044,13 @@ object CarBridge {
         "tsr" -> copy(tsr = v); "udw" -> copy(udw = v); else -> this
     }
 
-    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw")
+    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "enduranceMode")
 
     /** Rereads the driving settings: a pending choice stays until confirmed or given up; a setting that stops answering keeps its last value. */
     private fun refreshDrive() {
-        val (s, refused) = settle(_state.value, DriveSettings.read(_state.value), System.currentTimeMillis())
+        val read = DriveSettings.read(_state.value)
+        observedDriving = Reading(read)
+        val (s, refused) = settle(_state.value, read, System.currentTimeMillis())
         _state.value = s
         _drivePending.value = pending.keys.toSet()
         refused?.let { Log.w(TAG, "SET $it not confirmed by the car"); _driveRefused.tryEmit(it) }
@@ -1059,11 +1081,21 @@ object CarBridge {
      * A driving setting command: [targets] shown at once, the command off the main thread, then rereads until the car
      * confirms. Never refused while driving (owner's choice).
      */
+    // A newer profile can supersede an activation during the debounce before the write.
+    private val driveRequest = ThreadLocal<() -> Boolean>()
+    private val profileJob = ThreadLocal<kotlinx.coroutines.Job>()
+    internal fun withProfileRequest(job: kotlinx.coroutines.Job, current: () -> Boolean, send: () -> Unit) {
+        profileJob.set(job)
+        driveRequest.set(current)
+        try { send() } finally { driveRequest.remove(); profileJob.remove() }
+    }
+
     private fun drive(label: String, targets: Map<String, Int>, action: () -> Boolean) {
         var s = _state.value
         targets.forEach { (f, v) -> s = s.drive(f, v) }
         _state.value = s
         if (BuildConfig.MOCK) return
+        val stillRequested = driveRequest.get()
         val until = System.currentTimeMillis() + PENDING_MS
         targets.forEach { (f, v) -> pending[f] = v to until }
         _drivePending.value = pending.keys.toSet()
@@ -1072,6 +1104,11 @@ object CarBridge {
         driveJobs[group]?.cancel()
         driveJobs[group] = scope.launch {
             delay(DRIVE_DEBOUNCE_MS)
+            if (stillRequested != null && !stillRequested()) {
+                targets.keys.forEach { pending.remove(it) }
+                refreshDrive()
+                return@launch
+            }
             pending.keys.filter { it in targets }.forEach { f -> pending[f]?.let { pending[f] = it.first to System.currentTimeMillis() + PENDING_MS } }
             val ok = try { action() } catch (e: Exception) { Log.w(TAG, "SET $label: ${e.message}"); false }
             Log.i(TAG, "SET $label → $ok")
@@ -1148,7 +1185,7 @@ object CarBridge {
     ) {
         if (BuildConfig.MOCK) { MockCar.command(label, _state); return }
         ownCommandAt = android.os.SystemClock.elapsedRealtime()
-        scope.launch {
+        scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
                 val h = hvac ?: run { Log.w(TAG, "$label ignored: climate not connected"); return@launch }
                 var steps = 0
@@ -1215,7 +1252,7 @@ object CarBridge {
         Log.i(TAG, "leaving AUTO, back to fan $fan, direction $dir, recirc $rec")
         if (BuildConfig.MOCK) { _state.value = _state.value.copy(autoOn = false, fanSpeed = fan ?: _state.value.fanSpeed, fanDirection = dir ?: _state.value.fanDirection, recirc = rec ?: _state.value.recirc); return }
         ownCommandAt = android.os.SystemClock.elapsedRealtime()
-        scope.launch {
+        scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
                 if (useLegacy) {
                     try {
@@ -1283,11 +1320,13 @@ object CarBridge {
      * The SAIC command has no argument and moves one step; if the car does not offer
      * the auto state through this button, two steps go back to the start state (no change).
      */
-    fun toggleRecirc() {
-        // From the mode shown, not the car's (not reread yet after a quick previous tap, #34): shown at once and held
-        val target = nextRecirc(_state.value.recirc)
+    fun toggleRecirc() = setRecirc(nextRecirc(_state.value.recirc))
+
+    fun setRecirc(target: Int) {
+        if (target !in 0..2) return
         holdRecirc = target to System.currentTimeMillis() + RECIRC_HOLD_MS
         recircTarget = target
+        recircRequest = driveRequest.get()
         if (BuildConfig.MOCK) { _state.value = _state.value.copy(recirc = target); return }
         _state.value = _state.value.copy(recirc = target)
         if (recircRunning.getAndSet(true)) return   // the steps under way go on to this last mode
@@ -1299,6 +1338,7 @@ object CarBridge {
                     // One step at a time, rereading the car, towards the last mode chosen; 3 steps go round the cycle
                     var steps = 0
                     while (true) {
+                        if (recircRequest?.invoke() == false) break
                         val want = recircTarget ?: break
                         val h = hvac
                         val cur = if (h != null) safe { h.airCirculationStatus }?.takeIf { it >= 0 } else LegacyCar.loopMode()
@@ -1318,6 +1358,7 @@ object CarBridge {
 
     /** The recirculation mode the steps under way go to: the last one chosen. */
     @Volatile private var recircTarget: Int? = null
+    @Volatile private var recircRequest: (() -> Boolean)? = null
     private val recircRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**

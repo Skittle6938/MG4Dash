@@ -1,4 +1,45 @@
 key|en|fr|de|es|it|nl|tr|cs
+pf_auto_volume|Fan level in AUTO|Débit en mode AUTO|Luftmenge im AUTO-Modus|Caudal en modo AUTO|Flusso in modalità AUTO|Luchtvolume in AUTO|AUTO modunda hava debisi|Proudění v režimu AUTO
+pf_dashboard|Dashboard|Tableau de bord|Dashboard|Panel de inicio|Dashboard|Dashboard|Gösterge paneli|Nástěnka
+pf_driving|Driving|Conduite|Fahreinstellungen|Conducción|Guida|Rijden|Sürüş|Jízda
+pf_comfort|Comfort|Confort|Komfort|Confort|Comfort|Comfort|Konfor|Komfort
+pf_manage|Manage profiles|Gérer les profils|Profile verwalten|Gestionar perfiles|Gestisci profili|Profielen beheren|Profilleri yönet|Spravovat profily
+pf_activate|Activate profile|Activer le profil|Profil aktivieren|Activar perfil|Attiva profilo|Profiel activeren|Profili etkinleştir|Aktivovat profil
+pf_reapply|Reapply profile|Réappliquer le profil|Profil erneut anwenden|Volver a aplicar el perfil|Riapplica profilo|Profiel opnieuw toepassen|Profili yeniden uygula|Znovu použít profil
+pf_copy_from|Copy from…|Copier depuis…|Kopieren von…|Copiar de…|Copia da…|Kopiëren van…|Şuradan kopyala…|Kopírovat z…
+pf_copy_to|%1$s → %2$s|%1$s → %2$s|%1$s → %2$s|%1$s → %2$s|%1$s → %2$s|%1$s → %2$s|%1$s → %2$s|%1$s → %2$s
+pf_copy|Copy|Copier|Kopieren|Copiar|Copia|Kopiëren|Kopyala|Kopírovat
+pf_duplicate|Duplicate profile|Dupliquer le profil|Profil duplizieren|Duplicar perfil|Duplica profilo|Profiel dupliceren|Profili çoğalt|Duplikovat profil
+pf_on_apply|Apply when activating this profile|À appliquer au changement de profil|Bei Aktivierung dieses Profils anwenden|Aplicar al activar este perfil|Applica all’attivazione del profilo|Toepassen bij activeren van dit profiel|Bu profil etkinleştiğinde uygula|Použít při aktivaci profilu
+pf_toggle|Apply %1$s|Appliquer %1$s|%1$s anwenden|Aplicar %1$s|Applica %1$s|%1$s toepassen|%1$s uygula|Použít %1$s
+pf_owner|Dashboard of %1$s|Tableau de bord de %1$s|Dashboard von %1$s|Panel de %1$s|Dashboard di %1$s|Dashboard van %1$s|%1$s gösterge paneli|Nástěnka profilu %1$s
+pf_visible|On screen · %1$s|À l’écran · %1$s|Auf dem Bildschirm · %1$s|En pantalla · %1$s|Sullo schermo · %1$s|Op het scherm · %1$s|Ekranda · %1$s|Na obrazovce · %1$s
+pf_keep|Keep current|Conserver|Beibehalten|Conservar|Mantieni|Behouden|Mevcut değeri koru|Ponechat
+pf_read|Read from the car…|Lire les valeurs de la voiture…|Vom Fahrzeug übernehmen…|Leer del vehículo…|Leggi dall’auto…|Uitlezen uit de auto…|Araçtan oku…|Načíst z vozidla…
+pf_partial|Could not apply: %1$s|Réglages non appliqués : %1$s|Nicht angewendet: %1$s|No se pudo aplicar: %1$s|Impossibile applicare: %1$s|Niet toegepast: %1$s|Uygulanamadı: %1$s|Nepoužitá nastavení: %1$s
+pf_climate_auto|Automatic climate|Climatisation automatique|Klimaautomatik|Climatización automática|Climatizzatore automatico|Automatische klimaatregeling|Otomatik klima|Automatická klimatizace
+pf_ac|A/C|A/C|A/C|A/C|A/C|A/C|A/C|A/C
+pf_seat_left|Heated left seat|Siège chauffant gauche|Sitzheizung links|Asiento calefactable izquierdo|Sedile riscaldato sinistro|Stoelverwarming links|Sol koltuk ısıtması|Vyhřívání levého sedadla
+pf_seat_right|Heated right seat|Siège chauffant droit|Sitzheizung rechts|Asiento calefactable derecho|Sedile riscaldato destro|Stoelverwarming rechts|Sağ koltuk ısıtması|Vyhřívání pravého sedadla
+wh_title|Steering wheel stars|Touches étoile|Sterntasten am Lenkrad|Teclas de estrella del volante|Tasti stella al volante|Sterknoppen op het stuur|Direksiyondaki yıldız tuşları|Hvězdičky na volantu
+wh_left|★ Left star|★ Étoile gauche|★ Linke Sterntaste|★ Estrella izquierda|★ Stella sinistra|★ Linker ster|★ Sol yıldız|★ Levá hvězdička
+wh_right|☆ Right star|☆ Étoile droite|☆ Rechte Sterntaste|☆ Estrella derecha|☆ Stella destra|☆ Rechter ster|☆ Sağ yıldız|☆ Pravá hvězdička
+wh_short|Short press|Appui court|Kurz drücken|Pulsación corta|Pressione breve|Kort indrukken|Kısa basma|Krátký stisk
+wh_long|Long press|Appui long|Lange drücken|Pulsación larga|Pressione lunga|Lang indrukken|Uzun basma|Dlouhý stisk
+wh_double|Double press|Double appui|Zweimal drücken|Doble pulsación|Doppia pressione|Dubbel indrukken|Çift basma|Dvojstisk
+wh_none|No action|Aucune action|Keine Aktion|Sin acción|Nessuna azione|Geen actie|İşlem yok|Žádná akce
+wh_page|Open a page|Ouvrir une page|Seite öffnen|Abrir una página|Apri una pagina|Pagina openen|Sayfa aç|Otevřít stránku
+wh_profile|Apply a profile|Appliquer un profil|Profil anwenden|Aplicar un perfil|Applica un profilo|Profiel toepassen|Profil uygula|Použít profil
+wh_open_windows|Open all windows|Ouvrir toutes les vitres|Alle Fenster öffnen|Abrir todas las ventanillas|Apri tutti i finestrini|Alle ramen openen|Tüm camları aç|Otevřít všechna okna
+wh_close_windows|Close all windows|Fermer toutes les vitres|Alle Fenster schließen|Cerrar todas las ventanillas|Chiudi tutti i finestrini|Alle ramen sluiten|Tüm camları kapat|Zavřít všechna okna
+wh_stop_windows|Stop all windows|Arrêter les vitres|Alle Fenster stoppen|Detener las ventanillas|Ferma i finestrini|Alle ramen stoppen|Camları durdur|Zastavit všechna okna
+wh_restore|Restore button|Rétablir la touche|Taste zurücksetzen|Restablecer tecla|Ripristina tasto|Knop herstellen|Tuşu sıfırla|Obnovit tlačítko
+wh_test|Test presses|Tester les appuis|Tasten testen|Probar pulsaciones|Prova le pressioni|Knoppen testen|Tuşları dene|Vyzkoušet stisky
+wh_press|Press either star.|Appuie sur l’une des étoiles.|Eine Sterntaste drücken.|Pulsa una de las estrellas.|Premi una delle stelle.|Druk op een van de sterren.|Yıldız tuşlarından birine bas.|Stiskněte jednu z hvězdiček.
+wh_configure|Configure shortcuts|Configurer les raccourcis|Kurzbefehle einrichten|Configurar accesos directos|Configura scorciatoie|Snelkoppelingen instellen|Kısayolları ayarla|Nastavit zkratky
+wh_input|Identify a physical button|Identifier une touche physique|Physische Taste zuordnen|Identificar una tecla física|Identifica un tasto fisico|Fysieke knop herkennen|Fiziksel tuşu tanımla|Přiřadit fyzické tlačítko
+wh_service_desc|If the factory action also opens, enable steering wheel stars in Accessibility. Then return here to identify the button.|Si l’action d’origine se lance aussi, active les touches étoile dans Accessibilité. Reviens ici pour identifier la touche.|Wird auch die Werksfunktion ausgelöst, die Sterntasten unter Bedienungshilfen aktivieren. Danach hier die Taste zuordnen.|Si también se activa la acción de fábrica, habilita las estrellas en Accesibilidad. Vuelve aquí para identificar la tecla.|Se parte anche l’azione originale, attiva i tasti stella in Accessibilità. Poi torna qui per identificare il tasto.|Start de fabrieksfunctie ook? Schakel de sterknoppen in bij Toegankelijkheid en wijs hier de knop toe.|Fabrika işlevi de çalışıyorsa Erişilebilirlik’te yıldız tuşlarını etkinleştir. Sonra tuşu tanımlamak için buraya dön.|Pokud se spustí i původní funkce, zapněte hvězdičky v nastavení přístupnosti. Pak zde přiřaďte tlačítko.
+wh_learn|Press %1$s on the steering wheel.|Appuie sur %1$s au volant.|%1$s am Lenkrad drücken.|Pulsa %1$s en el volante.|Premi %1$s sul volante.|Druk op %1$s op het stuur.|Direksiyonda %1$s tuşuna bas.|Na volantu stiskněte %1$s.
 app_name|MG4Dash|MG4Dash|MG4Dash|MG4Dash|MG4Dash|MG4Dash|MG4Dash|MG4Dash
 title_climate|CLIMATE|CLIMATISATION|KLIMA|CLIMATIZACIÓN|CLIMATIZZAZIONE|KLIMAAT|KLİMA|KLIMATIZACE
 title_energy|ENERGY|ÉNERGIE|ENERGIE|ENERGÍA|ENERGIA|ENERGIE|ENERJİ|ENERGIE
@@ -1189,7 +1230,7 @@ pf_edit|Edit the profile|Modifier le profil|Profil bearbeiten|Editar el perfil|M
 pf_delete|Delete the profile|Supprimer le profil|Profil löschen|Eliminar el perfil|Elimina il profilo|Profiel verwijderen|Profili sil|Smazat profil
 pf_name|Name|Nom|Name|Nombre|Nome|Naam|Ad|Jméno
 pf_start|Start from|Partir de|Ausgehend von|Partir de|Partire da|Beginnen met|Başlangıç|Vycházet z
-pf_from_current|This profile|Ce profil|Diesem Profil|Este perfil|Questo profilo|Dit profiel|Bu profil|Tento profil
+pf_from_current|Dashboard on screen|Tableau de bord affiché|Angezeigtes Dashboard|Panel en pantalla|Dashboard visualizzata|Getoond dashboard|Ekrandaki gösterge paneli|Zobrazená nástěnka
 pf_from_defaults|The default settings|Les réglages par défaut|Den Standardeinstellungen|Los ajustes por defecto|Le impostazioni predefinite|De standaardinstellingen|Varsayılan ayarlar|Výchozí nastavení
 pf_phone|Phone paired (optional)|Téléphone associé (facultatif)|Zugeordnetes Telefon (optional)|Teléfono asociado (opcional)|Telefono associato (facoltativo)|Gekoppelde telefoon (optioneel)|Eşlenen telefon (isteğe bağlı)|Přiřazený telefon (volitelné)
 pf_phone_none|None|Aucun|Keines|Ninguno|Nessuno|Geen|Yok|Žádný

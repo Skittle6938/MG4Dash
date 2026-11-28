@@ -72,14 +72,17 @@ object Rows {
      * A row: [title] (and [sub] in grey) on the left, [control] on the right; touching anywhere on it runs [onClick].
      * At least [ROW_DP] high.
      */
-    fun row(c: Context, title: CharSequence, sub: CharSequence?, control: View?, onClick: (() -> Unit)?): LinearLayout {
+    fun row(c: Context, title: CharSequence, sub: CharSequence?, control: View?, onClick: (() -> Unit)?): LinearLayout =
+        row(c, title, sub, control, 20f, onClick)
+
+    fun row(c: Context, title: CharSequence, sub: CharSequence?, control: View?, titleSp: Float, onClick: (() -> Unit)?): LinearLayout {
         val row = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = TAG_ROW
             minimumHeight = dp(c, ROW_DP); setPadding(0, dp(c, 12), 0, dp(c, 12))
         }
         val texts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(TextView(c).apply { text = title; setTextColor(col(c, R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f) })
-        if (!sub.isNullOrEmpty()) texts.addView(TextView(c).apply { text = sub; setTextColor(col(c, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f) },
+        texts.addView(TextView(c).apply { text = title; setTextColor(col(c, R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSp) })
+        if (!sub.isNullOrEmpty()) texts.addView(TextView(c).apply { text = sub; setTextColor(col(c, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSp * 0.75f) },
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(c, 3) })
         row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         control?.let { row.addView(it, (it.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(-2, -2)).apply { leftMargin = dp(c, 24) }) }
