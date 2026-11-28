@@ -40,8 +40,10 @@ class BigPagesTest {
 
     @Test fun panelsScrollInTheMode() {
         prefs.raw.edit().putBoolean("vertical_dock", true).putInt("home_style", Prefs.STYLE_BIG).commit()
+        // Energy, Vehicle and Climate are not enlarged (28/11): laid out to the screen, nothing to scroll
         for (cls in listOf(app.mg4dash.pages.EnergyActivity::class.java, app.mg4dash.pages.VehicleActivity::class.java,
-            app.mg4dash.pages.ClimateActivity::class.java, app.mg4dash.pages.SoundActivity::class.java)) {
+            app.mg4dash.pages.ClimateActivity::class.java)) assertEquals(cls.simpleName, null, bodyScroll(open(cls)))
+        for (cls in listOf(app.mg4dash.pages.SoundActivity::class.java)) {
             val sv = bodyScroll(open(cls))
             assertTrue("${cls.simpleName}: its body scrolls", sv != null)
             val content = sv!!.getChildAt(0)

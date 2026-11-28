@@ -48,7 +48,9 @@ class BigDisplayTest {
         assertEquals(BigDisplay.DPI, home.resources.configuration.densityDpi)
         assertEquals(big, density(home), 0.001f)
         assertEquals(big, home.resources.displayMetrics.scaledDensity, 0.001f)
-        assertEquals(big, density(open(ClimateActivity::class.java)), 0.001f)
+        assertEquals(big, density(open(app.mg4dash.pages.SoundActivity::class.java)), 0.001f)
+        // Energy, Vehicle and Climate keep the panel's size (28/11): laid out to the screen
+        assertEquals(1f, density(open(ClimateActivity::class.java)), 0.001f)
         assertEquals(big, density(open(app.mg4dash.apps.AppsActivity::class.java)), 0.001f)
         // Settings keeps its size, and so does Android: the application and the system are not touched
         assertEquals(1f, density(open(SettingsActivity::class.java)), 0.001f)
@@ -72,7 +74,7 @@ class BigDisplayTest {
         assertEquals(1f, density(settings), 0.001f)
         assertEquals(big, density(home), 0.001f)
         // And the other way: a page opened after Settings is enlarged again, Settings stays as it is
-        val page = open(ClimateActivity::class.java)
+        val page = open(app.mg4dash.pages.SoundActivity::class.java)
         assertEquals(big, density(page), 0.001f)
         assertEquals(1f, density(settings), 0.001f)
         assertEquals(big, density(home), 0.001f)

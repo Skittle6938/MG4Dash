@@ -42,6 +42,8 @@ class VehicleActivity : PageActivity() {
         @JvmField var MOCK_LOCKED: Boolean? = true
     }
 
+    /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
+    override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_vehicle)
     override val page = app.mg4dash.ui.Dock.Page.VEHICLE
 
