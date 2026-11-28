@@ -61,7 +61,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         private var wheelX = 0f
 
         init {
-            view.addView(kit.text(t.uppercase(), 12f, R.color.text_title).apply { letterSpacing = .1f }, kit.lp(-2, -2))
+            view.addView(kit.text(t.uppercase(), 15f, R.color.text_title).apply { letterSpacing = .1f }, kit.lp(-2, -2))
             val r = kit.row()
             r.addView(left.view, kit.lp(-2, -2))
             r.addView(View(context).apply { setBackgroundColor(Themes.color(context, R.color.panel_border)) }, kit.lp(1, kit.dp(38), l = 16, r = 16))

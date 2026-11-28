@@ -324,7 +324,7 @@ class VehicleActivity : PageActivity() {
             val pressure = kpa?.takeIf { it in 50..600 }
             val p = pressure?.let { Units.pressureText(this, it) } ?: "—"
             val side = getString(if (i % 2 == 0) R.string.sr_left else R.string.sr_right)
-            val sub = temp?.takeIf { it in -40..150 }?.let { "$side · $it °C" } ?: side
+            val sub = temp?.takeIf { it in -40..150 }?.let { "$side $it °C" } ?: side
             (if (i < 2) stage.front else stage.rear).set(i % 2 == 0, p, sub, TyreStatus.from(pressure, state))
         }
     }
