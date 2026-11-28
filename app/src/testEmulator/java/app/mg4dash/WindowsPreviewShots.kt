@@ -62,6 +62,10 @@ class WindowsPreviewShots {
         shot(app.mg4dash.pages.VehicleActivity::class.java, 1, "vehicle_windows.png")
         side = true; v.MOCK_WINDOWS = listOf(1f, 0f, .4f, 0f)
         shot(app.mg4dash.pages.VehicleActivity::class.java, 1, "vehicle_windows_side.png")
-        side = false; v.MOCK_WINDOWS = listOf(0f, 0f, 0f, 0f); v.MOCK_LOCKED = true; v.MOCK_LIGHTS = false
+        // Light theme: the page through the open windows in profile, the cabin in three-quarter view
+        shot(app.mg4dash.pages.VehicleActivity::class.java, 2, "vehicle_windows_side_light.png")
+        side = false
+        shot(app.mg4dash.pages.VehicleActivity::class.java, 2, "vehicle_windows_light.png")
+        v.MOCK_WINDOWS = listOf(0f, 0f, 0f, 0f); v.MOCK_LOCKED = true; v.MOCK_LIGHTS = false
     }
 }

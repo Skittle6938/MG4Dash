@@ -194,6 +194,14 @@ class WindowsCarTest {
         assertEquals(0f, WindowGlass.shift(0f, 141), 0f)
     }
 
+    /** The cabin seen through the open windows: a layer per view and theme, shipped with the app. */
+    @Test fun cabinLayersShipped() {
+        listOf("q_winin_day", "q_winin_night", "s_winin_day", "s_winin_night", "q_win_f", "q_win_r", "s_win_f", "s_win_r").forEach { n ->
+            val b = ctx.assets.open("showroom/$n.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+            assertTrue(n, b != null && b.width > 0)
+        }
+    }
+
     @Test fun windowsWord() {
         assertEquals("Windows", OpeningsColumn.windowsWord(ctx, listOf(0f, 0f, null, .01f)))
         assertEquals("1 open", OpeningsColumn.windowsWord(ctx, listOf(.5f, 0f, 0f, 0f)))

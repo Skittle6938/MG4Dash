@@ -12,18 +12,25 @@ import android.graphics.RectF
 import android.graphics.Shader
 
 /**
- * The windows going down in the car's doors (validated mock-up, 28/11): nothing drawn when closed; the open part
- * turned almost black (the glass' reflections off), what is left of the glass barely tinted, its top edge a faint
- * line. Masks rendered from the 3D model in the car pictures' frame (`q_win_*` three-quarter, `s_win_*` profile),
+ * The windows going down in the car's doors (validated mock-up, 28/11): nothing drawn when closed; the open part cut
+ * out of the car with the cabin seen through it, what is left of the glass barely tinted, its top edge a faint line. Masks rendered from the 3D model in the car pictures' frame (`q_win_*` three-quarter, `s_win_*` profile),
  * cropped to each window; the visible side is the left one: f = front left, r = rear left.
  * Marc asked twice for it darker: the glass and its line stay barely visible.
  */
 class WindowGlass(private val context: Context) {
     /**
-     * Light theme (Marc, 28/11): in profile the page shows through the open windows (the car seen across), in
-     * three-quarter view a lighter cabin is seen; the dark theme keeps the nearly black opening.
+     * Seen through the open windows (Marc, 28/11): the cabin rendered from the 3D model (`*_winin_day` light theme,
+     * `*_winin_night` dark), the page showing where it is see-through (the far side's tinted windows).
      */
     private val light = app.mg4dash.ui.Themes.isLight(context)
+    private val interiors = HashMap<Boolean, Bitmap?>()
+
+    /** The cabin layer of the view, and where it goes in the picture. */
+    private fun interior(threeQuarter: Boolean): Bitmap? = interiors.getOrPut(threeQuarter) {
+        val name = "${if (threeQuarter) "q" else "s"}_winin_${if (light) "day" else "night"}"
+        try { context.assets.open("showroom/$name.png").use { BitmapFactory.decodeStream(it) } }
+        catch (e: Exception) { android.util.Log.w("MG4L.Showroom", "window interior $name: ${e.message}"); null }
+    }
     /** A window's mask: its crop, where the crop starts in the picture, and the height of the window's box. */
     private class Mask(val bitmap: Bitmap, val x: Int, val y: Int, val boxH: Int)
 
@@ -48,19 +55,14 @@ class WindowGlass(private val context: Context) {
      * the view; [front] and [rear]: the left windows' opening (0 closed to 1 open), null = not shown.
      */
     fun draw(canvas: Canvas, box: RectF, imageW: Int, imageH: Int, threeQuarter: Boolean, front: Float?, rear: Float?) =
-        each(box, imageW, threeQuarter, front, rear) { name, m, open, k -> render(name, m, open, 1.5f / k, imageH, openingOf(threeQuarter)) }
+        each(box, imageW, threeQuarter, front, rear) { name, m, open, k -> render(name, m, open, 1.5f / k, imageH, threeQuarter) }
             ?.forEach { (b, d) -> canvas.drawBitmap(b, null, d, paint) }
-
-    /** Light theme, profile: whether the open parts are cut out of the car (call [cut] inside the car's layer). */
-    fun seeThrough(threeQuarter: Boolean) = openingOf(threeQuarter) == Opening.THROUGH
 
     /** The open parts taken out of what is drawn under them (the car, in its own layer): the page shows through. */
     fun cut(canvas: Canvas, box: RectF, imageW: Int, threeQuarter: Boolean, front: Float?, rear: Float?) =
         each(box, imageW, threeQuarter, front, rear) { name, m, open, _ -> openMask(name, m, open) }
             ?.forEach { (b, d) -> canvas.drawBitmap(b, null, d, cutPaint) }
 
-    private enum class Opening { DARK, INTERIOR, THROUGH }
-    private fun openingOf(threeQuarter: Boolean) = when { !light -> Opening.DARK; threeQuarter -> Opening.INTERIOR; else -> Opening.THROUGH }
     private val cutPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
 
     /** Each visible window's bitmap and where it goes on screen. */
@@ -91,9 +93,9 @@ class WindowGlass(private val context: Context) {
         return b
     }
 
-    private fun render(name: String, m: Mask, open: Float, edge: Float, imageH: Int, opening: Opening): Bitmap? {
+    private fun render(name: String, m: Mask, open: Float, edge: Float, imageH: Int, threeQuarter: Boolean): Bitmap? {
         val pct = Math.round(open * 100)
-        val key = "$name|$pct|${Math.round(edge * 10)}|$opening"
+        val key = "$name|$pct|${Math.round(edge * 10)}"
         cache[key]?.let { return it }
         val src = m.bitmap
         val d = shift(pct / 100f, m.boxH)
@@ -103,11 +105,14 @@ class WindowGlass(private val context: Context) {
             val l = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
             build(Canvas(l)); rc.drawBitmap(l, 0f, 0f, null); l.recycle()
         }
-        // The open part: the mask less the mask moved down; nearly black (dark theme), a lighter cabin (light theme,
-        // three-quarter view), nothing in profile where the car has been cut out under it
-        if (opening != Opening.THROUGH) layer { c ->
-            c.drawBitmap(src, 0f, 0f, null); c.drawBitmap(src, 0f, d, out)
-            tint.shader = null; tint.color = if (opening == Opening.DARK) DARK else INTERIOR; c.drawPaint(tint)
+        // The open part (cut out of the car by [cut]): the cabin layer seen through it, the page where it is clear
+        interior(threeQuarter)?.let { cabin ->
+            val (ix, iy) = if (threeQuarter) Q_INTERIOR else S_INTERIOR
+            layer { c ->
+                c.drawBitmap(cabin, (ix - m.x).toFloat(), (iy - m.y).toFloat(), null)
+                c.drawBitmap(src, 0f, 0f, keep)
+                c.drawBitmap(src, 0f, d, out)
+            }
         }
         if (!onlyDark(open)) {
             // What is left of the glass: barely tinted, lighter at the top of the picture
@@ -143,10 +148,9 @@ class WindowGlass(private val context: Context) {
             "s_win_f" to intArrayOf(719, 59, 1055, 226), "s_win_r" to intArrayOf(1088, 59, 1403, 205),
             "q_win_f" to intArrayOf(836, 113, 1037, 254), "q_win_r" to intArrayOf(1054, 111, 1248, 230),
         )
-        /** The cabin seen through an open window in the light theme: a light grey blue at 80 %. */
-        private const val INTERIOR = 0xCC97A3B5.toInt()
-        /** #03050A at 92 %. */
-        private const val DARK = 0xEB03050A.toInt()
+        /** Where the cabin layers go in the pictures (three-quarter 1600 x 720, profile 1840 x 680). */
+        private val Q_INTERIOR = 786 to 103
+        private val S_INTERIOR = 698 to 57
         /** rgba(150, 205, 255) from 7.5 % to 3 %. */
         private const val GLASS_TOP = 0x1396CDFF
         private const val GLASS_BOTTOM = 0x0896CDFF
