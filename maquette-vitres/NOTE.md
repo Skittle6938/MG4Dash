@@ -32,3 +32,17 @@ Dans la maquette validée la voiture est décalée de 30 px vers la gauche (à l
 
 ## 4. Limites dites à Marc
 Seule la vitre conducteur donne sa vraie position ; les trois autres sont estimées. Sur la voiture, on ne voit que le côté gauche.
+
+## 5. Voir à travers les vitres ouvertes (ajout du 28/11, 15 h 25, demande de Marc)
+Marc : « En thème clair quand les vitres sont ouvertes on doit voir à travers la voiture en vue de profil et en vue 3/4 on devrait voir un peu l'intérieur de la voiture, en tout cas plus clair qu'actuellement ». Aperçu : `vitres-ouvertes-apercu.jpg`.
+
+Calques rendus depuis le modèle 3D (vitres gauches retirées, habitacle éclairé par une lampe douce sous le toit, vitres droites en teinte légère) :
+- `s_winin_day.png`, `s_winin_night.png` : profil, à poser en (698, 57) de l'image 1840×680 (734×222) ;
+- `q_winin_day.png`, `q_winin_night.png` : vue 3/4, à poser en (786, 103) de l'image 1600×720 (505×206).
+RGBA, alpha droit. L'alpha est partiel là où on voit le fond à travers la voiture (vitres du côté opposé, teintées), plein sur les sièges, les appuie-tête, les montants et les garnitures. Hors des vitres le calque est vide. `day` pour le thème clair, `night` pour le thème sombre (même géométrie, lampe plus faible). Aucune peinture de carrosserie dedans : valable pour toutes les couleurs, livrées et les deux carrosseries.
+
+Fusion, à la place de l'aplat `#03050A` de la section 1 : avec O = M moins (M décalé de d), la partie ouverte,
+résultat = voiture × (1 − O) + (calque posé sur le fond de la scène) × O.
+En pratique : dessiner la voiture dans un calque à part, y effacer O (DST_OUT), puis dessiner par-dessus le calque `winin` découpé par O (DST_IN sur une copie, ou un shader) ; le fond de la scène apparaît là où le calque est transparent. Le reste ne change pas : vitre restante à peine teintée, trait léger sur son bord haut.
+
+Non traité : le reflet de la voiture sous la vue de profil (le laisser tel quel), et les vitres du côté droit, toujours dessinées fermées et teintées dans le calque.
