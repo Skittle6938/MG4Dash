@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Střecha</string>
     <string name="sr_roof_body">Barva karoserie</string>
     <string name="sr_roof_black">Černá střecha</string>
-    <string name="sr_stock">Původní</string>
     <string name="sr_three_quarter">Tři čtvrtě</string>
     <string name="sr_profile">Profil</string>
     <string name="sr_mg4_colours">Barvy MG4</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Polohu hlásí jen okno řidiče; zbylá tři se odhadují podle doby, po kterou je MG4Dash ovládal.</string>
     <string name="wc_mg4control">MG4Control umí okna při odchodu zavřít také: nech zapnuté jen jedno z nich.</string>
     <string name="wc_beep_volume">Hlasitost pípnutí</string>
+    <string name="ha_confirm_title">Odeslat tento příkaz?</string>
+    <string name="ha_confirm_send">Potvrdit</string>
+    <string name="ha_send_how">Po stisknutí</string>
+    <string name="ha_send_direct">Odeslat hned</string>
+    <string name="ha_send_ask">Nejdřív požádat o potvrzení</string>
 </resources>

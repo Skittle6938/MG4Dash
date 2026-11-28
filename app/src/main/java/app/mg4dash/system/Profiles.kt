@@ -40,7 +40,7 @@ object Profiles {
         "map_app", "map_apps_recent", "map_zoom", "map_heading_up", "map_theme", "map_auto_hide", "map_float", "map_float_rect",
         "map_floating", "map_offline_switch", "web_url", "web_urls", "web_float", "web_float_rect", "web_floating", "web_wake_s",
         // Services: Home Assistant, the weather's town and model
-        "ha_url", "ha_token", "weather_city", "weather_lat", "weather_lon", "weather_model",
+        "ha_url", "ha_token", "ha_confirm", "weather_city", "weather_lat", "weather_lon", "weather_model",
         // Units, 12 h clock, consumption period
         "units", "pressure_unit", "clock_12", "consumption_period",
         // Speed cameras: sounds, visual alerts, volumes, thresholds
@@ -224,6 +224,7 @@ object Profiles {
     /** Listeners told after each switch (the screens, the bar, the shortcuts menu, MG4Radio). */
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Profile) -> Unit>()
     fun onSwitch(l: (Profile) -> Unit) { listeners += l }
+    fun offSwitch(l: (Profile) -> Unit) { listeners -= l }
 
     /** A profile chosen by hand since this start (Settings, the tile): the paired phone no longer switches. */
     @Volatile var manualThisStart = false

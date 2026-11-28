@@ -115,6 +115,14 @@
         </activity>
 
         <!-- Android Auto button of Radio Dash's bars (MG4Radio #5): same user, not exported -->
+        <!-- Home Assistant command marked "ask first": its big confirmation window -->
+        <activity
+            android:name=".shortcuts.HaConfirmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
+
         <activity
             android:name=".ui.OpenProjectionActivity"
             android:excludeFromRecents="true"

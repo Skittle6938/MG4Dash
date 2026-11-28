@@ -1507,7 +1507,6 @@
     <string name="sr_roof">Toit</string>
     <string name="sr_roof_body">Couleur carrosserie</string>
     <string name="sr_roof_black">Toit noir</string>
-    <string name="sr_stock">D\'origine</string>
     <string name="sr_three_quarter">Trois-quarts</string>
     <string name="sr_profile">Profil</string>
     <string name="sr_mg4_colours">Couleurs MG4</string>
@@ -1594,4 +1593,9 @@
     <string name="wc_sensor_note">Seule la vitre conducteur donne sa position ; les trois autres sont estimées d\'après la durée pendant laquelle MG4Dash les a commandées.</string>
     <string name="wc_mg4control">MG4Control peut aussi fermer les vitres en partant : n\'en garde qu\'un des deux actif.</string>
     <string name="wc_beep_volume">Volume du bip</string>
+    <string name="ha_confirm_title">Envoyer cette commande ?</string>
+    <string name="ha_confirm_send">Confirmer</string>
+    <string name="ha_send_how">Quand on appuie dessus</string>
+    <string name="ha_send_direct">Envoyer directement</string>
+    <string name="ha_send_ask">Demander confirmation avant</string>
 </resources>

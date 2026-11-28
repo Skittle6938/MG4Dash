@@ -129,6 +129,10 @@ class ProfileWindowTest {
             val entities = requireNotNull(list())
             assertEquals(1, entities.count)
             entities.performItemClick(null, 0, 0)
+            // Sent at once or after a confirmation window (28/11): at once here
+            shadowOf(Looper.getMainLooper()).idle()
+            row(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, a.getString(R.string.ha_send_direct)).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
             val action = Shortcuts.Slot.Ha("script.arrival", "Arrivée | maison")
             assertEquals(action.encode(), WheelShortcuts.action(a, WheelSide.RIGHT, WheelPress.DOUBLE))
             assertTrue(texts(wheel).any { it.text == "Home Assistant · Arrivée | maison" })
@@ -269,6 +273,8 @@ class ProfileWindowTest {
     }
 
     @Test fun shortDrivingEditorAndItsModePickerScrollByTouchWithSaveInReach() {
+        // In Custom mode, so steering and brake pedal are offered too (hidden in the other modes since 28/11)
+        app.mg4dash.car.CarBridge.setDriveMode(7); idle()
         val a = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get()
         ProfileManager(a) {}.show(); idle()
         row(ShadowDialog.getLatestDialog().window!!.decorView, a.getString(R.string.pf_driving)).performClick()
