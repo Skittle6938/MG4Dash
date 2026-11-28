@@ -1550,4 +1550,5 @@
     <string name="wc_course_desc">Wie lange Beifahrer- und hintere Fenster ganz öffnen oder schließen</string>
     <string name="wc_sensor_note">Nur das Fahrerfenster meldet seine Position; die drei anderen werden nach der Ansteuerdauer durch MG4Dash geschätzt.</string>
     <string name="wc_mg4control">MG4Control kann die Fenster beim Verlassen ebenfalls schließen: nur eines von beiden aktiv lassen.</string>
+    <string name="wc_beep_volume">Lautstärke des Tons</string>
 </resources>

@@ -1550,4 +1550,5 @@
     <string name="wc_course_desc">Yolcu ve arka camların tamamen açılma veya kapanma süresi</string>
     <string name="wc_sensor_note">Yalnızca sürücü camı konumunu bildirir; diğer üçü MG4Dash\'in onları ne kadar süre hareket ettirdiğine göre tahmin edilir.</string>
     <string name="wc_mg4control">MG4Control da ayrılırken camları kapatabilir: yalnızca birini açık tut.</string>
+    <string name="wc_beep_volume">Bip ses seviyesi</string>
 </resources>

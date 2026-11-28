@@ -1550,4 +1550,5 @@
     <string name="wc_course_desc">How long the passenger and rear windows take to open or close fully</string>
     <string name="wc_sensor_note">Only the driver\'s window reports its position; the three others are estimated from how long MG4Dash moved them.</string>
     <string name="wc_mg4control">MG4Control can also close the windows when leaving: keep only one of the two on.</string>
+    <string name="wc_beep_volume">Beep volume</string>
 </resources>
