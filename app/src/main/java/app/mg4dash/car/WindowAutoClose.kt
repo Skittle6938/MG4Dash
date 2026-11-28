@@ -11,8 +11,8 @@ import android.util.Log
 
 /**
  * "Close the windows when leaving the car" (Settings › Windows): [WindowAutoCloseTrigger] fed every second with READY,
- * the lever and the speed, then [CarWindows.all] closes them, with a beep each second of the delay. The doors may be
- * locked afterwards. A wake lock keeps the head unit awake while the windows move as the car switches off.
+ * the lever and the speed, then [CarWindows.all] closes them, with a beep each second of the delay. The doors are never
+ * locked: the car accepts it with the key inside and could not be opened again (tried on 28/11). A wake lock keeps the head unit awake while the windows move as the car switches off.
  */
 object WindowAutoClose {
     private const val TAG = "Windows"
@@ -33,14 +33,13 @@ object WindowAutoClose {
     const val VOLUME_MAX = 100
     const val VOLUME_STEP = 5
     const val VOLUME_DEFAULT = 80
-    private const val KEY_LOCK = "win_autoclose_lock"
     private const val KEY_LAST = "win_autoclose_last"
     private const val KEY_LAST_AT = "win_autoclose_last_at"
 
     enum class Result { DONE, PARTIAL, CANCELLED }
 
     data class Settings(val enabled: Boolean, val speedOn: Boolean, val speedKmh: Int, val timeOn: Boolean, val timeMin: Int,
-                        val both: Boolean, val delayS: Int, val beep: Boolean, val lock: Boolean, val beepVolume: Int = VOLUME_DEFAULT) {
+                        val both: Boolean, val delayS: Int, val beep: Boolean, val beepVolume: Int = VOLUME_DEFAULT) {
         fun arming() = WindowAutoCloseTrigger.Arming(speedKmh = speedKmh.toFloat().takeIf { speedOn }, afterMs = (timeMin * 60_000L).takeIf { timeOn }, requireBoth = both)
     }
 
@@ -65,7 +64,7 @@ object WindowAutoClose {
             timeOn = p.getBoolean(KEY_TIME_ON, true), timeMin = p.getInt(KEY_TIME, 5).coerceIn(WindowAutoCloseTrigger.TIME_MIN_MIN, WindowAutoCloseTrigger.TIME_MAX_MIN),
             both = p.getBoolean(KEY_BOTH, false),
             delayS = p.getInt(KEY_DELAY, WindowAutoCloseTrigger.DELAY_DEFAULT_S).coerceIn(WindowAutoCloseTrigger.DELAY_MIN_S, WindowAutoCloseTrigger.DELAY_MAX_S),
-            beep = p.getBoolean(KEY_BEEP, true), lock = p.getBoolean(KEY_LOCK, false),
+            beep = p.getBoolean(KEY_BEEP, true),
             beepVolume = p.getInt(KEY_BEEP_VOLUME, VOLUME_DEFAULT).coerceIn(VOLUME_MIN, VOLUME_MAX),
         )
     }
@@ -73,7 +72,7 @@ object WindowAutoClose {
     fun save(c: Context, s: Settings) {
         prefs(c).edit().putBoolean(KEY_ENABLED, s.enabled).putBoolean(KEY_SPEED_ON, s.speedOn).putInt(KEY_SPEED, s.speedKmh)
             .putBoolean(KEY_TIME_ON, s.timeOn).putInt(KEY_TIME, s.timeMin).putBoolean(KEY_BOTH, s.both).putInt(KEY_DELAY, s.delayS)
-            .putBoolean(KEY_BEEP, s.beep).putBoolean(KEY_LOCK, s.lock).putInt(KEY_BEEP_VOLUME, s.beepVolume.coerceIn(VOLUME_MIN, VOLUME_MAX)).apply()
+            .putBoolean(KEY_BEEP, s.beep).remove("win_autoclose_lock").putInt(KEY_BEEP_VOLUME, s.beepVolume.coerceIn(VOLUME_MIN, VOLUME_MAX)).apply()
         // A new volume: the next beep uses it
         worker.post { try { tone?.release() } catch (_: Exception) { }; tone = null }
         apply(c)
@@ -142,14 +141,9 @@ object WindowAutoClose {
         }
     }
 
-    /** Tests: what locks the doors after the close. */
-    @androidx.annotation.VisibleForTesting internal var locker: () -> Unit = { CarBridge.lockDoors() }
-
     @androidx.annotation.VisibleForTesting internal fun close(c: Context) {
         Log.i(TAG, "auto close: closing the windows")
-        val lock = settings(c).lock
         CarWindows.all(open = false, origin = "auto close") { ok ->
-            if (lock) locker()
             record(if (ok) Result.DONE else Result.PARTIAL)
             release()
         }

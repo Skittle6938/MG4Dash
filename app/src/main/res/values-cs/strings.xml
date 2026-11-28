@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Prodleva před zavřením</string>
     <string name="wc_beep">Varovné pípnutí</string>
     <string name="wc_beep_desc">Jedno pípnutí za sekundu během prodlevy</string>
-    <string name="wc_lock">Poté zamknout dveře</string>
     <string name="wc_last">Poslední zavření</string>
     <string name="wc_last_none">Zatím žádné</string>
     <string name="wc_last_done">Úplné, %1$s</string>

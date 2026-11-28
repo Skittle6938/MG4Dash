@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Verzögerung vor dem Schließen</string>
     <string name="wc_beep">Warnton</string>
     <string name="wc_beep_desc">Ein Ton pro Sekunde während der Verzögerung</string>
-    <string name="wc_lock">Danach Türen verriegeln</string>
     <string name="wc_last">Letztes Schließen</string>
     <string name="wc_last_none">Noch keines</string>
     <string name="wc_last_done">Vollständig, %1$s</string>

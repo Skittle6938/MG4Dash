@@ -157,7 +157,7 @@ class WindowsCarTest {
         val s = WindowAutoClose.settings(ctx)
         assertFalse("off by default", s.enabled)
         assertEquals(20, s.speedKmh); assertEquals(5, s.timeMin); assertEquals(5, s.delayS)
-        assertTrue(s.speedOn && s.timeOn && s.beep); assertFalse(s.both); assertFalse(s.lock)
+        assertTrue(s.speedOn && s.timeOn && s.beep); assertFalse(s.both)
         assertEquals(5_000L, CarWindows.courseMs(ctx))
         WindowAutoClose.save(ctx, s.copy(speedKmh = 200, timeMin = 99, delayS = 99))
         val b = WindowAutoClose.settings(ctx)
@@ -173,18 +173,39 @@ class WindowsCarTest {
         assertNull(s.copy(timeOn = false).arming().afterMs)
     }
 
-    @Test fun locksAfterTheCloseOnlyWhenAsked() {
-        var locks = 0
-        WindowAutoClose.locker = { locks++ }
-        try {
-            WindowAutoClose.save(ctx, WindowAutoClose.settings(ctx).copy(lock = false))
-            WindowAutoClose.close(ctx); run(8_000)
-            assertEquals(0, locks)
-            WindowAutoClose.save(ctx, WindowAutoClose.settings(ctx).copy(lock = true))
-            WindowAutoClose.close(ctx); run(8_000)
-            assertEquals(1, locks)
-            assertEquals(WindowAutoClose.Result.DONE, WindowAutoClose.last(ctx)?.first)
-        } finally { WindowAutoClose.locker = { CarBridge.lockDoors() } }
+    /** The doors are never locked after the close (28/11: the car locks with the key inside). */
+    @Test fun closeNeverLocks() {
+        WindowAutoClose.save(ctx, WindowAutoClose.settings(ctx))
+        WindowAutoClose.close(ctx); run(8_000)
+        // Only window commands went out: no lock value, no other property
+        assertTrue(sent.all { it.third in listOf(CarWindows.STOP, CarWindows.UP, CarWindows.AUTO_UP) })
+        assertEquals(WindowAutoClose.Result.DONE, WindowAutoClose.last(ctx)?.first)
+        assertFalse(sent.isEmpty())
+    }
+
+    /**
+     * 28/11 crash: one window fully open (its picture the oldest in the cache), another still moving: each new picture
+     * pushed the open one out and recycled it right before it was drawn. Every step of a whole opening, both views.
+     */
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun aWindowAtItsStopWhileAnotherMovesNeverDrawsARecycledPicture() {
+        val glass = WindowGlass(ctx)
+        val bmp = android.graphics.Bitmap.createBitmap(1600, 720, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        for (q in listOf(true, false)) {
+            val (w, h) = if (q) 1600 to 720 else 1840 to 680
+            val box = android.graphics.RectF(0f, 0f, 1600f, 1600f * h / w)
+            for (step in 0..100) {
+                val rear = step / 100f
+                val layer = canvas.saveLayer(null, null)
+                canvas.drawColor(android.graphics.Color.BLUE)
+                glass.cut(canvas, box, w, q, 1f, rear)
+                canvas.restoreToCount(layer)
+                glass.draw(canvas, box, w, h, q, 1f, rear)
+                // And the other way round: the rear one open, the front one moving
+                glass.draw(canvas, box, w, h, q, rear, 1f)
+            }
+        }
     }
 
     @Test fun glassRules() {
@@ -221,7 +242,7 @@ class WindowsCarTest {
         val rows = f.readLines().associate { l -> l.substringBefore('|') to l.split('|') }
         val keys = listOf("vh_locked", "vh_unlocked", "vh_doors", "vh_windows", "vh_windows_open_one", "vh_windows_open_n", "st_tab_windows",
             "wc_panel_auto", "wc_enable", "wc_enable_desc", "wc_arm", "wc_speed", "wc_time", "wc_both", "wc_both_desc", "wc_delay", "wc_beep",
-            "wc_beep_desc", "wc_lock", "wc_last", "wc_last_none", "wc_last_done", "wc_last_partial", "wc_last_cancelled", "wc_panel_windows",
+            "wc_beep_desc", "wc_last", "wc_last_none", "wc_last_done", "wc_last_partial", "wc_last_cancelled", "wc_panel_windows",
             "wc_course", "wc_course_desc", "wc_sensor_note", "wc_mg4control", "wc_beep_volume")
         keys.forEach { assertTrue(it, it in rows) }
         keys.forEach { k -> val cols = rows.getValue(k); assertEquals(k, 9, cols.size); assertTrue(k, cols.drop(1).all { it.isNotBlank() }) }

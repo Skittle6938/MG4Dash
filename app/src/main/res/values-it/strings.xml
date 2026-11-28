@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Ritardo prima della chiusura</string>
     <string name="wc_beep">Bip di avviso</string>
     <string name="wc_beep_desc">Un bip al secondo durante il ritardo</string>
-    <string name="wc_lock">Bloccare le porte dopo</string>
     <string name="wc_last">Ultima chiusura</string>
     <string name="wc_last_none">Nessuna per ora</string>
     <string name="wc_last_done">Completa, %1$s</string>

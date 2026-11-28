@@ -1539,7 +1539,6 @@ wc_both_desc|Off: either one is enough|Désactivé : l'une ou l'autre suffit|Aus
 wc_delay|Delay before closing|Délai avant fermeture|Verzögerung vor dem Schließen|Retardo antes del cierre|Ritardo prima della chiusura|Vertraging voor het sluiten|Kapanmadan önce bekleme|Prodleva před zavřením
 wc_beep|Warning beep|Bip d'avertissement|Warnton|Pitido de aviso|Bip di avviso|Waarschuwingspiep|Uyarı bip sesi|Varovné pípnutí
 wc_beep_desc|One beep a second during the delay|Un bip par seconde pendant le délai|Ein Ton pro Sekunde während der Verzögerung|Un pitido por segundo durante el retardo|Un bip al secondo durante il ritardo|Eén piep per seconde tijdens de vertraging|Bekleme sırasında saniyede bir bip|Jedno pípnutí za sekundu během prodlevy
-wc_lock|Lock the doors afterwards|Verrouiller les portes ensuite|Danach Türen verriegeln|Bloquear las puertas después|Bloccare le porte dopo|Daarna de portieren vergrendelen|Ardından kapıları kilitle|Poté zamknout dveře
 wc_last|Last close|Dernière fermeture|Letztes Schließen|Último cierre|Ultima chiusura|Laatste sluiting|Son kapatma|Poslední zavření
 wc_last_none|None yet|Aucune pour l'instant|Noch keines|Ninguno aún|Nessuna per ora|Nog geen|Henüz yok|Zatím žádné
 wc_last_done|Complete, %1$s|Complète, %1$s|Vollständig, %1$s|Completo, %1$s|Completa, %1$s|Volledig, %1$s|Tamamlandı, %1$s|Úplné, %1$s

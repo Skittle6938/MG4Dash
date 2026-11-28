@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Vertraging voor het sluiten</string>
     <string name="wc_beep">Waarschuwingspiep</string>
     <string name="wc_beep_desc">Eén piep per seconde tijdens de vertraging</string>
-    <string name="wc_lock">Daarna de portieren vergrendelen</string>
     <string name="wc_last">Laatste sluiting</string>
     <string name="wc_last_none">Nog geen</string>
     <string name="wc_last_done">Volledig, %1$s</string>

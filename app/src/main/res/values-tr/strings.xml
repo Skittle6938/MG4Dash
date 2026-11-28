@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Kapanmadan önce bekleme</string>
     <string name="wc_beep">Uyarı bip sesi</string>
     <string name="wc_beep_desc">Bekleme sırasında saniyede bir bip</string>
-    <string name="wc_lock">Ardından kapıları kilitle</string>
     <string name="wc_last">Son kapatma</string>
     <string name="wc_last_none">Henüz yok</string>
     <string name="wc_last_done">Tamamlandı, %1$s</string>

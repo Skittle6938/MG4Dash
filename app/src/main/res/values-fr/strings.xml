@@ -1539,7 +1539,6 @@
     <string name="wc_delay">Délai avant fermeture</string>
     <string name="wc_beep">Bip d\'avertissement</string>
     <string name="wc_beep_desc">Un bip par seconde pendant le délai</string>
-    <string name="wc_lock">Verrouiller les portes ensuite</string>
     <string name="wc_last">Dernière fermeture</string>
     <string name="wc_last_none">Aucune pour l\'instant</string>
     <string name="wc_last_done">Complète, %1$s</string>

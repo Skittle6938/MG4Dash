@@ -547,7 +547,6 @@ class SettingsActivity : AppCompatActivity() {
         stepper(getString(R.string.wc_beep_volume), null, W.VOLUME_MIN, W.VOLUME_MAX, W.VOLUME_STEP, "%", { s().beepVolume }) { v ->
             set { it.copy(beepVolume = v) }; W.beep(v)
         }
-        toggle(auto, R.string.wc_lock, null, { s().lock }) { v -> set { it.copy(lock = v) } }
         val lastText = W.last(this)?.let { (r, at) ->
             val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(at))
             val day = android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date(at))
