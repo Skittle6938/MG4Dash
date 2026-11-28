@@ -10,6 +10,7 @@ import app.mg4dash.apps.AppsActivity
 import app.mg4dash.car.CarWindows
 import app.mg4dash.pages.*
 import app.mg4dash.settings.SettingsActivity
+import app.mg4dash.shortcuts.Shortcuts
 import app.mg4dash.ui.Toasts
 
 enum class WheelSide(val title: Int) { LEFT(R.string.wh_left), RIGHT(R.string.wh_right) }
@@ -82,13 +83,13 @@ object WheelShortcuts {
     fun action(c: Context, s: WheelSide, p: WheelPress) = prefs(c).getString(key(s, p), null)
     fun assigned(c: Context, s: WheelSide) = WheelPress.values().any { action(c, s, it) != null }
     fun set(c: Context, s: WheelSide, p: WheelPress, value: String?) {
-        gestures[s]?.reset()
+        gestures.remove(s)?.reset()
         prefs(c).edit().putString(key(s, p), value).apply()
         if (!assigned(c, s)) WheelKeyFilter.forget(c, s)
         WheelNative.sync(c, s)
     }
     fun clear(c: Context, s: WheelSide) {
-        gestures[s]?.reset()
+        gestures.remove(s)?.reset()
         prefs(c).edit().also { e -> WheelPress.values().forEach { e.remove(key(s, it)) } }.apply()
         WheelKeyFilter.forget(c, s)
         WheelNative.sync(c, s)
@@ -126,6 +127,7 @@ object WheelShortcuts {
         else -> null
     }
     fun label(c: Context, target: String?): String {
+        Shortcuts.Slot.Ha.decode(target)?.let { return c.getString(R.string.du_ha) + " · " + it.label.ifBlank { it.entityId } }
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
         return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: R.string.wh_none)
@@ -134,6 +136,7 @@ object WheelShortcuts {
     private fun run(c: Context, target: String?) {
         target ?: return
         when {
+            target.startsWith("ha|") -> Shortcuts.Slot.Ha.decode(target)?.let { Shortcuts.runHa(c, it) }
             target.startsWith("profile/") -> {
                 val id = target.substringAfter('/')
                 val profile = Profiles.list(c).find { it.id == id } ?: return

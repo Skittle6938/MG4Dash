@@ -80,14 +80,15 @@ object DriveSettings {
         LANE_SENSITIVITY(1..3, "LasSensitivity", "LaneKeepingAsstSen"),
         FCW_SENSITIVITY(1..3, "FcwSensitivity", vpmProperty = PROP_AEB_SENSITIVITY),
         DROWSINESS_SENSITIVITY(1..3, "UdwSensitivityState", "UnsteadyDrivingWarningSen", PROP_UDW_SENSITIVITY),
-        LANE_SOUND(0..1, "LasWarningSound"), LANE_VIBRATION(0..1, "LasWarningVibration");
+        LANE_SOUND(0..1, "LasWarningSound", "LaneKeepingWarningSound"),
+        LANE_VIBRATION(0..1, "LasWarningVibration", "LaneKeepingVibration");
 
         internal fun method(route: Route) = if (route == Route.A9) a9 else sdk
 
-        fun supported(gen: Firmware.Gen) = when (this) {
-            LANE_SOUND, LANE_VIBRATION -> gen == Firmware.Gen.SWI132
-            else -> gen != Firmware.Gen.UNKNOWN
-        }
+        val isLaneWarning: Boolean get() = this == LANE_SOUND || this == LANE_VIBRATION
+
+        // Lane warning capabilities are detected individually from the installed vehicle service.
+        fun supported(gen: Firmware.Gen) = isLaneWarning || gen != Firmware.Gen.UNKNOWN
 
         companion object {
             val byName = values().associateBy { it.name }
@@ -369,8 +370,17 @@ object DriveSettings {
     }
     private const val PROP_TSR = 0x5030049
 
+    private fun laneWarning(option: Assist): LaneWarningSwitch? {
+        val activeRoute = route
+        val service = if (activeRoute == Route.A9) a9() else vsm()
+        val warning = LaneWarningSwitch.read(service, option, activeRoute)
+        if (warning != null || Firmware.gen != Firmware.Gen.UNKNOWN) return warning
+        return LaneWarningSwitch.read(a9(), option, Route.A9)
+    }
+
     /** MG4Control's ELK, FCW and UDW settings. The SDK returns a different sentinel for each family. */
     private fun readAssist(option: Assist): Int? {
+        if (option.isLaneWarning) return laneWarning(option)?.value
         if (!option.supported(Firmware.gen)) return null
         val getter = "get" + option.method(route)
         val value = when {
@@ -385,6 +395,7 @@ object DriveSettings {
 
     fun setAssist(option: Assist, value: Int): Boolean {
         if (!option.supported(Firmware.gen) || value !in option.levels) return false
+        if (option.isLaneWarning) return laneWarning(option)?.set(value) == true
         val setter = "set" + option.method(route)
         return when {
             route != Route.VPM_133 -> callVsmVoid(setter, value)

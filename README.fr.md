@@ -419,7 +419,7 @@ Tu peux créer jusqu’à cinq profils et les choisir en haut des **Réglages** 
 - **Tableau de bord** regroupe la disposition, les widgets, les raccourcis, l’apparence, les médias et les réglages radar. Décoche-le pour garder le tableau de bord à l’écran.
 - Dash applique d’abord les **Aides à la conduite**, puis la **Conduite**, le **Tableau de bord** et enfin le **Confort**. *Conserver* laisse un réglage à sa valeur actuelle. *Lire les valeurs de la voiture…* permet de choisir celles à recopier. **Réappliquer le profil** rétablit les valeurs enregistrées.
 - **Copier depuis…** copie les catégories choisies et garde les interrupteurs du profil destinataire. **Dupliquer le profil** copie les catégories et leurs interrupteurs. Le nouveau profil peut ensuite être associé à son propre téléphone.
-- Dans **Réglages › Général › Touches étoile**, associe un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash ou aux vitres. *Tester les appuis* permet de vérifier les touches sur ton autoradio.
+- Dans **Réglages › Général › Touches étoile**, associe un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash, aux vitres ou à une action Home Assistant si tu l’as configuré. *Tester les appuis* permet de vérifier les touches sur ton autoradio.
 
 ![Gestion des profils](docs/screenshots/profile_window_fr.png)
 

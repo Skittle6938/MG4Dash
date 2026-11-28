@@ -163,8 +163,13 @@ class ProfileCategoriesTest {
         }
         for (gen in Firmware.Gen.values()) {
             assertEquals(gen != Firmware.Gen.UNKNOWN, lane.assist.supported(gen))
-            assertEquals(gen == Firmware.Gen.SWI132, sound.assist.supported(gen))
-            assertEquals(gen == Firmware.Gen.SWI132, vibration.assist!!.supported(gen))
+            assertTrue(sound.assist.supported(gen))
+            assertTrue(vibration.assist!!.supported(gen))
+        }
+        for (present in listOf(emptyList(), listOf(sound), listOf(vibration), listOf(sound, vibration))) {
+            val state = s.copy(assist = present.associate { it.assist!! to 0 })
+            assertEquals(sound in present, sound.availableIn(state))
+            assertEquals(vibration in present, vibration.availableIn(state))
         }
         assertEquals(1, lane.read(s)); assertEquals(2, collision.read(s)); assertEquals(3, fatigue.read(s))
         assertEquals(0, sound.read(s)); assertNull(vibration.read(s))

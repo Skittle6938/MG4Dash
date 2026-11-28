@@ -497,6 +497,7 @@ class Prefs(context: Context) {
     var haToken: String
         get() = sp.getString("ha_token", "") ?: ""
         set(v) = sp.edit().putString("ha_token", v.trim()).apply()
+    val haConfigured: Boolean get() = haUrl.isNotBlank() && haToken.isNotBlank()
 
     /** Energy data recorder (diagnostic, CSV file). */
     /** "Map" layout: page shown in the stack (0 energy, 1 trip, 2 power, 3 phone). */

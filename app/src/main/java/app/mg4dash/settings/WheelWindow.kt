@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.widget.LinearLayout
 import app.mg4dash.R
 import app.mg4dash.car.CarWindows
+import app.mg4dash.shortcuts.Shortcuts
 import app.mg4dash.system.*
 import app.mg4dash.ui.*
 
@@ -50,20 +51,22 @@ internal class WheelWindow(private val a: Activity) {
         val current = WheelShortcuts.action(a, side, press)
         fun set(target: String?) { WheelShortcuts.set(a, side, press, target); paint() }
         val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_page)
+        if (Prefs(a).haConfigured) ids += R.string.sc_ha
         val windows = listOf(WheelShortcuts.OPEN, WheelShortcuts.CLOSE, WheelShortcuts.STOP)
         if (CarWindows.available) ids += windows.mapNotNull(WheelShortcuts::windowLabel)
         Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
-            when (i) {
-                0 -> set(null)
-                1 -> {
+            when (val id = ids[i]) {
+                R.string.wh_none -> set(null)
+                R.string.wh_profile -> {
                     val profiles = Profiles.list(a)
                     Windows.pick(a, s(R.string.wh_profile), profiles.map { it.name }, selected = profiles.indexOfFirst { current == "profile/" + it.id }) { set("profile/" + profiles[it].id) }
                 }
-                2 -> {
+                R.string.wh_page -> {
                     val pages = WheelPage.values()
                     Windows.pick(a, s(R.string.wh_page), pages.map { s(it.title) }, selected = pages.indexOfFirst { current == "page/" + it.name }) { set("page/" + pages[it].name) }
                 }
-                else -> set(windows[i - 3])
+                R.string.sc_ha -> Shortcuts.pickHa(a) { set(it.encode()) }
+                else -> set(windows.first { WheelShortcuts.windowLabel(it) == id })
             }
         }
     }

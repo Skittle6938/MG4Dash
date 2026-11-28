@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import app.mg4dash.shortcuts.Shortcuts
 import app.mg4dash.system.*
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,6 +25,11 @@ class WheelShortcutsTest {
     private fun advance(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
     private fun tap(k: StarGestures) { k.event(true, false); k.event(false, false) }
 
+    @Before fun clearBindings() {
+        WheelShortcuts.test(null)
+        WheelSide.values().forEach { WheelShortcuts.clear(c, it) }
+    }
+
     @Test fun stockAndMG4ControlAliasesAcrossFamilies() {
         for (gen in Firmware.Gen.values()) {
             assertEquals(WheelSide.LEFT, WheelShortcuts.side(17, gen))
@@ -38,6 +45,23 @@ class WheelShortcutsTest {
         tap(keys(false)); assertEquals(listOf(WheelPress.SHORT), seen); seen.clear()
         val k = keys(true); tap(k); advance(299); assertTrue(seen.isEmpty())
         advance(1); assertEquals(listOf(WheelPress.SHORT), seen)
+    }
+
+    @Test fun eachStarGestureKeepsItsOwnHomeAssistantEntityAndFriendlyName() {
+        for (side in WheelSide.values()) for (press in WheelPress.values()) {
+            val action = Shortcuts.Slot.Ha("script.${side.name.lowercase()}_${press.name.lowercase()}", "Maison | ${press.name}")
+            WheelShortcuts.set(c, side, press, action.encode())
+        }
+        for (side in WheelSide.values()) for (press in WheelPress.values()) {
+            val value = WheelShortcuts.action(c, side, press)
+            val action = Shortcuts.Slot.Ha.decode(value)!!
+            assertEquals("script.${side.name.lowercase()}_${press.name.lowercase()}", action.entityId)
+            assertEquals("Home Assistant · Maison | ${press.name}", WheelShortcuts.label(c, value))
+            Shortcuts.set(Prefs(c), 0, action)
+            assertEquals(action, Shortcuts.get(Prefs(c), 0))
+        }
+        assertNull(Shortcuts.Slot.Ha.decode("ha|"))
+        assertNull(Shortcuts.Slot.Ha.decode("page/HOME"))
     }
 
     @Test fun twoTapsAreOneDoubleAndHeldRepeatsNeverProduceShort() {

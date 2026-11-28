@@ -419,7 +419,7 @@ Choose one of up to five profiles at the top of **Settings** or from the *Profil
 - **Dashboard** includes the layout, widgets, shortcuts, appearance, media and radar preferences. Leave it off to keep the dashboard already on screen.
 - Dash applies **Driving aids** first, then **Driving**, **Dashboard** and **Comfort**. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores the saved values.
 - **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies the categories and their switches. You can then associate the new profile with its own phone.
-- **Settings › General › Steering wheel stars** assigns a short, long or double press on **★ left** and **☆ right** to a profile, a Dash page or the windows. Use *Test presses* to check the buttons on your firmware.
+- In **Settings › General › Steering wheel stars**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, the windows, or a Home Assistant action if you’ve configured Home Assistant. Use *Test presses* to check the buttons on your firmware.
 
 ![Profile window](docs/screenshots/profile_window.png)
 
