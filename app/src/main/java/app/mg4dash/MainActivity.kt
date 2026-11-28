@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // for a moment (28/11, Marc)
         Fullscreen.apply(this)
         themeSig = app.mg4dash.ui.Themes.signature(this)
+        builtGeneration = app.mg4dash.system.Profiles.generation(this)
         // Heated seats read after the screen was built (app restart): rebuild
         // to show their buttons, instead of waiting for a return to the home screen (#19).
         lifecycleScope.launch {
@@ -959,13 +960,17 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     /** Called by the dock when the clock / Wi-Fi slot changes. */
-    /** A profile switch: the new layout at once, not at the next 5 s check (28/11, Marc). */
+    /** The profiles' generation this home was built with. */
+    private var builtGeneration: Any? = null
+
+    /** A profile switch: the new layout at once, not at the next 5 s check, without the fade (28/11, Marc). */
     private val onProfileSwitch: (app.mg4dash.system.Profiles.Profile) -> Unit = {
         runOnUiThread {
             // Only the home in front (a popup open over it: the 5 s check takes over). Not on the emulator build, whose
             // unit tests keep earlier screens registered across tests
             if (!BuildConfig.MOCK && !isFinishing && !isDestroyed && hasWindowFocus() && app.mg4dash.ui.Themes.signature(this) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this)) {
-                app.mg4dash.ui.Themes.publish(this); app.mg4dash.ui.Themes.recreateSmooth(this)
+                // Straight to the new layout, no fade (28/11, Marc: faster)
+                app.mg4dash.ui.Themes.publish(this); recreate()
             }
         }
     }
@@ -2748,7 +2753,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 launch {
                     while (true) {
                         if (isFinishing) return@launch
-                        if (app.mg4dash.ui.Themes.signature(this@MainActivity) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this@MainActivity)) { app.mg4dash.ui.Themes.publish(this@MainActivity); app.mg4dash.ui.Themes.recreateSmooth(this@MainActivity); return@launch }
+                        if (app.mg4dash.ui.Themes.signature(this@MainActivity) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this@MainActivity)) {
+                            app.mg4dash.ui.Themes.publish(this@MainActivity)
+                            // A profile switch goes straight to the new layout; a theme change (day / night) keeps its fade
+                            if (app.mg4dash.system.Profiles.generation(this@MainActivity) != builtGeneration) recreate()
+                            else app.mg4dash.ui.Themes.recreateSmooth(this@MainActivity)
+                            return@launch
+                        }
                         refreshCards()
                         val recircNow = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             app.mg4dash.car.CarProps.readAny(354419976).let { v -> when (v) { "true", "1" -> true; "false", "0" -> false; else -> null } }

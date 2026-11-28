@@ -215,10 +215,14 @@ object Dock {
     fun bottomRoomPx(context: android.content.Context): Int = if (vertical(context)) (96 * context.resources.displayMetrics.density).toInt() else 0
 
     /**
-     * The vertical bar's width with the "wide bar" setting (#67): half as wide again, in Grand affichage too (28/11, Marc:
-     * twice as wide was as big as Grand affichage's bar), between the normal bar and Grand affichage's.
+     * The "wide bar" setting (#67) gives exactly Grand affichage's bar, for who keeps the standard home and only wants
+     * bigger menu buttons (28/11, Marc). In Grand affichage it adds nothing: the bar is already enlarged there.
      */
-    fun barDp(context: android.content.Context): Int = if (!Prefs(context).wideBar) BAR_DP else BAR_DP * 3 / 2
+    fun barDp(context: android.content.Context): Int = Math.round(BAR_DP * wideFactor(context))
+
+    /** How much the wide bar enlarges the bar and its icons: Grand affichage's own factor, 1 when that mode is on. */
+    internal fun wideFactor(context: android.content.Context): Float =
+        if (!Prefs(context).wideBar || BigDisplay.factor(context) > 1f) 1f else BigDisplay.DPI / 160f
 
     /**
      * The context the vertical bar is sized with: in Grand affichage, the enlarged one even on a screen kept at its normal
@@ -312,7 +316,7 @@ object Dock {
             // an equal visual gap between icons, and recentred (car drawn from y=5 to 21, house from 3 to 20
             // in their 24 frame) so the drawing, not only its frame, is in the centre.
             val size = when { item.label == R.string.dock_vehicle -> 38; item.label == R.string.dock_home -> 37; projection -> 32; else -> 34 }
-                .let { if (Prefs(activity).wideBar) it * 5 / 4 else it }
+                .let { Math.round(it * wideFactor(sized)) }
             icon.translationY = when (item.label) {
                 R.string.dock_vehicle -> -kit.dp(size) / 24f
                 R.string.dock_home -> kit.dp(size) / 48f
