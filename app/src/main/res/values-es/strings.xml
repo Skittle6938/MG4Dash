@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Pedir confirmación antes</string>
     <string name="ha_send_ask_desc">Una ventana grande pregunta antes de enviar (puerta de garaje, portón…)</string>
     <string name="ha_confirm_short">Confirmación</string>
+    <string name="wc_place_big">Espacio grande</string>
+    <string name="wc_place_medium">Espacio mediano</string>
+    <string name="wc_place_small">Espacio pequeño</string>
+    <string name="wc_place_hint">Toque una tarjeta para mostrarla aquí. El número indica el orden al deslizar.</string>
+    <string name="wc_place_one">1 tarjeta</string>
+    <string name="wc_place_n">%1$d tarjetas, deslice para pasar de una a otra</string>
+    <string name="wc_place_media">El multimedia ocupa todo el espacio</string>
+    <string name="wc_media_sources">Radio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Deslice la tarjeta para cambiar de fuente o de pista. Toque Tarjetas para volver a las tarjetas.</string>
+    <string name="wc_dt_full_short">Pantalla completa</string>
+    <string name="wc_dt_float_short">Ventana</string>
+    <string name="wc_wake_label">Página activa tras un toque</string>
+    <string name="wc_conn">Barra de conexión</string>
+    <string name="wc_double_tap_short">Doble toque</string>
 </resources>

@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Ask for confirmation first</string>
     <string name="ha_send_ask_desc">A big window asks before the command is sent (garage door, gate…)</string>
     <string name="ha_confirm_short">Confirmation</string>
+    <string name="wc_place_big">Large place</string>
+    <string name="wc_place_medium">Medium place</string>
+    <string name="wc_place_small">Small place</string>
+    <string name="wc_place_hint">Touch a card to show it here. The number gives the swipe order.</string>
+    <string name="wc_place_one">1 card</string>
+    <string name="wc_place_n">%1$d cards, swipe to go from one to the other</string>
+    <string name="wc_place_media">The media takes the whole place</string>
+    <string name="wc_media_sources">Radio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Swipe the card to change source or track. Touch Cards to go back to the cards.</string>
+    <string name="wc_dt_full_short">Full screen</string>
+    <string name="wc_dt_float_short">Window</string>
+    <string name="wc_wake_label">Page awake after a touch</string>
+    <string name="wc_conn">Connection bar</string>
+    <string name="wc_double_tap_short">Double tap</string>
 </resources>
