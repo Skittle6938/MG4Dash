@@ -37,6 +37,9 @@ class VehicleActivity : PageActivity() {
         /** The emulator's (and the screenshots') gear and lights. */
         @JvmField var MOCK_GEAR: Int? = 1
         @JvmField var MOCK_LIGHTS = false
+        /** The emulator's (and the screenshots') windows (FL FR RL RR, 0 closed to 1 open) and doors. */
+        @JvmField var MOCK_WINDOWS: List<Float?> = listOf(0f, 0f, 0f, 0f)
+        @JvmField var MOCK_LOCKED: Boolean? = true
     }
 
     override val pageTitle get() = getString(R.string.title_vehicle)
@@ -45,6 +48,7 @@ class VehicleActivity : PageActivity() {
     private lateinit var sk: ShowroomKit
     private lateinit var look: CarLook
     private lateinit var stage: CarStage
+    private lateinit var openings: app.mg4dash.showroom.OpeningsColumn
     private lateinit var beamOverlay: app.mg4dash.showroom.BeamOverlay
     private lateinit var showMode: (Int?) -> Unit
     private lateinit var steering: ShowroomKit.Tile
@@ -95,6 +99,11 @@ class VehicleActivity : PageActivity() {
         body.addView(stage, kit.lp(0, -1, 1f, l = 6, r = 6))
         body.addView(right(), kit.lp(kit.dp(412), -1))
         stage.refresh()
+        // Doors and windows (28/11, validated mock-up): the column right of the car, the windows drawn in its doors
+        openings = app.mg4dash.showroom.OpeningsColumn(this,
+            onLock = { val l = openings.locked; lifecycleScope.launch(Dispatchers.IO) { if (l != null) CarBridge.setDoors(!l) else CarBridge.lockDoors() } },
+            onWindows = { open -> app.mg4dash.car.CarWindows.all(open, "vehicle page") })
+        stage.mountOpenings(openings)
         // The headlights' pool on the floor, over the whole page (it falls on the left column)
         // Under the page's content, over its background: the light is behind the frames, their text stays sharp over it
         beamOverlay = app.mg4dash.showroom.BeamOverlay(this, stage.lights)
@@ -112,6 +121,10 @@ class VehicleActivity : PageActivity() {
                     while (true) {
                         val (gear, lightsOn) = withContext(Dispatchers.IO) { readGear() to readLights() }
                         stage.showGear(gear); stage.lights.lightsOn = lightsOn; beamOverlay.refresh()
+                        val (windows, locked) = withContext(Dispatchers.IO) { readOpenings() }
+                        openings.windows = windows; openings.locked = locked
+                        openings.windowsShown = app.mg4dash.BuildConfig.MOCK || app.mg4dash.car.CarWindows.available
+                        stage.car.showWindows(windows[0], windows[2])
                         kotlinx.coroutines.delay(GEAR_POLL_MS)
                     }
                 }
@@ -125,6 +138,10 @@ class VehicleActivity : PageActivity() {
             }
         }
     }
+
+    /** The windows (FL FR RL RR) and the doors' lock. */
+    private fun readOpenings(): Pair<List<Float?>, Boolean?> = if (app.mg4dash.BuildConfig.MOCK) MOCK_WINDOWS to MOCK_LOCKED
+        else try { app.mg4dash.car.CarWindows.positions() to CarBridge.doorsLocked() } catch (_: Exception) { listOf<Float?>(null, null, null, null) to null }
 
     private fun readGear(): Int? = if (app.mg4dash.BuildConfig.MOCK) MOCK_GEAR else try { app.mg4dash.car.ReadyState.gearRaw() } catch (_: Exception) { null }
 

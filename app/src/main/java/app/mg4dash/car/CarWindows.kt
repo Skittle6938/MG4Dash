@@ -1,0 +1,167 @@
+package app.mg4dash.car
+
+import android.content.Context
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import app.mg4dash.BuildConfig
+
+/**
+ * The four power windows (WinClose, then MG4Control): one property each, written as a float, area 0x1000000.
+ * Values: 0 stop, 1 up, 2 down, 3 auto up, 4 auto down. The auto moves only work on the driver's window; the
+ * others get "up" or "down" again every [REPEAT_MS] for one fixed course time ([courseMs], no learning of the stops).
+ *
+ * Positions (0 = closed, 1 = open): the driver's window is read (0 to 100 %); the three others are estimated from
+ * how long MG4Dash moved them ([WindowEstimate]), back to 0 or 1 after a whole course.
+ */
+object CarWindows {
+    private const val TAG = "Windows"
+    enum class Win(val prop: Int, val auto: Boolean) {
+        FRONT_LEFT(0x11603801, true), FRONT_RIGHT(0x11603802, false), REAR_LEFT(0x11603803, false), REAR_RIGHT(0x11603804, false)
+    }
+    private const val AREA = 0x1000000
+    const val STOP = 0; const val UP = 1; const val DOWN = 2; const val AUTO_UP = 3; const val AUTO_DOWN = 4
+    const val REPEAT_MS = 120L
+    /** The driver's auto move: the time it takes at most, for the estimate when its position cannot be read. */
+    private const val AUTO_TRAVEL_MS = 6_000L
+    /** When the driver's auto move is checked (it should have moved by then). */
+    private const val AUTO_CHECK_MS = 1_500L
+    const val COURSE_DEFAULT_MS = 5_000L
+    const val COURSE_MIN_MS = 2_000L
+    const val COURSE_MAX_MS = 10_000L
+    private const val KEY_COURSE = "win_course_ms"
+
+    private var appContext: Context? = null
+    private val worker: Handler by lazy { Handler(HandlerThread("MG4Windows").apply { start() }.looper) }
+    private val estimates = Win.entries.associateWith { WindowEstimate() }
+    /** Moves running: the next repeat, by window. Only on [worker]. */
+    private val repeats = HashMap<Win, Runnable>()
+    @Volatile private var driverRead: Float? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        // SWI133 and SWI68 R71: the windows through the vehicle service (WinClose 1.3)
+        val g = app.mg4dash.system.Firmware.gen
+        if (g == app.mg4dash.system.Firmware.Gen.SWI133 || g == app.mg4dash.system.Firmware.Gen.SWI68) VehicleServiceWindows.bind(context)
+    }
+
+    /**
+     * Whether this car can move its windows from MG4Dash: SWI68 R46 has no windows API (WinClose 1.3), its commands
+     * are hidden there. Everywhere else true (the vehicle service on SWI133 / SWI68 R71, the car's properties else).
+     */
+    val available: Boolean get() = !noWindowsApi(app.mg4dash.system.Firmware.gen, app.mg4dash.system.Firmware.version, VehicleServiceWindows.ready)
+
+    internal fun noWindowsApi(gen: app.mg4dash.system.Firmware.Gen, version: String, vehicleService: Boolean): Boolean {
+        if (gen != app.mg4dash.system.Firmware.Gen.SWI68 || vehicleService) return false
+        val rev = Regex("""R(\d+)\s*$""").find(version)?.groupValues?.get(1)?.toIntOrNull() ?: return false
+        return rev < 71
+    }
+
+    fun courseMs(context: Context? = appContext): Long =
+        (context?.let { app.mg4dash.system.Prefs(it).raw.getLong(KEY_COURSE, COURSE_DEFAULT_MS) } ?: COURSE_DEFAULT_MS)
+            .coerceIn(COURSE_MIN_MS, COURSE_MAX_MS)
+
+    fun setCourseMs(context: Context, ms: Long) {
+        app.mg4dash.system.Prefs(context).raw.edit().putLong(KEY_COURSE, ms.coerceIn(COURSE_MIN_MS, COURSE_MAX_MS)).apply()
+    }
+
+    /** Positions now, FL FR RL RR (0 closed, 1 open, null unknown). Reads the driver's window: off the main thread. */
+    fun positions(): List<Float?> {
+        val now = SystemClock.elapsedRealtime(); val course = courseMs()
+        val measured = readDriver()
+        if (measured != null && !estimates.getValue(Win.FRONT_LEFT).moving) estimates.getValue(Win.FRONT_LEFT).set(measured)
+        return Win.entries.map { w -> if (w == Win.FRONT_LEFT && measured != null) measured else estimates.getValue(w).current(now, course) }
+    }
+
+    /** The driver's window, read (0 closed to 1 open), null if unreadable. Off the main thread. */
+    fun readDriver(): Float? {
+        if (BuildConfig.MOCK) return null
+        val v = if (VehicleServiceWindows.ready) VehicleServiceWindows.position(0)
+            else CarProps.readFloatArea(Win.FRONT_LEFT.prop, AREA) ?: CarProps.readFloatArea(Win.FRONT_LEFT.prop, 0)
+        return v?.takeIf { it in 0f..100f }?.let { it / 100f }.also { driverRead = it }
+    }
+
+    /** Opens ([open]) or closes all four; [onDone] on the main thread once every move has ended (true: all went fully). */
+    fun all(open: Boolean, origin: String, onDone: ((Boolean) -> Unit)? = null) {
+        Log.i(TAG, "${if (open) "open" else "close"} all ($origin)")
+        worker.post {
+            val pending = HashSet<Win>(); var ok = true
+            fun finished(w: Win, full: Boolean) {
+                if (!pending.remove(w)) return
+                if (!full) ok = false
+                if (pending.isEmpty()) onDone?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb(ok) } }
+            }
+            Win.entries.forEach { w -> pending += w }
+            Win.entries.forEach { w -> move(w, open) { full -> finished(w, full) } }
+        }
+    }
+
+    /** On [worker]. One window, the whole way. */
+    private fun move(w: Win, open: Boolean, done: (Boolean) -> Unit) {
+        stop(w, "replaced")
+        val now = SystemClock.elapsedRealtime(); val course = courseMs()
+        val est = estimates.getValue(w)
+        est.start(if (open) 1 else -1, now, if (w.auto) AUTO_TRAVEL_MS else course)
+        if (w.auto) {
+            val before = readDriver()
+            val ok = send(w, if (open) AUTO_DOWN else AUTO_UP, quiet = false)
+            // Some firmwares ignore the auto move (SWI133 for opening, WinClose 1.3): if the window has not moved
+            // after a moment and is not at its stop yet, it gets the held command like the others
+            worker.postDelayed({
+                val after = readDriver()
+                if (autoDidNotMove(before, after, open)) {
+                    Log.i(TAG, "${w.name}: auto move ignored (${before} → ${after}), held instead")
+                    est.stop(SystemClock.elapsedRealtime(), AUTO_TRAVEL_MS, fullCourse = false)
+                    hold(w, open, course, est, done)
+                } else worker.postDelayed({ est.stop(SystemClock.elapsedRealtime(), AUTO_TRAVEL_MS, fullCourse = ok); done(ok) }, AUTO_TRAVEL_MS - AUTO_CHECK_MS)
+            }, AUTO_CHECK_MS)
+            return
+        }
+        hold(w, open, course, est, done)
+    }
+
+    /** The auto move did nothing: read before and after, the window not already at the stop it was sent to. */
+    internal fun autoDidNotMove(before: Float?, after: Float?, open: Boolean): Boolean {
+        if (before == null || after == null) return false
+        val atStop = if (open) before >= .97f else before <= .02f
+        return !atStop && Math.abs(after - before) < .02f
+    }
+
+    /** On [worker]: "up" or "down" again every [REPEAT_MS] for [course]. */
+    private fun hold(w: Win, open: Boolean, course: Long, est: WindowEstimate, done: (Boolean) -> Unit) {
+        val now = SystemClock.elapsedRealtime()
+        if (!est.moving) est.start(if (open) 1 else -1, now, course)
+        val value = if (open) DOWN else UP
+        var sent = 0; var failed = 0
+        val r = object : Runnable {
+            override fun run() {
+                val elapsed = SystemClock.elapsedRealtime() - now
+                if (elapsed >= course) {
+                    repeats.remove(w); send(w, STOP, quiet = true)
+                    val full = failed == 0
+                    est.stop(SystemClock.elapsedRealtime(), course, fullCourse = full)
+                    Log.i(TAG, "${w.name}: ${if (open) "down" else "up"} ${course} ms, $sent sent, $failed refused")
+                    done(full); return
+                }
+                if (send(w, value, quiet = true)) sent++ else failed++
+                worker.postDelayed(this, REPEAT_MS)
+            }
+        }
+        repeats[w] = r
+        r.run()
+    }
+
+    /** On [worker]. Ends a running move of [w] where it is. */
+    private fun stop(w: Win, why: String) {
+        val r = repeats.remove(w) ?: return
+        worker.removeCallbacks(r)
+        send(w, STOP, quiet = true)
+        estimates.getValue(w).stop(SystemClock.elapsedRealtime(), courseMs(), fullCourse = false)
+        Log.i(TAG, "${w.name}: stopped ($why)")
+    }
+
+    private fun send(w: Win, value: Int, quiet: Boolean): Boolean =
+        if (VehicleServiceWindows.ready) VehicleServiceWindows.set(w.ordinal, value)
+        else CarProps.setFloatArea(w.prop, AREA, value.toFloat(), "window ${w.name}", quiet)
+}

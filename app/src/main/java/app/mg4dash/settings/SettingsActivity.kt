@@ -121,6 +121,8 @@ class SettingsActivity : AppCompatActivity() {
         val (mediaL, mediaR) = tab(R.string.st_tab_media)
         val (genL, genR) = tab(R.string.st_tab_general)
         val (sysL, sysR) = tab(R.string.st_tab_system)
+        // Last, so the saved tab numbers stay the same (28/11)
+        val (winL, winR) = tab(R.string.st_tab_windows)
         // Same dock (or vertical bar) as the other pages
         val dock = LinearLayout(this)
         root.addView(dock, LinearLayout.LayoutParams(-1, dp(84)).apply { topMargin = dp(12) })
@@ -487,6 +489,8 @@ class SettingsActivity : AppCompatActivity() {
             app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760)
         })
 
+        windowsTab(winL, winR)
+
         refreshHome()
         // The 4G data tab comes before System (1.7.3): a saved System tab stays System
         if (!prefs.raw.contains("settings_tabs_v2")) {
@@ -517,6 +521,54 @@ class SettingsActivity : AppCompatActivity() {
         /** Home Assistant's settings (24/11: a window like the others, no longer a page). */
         fun openHa(context: android.content.Context) { (context as? android.app.Activity)?.let { HaWindow.show(it) } }
     }
+
+    // ── Windows (28/11): the automatic close when leaving the car (WinClose's logic) and the windows' travel time ──
+    private fun windowsTab(left: LinearLayout, right: LinearLayout) {
+        val W = app.mg4dash.car.WindowAutoClose
+        val T = app.mg4dash.car.WindowAutoCloseTrigger
+        fun s() = W.settings(this)
+        fun set(f: (app.mg4dash.car.WindowAutoClose.Settings) -> app.mg4dash.car.WindowAutoClose.Settings) = W.save(this, f(s()))
+        fun stepper(label: String, desc: String?, min: Int, max: Int, step: Int, unit: String, get: () -> Int, put: (Int) -> Unit) {
+            val st = app.mg4dash.ui.Stepper(this, min, max, step = { _, _ -> step }, label = { "$it $unit" }, typedTitle = label,
+                get = get, set = put)
+            app.mg4dash.ui.Rows.add(currentPanel!!, app.mg4dash.ui.Rows.row(this, label, desc, st.view, null))
+        }
+        val auto = panel(left, getString(R.string.wc_panel_auto)); currentPanel = auto
+        toggle(auto, R.string.wc_enable, R.string.wc_enable_desc, { s().enabled }) { v -> set { it.copy(enabled = v) } }
+        text(auto, getString(R.string.wc_arm), 16f, R.color.text_title)
+        toggle(auto, R.string.wc_speed, null, { s().speedOn }) { v -> set { it.copy(speedOn = v) } }
+        stepper(getString(R.string.wc_speed), null, T.SPEED_MIN_KMH, T.SPEED_MAX_KMH, 5, "km/h", { s().speedKmh }) { v -> set { it.copy(speedKmh = v) } }
+        toggle(auto, R.string.wc_time, null, { s().timeOn }) { v -> set { it.copy(timeOn = v) } }
+        stepper(getString(R.string.wc_time), null, T.TIME_MIN_MIN, T.TIME_MAX_MIN, 1, "min", { s().timeMin }) { v -> set { it.copy(timeMin = v) } }
+        toggle(auto, R.string.wc_both, R.string.wc_both_desc, { s().both }) { v -> set { it.copy(both = v) } }
+        stepper(getString(R.string.wc_delay), null, T.DELAY_MIN_S, T.DELAY_MAX_S, 1, "s", { s().delayS }) { v -> set { it.copy(delayS = v) } }
+        toggle(auto, R.string.wc_beep, R.string.wc_beep_desc, { s().beep }) { v -> set { it.copy(beep = v) } }
+        toggle(auto, R.string.wc_lock, null, { s().lock }) { v -> set { it.copy(lock = v) } }
+        val lastText = W.last(this)?.let { (r, at) ->
+            val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(at))
+            val day = android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date(at))
+            getString(when (r) {
+                app.mg4dash.car.WindowAutoClose.Result.DONE -> R.string.wc_last_done
+                app.mg4dash.car.WindowAutoClose.Result.PARTIAL -> R.string.wc_last_partial
+                app.mg4dash.car.WindowAutoClose.Result.CANCELLED -> R.string.wc_last_cancelled
+            }, "$day $time")
+        } ?: getString(R.string.wc_last_none)
+        app.mg4dash.ui.Rows.add(auto, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_last), lastText, null, null))
+
+        val win = panel(right, getString(R.string.wc_panel_windows)); currentPanel = win
+        val course = app.mg4dash.ui.Stepper(this, (app.mg4dash.car.CarWindows.COURSE_MIN_MS / 500).toInt(), (app.mg4dash.car.CarWindows.COURSE_MAX_MS / 500).toInt(),
+            label = { String.format(java.util.Locale.getDefault(), "%.1f s", it / 2f) }, typedTitle = getString(R.string.wc_course),
+            parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 2) } },
+            get = { (app.mg4dash.car.CarWindows.courseMs(this) / 500).toInt() }, set = { app.mg4dash.car.CarWindows.setCourseMs(this, it * 500L) })
+        app.mg4dash.ui.Rows.add(win, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_course), getString(R.string.wc_course_desc), course.view, null))
+        text(win, getString(R.string.wc_sensor_note), 15f, R.color.text_sub)
+        // MG4Control's own close would fight this one
+        if (runCatching { packageManager.getPackageInfo("com.mg4.control", 0) }.isSuccess) text(win, getString(R.string.wc_mg4control), 15f, R.color.text_sub)
+        currentPanel = null
+    }
+
+    /** The panel the Windows tab's steppers go into. */
+    private var currentPanel: LinearLayout? = null
 
     // ── 4G data: total over 30 days, by use, day by day, alert ──
     private var dataListener: ((DataUsage.Snapshot) -> Unit)? = null

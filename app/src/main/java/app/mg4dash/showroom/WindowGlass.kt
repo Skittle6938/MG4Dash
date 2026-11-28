@@ -1,0 +1,111 @@
+package app.mg4dash.showroom
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
+import android.graphics.Shader
+
+/**
+ * The windows going down in the car's doors (validated mock-up, 28/11): nothing drawn when closed; the open part
+ * turned almost black (the glass' reflections off), what is left of the glass barely tinted, its top edge a faint
+ * line. Masks rendered from the 3D model in the car pictures' frame (`q_win_*` three-quarter, `s_win_*` profile),
+ * cropped to each window; the visible side is the left one: f = front left, r = rear left.
+ * Marc asked twice for it darker: the glass and its line stay barely visible.
+ */
+class WindowGlass(private val context: Context) {
+    /** A window's mask: its crop, where the crop starts in the picture, and the height of the window's box. */
+    private class Mask(val bitmap: Bitmap, val x: Int, val y: Int, val boxH: Int)
+
+    private val masks = HashMap<String, Mask?>()
+    private val cache = LinkedHashMap<String, Bitmap>()
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val out = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+    private val keep = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val tint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) }
+    private val dst = RectF()
+
+    private fun mask(name: String): Mask? = masks.getOrPut(name) {
+        val box = BOXES[name] ?: return@getOrPut null
+        try {
+            context.assets.open("showroom/$name.png").use { BitmapFactory.decodeStream(it) }
+                ?.let { Mask(it, box[0] - MARGIN, box[1] - MARGIN, box[3] - box[1]) }
+        } catch (e: Exception) { android.util.Log.w("MG4L.Showroom", "window mask $name: ${e.message}"); null }
+    }
+
+    /**
+     * Draws the visible windows over the car: [box] where the picture is, [imageW] x [imageH] its size, [threeQuarter]
+     * the view; [front] and [rear]: the left windows' opening (0 closed to 1 open), null = not shown.
+     */
+    fun draw(canvas: Canvas, box: RectF, imageW: Int, imageH: Int, threeQuarter: Boolean, front: Float?, rear: Float?) {
+        val k = box.width() / imageW
+        val p = if (threeQuarter) "q" else "s"
+        listOf("${p}_win_f" to front, "${p}_win_r" to rear).forEach { (name, open) ->
+            if (open == null || open < CLOSED) return@forEach
+            val m = mask(name) ?: return@forEach
+            // The edge's 1.5 screen pixels, in the picture's pixels
+            val edge = 1.5f / k
+            val b = render(name, m, open, edge, imageH) ?: return@forEach
+            dst.set(box.left + m.x * k, box.top + m.y * k, box.left + (m.x + b.width) * k, box.top + (m.y + b.height) * k)
+            canvas.drawBitmap(b, null, dst, paint)
+        }
+    }
+
+    private fun render(name: String, m: Mask, open: Float, edge: Float, imageH: Int): Bitmap? {
+        val pct = Math.round(open * 100)
+        val key = "$name|$pct|${Math.round(edge * 10)}"
+        cache[key]?.let { return it }
+        val src = m.bitmap
+        val d = pct / 100f * (m.boxH + 6)
+        val result = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val rc = Canvas(result)
+        fun layer(build: (Canvas) -> Unit) {
+            val l = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+            build(Canvas(l)); rc.drawBitmap(l, 0f, 0f, null); l.recycle()
+        }
+        // The open part: the mask less the mask moved down, nearly black
+        layer { c ->
+            c.drawBitmap(src, 0f, 0f, null); c.drawBitmap(src, 0f, d, out)
+            tint.shader = null; tint.color = DARK; c.drawPaint(tint)
+        }
+        if (open < OPEN) {
+            // What is left of the glass: barely tinted, lighter at the top of the picture
+            layer { c ->
+                c.drawBitmap(src, 0f, 0f, null); c.drawBitmap(src, 0f, d, keep)
+                tint.shader = LinearGradient(0f, -m.y.toFloat(), 0f, (imageH - m.y).toFloat(), GLASS_TOP, GLASS_BOTTOM, Shader.TileMode.CLAMP)
+                c.drawPaint(tint); tint.shader = null
+            }
+            // The glass' top edge: a faint line, no glow
+            layer { c ->
+                c.drawBitmap(src, 0f, d, null); c.drawBitmap(src, 0f, d + edge, out); c.drawBitmap(src, 0f, 0f, keep)
+                tint.color = EDGE; c.drawPaint(tint)
+            }
+        }
+        cache[key] = result
+        while (cache.size > 12) cache.remove(cache.keys.first())?.recycle()
+        return result
+    }
+
+    companion object {
+        private const val CLOSED = .02f
+        private const val OPEN = .97f
+        private const val MARGIN = 2
+        /** Window boxes in the picture's pixels (x0, y0, x1, y1), as rendered with the masks. */
+        private val BOXES = mapOf(
+            "s_win_f" to intArrayOf(719, 59, 1055, 226), "s_win_r" to intArrayOf(1088, 59, 1403, 205),
+            "q_win_f" to intArrayOf(836, 113, 1037, 254), "q_win_r" to intArrayOf(1054, 111, 1248, 230),
+        )
+        /** #03050A at 92 %. */
+        private const val DARK = 0xEB03050A.toInt()
+        /** rgba(150, 205, 255) from 7.5 % to 3 %. */
+        private const val GLASS_TOP = 0x1396CDFF
+        private const val GLASS_BOTTOM = 0x0896CDFF
+        /** #C4DCF7 at 34 %. */
+        private const val EDGE = 0x57C4DCF7
+    }
+}
