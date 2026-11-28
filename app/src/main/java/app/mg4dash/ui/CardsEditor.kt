@@ -41,6 +41,9 @@ object CardsEditor {
     class MapApp(val name: () -> String, val pick: (() -> Unit) -> Unit)
 
     private const val TAG = "mg4dash_cards_editor"
+    /** Text and icon on the accent (Done, the order numbers): dark in both themes. */
+    private const val ON_ACCENT = 0xFF0B0F17.toInt()
+    private val MEDIUM: android.graphics.Typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     /** Home extra: open the edit mode (Settings › Home). */
     const val EXTRA_EDIT = "edit_cards"
 
@@ -70,15 +73,19 @@ object CardsEditor {
         // Theme colours (#38, mockups v4): neutral, light in the light theme
         private val ink = Themes.color(context, R.color.text_value)
         private val sub = Themes.color(context, R.color.text_sub)
-        private val title = Themes.color(context, R.color.text_title)
         private val idle = Themes.color(context, R.color.button_idle)
         private val off = Themes.color(context, R.color.text_disabled)
-        private val border = Themes.color(context, R.color.panel_border)
         private val ground = Themes.color(context, R.color.bg_top)
+        /** The places' ground and their options' (pinch menu v2), opaque. */
+        private val panel = Themes.color(context, R.color.panel) or (0xFF shl 24)
+        private val raised = mix(panel, idle)
         // The accent chosen in Settings › Look on the ticked widgets, the buttons and the frames; the rest neutral
         private val accent = Themes.select(context)
         /** A light touch of the accent (owner's choice): a tint, the outline and the text, as the Settings tabs. */
-        private val tint = accent and 0x00FFFFFF or (0x30 shl 24)
+        private val tint = accent and 0x00FFFFFF or (0x2E shl 24)
+        /** The places' thin outline: the accent at about 35 %. */
+        private val outline = accent and 0x00FFFFFF or (0x59 shl 24)
+        private val line15 = maxOf(1, (1.5f * d).toInt())
         private val boxes = mutableListOf<Pair<Target, LinearLayout>>()
         /** Layout, Default and Done, over the bar: in a row at the bottom, in a column on the vertical bar. */
         private val vertical = dock != null && dock.height > dock.width
@@ -98,31 +105,36 @@ object CardsEditor {
             render()
         }
 
+        /** Edit mode buttons (pinch menu v2): Done filled with the accent, Default and Layout plain, the profile last. */
         private fun buildControls() {
-            /** A rounded square: its drawing or symbol, the word under it; [filled]: Done. */
-            fun button(symbol: String?, icon: Drawable?, label: Int, filled: Boolean, onClick: (View) -> Unit) = TextView(context).apply {
-                gravity = Gravity.CENTER; setTextColor(accent)
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(12).toFloat()
-                    setColor(if (filled) tint else idle); setStroke(dp(2), accent)
-                }
-                val small = vertical
-                text = if (symbol != null) android.text.SpannableStringBuilder(symbol).apply {
-                    setSpan(android.text.style.RelativeSizeSpan(1.8f), 0, length, 0)
-                    append("\n").append(context.getString(label))
-                } else context.getString(label)
-                if (icon != null) { setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null); compoundDrawablePadding = dp(4) }
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 12f else 15f)
-                setPadding(dp(4), dp(8), dp(4), dp(8))
+            val small = vertical
+            fun sized(dr: Drawable, w: Int, h: Int = w) = dr.apply { setBounds(0, 0, w, h) }
+            fun button(icon: Drawable, label: Int, go: Boolean, onClick: (View) -> Unit) = TextView(context).apply {
+                gravity = Gravity.CENTER
+                val fg = if (go) ON_ACCENT else ink
+                setTextColor(fg); typeface = MEDIUM
+                background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (go) accent else idle) }
+                text = context.getString(label)
+                setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(if (small) 6 else 2)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 13f else 15f)
+                setPadding(dp(4), dp(if (small) 10 else 4), dp(4), dp(if (small) 10 else 4))
                 if (small) {
                     // A long word (Predefinito, Por defecto) is smaller rather than cut by the narrow bar
-                    val room = (dock?.width ?: dp(72)) - dp(8) - dp(10)
+                    val room = (dock?.width ?: dp(72)) - dp(12) - dp(12)
                     val word = paint.measureText(context.getString(label))
                     if (word > room) setTextSize(TypedValue.COMPLEX_UNIT_PX, maxOf(textSize * room / word, 9 * resources.displayMetrics.scaledDensity))
                 }
                 setOnClickListener { onClick(it) }
             }
-            val pick = button(null, LayoutPicker.glyph(context, layout, if (vertical) 34 else 42, if (vertical) 22 else 26), R.string.ly_title, false) { v ->
+            fun vector(res: Int, tint: Int) = sized(context.getDrawable(res)!!.mutate().apply { setTint(tint) }, dp(26))
+            val done = button(vector(R.drawable.ic_check, ON_ACCENT), R.string.wc_done, true) { close(activity); onChange() }
+            val reset = button(vector(R.drawable.ic_reset, ink), R.string.wc_reset, false) { v ->
+                SourceMenu.confirm(activity, v, context.getString(R.string.wc_reset_confirm), context.getString(R.string.wc_reset)) {
+                    HomeSlots.reset(prefs, layout); render(); onChange()
+                }
+            }
+            val glyph = LayoutPicker.glyph(context, layout, if (vertical) 34 else 38, if (vertical) 22 else 24)
+            val pick = button(sized(glyph, glyph.intrinsicWidth, glyph.intrinsicHeight), R.string.ly_title, false) { v ->
                 LayoutPicker.show(activity, v, layout, side = vertical) { chosen ->
                     if (chosen == layout) return@show
                     // Another grid of places: home is rebuilt with it, the edit mode opens again over it
@@ -132,38 +144,38 @@ object CardsEditor {
                     Themes.recreateSmooth(activity)
                 }
             }
-            val reset = button("↺", null, R.string.wc_reset, false) { v ->
-                SourceMenu.confirm(activity, v, context.getString(R.string.wc_reset_confirm), context.getString(R.string.wc_reset)) {
-                    HomeSlots.reset(prefs, layout); render(); onChange()
-                }
-            }
-            val done = button("✓", null, R.string.wc_done, true) { close(activity); onChange() }
             val owner = app.mg4dash.system.Profiles.dashboardOwner(activity)
-            val ownerLabel = context.getString(R.string.pf_owner, owner.name)
+            val profile = if (app.mg4dash.system.Profiles.list(activity).size > 1) LinearLayout(context).apply {
+                orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                addView(TextView(context).apply {
+                    text = owner.name.trim().take(2).uppercase(); setTextColor(ink); typeface = MEDIUM
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); gravity = Gravity.CENTER
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(idle) }
+                }, LinearLayout.LayoutParams(dp(40), dp(40)))
+                addView(TextView(context).apply {
+                    text = owner.name; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(if (vertical) -1 else -2, -2).apply { if (vertical) topMargin = dp(6) else leftMargin = dp(10) })
+            } else null
             if (vertical) {
-                val w = (dock?.width ?: dp(72)) - dp(8)
-                controls.addView(done, LinearLayout.LayoutParams(w, -2))
-                controls.addView(reset, LinearLayout.LayoutParams(w, -2).apply { topMargin = dp(14) })
-                controls.addView(pick, LinearLayout.LayoutParams(w, -2).apply { topMargin = dp(14) })
-                if (app.mg4dash.system.Profiles.list(activity).size > 1) {
-                    controls.addView(TextView(context).apply {
-                        text = ownerLabel; setTextColor(ink); textSize = 14f
-                        gravity = Gravity.CENTER; maxLines = 4
-                    }, LinearLayout.LayoutParams(w, -2))
+                val w = (dock?.width ?: dp(72)) - dp(12)
+                controls.gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+                controls.setPadding(0, dp(14), 0, dp(14))
+                listOf(done, reset, pick).forEachIndexed { i, b ->
+                    b.minHeight = w
+                    controls.addView(b, LinearLayout.LayoutParams(w, -2).apply { if (i > 0) topMargin = dp(12) })
                 }
-                // No room for the hint on the bar: said once
-                Toasts.show(context, R.string.wc_hint, long = true)
+                controls.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+                profile?.let { controls.addView(it, LinearLayout.LayoutParams(w + dp(8), -2)) }
             } else {
-                // The bar's own buttons hidden behind the hint and the buttons
-                controls.background = GradientDrawable().apply { cornerRadius = resources.getDimension(R.dimen.radius_panel); setColor(ground) }
+                // Over the bar's own buttons, in a row in the same order
+                controls.background = GradientDrawable().apply { cornerRadius = resources.getDimension(R.dimen.radius_panel); setColor(ground or (0xFF shl 24)) }
                 controls.setPadding(dp(16), dp(4), dp(16), dp(4))
-                controls.addView(TextView(context).apply {
-                    text = if (app.mg4dash.system.Profiles.list(activity).size > 1) ownerLabel + "\n" + context.getString(R.string.wc_hint) else context.getString(R.string.wc_hint); setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                    maxLines = 2
-                }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(24) })
-                listOf(pick, reset, done).forEachIndexed { i, b ->
-                    controls.addView(b, LinearLayout.LayoutParams(dp(118), -1).apply { if (i > 0) leftMargin = dp(14); topMargin = dp(2); bottomMargin = dp(2) })
+                listOf(done, reset, pick).forEachIndexed { i, b ->
+                    controls.addView(b, LinearLayout.LayoutParams(dp(130), -1).apply { if (i > 0) leftMargin = dp(12); topMargin = dp(2); bottomMargin = dp(2) })
                 }
+                profile?.let { controls.addView(it, LinearLayout.LayoutParams(-2, -1).apply { leftMargin = dp(24) }) }
             }
         }
 
@@ -207,146 +219,259 @@ object CardsEditor {
             }
         }
 
+        /** A large place: its cards as tiles with the icon above the name, six to a row. */
+        private fun large(size: HomeSlots.Size) = size.span == 2 || size == HomeSlots.Size.TALL || size == HomeSlots.Size.HALF
+
+        private fun placeTitle(size: HomeSlots.Size) = when {
+            large(size) -> R.string.wc_place_big
+            size == HomeSlots.Size.SMALL -> R.string.wc_place_small
+            else -> R.string.wc_place_medium
+        }
+
+        /** Halfway between two opaque colours. */
+        private fun mix(a: Int, b: Int) = android.graphics.Color.rgb(
+            (android.graphics.Color.red(a) + android.graphics.Color.red(b)) / 2,
+            (android.graphics.Color.green(a) + android.graphics.Color.green(b)) / 2,
+            (android.graphics.Color.blue(a) + android.graphics.Color.blue(b)) / 2)
+
+        private fun rounded(radius: Int, fill: Int, stroke: Int? = null) = GradientDrawable().apply {
+            cornerRadius = dp(radius).toFloat(); setColor(fill)
+            stroke?.let { setStroke(line15, it) }
+        }
+
+        /**
+         * One place (pinch menu v2): a header (its size, what to do, Cards | Media where the media fits), the cards as
+         * tiles of one size (the number: the order they go by), then the options of the cards ticked side by side.
+         */
         private fun fill(c: HomeSlots.Config, t: Target, box: LinearLayout) {
             box.removeAllViews()
-            box.setPadding(dp(14), dp(10), dp(14), dp(10))
+            box.setPadding(dp(16), dp(12), dp(16), dp(12))
             box.background = GradientDrawable().apply {
                 cornerRadius = resources.getDimension(R.dimen.radius_panel)
-                setColor(ground or (0xFF shl 24)); setStroke(dp(2), accent, dp(10).toFloat(), dp(7).toFloat())
+                setColor(panel); setStroke(line15, outline)
             }
             val id = t.slot.id
+            val size = t.slot.size
             val here = c.fill(id)
-            // Every widget this place can hold (pinch mode v2): ticked ones go by in turn, in the order ticked; the
-            // media is alone in its place (it uses the swipes for its sources and tracks)
             val media = here == HomeSlots.Fill.Media
             val cards = (here as? HomeSlots.Fill.Cards)?.cards.orEmpty()
-            val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            val flow = FlowRow(context, dp(6))
-            if (HomeSlots.mediaFits(t.slot.size)) flow.addView(chip(context.getString(R.string.wc_kind_media), media, c.slotOf(HomeSlots.Fill.Media)?.takeIf { it != id }) {
-                change(HomeSlots.setKind(config, id, if (media) HomeSlots.Kind.CARDS else HomeSlots.Kind.MEDIA, unavailable))
+            val wide = large(size)
+            val inner = ((t.view.width - dp(32)) / d).toInt()
+
+            // Header: the place's size and what to do there; Cards | Media, or where it is on the screen
+            val header = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val titles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            titles.addView(TextView(context).apply {
+                text = context.getString(placeTitle(size)); setTextColor(ink); typeface = MEDIUM
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             })
-            // Only the widgets that suit this place (owner's choice): the list stays short
-            Card.entries.filter { it !in unavailable && HomeSlots.fits(it, t.slot.size) }.forEach { card ->
-                flow.addView(chip(context.getString(card.label), card in cards, c.slotOf(card)?.takeIf { it != id }, greyed = media) {
-                    if (media) Toasts.show(context, R.string.wc_media_alone) else change(HomeSlots.toggle(config, id, card, unavailable))
-                })
+            titles.addView(TextView(context).apply {
+                text = when {
+                    media -> context.getString(R.string.wc_place_media)
+                    wide -> context.getString(R.string.wc_place_hint)
+                    cards.size <= 1 -> context.getString(R.string.wc_place_one)
+                    else -> context.getString(R.string.wc_place_n, cards.size)
+                }
+                setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+            header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(12) })
+            if (HomeSlots.mediaFits(size)) {
+                header.addView(segmented(listOf(context.getString(R.string.wc_kind_cards), context.getString(R.string.wc_kind_media)), if (media) 1 else 0, fill = false) { i ->
+                    if ((i == 1) != media) change(HomeSlots.setKind(config, id, if (i == 1) HomeSlots.Kind.MEDIA else HomeSlots.Kind.CARDS, unavailable))
+                }, LinearLayout.LayoutParams(-2, dp(40)))
+            } else {
+                header.addView(View(context).apply { background = glyph(id, accent, sub) }, LinearLayout.LayoutParams(dp(34), dp(18)))
             }
-            column.addView(flow, LinearLayout.LayoutParams(-1, -2))
-            // The connection bar: here (one place at a time); touched again where it is, hidden
+            box.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+            val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            if (media) column.addView(mediaBlock(), LinearLayout.LayoutParams(-1, dp(112)))
+            else {
+                // Only the cards that suit this place (owner's choice): the list stays short
+                val offered = Card.entries.filter { it !in unavailable && HomeSlots.fits(it, size) }
+                val cols = if (wide) (inner / 100).coerceIn(3, 6) else (inner / 130).coerceIn(2, 4)
+                val grid = Grid(context, cols, dp(if (wide) 76 else 58), dp(if (wide) 8 else 6))
+                offered.forEach { card ->
+                    grid.addView(tile(card, cards.indexOf(card) + 1, c.slotOf(card)?.takeIf { it != id }, wide) {
+                        change(HomeSlots.toggle(config, id, card, unavailable))
+                    })
+                }
+                column.addView(grid, LinearLayout.LayoutParams(-1, -2))
+            }
+
+            // Options of the cards ticked, side by side under the tiles
+            val options = mutableListOf<View>()
+            val map = Card.MAP in cards
+            val web = Card.WEB in cards
+            if (map) mapApp?.let { m -> options += option(context.getString(R.string.wc_map), valueRow(m.name()), onClick = { m.pick { render(); onChange() } }) }
+            if (web) options += option(context.getString(R.string.wc_web_address), valueRow(webSummary()), onClick = { editUrls() })
+            // The web app and the map card (#98): fixed full screen or a window over home
+            fun doubleTap(forMap: Boolean) = option(context.getString(when {
+                !(map && web) -> R.string.wc_double_tap_short
+                forMap -> R.string.wc_double_tap_app
+                else -> R.string.wc_double_tap
+            }), segmented(listOf(context.getString(R.string.wc_dt_full_short), context.getString(R.string.wc_dt_float_short)),
+                if (if (forMap) prefs.mapFloat else prefs.webFloat) 1 else 0, fill = true) { i ->
+                if (forMap) prefs.mapFloat = i == 1 else prefs.webFloat = i == 1
+                render(); onChange()
+            })
+            if (web) options += doubleTap(forMap = false)
+            if (map) options += doubleTap(forMap = true)
+            // How long a web page or the map's app stays awake after a touch (#98)
+            if (web || map && prefs.mapApp != null) options += option(context.getString(R.string.wc_wake_label), stepper())
+            // The connection bar: here (one place at a time); switched off where it is, hidden
             connections?.let { conn ->
                 val on = conn.host() == id
                 val fits = HomeSlots.canHoldConnections(c, id)
-                val row = FlowRow(context, dp(6))
-                row.addView(chip(context.getString(R.string.wc_conn_here), on, null, greyed = !fits) {
+                val sw = SwitchView(context).apply { this.on = on; alpha = if (fits) 1f else 0.4f }
+                val row = LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                    addView(sw, LinearLayout.LayoutParams(dp(70), dp(36)))
+                }
+                options += option(context.getString(R.string.wc_conn), row, onClick = {
                     when {
                         !fits -> Toasts.show(context, R.string.wc_conn_small)
                         on -> { conn.set(null); Toasts.show(context, R.string.wc_conn_hidden); render(); onChange() }
                         else -> { conn.set(id); render(); onChange() }
                     }
                 })
-                column.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             }
-            fun hint(text: Int) = column.addView(TextView(context).apply {
-                this.text = context.getString(text); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                setPadding(dp(4), dp(10), dp(4), 0)
-            })
-            if (media) hint(R.string.wc_media_alone)
-            if (Card.MAP in cards) mapApp?.let { m ->
-                column.addView(link(context.getString(R.string.wc_map_app), m.name()) { m.pick { render(); onChange() } })
+            if (options.isNotEmpty()) {
+                val per = (inner / 200).coerceIn(1, 4)
+                val grid = Grid(context, per, dp(84), dp(8))
+                options.forEach { grid.addView(it) }
+                column.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             }
-            if (Card.WEB in cards)
-                column.addView(link(context.getString(R.string.wc_web_address), webSummary()) { editUrls() })
-            if (Card.WEB in cards) column.addView(doubleTapRow(map = false))
-            // The map card the same (#98): fixed full screen or a window over home
-            if (Card.MAP in cards) column.addView(doubleTapRow(map = true))
-            // How long a web page or the map's app stays awake after a touch (#98)
-            if (Card.WEB in cards || Card.MAP in cards && prefs.mapApp != null)
-                column.addView(wakeRow())
-            // Small places: more chips than room, they scroll
-            // The options of the widgets ticked may go below the place: they scroll, the bar and a fade say so
+            // More than the place holds: it scrolls, the bar and a fade say so
             box.addView(ScrollView(context).apply {
                 isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(28))
                 addView(column)
-            },
-                LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(2) })
+            }, LinearLayout.LayoutParams(-1, 0, 1f))
         }
 
         /**
-         * On: ticked, filled; [elsewhere]: in another place, shown on a small map of the screen; [greyed]: too small
-         * for this place (a touch says why).
+         * A card: [order] > 0 ticked here (its number in the order they go by); [elsewhere]: in another place, shown on a
+         * small map of the screen; [wide]: the icon above the name.
          */
-        private fun chip(label: String, on: Boolean, elsewhere: String?, greyed: Boolean = false, onClick: () -> Unit) = TextView(context).apply {
-            text = (if (on) "✓  " else "") + label
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); maxLines = 1
-            setTextColor(if (on) accent else if (greyed) off else ink)
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(44); setPadding(dp(16), 0, dp(16), 0)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(25).toFloat()
-                if (on) { setColor(tint); setStroke(dp(2), accent) } else setStroke(dp(2), if (greyed) border else title)
-            }
-            if (elsewhere != null) {
-                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, glyph(elsewhere), null)
-                compoundDrawablePadding = dp(10)
-            }
+        private fun tile(card: Card, order: Int, elsewhere: String?, wide: Boolean, onClick: () -> Unit) = FrameLayout(context).apply {
+            val on = order > 0
+            val fg = when { on -> accent; elsewhere != null -> sub; else -> ink }
+            background = if (on) rounded(14, tint, accent) else rounded(14, idle)
+            val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 22); setBounds(0, 0, s, s) }
+            val marked = on || elsewhere != null
+            addView(TextView(context).apply {
+                text = context.getString(card.label); setTextColor(fg); typeface = MEDIUM
+                // One line, smaller rather than cut in the middle of a word
+                maxLines = if (wide) 2 else 1; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+                if (!wide) setAutoSizeTextTypeUniformWithConfiguration(11, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+                if (wide) {
+                    gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(6)
+                    setPadding(dp(4), 0, dp(4), 0)
+                } else {
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setCompoundDrawablesRelative(icon, null, null, null); compoundDrawablePadding = dp(10)
+                    setPaddingRelative(dp(10), dp(if (marked) 8 else 0), dp(8), 0)
+                }
+            }, LayoutParams(-1, -1))
+            val corner = Gravity.TOP or Gravity.END
+            if (on) addView(TextView(context).apply {
+                text = order.toString(); setTextColor(ON_ACCENT); typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); gravity = Gravity.CENTER; includeFontPadding = false
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
+            }, LayoutParams(dp(if (wide) 20 else 18), dp(if (wide) 20 else 18), corner).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
+            else if (elsewhere != null) addView(View(context).apply { background = glyph(elsewhere, sub, off) },
+                LayoutParams(dp(22), dp(12), corner).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
+            contentDescription = context.getString(card.label)
             setOnClickListener { onClick() }
         }
 
-        /** The layout's places in miniature, [slot] filled. */
-        private fun glyph(slot: String): Drawable {
-            val rects = targets.map { t -> IntArray(2).also { t.view.getLocationInWindow(it) }.let { RectF(it[0].toFloat(), it[1].toFloat(), it[0] + t.view.width.toFloat(), it[1] + t.view.height.toFloat()) } }
-            val all = RectF(rects.minOf { it.left }, rects.minOf { it.top }, rects.maxOf { it.right }, rects.maxOf { it.bottom })
-            val cells = rects.map { r ->
-                RectF((r.left - all.left) / all.width(), (r.top - all.top) / all.height(), (r.right - all.left) / all.width(), (r.bottom - all.top) / all.height())
-            }
-            return Glyph(cells, targets.indexOfFirst { it.slot.id == slot }, sub, ink, d)
-        }
-
-        private fun link(label: String, value: String, onClick: () -> Unit) = TextView(context).apply {
-            val s = android.text.SpannableStringBuilder(label + "  ")
-            val at = s.length
-            s.append(value).append("  ›")
-            s.setSpan(android.text.style.ForegroundColorSpan(ink), at, s.length, 0)
-            text = s
-            setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-            maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
-            setPadding(dp(4), dp(12), dp(4), dp(4))
-            setOnClickListener { onClick() }
-        }
-
-        /** Double tap on the web app, or on the map card ([map]): the fixed full screen (as before) or a window detached over home. */
-        private fun doubleTapRow(map: Boolean) = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(4), dp(12), dp(4), 0)
-            addView(TextView(context).apply { text = context.getString(if (map) R.string.wc_double_tap_app else R.string.wc_double_tap); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f) })
-            val row = FlowRow(context, dp(8))
-            listOf(false to R.string.wc_dt_full, true to R.string.wc_dt_float).forEach { (float, label) ->
-                val on = if (map) prefs.mapFloat == float else prefs.webFloat == float
-                row.addView(chip(context.getString(label), on, null) { if (map) prefs.mapFloat = float else prefs.webFloat = float; render(); onChange() })
-            }
-            addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        }
-
-        /** "Page awake: ‹ 10 s ›", the arrows one second less or more (1 to 120 s). */
-        private fun wakeRow() = LinearLayout(context).apply {
+        /** The media chosen: no cards, what it plays and how it is used. */
+        private fun mediaBlock() = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(4), dp(4), 0)
+            background = rounded(14, raised); setPadding(dp(20), dp(8), dp(20), dp(8))
+            addView(FrameLayout(context).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tint); setStroke(line15, accent) }
+                addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_play); setColorFilter(accent) },
+                    LayoutParams(dp(30), dp(30), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(64), dp(64)))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(context).apply { text = context.getString(R.string.wc_media_sources); setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f) })
+                addView(TextView(context).apply {
+                    text = context.getString(R.string.wc_media_help); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    maxLines = 3; ellipsize = TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18) })
+        }
+
+        /** An option: its name small above, its control below; touched anywhere when [onClick] is given. */
+        private fun option(label: String, control: View, onClick: (() -> Unit)? = null) = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(14, raised); setPadding(dp(12), dp(9), dp(12), dp(9))
+            addView(TextView(context).apply {
+                text = label; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+            })
+            addView(control, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(6) })
+            onClick?.let { go -> setOnClickListener { go() } }
+        }
+
+        /** A value and a chevron: the option opens its menu. */
+        private fun valueRow(value: String) = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                text = value; setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(context).apply { text = "›"; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); includeFontPadding = false })
+            isDuplicateParentStateEnabled = true
+        }
+
+        /** Two or more choices in one rounded bar, [selected] in the accent; [fill]: as wide as its parent. */
+        private fun segmented(labels: List<String>, selected: Int, fill: Boolean, onPick: (Int) -> Unit) = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = rounded(12, idle); setPadding(dp(3), dp(3), dp(3), dp(3))
+            labels.forEachIndexed { i, l ->
+                val on = i == selected
+                addView(TextView(context).apply {
+                    text = l; setTextColor(if (on) accent else sub); typeface = MEDIUM
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                    setPadding(dp(12), 0, dp(12), 0)
+                    if (on) background = rounded(9, tint, accent)
+                    setOnClickListener { onPick(i) }
+                }, LinearLayout.LayoutParams(if (fill) 0 else -2, -1, if (fill) 1f else 0f).apply { if (i > 0) leftMargin = dp(2) })
+            }
+        }
+
+        /** "− 10 s +": the page awake one second less or more (1 to 120 s). */
+        private fun stepper() = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             val value = TextView(context).apply {
-                setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); gravity = Gravity.CENTER
+                setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); gravity = Gravity.CENTER
                 text = context.getString(R.string.wc_wake_s, prefs.webWakeSeconds)
             }
-            fun arrow(glyph: String, step: Int) = TextView(context).apply {
-                text = glyph; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); gravity = Gravity.CENTER
-                minWidth = dp(56); minHeight = dp(50)
+            fun round(glyph: String, step: Int) = TextView(context).apply {
+                text = glyph; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.CENTER; includeFontPadding = false
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(idle) }
                 setOnClickListener {
                     prefs.webWakeSeconds = (prefs.webWakeSeconds + step).coerceIn(1, 120)
                     value.text = context.getString(R.string.wc_wake_s, prefs.webWakeSeconds)
                 }
             }
-            addView(TextView(context).apply { text = context.getString(R.string.wc_wake); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f) })
-            addView(arrow("‹", -1))
-            addView(value, LinearLayout.LayoutParams(dp(64), -2))
-            addView(arrow("›", 1))
+            addView(round("−", -1), LinearLayout.LayoutParams(dp(38), dp(38)))
+            addView(value, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(round("+", 1), LinearLayout.LayoutParams(dp(38), dp(38)))
+        }
+
+        /** The layout's places in miniature, [slot] filled with [fill], the others outlined with [line]. */
+        private fun glyph(slot: String, fill: Int, line: Int): Drawable {
+            val rects = targets.map { t -> IntArray(2).also { t.view.getLocationInWindow(it) }.let { RectF(it[0].toFloat(), it[1].toFloat(), it[0] + t.view.width.toFloat(), it[1] + t.view.height.toFloat()) } }
+            val all = RectF(rects.minOf { it.left }, rects.minOf { it.top }, rects.maxOf { it.right }, rects.maxOf { it.bottom })
+            val cells = rects.map { r ->
+                if (all.width() <= 0f || all.height() <= 0f) RectF(0f, 0f, 1f, 1f)
+                else RectF((r.left - all.left) / all.width(), (r.top - all.top) / all.height(), (r.right - all.left) / all.width(), (r.bottom - all.top) / all.height())
+            }
+            return Glyph(cells, targets.indexOfFirst { it.slot.id == slot }, line, fill, d)
         }
 
         /** The address shown, and how many there are. */
@@ -408,28 +533,26 @@ object CardsEditor {
         @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
-    /** Chips side by side, going to the next line when the width is full. */
-    private class FlowRow(context: android.content.Context, private val gap: Int) : ViewGroup(context) {
+    /** Children of one size, [cols] to a row of [rowH]: the cards and the options of a place. */
+    private class Grid(context: android.content.Context, private val cols: Int, private val rowH: Int, private val gap: Int) : ViewGroup(context) {
+        private fun cell(width: Int) = (width - gap * (cols - 1)) / cols
+
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val width = MeasureSpec.getSize(widthMeasureSpec)
-            var x = 0; var y = 0; var line = 0
-            for (i in 0 until childCount) {
-                val c = getChildAt(i)
-                c.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-                if (x > 0 && x + c.measuredWidth > width) { x = 0; y += line + gap; line = 0 }
-                x += c.measuredWidth + gap; line = maxOf(line, c.measuredHeight)
-            }
-            setMeasuredDimension(width, y + line)
+            val w = cell(width)
+            for (i in 0 until childCount) getChildAt(i).measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(rowH, MeasureSpec.EXACTLY))
+            val rows = (childCount + cols - 1) / cols
+            setMeasuredDimension(width, if (rows == 0) 0 else rows * rowH + (rows - 1) * gap)
         }
 
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-            val width = r - l
-            var x = 0; var y = 0; var line = 0
+            val w = cell(r - l)
+            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
             for (i in 0 until childCount) {
-                val c = getChildAt(i)
-                if (x > 0 && x + c.measuredWidth > width) { x = 0; y += line + gap; line = 0 }
-                c.layout(x, y, x + c.measuredWidth, y + c.measuredHeight)
-                x += c.measuredWidth + gap; line = maxOf(line, c.measuredHeight)
+                val col = i % cols; val row = i / cols
+                val x = if (rtl) (r - l) - (col + 1) * w - col * gap else col * (w + gap)
+                val y = row * (rowH + gap)
+                getChildAt(i).layout(x, y, x + w, y + rowH)
             }
         }
     }

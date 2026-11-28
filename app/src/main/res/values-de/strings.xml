@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Vorher Bestätigung verlangen</string>
     <string name="ha_send_ask_desc">Ein großes Fenster fragt vor dem Senden (Garagentor, Tor…)</string>
     <string name="ha_confirm_short">Bestätigung</string>
+    <string name="wc_place_big">Großer Platz</string>
+    <string name="wc_place_medium">Mittlerer Platz</string>
+    <string name="wc_place_small">Kleiner Platz</string>
+    <string name="wc_place_hint">Tippen Sie auf eine Karte, um sie hier anzuzeigen. Die Zahl gibt die Reihenfolge beim Wischen an.</string>
+    <string name="wc_place_one">1 Karte</string>
+    <string name="wc_place_n">%1$d Karten, wischen Sie zum Wechseln</string>
+    <string name="wc_place_media">Die Medien belegen den ganzen Platz</string>
+    <string name="wc_media_sources">Radio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Wischen Sie über die Karte, um Quelle oder Titel zu wechseln. Tippen Sie auf Karten, um zu den Karten zurückzukehren.</string>
+    <string name="wc_dt_full_short">Vollbild</string>
+    <string name="wc_dt_float_short">Fenster</string>
+    <string name="wc_wake_label">Seite wach nach Berührung</string>
+    <string name="wc_conn">Verbindungsleiste</string>
+    <string name="wc_double_tap_short">Doppeltippen</string>
 </resources>

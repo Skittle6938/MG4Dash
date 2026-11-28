@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Nejdřív požádat o potvrzení</string>
     <string name="ha_send_ask_desc">Velké okno se zeptá před odesláním (garážová vrata, brána…)</string>
     <string name="ha_confirm_short">Potvrzení</string>
+    <string name="wc_place_big">Velké místo</string>
+    <string name="wc_place_medium">Střední místo</string>
+    <string name="wc_place_small">Malé místo</string>
+    <string name="wc_place_hint">Klepnutím na kartu ji zobrazíte zde. Číslo udává pořadí při posouvání.</string>
+    <string name="wc_place_one">1 karta</string>
+    <string name="wc_place_n">%1$d karty, přejetím přepnete</string>
+    <string name="wc_place_media">Média zabírají celé místo</string>
+    <string name="wc_media_sources">Rádio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Přejetím karty změníte zdroj nebo skladbu. Klepnutím na Karty se vrátíte ke kartám.</string>
+    <string name="wc_dt_full_short">Celá obrazovka</string>
+    <string name="wc_dt_float_short">Okno</string>
+    <string name="wc_wake_label">Stránka aktivní po dotyku</string>
+    <string name="wc_conn">Lišta připojení</string>
+    <string name="wc_double_tap_short">Dvojí klepnutí</string>
 </resources>

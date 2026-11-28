@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Eerst om bevestiging vragen</string>
     <string name="ha_send_ask_desc">Een groot venster vraagt het voor het versturen (garagedeur, poort…)</string>
     <string name="ha_confirm_short">Bevestiging</string>
+    <string name="wc_place_big">Grote plek</string>
+    <string name="wc_place_medium">Middelgrote plek</string>
+    <string name="wc_place_small">Kleine plek</string>
+    <string name="wc_place_hint">Tik op een kaart om ze hier te tonen. Het nummer geeft de veegvolgorde.</string>
+    <string name="wc_place_one">1 kaart</string>
+    <string name="wc_place_n">%1$d kaarten, veeg om te wisselen</string>
+    <string name="wc_place_media">Media vullen de hele plek</string>
+    <string name="wc_media_sources">Radio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Veeg over de kaart om van bron of nummer te wisselen. Tik op Kaarten om terug te gaan.</string>
+    <string name="wc_dt_full_short">Volledig scherm</string>
+    <string name="wc_dt_float_short">Venster</string>
+    <string name="wc_wake_label">Pagina actief na aanraking</string>
+    <string name="wc_conn">Verbindingsbalk</string>
+    <string name="wc_double_tap_short">Dubbeltik</string>
 </resources>

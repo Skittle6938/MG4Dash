@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Chiedi conferma prima</string>
     <string name="ha_send_ask_desc">Una grande finestra chiede prima di inviare (porta del garage, cancello…)</string>
     <string name="ha_confirm_short">Conferma</string>
+    <string name="wc_place_big">Spazio grande</string>
+    <string name="wc_place_medium">Spazio medio</string>
+    <string name="wc_place_small">Spazio piccolo</string>
+    <string name="wc_place_hint">Tocca una scheda per mostrarla qui. Il numero indica l\'ordine di scorrimento.</string>
+    <string name="wc_place_one">1 scheda</string>
+    <string name="wc_place_n">%1$d schede, scorri per passare dall\'una all\'altra</string>
+    <string name="wc_place_media">I media occupano tutto lo spazio</string>
+    <string name="wc_media_sources">Radio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Scorri la scheda per cambiare sorgente o brano. Tocca Schede per tornare alle schede.</string>
+    <string name="wc_dt_full_short">Schermo intero</string>
+    <string name="wc_dt_float_short">Finestra</string>
+    <string name="wc_wake_label">Pagina attiva dopo un tocco</string>
+    <string name="wc_conn">Barra di connessione</string>
+    <string name="wc_double_tap_short">Doppio tocco</string>
 </resources>

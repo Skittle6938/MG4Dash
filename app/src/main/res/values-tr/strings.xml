@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Önce onay iste</string>
     <string name="ha_send_ask_desc">Göndermeden önce büyük bir pencere sorar (garaj kapısı, bahçe kapısı…)</string>
     <string name="ha_confirm_short">Onay</string>
+    <string name="wc_place_big">Büyük alan</string>
+    <string name="wc_place_medium">Orta alan</string>
+    <string name="wc_place_small">Küçük alan</string>
+    <string name="wc_place_hint">Burada göstermek için bir karta dokunun. Numara kaydırma sırasını verir.</string>
+    <string name="wc_place_one">1 kart</string>
+    <string name="wc_place_n">%1$d kart, geçmek için kaydırın</string>
+    <string name="wc_place_media">Medya tüm alanı kaplar</string>
+    <string name="wc_media_sources">Radyo, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Kaynak veya parça değiştirmek için kartı kaydırın. Kartlara dönmek için Kartlar\'a dokunun.</string>
+    <string name="wc_dt_full_short">Tam ekran</string>
+    <string name="wc_dt_float_short">Pencere</string>
+    <string name="wc_wake_label">Dokunmadan sonra sayfa açık</string>
+    <string name="wc_conn">Bağlantı çubuğu</string>
+    <string name="wc_double_tap_short">Çift dokunma</string>
 </resources>

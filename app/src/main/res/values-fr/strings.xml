@@ -1598,4 +1598,18 @@
     <string name="ha_send_ask">Demander confirmation avant</string>
     <string name="ha_send_ask_desc">Une grande fenêtre demande avant d\'envoyer la commande (porte de garage, portail…)</string>
     <string name="ha_confirm_short">Confirmation</string>
+    <string name="wc_place_big">Grand emplacement</string>
+    <string name="wc_place_medium">Emplacement moyen</string>
+    <string name="wc_place_small">Petit emplacement</string>
+    <string name="wc_place_hint">Touchez une carte pour l\'afficher ici. Le numéro donne l\'ordre de défilement.</string>
+    <string name="wc_place_one">1 carte</string>
+    <string name="wc_place_n">%1$d cartes, balayez pour passer de l\'une à l\'autre</string>
+    <string name="wc_place_media">Le média occupe tout l\'emplacement</string>
+    <string name="wc_media_sources">Radio, Bluetooth, Spotify…</string>
+    <string name="wc_media_help">Balayez la carte pour changer de source ou de morceau. Touchez Cartes pour revenir aux cartes.</string>
+    <string name="wc_dt_full_short">Plein écran</string>
+    <string name="wc_dt_float_short">Fenêtre</string>
+    <string name="wc_wake_label">Page éveillée après un appui</string>
+    <string name="wc_conn">Barre de connexion</string>
+    <string name="wc_double_tap_short">Double appui</string>
 </resources>
