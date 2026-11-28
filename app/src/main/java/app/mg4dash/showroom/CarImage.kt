@@ -102,6 +102,12 @@ class CarImage(context: Context) : View(context) {
         }
         previous?.let { if (t < 1f) drawCar(canvas, it, 1f - t) else previous = null }
         drawCar(canvas, img, if (previous != null || fadeIn) t else 1f)
+        // The left windows going down in their doors, once the picture is settled
+        val cfg = config
+        if (cfg != null && previous == null && !fadeIn && (windowFront != null || windowRear != null)) {
+            val m = PaintShop.meta(context).getValue(cfg.view)
+            glass.draw(canvas, box, m.w, m.h, cfg.view == PaintShop.View.Q34, windowFront, windowRear)
+        }
         if (previous != null || fadeIn) postInvalidateOnAnimation()
     }
 
@@ -126,6 +132,18 @@ class CarImage(context: Context) : View(context) {
             paint.alpha = (alpha * 255).toInt()
         }
         canvas.drawBitmap(b, null, box, paint)
+    }
+
+    private val glass by lazy { WindowGlass(context) }
+    /** The left windows' opening (0 closed to 1 open), null when unknown: drawn on the car (Vehicle page). */
+    var windowFront: Float? = null
+    var windowRear: Float? = null
+
+    /** Sets the left windows' opening; redraws only on a visible change. */
+    fun showWindows(front: Float?, rear: Float?) {
+        fun same(a: Float?, b: Float?) = (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < .01f)
+        if (same(front, windowFront) && same(rear, windowRear)) return
+        windowFront = front; windowRear = rear; invalidate()
     }
 
     /** The ground line under the wheels, in view pixels. */

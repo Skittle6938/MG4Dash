@@ -230,6 +230,25 @@ object CarProps {
         }
     }
 
+    /** Float write on [area], area 0 as a fallback (the power windows: area 0x1000000 like the SAIC services). */
+    fun setFloatArea(id: Int, area: Int, value: Float, label: String, quiet: Boolean = false): Boolean {
+        if (BuildConfig.MOCK) return true
+        val m = cpm ?: run { Log.w(TAG, "SET $label ignored: service not ready"); return false }
+        val set = try {
+            m.javaClass.getMethod("setFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+        } catch (e: Throwable) { Log.w(TAG, "SET $label: no setFloatProperty"); return false }
+        for (a in intArrayOf(area, 0)) {
+            try {
+                set.invoke(m, id, a, value)
+                if (!quiet) Log.i(TAG, "SET $label = $value (0x${Integer.toHexString(id)}, area 0x${Integer.toHexString(a)})")
+                return true
+            } catch (e: Throwable) {
+                if (a == 0) Log.w(TAG, "SET $label failed: ${(e.cause ?: e).message}")
+            }
+        }
+        return false
+    }
+
     /** Integer write; reread by the caller to confirm. */
     fun setInt(id: Int, value: Int, label: String): Boolean {
         if (BuildConfig.MOCK) { mock[id] = value; return true }
