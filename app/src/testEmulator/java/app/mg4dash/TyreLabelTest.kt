@@ -24,8 +24,8 @@ class TyreLabelTest {
         val stage = CarStage(context, Kit(context), CarLook(context)) {}
         val axle = stage.front
         for (status in listOf(TyreStatus.NORMAL, TyreStatus.WATCH, TyreStatus.LOW_PRESSURE, TyreStatus.SENSOR_WARNING, TyreStatus.NORMAL)) {
-            axle.set(true, "2,38 bar", "gauche · 8 °C", status)
-            axle.set(false, "2,51 bar", "droite · 9 °C", TyreStatus.NORMAL)
+            axle.set(true, "2,38 bar", "gauche 8 °C", status)
+            axle.set(false, "2,51 bar", "droite 9 °C", TyreStatus.NORMAL)
             val width = View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.AT_MOST)
             val height = View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST)
             axle.view.measure(width, height)
