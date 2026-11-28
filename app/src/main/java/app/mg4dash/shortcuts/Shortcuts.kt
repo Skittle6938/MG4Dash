@@ -180,7 +180,8 @@ object Shortcuts {
                 label.text = appLabel(activity, slot.component)
             }
             is Slot.Ha -> {
-                label.text = slot.label
+                // Marked when it asks first (28/11)
+                label.text = if (asksFirst(prefs, slot.entityId)) "${slot.label} · ${activity.getString(R.string.ha_confirm_short)}" else slot.label
                 bindHaState(activity, prefs, i, slot, icon, state)
             }
             Slot.Adb -> {
@@ -411,14 +412,28 @@ object Shortcuts {
                 searchList(activity, activity.getString(R.string.sc_ha), labels) { w ->
                     result[w].let { (id, name) ->
                         val slot = Slot.Ha(id, name.ifBlank { id.substringAfter('.') })
-                        // Sent at once, or after a big confirmation window (for a garage door, a gate…)
-                        val choices = listOf(activity.getString(R.string.ha_send_direct), activity.getString(R.string.ha_send_ask))
-                        app.mg4dash.ui.Windows.pick(activity, slot.label, choices, selected = if (asksFirst(prefs, id)) 1 else 0,
-                            sub = activity.getString(R.string.ha_send_how)) { k -> setAsksFirst(prefs, id, k == 1); onPick(slot) }
+                        confirmChoice(activity, prefs, slot, onPick)
                     }
                 }
             }
         }
+    }
+
+    /**
+     * The chosen HA command's last step (28/11, Marc): a box "Ask for confirmation first" (for a garage door, a gate…),
+     * the shortcut kept only with the usual OK button.
+     */
+    private fun confirmChoice(activity: Activity, prefs: Prefs, slot: Slot.Ha, onPick: (Slot.Ha) -> Unit) {
+        var ask = asksFirst(prefs, slot.entityId)
+        val sw = app.mg4dash.ui.SwitchView(activity).apply { on = ask }
+        val group = app.mg4dash.ui.Rows.group(activity)
+        app.mg4dash.ui.Rows.add(group, app.mg4dash.ui.Rows.row(activity, activity.getString(R.string.ha_send_ask),
+            activity.getString(R.string.ha_send_ask_desc), sw) { ask = !ask; sw.on = ask })
+        lateinit var d: android.app.AlertDialog
+        val ok = app.mg4dash.ui.Rows.actionButton(activity, activity.getString(R.string.sc_done)) {
+            setAsksFirst(prefs, slot.entityId, ask); d.dismiss(); onPick(slot)
+        }
+        d = app.mg4dash.ui.Windows.show(activity, slot.label, group, buttons = listOf(ok))
     }
 
     /** Title, search field, buttons and margins of [searchList]: the list takes the rest of the screen. */

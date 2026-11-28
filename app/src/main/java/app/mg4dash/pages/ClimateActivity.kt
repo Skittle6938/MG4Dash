@@ -320,8 +320,8 @@ class ClimateActivity : PageActivity() {
     private val GLASS_TITLE get() = if (day) DAY_TITLE else NIGHT_TITLE
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
 
-    /** A glass' heading (driver's temperature, fan, modes): larger since 28/11 (Marc). */
-    private fun label(t: String) = kit.text(t.uppercase(), 18f, R.color.text_title).apply { letterSpacing = .1f; setTextColor(GLASS_TITLE) }
+    /** A glass' heading (driver's temperature, fan, modes): larger, and only its first letter capital (Marc, 28/11). */
+    private fun label(t: String) = kit.text(t, 18f, R.color.text_title).apply { letterSpacing = .02f; setTextColor(GLASS_TITLE) }
 
     /** A glass panel over the picture. */
     private fun glass() = kit.column().apply {

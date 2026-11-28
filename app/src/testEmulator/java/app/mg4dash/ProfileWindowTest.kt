@@ -131,7 +131,8 @@ class ProfileWindowTest {
             entities.performItemClick(null, 0, 0)
             // Sent at once or after a confirmation window (28/11): at once here
             shadowOf(Looper.getMainLooper()).idle()
-            row(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, a.getString(R.string.ha_send_direct)).performClick()
+            // The "ask first" box left off, kept with OK
+            row(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, a.getString(R.string.sc_done)).performClick()
             shadowOf(Looper.getMainLooper()).idle()
             val action = Shortcuts.Slot.Ha("script.arrival", "Arrivée | maison")
             assertEquals(action.encode(), WheelShortcuts.action(a, WheelSide.RIGHT, WheelPress.DOUBLE))

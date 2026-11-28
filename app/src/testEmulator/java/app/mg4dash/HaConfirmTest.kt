@@ -3,6 +3,7 @@ package app.mg4dash
 import app.mg4dash.shortcuts.HaConfirmActivity
 import app.mg4dash.shortcuts.Shortcuts
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.WheelShortcuts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -30,6 +31,13 @@ class HaConfirmTest {
         assertEquals(HaConfirmActivity::class.java.name, started.component?.className)
         assertEquals("cover.garage", started.getStringExtra(HaConfirmActivity.EXTRA_ENTITY))
         assertEquals("Garage", started.getStringExtra(HaConfirmActivity.EXTRA_LABEL))
+    }
+
+    /** Its shortcut and wheel key say so. */
+    @Test fun markedInTheShortcutLists() {
+        Shortcuts.setAsksFirst(prefs, garage.entityId, true)
+        val label = WheelShortcuts.label(app, garage.encode())
+        assertTrue(label, label.endsWith(app.getString(R.string.ha_confirm_short)))
     }
 
     @Test fun otherCommandsGoAtOnce() {

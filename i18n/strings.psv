@@ -137,20 +137,20 @@ emergency|Emergency|Urgence|Notfall|Emergencia|Emergenza|Noodgeval|Acil|Nouzové
 aeb_alert_brake|Alert + braking|Alerte + freinage|Warnung + Bremsen|Alerta + frenado|Avviso + frenata|Waarschuwing + remmen|Uyarı + fren|Varování + brzdění
 active|Active|Actif|Aktiv|Activo|Attivo|Actief|Etkin|Aktivní
 value_n|Value %1$d|Valeur %1$d|Wert %1$d|Valor %1$d|Valore %1$d|Waarde %1$d|Değer %1$d|Hodnota %1$d
-cl_driver_temp|DRIVER TEMPERATURE|TEMPÉRATURE CONDUCTEUR|FAHRERTEMPERATUR|TEMPERATURA CONDUCTOR|TEMPERATURA DESIDERATA|TEMPERATUUR BESTUURDER|SÜRÜCÜ SICAKLIĞI|TEPLOTA ŘIDIČE
-cl_fan|FAN|VENTILATION|GEBLÄSE|VENTILACIÓN|VENTILAZIONE|VENTILATIE|FAN|VENTILÁTOR
-cl_airflow|AIR DIRECTION|DIRECTION DE L'AIR|LUFTVERTEILUNG|DIRECCIÓN DEL AIRE|DIREZIONE ARIA|LUCHTRICHTING|HAVA YÖNÜ|SMĚR VZDUCHU
-cl_face|FACE|VISAGE|GESICHT|CARA|FRONTALE|GEZICHT|YÜZ|OBLIČEJ
-cl_feet|FEET|PIEDS|FÜSSE|PIES|PIEDI|VOETEN|AYAK|NOHY
-cl_windshield|WINDSCREEN|PARE-BRISE|SCHEIBE|PARABRISAS|PARABREZZA|VOORRUIT|ÖN CAM|ČELNÍ SKLO
-cl_modes|MODES|MODES|MODI|MODOS|MODALITÀ|MODI|MODLAR|REŽIMY
+cl_driver_temp|Driver temperature|Température conducteur|Fahrertemperatur|Temperatura conductor|Temperatura desiderata|Temperatuur bestuurder|Sürücü sıcaklığı|Teplota řidiče
+cl_fan|Fan|Ventilation|Gebläse|Ventilación|Ventilazione|Ventilatie|Fan|Ventilátor
+cl_airflow|Air direction|Direction de l'air|Luftverteilung|Dirección del aire|Direzione aria|Luchtrichting|Hava yönü|Směr vzduchu
+cl_face|Face|Visage|Gesicht|Cara|Frontale|Gezicht|Yüz|Obličej
+cl_feet|Feet|Pieds|Füße|Pies|Piedi|Voeten|Ayak|Nohy
+cl_windshield|Windscreen|Pare-brise|Scheibe|Parabrisas|Parabrezza|Voorruit|Ön cam|Čelní sklo
+cl_modes|Modes|Modes|Modi|Modos|Modalità|Modi|Modlar|Režimy
 cl_eco|ECO|ECO|ECO|ECO|ECO|ECO|ECO|ECO
-cl_recirc|RECIRCULATION|RECYCLAGE|UMLUFT|RECIRCULACIÓN|RICIRCOLO|RECIRCULATIE|İÇ HAVA DOLAŞIMI|RECIRKULACE
-cl_air_recirc|RECIRCULATED AIR|AIR RECYCLÉ|UMLUFT|AIRE RECIRCULADO|RICIRCOLO ARIA|RECIRCULATIELUCHT|İÇ HAVA|RECIRKULACE VZDUCHU
-cl_air_outside|FRESH AIR|AIR EXTÉRIEUR|FRISCHLUFT|AIRE EXTERIOR|ARIA ESTERNA|BUITENLUCHT|DIŞ HAVA|VENKOVNÍ VZDUCH
-cl_air_auto|AIR AUTO|AIR AUTO|LUFT AUTO|AIRE AUTO|RICIRCOLO AUTOMATICO|LUCHT AUTO|HAVA OTO|VZDUCH AUTO
-cl_def_front|FRONT DEFROST|DÉGIVRAGE AV|FRONTSCHEIBE|DESEMPAÑADO DEL.|SBRINAMENTO ANT.|ONTWASEMEN VOOR|ÖN BUĞU ÇÖZME|ODMLŽOVÁNÍ VPŘEDU
-cl_def_rear|REAR DEFROST|DÉGIVRAGE AR|HECKSCHEIBE|DESEMPAÑADO TRAS.|SBRINAMENTO POST.|ONTWASEMEN ACHTER|ARKA BUĞU ÇÖZME|ODMLŽOVÁNÍ VZADU
+cl_recirc|Recirculation|Recyclage|Umluft|Recirculación|Ricircolo|Recirculatie|Iç hava dolaşımı|Recirkulace
+cl_air_recirc|Recirculated air|Air recyclé|Umluft|Aire recirculado|Ricircolo aria|Recirculatielucht|Iç hava|Recirkulace vzduchu
+cl_air_outside|Fresh air|Air extérieur|Frischluft|Aire exterior|Aria esterna|Buitenlucht|Dış hava|Venkovní vzduch
+cl_air_auto|Air AUTO|Air AUTO|Luft AUTO|Aire AUTO|Ricircolo automatico|Lucht AUTO|Hava oto|Vzduch AUTO
+cl_def_front|Front defrost|Dégivrage AV|Frontscheibe|Desempañado del.|Sbrinamento ant.|Ontwasemen voor|Ön buğu çözme|Odmlžování vpředu
+cl_def_rear|Rear defrost|Dégivrage AR|Heckscheibe|Desempañado tras.|Sbrinamento post.|Ontwasemen achter|Arka buğu çözme|Odmlžování vzadu
 cl_auto_air|Air volume in AUTO: %1$s|Débit d'air en AUTO : %1$s|Luftmenge in AUTO: %1$s|Caudal de aire en AUTO: %1$s|Portata d'aria in AUTO: %1$s|Luchthoeveelheid in AUTO: %1$s|AUTO'da hava debisi: %1$s|Množství vzduchu v AUTO: %1$s
 cl_level_low|low|bas|niedrig|bajo|bassa|laag|düşük|nízké
 cl_level_medium|medium|moyen|mittel|medio|media|middel|orta|střední
@@ -1595,6 +1595,7 @@ wc_mg4control|MG4Control can also close the windows when leaving: keep only one 
 wc_beep_volume|Beep volume|Volume du bip|Lautstärke des Tons|Volumen del pitido|Volume del bip|Volume van de piep|Bip ses seviyesi|Hlasitost pípnutí
 ha_confirm_title|Send this command?|Envoyer cette commande ?|Diesen Befehl senden?|¿Enviar este comando?|Inviare questo comando?|Deze opdracht versturen?|Bu komut gönderilsin mi?|Odeslat tento příkaz?
 ha_confirm_send|Confirm|Confirmer|Bestätigen|Confirmar|Conferma|Bevestigen|Onayla|Potvrdit
-ha_send_how|When it is pressed|Quand on appuie dessus|Beim Drücken|Al pulsarlo|Quando viene premuto|Bij indrukken|Basıldığında|Po stisknutí
-ha_send_direct|Send at once|Envoyer directement|Sofort senden|Enviar directamente|Invia subito|Direct versturen|Hemen gönder|Odeslat hned
 ha_send_ask|Ask for confirmation first|Demander confirmation avant|Vorher Bestätigung verlangen|Pedir confirmación antes|Chiedi conferma prima|Eerst om bevestiging vragen|Önce onay iste|Nejdřív požádat o potvrzení
+
+ha_send_ask_desc|A big window asks before the command is sent (garage door, gate…)|Une grande fenêtre demande avant d'envoyer la commande (porte de garage, portail…)|Ein großes Fenster fragt vor dem Senden (Garagentor, Tor…)|Una ventana grande pregunta antes de enviar (puerta de garaje, portón…)|Una grande finestra chiede prima di inviare (porta del garage, cancello…)|Een groot venster vraagt het voor het versturen (garagedeur, poort…)|Göndermeden önce büyük bir pencere sorar (garaj kapısı, bahçe kapısı…)|Velké okno se zeptá před odesláním (garážová vrata, brána…)
+ha_confirm_short|Confirmation|Confirmation|Bestätigung|Confirmación|Conferma|Bevestiging|Onay|Potvrzení

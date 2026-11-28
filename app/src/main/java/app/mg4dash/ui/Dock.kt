@@ -214,8 +214,11 @@ object Dock {
 
     fun bottomRoomPx(context: android.content.Context): Int = if (vertical(context)) (96 * context.resources.displayMetrics.density).toInt() else 0
 
-    /** The vertical bar's width: twice as wide with the "wide bar" setting (#67), only half as wide again in Grand affichage, not to eat the screen. */
-    fun barDp(context: android.content.Context): Int = if (!Prefs(context).wideBar) BAR_DP else if (BigDisplay.factor(context) > 1f) BAR_DP * 3 / 2 else BAR_DP * 2
+    /**
+     * The vertical bar's width with the "wide bar" setting (#67): half as wide again, in Grand affichage too (28/11, Marc:
+     * twice as wide was as big as Grand affichage's bar), between the normal bar and Grand affichage's.
+     */
+    fun barDp(context: android.content.Context): Int = if (!Prefs(context).wideBar) BAR_DP else BAR_DP * 3 / 2
 
     /**
      * The context the vertical bar is sized with: in Grand affichage, the enlarged one even on a screen kept at its normal
@@ -309,7 +312,7 @@ object Dock {
             // an equal visual gap between icons, and recentred (car drawn from y=5 to 21, house from 3 to 20
             // in their 24 frame) so the drawing, not only its frame, is in the centre.
             val size = when { item.label == R.string.dock_vehicle -> 38; item.label == R.string.dock_home -> 37; projection -> 32; else -> 34 }
-                .let { if (Prefs(activity).wideBar) (if (BigDisplay.factor(sized) > 1f) it * 5 / 4 else it * 3 / 2) else it }
+                .let { if (Prefs(activity).wideBar) it * 5 / 4 else it }
             icon.translationY = when (item.label) {
                 R.string.dock_vehicle -> -kit.dp(size) / 24f
                 R.string.dock_home -> kit.dp(size) / 48f
