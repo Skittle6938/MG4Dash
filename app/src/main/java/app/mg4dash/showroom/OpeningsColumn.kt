@@ -46,20 +46,20 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val accent = Themes.select(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 13f * sp }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 17f * sp }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(dp(14f), BlurMaskFilter.Blur.NORMAL) }
     private val path = Path()
     private val r = RectF()
 
-    private val lockSize = sz(58f)
-    private val toggleW = sz(58f)
+    private val lockSize = dp(BUTTON_DP)
+    private val toggleW = dp(BUTTON_DP)
     private val chevronH = sz(54f)
     private val tilesH = sz(44f)
     private val lockTop get() = dp(14f)    // room for the halo
-    private val lockWordY get() = lockTop + lockSize + dp(6f) + text.textSize
+    private val lockWordY get() = lockTop + lockSize + dp(8f) + text.textSize
     private val toggleTop get() = lockWordY + dp(16f) + dp(4f)
     private val toggleBottom get() = toggleTop + chevronH * 2 + tilesH
-    private val windowsWordY get() = toggleBottom + dp(6f) + text.textSize
+    private val windowsWordY get() = toggleBottom + dp(8f) + text.textSize
 
     init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // the halo's blur
 
@@ -145,6 +145,8 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
 
     companion object {
         const val SCALE = 1.25f
+        /** The padlock button's diameter and the windows toggle's width, the same (Marc, 28/11), in dp. */
+        const val BUTTON_DP = 58f * SCALE
         /** The padlock drawn open when the doors are unlocked, closed when locked or unknown. */
         fun padlockOpen(locked: Boolean?) = locked == false
         /** The column's width: the toggle's and a margin each side. */

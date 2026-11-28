@@ -66,7 +66,7 @@ class VehicleActivity : PageActivity() {
     private lateinit var aeb: ShowroomKit.Tile
     private lateinit var range: TextView
     private lateinit var soc: TextView
-    private lateinit var socGauge: SegmentedGauge
+    private lateinit var socGauge: app.mg4dash.ui.SocBar
     private lateinit var cons: TextView
     private lateinit var todayKm: TextView
     private lateinit var todayCount: TextView
@@ -266,8 +266,9 @@ class VehicleActivity : PageActivity() {
         soc = kit.text("", 28f, R.color.accent_energy, light = true)
         big.addView(range, kit.lp(0, -2, 1f)); big.addView(soc)
         r.addView(big, kit.lp(-1, -2, t = 6))
-        socGauge = SegmentedGauge(this).apply { segments = 20; onColor = kit.color(R.color.accent_energy); isClickable = false }
-        r.addView(socGauge, kit.lp(-1, kit.dp(16), t = 10))
+        // A continuous bar, the Energy card's own (Marc, 28/11), its trip start marker without the bubble
+        socGauge = app.mg4dash.ui.SocBar(this).apply { currentBubble = false }
+        r.addView(socGauge, kit.lp(-1, kit.dp(30), t = 6))
         val cr = kit.row()
         cr.addView(kit.text(getString(R.string.vh_avg_cons), 16f, R.color.text_sub), kit.lp(0, -2, 1f))
         cons = kit.text("—", 16f)
@@ -369,7 +370,8 @@ class VehicleActivity : PageActivity() {
         udw.value.text = VehicleState.onOff(s.udw); udw.dot(s.udw?.let { it == 1 })
         range.text = s.rangeKm?.let { Units.distText(this, it.toFloat()) } ?: "—"
         soc.text = VehicleState.socLabel(s) ?: ""
-        socGauge.value = s.batteryPercent?.let { Math.round(it / 5f) } ?: 0
+        socGauge.soc = s.batteryPercent?.toFloat() ?: 0f
+        socGauge.tripStart = app.mg4dash.energy.EnergyMonitor.tripStartSoc.value?.toFloat()
         cons.text = ConsumptionEstimator.average.value?.let { "${Units.consText(this, it)} ${Units.consUnit(this)}" } ?: "—"
         odo.value.text = s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(this, it.toFloat())), Units.distUnit(this)) } ?: "—"
         speed.value.text = s.speedKmh?.let { Units.speedText(this, it) } ?: "—"

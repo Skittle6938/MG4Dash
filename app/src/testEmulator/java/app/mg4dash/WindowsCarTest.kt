@@ -103,6 +103,12 @@ class WindowsCarTest {
         assertEquals("nothing more to the driver's window", n, to(Win.FRONT_LEFT).size)
     }
 
+    /** The windows toggle as wide as the padlock button above it, both centred in the column (Marc, 28/11). */
+    @Test fun toggleAsWideAsThePadlock() {
+        assertEquals(72.5f, OpeningsColumn.BUTTON_DP, .01f)
+        assertTrue(OpeningsColumn.BUTTON_DP < OpeningsColumn.WIDTH_DP)
+    }
+
     @Test fun padlockFollowsTheDoors() {
         assertTrue(OpeningsColumn.padlockOpen(false))
         assertFalse(OpeningsColumn.padlockOpen(true)); assertFalse(OpeningsColumn.padlockOpen(null))
