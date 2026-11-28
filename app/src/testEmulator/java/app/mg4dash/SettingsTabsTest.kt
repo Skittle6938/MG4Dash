@@ -59,11 +59,21 @@ class SettingsTabsTest {
         assertEquals("texts off the kit: $odd", 0, odd.size)
     }
 
-    /** A tab saved before the five tabs opens the same settings (Vehicle and 4G data: General). */
+    /** A tab saved before the five tabs opens the same settings (Vehicle and 4G data: General, now the third tab). */
     @Test fun savedTabsFollow() {
-        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 3, 3 to 3, 4 to 4)) {
+        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 2, 3 to 2, 4 to 3)) {
             prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true)
                 .putInt("settings_tab", old).commit()
+            Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
+            assertEquals("old tab $old", new, prefs.raw.getInt("settings_tab", -1))
+        }
+    }
+
+    /** The Media and sound tab gone (28/11): a saved Media opens Screen, the later tabs stay the same tabs. */
+    @Test fun savedTabsFollowWithoutMedia() {
+        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 0, 3 to 2, 4 to 3, 5 to 4)) {
+            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true)
+                .putBoolean("settings_tabs_v4", true).putInt("settings_tab", old).commit()
             Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
             assertEquals("old tab $old", new, prefs.raw.getInt("settings_tab", -1))
         }
@@ -75,7 +85,7 @@ class SettingsTabsTest {
     @Test fun shots() {
         for ((theme, look) in listOf(1 to "dark", 2 to "light")) for (t in 0..4) {
             prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", theme).putBoolean("settings_tabs_v2", true)
-                .putBoolean("settings_tabs_v3", true).putBoolean("settings_tabs_v4", true).putInt("settings_tab", t).commit()
+                .putBoolean("settings_tabs_v3", true).putBoolean("settings_tabs_v4", true).putBoolean("settings_tabs_v5", true).putInt("settings_tab", t).commit()
             val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
             val root = a.window.decorView
             val bmp = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
