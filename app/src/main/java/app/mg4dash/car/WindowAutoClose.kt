@@ -134,11 +134,14 @@ object WindowAutoClose {
         }
     }
 
-    private fun close(c: Context) {
+    /** Tests: what locks the doors after the close. */
+    @androidx.annotation.VisibleForTesting internal var locker: () -> Unit = { CarBridge.lockDoors() }
+
+    @androidx.annotation.VisibleForTesting internal fun close(c: Context) {
         Log.i(TAG, "auto close: closing the windows")
         val lock = settings(c).lock
         CarWindows.all(open = false, origin = "auto close") { ok ->
-            if (lock) worker.post { CarBridge.lockDoors() }
+            if (lock) locker()
             record(if (ok) Result.DONE else Result.PARTIAL)
             release()
         }
