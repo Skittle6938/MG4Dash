@@ -77,7 +77,7 @@ class WindowsFitTest {
                 if (h.view.isLongClickable && h.view.performLongClick()) check(a, "options_${card.id}$tag")
             }
             ShadowDialog.reset(); app.mg4dash.ui.DrivingCard.openAll(a); check(a, "driving_all$tag")
-            ShadowDialog.reset(); app.mg4dash.settings.ProfileWindow.edit(a, null) {}; check(a, "profile$tag")
+            ShadowDialog.reset(); app.mg4dash.settings.ProfileWindow.create(a) {}; check(a, "profile$tag")
             ShadowDialog.reset(); app.mg4dash.ui.UninstallWindow.show(a); check(a, "uninstall$tag")
             // The Settings page's own windows (24/11: Cards offered was cut on the car and this test did not open it)
             val s = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get().also { idle() }

@@ -102,7 +102,7 @@ class ProfileCategoriesTest {
     @Test fun copyKeepsSwitchesAndDuplicateKeepsNeitherPhoneNorWheelTarget() {
         val b = create("B")
         save("p1", 2); Profiles.enable(c, "p1", drive, true)
-        Profiles.update(c, "p1", "Main", "AA:BB")
+        Profiles.setPhone(c, "p1", "AA:BB", true)
         Profiles.copyCategories(c, "p1", b, setOf(drive))
         assertFalse(Profiles.enabled(c, b, drive))
         val clone = Profiles.duplicate(c, "p1", "Clone").first!!
@@ -116,6 +116,7 @@ class ProfileCategoriesTest {
 
     @Test fun usbRestoreKeepsIdentityOwnerBindingsAndIndependentPresets() {
         val b = create("B")
+        Profiles.setPhone(c, b, "AA:BB", false)
         theme(9); Profiles.enable(c, b, dash, false); save(b, 2)
         WheelShortcuts.set(c, WheelSide.LEFT, WheelPress.LONG, "profile/$b")
         go(b)
@@ -123,10 +124,75 @@ class ProfileCategoriesTest {
         records.edit().clear().commit(); prefs.edit().clear().commit()
         assertTrue(SettingsBackup.restore(c, archive))
         assertEquals(b, Profiles.current(c).id)
+        assertEquals("AA:BB", Profiles.current(c).phone)
+        assertFalse(Profiles.current(c).phoneEnabled)
         assertEquals("p1", Profiles.dashboardOwner(c).id)
         assertEquals(9, theme()); assertEquals(2, mode(b))
         assertFalse(Profiles.enabled(c, b, dash))
         assertEquals("profile/$b", WheelShortcuts.action(c, WheelSide.LEFT, WheelPress.LONG))
+    }
+
+    @Test fun olderPhoneAssociationsStayActiveUntilPausedAndRenamingKeepsTheirState() {
+        records.edit().putString("list", """[{"id":"p1","name":"A","phone":"AA:01"},{"id":"p2","name":"B","phone":""},{"id":"p3","name":"C"}]""").commit()
+        assertEquals(listOf(true, false, false), Profiles.list(c).map { it.phoneEnabled })
+        Profiles.setPhone(c, "p1", "AA:01", false)
+        assertNull(Profiles.rename(c, "p1", "Hiver"))
+        assertEquals("AA:01", Profiles.current(c).phone)
+        assertNull(PhoneProfile.choose(Profiles.list(c), "p2", listOf("AA:01"), manual = false, decided = false))
+        Profiles.setPhone(c, "p2", "AA:01", true)
+        assertEquals("p2", PhoneProfile.choose(Profiles.list(c), "p3", listOf("aa:01"), manual = false, decided = false))
+        Profiles.setPhone(c, "p2", null, true)
+        assertFalse(Profiles.list(c)[1].phoneEnabled)
+    }
+
+    @Test fun optionalAidSettingsRespectTheirFirmwareRangesAndParentModes() {
+        val lane = PresetField.LANE_SENSITIVITY
+        val collision = PresetField.FCW_SENSITIVITY
+        val fatigue = PresetField.DROWSINESS_SENSITIVITY
+        val sound = PresetField.LANE_SOUND
+        val vibration = PresetField.LANE_VIBRATION
+        val aids = ProfileCategory.AIDS
+        val s = app.mg4dash.car.VehicleState(lasMode = 3, fcwState = 2, udw = 1,
+            assist = mapOf(lane.assist!! to 1, collision.assist!! to 2, fatigue.assist!! to 3, sound.assist!! to 0))
+        for (f in listOf(lane, collision, fatigue)) {
+            assertTrue(f.accepts(1)); assertTrue(f.accepts(3)); assertFalse(f.accepts(0)); assertFalse(f.accepts(4))
+            assertTrue(f.permitted(c, s, 2))
+            assertFalse(f.permitted(c, s.copy(lasMode = 1, fcwState = 1, udw = 0), 2))
+            assertNull(f.read(s.copy(assist = emptyMap())))
+            assertEquals(1, f.dependencies().size)
+        }
+        for (gen in Firmware.Gen.values()) {
+            assertEquals(gen != Firmware.Gen.UNKNOWN, lane.assist.supported(gen))
+            assertEquals(gen == Firmware.Gen.SWI132, sound.assist.supported(gen))
+            assertEquals(gen == Firmware.Gen.SWI132, vibration.assist!!.supported(gen))
+        }
+        assertEquals(1, lane.read(s)); assertEquals(2, collision.read(s)); assertEquals(3, fatigue.read(s))
+        assertEquals(0, sound.read(s)); assertNull(vibration.read(s))
+        assertTrue(Profiles.values(c, "p1", aids).isEmpty())
+        Profiles.saveValues(c, "p1", aids, mapOf(lane to 2, fatigue to 3, collision to 4))
+        val b = create("B")
+        Profiles.copyCategories(c, "p1", b, setOf(aids))
+        assertEquals(mapOf(lane to 2, fatigue to 3), Profiles.values(c, b, aids))
+        assertFalse(Profiles.enabled(c, b, aids))
+    }
+
+    @Test fun applyingAnAidPresetEnablesItsParentBeforeSettingOnlyTheSelectedSensitivity() {
+        val lane = PresetField.LANE_SENSITIVITY
+        val collision = PresetField.FCW_SENSITIVITY
+        CarBridge.setLaneMode(1)
+        CarBridge.setAssist(lane.assist!!, 1)
+        CarBridge.setAssist(collision.assist!!, 3)
+        Profiles.enable(c, "p1", ProfileCategory.AIDS, true)
+        Profiles.saveValues(c, "p1", ProfileCategory.AIDS, mapOf(PresetField.LANE to 3, lane to 2))
+        go("p1"); shadowOf(Looper.getMainLooper()).idleFor(4, TimeUnit.SECONDS)
+        assertEquals(3, CarBridge.state.value.lasMode)
+        assertEquals(2, lane.read(CarBridge.state.value))
+        assertEquals(3, collision.read(CarBridge.state.value))
+        CarBridge.setLaneMode(1)
+        Profiles.saveValues(c, "p1", ProfileCategory.AIDS, mapOf(lane to 1))
+        go("p1"); idle()
+        assertEquals(2, lane.read(CarBridge.state.value))
+        assertEquals(1, CarBridge.state.value.lasMode)
     }
 
     @Test fun comfortPreservesUnknownsAndRespectsClimateAndCustomModeDependencies() {
@@ -139,6 +205,89 @@ class ProfileCategoriesTest {
         assertTrue(PresetField.FAN.permitted(c, s.copy(hvacOn = true, autoOn = false), 5))
         assertFalse(PresetField.STEERING.permitted(c, s, 1))
         assertTrue(PresetField.STEERING.permitted(c, s.copy(driveMode = 7), 1))
+    }
+
+    @Test fun allFourCategoriesApplyAidsThenDrivingThenDashboardThenComfort() {
+        val id = create("Hiver")
+        theme(9)
+        for (category in ProfileCategory.values()) Profiles.enable(c, id, category, true)
+        Profiles.saveValues(c, id, ProfileCategory.AIDS, mapOf(PresetField.LANE to 3))
+        save(id, 2)
+        Profiles.saveValues(c, id, ProfileCategory.COMFORT, mapOf(PresetField.AUTO_VOLUME to 2))
+        CarBridge.setLaneMode(1); CarBridge.setDriveMode(3); CarBridge.setAutoAirVolume(1)
+        var dashboardChanges = 0
+        Profiles.switchTo(c, id, "test") {
+            dashboardChanges++
+            assertEquals(id, Profiles.dashboardOwner(c).id)
+            assertEquals(3, CarBridge.state.value.lasMode)
+            assertEquals(2, CarBridge.state.value.driveMode)
+            assertEquals(1, CarBridge.state.value.autoAirVolume)
+        }
+        assertEquals(id, Profiles.current(c).id)
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        assertEquals(3, CarBridge.state.value.lasMode)
+        assertEquals(3, CarBridge.state.value.driveMode)
+        assertEquals(9, theme())
+        main.idleFor(800, TimeUnit.MILLISECONDS)
+        assertEquals(2, CarBridge.state.value.driveMode)
+        assertEquals("p1", Profiles.dashboardOwner(c).id)
+        main.idleFor(4, TimeUnit.SECONDS)
+        assertEquals(1, dashboardChanges)
+        assertEquals(0, theme()); assertEquals(2, CarBridge.state.value.autoAirVolume)
+        assertFalse(records.contains("switching"))
+    }
+
+    @Test fun anAsleepAidDoesNotBlockTheDashboardOrComfortAndCanStillWakeLater() {
+        val id = create("Hiver")
+        CarBridge.setLaneMode(0) // no valid reading yet
+        CarBridge.setAutoAirVolume(1)
+        Profiles.enable(c, id, ProfileCategory.AIDS, true)
+        Profiles.saveValues(c, id, ProfileCategory.AIDS, mapOf(PresetField.LANE to 3))
+        Profiles.enable(c, id, ProfileCategory.COMFORT, true)
+        Profiles.saveValues(c, id, ProfileCategory.COMFORT, mapOf(PresetField.AUTO_VOLUME to 2))
+        go(id)
+        val main = shadowOf(Looper.getMainLooper())
+        main.idleFor(2500, TimeUnit.MILLISECONDS)
+        assertEquals("p1", Profiles.dashboardOwner(c).id)
+        assertEquals(1, CarBridge.state.value.autoAirVolume)
+        main.idleFor(1, TimeUnit.SECONDS)
+        assertEquals(id, Profiles.dashboardOwner(c).id)
+        assertEquals(2, CarBridge.state.value.autoAirVolume)
+        CarBridge.setLaneMode(2)
+        main.idleFor(4, TimeUnit.SECONDS)
+        assertEquals(3, CarBridge.state.value.lasMode)
+    }
+
+    @Test fun aNewSelectionCancelsThePreviousDashboardAndComfort() {
+        val first = create("A")
+        val second = create("B")
+        CarBridge.setDriveMode(3); CarBridge.setAutoAirVolume(1)
+        Profiles.enable(c, first, drive, true); save(first, 2)
+        Profiles.enable(c, first, ProfileCategory.COMFORT, true)
+        Profiles.saveValues(c, first, ProfileCategory.COMFORT, mapOf(PresetField.AUTO_VOLUME to 2))
+        var previousShown = false
+        Profiles.switchTo(c, first, "test") { previousShown = true }
+        go(second)
+        shadowOf(Looper.getMainLooper()).idleFor(8, TimeUnit.SECONDS)
+        assertFalse(previousShown); assertEquals(second, Profiles.dashboardOwner(c).id)
+        assertEquals(3, CarBridge.state.value.driveMode)
+        assertEquals(1, CarBridge.state.value.autoAirVolume)
+        assertFalse(records.contains("switching"))
+    }
+
+    @Test fun aRestartDuringThePriorityPhaseFinishesOnlyTheRequestedLayout() {
+        val id = create("Hiver")
+        CarBridge.setDriveMode(3)
+        Profiles.enable(c, id, drive, true); save(id, 2)
+        go(id)
+        assertEquals("p1", Profiles.dashboardOwner(c).id)
+        ProfileVehicle.cancel() // no queued work remains in a fresh process
+        assertTrue(Profiles.resume(c))
+        idle()
+        assertEquals(id, Profiles.dashboardOwner(c).id)
+        assertEquals(3, CarBridge.state.value.driveMode)
+        assertFalse(Profiles.resume(c))
     }
 
     @Test fun cancelledActivationCannotIssueAQueuedCommand() {

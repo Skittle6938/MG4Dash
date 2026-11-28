@@ -137,8 +137,7 @@ object WheelShortcuts {
             target.startsWith("profile/") -> {
                 val id = target.substringAfter('/')
                 val profile = Profiles.list(c).find { it.id == id } ?: return
-                Profiles.switchTo(c, id, "wheel")
-                Toasts.show(c, c.getString(R.string.pf_switched, profile.name))
+                if (!Profiles.switchTo(c, id, "wheel")) Toasts.show(c, c.getString(R.string.pf_switched, profile.name))
             }
             target.startsWith("page/") -> {
                 val page = WheelPage.values().find { it.name == target.substringAfter('/') } ?: return

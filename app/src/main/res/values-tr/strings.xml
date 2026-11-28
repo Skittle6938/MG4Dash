@@ -1234,7 +1234,16 @@
     <string name="pf_start">Başlangıç</string>
     <string name="pf_from_current">Ekrandaki gösterge paneli</string>
     <string name="pf_from_defaults">Varsayılan ayarlar</string>
-    <string name="pf_phone">Eşlenen telefon (isteğe bağlı)</string>
+    <string name="pf_phone">Eşleştirilmiş telefon</string>
+    <string name="pf_auto_select">Otomatik profil seçimi</string>
+    <string name="pf_phone_empty">Burada seçmek için aracın Bluetooth ayarlarından bir telefon eşleştir.</string>
+    <string name="pf_rename">%1$s adını değiştir</string>
+    <string name="pf_lane_sensitivity">Şeritten ayrılma hassasiyeti</string>
+    <string name="pf_fcw_sensitivity">Önden çarpışma uyarısı hassasiyeti</string>
+    <string name="pf_drowsiness_sensitivity">Yorgunluk uyarısı hassasiyeti</string>
+    <string name="pf_lane_sound">Şeritten ayrılma uyarı sesi</string>
+    <string name="pf_lane_vibration">Şeritten ayrılma uyarı titreşimi</string>
+    <string name="pf_sensitivity_high">Yüksek</string>
     <string name="pf_phone_none">Yok</string>
     <string name="pf_phone_desc">Bu telefon bir başlatmadan sonra ilk bağlandığında MG4Dash bu profile geçer.</string>
     <string name="pf_save">Kaydet</string>

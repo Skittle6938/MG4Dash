@@ -14,10 +14,11 @@ object PhoneProfile {
     @Volatile private var started = false
 
     /** Whether to switch, and to which profile: null to stay. */
-    internal fun choose(profiles: List<Profiles.Profile>, current: String, calls: String?, music: String?, manual: Boolean, decided: Boolean, reapplyCurrent: Boolean = false): String? {
+    internal fun choose(profiles: List<Profiles.Profile>, current: String, phones: List<String>, manual: Boolean, decided: Boolean, reapplyCurrent: Boolean = false): String? {
         if (decided || manual) return null
-        val phone = calls ?: music ?: return null
-        val p = profiles.firstOrNull { it.phone.equals(phone, ignoreCase = true) } ?: return null
+        val p = phones.firstNotNullOfOrNull { phone ->
+            profiles.firstOrNull { it.phoneEnabled && it.phone.equals(phone, ignoreCase = true) }
+        } ?: return null
         return p.id.takeIf { it != current || reapplyCurrent }
     }
 
@@ -43,15 +44,15 @@ object PhoneProfile {
     fun check(context: Context, why: String) {
         if (decided) return
         val list = Profiles.list(context)
-        if (list.none { it.phone != null }) return
-        val calls = if (BtAudio.phoneConnected()) BtAudio.phoneAddress() else null
+        if (list.none { it.phoneEnabled } || !BtAudio.phoneConnected()) return
         val current = Profiles.current(context).id
-        val fixed = ProfileCategory.values().any { it != ProfileCategory.DASHBOARD && Profiles.enabled(context, current, it) && Profiles.values(context, current, it).isNotEmpty() }
-        val id = choose(list, current, calls, null, Profiles.manualThisStart, decided, reapplyCurrent = fixed)
-        if (calls != null) decided = true
-        if (id != null) {
-            Log.i(TAG, "phone paired with a profile connected ($why)")
-            Profiles.switchTo(context, id, "phone")
+        val id = choose(list, current, BtAudio.connectedPhoneAddresses(), Profiles.manualThisStart, decided, reapplyCurrent = true) ?: return
+        decided = true
+        if (id == current) {
+            val hasPreset = ProfileCategory.values().any { it != ProfileCategory.DASHBOARD && Profiles.enabled(context, id, it) && Profiles.values(context, id, it).isNotEmpty() }
+            if (!hasPreset) return
         }
+        Log.i(TAG, "phone paired with a profile connected ($why)")
+        Profiles.switchTo(context, id, "phone")
     }
 }

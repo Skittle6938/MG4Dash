@@ -23,13 +23,18 @@ object BtAudio {
     /** Phone connected over Bluetooth (calls), with or without music. */
     fun phoneConnected() = state(HEADSET_CLIENT) || musicConnected()
 
-    /** Address of the phone connected for calls (HFP), or null. */
-    fun phoneAddress(): String? = try {
-        val a = BluetoothAdapter.getDefaultAdapter()
-        a?.bondedDevices?.firstOrNull { d ->
-            try { d.javaClass.getMethod("isConnected").invoke(d) == true } catch (_: Throwable) { false }
-        }?.address
-    } catch (_: Throwable) { null }
+    /** Prefer phones handling calls, then other connected devices. A paused association can be skipped. */
+    fun connectedPhoneAddresses(): List<String> {
+        val calls = try { hfpProxy?.connectedDevices.orEmpty().map { it.address } } catch (_: Exception) { emptyList() }
+        val connected = try {
+            BluetoothAdapter.getDefaultAdapter()?.bondedDevices.orEmpty().filter { d ->
+                try { d.javaClass.getMethod("isConnected").invoke(d) == true } catch (_: Exception) { false }
+            }.map { it.address }
+        } catch (_: Exception) { emptyList() }
+        return (calls + connected).distinct()
+    }
+
+    fun phoneAddress(): String? = connectedPhoneAddresses().firstOrNull()
 
     /** Phone indicators over hands-free (#86): battery and signal from 0 to 5, null if the phone does not send them. */
     data class PhoneIndicators(val battery: Int?, val signal: Int?, val operator: String?)

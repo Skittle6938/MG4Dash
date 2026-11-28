@@ -1234,7 +1234,16 @@
     <string name="pf_start">Beginnen met</string>
     <string name="pf_from_current">Getoond dashboard</string>
     <string name="pf_from_defaults">De standaardinstellingen</string>
-    <string name="pf_phone">Gekoppelde telefoon (optioneel)</string>
+    <string name="pf_phone">Gekoppelde telefoon</string>
+    <string name="pf_auto_select">Automatische profielkeuze</string>
+    <string name="pf_phone_empty">Koppel een telefoon in de Bluetooth-instellingen van de auto om die hier te kiezen.</string>
+    <string name="pf_rename">%1$s hernoemen</string>
+    <string name="pf_lane_sensitivity">Gevoeligheid rijstrookwaarschuwing</string>
+    <string name="pf_fcw_sensitivity">Gevoeligheid frontale botswaarschuwing</string>
+    <string name="pf_drowsiness_sensitivity">Gevoeligheid vermoeidheidswaarschuwing</string>
+    <string name="pf_lane_sound">Geluid bij verlaten van rijstrook</string>
+    <string name="pf_lane_vibration">Trilling bij verlaten van rijstrook</string>
+    <string name="pf_sensitivity_high">Hoog</string>
     <string name="pf_phone_none">Geen</string>
     <string name="pf_phone_desc">Bij de eerste verbinding van deze telefoon na een start schakelt MG4Dash naar dit profiel.</string>
     <string name="pf_save">Opslaan</string>

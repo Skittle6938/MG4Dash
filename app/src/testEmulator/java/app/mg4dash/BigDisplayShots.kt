@@ -107,7 +107,7 @@ class BigDisplayShots {
             listOf("mg4launcher", "mg4_profiles").forEach { RuntimeEnvironment.getApplication().getSharedPreferences(it, 0).edit().clear().commit() }
             prefs.raw.edit().putBoolean("vertical_dock", true).putInt("theme_mode", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
             val ctx = RuntimeEnvironment.getApplication()
-            app.mg4dash.system.Profiles.update(ctx, app.mg4dash.system.Profiles.current(ctx).id, "Alex", null)
+            app.mg4dash.system.Profiles.rename(ctx, app.mg4dash.system.Profiles.current(ctx).id, "Alex")
             val other = app.mg4dash.system.Profiles.create(ctx, "Sophie", fromCurrent = true).first!!
             val driving = app.mg4dash.system.ProfileCategory.DRIVING
             app.mg4dash.system.Profiles.enable(ctx, other.id, app.mg4dash.system.ProfileCategory.DASHBOARD, false)
@@ -132,7 +132,7 @@ class BigDisplayShots {
                 save(wheel.window!!.decorView, "profile_stars_fr.png")
                 wheel.dismiss()
             }
-            app.mg4dash.settings.ProfileWindow.edit(a, null) {}
+            app.mg4dash.settings.ProfileWindow.create(a) {}
             idle()
             val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
             val v = d.window!!.decorView

@@ -126,6 +126,7 @@ object SettingsBackup {
         if (j.optString("app") != "MG4Dash" || j.optInt("format", 0) !in 1..FORMAT) return false
         val o = Options(history = j.optBoolean("history"), haToken = j.optBoolean("ha_token"))
         val settings = j.optJSONObject("settings") ?: return false
+        ProfileVehicle.cancel()
         // The sound files first: the start sound's settings point to them
         val dir = app.mg4dash.sound.SoundTriggerSettings.soundDir(c)
         j.optJSONObject("sound_files")?.let { files ->

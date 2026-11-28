@@ -1234,7 +1234,16 @@
     <string name="pf_start">Start from</string>
     <string name="pf_from_current">Dashboard on screen</string>
     <string name="pf_from_defaults">The default settings</string>
-    <string name="pf_phone">Phone paired (optional)</string>
+    <string name="pf_phone">Associated phone</string>
+    <string name="pf_auto_select">Automatic profile selection</string>
+    <string name="pf_phone_empty">Pair a phone in the car’s Bluetooth settings to select it here.</string>
+    <string name="pf_rename">Rename %1$s</string>
+    <string name="pf_lane_sensitivity">Lane departure sensitivity</string>
+    <string name="pf_fcw_sensitivity">Forward collision warning sensitivity</string>
+    <string name="pf_drowsiness_sensitivity">Drowsiness warning sensitivity</string>
+    <string name="pf_lane_sound">Lane departure warning sound</string>
+    <string name="pf_lane_vibration">Lane departure warning vibration</string>
+    <string name="pf_sensitivity_high">High</string>
     <string name="pf_phone_none">None</string>
     <string name="pf_phone_desc">At the first connection of this phone after a start, MG4Dash switches to this profile.</string>
     <string name="pf_save">Save</string>

@@ -1234,7 +1234,16 @@
     <string name="pf_start">Vycházet z</string>
     <string name="pf_from_current">Zobrazená nástěnka</string>
     <string name="pf_from_defaults">Výchozí nastavení</string>
-    <string name="pf_phone">Přiřazený telefon (volitelné)</string>
+    <string name="pf_phone">Přiřazený telefon</string>
+    <string name="pf_auto_select">Automatický výběr profilu</string>
+    <string name="pf_phone_empty">Telefon nejprve spáruj v nastavení Bluetooth vozu. Pak ho zde můžeš vybrat.</string>
+    <string name="pf_rename">Přejmenovat %1$s</string>
+    <string name="pf_lane_sensitivity">Citlivost varování před opuštěním pruhu</string>
+    <string name="pf_fcw_sensitivity">Citlivost varování před čelní srážkou</string>
+    <string name="pf_drowsiness_sensitivity">Citlivost varování před únavou</string>
+    <string name="pf_lane_sound">Zvuk varování před opuštěním pruhu</string>
+    <string name="pf_lane_vibration">Vibrace při opuštění pruhu</string>
+    <string name="pf_sensitivity_high">Vysoká</string>
     <string name="pf_phone_none">Žádný</string>
     <string name="pf_phone_desc">Při prvním připojení tohoto telefonu po startu přepne MG4Dash na tento profil.</string>
     <string name="pf_save">Uložit</string>

@@ -257,7 +257,7 @@ class CarKeyboard(
             return intArrayOf(minOf(a[0], b[0]), maxOf(a[0] + first.width, b[0] + last.width))
         }
 
-        private fun forField(field: EditText, onDone: () -> Unit) = CarKeyboard(
+        internal fun forField(field: EditText, onDone: () -> Unit) = CarKeyboard(
             field.context, field.context.resources.configuration.locales[0].language,
             numeric = field.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER,
             onText = { s ->

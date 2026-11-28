@@ -1234,7 +1234,16 @@
     <string name="pf_start">Ausgehend von</string>
     <string name="pf_from_current">Angezeigtes Dashboard</string>
     <string name="pf_from_defaults">Den Standardeinstellungen</string>
-    <string name="pf_phone">Zugeordnetes Telefon (optional)</string>
+    <string name="pf_phone">Zugeordnetes Telefon</string>
+    <string name="pf_auto_select">Automatische Profilauswahl</string>
+    <string name="pf_phone_empty">Kopple ein Telefon in den Bluetooth-Einstellungen des Fahrzeugs, um es hier auszuwählen.</string>
+    <string name="pf_rename">%1$s umbenennen</string>
+    <string name="pf_lane_sensitivity">Empfindlichkeit der Spurverlassenswarnung</string>
+    <string name="pf_fcw_sensitivity">Empfindlichkeit der Frontkollisionswarnung</string>
+    <string name="pf_drowsiness_sensitivity">Empfindlichkeit der Müdigkeitswarnung</string>
+    <string name="pf_lane_sound">Warnton beim Verlassen der Spur</string>
+    <string name="pf_lane_vibration">Vibration beim Verlassen der Spur</string>
+    <string name="pf_sensitivity_high">Hoch</string>
     <string name="pf_phone_none">Keines</string>
     <string name="pf_phone_desc">Bei der ersten Verbindung dieses Telefons nach einem Start wechselt MG4Dash zu diesem Profil.</string>
     <string name="pf_save">Speichern</string>
