@@ -9,8 +9,9 @@ import app.mg4dash.BuildConfig
 
 /**
  * The four power windows (WinClose, then MG4Control): one property each, written as a float, area 0x1000000.
- * Values: 0 stop, 1 up, 2 down, 3 auto up, 4 auto down. The auto moves only work on the driver's window; the
- * others get "up" or "down" again every [REPEAT_MS] for one fixed course time ([courseMs], no learning of the stops).
+ * Values: 0 stop, 1 up, 2 down, 3 auto up, 4 auto down. Every window gets "up" or "down" again every [REPEAT_MS]
+ * for one fixed course time ([courseMs], no learning of the stops); the driver's until its sensor reads the stop. The
+ * auto moves are not used: "stop" does not end them (28/11).
  *
  * Positions (0 = closed, 1 = open): the driver's window is read (0 to 100 %); the three others are estimated from
  * how long MG4Dash moved them ([WindowEstimate]), back to 0 or 1 after a whole course.
@@ -23,10 +24,8 @@ object CarWindows {
     private const val AREA = 0x1000000
     const val STOP = 0; const val UP = 1; const val DOWN = 2; const val AUTO_UP = 3; const val AUTO_DOWN = 4
     const val REPEAT_MS = 120L
-    /** The driver's auto move: the time it takes at most, for the estimate when its position cannot be read. */
+    /** The driver's window: the longest it is held, its sensor ending the move at its stop. */
     private const val AUTO_TRAVEL_MS = 6_000L
-    /** When the driver's auto move is checked (it should have moved by then). */
-    private const val AUTO_CHECK_MS = 1_500L
     const val COURSE_DEFAULT_MS = 5_000L
     const val COURSE_MIN_MS = 2_000L
     const val COURSE_MAX_MS = 10_000L
@@ -138,40 +137,22 @@ object CarWindows {
         worker.post { Win.entries.forEach { w -> if (!stop(w, origin)) send(w, STOP, quiet = true) } }
     }
 
-    /** On [worker]. One window, the whole way. */
+    /**
+     * On [worker]. One window, the whole way. Every window is held (no auto move): the auto move cannot be stopped
+     * by "stop" on the driver's window (28/11, Marc), and SWI133 ignores it for the others (WinClose 1.3).
+     */
     private fun move(w: Win, open: Boolean, done: (Boolean) -> Unit) {
         stop(w, "replaced")
-        val now = SystemClock.elapsedRealtime(); val course = courseMs()
-        val est = estimates.getValue(w)
         dones[w] = done
-        if (w.auto) {
-            courses[w] = AUTO_TRAVEL_MS
-            est.start(if (open) 1 else -1, now, AUTO_TRAVEL_MS)
-            val before = readDriver()
-            val ok = send(w, if (open) AUTO_DOWN else AUTO_UP, quiet = false)
-            // Some firmwares ignore the auto move (SWI133 for opening, WinClose 1.3): if the window has not moved
-            // after a moment and is not at its stop yet, it gets the held command like the others
-            later(w, AUTO_CHECK_MS) {
-                val after = readDriver()
-                if (autoDidNotMove(before, after, open)) {
-                    Log.i(TAG, "${w.name}: auto move ignored (${before} → ${after}), held instead")
-                    est.stop(SystemClock.elapsedRealtime(), AUTO_TRAVEL_MS, fullCourse = false)
-                    hold(w, open, course)
-                } else later(w, AUTO_TRAVEL_MS - AUTO_CHECK_MS) { finish(w, ok, AUTO_TRAVEL_MS) }
-            }
-            return
-        }
-        hold(w, open, course)
+        // The driver's window has a sensor: held until it reads its stop, at most a little longer than the others
+        hold(w, open, if (w == Win.FRONT_LEFT) maxOf(courseMs(), AUTO_TRAVEL_MS) else courseMs())
     }
 
-    /** The auto move did nothing: read before and after, the window not already at the stop it was sent to. */
-    internal fun autoDidNotMove(before: Float?, after: Float?, open: Boolean): Boolean {
-        if (before == null || after == null) return false
-        val atStop = if (open) before >= .97f else before <= .02f
-        return !atStop && Math.abs(after - before) < .02f
-    }
+    /** The driver's window read at its stop: closed below 1 %, open above 99 %. */
+    internal fun atStop(position: Float?, open: Boolean): Boolean =
+        position != null && (if (open) position >= .99f else position <= .01f)
 
-    /** On [worker]: "up" or "down" again every [REPEAT_MS] for [course]. */
+    /** On [worker]: "up" or "down" again every [REPEAT_MS] for [course], or until the sensor reads the stop. */
     private fun hold(w: Win, open: Boolean, course: Long) {
         val now = SystemClock.elapsedRealtime()
         val est = estimates.getValue(w)
@@ -182,9 +163,10 @@ object CarWindows {
         val r = object : Runnable {
             override fun run() {
                 val elapsed = SystemClock.elapsedRealtime() - now
-                if (elapsed >= course) {
+                val sensorStop = w == Win.FRONT_LEFT && atStop(readDriver(), open)
+                if (elapsed >= course || sensorStop) {
                     repeats.remove(w); send(w, STOP, quiet = true)
-                    Log.i(TAG, "${w.name}: ${if (open) "down" else "up"} ${course} ms, $sent sent, $failed refused")
+                    Log.i(TAG, "${w.name}: ${if (open) "down" else "up"} ${elapsed} ms${if (sensorStop) " (at its stop)" else ""}, $sent sent, $failed refused")
                     finish(w, failed == 0, course); return
                 }
                 if (send(w, value, quiet = true)) sent++ else failed++

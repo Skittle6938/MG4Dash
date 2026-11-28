@@ -129,14 +129,14 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         addView(hint, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dp(12) })
     }
 
-    /** The doors and windows' column (Vehicle page), right of the car; the car moves 30 px left to make room. */
+    /** The doors and windows' column (Vehicle page), right of the car; the car is centred in the room left of it. */
     var openings: View? = null
         private set
 
     fun mountOpenings(v: View) {
         openings = v
         // 112 dp from the top, under the gear block; the view keeps 14 dp above its button for the halo
-        addView(v, LayoutParams(kit.dp(88), -2, Gravity.TOP or Gravity.END).apply { topMargin = kit.dp(98) })
+        addView(v, LayoutParams(kit.dp(OpeningsColumn.WIDTH_DP.toInt()), -2, Gravity.TOP or Gravity.END).apply { topMargin = kit.dp(98) })
         requestLayout(); place()
     }
 
@@ -177,8 +177,8 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         // Placed as in the mock-up (a 956 px wide stage): the three-quarter car is bigger and goes beyond the sides
         val cw = if (q) 1196f * s else 952f * s
         val k = cw / m.w
-        // Room for the doors and windows' column: the car 30 px further left (validated mock-up, at 1920 x 720)
-        val shift = if (openings != null) 30f * sw else 0f
+        // The doors and windows' column on the right: the car centred in the room left of it (Marc, 28/11)
+        val shift = openings?.let { kit.dp(OpeningsColumn.WIDTH_DP.toInt()) / 2f } ?: 0f
         val cx = (if (q) (w - 1606f * k) / 2 else (w - cw) / 2) - shift
         val top = (if (q) 42f * s - 78f * k else 58f * s) + dy
         car.box.set(cx, top, cx + cw, top + cw * m.h / m.w)

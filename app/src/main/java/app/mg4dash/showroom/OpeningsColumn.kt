@@ -40,6 +40,8 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val d = resources.displayMetrics.density
     private val sp = resources.displayMetrics.scaledDensity
     private fun dp(v: Float) = v * d
+    /** The buttons and their drawings, 25 % bigger than the validated mock-up (Marc, 28/11). */
+    private fun sz(v: Float) = v * d * SCALE
     private val light = Themes.isLight(context)
     private val accent = Themes.select(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -49,10 +51,10 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val path = Path()
     private val r = RectF()
 
-    private val lockSize = dp(58f)
-    private val toggleW = dp(58f)
-    private val chevronH = dp(54f)
-    private val tilesH = dp(44f)
+    private val lockSize = sz(58f)
+    private val toggleW = sz(58f)
+    private val chevronH = sz(54f)
+    private val tilesH = sz(44f)
     private val lockTop get() = dp(14f)    // room for the halo
     private val lockWordY get() = lockTop + lockSize + dp(6f) + text.textSize
     private val toggleTop get() = lockWordY + dp(16f) + dp(4f)
@@ -62,7 +64,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // the halo's blur
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(dp(88f).toInt(), ((if (windowsShown) windowsWordY else lockWordY) + dp(10f)).toInt())
+        setMeasuredDimension(WIDTH_DP.let { dp(it) }.toInt(), ((if (windowsShown) windowsWordY else lockWordY) + dp(10f)).toInt())
     }
 
     private fun color(id: Int) = Themes.color(context, id)
@@ -81,43 +83,47 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         fill.color = bg; canvas.drawCircle(cx, lcy, lockSize / 2, fill)
         line.strokeWidth = dp(1.5f); line.color = if (unlocked) accent else border
         canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)
-        drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = unlocked)
+        drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = padlockOpen(locked))
         text.color = if (unlocked) accent else color(R.color.text_sub)
         canvas.drawText(context.getString(when (locked) { true -> R.string.vh_locked; false -> R.string.vh_unlocked; null -> R.string.vh_doors }), cx, lockWordY, text)
 
         if (!windowsShown) return
         // Windows toggle
         r.set(cx - toggleW / 2, toggleTop, cx + toggleW / 2, toggleBottom)
-        fill.color = bg; canvas.drawRoundRect(r, dp(29f), dp(29f), fill)
+        fill.color = bg; canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, fill)
         line.strokeWidth = dp(1.5f); line.color = border
-        r.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(r, dp(29f), dp(29f), line)
+        r.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, line)
         chevron(canvas, cx, toggleTop + chevronH / 2 + dp(4f), up = true, color = icon)
         chevron(canvas, cx, toggleBottom - chevronH / 2 - dp(4f), up = false, color = icon)
         // Stop, between the chevrons (28/11, Marc): a filled square, in the accent colour while a window moves
-        val sq = dp(14f); val sy = toggleTop + chevronH + tilesH / 2
+        val sq = sz(14f); val sy = toggleTop + chevronH + tilesH / 2
         fill.color = if (moving) accent else icon
         r.set(cx - sq / 2, sy - sq / 2, cx + sq / 2, sy + sq / 2)
-        canvas.drawRoundRect(r, dp(2.5f), dp(2.5f), fill)
+        canvas.drawRoundRect(r, sz(2.5f), sz(2.5f), fill)
         text.color = if (openCount(windows) > 0) accent else color(R.color.text_sub)
         canvas.drawText(windowsWord(context, windows), cx, windowsWordY, text)
     }
 
     /** A padlock: body 16 x 12 dp and shackle, on 26 dp, 1.8 dp stroke; [open]: the shackle lifted off on the right. */
     private fun drawPadlock(c: Canvas, cx: Float, cy: Float, color: Int, open: Boolean) {
-        line.color = color; line.strokeWidth = dp(1.8f); line.strokeCap = Paint.Cap.ROUND
-        r.set(cx - dp(8f), cy - dp(2f), cx + dp(8f), cy + dp(10f)); c.drawRoundRect(r, dp(2.5f), dp(2.5f), line)
+        line.color = color; line.strokeWidth = sz(1.8f); line.strokeCap = Paint.Cap.ROUND
+        r.set(cx - sz(8f), cy - sz(2f), cx + sz(8f), cy + sz(10f)); c.drawRoundRect(r, sz(2.5f), sz(2.5f), line)
         path.reset()
-        val sx = cx - dp(5f); val ex = cx + dp(5f); val base = cy - dp(2f); val topY = cy - dp(10f)
-        path.moveTo(sx, base); path.lineTo(sx, topY + dp(5f))
-        path.arcTo(RectF(sx, topY, ex, topY + dp(10f)), 180f, 180f)
-        path.lineTo(ex, if (open) topY + dp(5f) else base)
+        // Open: the shackle lifted and swung out to the left, only its left leg left in the body (28/11, Marc)
+        val lift = if (open) sz(4f) else 0f
+        val swing = if (open) -sz(3f) else 0f
+        val sx = cx - sz(5f) + swing; val ex = cx + sz(5f) + swing; val base = cy - sz(2f); val topY = cy - sz(10f) - lift
+        if (open) { path.moveTo(cx - sz(5f), base); path.lineTo(sx, topY + sz(5f)) }
+        else { path.moveTo(sx, base); path.lineTo(sx, topY + sz(5f)) }
+        path.arcTo(RectF(sx, topY, ex, topY + sz(10f)), 180f, 180f)
+        path.lineTo(ex, if (open) topY + sz(6f) else base)
         c.drawPath(path, line)
-        fill.color = color; c.drawCircle(cx, cy + dp(4f), dp(1.4f), fill)
+        fill.color = color; c.drawCircle(cx, cy + sz(4f), sz(1.4f), fill)
     }
 
     private fun chevron(c: Canvas, cx: Float, cy: Float, up: Boolean, color: Int) {
-        line.color = color; line.strokeWidth = dp(2f); line.strokeCap = Paint.Cap.ROUND; line.strokeJoin = Paint.Join.ROUND
-        val s = dp(6f); val dy = if (up) -s / 2 else s / 2
+        line.color = color; line.strokeWidth = sz(2f); line.strokeCap = Paint.Cap.ROUND; line.strokeJoin = Paint.Join.ROUND
+        val s = sz(6f); val dy = if (up) -s / 2 else s / 2
         path.reset(); path.moveTo(cx - s, cy - dy); path.lineTo(cx, cy + dy); path.lineTo(cx + s, cy - dy)
         c.drawPath(path, line)
     }
@@ -138,6 +144,11 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     }
 
     companion object {
+        const val SCALE = 1.25f
+        /** The padlock drawn open when the doors are unlocked, closed when locked or unknown. */
+        fun padlockOpen(locked: Boolean?) = locked == false
+        /** The column's width: the toggle's and a margin each side. */
+        const val WIDTH_DP = 110f
         const val OPEN_AT = .02f
         fun openCount(windows: List<Float?>) = windows.count { (it ?: 0f) >= OPEN_AT }
         /** "Windows" when all closed, else "1 open" / "n open". */

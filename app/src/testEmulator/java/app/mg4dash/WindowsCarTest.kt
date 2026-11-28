@@ -50,14 +50,11 @@ class WindowsCarTest {
     private fun run(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
     private fun to(w: Win) = sent.filter { it.second == w }
 
-    @Test fun closeAllSendsAutoUpToTheDriverAndHoldsUpOnTheOthers() {
-        // The driver's window moves by itself: .6 when sent, .3 when checked
-        var reads = 0
-        CarWindows.testDriver = { if (reads++ == 0) .6f else .3f }
+    @Test fun closeAllHoldsUpOnEveryWindow() {
+        driver = .6f
         var done: Boolean? = null
         CarWindows.all(open = false, origin = "test") { done = it }
         run(8_000)
-        assertEquals(listOf(CarWindows.AUTO_UP), to(Win.FRONT_LEFT).map { it.third })
         for (w in listOf(Win.FRONT_RIGHT, Win.REAR_LEFT, Win.REAR_RIGHT)) {
             val cmds = to(w)
             assertEquals("ends with stop", CarWindows.STOP, cmds.last().third)
@@ -68,29 +65,52 @@ class WindowsCarTest {
             ups.zipWithNext().forEach { (a, b) -> assertEquals(CarWindows.REPEAT_MS, b.first - a.first) }
             assertTrue(cmds.last().first >= CarWindows.COURSE_DEFAULT_MS)
         }
+        // The driver's window too is held, never sent the auto move that "stop" cannot end (28/11)
+        val fl = to(Win.FRONT_LEFT).map { it.third }
+        assertFalse(fl.contains(CarWindows.AUTO_UP)); assertEquals(CarWindows.STOP, fl.last())
+        assertTrue(fl.dropLast(1).all { it == CarWindows.UP })
         assertEquals(true, done)
     }
 
-    @Test fun openAllSendsAutoDownAndDown() {
+    /** The driver's window ends when its sensor reads the stop, before the course time. */
+    @Test fun driverEndsAtItsSensorStop() {
         var reads = 0
-        CarWindows.testDriver = { if (reads++ == 0) .2f else .5f }
+        CarWindows.testDriver = { if (reads++ < 10) .5f else .0f }
+        CarWindows.all(open = false, origin = "test"); run(8_000)
+        val fl = to(Win.FRONT_LEFT)
+        assertEquals(CarWindows.STOP, fl.last().third)
+        assertTrue("ended at ${fl.last().first} ms", fl.last().first < 2_000)
+    }
+
+    @Test fun openAllHoldsDownOnEveryWindow() {
+        CarWindows.testDriver = { .5f }
         CarWindows.all(open = true, origin = "test")
         run(8_000)
-        assertEquals(listOf(CarWindows.AUTO_DOWN), to(Win.FRONT_LEFT).map { it.third })
-        assertTrue(to(Win.REAR_RIGHT).dropLast(1).all { it.third == CarWindows.DOWN })
+        Win.entries.forEach { w -> assertTrue(w.name, to(w).dropLast(1).all { it.third == CarWindows.DOWN }) }
+        assertFalse(sent.any { it.third == CarWindows.AUTO_DOWN })
         val p = CarWindows.positions()
         listOf(1, 2, 3).forEach { assertEquals(1f, p[it]!!, 0f) }
     }
 
-    /** SWI133: the driver's auto move does nothing, the window gets the held command like the others. */
-    @Test fun driverHeldWhenTheAutoMoveDoesNothing() {
-        driver = .6f
-        CarWindows.all(open = false, origin = "test")
+    /** Stop during a move: the driver's window is stopped too (28/11, it went on to its stop with the auto move). */
+    @Test fun stopStopsTheDriverToo() {
+        CarWindows.testDriver = { .5f }
+        CarWindows.all(open = true, origin = "test"); run(1_000)
+        CarWindows.stopAll("test"); run(10)
+        val n = to(Win.FRONT_LEFT).size
+        assertEquals(CarWindows.STOP, to(Win.FRONT_LEFT).last().third)
         run(8_000)
-        val cmds = to(Win.FRONT_LEFT).map { it.third }
-        assertEquals(CarWindows.AUTO_UP, cmds.first())
-        assertTrue(cmds.count { it == CarWindows.UP } >= 40)
-        assertEquals(CarWindows.STOP, cmds.last())
+        assertEquals("nothing more to the driver's window", n, to(Win.FRONT_LEFT).size)
+    }
+
+    @Test fun padlockFollowsTheDoors() {
+        assertTrue(OpeningsColumn.padlockOpen(false))
+        assertFalse(OpeningsColumn.padlockOpen(true)); assertFalse(OpeningsColumn.padlockOpen(null))
+    }
+
+    @Test fun atStopReadsTheSensor() {
+        assertTrue(CarWindows.atStop(0f, open = false)); assertFalse(CarWindows.atStop(.3f, open = false))
+        assertTrue(CarWindows.atStop(1f, open = true)); assertFalse(CarWindows.atStop(null, open = true))
     }
 
     /** Stop (28/11): every move ends at once, "stop" to all four, positions where the windows really are. */
@@ -178,7 +198,7 @@ class WindowsCarTest {
         WindowAutoClose.save(ctx, WindowAutoClose.settings(ctx))
         WindowAutoClose.close(ctx); run(8_000)
         // Only window commands went out: no lock value, no other property
-        assertTrue(sent.all { it.third in listOf(CarWindows.STOP, CarWindows.UP, CarWindows.AUTO_UP) })
+        assertTrue(sent.all { it.third in listOf(CarWindows.STOP, CarWindows.UP) })
         assertEquals(WindowAutoClose.Result.DONE, WindowAutoClose.last(ctx)?.first)
         assertFalse(sent.isEmpty())
     }
@@ -205,6 +225,22 @@ class WindowsCarTest {
                 // And the other way round: the rear one open, the front one moving
                 glass.draw(canvas, box, w, h, q, rear, 1f)
             }
+        }
+    }
+
+    /** Closed windows: nothing drawn on the car, whatever its place on the stage (the car's own picture shows). */
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun closedWindowsDrawNothing() {
+        val glass = WindowGlass(ctx)
+        for (q in listOf(true, false)) for (shift in listOf(0f, -30f, -55f)) {
+            val (w, h) = if (q) 1600 to 720 else 1840 to 680
+            val bmp = android.graphics.Bitmap.createBitmap(1700, 800, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            val box = android.graphics.RectF(60f + shift, 20f, 60f + shift + 1500f, 20f + 1500f * h / w)
+            glass.cut(c, box, w, q, 0f, .01f)
+            glass.draw(c, box, w, h, q, 0f, .01f)
+            val px = IntArray(bmp.width * bmp.height); bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            assertTrue("q=$q shift=$shift", px.all { it == 0 })
         }
     }
 

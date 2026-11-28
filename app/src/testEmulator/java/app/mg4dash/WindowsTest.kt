@@ -114,15 +114,6 @@ class WindowsTest {
         assertFalse(t.windowMovedByHand(null, .5f))
     }
 
-    /** SWI133: the driver's auto move may do nothing; a window already at its stop is not "stuck". */
-    @Test fun autoMoveIgnoredIsDetected() {
-        val w = app.mg4dash.car.CarWindows
-        assertTrue(w.autoDidNotMove(.6f, .6f, open = false))
-        assertFalse(w.autoDidNotMove(.6f, .4f, open = false))
-        assertFalse(w.autoDidNotMove(0f, 0f, open = false))
-        assertFalse(w.autoDidNotMove(null, .5f, open = true))
-    }
-
     /** SWI68 R46 has no windows API; R71 has it (and its vehicle service), other firmwares always. */
     @Test fun windowsHiddenOnlyOnSwi68R46() {
         val w = app.mg4dash.car.CarWindows
