@@ -1507,8 +1507,6 @@ sr_wheels|Wheels|Jantes|Felgen|Llantas|Cerchi|Velgen|Jantlar|Kola
 sr_roof|Roof|Toit|Dach|Techo|Tetto|Dak|Tavan|Střecha
 sr_roof_body|Body colour|Couleur carrosserie|Wagenfarbe|Color de carrocería|Colore carrozzeria|Carrosseriekleur|Gövde rengi|Barva karoserie
 sr_roof_black|Black roof|Toit noir|Schwarzes Dach|Techo negro|Tetto nero|Zwart dak|Siyah tavan|Černá střecha
-sr_roof_note|Standard on the XPower and the first Luxury (2022)|De série sur la XPower et les premières Luxury (2022)|Serie beim XPower und den ersten Luxury (2022)|De serie en el XPower y los primeros Luxury (2022)|Di serie su XPower e sulle prime Luxury (2022)|Standaard op de XPower en de eerste Luxury (2022)|XPower'da ve ilk Luxury'lerde (2022) standart|Standard u XPower a prvních Luxury (2022)
-sr_done|Done|Terminé|Fertig|Listo|Fatto|Klaar|Tamam|Hotovo
 sr_stock|Original|D'origine|Original|Original|Originale|Origineel|Orijinal|Původní
 sr_three_quarter|Three-quarter|Trois-quarts|Dreiviertel|Tres cuartos|Tre quarti|Driekwart|Üç çeyrek|Tři čtvrtě
 sr_profile|Profile|Profil|Profil|Perfil|Profilo|Profiel|Profil|Profil
@@ -1523,9 +1521,6 @@ sr_wh_lux18|18″ alloy|18″ alliage|18″ Alu|18″ aleación|18″ lega|18″
 sr_wh_lux18_sub|Luxury cover|Enjoliveur Luxury|Luxury-Abdeckung|Tapacubos Luxury|Copricerchio Luxury|Luxury-afdekking|Luxury kapağı|Kryt Luxury
 sr_wh_xp18|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower
 sr_wh_xp18_sub|Orange callipers|Étriers orange|Orange Bremssättel|Pinzas naranjas|Pinze arancioni|Oranje remklauwen|Turuncu kaliperler|Oranžové třmeny
-sr_fin_solid|Solid paint from the MG4 range.|Peinture opaque du catalogue MG4.|Unilack aus dem MG4-Programm.|Pintura sólida de la gama MG4.|Vernice pastello della gamma MG4.|Effen lak uit het MG4-gamma.|MG4 serisinden düz boya.|Nemetalická barva z nabídky MG4.
-sr_fin_metal|Metallic paint from the MG4 range.|Peinture métallisée du catalogue MG4.|Metalliclack aus dem MG4-Programm.|Pintura metalizada de la gama MG4.|Vernice metallizzata della gamma MG4.|Metaallak uit het MG4-gamma.|MG4 serisinden metalik boya.|Metalická barva z nabídky MG4.
-sr_fin_satin|Satin paint, XPower only at MG.|Peinture satinée, réservée à la XPower chez MG.|Seidenmattlack, bei MG nur für den XPower.|Pintura satinada, solo XPower en MG.|Vernice satinata, solo XPower da MG.|Satijnlak, bij MG alleen op de XPower.|Saten boya, MG'de yalnızca XPower.|Saténová barva, u MG jen pro XPower.
 sr_limit_at|limit %1$d %%|limite %1$d %%|Grenze %1$d %%|límite %1$d %%|limite %1$d %%|limiet %1$d %%|sınır %%%1$d|limit %1$d %%
 sr_car_stops_at|The car stops at %1$d %%|La voiture s'arrête à %1$d %%|Das Auto stoppt bei %1$d %%|El coche se detiene al %1$d %%|L'auto si ferma al %1$d %%|De auto stopt bij %1$d %%|Araç %%%1$d'de durur|Auto se zastaví na %1$d %%
 cl_side_hint|Long press: left- or right-hand drive|Appui long : conduite à gauche ou à droite|Lange drücken: Links- oder Rechtslenker|Pulsación larga: volante a la izquierda o a la derecha|Pressione lunga: guida a sinistra o a destra|Lang drukken: links- of rechtsgestuurd|Uzun bas: soldan veya sağdan direksiyon|Dlouhé podržení: řízení vlevo nebo vpravo
@@ -1558,7 +1553,6 @@ sr_tab_livery|Livery|Livrée|Folierung|Decoración|Livrea|Belettering|Kaplama|Po
 sr_fun_colours|Fun colours|Coloris fun|Spaßfarben|Colores divertidos|Colori fantasia|Fun-kleuren|Eğlenceli renkler|Zábavné barvy
 sr_livery_on|Livery · on %1$s|Livrée · sur %1$s|Folierung · auf %1$s|Decoración · sobre %1$s|Livrea · su %1$s|Belettering · op %1$s|Kaplama · %1$s üzerinde|Polep · na %1$s
 sr_random|Random|Au hasard|Zufällig|Al azar|A caso|Willekeurig|Rastgele|Náhodně
-sr_fin_fun|Imaginary colour, for fun.|Coloris imaginaire, pour le plaisir.|Fantasiefarbe, nur zum Spaß.|Color imaginario, por diversión.|Colore immaginario, per divertimento.|Denkbeeldige kleur, voor de lol.|Hayali renk, eğlence için.|Smyšlená barva, pro radost.
 sr_painting|Painting…|Peinture…|Lackieren…|Pintando…|Verniciatura…|Spuiten…|Boyanıyor…|Lakování…
 sr_livery_word|livery %1$s|livrée %1$s|Folierung %1$s|decoración %1$s|livrea %1$s|belettering %1$s|kaplama %1$s|polep %1$s
 sr_v2l_banner|The car powers the external socket · automatic stop at %1$d %%|La voiture alimente la prise extérieure · arrêt automatique à %1$d %%|Das Auto versorgt die externe Steckdose · automatischer Stopp bei %1$d %%|El coche alimenta la toma exterior · parada automática al %1$d %%|L'auto alimenta la presa esterna · arresto automatico al %1$d %%|De auto voedt het externe stopcontact · automatische stop bij %1$d %%|Araç harici prizi besliyor · %%%1$d'de otomatik durma|Auto napájí vnější zásuvku · automatické zastavení na %1$d %%

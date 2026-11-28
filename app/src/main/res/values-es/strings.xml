@@ -1507,8 +1507,6 @@
     <string name="sr_roof">Techo</string>
     <string name="sr_roof_body">Color de carrocería</string>
     <string name="sr_roof_black">Techo negro</string>
-    <string name="sr_roof_note">De serie en el XPower y los primeros Luxury (2022)</string>
-    <string name="sr_done">Listo</string>
     <string name="sr_stock">Original</string>
     <string name="sr_three_quarter">Tres cuartos</string>
     <string name="sr_profile">Perfil</string>
@@ -1523,9 +1521,6 @@
     <string name="sr_wh_lux18_sub">Tapacubos Luxury</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Pinzas naranjas</string>
-    <string name="sr_fin_solid">Pintura sólida de la gama MG4.</string>
-    <string name="sr_fin_metal">Pintura metalizada de la gama MG4.</string>
-    <string name="sr_fin_satin">Pintura satinada, solo XPower en MG.</string>
     <string name="sr_limit_at">límite %1$d %%</string>
     <string name="sr_car_stops_at">El coche se detiene al %1$d %%</string>
     <string name="cl_side_hint">Pulsación larga: volante a la izquierda o a la derecha</string>
@@ -1558,7 +1553,6 @@
     <string name="sr_fun_colours">Colores divertidos</string>
     <string name="sr_livery_on">Decoración · sobre %1$s</string>
     <string name="sr_random">Al azar</string>
-    <string name="sr_fin_fun">Color imaginario, por diversión.</string>
     <string name="sr_painting">Pintando…</string>
     <string name="sr_livery_word">decoración %1$s</string>
     <string name="sr_v2l_banner">El coche alimenta la toma exterior · parada automática al %1$d %%</string>

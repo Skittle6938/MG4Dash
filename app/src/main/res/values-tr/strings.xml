@@ -1507,8 +1507,6 @@
     <string name="sr_roof">Tavan</string>
     <string name="sr_roof_body">Gövde rengi</string>
     <string name="sr_roof_black">Siyah tavan</string>
-    <string name="sr_roof_note">XPower\'da ve ilk Luxury\'lerde (2022) standart</string>
-    <string name="sr_done">Tamam</string>
     <string name="sr_stock">Orijinal</string>
     <string name="sr_three_quarter">Üç çeyrek</string>
     <string name="sr_profile">Profil</string>
@@ -1523,9 +1521,6 @@
     <string name="sr_wh_lux18_sub">Luxury kapağı</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Turuncu kaliperler</string>
-    <string name="sr_fin_solid">MG4 serisinden düz boya.</string>
-    <string name="sr_fin_metal">MG4 serisinden metalik boya.</string>
-    <string name="sr_fin_satin">Saten boya, MG\'de yalnızca XPower.</string>
     <string name="sr_limit_at">sınır %%%1$d</string>
     <string name="sr_car_stops_at">Araç %%%1$d\'de durur</string>
     <string name="cl_side_hint">Uzun bas: soldan veya sağdan direksiyon</string>
@@ -1558,7 +1553,6 @@
     <string name="sr_fun_colours">Eğlenceli renkler</string>
     <string name="sr_livery_on">Kaplama · %1$s üzerinde</string>
     <string name="sr_random">Rastgele</string>
-    <string name="sr_fin_fun">Hayali renk, eğlence için.</string>
     <string name="sr_painting">Boyanıyor…</string>
     <string name="sr_livery_word">kaplama %1$s</string>
     <string name="sr_v2l_banner">Araç harici prizi besliyor · %%%1$d\'de otomatik durma</string>

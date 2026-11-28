@@ -57,10 +57,8 @@ object StyleWindow {
         }
         val top = kit.row()
         top.addView(kit.text(a.getString(R.string.sr_style_title), 25f), kit.lp(0, -2, 1f))
-        top.addView(kit.text(a.getString(R.string.sr_done), 18f, R.color.on_action).apply {
-            setPadding(kit.dp(24), kit.dp(10), kit.dp(24), kit.dp(10)); setBackgroundResource(R.drawable.bg_aa_tile)
-            setOnClickListener { dialog?.dismiss() }
-        })
+        // A close cross like the settings' windows (28/11, Marc)
+        top.addView(app.mg4dash.ui.Rows.closeButton(a) { dialog?.dismiss() })
         panel.addView(top, kit.lp(-1, -2))
         val content = kit.column()
         var tab = startTab
@@ -68,12 +66,11 @@ object StyleWindow {
         val (tabs, showTab) = sk.segments(listOf(a.getString(R.string.sr_tab_model), a.getString(R.string.sr_tab_colour), a.getString(R.string.sr_tab_livery))) { i -> tab = i; render() }
         panel.addView(tabs, kit.lp(-1, -2, t = 14))
         panel.addView(content, kit.lp(-1, 0, 1f, t = 16))
+        // Random and Stock under the car, on the left (28/11, Marc): more room in the panel
         val foot = kit.row()
         foot.addView(option(a, kit, a.getString(R.string.sr_random), null, false) { look.random(); render() }, kit.lp(kit.dp(170), kit.dp(50)))
         foot.addView(option(a, kit, a.getString(R.string.sr_stock), null, false) { look.original(); render() }, kit.lp(kit.dp(170), kit.dp(50), l = 10))
-        val finish = kit.text("", 14f, R.color.text_title).apply { gravity = Gravity.END; maxLines = 2 }
-        foot.addView(finish, kit.lp(0, -2, 1f, l = 12))
-        panel.addView(foot, kit.lp(-1, -2, t = 18))
+        stage.addView(foot, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { bottomMargin = kit.dp(20); leftMargin = kit.dp(24) })
         root.addView(panel, LinearLayout.LayoutParams(kit.dp(760), -1))
 
         render = {
@@ -81,12 +78,6 @@ object StyleWindow {
             model.text = "MG4 ${look.version.label}"
             name.text = look.name(a)
             wheelLine.text = "${a.getString(R.string.sr_wheels)} ${wheelName(a, look.wheel)} · ${wheelSub(a, look.wheel)}"
-            finish.text = a.getString(when {
-                look.paint.fun_ -> R.string.sr_fin_fun
-                look.paint.finish == PaintShop.Finish.SATIN -> R.string.sr_fin_satin
-                look.paint.finish == PaintShop.Finish.SOLID -> R.string.sr_fin_solid
-                else -> R.string.sr_fin_metal
-            })
             content.removeAllViews()
             when (tab) {
                 0 -> modelTab(a, kit, sk, content, look) { render() }
@@ -149,9 +140,8 @@ object StyleWindow {
             wheels.addView(option(a, kit, wheelName(a, w), wheelSub(a, w), look.wheel == w, icon) { look.wheel = w; redo() }, kit.lp(0, -2, 1f, l = if (i > 0) 8 else 0))
         }
         val roof = section(kit, sk, parent, a.getString(R.string.sr_roof), 18)
-        roof.addView(option(a, kit, a.getString(R.string.sr_roof_body), null, !look.roof) { look.roof = false; redo() }, kit.lp(kit.dp(220), kit.dp(56)))
-        roof.addView(option(a, kit, a.getString(R.string.sr_roof_black), null, look.roof) { look.roof = true; redo() }, kit.lp(kit.dp(170), kit.dp(56), l = 10))
-        roof.addView(kit.text(a.getString(R.string.sr_roof_note), 14f, R.color.text_title).apply { maxLines = 2 }, kit.lp(0, -2, 1f, l = 12))
+        roof.addView(option(a, kit, a.getString(R.string.sr_roof_body), null, !look.roof) { look.roof = false; redo() }, kit.lp(0, kit.dp(56), 1f))
+        roof.addView(option(a, kit, a.getString(R.string.sr_roof_black), null, look.roof) { look.roof = true; redo() }, kit.lp(0, kit.dp(56), 1f, l = 10))
     }
 
     private fun colourTab(a: Activity, kit: Kit, sk: ShowroomKit, parent: LinearLayout, look: CarLook, redo: () -> Unit) {

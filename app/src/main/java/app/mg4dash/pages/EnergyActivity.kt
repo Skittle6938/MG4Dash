@@ -28,6 +28,8 @@ import java.util.Locale
  */
 class EnergyActivity : PageActivity() {
     private companion object { const val V2L_CONFIRM_MS = 10_000L; const val ACTIONS_DP = 145 }
+    /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
+    override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_energy)
     override val page = app.mg4dash.ui.Dock.Page.ENERGY
 

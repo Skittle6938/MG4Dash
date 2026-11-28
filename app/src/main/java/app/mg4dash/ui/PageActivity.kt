@@ -17,7 +17,14 @@ import kotlinx.coroutines.launch
  */
 abstract class PageActivity : AppCompatActivity() {
     /** Grand affichage: this screen enlarged (BigDisplay), Android's own setting untouched. */
-    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.mg4dash.ui.BigDisplay.wrap(newBase))
+    override fun attachBaseContext(newBase: android.content.Context) =
+        super.attachBaseContext(app.mg4dash.ui.BigDisplay.wrap(newBase, big = enlargedWhenBig && app.mg4dash.ui.BigDisplay.on(newBase)))
+
+    /**
+     * Enlarged in Grand affichage. False for the pages laid out to the screen's exact size (Energy, Vehicle, Climate:
+     * enlarged they went off the screen, Marc 28/11). A getter, read before the page's own fields are set.
+     */
+    protected open val enlargedWhenBig: Boolean get() = true
     private val edgeSwipe by lazy { EdgeSwipe(this) }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean =

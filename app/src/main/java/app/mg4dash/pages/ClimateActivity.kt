@@ -40,6 +40,8 @@ class ClimateActivity : PageActivity() {
         val SCREEN_L = floatArrayOf(1080f, 436.5f, 1350f, 440f, 1350f, 545f, 1080f, 539.5f)
     }
 
+    /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
+    override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_climate)
     override val page = app.mg4dash.ui.Dock.Page.CLIMATE
 
@@ -121,7 +123,7 @@ class ClimateActivity : PageActivity() {
             // From the car's range (#107): 20 / 24 / 28 with 18 to 32, 18 / 22 / 26 with 16 to 30
             val f = VehicleState.tempFirst.toInt()
             listOf("LO", "${f + 2}°", "${f + 6}°", "${f + 10}°", "HI").forEachIndexed { i, s ->
-                addView(kit.text(s, 14f, R.color.text_title).apply {
+                addView(kit.text(s, 17f, R.color.text_title).apply {
                     setTextColor(GLASS_TITLE)
                     gravity = when (i) { 0 -> Gravity.START; 4 -> Gravity.END; else -> Gravity.CENTER }
                 }, kit.lp(0, -2, 1f))
@@ -147,7 +149,7 @@ class ClimateActivity : PageActivity() {
         fRow.addView(fDown); fRow.addView(fanValue, kit.lp(0, -2, 1f)); fRow.addView(fUp)
         tPanel.addView(fRow, kit.lp(-1, -2, t = 8))
         tPanel.addView(fanGauge, kit.lp(-1, kit.dp(BAR_DP + 2 * BAR_TOUCH), t = 10 - BAR_TOUCH))
-        autoNote = kit.text("", 14f, R.color.text_title).apply { setTextColor(GLASS_TITLE) }
+        autoNote = kit.text("", 16f, R.color.text_title).apply { setTextColor(GLASS_TITLE) }
         tPanel.addView(autoNote, kit.lp(-1, -2, t = 6))
         controls += listOf(down, up, fDown, fUp, face, feet, screen)
         driverGlass = tPanel
@@ -167,8 +169,12 @@ class ClimateActivity : PageActivity() {
         // Stock climate settings (#65), hidden if the car does not give them
         defLink = kit.toggleTile(getString(R.string.cl_defrost_link)) { CarBridge.setDefrostLinked(CarBridge.state.value.defrostLinked != true) }
         ecoLink = kit.toggleTile(getString(R.string.cl_eco_link)) { CarBridge.setEcoLinked(CarBridge.state.value.ecoLinked != true) }
-        listOf(auto, ac, eco, recirc, defFront, defRear).forEach { it.textSize = 18f }
-        listOf(defLink, ecoLink).forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f) }
+        // Bigger words, filling the tiles (Marc, 28/11), on two lines where they need it
+        listOf(auto, ac, eco, recirc, defFront, defRear).forEach { it.textSize = 23f; it.maxLines = 2 }
+        listOf(defLink, ecoLink).forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f); it.maxLines = 2 }
+        listOf(auto, ac, eco, recirc, defFront, defRear, defLink, ecoLink).forEach {
+            it.setPadding(kit.dp(8), kit.dp(4), kit.dp(8), kit.dp(4)); it.setLineSpacing(0f, .95f)
+        }
         val grid = listOf(listOf(auto, ac), listOf(eco, recirc), listOf(defFront, defRear), listOf(defLink, ecoLink))
         grid.forEach { pair ->
             val r = kit.row()
@@ -314,7 +320,8 @@ class ClimateActivity : PageActivity() {
     private val GLASS_TITLE get() = if (day) DAY_TITLE else NIGHT_TITLE
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
 
-    private fun label(t: String) = kit.text(t.uppercase(), 14f, R.color.text_title).apply { letterSpacing = .1f; setTextColor(GLASS_TITLE) }
+    /** A glass' heading (driver's temperature, fan, modes): larger since 28/11 (Marc). */
+    private fun label(t: String) = kit.text(t.uppercase(), 18f, R.color.text_title).apply { letterSpacing = .1f; setTextColor(GLASS_TITLE) }
 
     /** A glass panel over the picture. */
     private fun glass() = kit.column().apply {

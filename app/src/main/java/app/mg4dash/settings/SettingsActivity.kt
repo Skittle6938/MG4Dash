@@ -230,6 +230,11 @@ class SettingsActivity : AppCompatActivity() {
         val wheelPanel = panel(genR, getString(R.string.wh_title))
         row(wheelPanel, button(getString(R.string.wh_configure)) { WheelWindow(this).show() })
         text(wheelPanel, getString(R.string.pf_all), 14f, R.color.text_title)
+        // Home Assistant back in General (Marc, 28/11), between the wheel's shortcuts and the 4G data
+        val ha = panel(genR, "Home Assistant")
+        app.mg4dash.ui.Rows.add(ha, app.mg4dash.ui.Rows.row(this, getString(R.string.st_ha_settings),
+            prefs.haUrl.takeIf { it.isNotBlank() }?.let { getString(R.string.st_ha_url, it) } ?: getString(R.string.st_ha_desc),
+            app.mg4dash.ui.Rows.chevron(this)) { HaWindow.show(this) })
         val units = panel(genL, getString(R.string.st_formats))
         dropdown(units, getString(R.string.st_units), listOf(getString(R.string.st_units_car), "km · kWh/100 km", "miles · mi/kWh"), { prefs.units }) { prefs.units = it }
         dropdown(units, getString(R.string.st_pressure), listOf(getString(R.string.st_mode_auto_short), "bar", "psi", "kPa"), { prefs.pressureUnit }) { prefs.pressureUnit = it }

@@ -182,7 +182,6 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
 object ProfileVehicle {
     private val main = Handler(Looper.getMainLooper())
     private val order = listOf(ProfileCategory.AIDS, ProfileCategory.DRIVING, ProfileCategory.COMFORT)
-    private const val DASHBOARD_WAIT_MS = 3_000L
     private var pending: Runnable? = null
     private var commands: kotlinx.coroutines.CompletableJob? = null
     @Volatile private var activation = 0L
@@ -195,6 +194,49 @@ object ProfileVehicle {
         commands = null
     }
 
+    /** Between two writes; longer after a write the next ones depend on (drive mode, climate on, an aid on). */
+    private const val GAP_MS = 250L
+    private const val GAP_AFTER_DEPENDENCY_MS = 900L
+    /** Before the check pass, and again before the last read after the retry. */
+    private const val SETTLE_MS = 3_000L
+    /** How long a write waits for a value it must know first (a toggle at wake-up). */
+    private const val WAIT_KNOWN_MS = 10_000L
+
+    /** Settings that switch something on and off: sent only when the current value is known, never twice blindly. */
+    private val toggles = setOf(PresetField.HVAC, PresetField.AUTO, PresetField.AC, PresetField.CLIMATE_ECO, PresetField.FRONT_DEFROST,
+        PresetField.REAR_DEFROST, PresetField.WHEEL, PresetField.SEAT_LEFT, PresetField.SEAT_RIGHT)
+
+    /**
+     * Whether [f] applies once the profile is in place: judged on the profile's own values where it sets them, else on
+     * the car's. Steering and brake pedal only in Custom mode, climate settings only with the climate on, and so on.
+     * A setting that does not apply is skipped quietly, never reported as failed (28/11: Sport listed them).
+     */
+    internal fun appliesWith(c: Context?, f: PresetField, targets: Map<PresetField, Int>, s: VehicleState): Boolean {
+        fun exp(x: PresetField) = targets[x] ?: x.read(s)
+        val v = targets[f]
+        return when (f) {
+            PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION -> exp(PresetField.LANE) in listOf(2, 3, 5)
+            PresetField.FCW_SENSITIVITY -> exp(PresetField.FCW) in 1..2
+            PresetField.DROWSINESS_SENSITIVITY -> exp(PresetField.DROWSINESS) == 1
+            PresetField.STEERING, PresetField.PEDAL -> exp(PresetField.MODE) == 7
+            PresetField.ECONOMY -> app.mg4dash.car.DriveSettings.enduranceSettable
+            PresetField.AUTO, PresetField.AC, PresetField.RECIRC, PresetField.CLIMATE_ECO, PresetField.FRONT_DEFROST,
+            PresetField.AUTO_VOLUME -> exp(PresetField.HVAC) == 1
+            PresetField.TEMPERATURE -> exp(PresetField.HVAC) == 1 && (v == null || v in f.options())
+            PresetField.FAN, PresetField.AIRFLOW -> exp(PresetField.HVAC) == 1 && exp(PresetField.AUTO) == 0
+            PresetField.SEAT_LEFT, PresetField.SEAT_RIGHT, PresetField.WHEEL -> c == null || CarBridge.heatingShown(c)
+            else -> true
+        }
+    }
+
+    /** Seat heating goes down one level per press (3 → 2 → 1 → off → 3): presses from [from] to [to]. */
+    internal fun seatPresses(from: Int, to: Int) = ((from - to) % 4 + 4) % 4
+
+    /**
+     * Applies a profile (28/11, Marc: switching took too long): every setting written one after the other first, in the
+     * order aids, driving, comfort; then a single check after a short settle, with one more try for what did not take;
+     * a last read reports what the car really refused. Settings that do not apply are skipped, not reported.
+     */
     fun apply(context: Context, id: String, dashboard: (() -> Unit)?) {
         val c = context.applicationContext
         cancel()
@@ -202,109 +244,99 @@ object ProfileVehicle {
         if (Prefs(c).valetMode) { dashboard?.invoke(); return }
         val targets = order.filter { Profiles.enabled(c, id, it) }
             .flatMap { Profiles.values(c, id, it).entries }.associate { it.toPair() }
-        var waitingDashboard = dashboard
-        fun showDashboard() {
-            val show = waitingDashboard ?: return
-            waitingDashboard = null
-            show()
-        }
-        // A dashboard-only switch stays immediate, including on an offline head unit.
-        if (targets.keys.none { it.category != ProfileCategory.COMFORT && it.supported() }) showDashboard()
-        if (targets.isEmpty() || activation != epoch) return
+            .filterKeys { it.supported() }
+        if (targets.isEmpty()) { dashboard?.invoke(); return }
         val commandJob = kotlinx.coroutines.Job()
         commands = commandJob
-
-        val (available, unsupported) = targets.keys.partition { it.supported() }
-        val todo = available.toMutableList() // insertion order is aids, driving, comfort
-        val unavailable = unsupported.toMutableList()
-        val started = SystemClock.uptimeMillis()
-        var lastPriorityProgress = started
-        var sent: PresetField? = null
-        var lastValue: Int? = null
-        val attempts = mutableMapOf<PresetField, Int>()
-        var checkAfter = 0L
-        var requestedAt = 0L
         fun current() = activation == epoch && !Prefs(c).valetMode && Profiles.current(c).id == id
-        val run = object : Runnable {
+        val started = SystemClock.uptimeMillis()
+        var dashboardShown = false
+        fun showDashboard() { if (!dashboardShown) { dashboardShown = true; dashboard?.invoke() } }
+        if (targets.keys.none { it.category != ProfileCategory.COMFORT }) showDashboard()
+
+        fun state() = CarBridge.state.value
+        fun send(f: PresetField, v: Int) = CarBridge.withProfileRequest(commandJob, ::current) { f.send(v) }
+        fun sendAll(f: PresetField, v: Int, actual: Int?) {
+            if (f == PresetField.SEAT_LEFT || f == PresetField.SEAT_RIGHT) repeat(seatPresses(actual ?: 0, v)) { send(f, v) } else send(f, v)
+        }
+        val queue = targets.keys.sortedBy { order.indexOf(it.category) }.toMutableList()
+        val sentAt = mutableMapOf<PresetField, Long>()
+
+        /** One setting: false while it must wait for the car to tell its current value. */
+        fun write(f: PresetField): Boolean {
+            val s = state()
+            val v = targets.getValue(f)
+            if (!appliesWith(c, f, targets, s)) return true
+            val actual = f.read(s)
+            if (actual == v) return true
+            // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind
+            if (actual == null && (f in toggles || SystemClock.uptimeMillis() - started < WAIT_KNOWN_MS)) return false
+            sendAll(f, v, actual)
+            sentAt[f] = SystemClock.uptimeMillis()
+            return true
+        }
+
+        fun finish() {
+            showDashboard()
+            if (!current()) return
+            val s = state()
+            val refused = targets.keys.filter { f ->
+                appliesWith(c, f, targets, s) && f.read(s).let { it != null && it != targets[f] }
+            }
+            val ms = SystemClock.uptimeMillis() - started
+            if (refused.isNotEmpty()) {
+                val names = refused.joinToString(", ") { c.getString(it.title) }
+                Log.w("Profiles", "profile $id applied in $ms ms, refused by the car: $names")
+                Toasts.show(c, c.getString(R.string.pf_partial, names), long = true)
+            } else Log.i("Profiles", "profile $id applied in $ms ms")
+            commandJob.complete()
+            pending = null
+        }
+
+        // 3. The last read after the retry
+        val last = Runnable { if (current()) finish() }
+        // 2. The check: what was sent and is not right yet gets one more try (toggles only on a reading newer than the write)
+        val check = Runnable {
+            if (!current()) return@Runnable
+            showDashboard()
+            val s = state()
+            var retried = false
+            for ((f, at) in sentAt.entries.toList()) {
+                val v = targets.getValue(f)
+                if (!appliesWith(c, f, targets, s)) continue
+                val actual = f.read(s)
+                if (actual == v) continue
+                val fresh = (f.observation()?.time ?: 0L) > at
+                if (f in toggles && (!fresh || actual == null)) continue
+                Log.i("Profiles", "${f.name}: $actual instead of $v, sent again")
+                sendAll(f, v, actual)
+                retried = true
+            }
+            pending = last
+            main.postDelayed(last, if (retried) SETTLE_MS else 0L)
+        }
+        // 1. Every setting written in turn
+        val writer = object : Runnable {
             override fun run() {
                 if (!current()) return
                 val now = SystemClock.uptimeMillis()
-                val inFlight = sent
-                if (inFlight != null) {
-                    val sample = inFlight.observation()?.takeIf { it.time > requestedAt }
-                    val confirming = sample == null || (inFlight.category != ProfileCategory.COMFORT && CarBridge.drivePending.value.isNotEmpty())
-                    if (now < checkAfter || (confirming && now < checkAfter + 8_000)) {
-                        main.postDelayed(this, 250); return
-                    }
-                    val actual = if (confirming) null else sample?.let { inFlight.read(it.state) }
-                    val seat = inFlight == PresetField.SEAT_LEFT || inFlight == PresetField.SEAT_RIGHT
-                    if (actual == targets[inFlight]) todo.remove(inFlight)
-                    else if (!seat || attempts.getValue(inFlight) >= 3 || lastValue == null || actual != (lastValue!! + 3) % 4) {
-                        unavailable += inFlight
-                        todo.remove(inFlight)
-                    }
-                    sent = null
-                    if (inFlight.category != ProfileCategory.COMFORT) lastPriorityProgress = now
+                val next = queue.firstOrNull() ?: run {
+                    pending = check; main.postDelayed(check, if (sentAt.isEmpty()) 0L else SETTLE_MS); return
                 }
-                // Unknown sensors wait for wake-up without blocking independent, available categories.
-                val field = todo.firstOrNull { f ->
-                    val sample = f.observation()
-                    // Some firmwares return no sensitivity while the corresponding aid is off.
-                    val fresh = sample != null && now - sample.time < 15_000 &&
-                        (f.read(sample.state) != null || (f.assist != null && f.dependencies().any { it.read(sample.state) != null } &&
-                            !f.permitted(c, sample.state, targets.getValue(f))))
-                    val settling = f.category != ProfileCategory.COMFORT && CarBridge.drivePending.value.isNotEmpty()
-                    fresh && !settling && f.dependencies().none { it in todo }
-                }
-                if (waitingDashboard != null && (field == null || field.category == ProfileCategory.COMFORT)) {
-                    val waitingForCar = todo.any { it.category != ProfileCategory.COMFORT }
-                    if (waitingForCar && now - lastPriorityProgress < DASHBOARD_WAIT_MS) {
-                        main.postDelayed(this, 250)
-                        return
-                    }
-                    // Keep unreadable aids in the queue: they can still wake up after the layout is visible.
-                    showDashboard()
-                    // Let the dashboard's listeners run before the first comfort command.
-                    if (current()) main.post(this)
-                    return
-                }
-                if (field != null) {
-                    if (field.category != ProfileCategory.COMFORT) lastPriorityProgress = now
-                    val value = targets.getValue(field)
-                    val s = field.observation()?.state ?: run { main.post(this); return }
-                    val actual = field.read(s)
-                    when {
-                        !field.permitted(c, s, value) -> { unavailable += field; todo.remove(field) }
-                        actual == value -> todo.remove(field)
-                        else -> {
-                            lastValue = actual
-                            sent = field
-                            requestedAt = now
-                            checkAfter = now + if (field.category == ProfileCategory.COMFORT) 3_000 else 650
-                            attempts[field] = attempts.getOrDefault(field, 0) + 1
-                            // A manual press may already be in flight. Never reverse it using an optimistic toggle.
-                            if (field.category != ProfileCategory.COMFORT || field.read(CarBridge.state.value) == actual)
-                                CarBridge.withProfileRequest(commandJob, ::current) { field.send(value) }
-                        }
-                    }
-                }
-                if (todo.isNotEmpty() && (field != null || sent != null || now - started < 60_000)) {
-                    main.postDelayed(this, if (field == null) 500 else if (sent == null) 0 else 250)
+                if (next.category == ProfileCategory.COMFORT) showDashboard()
+                if (write(next) || now - started > WAIT_KNOWN_MS) {
+                    queue.remove(next)
+                    val gap = if (!sentAt.containsKey(next)) 0L
+                        else if (targets.keys.any { next in it.dependencies() }) GAP_AFTER_DEPENDENCY_MS else GAP_MS
+                    main.postDelayed(this, gap)
                 } else {
-                    showDashboard()
-                    if (!current()) return
-                    unavailable.addAll(todo)
-                    if (unavailable.isNotEmpty()) {
-                        val names = unavailable.distinct().joinToString(", ") { c.getString(it.title) }
-                        Log.w("Profiles", "profile $id partially applied: $names")
-                        Toasts.show(c, c.getString(R.string.pf_partial, names), long = true)
-                    }
-                    commandJob.complete()
-                    pending = null
+                    // Its current value not known yet (just woken up): the others go first, this one again later
+                    queue.remove(next); queue.add(next)
+                    main.postDelayed(this, if (queue.all { f -> f.read(state()) == null }) 500L else 0L)
                 }
             }
         }
-        pending = run
-        main.post(run)
+        pending = writer
+        main.post(writer)
     }
 }
