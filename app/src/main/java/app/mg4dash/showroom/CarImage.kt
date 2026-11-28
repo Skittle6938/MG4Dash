@@ -101,13 +101,19 @@ class CarImage(context: Context) : View(context) {
             canvas.drawCircle(0f, 0f, 1f, shadowPaint); canvas.restore()
         }
         previous?.let { if (t < 1f) drawCar(canvas, it, 1f - t) else previous = null }
-        drawCar(canvas, img, if (previous != null || fadeIn) t else 1f)
         // The left windows going down in their doors, once the picture is settled
         val cfg = config
-        if (cfg != null && previous == null && !fadeIn && (windowFront != null || windowRear != null)) {
-            val m = PaintShop.meta(context).getValue(cfg.view)
-            glass.draw(canvas, box, m.w, m.h, cfg.view == PaintShop.View.Q34, windowFront, windowRear)
-        }
+        val windows = cfg != null && previous == null && !fadeIn && (windowFront != null || windowRear != null)
+        val q = cfg?.view == PaintShop.View.Q34
+        val m = cfg?.let { PaintShop.meta(context).getValue(it.view) }
+        if (windows && m != null && glass.seeThrough(q)) {
+            // Light theme, profile: the car drawn in its own layer, the open windows cut out of it (the page through)
+            val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+            drawCar(canvas, img, 1f)
+            glass.cut(canvas, box, m.w, q, windowFront, windowRear)
+            canvas.restoreToCount(layer)
+        } else drawCar(canvas, img, if (previous != null || fadeIn) t else 1f)
+        if (windows && m != null) glass.draw(canvas, box, m.w, m.h, q, windowFront, windowRear)
         if (previous != null || fadeIn) postInvalidateOnAnimation()
     }
 

@@ -19,6 +19,11 @@ import android.graphics.Shader
  * Marc asked twice for it darker: the glass and its line stay barely visible.
  */
 class WindowGlass(private val context: Context) {
+    /**
+     * Light theme (Marc, 28/11): in profile the page shows through the open windows (the car seen across), in
+     * three-quarter view a lighter cabin is seen; the dark theme keeps the nearly black opening.
+     */
+    private val light = app.mg4dash.ui.Themes.isLight(context)
     /** A window's mask: its crop, where the crop starts in the picture, and the height of the window's box. */
     private class Mask(val bitmap: Bitmap, val x: Int, val y: Int, val boxH: Int)
 
@@ -42,23 +47,53 @@ class WindowGlass(private val context: Context) {
      * Draws the visible windows over the car: [box] where the picture is, [imageW] x [imageH] its size, [threeQuarter]
      * the view; [front] and [rear]: the left windows' opening (0 closed to 1 open), null = not shown.
      */
-    fun draw(canvas: Canvas, box: RectF, imageW: Int, imageH: Int, threeQuarter: Boolean, front: Float?, rear: Float?) {
+    fun draw(canvas: Canvas, box: RectF, imageW: Int, imageH: Int, threeQuarter: Boolean, front: Float?, rear: Float?) =
+        each(box, imageW, threeQuarter, front, rear) { name, m, open, k -> render(name, m, open, 1.5f / k, imageH, openingOf(threeQuarter)) }
+            ?.forEach { (b, d) -> canvas.drawBitmap(b, null, d, paint) }
+
+    /** Light theme, profile: whether the open parts are cut out of the car (call [cut] inside the car's layer). */
+    fun seeThrough(threeQuarter: Boolean) = openingOf(threeQuarter) == Opening.THROUGH
+
+    /** The open parts taken out of what is drawn under them (the car, in its own layer): the page shows through. */
+    fun cut(canvas: Canvas, box: RectF, imageW: Int, threeQuarter: Boolean, front: Float?, rear: Float?) =
+        each(box, imageW, threeQuarter, front, rear) { name, m, open, _ -> openMask(name, m, open) }
+            ?.forEach { (b, d) -> canvas.drawBitmap(b, null, d, cutPaint) }
+
+    private enum class Opening { DARK, INTERIOR, THROUGH }
+    private fun openingOf(threeQuarter: Boolean) = when { !light -> Opening.DARK; threeQuarter -> Opening.INTERIOR; else -> Opening.THROUGH }
+    private val cutPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+
+    /** Each visible window's bitmap and where it goes on screen. */
+    private fun each(box: RectF, imageW: Int, threeQuarter: Boolean, front: Float?, rear: Float?,
+                     make: (String, Mask, Float, Float) -> Bitmap?): List<Pair<Bitmap, RectF>>? {
         val k = box.width() / imageW
         val p = if (threeQuarter) "q" else "s"
+        val out = mutableListOf<Pair<Bitmap, RectF>>()
         listOf("${p}_win_f" to front, "${p}_win_r" to rear).forEach { (name, open) ->
             if (open == null || !shown(open)) return@forEach
             val m = mask(name) ?: return@forEach
-            // The edge's 1.5 screen pixels, in the picture's pixels
-            val edge = 1.5f / k
-            val b = render(name, m, open, edge, imageH) ?: return@forEach
-            dst.set(box.left + m.x * k, box.top + m.y * k, box.left + (m.x + b.width) * k, box.top + (m.y + b.height) * k)
-            canvas.drawBitmap(b, null, dst, paint)
+            val b = make(name, m, open, k) ?: return@forEach
+            out += b to RectF(box.left + m.x * k, box.top + m.y * k, box.left + (m.x + b.width) * k, box.top + (m.y + b.height) * k)
         }
+        return out
     }
 
-    private fun render(name: String, m: Mask, open: Float, edge: Float, imageH: Int): Bitmap? {
+    /** The open part alone, opaque (for [cut]). */
+    private fun openMask(name: String, m: Mask, open: Float): Bitmap {
         val pct = Math.round(open * 100)
-        val key = "$name|$pct|${Math.round(edge * 10)}"
+        val key = "$name|$pct|cut"
+        cache[key]?.let { return it }
+        val src = m.bitmap
+        val b = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply { drawBitmap(src, 0f, 0f, null); drawBitmap(src, 0f, shift(pct / 100f, m.boxH), out) }
+        cache[key] = b
+        while (cache.size > 16) cache.remove(cache.keys.first())?.recycle()
+        return b
+    }
+
+    private fun render(name: String, m: Mask, open: Float, edge: Float, imageH: Int, opening: Opening): Bitmap? {
+        val pct = Math.round(open * 100)
+        val key = "$name|$pct|${Math.round(edge * 10)}|$opening"
         cache[key]?.let { return it }
         val src = m.bitmap
         val d = shift(pct / 100f, m.boxH)
@@ -68,10 +103,11 @@ class WindowGlass(private val context: Context) {
             val l = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
             build(Canvas(l)); rc.drawBitmap(l, 0f, 0f, null); l.recycle()
         }
-        // The open part: the mask less the mask moved down, nearly black
-        layer { c ->
+        // The open part: the mask less the mask moved down; nearly black (dark theme), a lighter cabin (light theme,
+        // three-quarter view), nothing in profile where the car has been cut out under it
+        if (opening != Opening.THROUGH) layer { c ->
             c.drawBitmap(src, 0f, 0f, null); c.drawBitmap(src, 0f, d, out)
-            tint.shader = null; tint.color = DARK; c.drawPaint(tint)
+            tint.shader = null; tint.color = if (opening == Opening.DARK) DARK else INTERIOR; c.drawPaint(tint)
         }
         if (!onlyDark(open)) {
             // What is left of the glass: barely tinted, lighter at the top of the picture
@@ -107,6 +143,8 @@ class WindowGlass(private val context: Context) {
             "s_win_f" to intArrayOf(719, 59, 1055, 226), "s_win_r" to intArrayOf(1088, 59, 1403, 205),
             "q_win_f" to intArrayOf(836, 113, 1037, 254), "q_win_r" to intArrayOf(1054, 111, 1248, 230),
         )
+        /** The cabin seen through an open window in the light theme: a light grey blue at 80 %. */
+        private const val INTERIOR = 0xCC97A3B5.toInt()
         /** #03050A at 92 %. */
         private const val DARK = 0xEB03050A.toInt()
         /** rgba(150, 205, 255) from 7.5 % to 3 %. */

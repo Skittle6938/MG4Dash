@@ -93,6 +93,43 @@ class WindowsCarTest {
         assertEquals(CarWindows.STOP, cmds.last())
     }
 
+    /** Stop (28/11): every move ends at once, "stop" to all four, positions where the windows really are. */
+    @Test fun stopDuringOpenAll() {
+        var reads = 0
+        CarWindows.testDriver = { if (reads++ == 0) .2f else .5f }
+        var done: Boolean? = null
+        CarWindows.all(open = true, origin = "test") { done = it }
+        run(2_000)
+        assertTrue(CarWindows.moving)
+        val before = sent.size
+        CarWindows.stopAll("test"); run(10)
+        assertFalse(CarWindows.moving)
+        val after = sent.drop(before)
+        Win.entries.forEach { w -> assertTrue(w.name, after.any { it.second == w && it.third == CarWindows.STOP }) }
+        // Nothing more once stopped
+        val n = sent.size; run(8_000); assertEquals(n, sent.size)
+        assertEquals(false, done)
+        // About 2 s of the 5 s course: the windows without a sensor near 40 %
+        val p = CarWindows.positions()
+        listOf(1, 2, 3).forEach { assertEquals(.4f, p[it]!!, .03f) }
+    }
+
+    @Test fun stopDuringCloseAllFromOpen() {
+        CarWindows.all(open = true, origin = "test"); run(8_000)
+        CarWindows.testDriver = { .9f }
+        CarWindows.all(open = false, origin = "test"); run(1_000)
+        CarWindows.stopAll("test"); run(10)
+        val p = CarWindows.positions()
+        listOf(1, 2, 3).forEach { assertEquals(.8f, p[it]!!, .03f) }
+        val n = sent.size; run(8_000); assertEquals(n, sent.size)
+    }
+
+    @Test fun stopWithNothingMovingStillSendsStop() {
+        CarWindows.stopAll("test"); run(10)
+        assertEquals(Win.entries.toSet(), sent.filter { it.third == CarWindows.STOP }.map { it.second }.toSet())
+        assertFalse(CarWindows.moving)
+    }
+
     @Test fun theCourseTimeIsKeptWithinItsBounds() {
         CarWindows.setCourseMs(ctx, 500); assertEquals(CarWindows.COURSE_MIN_MS, CarWindows.courseMs(ctx))
         CarWindows.setCourseMs(ctx, 60_000); assertEquals(CarWindows.COURSE_MAX_MS, CarWindows.courseMs(ctx))

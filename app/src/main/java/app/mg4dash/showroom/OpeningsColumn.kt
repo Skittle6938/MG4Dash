@@ -16,16 +16,21 @@ import app.mg4dash.ui.Themes
 /**
  * The doors and windows' commands, on the right of the Vehicle page's car (validated mock-up, 28/11): a round padlock
  * button (a touch locks or unlocks) and its word, then a vertical toggle (up chevron = close all, down = open all)
- * with four small tiles showing each window, and its word. Active states (unlocked, a window open) in the accent
+ * with a Stop button between them that ends every move at once, and its word. Active states (unlocked, a window open) in the accent
  * colour chosen in the app.
  */
 @SuppressLint("ViewConstructor")
-class OpeningsColumn(context: Context, private val onLock: () -> Unit, private val onWindows: (open: Boolean) -> Unit) : View(context) {
+class OpeningsColumn(context: Context, private val onLock: () -> Unit, private val onWindows: (open: Boolean) -> Unit,
+                     private val onStop: () -> Unit = {}) : View(context) {
     /** Doors locked; null = unknown (the button stays, its word is "—"). */
     var locked: Boolean? = null
         set(v) { if (field != v) { field = v; invalidate() } }
     /** Each window's opening, FL FR RL RR (0 closed, 1 open, null unknown). */
     var windows: List<Float?> = listOf(null, null, null, null)
+        set(v) { if (field != v) { field = v; invalidate() } }
+
+    /** A window moving now: the Stop button in the accent colour. */
+    var moving = false
         set(v) { if (field != v) { field = v; invalidate() } }
 
     /** False where the car offers no windows API (SWI68 R46): only the padlock stays. */
@@ -88,21 +93,11 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         r.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(r, dp(29f), dp(29f), line)
         chevron(canvas, cx, toggleTop + chevronH / 2 + dp(4f), up = true, color = icon)
         chevron(canvas, cx, toggleBottom - chevronH / 2 - dp(4f), up = false, color = icon)
-        // The four tiles: FL FR / RL RR, filled from the bottom by the closed part
-        val tw = dp(10f); val th = dp(16f); val gx = dp(5f); val gy = dp(4f)
-        val left = cx - tw - gx / 2; val top = toggleTop + chevronH + (tilesH - (th * 2 + gy)) / 2
-        windows.forEachIndexed { i, p ->
-            val x = left + (i % 2) * (tw + gx); val y = top + (i / 2) * (th + gy)
-            r.set(x, y, x + tw, y + th)
-            val closed = 1f - (p ?: 0f).coerceIn(0f, 1f)
-            if (closed > 0f) {
-                fill.color = 0xFFDCEBFF.toInt()
-                canvas.save(); canvas.clipRect(x, y + th * (1f - closed), x + tw, y + th)
-                canvas.drawRoundRect(r, dp(3f), dp(3f), fill); canvas.restore()
-            }
-            line.strokeWidth = dp(1.5f); line.color = 0xFF8C9AB5.toInt()
-            canvas.drawRoundRect(r, dp(3f), dp(3f), line)
-        }
+        // Stop, between the chevrons (28/11, Marc): a filled square, in the accent colour while a window moves
+        val sq = dp(14f); val sy = toggleTop + chevronH + tilesH / 2
+        fill.color = if (moving) accent else icon
+        r.set(cx - sq / 2, sy - sq / 2, cx + sq / 2, sy + sq / 2)
+        canvas.drawRoundRect(r, dp(2.5f), dp(2.5f), fill)
         text.color = if (openCount(windows) > 0) accent else color(R.color.text_sub)
         canvas.drawText(windowsWord(context, windows), cx, windowsWordY, text)
     }
@@ -136,6 +131,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
             y in 0f..(lockTop + lockSize + dp(8f)) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onLock() }
             !windowsShown -> { }
             y in toggleTop..(toggleTop + chevronH) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onWindows(false) }
+            y in (toggleTop + chevronH)..(toggleBottom - chevronH) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onStop() }
             y in (toggleBottom - chevronH)..toggleBottom -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onWindows(true) }
         }
         return true
