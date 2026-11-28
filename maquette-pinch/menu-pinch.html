@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Menu pinch, proposition</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A0AEC0}a:hover{color:#fff}
+.root button{font-family:Roboto,system-ui,sans-serif;cursor:pointer}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.p{position:absolute;box-sizing:border-box;background:#12161F;border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px}
+.ht{font-size:17px;font-weight:500;color:#fff;margin:0}
+.hs{font-size:13px;color:#A0AEC0;margin:2px 0 0}
+.t{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;background:#1C2231;border:1.5px solid transparent;color:#fff;font-size:13px;font-weight:500;line-height:1.15;text-align:center;padding:0 4px}
+.t.on{background:var(--tint);border-color:var(--ac);color:var(--ac)}
+.t.away{color:#A0AEC0}
+.t.row{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px;font-size:14px;text-align:left}
+.t.row .ic{width:22px;height:22px}
+.n{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:10px;background:var(--ac);color:#0B0F17;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.t.row .n{top:50%;margin-top:-10px;right:10px}
+.e{position:absolute;top:7px;right:7px;width:26px;height:14px}
+.t.row .e{top:50%;margin-top:-7px;right:10px}
+.seg{display:flex;background:#1C2231;border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:#A0AEC0;font-size:13px;font-weight:500;padding:0 10px;height:34px;border-radius:9px}
+.seg button.on{background:var(--tint);color:var(--ac);box-shadow:inset 0 0 0 1.5px var(--ac)}
+.o{box-sizing:border-box;background:#161B27;border-radius:14px;padding:9px 12px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.ol{font-size:12px;color:#A0AEC0}
+.sb{position:absolute;left:0;top:0;bottom:0;width:96px;box-sizing:border-box;background:#0E131C;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0}
+.b{width:76px;height:76px;border-radius:16px;background:#1C2231;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;border:0;padding:0}
+.b.go{background:var(--ac);color:#0B0F17}
+.rd{width:34px;height:34px;border-radius:17px;border:0;background:#1C2231;color:#fff;font-size:20px;line-height:34px;padding:0}
+</style>
+</helmet>
+<div class="root" style="--ac: {{accent}}; --tint: {{tint}}; width: 1280px; height: 480px; position: relative; overflow: hidden; background: #0B0F17; font-family: Roboto, system-ui, sans-serif; color: #fff;">
+
+  <!-- Barre latérale : Terminé, Par défaut, Disposition, profil -->
+  <nav class="sb" aria-label="Édition de l'accueil">
+    <button class="b go"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.6;"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Terminé</button>
+    <button class="b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4v4.5h4.5"></path></svg>Par défaut</button>
+    <button class="b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 34px;"><rect x="2" y="5" width="11" height="14" rx="2"></rect><rect x="15" y="5" width="7" height="6" rx="1.5"></rect><rect x="15" y="13" width="7" height="6" rx="1.5"></rect></svg>Disposition</button>
+    <div style="flex-grow: 1;"></div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+      <div style="width: 40px; height: 40px; border-radius: 20px; background: #1C2231; color: #fff; font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center;">P1</div>
+      <div style="font-size: 12px; color: #A0AEC0; text-align: center; line-height: 1.2;">Profil 1</div>
+    </div>
+  </nav>
+
+  <!-- Grand emplacement -->
+  <section class="p" style="left: 108px; top: 12px; width: 640px; height: 456px; box-shadow: inset 0 0 0 1.5px {{line}};">
+    <div class="hd">
+      <div>
+        <h2 class="ht">Grand emplacement</h2>
+        <p class="hs">Touchez une carte pour l'afficher ici. Le numéro donne l'ordre de défilement.</p>
+      </div>
+      <svg width="34" height="18" viewBox="0 0 26 14" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="13" rx="2" fill="{{accent}}"></rect><rect x="16.5" y="0.5" width="9" height="6" rx="1.5" fill="none" stroke="#A0AEC0"></rect><rect x="16.5" y="7.5" width="9" height="6" rx="1.5" fill="none" stroke="#A0AEC0"></rect></svg>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 76px; gap: 8px;">
+      <button class="t on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"></path><path d="M9 4v14M15 6v14"></path></svg>Application<span class="n">1</span></button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"></path></svg>Consommation</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect></svg>Raccourcis</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"></path></svg>Web app</button>
+      <button class="t away"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M12 10c0-4 1-7 4-7s3 4-2 7M14 12c4 0 7 1 7 4s-4 3-7-2M12 14c0 4-1 7-4 7s-3-4 2-7M10 12c-4 0-7-1-7-4s4-3 7 2"></path></svg>Climatisation<svg class="e" viewBox="0 0 26 14" aria-label="Affichée en haut à droite" role="img"><rect x="0.5" y="0.5" width="14" height="13" rx="2" fill="none" stroke="#4A5366"></rect><rect x="16.5" y="0.5" width="9" height="6" rx="1.5" fill="#A0AEC0"></rect><rect x="16.5" y="7.5" width="9" height="6" rx="1.5" fill="none" stroke="#4A5366"></rect></svg></button>
+      <button class="t away"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"></rect><path d="M21 10.5v3M6.5 10.5v3M10 10.5v3"></path></svg>Énergie<svg class="e" viewBox="0 0 26 14" aria-label="Affichée en haut à droite" role="img"><rect x="0.5" y="0.5" width="14" height="13" rx="2" fill="none" stroke="#4A5366"></rect><rect x="16.5" y="0.5" width="9" height="6" rx="1.5" fill="#A0AEC0"></rect><rect x="16.5" y="7.5" width="9" height="6" rx="1.5" fill="none" stroke="#4A5366"></rect></svg></button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l1.6-5.2A2 2 0 0 1 7.5 9.4h9a2 2 0 0 1 1.9 1.4L20 16v3H4z"></path><path d="M4 16h16"></path><circle cx="7.5" cy="19" r="1.2"></circle><circle cx="16.5" cy="19" r="1.2"></circle></svg>Trajet</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"></path></svg>Téléphone</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"></path></svg>Par heure</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"></path></svg>Par jour</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle></svg>Derniers trajets</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2.2"></circle><path d="M3.5 10.5h6.3M14.2 10.5h6.3M12 14.2V21"></path></svg>Conduite</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 13l5-5"></path><circle cx="12" cy="13" r="1"></circle></svg>Radars</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 18-8-4-8 4 8-18z"></path></svg>Guidage</button>
+      <button class="t on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"></circle><path d="M12 13.5V9.5M10 2.5h4M12 2.5v3.5"></path></svg>Chrono<span class="n">2</span></button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>Paroles</button>
+      <button class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Mémos</button>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="o" style="border: 0; text-align: left; color: #fff;">
+        <span class="ol">Application</span>
+        <span style="display: flex; align-items: center; justify-content: space-between; height: 34px; font-size: 16px; font-weight: 500;">Waze<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: #A0AEC0;"><path d="M9 5l7 7-7 7"></path></svg></span>
+      </button>
+      <div class="o">
+        <span class="ol">Double appui</span>
+        <div class="seg"><button class="on">Plein écran</button><button>Fenêtre</button></div>
+      </div>
+      <div class="o">
+        <span class="ol">Page éveillée après un appui</span>
+        <div style="display: flex; align-items: center; justify-content: space-between; height: 40px;">
+          <button class="rd" aria-label="Une seconde de moins">−</button>
+          <span style="font-size: 17px; font-weight: 500;">10 s</span>
+          <button class="rd" aria-label="Une seconde de plus">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Emplacement moyen en haut à droite : cartes -->
+  <section class="p" style="left: 760px; top: 12px; width: 508px; height: 222px; box-shadow: inset 0 0 0 1.5px {{line}};">
+    <div class="hd">
+      <div>
+        <h2 class="ht">Emplacement moyen</h2>
+        <p class="hs">2 cartes, balayez pour passer de l'une à l'autre</p>
+      </div>
+      <div class="seg" role="group" aria-label="Contenu de l'emplacement"><button class="on">Cartes</button><button>Média</button></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 58px; gap: 6px;">
+      <button class="t row on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M12 10c0-4 1-7 4-7s3 4-2 7M14 12c4 0 7 1 7 4s-4 3-7-2M12 14c0 4-1 7-4 7s-3-4 2-7M10 12c-4 0-7-1-7-4s4-3 7 2"></path></svg>Clim<span class="n">1</span></button>
+      <button class="t row on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"></rect><path d="M21 10.5v3M6.5 10.5v3M10 10.5v3"></path></svg>Énergie<span class="n">2</span></button>
+      <button class="t row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l1.6-5.2A2 2 0 0 1 7.5 9.4h9a2 2 0 0 1 1.9 1.4L20 16v3H4z"></path><path d="M4 16h16"></path><circle cx="7.5" cy="19" r="1.2"></circle><circle cx="16.5" cy="19" r="1.2"></circle></svg>Trajet</button>
+      <button class="t row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"></path></svg>Téléphone</button>
+      <button class="t row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"></path></svg>Par heure</button>
+      <button class="t row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"></path></svg>Par jour</button>
+      <button class="t row"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><circle cx="4.5" cy="6" r="1"></circle><circle cx="4.5" cy="12" r="1"></circle><circle cx="4.5" cy="18" r="1"></circle></svg>Trajets</button>
+      <button class="t row away"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"></circle><path d="M12 13.5V9.5M10 2.5h4M12 2.5v3.5"></path></svg>Chrono<svg class="e" viewBox="0 0 26 14" aria-label="Affiché à gauche" role="img"><rect x="0.5" y="0.5" width="14" height="13" rx="2" fill="#A0AEC0"></rect><rect x="16.5" y="0.5" width="9" height="6" rx="1.5" fill="none" stroke="#4A5366"></rect><rect x="16.5" y="7.5" width="9" height="6" rx="1.5" fill="none" stroke="#4A5366"></rect></svg></button>
+    </div>
+  </section>
+
+  <!-- Emplacement moyen en bas à droite : média -->
+  <section class="p" style="left: 760px; top: 246px; width: 508px; height: 222px; box-shadow: inset 0 0 0 1.5px {{line}};">
+    <div class="hd">
+      <div>
+        <h2 class="ht">Emplacement moyen</h2>
+        <p class="hs">Le média occupe tout l'emplacement</p>
+      </div>
+      <div class="seg" role="group" aria-label="Contenu de l'emplacement"><button>Cartes</button><button class="on">Média</button></div>
+    </div>
+    <div style="flex-grow: 1; background: #161B27; border-radius: 14px; display: flex; align-items: center; gap: 18px; padding: 0 20px;">
+      <div style="width: 64px; height: 64px; border-radius: 32px; background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--ac); color: var(--ac); display: flex; align-items: center; justify-content: center; flex: none;">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px;"><path d="M8.5 6v12l10-6z"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span style="font-size: 16px; font-weight: 500;">Radio, Bluetooth, Spotify…</span>
+        <span style="font-size: 14px; color: #A0AEC0; line-height: 1.35;">Balayez la carte pour changer de source ou de morceau. Touchez Cartes pour revenir aux cartes.</span>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#00D2FF","options":["#00D2FF","#2979FF","#00E676","#FF9100"]},"$preview":{"width":1280,"height":480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#00D2FF';
+    return { accent: accent, tint: accent + '2E', line: accent + '59' };
+  }
+}
+</script>
+</body>
+</html>
