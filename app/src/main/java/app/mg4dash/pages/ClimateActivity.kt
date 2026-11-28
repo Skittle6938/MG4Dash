@@ -67,9 +67,9 @@ class ClimateActivity : PageActivity() {
 
     override fun buildBody() {
         // Header: outside temperature + on/off
-        outside = kit.text("", 18f, R.color.text_sub)
+        outside = kit.text("", 36f, R.color.text_sub)   // twice as large (Marc, 28/11)
         header.addView(outside, kit.lp(-2, -2, r = 20))
-        power = kit.roundButton(R.drawable.ic_power, 56) { CarBridge.togglePower() }
+        power = kit.roundButton(R.drawable.ic_power, 76) { CarBridge.togglePower() }
             .apply { setOnLongClickListener { if (app.mg4dash.system.Prefs(context).climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(context as android.app.Activity); true } else false } }
         header.addView(power)
 
@@ -320,8 +320,8 @@ class ClimateActivity : PageActivity() {
     private val GLASS_TITLE get() = if (day) DAY_TITLE else NIGHT_TITLE
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
 
-    /** A glass' heading (driver's temperature, fan, modes): larger, and only its first letter capital (Marc, 28/11). */
-    private fun label(t: String) = kit.text(t, 18f, R.color.text_title).apply { letterSpacing = .02f; setTextColor(GLASS_TITLE) }
+    /** A glass' heading (driver's temperature, fan, modes): half as large again, only its first letter capital (Marc, 28/11). */
+    private fun label(t: String) = kit.text(t, 27f, R.color.text_title).apply { letterSpacing = .02f; setTextColor(GLASS_TITLE) }
 
     /** A glass panel over the picture. */
     private fun glass() = kit.column().apply {
