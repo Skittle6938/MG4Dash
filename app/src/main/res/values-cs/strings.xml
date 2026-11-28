@@ -785,7 +785,6 @@
     <string name="st_tab_net">Připojení</string>
     <string name="st_tab_system">Systém</string>
     <string name="st_tab_screen">Obrazovka</string>
-    <string name="st_tab_media">Média a zvuky</string>
     <string name="st_tab_general">Obecné</string>
     <string name="st_bar_section">LIŠTA</string>
     <string name="st_formats">FORMÁTY</string>
@@ -830,8 +829,6 @@
     <string name="st_play_play">Vždy přehrávat</string>
     <string name="st_pause_ready">Pozastavit při opuštění READY</string>
     <string name="st_pause_ready_desc">Pozastaví přehrávání, když auto opustí režim READY.</string>
-    <string name="st_aa_button">Tlačítko Android Auto na liště</string>
-    <string name="st_aa_button_desc">Dvojitým klepnutím na tlačítko přerušíte připojení telefonu (aplikace se zakáže, ikona zčervená); dalším dvojitým klepnutím ho obnovíte. Dlouhý stisk: výběr aplikace.</string>
     <string name="dock_conn_disabled">%1$s zakázáno: telefon se už nepřipojí. Dalším dlouhým stiskem obnovíte.</string>
     <string name="dock_conn_enabled">%1$s obnoveno</string>
     <string name="dock_conn_off">%1$s je zakázáno: obnovíte ho dlaždicí Přerušit Android Auto v nabídce zkratek.</string>

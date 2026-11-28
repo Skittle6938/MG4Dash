@@ -785,7 +785,6 @@
     <string name="st_tab_net">Bağlantılar</string>
     <string name="st_tab_system">Sistem</string>
     <string name="st_tab_screen">Ekran</string>
-    <string name="st_tab_media">Medya ve sesler</string>
     <string name="st_tab_general">Genel</string>
     <string name="st_bar_section">ÇUBUK</string>
     <string name="st_formats">BİÇİMLER</string>
@@ -830,8 +829,6 @@
     <string name="st_play_play">Her zaman oynat</string>
     <string name="st_pause_ready">READY\'den çıkınca duraklat</string>
     <string name="st_pause_ready_desc">Araç READY modundan çıktığında oynatmayı duraklatır.</string>
-    <string name="st_aa_button">Çubuktaki Android Auto düğmesi</string>
-    <string name="st_aa_button_desc">Telefon bağlantısını kesmek için düğmeye iki kez dokunun (uygulama devre dışı kalır, simge kırmızı olur); geri getirmek için tekrar iki kez dokunun. Uzun basma: uygulamayı seçin.</string>
     <string name="dock_conn_disabled">%1$s devre dışı: telefon artık bağlanmayacak. Geri getirmek için tekrar uzun basın.</string>
     <string name="dock_conn_enabled">%1$s geri getirildi</string>
     <string name="dock_conn_off">%1$s devre dışı: kısayol menüsündeki Android Auto’yu kes kutucuğu onu geri getirir.</string>

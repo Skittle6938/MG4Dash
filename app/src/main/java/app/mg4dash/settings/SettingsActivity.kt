@@ -114,11 +114,10 @@ class SettingsActivity : AppCompatActivity() {
             tabBar.addView(chip, LinearLayout.LayoutParams(-2, -1).apply { if (i > 0) leftMargin = dp(10) }); tabChips += chip
             return l to r
         }
-        // Five tabs (24/11), one rule each: Screen = what home shows and how; Appearance = colours, light, day and
-        // night; Media and sounds = what plays and what is heard; General = formats, typing, mobile data; System = the app
+        // Tabs, one rule each: Screen = what home shows and how; Appearance = colours, light, day and night; General =
+        // formats, typing, startup sound, mobile data; System = the app; Windows. The media's settings: on its card (28/11)
         val (homeL, homeR) = tab(R.string.st_tab_screen)
         val (lookL, lookR) = tab(R.string.st_tab_look)
-        val (mediaL, mediaR) = tab(R.string.st_tab_media)
         val (genL, genR) = tab(R.string.st_tab_general)
         val (sysL, sysR) = tab(R.string.st_tab_system)
         // Last, so the saved tab numbers stay the same (28/11)
@@ -182,29 +181,11 @@ class SettingsActivity : AppCompatActivity() {
             app.mg4dash.ui.Toasts.show(this, getString(R.string.st_shortcuts_menu_restart), long = true)
             app.mg4dash.ui.Themes.publish(this); recreate()
         }
+        // The bar's Android Auto button: its app chosen by a long press on it, no longer here (28/11)
         // Shared by every profile: MG's fog button is hidden by an overlay the car only reads at its start
         text(barP, getString(R.string.pf_all), 14f, R.color.text_title)
         // Full screen and the top bar hidden during calls: always (24/11, their settings are gone)
         // Audio source: drop-down menu (same style as the card menus)
-        // Media (24/11): the start source and playback went to the media card's long press (28/11); the bar's Android Auto button stays
-        val src = panel(mediaL, getString(R.string.st_media).uppercase())
-        // Bar's Android Auto button: the app it opens (long press cuts its connection)
-        val aaLabels = listOf(getString(R.string.dock_aa_stock), getString(R.string.dock_cp_stock), getString(R.string.dock_other_app))
-        fun aaIndex(): Int = when (val t = prefs.dockAaTarget) { null -> 0; app.mg4dash.system.Apps.CARPLAY.flattenToString() -> 1; else -> 2 }
-        dropdown(src, getString(R.string.st_aa_button), aaLabels, { aaIndex() }) { i ->
-            fun apply(target: String?) {
-                // App change: first restore the old one's cut connection
-                app.mg4dash.system.ConnectionToggle.restore(this)
-                prefs.dockAaTarget = target
-                recreate()   // the bar (Android Auto button) takes the new app
-            }
-            when (i) {
-                0 -> apply(null)
-                1 -> apply(app.mg4dash.system.Apps.CARPLAY.flattenToString())
-                else -> app.mg4dash.shortcuts.Shortcuts.pickApp(this, getString(R.string.dock_aa_pick)) { cn -> if (cn != null) apply(cn.flattenToString()) }
-            }
-        }
-        text(src, getString(R.string.st_aa_button_desc), 16f, R.color.text_title)
         row(style, button(getString(R.string.tu_show)) {
             startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java)
                 .putExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, true)
@@ -272,7 +253,8 @@ class SettingsActivity : AppCompatActivity() {
         // Brightness at the top of the right column, above the live power (20/11)
         brightnessSetting(panel(lookR, getString(R.string.br_title)))
         // The live power's effects and sounds: in the power card's options (24/11); the startup sound here, under Sounds
-        soundTriggersSetting(panel(mediaR, getString(R.string.st_sound_trigger).uppercase()))
+        // Startup sound in General (28/11: the Media and sound tab is gone, the media's settings on its card's long press)
+        soundTriggersSetting(panel(genL, getString(R.string.st_sound_trigger).uppercase()))
 
         // ════ Right column: system, connections, diagnostic ════
 
@@ -500,6 +482,11 @@ class SettingsActivity : AppCompatActivity() {
             val t = prefs.raw.getInt("settings_tab", 0)
             prefs.raw.edit().putBoolean("settings_tabs_v4", true).putInt("settings_tab", if (t == 2) 3 else t).apply()
         }
+        // The Media and sound tab is gone (28/11): a saved later tab stays the same tab, a saved Media opens Screen
+        if (!prefs.raw.contains("settings_tabs_v5")) {
+            val t = prefs.raw.getInt("settings_tab", 0)
+            prefs.raw.edit().putBoolean("settings_tabs_v5", true).putInt("settings_tab", if (t > 2) t - 1 else if (t == 2) 0 else t).apply()
+        }
         val asked = intent.getIntExtra(EXTRA_TAB, -1)
         showTab((if (asked >= 0) asked else prefs.raw.getInt("settings_tab", 0)).coerceIn(0, tabViews.size - 1))
     }
@@ -508,8 +495,7 @@ class SettingsActivity : AppCompatActivity() {
         /** Tab to open (index), e.g. [TAB_DATA] from the 4G data alert. */
         const val EXTRA_TAB = "tab"
         /** The 4G data's settings, in General (24/11). */
-        const val TAB_DATA = 3
-        const val TAB_CAR = 2
+        const val TAB_DATA = 2
         /** Opens the Home Assistant page (address, token, test) instead of the settings. */
 
         /** Home Assistant's settings (24/11: a window like the others, no longer a page). */
