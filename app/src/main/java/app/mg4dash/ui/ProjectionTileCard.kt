@@ -44,6 +44,8 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         const val ATTACH = 1
         const val DETACH = 2
         const val CLIENT_STATE = 1
+        /** Wait before binding again after MG4Link's service was stopped for good (its update, a force stop). */
+        const val REBIND_MS = 1_500L
 
 
         /**
@@ -118,16 +120,41 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, b: IBinder?) { service = b; attach() }
         override fun onServiceDisconnected(name: ComponentName?) { service = null; attached = false; state(false, 0, 0) }
+        // MG4Link updated or force-stopped (29/11): the binding is gone for good, bound again a moment later
+        override fun onBindingDied(name: ComponentName?) { Log.i(TAG, "binding died: bound again"); rebind() }
+        override fun onNullBinding(name: ComponentName?) { Log.i(TAG, "null binding: bound again"); rebind() }
+    }
+
+    private val rebindRun = Runnable {
+        if (!wanted) return@Runnable
+        try { context.unbindService(connection) } catch (_: Exception) {}
+        bound = false; service = null; attached = false
+        bind()
+    }
+
+    /** Unbound, then bound again after [REBIND_MS]: the new connection attaches the surface again with its exact size. */
+    private fun rebind() {
+        service = null; attached = false; state(false, 0, 0)
+        removeCallbacks(rebindRun); postDelayed(rebindRun, REBIND_MS)
+    }
+
+    /** Shown on screen: the tile service is wanted. */
+    private var wanted = false
+
+    private fun bind() {
+        if (bound) return
+        bound = try {
+            context.bindService(Intent(ACTION).setPackage(PACKAGE), connection, Context.BIND_AUTO_CREATE)
+        } catch (e: Exception) { Log.w(TAG, "bind refused: ${e.message}"); false }
+        // No tile service: MG4Link missing or too old
+        if (!bound) message.text = context.getString(R.string.aa_tile_needs)
     }
 
     override fun shown(on: Boolean) {
-        if (on && !bound) {
-            bound = try {
-                context.bindService(Intent(ACTION).setPackage(PACKAGE), connection, Context.BIND_AUTO_CREATE)
-            } catch (e: Exception) { Log.w(TAG, "bind refused: ${e.message}"); false }
-            // No tile service: MG4Link missing or too old
-            if (!bound) message.text = context.getString(R.string.aa_tile_needs)
-        } else if (!on && bound) {
+        wanted = on
+        if (on && !bound) bind()
+        else if (!on) removeCallbacks(rebindRun)
+        if (!on && bound) {
             detach()
             try { context.unbindService(connection) } catch (_: Exception) {}
             bound = false; service = null
