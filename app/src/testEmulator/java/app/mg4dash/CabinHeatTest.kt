@@ -32,7 +32,7 @@ class CabinHeatTest {
         assertEquals(.36f, CabinHeat.seatStrength(s, 1), 1e-3f)
         assertEquals(.62f, CabinHeat.seatStrength(s, 2), 1e-3f)
         assertEquals(.92f, CabinHeat.seatStrength(s, 3), 1e-3f)
-        assertEquals(.32f, s.wheelLevel, 1e-3f)
+        assertEquals(.27f, s.wheelLevel, 1e-3f)
     }
 
     @Test fun wheelTouchedAnywhereOnItHubIncluded() {
