@@ -1646,4 +1646,5 @@
     <string name="wc_aa">Android Auto</string>
     <string name="aa_tile_waiting">Open Android Auto once to see its screen here. Touch to open it.</string>
     <string name="aa_tile_needs">Needs a recent MG4Link</string>
+    <string name="cl_wheel_heat">Heated steering wheel</string>
 </resources>
