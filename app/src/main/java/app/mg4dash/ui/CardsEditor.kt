@@ -541,6 +541,7 @@ object CardsEditor {
      * A name on at most [lines] lines that never breaks inside a word: smaller (down to 11 sp) when its longest word is
      * too wide, or on one line when the whole name is.
      */
+    @android.annotation.SuppressLint("AppCompatCustomView")   // MG4Dash uses no AppCompat
     private class WordFit(context: android.content.Context, private val sp: Float, private val lines: Int) : TextView(context) {
         init { maxLines = lines }
 
