@@ -38,7 +38,7 @@ class CabinHeat(context: Context) : View(context) {
             val tap = side.getJSONArray("wheel_tap").let { a -> (0 until a.length()).map { a.getJSONArray(it).let { p -> p.getDouble(0).toFloat() to p.getDouble(1).toFloat() } } }
             val c = j.optJSONArray("heat_colour")?.let { Color.rgb(it.getInt(0), it.getInt(1), it.getInt(2)) } ?: Color.rgb(255, 122, 24)
             val levels = j.optJSONArray("seat_levels")?.let { a -> (0 until a.length()).map { a.getDouble(it).toFloat() } } ?: listOf(.36f, .62f, .92f)
-            Spec(rect("wheel"), rect("seat_l"), rect("seat_r"), tap, c, levels, j.optDouble("wheel_level", .27).toFloat())
+            Spec(rect("wheel"), rect("seat_l"), rect("seat_r"), tap, c, levels, j.optDouble("wheel_level", .36).toFloat())
         } catch (e: Exception) { app.mg4dash.system.Log.w("Clim", "heat spec: ${e.message}"); null }
 
         /** The level's strength: seats 1 to 3, the wheel on or off. */
