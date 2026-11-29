@@ -66,6 +66,8 @@ android {
         // The screenshot renders build many home screens: more than the default 512 MB
         unitTests.all {
             it.maxHeapSize = "2g"
+            // The suite keeps memory from test to test: 2 GB filled up around the S/T classes and the GC thrashed (29/11)
+            it.setForkEvery(80)
             // Screens rendered to images (category Screenshot): apart, slow (-Pscreenshots: them only; -PallTests: everything)
             it.useJUnit {
                 when {
