@@ -1643,4 +1643,7 @@
     <string name="wcal_switch">È stato usato un interruttore: calibrazione fermata</string>
     <string name="wcal_too_long">Nessun arresto dopo %1$d s: ripetete questo passo</string>
     <string name="wcal_saved">Calibrazione salvata</string>
+    <string name="wc_aa">Android Auto</string>
+    <string name="aa_tile_waiting">Aprite Android Auto una volta per vederne lo schermo qui. Toccate per aprirlo.</string>
+    <string name="aa_tile_needs">Richiede un MG4Link recente</string>
 </resources>

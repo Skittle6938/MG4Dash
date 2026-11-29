@@ -65,7 +65,9 @@ object HomeSlots {
         /** Synchronized lyrics: only placed by the driver, never used to fill an empty place automatically. */
         LYRICS("lyrics", R.string.wc_lyrics, R.drawable.ic_music, big = true, manual = true),
         /** Voice memos (24/11): only where the driver places it, in any size. */
-        MEMO("memo", R.string.wc_memo, R.drawable.ic_mic, big = true, manual = true);
+        MEMO("memo", R.string.wc_memo, R.drawable.ic_mic, big = true, manual = true),
+        /** Android Auto's picture, drawn by MG4Link on the card (MG4Link #82, 29/11): only placed by the driver, in any size. */
+        AA("aa", R.string.wc_aa, R.drawable.ic_sc_aa, big = true, manual = true);
     }
 
     /**

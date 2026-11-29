@@ -1643,4 +1643,7 @@
     <string name="wcal_switch">Se usó un interruptor de ventanilla: calibración detenida</string>
     <string name="wcal_too_long">Sin parada tras %1$d s: repita este paso</string>
     <string name="wcal_saved">Calibración guardada</string>
+    <string name="wc_aa">Android Auto</string>
+    <string name="aa_tile_waiting">Abra Android Auto una vez para ver su pantalla aquí. Toque para abrirlo.</string>
+    <string name="aa_tile_needs">Necesita un MG4Link reciente</string>
 </resources>

@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- MG4Link #82: Android Auto's picture drawn on the Android Auto card (signature permission) -->
+    <uses-permission android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE" />
+    <queries>
+        <package android:name="com.allgo.app.androidauto" />
+    </queries>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

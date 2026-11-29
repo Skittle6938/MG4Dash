@@ -1643,4 +1643,7 @@
     <string name="wcal_switch">Byl použit spínač okna: kalibrace zastavena</string>
     <string name="wcal_too_long">Po %1$d s žádné zastavení: zopakujte tento krok</string>
     <string name="wcal_saved">Kalibrace uložena</string>
+    <string name="wc_aa">Android Auto</string>
+    <string name="aa_tile_waiting">Jednou otevřete Android Auto, aby se jeho obrazovka zobrazila zde. Klepnutím ji otevřete.</string>
+    <string name="aa_tile_needs">Vyžaduje aktuální MG4Link</string>
 </resources>
