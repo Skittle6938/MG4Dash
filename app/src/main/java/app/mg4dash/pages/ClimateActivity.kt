@@ -111,7 +111,7 @@ class ClimateActivity : PageActivity() {
         }.apply { visibility = View.GONE; contentDescription = getString(R.string.cl_wheel_heat) }
         cab.addView(wheelTouch, android.widget.FrameLayout.LayoutParams(0, 0))
         pills = listOf(true, false).map { left ->
-            app.mg4dash.showroom.SeatPill(this, right = !left, accent = app.mg4dash.ui.Themes.select(this)).apply {
+            app.mg4dash.showroom.SeatPill(this, right = !left, accent = app.mg4dash.showroom.AirFlow.colour(heat = true, day = day)).apply {
                 visibility = View.GONE; isClickable = true
                 setOnClickListener { CarBridge.stepSeatHeat(left) }
             }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(kit.dp(PILL_W), kit.dp(PILL_H))) }
@@ -382,9 +382,12 @@ class ClimateActivity : PageActivity() {
         parent.addView(this, android.widget.FrameLayout.LayoutParams(-2, kit.dp(66)))
     }
 
+    /** Heating (else cooling, also when unknown): the airflow tags take the streams' colour (Marc, 29/11). */
+    private var heating = false
+
     private fun paintTag(t: TextView, on: Boolean) {
-        // On: the accent colour the user chose (27/11); off: white as before
-        val c = if (on) app.mg4dash.ui.Themes.select(this) else 0xFFD5DCE8.toInt()
+        // On: the streams' colour, orange heating, blue cooling (29/11); off: white as before
+        val c = if (on) app.mg4dash.showroom.AirFlow.colour(heating, day) else 0xFFD5DCE8.toInt()
         t.setTextColor(c)
         t.compoundDrawables[0]?.setTint(c)
         t.background = android.graphics.drawable.GradientDrawable().apply { setColor(0xB8090C12.toInt()); cornerRadius = kit.dp(33).toFloat(); setStroke(kit.dp(2), if (on) c else 0x33FFFFFF) }
@@ -594,6 +597,7 @@ class ClimateActivity : PageActivity() {
         val heatMode = (t ?: 0f) > (s.outsideTemp ?: 99f)
         val k = kit.color(if (heatMode) R.color.accent_heat else R.color.accent_cold)
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
+        heating = heatMode
         paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
         rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE
         paintTag(rearTag, true)

@@ -146,7 +146,8 @@ class AirFlow(context: Context) : View(context) {
         canvas.save()
         canvas.scale(w / CW, h / CH)
         if (rhd) { canvas.scale(-1f, 1f, CW / 2, 0f) }
-        val (r, g, b) = if (day) (if (heat) Triple(240, 96, 0) else Triple(0, 128, 230)) else if (heat) Triple(255, 140, 36) else Triple(36, 200, 255)
+        val c = colour(heat, day)
+        val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
         val sp = .14f + .42f * power
         for ((k, on) in listOf("screen" to screen, "face" to face, "feet" to feet)) {
             if (!on) continue
@@ -183,6 +184,13 @@ class AirFlow(context: Context) : View(context) {
     private fun argb(a: Float, r: Int, g: Int, b: Int) = ((a.coerceIn(0f, 1f) * 255).toInt() shl 24) or (r shl 16) or (g shl 8) or b
 
     companion object {
+        /** The streams' colour: orange heats, blue cools; deeper in the day. Also the airflow tags' and seats' (29/11). */
+        fun colour(heat: Boolean, day: Boolean): Int = when {
+            day && heat -> android.graphics.Color.rgb(240, 96, 0)
+            day -> android.graphics.Color.rgb(0, 128, 230)
+            heat -> android.graphics.Color.rgb(255, 140, 36)
+            else -> android.graphics.Color.rgb(36, 200, 255)
+        }
         const val CW = 1808f
         const val CH = 644f
         const val K = 1808f / 2400f
