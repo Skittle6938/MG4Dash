@@ -244,7 +244,7 @@ class ClimateActivity : PageActivity() {
      */
     private class FadeStage(ctx: android.content.Context) : android.widget.FrameLayout(ctx) {
         val rect = android.graphics.RectF()
-        /** The tall picture (29/11): a short fade at the top, none at the bottom where the seats are. */
+        /** The tall picture (29/11): a short fade at the top and at the bottom. */
         var tall = false
         private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
@@ -261,7 +261,8 @@ class ClimateActivity : PageActivity() {
             }
             val fv = minOf(f, rect.height() * .3f)
             edge(rect.left, 0f, rect.left + f, 0f); edge(rect.right, 0f, rect.right - f, 0f)
-            if (tall) edge(0f, rect.top, 0f, rect.top + fv * .45f)
+            // Tall picture: the same short fade at the top and at the bottom of the seats (Marc, 29/11)
+            if (tall) { edge(0f, rect.top, 0f, rect.top + fv * .45f); edge(0f, rect.bottom, 0f, rect.bottom - fv * .45f) }
             else { edge(0f, rect.top, 0f, rect.top + fv); edge(0f, rect.bottom, 0f, rect.bottom - fv) }
             mask.shader = null
             canvas.restoreToCount(n)
