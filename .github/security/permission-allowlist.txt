@@ -64,3 +64,5 @@ android.permission.CHANGE_COMPONENT_ENABLED_STATE
 app.mg4dash.web.permission.TALK
 # signature (MG4Link): cut Android Auto from the shortcuts menu.
 com.allgo.app.androidauto.permission.USER_DISCONNECT
+# signature (MG4Link): Android Auto card, MG4Link draws the projection into the card's surface (MG4Link #82).
+com.allgo.app.androidauto.permission.PROJECTION_TILE
