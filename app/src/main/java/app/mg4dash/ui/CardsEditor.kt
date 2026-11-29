@@ -290,7 +290,7 @@ object CardsEditor {
                 // Only the cards that suit this place (owner's choice): the list stays short
                 val offered = Card.entries.filter { it !in unavailable && HomeSlots.fits(it, size) }
                 val cols = if (wide) (inner / 100).coerceIn(3, 6) else (inner / 130).coerceIn(2, 4)
-                val grid = Grid(context, cols, dp(if (wide) 76 else 58), dp(if (wide) 8 else 6))
+                val grid = Grid(context, cols, dp(if (wide) 82 else 78), dp(if (wide) 8 else 6))
                 offered.forEach { card ->
                     grid.addView(tile(card, cards.indexOf(card) + 1, c.slotOf(card)?.takeIf { it != id }, wide) {
                         change(HomeSlots.toggle(config, id, card, unavailable))
@@ -351,28 +351,21 @@ object CardsEditor {
 
         /**
          * A card: [order] > 0 ticked here (its number in the order they go by); [elsewhere]: in another place, shown on a
-         * small map of the screen; [wide]: the icon above the name.
+         * small map of the screen; [wide]: a larger icon.
          */
         private fun tile(card: Card, order: Int, elsewhere: String?, wide: Boolean, onClick: () -> Unit) = FrameLayout(context).apply {
             val on = order > 0
             val fg = when { on -> accent; elsewhere != null -> sub; else -> ink }
             background = if (on) rounded(14, tint, accent) else rounded(14, idle)
-            val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 22); setBounds(0, 0, s, s) }
-            val marked = on || elsewhere != null
+            val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 24); setBounds(0, 0, s, s) }
+            // Every size (Marc, 29/11): the icon above, the name below over the tile's whole width, on one or two lines;
+            // the number and the small map in the corner, beside the icon, never over the name
             addView(TextView(context).apply {
                 text = context.getString(card.label); setTextColor(fg); typeface = MEDIUM
-                // One line, smaller rather than cut in the middle of a word
-                maxLines = if (wide) 2 else 1; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
-                if (!wide) setAutoSizeTextTypeUniformWithConfiguration(11, 14, 1, TypedValue.COMPLEX_UNIT_SP)
-                if (wide) {
-                    gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(6)
-                    setPadding(dp(4), 0, dp(4), 0)
-                } else {
-                    gravity = Gravity.CENTER_VERTICAL or Gravity.START; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                    setCompoundDrawablesRelative(icon, null, null, null); compoundDrawablePadding = dp(10)
-                    setPaddingRelative(dp(10), dp(if (marked) 8 else 0), dp(8), 0)
-                }
+                maxLines = 2; ellipsize = TextUtils.TruncateAt.END; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+                gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setLineSpacing(0f, 0.95f)
+                setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(5)
+                setPadding(dp(5), dp(4), dp(5), dp(4))
             }, LayoutParams(-1, -1))
             val corner = Gravity.TOP or Gravity.END
             if (on) addView(TextView(context).apply {
