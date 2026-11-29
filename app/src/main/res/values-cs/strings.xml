@@ -1646,4 +1646,5 @@
     <string name="wc_aa">Android Auto</string>
     <string name="aa_tile_waiting">Jednou otevřete Android Auto, aby se jeho obrazovka zobrazila zde. Klepnutím ji otevřete.</string>
     <string name="aa_tile_needs">Vyžaduje aktuální MG4Link</string>
+    <string name="cl_wheel_heat">Vyhřívaný volant</string>
 </resources>

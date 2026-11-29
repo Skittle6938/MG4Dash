@@ -22,6 +22,12 @@ class ClimateActivity : PageActivity() {
     private companion object {
         /** The dashboard picture at 80 % of the page's width, faded into the page background over 12 % of its width (27/11). */
         const val PICTURE_SCALE = .8f
+        /** 1808-wide layout units per pixel of the 2400-wide picture. */
+        const val K = 1808f / 2400f
+        /** The tall picture shown from this line of its 1400 (the mock-up's framing, 29/11). */
+        const val TALL_FROM = 230f
+        const val PILL_W = 110
+        const val PILL_H = 50
         const val FADE = .12f
         /** Height of the temperature and fan bars (same as the climate card's), and the touch margin above and below. */
         const val BAR_DP = 18
@@ -86,6 +92,9 @@ class ClimateActivity : PageActivity() {
         val stage = FadeStage(this).also { cab.addView(it, android.widget.FrameLayout.LayoutParams(-1, -1)) }
         fadeStage = stage
         stage.addView(cabImage, android.widget.FrameLayout.LayoutParams(0, 0))
+        // Heated seats and wheel added in the heat colour on the picture (29/11), on cars that have them
+        heat = app.mg4dash.showroom.CabinHeat(this).apply { visibility = View.GONE; onWheel = { CarBridge.toggleWheelHeat() } }
+        stage.addView(heat, android.widget.FrameLayout.LayoutParams(0, 0))
         tint = android.view.View(this)
         stage.addView(tint, android.widget.FrameLayout.LayoutParams(-1, -1))
         mirror = ScreenMirror(this)
@@ -94,6 +103,18 @@ class ClimateActivity : PageActivity() {
         stage.addView(air, android.widget.FrameLayout.LayoutParams(0, 0))
         // Touch zones on the picture: windscreen, face, feet
         zones = listOf(2, 0, 1).map { k -> android.view.View(this).apply { setOnClickListener { toggleFlow(k) } }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(0, 0)) } }
+        // The wheel: no button, a touch anywhere on it (its hub included) turns its heat on or off (Marc, 29/11)
+        wheelTouch = object : View(this) {
+            override fun onTouchEvent(e: android.view.MotionEvent) = heat.onTouchEvent(e)
+            override fun performClick(): Boolean { super.performClick(); return true }
+        }.apply { visibility = View.GONE; contentDescription = getString(R.string.cl_wheel_heat) }
+        cab.addView(wheelTouch, android.widget.FrameLayout.LayoutParams(0, 0))
+        pills = listOf(true, false).map { left ->
+            app.mg4dash.showroom.SeatPill(this, right = !left, day = day).apply {
+                visibility = View.GONE; isClickable = true
+                setOnClickListener { CarBridge.stepSeatHeat(left) }
+            }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(kit.dp(PILL_W), kit.dp(PILL_H))) }
+        }
         screen = tag(cab, getString(R.string.cl_windshield), R.drawable.ic_flow_screen) { toggleFlow(2) }
         face = tag(cab, getString(R.string.cl_face), R.drawable.ic_flow_face) { toggleFlow(0) }
         feet = tag(cab, getString(R.string.cl_feet), R.drawable.ic_flow_feet) { toggleFlow(1) }
@@ -209,6 +230,12 @@ class ClimateActivity : PageActivity() {
     private lateinit var cabin: android.widget.FrameLayout
     private lateinit var cabImage: android.widget.ImageView
     private lateinit var tint: View
+    private lateinit var heat: app.mg4dash.showroom.CabinHeat
+    private lateinit var wheelTouch: View
+    /** The seats' pills, left then right of the picture. */
+    private lateinit var pills: List<app.mg4dash.showroom.SeatPill>
+    /** The tall picture, its seats in sight: only on a car with heated seats and wheel. */
+    private var tall = false
     private lateinit var fadeStage: FadeStage
 
     /**
@@ -217,6 +244,8 @@ class ClimateActivity : PageActivity() {
      */
     private class FadeStage(ctx: android.content.Context) : android.widget.FrameLayout(ctx) {
         val rect = android.graphics.RectF()
+        /** The tall picture (29/11): a short fade at the top, none at the bottom where the seats are. */
+        var tall = false
         private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
         }
@@ -232,7 +261,8 @@ class ClimateActivity : PageActivity() {
             }
             val fv = minOf(f, rect.height() * .3f)
             edge(rect.left, 0f, rect.left + f, 0f); edge(rect.right, 0f, rect.right - f, 0f)
-            edge(0f, rect.top, 0f, rect.top + fv); edge(0f, rect.bottom, 0f, rect.bottom - fv)
+            if (tall) edge(0f, rect.top, 0f, rect.top + fv * .45f)
+            else { edge(0f, rect.top, 0f, rect.top + fv); edge(0f, rect.bottom, 0f, rect.bottom - fv) }
             mask.shader = null
             canvas.restoreToCount(n)
         }
@@ -361,13 +391,26 @@ class ClimateActivity : PageActivity() {
     /** As in the mock-up (1808 × 644): the picture raised by 20 px, the tags at x = 1196 (mirrored in right-hand drive). */
     private fun placeCabin() {
         val w = cabin.width.toFloat(); val h = cabin.height.toFloat(); if (w <= 0f) return
-        val s = w * PICTURE_SCALE / 1808f
+        tall = CarBridge.heatingShown(this) && assets.list("showroom")?.contains("cabin_l_tall.webp") == true
+        // Tall picture: from its line 230 to its bottom in the page's height, the front seats in sight
+        val s = if (tall) minOf(w * PICTURE_SCALE / 1808f, h / ((1400f - TALL_FROM) * K)) else w * PICTURE_SCALE / 1808f
         val iw = 1808f * s
-        // The picture centred in the page
-        val ox = (w - iw) / 2f; val oy = (h - 644f * s) / 2f
+        // The picture centred in the page (its rows 0 to 899 are the usual picture: every mark stays)
+        val ox = (w - iw) / 2f; val oy = if (tall) s * (20f - TALL_FROM * K) else (h - 644f * s) / 2f
+        val imgTop = oy - 20f * s
+        val imgH = (if (tall) 1400f else 900f) * K * s
         fun size(v: View, x: Float, y: Float, vw: Float, vh: Float) { v.layoutParams = (v.layoutParams as android.widget.FrameLayout.LayoutParams).apply { width = vw.toInt(); height = vh.toInt() }; v.translationX = x; v.translationY = y }
-        size(cabImage, ox, oy - 20f * s, iw, 678f * s)
-        fadeStage.let { it.rect.set(ox, oy - 20f * s, ox + iw, oy + 658f * s); it.invalidate() }
+        size(cabImage, ox, imgTop, iw, imgH)
+        fadeStage.let { it.tall = tall; it.rect.set(ox, maxOf(0f, imgTop), ox + iw, minOf(h, imgTop + imgH)); it.invalidate() }
+        // Heat, the wheel's touch and the seats' pills (their centres in picture pixels)
+        size(heat, ox, imgTop, iw, imgH); size(wheelTouch, ox, imgTop, iw, imgH)
+        heat.visibility = if (tall) View.VISIBLE else View.GONE; wheelTouch.visibility = heat.visibility
+        listOf(app.mg4dash.showroom.CabinHeat.PILL_L, app.mg4dash.showroom.CabinHeat.PILL_R).forEachIndexed { i, (px, py) ->
+            val pill = pills[i]
+            pill.visibility = heat.visibility
+            pill.translationX = ox + px * K * s - kit.dp(PILL_W) / 2f
+            pill.translationY = minOf(imgTop + py * K * s, h - kit.dp(PILL_H) / 2f - kit.dp(8)) - kit.dp(PILL_H) / 2f
+        }
         size(air, ox, oy, iw, 644f * s)
         // Windscreen, face, feet zones
         size(zones[0], ox + 340f * s, oy, iw - 680f * s, 300f * s)
@@ -393,17 +436,19 @@ class ClimateActivity : PageActivity() {
 
     private fun loadCabin() {
         val colour = 0xFF000000.toInt() or app.mg4dash.showroom.CarLook(this).paint.hex
-        val tw = (cabin.width * PICTURE_SCALE).toInt(); val th = (678f * tw / 1808f).toInt()
+        val tw = cabImage.layoutParams.width.takeIf { it > 0 } ?: (cabin.width * PICTURE_SCALE).toInt()
+        val th = ((if (tall) 1400f else 900f) / 2400f * tw).toInt()
         if (tw <= 0) return
-        val key = "$rhd|$colour|$day|$tw"
+        loadHeat()
+        val key = "$rhd|$colour|$day|$tw|$tall"
         if (cabKey == key) return
         // Painted once, kept for the next openings of the page (26/11: the page was slow to open)
         cached?.takeIf { it.first == key }?.let { cabKey = key; cabImage.setImageBitmap(it.second); return }
-        val side = rhd
+        val side = rhd; val high = tall
         lifecycleScope.launch {
             val t0 = android.os.SystemClock.uptimeMillis()
             val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val full = paintedCabin(side, colour)
+                val full = paintedCabin(side, colour, high)
                 // Brought once to the size it is drawn at, opaque: the airflow's frames no longer scale 2400 × 900 pixels
                 android.graphics.Bitmap.createScaledBitmap(full, tw, th, true).also { if (it !== full) full.recycle(); it.setHasAlpha(false); it.prepareToDraw() }
             }
@@ -418,12 +463,11 @@ class ClimateActivity : PageActivity() {
      * patches whose alpha is the amount of paint, added tinted with the colour (picture + colour × alpha), as
      * cabin.json places them. The light theme takes the day picture and its patches.
      */
-    private fun paintedCabin(side: Boolean, colour: Int): android.graphics.Bitmap {
-        val s = if (side) "r" else "l"
-        val names = assets.list("showroom")?.toSet().orEmpty()
-        val key = if (day && "cabin_${s}_day.webp" in names) "${s}_day" else s
+    private fun paintedCabin(side: Boolean, colour: Int, high: Boolean = false): android.graphics.Bitmap {
+        val key = cabinKey(side)
         val o = android.graphics.BitmapFactory.Options().apply { inMutable = true; inScaled = false }
-        val pic = assets.open("showroom/cabin_$key.webp").use { android.graphics.BitmapFactory.decodeStream(it, null, o) }!!
+        // The tall picture: the same rows 0 to 899, then the front seats (29/11)
+        val pic = assets.open("showroom/cabin_$key${if (high) "_tall" else ""}.webp").use { android.graphics.BitmapFactory.decodeStream(it, null, o) }!!
         try {
             val patches = org.json.JSONObject(assets.open("showroom/cabin.json").bufferedReader().use { it.readText() })
                 .getJSONObject("paint").optJSONArray(key) ?: return pic
@@ -442,6 +486,24 @@ class ClimateActivity : PageActivity() {
             }
         } catch (e: Exception) { app.mg4dash.system.Log.w("Clim", "cabin paint: ${e.message}") }
         return pic
+    }
+
+    /** The picture's name: side, and the day picture in the light theme ("l", "l_day", "r", "r_day"). */
+    private fun cabinKey(side: Boolean): String {
+        val s = if (side) "r" else "l"
+        val names = assets.list("showroom")?.toSet().orEmpty()
+        return if (day && "cabin_${s}_day.webp" in names) "${s}_day" else s
+    }
+
+    /** The heat layers of this side and theme, read once. */
+    private fun loadHeat() {
+        if (!tall) return
+        val key = cabinKey(rhd); val side = rhd
+        if (heat.loaded(key)) return
+        lifecycleScope.launch {
+            val layers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { heat.load(key, side) }
+            if (side == rhd) heat.set(key, side, layers)
+        }
     }
 
     private fun dim(c: Int, k: Float): Int {
@@ -539,6 +601,10 @@ class ClimateActivity : PageActivity() {
         air.face = parts?.get(0) == true; air.feet = parts?.get(1) == true; air.screen = scr; air.defrost = s.defrostFront == true
         air.invalidate()
         mirror.state(s)
+        // Heated seats and wheel: the picture follows the car (the tall picture appears once the car shows it has them)
+        if (CarBridge.heatingShown(this) != tall) placeCabin()
+        heat.seatL = s.seatHeatL ?: 0; heat.seatR = s.seatHeatR ?: 0; heat.wheelOn = s.wheelHeat == 1; heat.invalidate()
+        pills[0].level = s.seatHeatL ?: 0; pills[1].level = s.seatHeatR ?: 0
         tint.setBackgroundColor(if (on) (k and 0x00FFFFFF) or 0x14000000 else 0)
         cabImage.colorFilter = if (on) null else android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
             val dim = if (day) .88f else .72f
