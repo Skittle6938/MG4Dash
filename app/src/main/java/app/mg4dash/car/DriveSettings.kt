@@ -67,6 +67,8 @@ object DriveSettings {
     val DRIVE_MODES = intArrayOf(6, 2, 3, 4, 7)
     /** Regeneration (RegenLevel.kt): 0 Low, 1 Medium, 2 High, 3 Adaptive; 6 = one-pedal. */
     const val REGEN_ONE_PEDAL = 6
+    /** Strong (High) regeneration: set first when a profile asks for one-pedal. */
+    const val REGEN_STRONG = 2
     /** Lane keeping (ElkMode, l. 104): 1 off, 2 warning, 3 assist, 5 emergency keeping. */
     val LANE_MODES = intArrayOf(1, 2, 3, 5)
     /** Front collision (AebMode, l. 225): 1 warning, 2 warning + braking. */

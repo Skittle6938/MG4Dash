@@ -185,6 +185,8 @@ object ProfileVehicle {
     private var pending: Runnable? = null
     private var commands: kotlinx.coroutines.CompletableJob? = null
     @Volatile private var activation = 0L
+    /** Tests: sees every write in order; false keeps it from the car (a refusal). */
+    @androidx.annotation.VisibleForTesting internal var sendHook: ((PresetField, Int) -> Boolean)? = null
 
     fun cancel() {
         ++activation
@@ -258,12 +260,17 @@ object ProfileVehicle {
         if (targets.keys.none { it.category != ProfileCategory.COMFORT }) showDashboard()
 
         fun state() = CarBridge.state.value
-        fun send(f: PresetField, v: Int) = CarBridge.withProfileRequest(commandJob, ::current) { f.send(v) }
+        fun send(f: PresetField, v: Int) {
+            if (sendHook?.invoke(f, v) == false) return
+            CarBridge.withProfileRequest(commandJob, ::current) { f.send(v) }
+        }
         fun sendAll(f: PresetField, v: Int, actual: Int?) {
             if (f == PresetField.SEAT_LEFT || f == PresetField.SEAT_RIGHT) repeat(seatPresses(actual ?: 0, v)) { send(f, v) } else send(f, v)
         }
         val queue = targets.keys.sortedBy { order.indexOf(it.category) }.toMutableList()
         val sentAt = mutableMapOf<PresetField, Long>()
+        /** Added to the next gap: one-pedal still to come after strong regeneration. */
+        var hold = 0L
 
         /** One setting: false while it must wait for the car to tell its current value. */
         fun write(f: PresetField): Boolean {
@@ -274,6 +281,18 @@ object ProfileVehicle {
             if (actual == v) return true
             // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind
             if (actual == null && (f in toggles || SystemClock.uptimeMillis() - started < WAIT_KNOWN_MS)) return false
+            // One-pedal (29/11, Marc): strong regeneration first, so that if the car refuses one-pedal (battery too
+            // full) it stays on strong rather than on what it was
+            if (f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL) {
+                if (s.regenLevel != app.mg4dash.car.DriveSettings.REGEN_STRONG) {
+                    send(f, app.mg4dash.car.DriveSettings.REGEN_STRONG)
+                    main.postDelayed({ if (current()) send(f, v) }, GAP_AFTER_DEPENDENCY_MS)
+                    // The next setting after one-pedal, not between the two
+                    hold = GAP_AFTER_DEPENDENCY_MS
+                } else send(f, v)
+                sentAt[f] = SystemClock.uptimeMillis()
+                return true
+            }
             sendAll(f, v, actual)
             sentAt[f] = SystemClock.uptimeMillis()
             return true
@@ -306,7 +325,18 @@ object ProfileVehicle {
             var retried = false
             for ((f, at) in sentAt.entries.toList()) {
                 val v = targets.getValue(f)
-                if (unchecked(f, v) || !appliesWith(c, f, targets, s)) continue
+                if (!appliesWith(c, f, targets, s)) continue
+                // One-pedal never sent again; strong regeneration once more if the car is on neither
+                if (f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL) {
+                    val regen = s.regenLevel
+                    if (f.read(s) != v && regen != null && regen != app.mg4dash.car.DriveSettings.REGEN_STRONG) {
+                        Log.i("Profiles", "REGEN: $regen before one-pedal, strong sent again")
+                        send(f, app.mg4dash.car.DriveSettings.REGEN_STRONG)
+                        retried = true
+                    }
+                    continue
+                }
+                if (unchecked(f, v)) continue
                 val actual = f.read(s)
                 if (actual == v) continue
                 val fresh = (f.observation()?.time ?: 0L) > at
@@ -333,7 +363,8 @@ object ProfileVehicle {
                     queue.remove(next)
                     val gap = if (!sentAt.containsKey(next)) 0L
                         else if (targets.keys.any { next in it.dependencies() }) GAP_AFTER_DEPENDENCY_MS else GAP_MS
-                    main.postDelayed(this, gap)
+                    main.postDelayed(this, gap + hold)
+                    hold = 0L
                 } else {
                     // Its current value not known yet (just woken up): the others go first, this one again later
                     queue.remove(next); queue.add(next)
