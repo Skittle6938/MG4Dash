@@ -962,14 +962,17 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** Startup sound settings. */
-    private fun soundTriggersSetting(parent: LinearLayout) {
-        text(parent, getString(R.string.st_sound_trigger_desc), 15f, R.color.text_title)
-
-        // A single switch controls playback when MG4Dash opens.
-        toggle(parent, R.string.st_sound_boot_trigger, null,
+    private fun soundTriggersSetting(box: LinearLayout) {
+        // "Startup sound" on or off (29/11, Marc); the file, its test and its volume only shown when it is on
+        val parent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun shown() { parent.visibility = if (app.mg4dash.sound.SoundTriggerSettings.isBootTriggerEnabled(this)) View.VISIBLE else View.GONE }
+        toggle(box, R.string.st_sound_boot_trigger, null,
             { app.mg4dash.sound.SoundTriggerSettings.isBootTriggerEnabled(this) },
-            { app.mg4dash.sound.SoundTriggerSettings.setBootTriggerEnabled(this, it) }
+            { app.mg4dash.sound.SoundTriggerSettings.setBootTriggerEnabled(this, it); shown() }
         )
+        box.addView(parent, LinearLayout.LayoutParams(-1, -2))
+        shown()
+        text(parent, getString(R.string.st_sound_trigger_desc), 15f, R.color.text_title)
 
         // Select and import an audio file.
         val selectedPath = app.mg4dash.sound.SoundTriggerSettings.getSelectedSoundPath(this)

@@ -48,6 +48,25 @@ class SettingsTabsTest {
         }
     }
 
+    /** Startup sound (29/11): the file, its test and its volume only shown once it is on. */
+    @Test fun startupSoundOptionsOnlyWhenOn() {
+        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true)
+            .putBoolean("settings_tabs_v4", true).putBoolean("settings_tabs_v5", true).putInt("settings_tab", SettingsActivity.TAB_DATA).commit()
+        app.mg4dash.sound.SoundTriggerSettings.setBootTriggerEnabled(RuntimeEnvironment.getApplication(), false)
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
+        fun find(v: View, t: String): TextView? = if (v is ViewGroup) (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it), t) }
+            else (v as? TextView)?.takeIf { it.text.toString().trim() == t }
+        val volume = find(a.window.decorView, a.getString(R.string.st_sound_volume))!!
+        val switch = find(a.window.decorView, a.getString(R.string.st_sound_boot_trigger))!!
+        assertEquals("off: hidden", false, volume.isShown)
+        var row: View = switch
+        while (!row.hasOnClickListeners()) row = row.parent as View
+        row.performClick(); idle()
+        assertEquals("on: shown", true, volume.isShown)
+        row.performClick(); idle()
+        assertEquals("off again: hidden", false, volume.isShown)
+    }
+
     /** One set of sizes (24/11): no text in the old in-between sizes (16, 17, 18 sp) in any tab. */
     @Test fun kitSizesOnly() {
         prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", 1).commit()
