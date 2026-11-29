@@ -46,4 +46,12 @@ class CabinHeatTest {
         assertTrue(CabinHeat.inWheel(r, 1700f, 650f))
         assertFalse(CabinHeat.inWheel(r, 700f, 650f))
     }
+
+    /** The airflow tags and seats in the streams' colour: orange heating, blue cooling (29/11). */
+    @Test fun streamColours() {
+        val heat = app.mg4dash.showroom.AirFlow.colour(heat = true, day = false)
+        val cool = app.mg4dash.showroom.AirFlow.colour(heat = false, day = false)
+        assertTrue("orange", android.graphics.Color.red(heat) > android.graphics.Color.blue(heat))
+        assertTrue("blue", android.graphics.Color.blue(cool) > android.graphics.Color.red(cool))
+    }
 }
