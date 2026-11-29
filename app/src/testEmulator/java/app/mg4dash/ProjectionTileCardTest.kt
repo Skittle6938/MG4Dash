@@ -105,6 +105,68 @@ class ProjectionTileCardTest {
         c.shown(false)
     }
 
+    /** A fake MG4Link: the sizes of every ATTACH, and DETACH counted. */
+    private class FakeTile : Binder() {
+        val attached = mutableListOf<Pair<Int, Int>>()
+        var detached = 0
+        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            data.enforceInterface(ProjectionTileCard.DESCRIPTOR)
+            if (code == ProjectionTileCard.ATTACH) {
+                if (data.readInt() != 0) android.view.Surface.CREATOR.createFromParcel(data)
+                data.readStrongBinder()
+                attached += data.readInt() to data.readInt()
+            } else detached++
+            reply?.writeInt(0)
+            return true
+        }
+    }
+
+    private fun attachedCard(w: Int, h: Int): Pair<ProjectionTileCard, FakeTile> {
+        // Out of a window: its size is only the one laid out here
+        val c = HomeCards.create(Card.AA, activity) as ProjectionTileCard
+        c.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        c.layout(0, 0, w, h)
+        val tile = FakeTile()
+        fun field(n: String) = ProjectionTileCard::class.java.getDeclaredField(n).apply { isAccessible = true }
+        field("service").set(c, tile)
+        field("ready").setBoolean(c, true)
+        ProjectionTileCard::class.java.getDeclaredMethod("attach").apply { isAccessible = true }.invoke(c)
+        return c to tile
+    }
+
+    private fun relayout(c: ProjectionTileCard, w: Int, h: Int) {
+        c.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        c.layout(0, 0, w, h)
+    }
+
+    /** Resized in place (29/11): attached again once, with the new size, after the short wait. */
+    @Test fun resizedInPlaceAttachedAgainOnce() {
+        val (c, tile) = attachedCard(587, 696)
+        assertEquals(listOf(587 to 696), tile.attached)
+        relayout(c, 595, 410)
+        c.resized(595, 410); c.resized(595, 410)
+        shadowOf(Looper.getMainLooper()).idleFor(ProjectionTileCard.RESIZE_MS + 50, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(listOf(587 to 696, 595 to 410), tile.attached)
+        assertEquals(1, tile.detached)
+    }
+
+    @Test fun sameSizeDoesNothing() {
+        val (c, tile) = attachedCard(587, 696)
+        c.resized(587, 696)
+        shadowOf(Looper.getMainLooper()).idleFor(ProjectionTileCard.RESIZE_MS + 50, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(listOf(587 to 696), tile.attached)
+        assertEquals(0, tile.detached)
+    }
+
+    /** MG4Link's callback with another size never attaches again: only the card's own size counts. */
+    @Test fun callbackNeverAttachesAgain() {
+        val (c, tile) = attachedCard(587, 696)
+        c.state(true, 606, 720); c.state(true, 1280, 720)
+        shadowOf(Looper.getMainLooper()).idleFor(ProjectionTileCard.RESIZE_MS + 50, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(listOf(587 to 696), tile.attached)
+        assertEquals(0, tile.detached)
+    }
+
     @Test fun boundToMg4LinksTileService() {
         val c = card()
         c.shown(true)

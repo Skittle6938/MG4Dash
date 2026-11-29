@@ -44,6 +44,8 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         const val ATTACH = 1
         const val DETACH = 2
         const val CLIENT_STATE = 1
+        /** Wait before attaching again at a new size, the card resized in place. */
+        const val RESIZE_MS = 300L
         /** Wait before binding again after MG4Link's service was stopped for good (its update, a force stop). */
         const val REBIND_MS = 1_500L
 
@@ -96,8 +98,10 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         setOnClickListener { (context as? Activity)?.let { Dock.openProjection(it) } }
         surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) { ready = true; attach() }
-            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {}
-            override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; detach() }
+            // Resized in place (29/11, contract with MG4Link): attached again with the new size after a short wait,
+            // never because of MG4Link's callback
+            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) = resized(w, hgt)
+            override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; resizeHandler.removeCallbacks(reattachRun); detach() }
         })
     }
 
@@ -170,8 +174,8 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         try {
             // As in 1.8.1-beta3: the surface's frame, else the view's size
             val frame = surface.holder.surfaceFrame
-            sentW = frame.width().takeIf { it > 0 } ?: surface.width
-            sentH = frame.height().takeIf { it > 0 } ?: surface.height
+            sentW = frame?.width()?.takeIf { it > 0 } ?: surface.width
+            sentH = frame?.height()?.takeIf { it > 0 } ?: surface.height
             attachParcel(data, surface.holder.surface, client, sentW, sentH)
             s.transact(ATTACH, data, reply, 0)
             // A raw answer (no exception header): 1 when the picture is there already
@@ -209,5 +213,20 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
 
+    private val resizeHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingW = 0
+    private var pendingH = 0
+    private val reattachRun = Runnable {
+        if (!attached || !ready || (pendingW == sentW && pendingH == sentH)) return@Runnable
+        Log.i(TAG, "resized to ${pendingW}x$pendingH: attached again")
+        detach(); attach()
+    }
 
+    /** The surface at a new size: DETACH then ATTACH after [RESIZE_MS] when it differs from the size last sent. */
+    internal fun resized(w: Int, h: Int) {
+        pendingW = w; pendingH = h
+        resizeHandler.removeCallbacks(reattachRun)
+        if (!attached || w <= 0 || h <= 0 || (w == sentW && h == sentH)) return
+        resizeHandler.postDelayed(reattachRun, RESIZE_MS)
+    }
 }
