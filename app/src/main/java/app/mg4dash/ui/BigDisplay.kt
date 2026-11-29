@@ -44,8 +44,8 @@ object BigDisplay {
      * [base] enlarged when Grand affichage is on, [base] itself otherwise. For an activity, in attachBaseContext: the
      * activity's own context stays the base, so its resources still follow the car's configuration changes.
      */
-    fun wrap(base: Context, big: Boolean = on(base)): Context =
-        if (!big) base else try { base.createConfigurationContext(override(base.resources.configuration)) } catch (_: Throwable) { base }
+    fun wrap(base: Context, big: Boolean = on(base)): Context = app.mg4dash.system.AppLanguage.wrap(
+        if (!big) base else try { base.createConfigurationContext(override(base.resources.configuration)) } catch (_: Throwable) { base })
 
     /** How much [context] is enlarged over the panel's own density: 1.33125 in an enlarged screen, 1 elsewhere. */
     fun factor(context: Context): Float {

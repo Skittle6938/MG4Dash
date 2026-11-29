@@ -1559,8 +1559,8 @@
     <string name="st_storage">Storage: %1$s free of %2$s</string>
     <string name="st_storage_low">Little space left: updates may not install. MG4Dash cleans its own files once a day.</string>
     <string name="st_storage_clean">Clean now</string>
-    <string name="st_car_logs">Keep the car\'s diagnostic logs small</string>
-    <string name="st_car_logs_desc">The head unit writes about 180 MB of logs an hour. Keeps only the newest 150 MB.</string>
+    <string name="st_car_logs">Limit the car\'s own system logs</string>
+    <string name="st_car_logs_desc">The car\'s own system (not MG4Dash) writes about 180 MB of logs an hour. MG4Dash keeps them to 150 MB.</string>
     <string name="vh_locked">Locked</string>
     <string name="vh_unlocked">Unlocked</string>
     <string name="vh_doors">Doors</string>
@@ -1609,4 +1609,9 @@
     <string name="wc_wake_label">Page awake after a touch</string>
     <string name="wc_conn">Connection bar</string>
     <string name="wc_double_tap_short">Double tap</string>
+    <string name="st_lang_formats">Language and formats</string>
+    <string name="st_lang_formats_desc">Language, units, tyre pressure and clock</string>
+    <string name="st_language">Language</string>
+    <string name="st_language_desc">A chosen language no longer follows the car\'s</string>
+    <string name="st_language_auto">Automatic (like the car)</string>
 </resources>

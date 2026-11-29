@@ -1056,6 +1056,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             // Every settings window, popup and menu closes too (24/11), and a chrono run stops as with Cancel
             app.mg4dash.ui.Dialogs.closeAll()
             app.mg4dash.chrono.ChronoEngine.home()
+            // The edit mode closes as with Done (29/11), unless this intent opens it
+            if (intent.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) != true) app.mg4dash.ui.CardsEditor.finish(this)
         }
         if (!simpleMode) setMapFullscreen(false)
         if (intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true) b.root.post { app.mg4dash.ui.Tutorial.show(this) }

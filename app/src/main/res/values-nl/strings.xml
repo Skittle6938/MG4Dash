@@ -1559,8 +1559,8 @@
     <string name="st_storage">Opslag: %1$s vrij van %2$s</string>
     <string name="st_storage_low">Weinig ruimte: updates kunnen mislukken. MG4Dash ruimt zijn eigen bestanden dagelijks op.</string>
     <string name="st_storage_clean">Nu opruimen</string>
-    <string name="st_car_logs">Diagnoselogboeken van de auto beperken</string>
-    <string name="st_car_logs_desc">De radio schrijft ongeveer 180 MB logboeken per uur. Houdt alleen de nieuwste 150 MB.</string>
+    <string name="st_car_logs">Logboeken van het originele systeem beperken</string>
+    <string name="st_car_logs_desc">Het systeem van de auto (niet MG4Dash) schrijft ongeveer 180 MB logboeken per uur. MG4Dash beperkt ze tot 150 MB.</string>
     <string name="vh_locked">Vergrendeld</string>
     <string name="vh_unlocked">Ontgrendeld</string>
     <string name="vh_doors">Portieren</string>
@@ -1609,4 +1609,9 @@
     <string name="wc_wake_label">Pagina actief na aanraking</string>
     <string name="wc_conn">Verbindingsbalk</string>
     <string name="wc_double_tap_short">Dubbeltik</string>
+    <string name="st_lang_formats">Taal en notaties</string>
+    <string name="st_lang_formats_desc">Taal, eenheden, bandenspanning en klok</string>
+    <string name="st_language">Taal</string>
+    <string name="st_language_desc">Een gekozen taal volgt niet meer die van de auto</string>
+    <string name="st_language_auto">Automatisch (zoals de auto)</string>
 </resources>

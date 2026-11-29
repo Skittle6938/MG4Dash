@@ -571,6 +571,10 @@ class Prefs(context: Context) {
     var themeBackground: Int
         get() = sp.getInt("theme_bg", 1)   // black by default
         set(v) = sp.edit().putInt("theme_bg", v).commit().let { }
+    /** MG4Dash's language ("" = the car's, otherwise en, fr, de…), Settings › General › Language and formats (29/11). */
+    var appLanguage: String
+        get() = sp.getString("app_language", "") ?: ""
+        set(v) = sp.edit().putString("app_language", v).commit().let { }
     /** 12 h clock without AM / PM; 24 h by default (#18). */
     var clock12: Boolean
         get() = sp.getBoolean("clock_12", false)
