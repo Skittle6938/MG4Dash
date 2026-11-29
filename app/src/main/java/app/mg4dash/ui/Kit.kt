@@ -32,7 +32,11 @@ class Kit(private val c: Context) {
     fun segmented(labels: List<String>, onPick: (Int) -> Unit): Pair<LinearLayout, (Int?) -> Unit> {
         val r = row()
         val chips = labels.mapIndexed { i, l ->
-            toggleTile(l) { onPick(i) }.apply { textSize = 18f }.also {
+            // A margin inside (#154): a long label goes onto two lines instead of touching the edges
+            toggleTile(l) { onPick(i) }.apply {
+                textSize = 18f; maxLines = 2; setPadding(dp(10), 0, dp(10), 0)
+                hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+            }.also {
                 r.addView(it, lp(0, dp(52), 1f, l = if (i > 0) 8 else 0))
             }
         }
