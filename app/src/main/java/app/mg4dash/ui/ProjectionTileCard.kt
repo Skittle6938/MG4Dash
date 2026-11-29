@@ -45,6 +45,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         const val DETACH = 2
         const val CLIENT_STATE = 1
 
+
         /**
          * ATTACH's arguments: the surface (1 then the surface, or 0), our binder, then the tile's size in px
          * (MG4Link 070b1829: it draws the reduced map and guidance at the tile's shape, from the next connection).
@@ -58,9 +59,6 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     }
 
     /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
-    /** The picture's real size, as MG4Link last said it (0: not known yet, the picture fills the card). */
-    private var videoW = 0
-    private var videoH = 0
     /** The size sent with the last ATTACH. */
     private var sentW = 0
     private var sentH = 0
@@ -80,8 +78,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     init {
-        // MG4Link draws at the tile's own shape: the picture fills the card
-        clipChildren = true
+        // MG4Link draws at the tile's own shape: the surface fills the card
         addView(surface, LayoutParams(-1, -1, Gravity.CENTER))
         placeholder.addView(ImageView(context).apply {
             setImageResource(R.drawable.ic_sc_aa); setColorFilter(Themes.color(context, R.color.text_value))
@@ -96,10 +93,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         setOnClickListener { (context as? Activity)?.let { Dock.openProjection(it) } }
         surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) { ready = true; attach() }
-            // The card resized or moved to another place: attached again at its new size, for MG4Link's next picture
-            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {
-                if (attached && w > 0 && hgt > 0 && (w != sentW || hgt != sentH)) { detach(); attach() }
-            }
+            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {}
             override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; detach() }
         })
     }
@@ -110,6 +104,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             if (code != CLIENT_STATE) return super.onTransact(code, data, reply, flags)
             data.enforceInterface(CLIENT_DESCRIPTOR)
             val on = data.readInt() != 0; val w = data.readInt(); val h = data.readInt()
+            Log.i(TAG, "MG4Link: showing $on, ${w}x$h")
             post { state(on, w, h) }
             return true
         }
@@ -142,9 +137,11 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The surface given to MG4Link, once both are there. */
     private fun attach() {
         val s = service ?: return
-        if (!ready || attached) return
+        // Only once the card has its final size
+        if (!ready || attached || surface.width <= 0 || surface.height <= 0) return
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         try {
+            // The surface's real size in px: it fills the card (as in 40c5b847)
             val frame = surface.holder.surfaceFrame
             sentW = frame.width().takeIf { it > 0 } ?: surface.width
             sentH = frame.height().takeIf { it > 0 } ?: surface.height
@@ -153,7 +150,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             // A raw answer (no exception header): 1 when the picture is there already
             attached = true
             if (reply.readInt() == 1) state(true, 0, 0)
-            Log.i(TAG, "attached")
+            Log.i(TAG, "attached at ${sentW}x$sentH")
         } catch (e: Exception) {
             Log.w(TAG, "attach failed: ${e.message}")
         } finally { data.recycle(); reply.recycle() }
@@ -178,21 +175,19 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The picture shown or the card's own face (Android Auto's icon and a short line). */
     internal fun state(on: Boolean, w: Int, h: Int) {
         showing = on
-        // Every callback with a size (Marc, 29/11): the picture's real size, laid out again when it changed; 0 × 0 ignored
-        if (w > 0 && h > 0 && (w != videoW || h != videoH)) { videoW = w; videoH = h; requestLayout(); invalidate() }
+        // The picture is never resized nor cut here (Marc, 29/11): MG4Link draws it at the size sent with ATTACH
         placeholder.visibility = if (on) View.GONE else View.VISIBLE
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
 
 
-    /** The picture fills the card; a picture of another shape (an older MG4Link, or before its next connection) is fitted in it. */
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
-        val lp = surface.layoutParams as LayoutParams
-        if (w > 0 && h > 0 && videoW > 0 && videoH > 0 && Math.abs(videoW.toFloat() / videoH - w.toFloat() / h) > .02f * w / h) {
-            val ratio = videoW.toFloat() / videoH
-            if (w.toFloat() / h > ratio) { lp.width = Math.round(h * ratio); lp.height = h } else { lp.width = w; lp.height = Math.round(w / ratio) }
-        } else { lp.width = LayoutParams.MATCH_PARENT; lp.height = LayoutParams.MATCH_PARENT }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    /** The card resized or moved to another place: attached again at its new size, for MG4Link's next picture. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w <= 0 || h <= 0) return
+        post {
+            if (!attached) attach()
+            else if (surface.width != sentW || surface.height != sentH) { detach(); attach() }
+        }
     }
 }
