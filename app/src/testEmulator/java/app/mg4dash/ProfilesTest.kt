@@ -159,7 +159,7 @@ class ProfilesTest {
             // Per-device key capture lives outside the settings exported to USB.
             "input_", "original_",
             // car.json fields (PaintShop)
-            "w", "h", "cabin_", "cabin_l_day", "file",
+            "w", "h", "cabin_", "cabin_l_day", "cabin_l_tall", "file",
             // the profiles' own file
             "drive_")
         val call = Regex("""(?:getString|getInt|getBoolean|getFloat|getLong|getStringSet|putString|putInt|putBoolean|putFloat|putLong|putStringSet|remove|contains)\(\s*"([A-Za-z0-9_]+)""")
