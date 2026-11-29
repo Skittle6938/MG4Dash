@@ -28,9 +28,9 @@ Règle d'affichage, additive comme les teintes de carrosserie :
 
 - couleur de chauffe : (255, 122, 24) ;
 - sièges, niveaux 1, 2, 3 : 0,36 ; 0,62 ; 0,92 ;
-- volant : 0,32 (léger, à la demande de Marc ; ne pas monter).
+- volant : 0,27 (léger, à la demande de Marc ; ne pas monter).
 
-Le fondu des bords du volant est déjà dans le calque : il part de 6 px hors de la jante et atteint le plein à 20 px à l'intérieur. Rien à flouter en plus. Le calque contourne les boutons du volant et la baguette chromée du bas.
+Le fondu des bords du volant est déjà dans le calque : demi-force sur le bord de la jante, plein à 6 px à l'intérieur, nul à 4 px à l'extérieur. Rien à flouter en plus. Le calque contourne les boutons du volant. Tracé retouché avec Marc le 29/11 vers 11 h 45 sur un gros plan annoté (jonctions des branches et bas du volant couverts, baguette chromée comprise ; bord extérieur resserré en haut à droite et en bas à droite).
 
 En thème sombre la maquette assombrit un peu l'image (× 0,86, teinte chaude 1 ; 0,965 ; 0,93) avant d'ajouter la chaleur. C'est un choix de maquette, facultatif.
 
