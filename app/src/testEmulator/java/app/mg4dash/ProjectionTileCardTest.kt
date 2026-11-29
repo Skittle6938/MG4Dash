@@ -67,6 +67,18 @@ class ProjectionTileCardTest {
         c.shown(false)
     }
 
+    /** ATTACH (MG4Link 070b1829): the surface, our binder, then the tile's width and height in px. */
+    @Test fun attachSendsTheTileSize() {
+        val data = Parcel.obtain()
+        ProjectionTileCard.attachParcel(data, null, Binder(), 640, 400)
+        data.setDataPosition(0)
+        data.enforceInterface(ProjectionTileCard.DESCRIPTOR)
+        assertEquals(0, data.readInt())
+        data.readStrongBinder()
+        assertEquals(640, data.readInt()); assertEquals(400, data.readInt())
+        data.recycle()
+    }
+
     @Test fun boundToMg4LinksTileService() {
         val c = card()
         c.shown(true)
