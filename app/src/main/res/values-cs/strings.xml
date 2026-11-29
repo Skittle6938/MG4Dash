@@ -900,7 +900,7 @@
     <string name="st_sound_trigger">Zvuk při spuštění</string>
     <string name="st_sounds">ZVUKY</string>
     <string name="st_sound_trigger_desc">Vyberte zvukový soubor z flash disku USB (nebo z interního úložiště). Zkopíruje se do aplikace a zůstane dostupný i po odpojení disku.</string>
-    <string name="st_sound_boot_trigger">Přehrát při spuštění</string>
+    <string name="st_sound_boot_trigger">Zvuk při spuštění</string>
     <string name="st_sound_pick_file">Vybrat zvuk</string>
     <string name="st_sound_no_file">Není vybrán žádný zvukový soubor</string>
     <string name="st_sound_file_too_large">Zvukové soubory mohou mít nejvýše 20 MB</string>
