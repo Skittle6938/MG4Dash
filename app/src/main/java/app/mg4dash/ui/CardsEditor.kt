@@ -116,7 +116,7 @@ object CardsEditor {
                 background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (go) accent else idle) }
                 text = context.getString(label)
                 setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(if (small) 6 else 2)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 13f else 15f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 17f else 20f)
                 setPadding(dp(4), dp(if (small) 10 else 4), dp(4), dp(if (small) 10 else 4))
                 if (small) {
                     // A long word (Predefinito, Por defecto) is smaller rather than cut by the narrow bar
@@ -150,11 +150,11 @@ object CardsEditor {
                 gravity = Gravity.CENTER
                 addView(TextView(context).apply {
                     text = owner.name.trim().take(2).uppercase(); setTextColor(ink); typeface = MEDIUM
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); gravity = Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.CENTER
                     background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(idle) }
-                }, LinearLayout.LayoutParams(dp(40), dp(40)))
+                }, LinearLayout.LayoutParams(dp(48), dp(48)))
                 addView(TextView(context).apply {
-                    text = owner.name; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    text = owner.name; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                     gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(if (vertical) -1 else -2, -2).apply { if (vertical) topMargin = dp(6) else leftMargin = dp(10) })
             } else null
@@ -263,7 +263,7 @@ object CardsEditor {
             val titles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             titles.addView(TextView(context).apply {
                 text = context.getString(placeTitle(size)); setTextColor(ink); typeface = MEDIUM
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             })
             titles.addView(TextView(context).apply {
                 text = when {
@@ -272,25 +272,27 @@ object CardsEditor {
                     cards.size <= 1 -> context.getString(R.string.wc_place_one)
                     else -> context.getString(R.string.wc_place_n, cards.size)
                 }
-                setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(12) })
             if (HomeSlots.mediaFits(size)) {
                 header.addView(segmented(listOf(context.getString(R.string.wc_kind_cards), context.getString(R.string.wc_kind_media)), if (media) 1 else 0, fill = false) { i ->
                     if ((i == 1) != media) change(HomeSlots.setKind(config, id, if (i == 1) HomeSlots.Kind.MEDIA else HomeSlots.Kind.CARDS, unavailable))
-                }, LinearLayout.LayoutParams(-2, dp(40)))
+                }, LinearLayout.LayoutParams(-2, dp(50)))
             } else {
                 header.addView(View(context).apply { background = glyph(id, accent, sub) }, LinearLayout.LayoutParams(dp(34), dp(18)))
             }
             box.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
             val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            if (media) column.addView(mediaBlock(), LinearLayout.LayoutParams(-1, dp(112)))
+            if (media) column.addView(mediaBlock(), LinearLayout.LayoutParams(-1, dp(140)))
             else {
                 // Only the cards that suit this place (owner's choice): the list stays short
                 val offered = Card.entries.filter { it !in unavailable && HomeSlots.fits(it, size) }
-                val cols = if (wide) (inner / 100).coerceIn(3, 6) else (inner / 130).coerceIn(2, 4)
-                val grid = Grid(context, cols, dp(if (wide) 82 else 78), dp(if (wide) 8 else 6))
+                // About four to a third of the screen, more only in a clearly wider place (Marc, 29/11)
+                val third = resources.displayMetrics.widthPixels / 3f
+                val cols = maxOf(4, (t.view.width / third * 4).toInt())
+                val grid = Grid(context, cols, dp(if (wide) 76 else 58), dp(if (wide) 8 else 6))
                 offered.forEach { card ->
                     grid.addView(tile(card, cards.indexOf(card) + 1, c.slotOf(card)?.takeIf { it != id }, wide) {
                         change(HomeSlots.toggle(config, id, card, unavailable))
@@ -337,8 +339,8 @@ object CardsEditor {
                 })
             }
             if (options.isNotEmpty()) {
-                val per = (inner / 200).coerceIn(1, 4)
-                val grid = Grid(context, per, dp(84), dp(8))
+                val per = (inner / 260).coerceIn(1, 4)
+                val grid = Grid(context, per, dp(104), dp(8))
                 options.forEach { grid.addView(it) }
                 column.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             }
@@ -357,22 +359,22 @@ object CardsEditor {
             val on = order > 0
             val fg = when { on -> accent; elsewhere != null -> sub; else -> ink }
             background = if (on) rounded(14, tint, accent) else rounded(14, idle)
-            val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 24); setBounds(0, 0, s, s) }
+            val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 22); setBounds(0, 0, s, s) }
             // Every size (Marc, 29/11): the icon above, the name below over the tile's whole width, on one or two lines;
             // the number and the small map in the corner, beside the icon, never over the name
-            addView(TextView(context).apply {
+            addView(WordFit(context, 18f, if (wide) 2 else 1).apply {
                 text = context.getString(card.label); setTextColor(fg); typeface = MEDIUM
-                maxLines = 2; ellipsize = TextUtils.TruncateAt.END; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
-                gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setLineSpacing(0f, 0.95f)
-                setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(5)
-                setPadding(dp(5), dp(4), dp(5), dp(4))
+                ellipsize = TextUtils.TruncateAt.END; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+                gravity = Gravity.CENTER; setLineSpacing(0f, 0.95f)
+                setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(2)
+                setPadding(dp(4), dp(3), dp(4), dp(3))
             }, LayoutParams(-1, -1))
             val corner = Gravity.TOP or Gravity.END
             if (on) addView(TextView(context).apply {
                 text = order.toString(); setTextColor(ON_ACCENT); typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); gravity = Gravity.CENTER; includeFontPadding = false
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); gravity = Gravity.CENTER; includeFontPadding = false
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
-            }, LayoutParams(dp(if (wide) 20 else 18), dp(if (wide) 20 else 18), corner).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
+            }, LayoutParams(dp(22), dp(22), corner).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
             else if (elsewhere != null) addView(View(context).apply { background = glyph(elsewhere, sub, off) },
                 LayoutParams(dp(22), dp(12), corner).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
             contentDescription = context.getString(card.label)
@@ -386,13 +388,13 @@ object CardsEditor {
             addView(FrameLayout(context).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tint); setStroke(line15, accent) }
                 addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_play); setColorFilter(accent) },
-                    LayoutParams(dp(30), dp(30), Gravity.CENTER))
-            }, LinearLayout.LayoutParams(dp(64), dp(64)))
+                    LayoutParams(dp(36), dp(36), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(78), dp(78)))
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(TextView(context).apply { text = context.getString(R.string.wc_media_sources); setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f) })
+                addView(TextView(context).apply { text = context.getString(R.string.wc_media_sources); setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f) })
                 addView(TextView(context).apply {
-                    text = context.getString(R.string.wc_media_help); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    text = context.getString(R.string.wc_media_help); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                     maxLines = 3; ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
             }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18) })
@@ -403,9 +405,9 @@ object CardsEditor {
             orientation = LinearLayout.VERTICAL
             background = rounded(14, raised); setPadding(dp(12), dp(9), dp(12), dp(9))
             addView(TextView(context).apply {
-                text = label; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                text = label; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             })
-            addView(control, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(6) })
+            addView(control, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
             onClick?.let { go -> setOnClickListener { go() } }
         }
 
@@ -413,10 +415,10 @@ object CardsEditor {
         private fun valueRow(value: String) = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             addView(TextView(context).apply {
-                text = value; setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                text = value; setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
                 maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(TextView(context).apply { text = "›"; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); includeFontPadding = false })
+            addView(TextView(context).apply { text = "›"; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f); includeFontPadding = false })
             isDuplicateParentStateEnabled = true
         }
 
@@ -428,7 +430,7 @@ object CardsEditor {
                 val on = i == selected
                 addView(TextView(context).apply {
                     text = l; setTextColor(if (on) accent else sub); typeface = MEDIUM
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(12), 0, dp(12), 0)
                     if (on) background = rounded(9, tint, accent)
                     setOnClickListener { onPick(i) }
@@ -440,20 +442,20 @@ object CardsEditor {
         private fun stepper() = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             val value = TextView(context).apply {
-                setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); gravity = Gravity.CENTER
+                setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); gravity = Gravity.CENTER
                 text = context.getString(R.string.wc_wake_s, prefs.webWakeSeconds)
             }
             fun round(glyph: String, step: Int) = TextView(context).apply {
-                text = glyph; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.CENTER; includeFontPadding = false
+                text = glyph; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); gravity = Gravity.CENTER; includeFontPadding = false
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(idle) }
                 setOnClickListener {
                     prefs.webWakeSeconds = (prefs.webWakeSeconds + step).coerceIn(1, 120)
                     value.text = context.getString(R.string.wc_wake_s, prefs.webWakeSeconds)
                 }
             }
-            addView(round("−", -1), LinearLayout.LayoutParams(dp(38), dp(38)))
+            addView(round("−", -1), LinearLayout.LayoutParams(dp(46), dp(46)))
             addView(value, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(round("+", 1), LinearLayout.LayoutParams(dp(38), dp(38)))
+            addView(round("+", 1), LinearLayout.LayoutParams(dp(46), dp(46)))
         }
 
         /** The layout's places in miniature, [slot] filled with [fill], the others outlined with [line]. */
@@ -524,6 +526,24 @@ object CardsEditor {
         override fun setAlpha(a: Int) {}
         override fun setColorFilter(cf: ColorFilter?) {}
         @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
+    /**
+     * A name on at most [lines] lines that never breaks inside a word: smaller (down to 11 sp) when its longest word is
+     * too wide, or on one line when the whole name is.
+     */
+    private class WordFit(context: android.content.Context, private val sp: Float, private val lines: Int) : TextView(context) {
+        init { maxLines = lines }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val room = MeasureSpec.getSize(widthMeasureSpec) - totalPaddingLeft - totalPaddingRight
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+            if (room > 0) {
+                val widest = if (lines == 1) paint.measureText(text.toString()) else text.split(' ').maxOfOrNull { paint.measureText(it) } ?: 0f
+                if (widest > room) setTextSize(TypedValue.COMPLEX_UNIT_PX, maxOf(textSize * room / widest * 0.97f, 11 * resources.displayMetrics.scaledDensity))
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
     }
 
     /** Children of one size, [cols] to a row of [rowH]: the cards and the options of a place. */
