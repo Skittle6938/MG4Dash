@@ -104,9 +104,11 @@ class SettingsActivity : AppCompatActivity() {
             val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             cols.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
             cols.addView(r, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
-            // Room under the last panel (24/11: its bottom edge was cut), its outline and shadow in sight at the end
+            // Room under the last panel (24/11: its bottom edge was cut), its outline and shadow in sight at the end.
+            // No fading edge (29/11, Marc): it drew a bar a little above the bottom, white in the day and black at night,
+            // over the last lines of text
             val sv = ScrollView(this).apply {
-                isVerticalScrollBarEnabled = true; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(28))
+                isVerticalScrollBarEnabled = true; isVerticalFadingEdgeEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
                 addView(cols); setPadding(0, 0, 0, dp(24)); clipToPadding = false
             }
             pages.addView(sv, android.widget.FrameLayout.LayoutParams(-1, -1)); tabViews += sv
