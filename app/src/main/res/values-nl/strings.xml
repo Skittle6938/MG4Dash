@@ -1644,7 +1644,7 @@
     <string name="wcal_too_long">Na %1$d s geen stop: doe deze stap opnieuw</string>
     <string name="wcal_saved">Kalibratie opgeslagen</string>
     <string name="wc_aa">Android Auto</string>
-    <string name="aa_tile_waiting">Open Android Auto één keer om het scherm hier te zien. Tik om het te openen.</string>
+    <string name="aa_tile_waiting">Wachten op Android Auto. Tik om het te openen.</string>
     <string name="aa_tile_needs">Vereist een recente MG4Link</string>
     <string name="cl_wheel_heat">Stuurverwarming</string>
 </resources>

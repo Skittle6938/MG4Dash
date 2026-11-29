@@ -1644,7 +1644,7 @@
     <string name="wcal_too_long">Nessun arresto dopo %1$d s: ripetete questo passo</string>
     <string name="wcal_saved">Calibrazione salvata</string>
     <string name="wc_aa">Android Auto</string>
-    <string name="aa_tile_waiting">Aprite Android Auto una volta per vederne lo schermo qui. Toccate per aprirlo.</string>
+    <string name="aa_tile_waiting">In attesa di Android Auto. Toccate per aprirlo.</string>
     <string name="aa_tile_needs">Richiede un MG4Link recente</string>
     <string name="cl_wheel_heat">Volante riscaldato</string>
 </resources>

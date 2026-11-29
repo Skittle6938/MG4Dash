@@ -23,6 +23,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "fr")
 class ProjectionTileCardTest {
+    @org.junit.Before fun noWordYet() { ProjectionTileCard.linkShowing = false }
     private val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
 
     private fun texts(v: View): List<String> = if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
@@ -47,8 +48,10 @@ class ProjectionTileCardTest {
     }
 
     /** MG4Link's one-way call: showing, width, height. */
+    /** MG4Link's word while the card is attached (29/11: ignored when it is not). */
     @Test fun mg4linkSaysWhatIsShown() {
         val c = card()
+        ProjectionTileCard::class.java.getDeclaredField("attached").apply { isAccessible = true }.setBoolean(c, true)
         val client = ProjectionTileCard::class.java.getDeclaredField("client").apply { isAccessible = true }.get(c) as Binder
         val data = Parcel.obtain().apply {
             writeInterfaceToken(ProjectionTileCard.CLIENT_DESCRIPTOR); writeInt(1); writeInt(1280); writeInt(480); setDataPosition(0)
