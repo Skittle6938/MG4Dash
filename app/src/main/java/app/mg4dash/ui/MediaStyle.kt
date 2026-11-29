@@ -73,7 +73,8 @@ class MediaStyle private constructor(
         frame.addView(shade, FrameLayout.LayoutParams(-1, -1))
         texts = listOf(title, artist)
         skips = listOf(prev, next)
-        // Too little height (a Grand affichage half, 29/11): the radio text on one line, then gone, then the title on one
+        // Too little height (a Grand affichage half, 29/11): the frequency under the RDS name goes, then the radio text
+        // on one line, then gone, then the title on one
         val over = FitColumn(a) { step -> fitStep(step) }.apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(14), dp(24), dp(16)) }
         headTitle = (head as? LinearLayout)?.getChildAt(0) as? TextView
         headTitle?.setTextColor(Color.WHITE)
@@ -186,9 +187,10 @@ class MediaStyle private constructor(
         val sub = if (bare) Themes.color(a, R.color.text_sub) else 0xFFE6E6E6.toInt()
         artist.textSize = if (bare) (if (analog) 21f else 26f) else (if (analog) 18f else 22f)
         artist.setTextColor(if (analog && bare) Themes.color(a, R.color.text_disabled) else sub)
-        // FM / AM: the RDS name is the title and the frequency the line under it; that line goes, the card fits its
-        // place (29/11, Marc). With no name the frequency is the title itself and this line is empty: gone too
-        artist.visibility = if (analog) View.GONE else View.VISIBLE
+        // FM / AM: the RDS name is the title and the frequency the line under it, as in 1.8.1-beta3; it only goes where
+        // the card has no room for it (29/11, Marc: a Grand affichage half), measured by the column ([fitStep])
+        this.analog = analog
+        artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
         radioLine.put(text)
         radioLine.textSize = if (bare) 26f else 22f
         radioLine.setTextColor(sub)
@@ -342,15 +344,25 @@ class MediaStyle private constructor(
     /** One step more to fit the card's height ([step] from 1); false when nothing more can go. 0: everything back. */
     private fun fitStep(step: Int): Boolean {
         val title = texts[0]
+        val artist = texts[1]
         when (step) {
-            0 -> { radioLine.maxLines = 2; title.maxLines = 2; fitHidden = false; radioLine.visibility = if (radioLine.text.isNullOrBlank()) View.GONE else View.VISIBLE }
-            1 -> { if (radioLine.visibility != View.VISIBLE || radioLine.lineCount <= 1) return fitStep(2); radioLine.maxLines = 1 }
-            2 -> { if (radioLine.visibility != View.VISIBLE) return fitStep(3); radioLine.visibility = View.GONE; fitHidden = true }
-            3 -> { if (title.maxLines <= 1) return false; title.maxLines = 1 }
+            0 -> {
+                radioLine.maxLines = 2; title.maxLines = 2; fitHidden = false
+                radioLine.visibility = if (radioLine.text.isNullOrBlank()) View.GONE else View.VISIBLE
+                artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
+            }
+            // The frequency under the RDS name first (the name says the station)
+            1 -> { if (!analog || artist.visibility != View.VISIBLE) return fitStep(2); artist.visibility = View.GONE; fitHidden = true }
+            2 -> { if (radioLine.visibility != View.VISIBLE || radioLine.lineCount <= 1) return fitStep(3); radioLine.maxLines = 1 }
+            3 -> { if (radioLine.visibility != View.VISIBLE) return fitStep(4); radioLine.visibility = View.GONE; fitHidden = true }
+            4 -> { if (title.maxLines <= 1) return false; title.maxLines = 1 }
             else -> return false
         }
         return true
     }
+
+    /** FM or AM now: the title is the RDS name (or the frequency) and the artist line the frequency. */
+    private var analog = false
 
     /** The radio text hidden for room: shown again by [radioLines] only if it fits. */
     private var fitHidden = false

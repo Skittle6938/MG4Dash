@@ -18,8 +18,9 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * The media card on the radio (29/11, Marc): with the RDS name shown the frequency line goes, and the card fits in
- * every place that can hold it, in every layout, Grand affichage's included.
+ * The media card on the radio (29/11, Marc), in every place that can hold it, in every layout, Grand affichage's
+ * included: either the frequency under the RDS name is shown and nothing is cut, or it is hidden and it would not have
+ * fitted. The normal medium, tall, large and wide places show it, as in 1.8.1-beta3.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
@@ -35,6 +36,8 @@ class MediaRadioFitTest {
 
     private fun shown(v: View): List<View> = if (!v.isShown || v.width == 0 || v.height == 0) emptyList()
         else listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { shown(v.getChildAt(it)) } else emptyList()
+
+    private val seen = mutableListOf<String>()
 
     private fun check(layout: Layout, big: Boolean): List<String> {
         val bad = mutableListOf<String>()
@@ -60,8 +63,26 @@ class MediaRadioFitTest {
                 val seen = v.getGlobalVisibleRect(r)
                 if (!seen || r.height() < v.height - 1) bad += "${layout.key}/${slot.id}${if (big) " (big)" else ""}: ${act.resources.getResourceEntryName(id)} cut (${r.height()} of ${v.height} px)"
             }
+            val name = "${layout.key}/${slot.id}${if (big) " (big)" else ""} ${slot.size}"
             val artist = act.findViewById<android.widget.TextView>(R.id.mediaArtist)
-            if (artist.isShown) bad += "${layout.key}/${slot.id}: the frequency line still shown with the RDS name"
+            val column = artist.parent as ViewGroup
+            if (artist.isShown) {
+                seen += "$name: frequency shown"
+            } else {
+                // Hidden: what still shows plus the frequency line is more than the column's room
+                artist.visibility = View.VISIBLE
+                artist.measure(View.MeasureSpec.makeMeasureSpec(column.width - column.paddingLeft - column.paddingRight, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+                artist.visibility = View.GONE
+                var need = column.paddingTop + column.paddingBottom + artist.measuredHeight
+                for (i in 0 until column.childCount) {
+                    val v = column.getChildAt(i)
+                    val lp = v.layoutParams as android.widget.LinearLayout.LayoutParams
+                    if (v.visibility != View.GONE && lp.weight == 0f) need += v.height + lp.topMargin + lp.bottomMargin
+                }
+                if (need <= column.height) bad += "$name: frequency hidden though it fits ($need of ${column.height} px)"
+                seen += "$name: frequency hidden ($need px needed, ${column.height} px of room)"
+            }
+            if (!big && slot.size != HomeSlots.Size.SMALL && !artist.isShown) bad += "$name: the frequency must show here, as in beta3"
             ctl.pause().stop().destroy()
         }
         return bad
@@ -69,11 +90,13 @@ class MediaRadioFitTest {
 
     @Test fun radioFitsEveryPlace() {
         val bad = Layout.of(big = false).flatMap { check(it, false) }
+        println(seen.joinToString("\n"))
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     @Test fun radioFitsEveryBigPlace() {
         val bad = Layout.of(big = true).flatMap { check(it, true) }
+        println(seen.joinToString("\n"))
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
