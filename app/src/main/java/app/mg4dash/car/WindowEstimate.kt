@@ -3,7 +3,7 @@ package app.mg4dash.car
 /**
  * Where a window without a position sensor is, from how long MG4Dash moved it: 0 = closed, 1 = open.
  *
- * The window travels its whole course in [courseMs] (one fixed time, no learning of the stops). A move that went
+ * The window travels its whole course in [courseMs] (its calibrated time for that way, or the common one). A move that went
  * the whole way sets the position to 0 or 1 exactly, whatever it was before; a shorter move from an unknown position
  * leaves it unknown. At start the windows are taken as closed, as MG4Control and WinClose do: the driver closes them
  * before leaving, the automatic close does it otherwise. The physical switches are not seen.
@@ -16,6 +16,8 @@ class WindowEstimate(position: Float? = 0f) {
     private var startedAt = 0L
 
     val moving get() = dir != 0
+    /** +1 opening, -1 closing, 0 still. */
+    val direction get() = dir
 
     /** A move starts: +1 opening, -1 closing. */
     fun start(direction: Int, now: Long, courseMs: Long) {

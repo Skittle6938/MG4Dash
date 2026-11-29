@@ -30,6 +30,12 @@ object CarWindows {
     const val COURSE_MIN_MS = 2_000L
     const val COURSE_MAX_MS = 10_000L
     private const val KEY_COURSE = "win_course_ms"
+    /** A window's own times (29/11, calibration in Settings › Windows): "down,up" in ms, the user's margin included. */
+    private const val KEY_CAL = "win_cal_"
+    const val CAL_MIN_MS = 1_500L
+    const val CAL_MAX_MS = 15_000L
+    /** Added to each measured time: the window surely reaches its stop. */
+    const val CAL_MARGIN_MS = 500L
 
     private var appContext: Context? = null
     private val realWorker: Handler by lazy { Handler(HandlerThread("MG4Windows").apply { start() }.looper) }
@@ -75,13 +81,55 @@ object CarWindows {
         app.mg4dash.system.Prefs(context).raw.edit().putLong(KEY_COURSE, ms.coerceIn(COURSE_MIN_MS, COURSE_MAX_MS)).apply()
     }
 
+    /** [w]'s calibrated times (down, up) in ms, margin included; null when it uses the common course time. */
+    fun calibration(w: Win, context: Context? = appContext): Pair<Long, Long>? {
+        val raw = context?.let { app.mg4dash.system.Prefs(it).raw.getString(KEY_CAL + w.name, null) } ?: return null
+        val (down, up) = raw.split(',').mapNotNull { it.trim().toLongOrNull() }.takeIf { it.size == 2 } ?: return null
+        return (down to up).takeIf { down in CAL_MIN_MS..CAL_MAX_MS && up in CAL_MIN_MS..CAL_MAX_MS }
+    }
+
+    /** Stores [w]'s measured times; [CAL_MARGIN_MS] added to each. */
+    fun setCalibration(context: Context, w: Win, measuredDownMs: Long, measuredUpMs: Long) {
+        val down = (measuredDownMs + CAL_MARGIN_MS).coerceIn(CAL_MIN_MS, CAL_MAX_MS)
+        val up = (measuredUpMs + CAL_MARGIN_MS).coerceIn(CAL_MIN_MS, CAL_MAX_MS)
+        app.mg4dash.system.Prefs(context).raw.edit().putString(KEY_CAL + w.name, "$down,$up").apply()
+        Log.i(TAG, "${w.name}: calibrated, down $down ms, up $up ms")
+    }
+
+    /** Default: every window back on the common course time. */
+    fun clearCalibrations(context: Context) {
+        app.mg4dash.system.Prefs(context).raw.edit().apply { Win.entries.forEach { remove(KEY_CAL + it.name) } }.apply()
+    }
+
+    /** How long [w] is held to open ([open]) or close fully: its calibration, or the common course time. */
+    fun courseFor(w: Win, open: Boolean, context: Context? = appContext): Long =
+        calibration(w, context)?.let { if (open) it.first else it.second } ?: courseMs(context)
+
     /** Positions now, FL FR RL RR (0 closed, 1 open, null unknown). Reads the driver's window: off the main thread. */
     fun positions(): List<Float?> {
-        val now = SystemClock.elapsedRealtime(); val course = courseMs()
+        val now = SystemClock.elapsedRealtime()
         val measured = readDriver()
         if (measured != null && !estimates.getValue(Win.FRONT_LEFT).moving) estimates.getValue(Win.FRONT_LEFT).set(measured)
-        return Win.entries.map { w -> if (w == Win.FRONT_LEFT && measured != null) measured else estimates.getValue(w).current(now, course) }
+        return Win.entries.map { w ->
+            if (w == Win.FRONT_LEFT && measured != null) measured
+            else estimates.getValue(w).let { e -> e.current(now, courses[w] ?: courseFor(w, e.direction > 0)) }
+        }
     }
+
+    /**
+     * Calibration (29/11): [w] held up ([open] false) or down for at most [maxMs], until [stopOne]. Its position is
+     * unknown meanwhile; [settled] sets it once the user said where it is.
+     */
+    fun calibrationMove(w: Win, open: Boolean, maxMs: Long) {
+        Log.i(TAG, "${w.name}: calibration ${if (open) "down" else "up"}")
+        worker.post { stop(w, "replaced"); hold(w, open, maxMs) }
+    }
+
+    /** Ends [w]'s move where it is. */
+    fun stopOne(w: Win, origin: String) { worker.post { if (!stop(w, origin)) send(w, STOP, quiet = true) } }
+
+    /** The user says [w] is at its stop: closed ([open] false) or open. */
+    fun settled(w: Win, open: Boolean) { worker.post { estimates.getValue(w).set(if (open) 1f else 0f) } }
 
     /** The driver's window, read (0 closed to 1 open), null if unreadable. Off the main thread. */
     fun readDriver(): Float? {
@@ -111,7 +159,7 @@ object CarWindows {
     private val timers = HashMap<Win, MutableList<Runnable>>()
     /** The running move's end callback and the course time its estimate runs on, by window. Only on [worker]. */
     private val dones = HashMap<Win, (Boolean) -> Unit>()
-    private val courses = HashMap<Win, Long>()
+    private val courses = java.util.concurrent.ConcurrentHashMap<Win, Long>()
 
     private fun later(w: Win, ms: Long, block: () -> Unit) {
         lateinit var r: Runnable
@@ -145,7 +193,7 @@ object CarWindows {
         stop(w, "replaced")
         dones[w] = done
         // The driver's window has a sensor: held until it reads its stop, at most a little longer than the others
-        hold(w, open, if (w == Win.FRONT_LEFT) maxOf(courseMs(), AUTO_TRAVEL_MS) else courseMs())
+        hold(w, open, if (w == Win.FRONT_LEFT) maxOf(courseMs(), AUTO_TRAVEL_MS) else courseFor(w, open))
     }
 
     /** The driver's window read at its stop: closed below 1 %, open above 99 %. */
@@ -184,7 +232,7 @@ object CarWindows {
         val running = r != null || timers[w]?.isNotEmpty() == true || estimates.getValue(w).moving
         if (!running) return false
         send(w, STOP, quiet = true)
-        finish(w, false, courses[w] ?: courseMs())
+        finish(w, false, courses[w] ?: courseFor(w, estimates.getValue(w).direction > 0))
         Log.i(TAG, "${w.name}: stopped ($why)")
         return true
     }

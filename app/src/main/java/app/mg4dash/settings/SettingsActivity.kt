@@ -550,6 +550,18 @@ class SettingsActivity : AppCompatActivity() {
         text(win, getString(R.string.wc_sensor_note), 15f, R.color.text_sub)
         // MG4Control's own close would fight this one
         if (runCatching { packageManager.getPackageInfo("com.mg4.control", 0) }.isSuccess) text(win, getString(R.string.wc_mg4control), 15f, R.color.text_sub)
+        // Each window without a sensor timed by the user (29/11, Marc, after MG4Control): its times replace the travel time
+        if (app.mg4dash.car.CarWindows.available) {
+            val cal = panel(right, getString(R.string.wcal_panel))
+            text(cal, getString(R.string.wcal_desc), 15f, R.color.text_sub)
+            WindowCalibration.WINDOWS.forEach { (w, name) ->
+                val label = if (app.mg4dash.car.CarWindows.calibration(w, this) != null) R.string.wcal_recalibrate else R.string.wcal_calibrate
+                val go = app.mg4dash.ui.Rows.actionButton(this, getString(label)) { WindowCalibration.show(this, w, getString(name)) { recreate() } }
+                app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(name), WindowCalibration.summary(this, w), go, null))
+            }
+            val reset = app.mg4dash.ui.Rows.actionButton(this, getString(R.string.wc_reset)) { app.mg4dash.car.CarWindows.clearCalibrations(this); recreate() }
+            app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_reset), getString(R.string.wcal_default_desc), reset, null))
+        }
         currentPanel = null
     }
 
