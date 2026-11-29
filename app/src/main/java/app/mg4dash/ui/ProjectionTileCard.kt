@@ -1,0 +1,177 @@
+package app.mg4dash.ui
+
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Binder
+import android.os.IBinder
+import android.os.Parcel
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import app.mg4dash.R
+
+/**
+ * The Android Auto card (MG4Link #82): the phone's Android Auto screen, drawn by MG4Link on this card's surface while
+ * its own projection screen is not in front. A manual card, in any place. No touch on the picture: a touch opens the
+ * projection full screen, as the bar's Android Auto button does.
+ *
+ * Contract (raw binder, MG4Link c51e6e47): service "com.allgo.app.androidauto.PROJECTION_TILE", descriptor
+ * [DESCRIPTOR]; ATTACH (1): the surface and our [client] binder, answers 1 when the picture is on the tile already;
+ * DETACH (2): before the surface goes. MG4Link calls [client] back one-way (code 1, [CLIENT_DESCRIPTOR]): showing,
+ * width, height. One tile at a time; MG4Link takes its surface back by itself if MG4Dash dies.
+ */
+class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCard {
+    override val card = HomeSlots.Card.AA
+    override val view: View get() = this
+
+    companion object {
+        private const val TAG = "AaTile"
+        const val PACKAGE = "com.allgo.app.androidauto"
+        const val ACTION = "com.allgo.app.androidauto.PROJECTION_TILE"
+        const val DESCRIPTOR = "com.allgo.app.androidauto.IProjectionTile"
+        const val CLIENT_DESCRIPTOR = "com.allgo.app.androidauto.IProjectionTileClient"
+        const val ATTACH = 1
+        const val DETACH = 2
+        const val CLIENT_STATE = 1
+    }
+
+    /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
+    private var videoW = 1920
+    private var videoH = 720
+    private var showing = false
+
+    /** A SurfaceView: a TextureView stays black on SWI68. */
+    private val surface = SurfaceView(context)
+    private val placeholder = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+    }
+    private val message = TextView(context).apply {
+        setTextColor(Themes.color(context, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.CENTER
+        text = context.getString(R.string.aa_tile_waiting)
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    init {
+        // The picture centred, its ratio kept; the card cuts what goes past it
+        clipChildren = true
+        addView(surface, LayoutParams(-1, -1, Gravity.CENTER))
+        placeholder.addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_sc_aa); setColorFilter(Themes.color(context, R.color.text_value))
+        }, LinearLayout.LayoutParams(dp(64), dp(64)))
+        placeholder.addView(TextView(context).apply {
+            text = context.getString(R.string.wc_aa); setTextColor(Themes.color(context, R.color.text_value))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
+        placeholder.addView(message, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
+        addView(placeholder, LayoutParams(-1, -1))
+        // No touch on the picture: the projection full screen
+        setOnClickListener { (context as? Activity)?.let { Dock.openProjection(it) } }
+        surface.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(h: SurfaceHolder) { ready = true; attach() }
+            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {}
+            override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; detach() }
+        })
+    }
+
+    /** MG4Link's word: the picture is on the tile (showing) or not, and its size. One-way, on a binder thread. */
+    private val client = object : Binder() {
+        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            if (code != CLIENT_STATE) return super.onTransact(code, data, reply, flags)
+            data.enforceInterface(CLIENT_DESCRIPTOR)
+            val on = data.readInt() != 0; val w = data.readInt(); val h = data.readInt()
+            post { state(on, w, h) }
+            return true
+        }
+    }
+
+    private var service: IBinder? = null
+    private var bound = false
+    private var ready = false
+    private var attached = false
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, b: IBinder?) { service = b; attach() }
+        override fun onServiceDisconnected(name: ComponentName?) { service = null; attached = false; state(false, videoW, videoH) }
+    }
+
+    override fun shown(on: Boolean) {
+        if (on && !bound) {
+            bound = try {
+                context.bindService(Intent(ACTION).setPackage(PACKAGE), connection, Context.BIND_AUTO_CREATE)
+            } catch (e: Exception) { Log.w(TAG, "bind refused: ${e.message}"); false }
+            // No tile service: MG4Link missing or too old
+            if (!bound) message.text = context.getString(R.string.aa_tile_needs)
+        } else if (!on && bound) {
+            detach()
+            try { context.unbindService(connection) } catch (_: Exception) {}
+            bound = false; service = null
+        }
+    }
+
+    /** The surface given to MG4Link, once both are there. */
+    private fun attach() {
+        val s = service ?: return
+        if (!ready || attached) return
+        val data = Parcel.obtain(); val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(DESCRIPTOR)
+            data.writeInt(1)
+            surface.holder.surface.writeToParcel(data, 0)
+            data.writeStrongBinder(client)
+            s.transact(ATTACH, data, reply, 0)
+            // A raw answer (no exception header): 1 when the picture is there already
+            attached = true
+            if (reply.readInt() == 1) state(true, videoW, videoH)
+            Log.i(TAG, "attached")
+        } catch (e: Exception) {
+            Log.w(TAG, "attach failed: ${e.message}")
+        } finally { data.recycle(); reply.recycle() }
+    }
+
+    /** The surface taken back before it goes (MG4Link must stop drawing on it first). */
+    private fun detach() {
+        val s = service ?: return
+        if (!attached) return
+        attached = false
+        val data = Parcel.obtain(); val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(DESCRIPTOR)
+            s.transact(DETACH, data, reply, 0)
+            reply.readInt()
+        } catch (e: Exception) {
+            Log.w(TAG, "detach failed: ${e.message}")
+        } finally { data.recycle(); reply.recycle() }
+        state(false, videoW, videoH)
+    }
+
+    /** The picture shown or the card's own face (Android Auto's icon and a short line). */
+    internal fun state(on: Boolean, w: Int, h: Int) {
+        showing = on
+        if (w > 0 && h > 0 && (w != videoW || h != videoH)) { videoW = w; videoH = h; requestLayout() }
+        placeholder.visibility = if (on) View.GONE else View.VISIBLE
+        if (on) message.text = context.getString(R.string.aa_tile_waiting)
+    }
+
+    /** The surface at the picture's ratio, fitted in the card. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
+        if (w > 0 && h > 0) {
+            val ratio = videoW.toFloat() / videoH
+            val (sw, sh) = if (w.toFloat() / h > ratio) Math.round(h * ratio) to h else w to Math.round(w / ratio)
+            (surface.layoutParams as LayoutParams).apply { width = sw; height = sh; gravity = Gravity.CENTER }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}

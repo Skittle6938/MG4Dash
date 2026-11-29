@@ -1643,4 +1643,7 @@
     <string name="wcal_switch">A window switch was used: calibration stopped</string>
     <string name="wcal_too_long">No stop seen after %1$d s: start that step again</string>
     <string name="wcal_saved">Calibration saved</string>
+    <string name="wc_aa">Android Auto</string>
+    <string name="aa_tile_waiting">Open Android Auto once to see its screen here. Touch to open it.</string>
+    <string name="aa_tile_needs">Needs a recent MG4Link</string>
 </resources>

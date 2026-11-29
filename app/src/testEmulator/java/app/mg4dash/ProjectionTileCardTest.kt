@@ -1,0 +1,80 @@
+package app.mg4dash
+
+import android.os.Binder
+import android.os.Looper
+import android.os.Parcel
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import app.mg4dash.cards.HomeCards
+import app.mg4dash.ui.HomeSlots
+import app.mg4dash.ui.HomeSlots.Card
+import app.mg4dash.ui.ProjectionTileCard
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** The Android Auto card (MG4Link #82): a manual card in any place, MG4Link's picture or its own face. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], qualifiers = "fr")
+class ProjectionTileCardTest {
+    private val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+
+    private fun texts(v: View): List<String> = if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
+        else listOfNotNull((v as? TextView)?.takeIf { it.isShown }?.text?.toString())
+
+    private fun card() = (HomeCards.create(Card.AA, activity) as ProjectionTileCard).also {
+        activity.setContentView(it); it.place(app.mg4dash.cards.CardPlace(HomeSlots.Size.MEDIUM))
+    }
+
+    @Test fun manualCardInEveryPlace() {
+        assertTrue(Card.AA.manual)
+        HomeSlots.Size.entries.forEach { assertTrue(it.name, HomeSlots.fits(Card.AA, it)) }
+    }
+
+    @Test fun ownFaceUntilThePictureIsThere() {
+        val c = card()
+        assertTrue(texts(c).contains("Android Auto"))
+        c.state(true, 1920, 720)
+        assertTrue("picture shown: no face", texts(c).none { it == "Android Auto" })
+        c.state(false, 1920, 720)
+        assertTrue(texts(c).contains("Android Auto"))
+    }
+
+    /** MG4Link's one-way call: showing, width, height. */
+    @Test fun mg4linkSaysWhatIsShown() {
+        val c = card()
+        val client = ProjectionTileCard::class.java.getDeclaredField("client").apply { isAccessible = true }.get(c) as Binder
+        val data = Parcel.obtain().apply {
+            writeInterfaceToken(ProjectionTileCard.CLIENT_DESCRIPTOR); writeInt(1); writeInt(1280); writeInt(480); setDataPosition(0)
+        }
+        assertTrue(client.transact(ProjectionTileCard.CLIENT_STATE, data, null, Binder.FLAG_ONEWAY))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(texts(c).none { it == "Android Auto" })
+        data.recycle()
+    }
+
+    @Test fun noTileServiceSaysSo() {
+        shadowOf(RuntimeEnvironmentApp.app).declareActionUnbindable(ProjectionTileCard.ACTION)
+        val c = card()
+        c.shown(true)
+        assertTrue(texts(c).toString(), texts(c).contains(activity.getString(R.string.aa_tile_needs)))
+        c.shown(false)
+    }
+
+    @Test fun boundToMg4LinksTileService() {
+        val c = card()
+        c.shown(true)
+        val bound = shadowOf(RuntimeEnvironmentApp.app).boundServiceConnections.size
+        assertEquals(1, bound)
+        c.shown(false)
+        assertEquals(0, shadowOf(RuntimeEnvironmentApp.app).boundServiceConnections.size)
+    }
+}
+
+private object RuntimeEnvironmentApp { val app: android.app.Application get() = org.robolectric.RuntimeEnvironment.getApplication() }

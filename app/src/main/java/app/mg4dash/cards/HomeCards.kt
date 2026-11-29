@@ -8,6 +8,7 @@ import app.mg4dash.ui.ConsumptionCard
 import app.mg4dash.ui.DrivingCard
 import app.mg4dash.ui.HomeSlots.Card
 import app.mg4dash.ui.NavCard
+import app.mg4dash.ui.ProjectionTileCard
 import app.mg4dash.ui.TripsCard
 import app.mg4dash.ui.WeatherCard
 
@@ -30,6 +31,7 @@ object HomeCards {
         Card.CHRONO to ::ChronoCard,
         Card.LYRICS to ::LyricsCard,
         Card.MEMO to ::MemoCard,
+        Card.AA to ::ProjectionTileCard,
     )
 
     fun create(card: Card, context: Context): HomeCard? = factories[card]?.invoke(context)
