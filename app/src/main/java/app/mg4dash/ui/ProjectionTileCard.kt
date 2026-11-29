@@ -59,9 +59,6 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     }
 
     /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
-    /** The surface's buffer size, as MG4Link last said it draws (0: the view's own). */
-    private var bufferW = 0
-    private var bufferH = 0
     /** The size sent with the last ATTACH. */
     private var sentW = 0
     private var sentH = 0
@@ -176,13 +173,9 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The picture shown or the card's own face (Android Auto's icon and a short line). */
     internal fun state(on: Boolean, w: Int, h: Int) {
         showing = on
-        // The surface's buffer at the size MG4Link says it draws (Marc, 29/11): its whole picture, scaled to the card,
-        // never cut at the edges; 0 × 0 ignored
-        if (on && w > 0 && h > 0 && (w != bufferW || h != bufferH)) {
-            bufferW = w; bufferH = h
-            surface.holder.setFixedSize(w, h)
-            Log.i(TAG, "buffer ${w}x$h for the card ${surface.width}x${surface.height}")
-        }
+        // Shown as it comes (Marc, 29/11): MG4Dash asks for exactly its card's size, MG4Link sends a picture of exactly
+        // that size; nothing resized here
+        if (on && w > 0 && h > 0 && (w != sentW || h != sentH)) Log.w(TAG, "MG4Link draws ${w}x$h, the card asked ${sentW}x$sentH")
         placeholder.visibility = if (on) View.GONE else View.VISIBLE
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
@@ -195,8 +188,6 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         post {
             if (!attached) attach()
             else if (surface.width != sentW || surface.height != sentH) {
-                // The buffer back to the view's size until MG4Link says its new one
-                bufferW = 0; bufferH = 0; surface.holder.setSizeFromLayout()
                 detach(); attach()
             }
         }
