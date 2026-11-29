@@ -73,7 +73,8 @@ class MediaStyle private constructor(
         frame.addView(shade, FrameLayout.LayoutParams(-1, -1))
         texts = listOf(title, artist)
         skips = listOf(prev, next)
-        val over = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(14), dp(24), dp(16)) }
+        // Too little height (a Grand affichage half, 29/11): the radio text on one line, then gone, then the title on one
+        val over = FitColumn(a) { step -> fitStep(step) }.apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(14), dp(24), dp(16)) }
         headTitle = (head as? LinearLayout)?.getChildAt(0) as? TextView
         headTitle?.setTextColor(Color.WHITE)
         over.addView(head, LinearLayout.LayoutParams(-1, -2))
@@ -185,7 +186,9 @@ class MediaStyle private constructor(
         val sub = if (bare) Themes.color(a, R.color.text_sub) else 0xFFE6E6E6.toInt()
         artist.textSize = if (bare) (if (analog) 21f else 26f) else (if (analog) 18f else 22f)
         artist.setTextColor(if (analog && bare) Themes.color(a, R.color.text_disabled) else sub)
-        artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
+        // FM / AM: the RDS name is the title and the frequency the line under it; that line goes, the card fits its
+        // place (29/11, Marc). With no name the frequency is the title itself and this line is empty: gone too
+        artist.visibility = if (analog) View.GONE else View.VISIBLE
         radioLine.put(text)
         radioLine.textSize = if (bare) 26f else 22f
         radioLine.setTextColor(sub)
@@ -334,5 +337,49 @@ class MediaStyle private constructor(
             // Saturated and light enough to stand out on the darkened image
             return Color.HSVToColor(floatArrayOf(sum[k][0] / w[k], maxOf(0.65f, sum[k][1] / w[k]), maxOf(0.85f, sum[k][2] / w[k])))
         }
+    }
+
+    /** One step more to fit the card's height ([step] from 1); false when nothing more can go. 0: everything back. */
+    private fun fitStep(step: Int): Boolean {
+        val title = texts[0]
+        when (step) {
+            0 -> { radioLine.maxLines = 2; title.maxLines = 2; fitHidden = false; radioLine.visibility = if (radioLine.text.isNullOrBlank()) View.GONE else View.VISIBLE }
+            1 -> { if (radioLine.visibility != View.VISIBLE || radioLine.lineCount <= 1) return fitStep(2); radioLine.maxLines = 1 }
+            2 -> { if (radioLine.visibility != View.VISIBLE) return fitStep(3); radioLine.visibility = View.GONE; fitHidden = true }
+            3 -> { if (title.maxLines <= 1) return false; title.maxLines = 1 }
+            else -> return false
+        }
+        return true
+    }
+
+    /** The radio text hidden for room: shown again by [radioLines] only if it fits. */
+    private var fitHidden = false
+}
+
+/**
+ * A column that gives up room, one [shrink] step at a time, until its children fit its height (the play button never cut
+ * at the bottom of a short card). Step 0 puts everything back before each measure.
+ */
+private class FitColumn(c: android.content.Context, private val shrink: (Int) -> Boolean) : LinearLayout(c) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        shrink(0)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val room = MeasureSpec.getSize(heightMeasureSpec)
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0) return
+        var step = 1
+        while (needed() > room && shrink(step)) { step++; super.onMeasure(widthMeasureSpec, heightMeasureSpec) }
+    }
+
+    /** The children's own heights, margins and padding: what the column needs, its spacer left out. */
+    private fun needed(): Int {
+        var h = paddingTop + paddingBottom
+        for (i in 0 until childCount) {
+            val v = getChildAt(i)
+            if (v.visibility == View.GONE) continue
+            val lp = v.layoutParams as LayoutParams
+            if (lp.weight > 0f) continue
+            h += v.measuredHeight + lp.topMargin + lp.bottomMargin
+        }
+        return h
     }
 }
