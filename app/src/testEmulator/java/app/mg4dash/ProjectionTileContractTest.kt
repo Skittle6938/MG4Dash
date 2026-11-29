@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class ProjectionTileContractTest {
+    @org.junit.Before fun noWordYet() { ProjectionTileCard.linkShowing = false }
     private val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
     private val app get() = RuntimeEnvironment.getApplication()
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)

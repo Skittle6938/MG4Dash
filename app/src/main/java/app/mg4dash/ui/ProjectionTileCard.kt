@@ -29,14 +29,20 @@ import app.mg4dash.R
  * - Service: action [ACTION] in [PACKAGE], signature permission com.allgo.app.androidauto.permission.PROJECTION_TILE.
  * - ATTACH ([ATTACH], synchronous, [DESCRIPTOR]): the int 1 then the surface (0 without one), our [client] binder, then
  *   the card's surface width and height in px, exactly, nothing else. MG4Link has the phone draw a picture of exactly
- *   that size and copies it pixel for pixel. Answer: an int, 1 when the picture is on the tile now.
+ *   that size and copies it pixel for pixel. Answer: an int, 1 when MG4Link has a picture and draws it at once, 0 when
+ *   it has none yet.
  * - DETACH ([DETACH], synchronous): before the surface goes (surfaceDestroyed), so nothing draws on it any more.
- * - MG4Link's callback ([CLIENT_STATE], one-way, [CLIENT_DESCRIPTOR]): showing, width, height. Showing 1 hides the card's
- *   own face (Android Auto's icon and a line), 0 shows it. Its size is only logged: it never resizes nor re-attaches.
+ * - MG4Link's callback ([CLIENT_STATE], one-way, [CLIENT_DESCRIPTOR]): showing, width, height. Showing 1: the picture is
+ *   there; 0: lost for good. Its size is only logged: it never resizes nor re-attaches. Ignored while not attached.
  * - Nothing is resized here: the surface fills the card (MATCH_PARENT), no fixed buffer size, no transform.
  * - Attached again: a surface created again (moved to another place) attaches by itself; a surface resized in place
  *   attaches again once after [RESIZE_MS]; the binding dead (MG4Link updated or force-stopped) binds again after [REBIND_MS].
  * - One tile at a time; MG4Link takes its surface back by itself if MG4Dash dies.
+ *
+ * Three looks (29/11): PICTURE, nothing over the surface; WAIT, an opaque cover over it (MG4Link does not clear the
+ * surface: a frozen frame or black would show); FACE, the cover with Android Auto's icon, name and a line. MG4Link's
+ * last word ([linkShowing], kept across the home screen's rebuilds) chooses them: the card's own DETACH never shows the
+ * face, so it does not flash at every return to the home screen.
  */
 class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCard {
     override val card = HomeSlots.Card.AA
@@ -55,7 +61,14 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         const val RESIZE_MS = 300L
         /** Wait before binding again after MG4Link's service was stopped for good (its update, a force stop). */
         const val REBIND_MS = 1_500L
+        /** Longest the cover waits for MG4Link's word after the card shows again; then the face. */
+        const val WAIT_MS = 1_500L
 
+        /**
+         * MG4Link's last word: it has a picture (true) or not. Kept here, the home screen builds a new card each time
+         * it is built again. Changed only by MG4Link's answers and callbacks, and by its service lost. Main thread.
+         */
+        @Volatile internal var linkShowing = false
 
         /**
          * ATTACH's arguments: the surface (1 then the surface, or 0), our binder, then the tile's size in px
@@ -69,14 +82,18 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         }
     }
 
-    /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
+    /** What the card shows over its surface. */
+    enum class Look { PICTURE, WAIT, FACE }
+
     /** The size sent with the last ATTACH. */
     private var sentW = 0
     private var sentH = 0
-    private var showing = false
 
     /** A SurfaceView: a TextureView stays black on SWI68. */
     private val surface = SurfaceView(context)
+    /** The opaque cover over the surface (WAIT and FACE): the panel's colour, opaque, as the windows' ground. */
+    private val cover = FrameLayout(context).apply { setBackgroundColor(Themes.color(context, R.color.panel) or 0xFF000000.toInt()) }
+    /** The card's own face, on the cover: Android Auto's icon, its name and a line. */
     private val placeholder = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -87,6 +104,19 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** The main thread's handler: works also before the card is in a window. */
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** The look now. */
+    var look = Look.FACE
+        private set
+
+    private fun show(l: Look) {
+        look = l
+        cover.visibility = if (l == Look.PICTURE) View.GONE else View.VISIBLE
+        placeholder.visibility = if (l == Look.FACE) View.VISIBLE else View.INVISIBLE
+    }
 
     init {
         // MG4Link draws at the tile's own shape: the picture fills the card
@@ -100,7 +130,10 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) })
         placeholder.addView(message, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
-        addView(placeholder, LayoutParams(-1, -1))
+        cover.addView(placeholder, LayoutParams(-1, -1))
+        addView(cover, LayoutParams(-1, -1))
+        // Before any answer no picture can show: covered while MG4Link last had one, the face otherwise
+        show(if (linkShowing) Look.WAIT else Look.FACE)
         // No touch on the picture: the projection full screen
         setOnClickListener { (context as? Activity)?.let { Dock.openProjection(it) } }
         surface.holder.addCallback(object : SurfaceHolder.Callback {
@@ -108,7 +141,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             // Resized in place (29/11, contract with MG4Link): attached again with the new size after a short wait,
             // never because of MG4Link's callback
             override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) = resized(w, hgt)
-            override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; resizeHandler.removeCallbacks(reattachRun); detach() }
+            override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; main.removeCallbacks(reattachRun); detach() }
         })
     }
 
@@ -120,13 +153,13 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             try { data.enforceInterface(CLIENT_DESCRIPTOR) } catch (e: SecurityException) { Log.w(TAG, "client call ignored: ${e.message}"); return true }
             val on = data.readInt() != 0; val w = data.readInt(); val h = data.readInt()
             Log.i(TAG, "MG4Link: showing $on, ${w}x$h")
-            resizeHandler.post { state(on, w, h) }
+            main.post {
+                // A late one after our DETACH must not change MG4Link's word
+                if (attached) state(on, w, h) else Log.i(TAG, "MG4Link: showing $on ignored, not attached")
+            }
             return true
         }
     }
-
-    /** The main thread's handler: works also before the card is in a window. */
-    private val resizeHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private var service: IBinder? = null
     private var bound = false
@@ -135,7 +168,11 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, b: IBinder?) { service = b; attach() }
-        override fun onServiceDisconnected(name: ComponentName?) { service = null; attached = false; state(false, 0, 0) }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            // After our own unbind (hidden), or before this binding connected: not MG4Link's service lost, its word stays
+            if (!bound || service == null) return
+            service = null; attached = false; state(false, 0, 0)
+        }
         // MG4Link updated or force-stopped (29/11): the binding is gone for good, bound again a moment later
         override fun onBindingDied(name: ComponentName?) { Log.i(TAG, "binding died: bound again"); rebind() }
         override fun onNullBinding(name: ComponentName?) { Log.i(TAG, "null binding: bound again"); rebind() }
@@ -151,7 +188,15 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** Unbound, then bound again after [REBIND_MS]: the new connection attaches the surface again with its exact size. */
     private fun rebind() {
         service = null; attached = false; state(false, 0, 0)
-        resizeHandler.removeCallbacks(rebindRun); resizeHandler.postDelayed(rebindRun, REBIND_MS)
+        main.removeCallbacks(rebindRun); main.postDelayed(rebindRun, REBIND_MS)
+    }
+
+    /** No word from MG4Link [WAIT_MS] after the card showed again: no picture, the face. */
+    private val waitRun = Runnable {
+        if (look != Look.WAIT) return@Runnable
+        Log.i(TAG, "no word from MG4Link after $WAIT_MS ms: the face")
+        linkShowing = false
+        show(Look.FACE)
     }
 
     /** Shown on screen: the tile service is wanted. */
@@ -163,13 +208,21 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             context.bindService(Intent(ACTION).setPackage(PACKAGE), connection, Context.BIND_AUTO_CREATE)
         } catch (e: Exception) { Log.w(TAG, "bind refused: ${e.message}"); false }
         // No tile service: MG4Link missing or too old
-        if (!bound) message.text = context.getString(R.string.aa_tile_needs)
+        if (!bound) { state(false, 0, 0); message.text = context.getString(R.string.aa_tile_needs) }
     }
 
     override fun shown(on: Boolean) {
         wanted = on
-        if (on && !bound) bind()
-        else if (!on) resizeHandler.removeCallbacks(rebindRun)
+        if (on && !bound) {
+            // Covered while MG4Link last had a picture, at most [WAIT_MS] without its word; the face otherwise
+            main.removeCallbacks(waitRun)
+            if (linkShowing) { show(Look.WAIT); main.postDelayed(waitRun, WAIT_MS) } else show(Look.FACE)
+            bind()
+        } else if (!on) {
+            main.removeCallbacks(rebindRun)
+            // Never while hidden
+            main.removeCallbacks(waitRun)
+        }
         if (!on && bound) {
             detach()
             try { context.unbindService(connection) } catch (_: Exception) {}
@@ -189,16 +242,17 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             sentH = frame?.height()?.takeIf { it > 0 } ?: surface.height
             attachParcel(data, surface.holder.surface, client, sentW, sentH)
             s.transact(ATTACH, data, reply, 0)
-            // A raw answer (no exception header): 1 when the picture is there already
+            // A raw answer (no exception header): 1 when MG4Link has a picture and draws it at once
             attached = true
-            if (reply.readInt() == 1) state(true, 0, 0)
-            Log.i(TAG, "attached at ${sentW}x$sentH")
+            val answer = reply.readInt()
+            Log.i(TAG, "attached at ${sentW}x$sentH, answer $answer")
+            state(answer == 1, 0, 0)
         } catch (e: Exception) {
             Log.w(TAG, "attach failed: ${e.message}")
         } finally { data.recycle(); reply.recycle() }
     }
 
-    /** The surface taken back before it goes (MG4Link must stop drawing on it first). */
+    /** The surface taken back before it goes (MG4Link must stop drawing on it first). Changes no look. */
     private fun detach() {
         val s = service ?: return
         if (!attached) return
@@ -211,17 +265,20 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         } catch (e: Exception) {
             Log.w(TAG, "detach failed: ${e.message}")
         } finally { data.recycle(); reply.recycle() }
-        state(false, 0, 0)
     }
 
-    /** The picture shown or the card's own face (Android Auto's icon and a short line). */
+    /**
+     * MG4Link's word, the single entry for it: its answer to ATTACH, its callback, or its service lost (false). It is
+     * kept in [linkShowing] and sets the look at once: the picture, or the face.
+     */
     internal fun state(on: Boolean, w: Int, h: Int) {
-        showing = on
+        linkShowing = on
+        main.removeCallbacks(waitRun)
         // Shown as it comes (Marc, 29/11): MG4Dash asks for exactly its card's size, MG4Link sends a picture of exactly
         // that size; nothing resized here
         if (on && w > 0 && h > 0 && (w != sentW || h != sentH)) Log.w(TAG, "MG4Link draws ${w}x$h, the card asked ${sentW}x$sentH")
-        placeholder.visibility = if (on) View.GONE else View.VISIBLE
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
+        show(if (on) Look.PICTURE else Look.FACE)
     }
 
     private var pendingW = 0
@@ -235,8 +292,8 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The surface at a new size: DETACH then ATTACH after [RESIZE_MS] when it differs from the size last sent. */
     internal fun resized(w: Int, h: Int) {
         pendingW = w; pendingH = h
-        resizeHandler.removeCallbacks(reattachRun)
+        main.removeCallbacks(reattachRun)
         if (!attached || w <= 0 || h <= 0 || (w == sentW && h == sentH)) return
-        resizeHandler.postDelayed(reattachRun, RESIZE_MS)
+        main.postDelayed(reattachRun, RESIZE_MS)
     }
 }

@@ -1644,7 +1644,7 @@
     <string name="wcal_too_long">%1$d sn sonra durma yok: bu adımı yineleyin</string>
     <string name="wcal_saved">Kalibrasyon kaydedildi</string>
     <string name="wc_aa">Android Auto</string>
-    <string name="aa_tile_waiting">Ekranını burada görmek için Android Auto\'yu bir kez açın. Açmak için dokunun.</string>
+    <string name="aa_tile_waiting">Android Auto bekleniyor. Açmak için dokunun.</string>
     <string name="aa_tile_needs">Güncel bir MG4Link gerekir</string>
     <string name="cl_wheel_heat">Isıtmalı direksiyon</string>
 </resources>
