@@ -98,6 +98,7 @@ object Profiles {
     /** What a profile started from the default settings gets: the first install's defaults (LauncherApp, defaults_v1). */
     internal fun firstInstall(): JSONObject = JSONObject()
         .put("fullscreen", JSONArray().put("b").put(true)).put("vertical_dock", JSONArray().put("b").put(true))
+        .put("wide_bar", JSONArray().put("b").put(true))
 
     /** [key] is known: personal or shared. */
     fun classified(key: String): Boolean = isPersonal(key) || key in SHARED || SHARED_PREFIXES.any { key.startsWith(it) }

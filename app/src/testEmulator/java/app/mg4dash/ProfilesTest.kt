@@ -52,12 +52,12 @@ class ProfilesTest {
         assertNull(refused)
         assertTrue(Profiles.switchTo(ctx, b!!.id, "test"))
         // B: the defaults, the shared settings as they were
-        // The first install's defaults (full screen, vertical bar), nothing else
-        assertEquals("B starts from the defaults", mapOf("fullscreen" to true, "vertical_dock" to true), mine())
+        // The first install's defaults (full screen, wide vertical bar), nothing else
+        assertEquals("B starts from the defaults", mapOf("fullscreen" to true, "vertical_dock" to true, "wide_bar" to true), mine())
         assertTrue(sound.all.isEmpty())
         assertEquals(beforeShared, shared())
         // B changes its own settings and a shared one
-        settings.edit().putInt("theme_bg", 1).putBoolean("wide_bar", true).putInt("charge_limit", 90).commit()
+        settings.edit().putInt("theme_bg", 1).putBoolean("wide_bar", false).putInt("charge_limit", 90).commit()
         assertTrue(Profiles.switchTo(ctx, a.id, "test"))
         assertEquals(before, mine())
         assertEquals(beforeSound, sound.all)
@@ -65,7 +65,7 @@ class ProfilesTest {
         assertEquals(90, settings.getInt("charge_limit", 0))
         // And B finds its own again
         Profiles.switchTo(ctx, b.id, "test")
-        assertEquals(1, settings.getInt("theme_bg", 0)); assertTrue(settings.getBoolean("wide_bar", false))
+        assertEquals(1, settings.getInt("theme_bg", 0)); assertFalse(settings.getBoolean("wide_bar", true))
     }
 
     @Test fun startFromThisProfile() {
