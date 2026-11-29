@@ -21,15 +21,22 @@ import android.widget.TextView
 import app.mg4dash.R
 
 /**
- * The Android Auto card (MG4Link #82): the phone's Android Auto screen, drawn by MG4Link on this card's surface while
+ * The Android Auto card (MG4Link #82): the phone's Android Auto picture, drawn by MG4Link on this card's surface while
  * its own projection screen is not in front. A manual card, in any place. No touch on the picture: a touch opens the
  * projection full screen, as the bar's Android Auto button does.
  *
- * Contract (raw binder, MG4Link c51e6e47 then 070b1829): service "com.allgo.app.androidauto.PROJECTION_TILE", descriptor
- * [DESCRIPTOR]; ATTACH (1): the surface, our [client] binder and the tile's size in px, answers 1 when the picture is
- * on the tile already;
- * DETACH (2): before the surface goes. MG4Link calls [client] back one-way (code 1, [CLIENT_DESCRIPTOR]): showing,
- * width, height. One tile at a time; MG4Link takes its surface back by itself if MG4Dash dies.
+ * Contract with MG4Link (final, 29/11; checked by ProjectionTileContractTest), raw binder, no AIDL:
+ * - Service: action [ACTION] in [PACKAGE], signature permission com.allgo.app.androidauto.permission.PROJECTION_TILE.
+ * - ATTACH ([ATTACH], synchronous, [DESCRIPTOR]): the int 1 then the surface (0 without one), our [client] binder, then
+ *   the card's surface width and height in px, exactly, nothing else. MG4Link has the phone draw a picture of exactly
+ *   that size and copies it pixel for pixel. Answer: an int, 1 when the picture is on the tile now.
+ * - DETACH ([DETACH], synchronous): before the surface goes (surfaceDestroyed), so nothing draws on it any more.
+ * - MG4Link's callback ([CLIENT_STATE], one-way, [CLIENT_DESCRIPTOR]): showing, width, height. Showing 1 hides the card's
+ *   own face (Android Auto's icon and a line), 0 shows it. Its size is only logged: it never resizes nor re-attaches.
+ * - Nothing is resized here: the surface fills the card (MATCH_PARENT), no fixed buffer size, no transform.
+ * - Attached again: a surface created again (moved to another place) attaches by itself; a surface resized in place
+ *   attaches again once after [RESIZE_MS]; the binding dead (MG4Link updated or force-stopped) binds again after [REBIND_MS].
+ * - One tile at a time; MG4Link takes its surface back by itself if MG4Dash dies.
  */
 class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCard {
     override val card = HomeSlots.Card.AA
@@ -109,13 +116,17 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     private val client = object : Binder() {
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
             if (code != CLIENT_STATE) return super.onTransact(code, data, reply, flags)
-            data.enforceInterface(CLIENT_DESCRIPTOR)
+            // Another descriptor: not MG4Link's tile client call, ignored
+            try { data.enforceInterface(CLIENT_DESCRIPTOR) } catch (e: SecurityException) { Log.w(TAG, "client call ignored: ${e.message}"); return true }
             val on = data.readInt() != 0; val w = data.readInt(); val h = data.readInt()
             Log.i(TAG, "MG4Link: showing $on, ${w}x$h")
-            post { state(on, w, h) }
+            resizeHandler.post { state(on, w, h) }
             return true
         }
     }
+
+    /** The main thread's handler: works also before the card is in a window. */
+    private val resizeHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private var service: IBinder? = null
     private var bound = false
@@ -140,7 +151,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** Unbound, then bound again after [REBIND_MS]: the new connection attaches the surface again with its exact size. */
     private fun rebind() {
         service = null; attached = false; state(false, 0, 0)
-        removeCallbacks(rebindRun); postDelayed(rebindRun, REBIND_MS)
+        resizeHandler.removeCallbacks(rebindRun); resizeHandler.postDelayed(rebindRun, REBIND_MS)
     }
 
     /** Shown on screen: the tile service is wanted. */
@@ -158,7 +169,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     override fun shown(on: Boolean) {
         wanted = on
         if (on && !bound) bind()
-        else if (!on) removeCallbacks(rebindRun)
+        else if (!on) resizeHandler.removeCallbacks(rebindRun)
         if (!on && bound) {
             detach()
             try { context.unbindService(connection) } catch (_: Exception) {}
@@ -213,7 +224,6 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
 
-    private val resizeHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingW = 0
     private var pendingH = 0
     private val reattachRun = Runnable {
