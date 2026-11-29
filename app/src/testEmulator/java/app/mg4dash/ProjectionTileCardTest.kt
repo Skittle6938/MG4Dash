@@ -92,6 +92,19 @@ class ProjectionTileCardTest {
         c.state(true, 300, 400); assertEquals(600 to 400, lay())
     }
 
+    /** MG4Link updated or force-stopped (29/11): the binding dies, the card binds again by itself. */
+    @Test fun boundAgainWhenTheBindingDies() {
+        val c = card()
+        c.shown(true)
+        val app = RuntimeEnvironmentApp.app
+        assertEquals(1, shadowOf(app).boundServiceConnections.size)
+        val conn = ProjectionTileCard::class.java.getDeclaredField("connection").apply { isAccessible = true }.get(c) as android.content.ServiceConnection
+        conn.onBindingDied(android.content.ComponentName(ProjectionTileCard.PACKAGE, "x"))
+        shadowOf(Looper.getMainLooper()).idleFor(ProjectionTileCard.REBIND_MS + 100, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals("bound again", 1, shadowOf(app).boundServiceConnections.size)
+        c.shown(false)
+    }
+
     @Test fun boundToMg4LinksTileService() {
         val c = card()
         c.shown(true)
