@@ -25,8 +25,9 @@ import app.mg4dash.R
  * its own projection screen is not in front. A manual card, in any place. No touch on the picture: a touch opens the
  * projection full screen, as the bar's Android Auto button does.
  *
- * Contract (raw binder, MG4Link c51e6e47): service "com.allgo.app.androidauto.PROJECTION_TILE", descriptor
- * [DESCRIPTOR]; ATTACH (1): the surface and our [client] binder, answers 1 when the picture is on the tile already;
+ * Contract (raw binder, MG4Link c51e6e47 then 070b1829): service "com.allgo.app.androidauto.PROJECTION_TILE", descriptor
+ * [DESCRIPTOR]; ATTACH (1): the surface, our [client] binder and the tile's size in px, answers 1 when the picture is
+ * on the tile already;
  * DETACH (2): before the surface goes. MG4Link calls [client] back one-way (code 1, [CLIENT_DESCRIPTOR]): showing,
  * width, height. One tile at a time; MG4Link takes its surface back by itself if MG4Dash dies.
  */
@@ -43,6 +44,17 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         const val ATTACH = 1
         const val DETACH = 2
         const val CLIENT_STATE = 1
+
+        /**
+         * ATTACH's arguments: the surface (1 then the surface, or 0), our binder, then the tile's size in px
+         * (MG4Link 070b1829: it draws the reduced map and guidance at the tile's shape, from the next connection).
+         */
+        internal fun attachParcel(data: Parcel, s: android.view.Surface?, client: IBinder, width: Int, height: Int) {
+            data.writeInterfaceToken(DESCRIPTOR)
+            if (s != null) { data.writeInt(1); s.writeToParcel(data, 0) } else data.writeInt(0)
+            data.writeStrongBinder(client)
+            data.writeInt(width); data.writeInt(height)
+        }
     }
 
     /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
@@ -64,7 +76,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     init {
-        // The picture centred, its ratio kept; the card cuts what goes past it
+        // MG4Link draws at the tile's own shape: the picture fills the card
         clipChildren = true
         addView(surface, LayoutParams(-1, -1, Gravity.CENTER))
         placeholder.addView(ImageView(context).apply {
@@ -126,10 +138,9 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         if (!ready || attached) return
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         try {
-            data.writeInterfaceToken(DESCRIPTOR)
-            data.writeInt(1)
-            surface.holder.surface.writeToParcel(data, 0)
-            data.writeStrongBinder(client)
+            val frame = surface.holder.surfaceFrame
+            attachParcel(data, surface.holder.surface, client,
+                frame.width().takeIf { it > 0 } ?: surface.width, frame.height().takeIf { it > 0 } ?: surface.height)
             s.transact(ATTACH, data, reply, 0)
             // A raw answer (no exception header): 1 when the picture is there already
             attached = true
@@ -159,19 +170,10 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The picture shown or the card's own face (Android Auto's icon and a short line). */
     internal fun state(on: Boolean, w: Int, h: Int) {
         showing = on
-        if (w > 0 && h > 0 && (w != videoW || h != videoH)) { videoW = w; videoH = h; requestLayout() }
+        // 0 × 0 from MG4Link: the tile's own size, kept
+        if (w > 0 && h > 0) { videoW = w; videoH = h }
         placeholder.visibility = if (on) View.GONE else View.VISIBLE
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
 
-    /** The surface at the picture's ratio, fitted in the card. */
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
-        if (w > 0 && h > 0) {
-            val ratio = videoW.toFloat() / videoH
-            val (sw, sh) = if (w.toFloat() / h > ratio) Math.round(h * ratio) to h else w to Math.round(w / ratio)
-            (surface.layoutParams as LayoutParams).apply { width = sw; height = sh; gravity = Gravity.CENTER }
-        }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
 }
