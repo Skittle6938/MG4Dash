@@ -1559,8 +1559,8 @@
     <string name="st_storage">Depolama: %2$s içinde %1$s boş</string>
     <string name="st_storage_low">Az yer kaldı: güncellemeler yüklenemeyebilir. MG4Dash kendi dosyalarını günde bir temizler.</string>
     <string name="st_storage_clean">Şimdi temizle</string>
-    <string name="st_car_logs">Aracın tanı kayıtlarını küçük tut</string>
-    <string name="st_car_logs_desc">Ana ünite saatte yaklaşık 180 MB kayıt yazar. Yalnızca en yeni 150 MB\'ı tutar.</string>
+    <string name="st_car_logs">Orijinal sistemin kayıtlarını sınırla</string>
+    <string name="st_car_logs_desc">Aracın kendi sistemi (MG4Dash değil) saatte yaklaşık 180 MB kayıt yazar. MG4Dash bunları 150 MB ile sınırlar.</string>
     <string name="vh_locked">Kilitli</string>
     <string name="vh_unlocked">Kilit açık</string>
     <string name="vh_doors">Kapılar</string>
@@ -1609,4 +1609,9 @@
     <string name="wc_wake_label">Dokunmadan sonra sayfa açık</string>
     <string name="wc_conn">Bağlantı çubuğu</string>
     <string name="wc_double_tap_short">Çift dokunma</string>
+    <string name="st_lang_formats">Dil ve biçimler</string>
+    <string name="st_lang_formats_desc">Dil, birimler, lastik basıncı ve saat</string>
+    <string name="st_language">Dil</string>
+    <string name="st_language_desc">Seçilen dil artık aracın dilini izlemez</string>
+    <string name="st_language_auto">Otomatik (araçtaki gibi)</string>
 </resources>

@@ -1559,8 +1559,8 @@
     <string name="st_storage">Úložiště: volno %1$s z %2$s</string>
     <string name="st_storage_low">Málo místa: aktualizace se nemusí nainstalovat. MG4Dash čistí své soubory jednou denně.</string>
     <string name="st_storage_clean">Vyčistit nyní</string>
-    <string name="st_car_logs">Omezit diagnostické záznamy vozu</string>
-    <string name="st_car_logs_desc">Rádio zapisuje asi 180 MB záznamů za hodinu. Ponechá jen nejnovějších 150 MB.</string>
+    <string name="st_car_logs">Omezit záznamy původního systému</string>
+    <string name="st_car_logs_desc">Systém vozu (ne MG4Dash) zapisuje asi 180 MB záznamů za hodinu. MG4Dash je omezí na 150 MB.</string>
     <string name="vh_locked">Zamčeno</string>
     <string name="vh_unlocked">Odemčeno</string>
     <string name="vh_doors">Dveře</string>
@@ -1609,4 +1609,9 @@
     <string name="wc_wake_label">Stránka aktivní po dotyku</string>
     <string name="wc_conn">Lišta připojení</string>
     <string name="wc_double_tap_short">Dvojí klepnutí</string>
+    <string name="st_lang_formats">Jazyk a formáty</string>
+    <string name="st_lang_formats_desc">Jazyk, jednotky, tlak v pneumatikách a hodiny</string>
+    <string name="st_language">Jazyk</string>
+    <string name="st_language_desc">Zvolený jazyk už nesleduje jazyk vozu</string>
+    <string name="st_language_auto">Automaticky (podle vozu)</string>
 </resources>

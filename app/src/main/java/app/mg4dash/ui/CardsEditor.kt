@@ -60,6 +60,12 @@ object CardsEditor {
         root.addView(Overlay(activity, layout, targets, unavailable, dock, mapApp, connections, onChange).apply { tag = TAG }, FrameLayout.LayoutParams(-1, -1))
     }
 
+    /** Closes it as Done does (the home key, 29/11): false when it was not open. */
+    fun finish(activity: Activity): Boolean {
+        val o = activity.findViewById<ViewGroup>(android.R.id.content).findViewWithTag<View>(TAG) as? Overlay ?: return false
+        o.done(); return true
+    }
+
     fun close(activity: Activity) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         root.findViewWithTag<View>(TAG)?.let { root.removeView(it) }
@@ -106,6 +112,9 @@ object CardsEditor {
         }
 
         /** Edit mode buttons (pinch menu v2): Done filled with the accent, Default and Layout plain, the profile last. */
+        /** Done: closed, home following what changed. */
+        fun done() { close(activity); onChange() }
+
         private fun buildControls() {
             val small = vertical
             fun sized(dr: Drawable, w: Int, h: Int = w) = dr.apply { setBounds(0, 0, w, h) }
@@ -127,7 +136,7 @@ object CardsEditor {
                 setOnClickListener { onClick(it) }
             }
             fun vector(res: Int, tint: Int) = sized(context.getDrawable(res)!!.mutate().apply { setTint(tint) }, dp(26))
-            val done = button(vector(R.drawable.ic_check, ON_ACCENT), R.string.wc_done, true) { close(activity); onChange() }
+            val done = button(vector(R.drawable.ic_check, ON_ACCENT), R.string.wc_done, true) { done() }
             val reset = button(vector(R.drawable.ic_reset, ink), R.string.wc_reset, false) { v ->
                 SourceMenu.confirm(activity, v, context.getString(R.string.wc_reset_confirm), context.getString(R.string.wc_reset)) {
                     HomeSlots.reset(prefs, layout); render(); onChange()

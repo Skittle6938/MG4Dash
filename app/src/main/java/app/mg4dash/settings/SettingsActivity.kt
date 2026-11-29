@@ -202,12 +202,15 @@ class SettingsActivity : AppCompatActivity() {
         app.mg4dash.ui.Rows.add(ha, app.mg4dash.ui.Rows.row(this, getString(R.string.st_ha_settings),
             prefs.haUrl.takeIf { it.isNotBlank() }?.let { getString(R.string.st_ha_url, it) } ?: getString(R.string.st_ha_desc),
             app.mg4dash.ui.Rows.chevron(this)) { HaWindow.show(this) })
-        val units = panel(genL, getString(R.string.st_formats))
-        dropdown(units, getString(R.string.st_units), listOf(getString(R.string.st_units_car), "km · kWh/100 km", "miles · mi/kWh"), { prefs.units }) { prefs.units = it }
-        dropdown(units, getString(R.string.st_pressure), listOf(getString(R.string.st_mode_auto_short), "bar", "psi", "kPa"), { prefs.pressureUnit }) { prefs.pressureUnit = it }
+        // Language, units, tyre pressure and clock in one window (29/11, Marc); the row recalls what is shown now
+        val formats = panel(genL, getString(R.string.st_lang_formats).uppercase())
+        lateinit var formatsRow: LinearLayout
+        formatsRow = app.mg4dash.ui.Rows.row(this, formatsSummary(), getString(R.string.st_lang_formats_desc), app.mg4dash.ui.Rows.chevron(this)) {
+            languageAndFormats { (formatsRow.getChildAt(0) as? LinearLayout)?.let { (it.getChildAt(0) as? TextView)?.text = formatsSummary() } }
+        }
+        app.mg4dash.ui.Rows.add(formats, formatsRow)
         // Heated seats and wheel, climate hold, SAIC climate window: in the climate card's options (24/11)
         // Drive mode and regeneration by profile: in the profiles' window (24/11)
-        dropdown(units, getString(R.string.st_clock), listOf(R.string.st_clock_24, R.string.st_clock_12).map { getString(it) }, { if (prefs.clock12) 1 else 0 }) { prefs.clock12 = it == 1 }
         val typing = panel(genL, getString(R.string.st_input))
         toggle(typing, R.string.st_own_keyboard, R.string.st_own_keyboard_desc, { prefs.ownKeyboard }) { prefs.ownKeyboard = it }
 
@@ -1185,6 +1188,39 @@ class SettingsActivity : AppCompatActivity() {
     internal var logDialog: AlertDialog? = null
 
     /** GitHub release notes (Markdown) as readable text. */
+    /** "Français · km · bar · 24 h": what is shown now, the language marked Auto when it follows the car. */
+    private fun formatsSummary(): String {
+        val lang = app.mg4dash.system.AppLanguage.shownName(this) +
+            if (app.mg4dash.system.AppLanguage.chosen(this).isEmpty()) " (" + getString(R.string.st_mode_auto_short) + ")" else ""
+        val miles = app.mg4dash.system.Units.miles(this)
+        val pressure = listOf("bar", "psi", "kPa")[(prefs.pressureUnit.let { if (it == 0) (if (miles) 2 else 1) else it } - 1).coerceIn(0, 2)]
+        return listOf(lang, app.mg4dash.system.Units.distUnit(this), pressure, if (prefs.clock12) "12 h" else "24 h").joinToString(" · ")
+    }
+
+    /** The Language and formats window; a new language: MG4Dash shown again in it (home rebuilt, Settings reopened). */
+    private fun languageAndFormats(refresh: () -> Unit) {
+        val before = app.mg4dash.system.AppLanguage.chosen(this)
+        val codes = listOf("") + app.mg4dash.system.AppLanguage.CODES
+        val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_lang_formats), R.drawable.ic_web)
+        popup.choice(getString(R.string.st_language), getString(R.string.st_language_desc),
+            listOf(getString(R.string.st_language_auto)) + app.mg4dash.system.AppLanguage.NAMES,
+            { codes.indexOf(prefs.appLanguage).coerceAtLeast(0) }) { prefs.appLanguage = codes[it] }
+        popup.choice(getString(R.string.st_units), null, listOf(getString(R.string.st_units_car), "km · kWh/100 km", "miles · mi/kWh"), { prefs.units }) { prefs.units = it }
+        popup.choice(getString(R.string.st_pressure), null, listOf(getString(R.string.st_mode_auto_short), "bar", "psi", "kPa"), { prefs.pressureUnit }) { prefs.pressureUnit = it }
+        popup.choice(getString(R.string.st_clock), null, listOf(R.string.st_clock_24, R.string.st_clock_12).map { getString(it) }, { if (prefs.clock12) 1 else 0 }) { prefs.clock12 = it == 1 }
+        popup.show {
+            if (app.mg4dash.system.AppLanguage.chosen(this) == before) { refresh(); return@show }
+            app.mg4dash.system.AppLanguage.applyToApp(applicationContext)
+            app.mg4dash.weather.WeatherRepo.refreshNow(applicationContext)
+            // Home and Settings built again in the new language, Settings on top as it was
+            startActivities(arrayOf(
+                android.content.Intent(this, app.mg4dash.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                android.content.Intent(this, SettingsActivity::class.java)))
+            overridePendingTransition(0, 0)
+        }
+    }
+
     private fun onThemeChanged() {
         app.mg4dash.ui.Themes.publish(this)
         recreate()

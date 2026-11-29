@@ -1559,8 +1559,8 @@
     <string name="st_storage">Stockage : %1$s libres sur %2$s</string>
     <string name="st_storage_low">Peu de place : les mises à jour peuvent échouer. MG4Dash nettoie ses propres fichiers une fois par jour.</string>
     <string name="st_storage_clean">Nettoyer maintenant</string>
-    <string name="st_car_logs">Limiter les journaux de diagnostic de la voiture</string>
-    <string name="st_car_logs_desc">L\'autoradio écrit environ 180 Mo de journaux par heure. Garde seulement les 150 Mo les plus récents.</string>
+    <string name="st_car_logs">Limiter les journaux du système d\'origine</string>
+    <string name="st_car_logs_desc">Le système de la voiture (pas MG4Dash) écrit environ 180 Mo de journaux par heure. MG4Dash les limite à 150 Mo.</string>
     <string name="vh_locked">Verrouillé</string>
     <string name="vh_unlocked">Déverrouillé</string>
     <string name="vh_doors">Portes</string>
@@ -1609,4 +1609,9 @@
     <string name="wc_wake_label">Page éveillée après un appui</string>
     <string name="wc_conn">Barre de connexion</string>
     <string name="wc_double_tap_short">Double appui</string>
+    <string name="st_lang_formats">Langue et formats</string>
+    <string name="st_lang_formats_desc">Langue, unités, pression des pneus et horloge</string>
+    <string name="st_language">Langue</string>
+    <string name="st_language_desc">Une langue choisie ne suit plus celle de la voiture</string>
+    <string name="st_language_auto">Automatique (comme la voiture)</string>
 </resources>

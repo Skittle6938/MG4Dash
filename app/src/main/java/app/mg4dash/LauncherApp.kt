@@ -93,6 +93,8 @@ class LauncherApp : Application() {
         started = true
         // A profile switch cut by the car switching off: finished before anything reads the settings
         app.mg4dash.system.Profiles.resume(this)
+        // MG4Dash's own language when one is chosen (29/11): services, toasts and cards drawn with this context
+        app.mg4dash.system.AppLanguage.applyToApp(this)
         installCrashGuard()
         // Storage kept from filling up (26/11): once a day, a while after the start
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.system.StorageCleaner.runIfDue(this, "start") }, 120_000)
@@ -209,6 +211,8 @@ class LauncherApp : Application() {
     /** Car language changed: the weather (labels, place, hours) is recomputed in the new language. */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        // A language chosen in MG4Dash (29/11) stays
+        if (started && app.mg4dash.system.AppLanguage.chosen(this).isNotEmpty()) app.mg4dash.system.AppLanguage.applyToApp(this)
         WeatherRepo.refreshNow(this)
     }
 

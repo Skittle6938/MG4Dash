@@ -55,6 +55,23 @@ class EditModeReachTest {
         }
     }
 
+    /** The home key closes the edit mode as Done does (29/11); an intent that opens it does not. */
+    @Test fun homeKeyClosesIt() {
+        val sp = RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
+        sp.edit().clear().putBoolean("vertical_dock", true).putString("home_layout", Layout.FULL.key).commit()
+        val ctl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val act = ctl.get()
+        fun idle() = repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        idle(); act.editCards(); idle()
+        assertTrue("open", app.mg4dash.ui.CardsEditor.isOpen(act))
+        ctl.newIntent(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)); idle()
+        assertTrue("closed by the home key", !app.mg4dash.ui.CardsEditor.isOpen(act))
+        ctl.newIntent(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+            .putExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, true)); idle()
+        assertTrue("opened by its intent", app.mg4dash.ui.CardsEditor.isOpen(act))
+        ctl.pause().stop().destroy()
+    }
+
     /** Grand affichage: the same in its seven layouts, enlarged (shorter places, every card offered everywhere). */
     @Test fun everyOptionReachableInEveryBigPlace() {
         val sp = RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
