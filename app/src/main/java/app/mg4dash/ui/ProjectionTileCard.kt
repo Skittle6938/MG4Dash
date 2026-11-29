@@ -58,8 +58,12 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     }
 
     /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
-    private var videoW = 1920
-    private var videoH = 720
+    /** The picture's real size, as MG4Link last said it (0: not known yet, the picture fills the card). */
+    private var videoW = 0
+    private var videoH = 0
+    /** The size sent with the last ATTACH. */
+    private var sentW = 0
+    private var sentH = 0
     private var showing = false
 
     /** A SurfaceView: a TextureView stays black on SWI68. */
@@ -92,7 +96,10 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         setOnClickListener { (context as? Activity)?.let { Dock.openProjection(it) } }
         surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) { ready = true; attach() }
-            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {}
+            // The card resized or moved to another place: attached again at its new size, for MG4Link's next picture
+            override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, hgt: Int) {
+                if (attached && w > 0 && hgt > 0 && (w != sentW || hgt != sentH)) { detach(); attach() }
+            }
             override fun surfaceDestroyed(h: SurfaceHolder) { ready = false; detach() }
         })
     }
@@ -115,7 +122,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, b: IBinder?) { service = b; attach() }
-        override fun onServiceDisconnected(name: ComponentName?) { service = null; attached = false; state(false, videoW, videoH) }
+        override fun onServiceDisconnected(name: ComponentName?) { service = null; attached = false; state(false, 0, 0) }
     }
 
     override fun shown(on: Boolean) {
@@ -139,12 +146,13 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         try {
             val frame = surface.holder.surfaceFrame
-            attachParcel(data, surface.holder.surface, client,
-                frame.width().takeIf { it > 0 } ?: surface.width, frame.height().takeIf { it > 0 } ?: surface.height)
+            sentW = frame.width().takeIf { it > 0 } ?: surface.width
+            sentH = frame.height().takeIf { it > 0 } ?: surface.height
+            attachParcel(data, surface.holder.surface, client, sentW, sentH)
             s.transact(ATTACH, data, reply, 0)
             // A raw answer (no exception header): 1 when the picture is there already
             attached = true
-            if (reply.readInt() == 1) state(true, videoW, videoH)
+            if (reply.readInt() == 1) state(true, 0, 0)
             Log.i(TAG, "attached")
         } catch (e: Exception) {
             Log.w(TAG, "attach failed: ${e.message}")
@@ -164,16 +172,27 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         } catch (e: Exception) {
             Log.w(TAG, "detach failed: ${e.message}")
         } finally { data.recycle(); reply.recycle() }
-        state(false, videoW, videoH)
+        state(false, 0, 0)
     }
 
     /** The picture shown or the card's own face (Android Auto's icon and a short line). */
     internal fun state(on: Boolean, w: Int, h: Int) {
         showing = on
-        // 0 × 0 from MG4Link: the tile's own size, kept
-        if (w > 0 && h > 0) { videoW = w; videoH = h }
+        // Every callback with a size (Marc, 29/11): the picture's real size, laid out again when it changed; 0 × 0 ignored
+        if (w > 0 && h > 0 && (w != videoW || h != videoH)) { videoW = w; videoH = h; requestLayout(); invalidate() }
         placeholder.visibility = if (on) View.GONE else View.VISIBLE
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
 
+
+    /** The picture fills the card; a picture of another shape (an older MG4Link, or before its next connection) is fitted in it. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
+        val lp = surface.layoutParams as LayoutParams
+        if (w > 0 && h > 0 && videoW > 0 && videoH > 0 && Math.abs(videoW.toFloat() / videoH - w.toFloat() / h) > .02f * w / h) {
+            val ratio = videoW.toFloat() / videoH
+            if (w.toFloat() / h > ratio) { lp.width = Math.round(h * ratio); lp.height = h } else { lp.width = w; lp.height = Math.round(w / ratio) }
+        } else { lp.width = LayoutParams.MATCH_PARENT; lp.height = LayoutParams.MATCH_PARENT }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
 }

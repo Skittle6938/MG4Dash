@@ -79,6 +79,21 @@ class ProjectionTileCardTest {
         data.recycle()
     }
 
+    /** Each callback with a size lays the picture out again (29/11): another shape fitted in the card, 0 × 0 ignored. */
+    @Test fun everyCallbackSizesThePicture() {
+        val c = card()
+        fun lay(): Pair<Int, Int> {
+            c.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY))
+            c.layout(0, 0, 600, 400)
+            val s = c.getChildAt(0); return s.width to s.height
+        }
+        assertEquals("no size yet: fills", 600 to 400, lay())
+        c.state(true, 1920, 720); assertEquals(600 to 225, lay())
+        c.state(true, 0, 0); assertEquals("0 x 0 ignored", 600 to 225, lay())
+        c.state(false, 0, 0); c.state(true, 600, 400); assertEquals("reconnected at the tile's size", 600 to 400, lay())
+        c.state(true, 300, 400); assertEquals(300 to 400, lay())
+    }
+
     @Test fun boundToMg4LinksTileService() {
         val c = card()
         c.shown(true)
