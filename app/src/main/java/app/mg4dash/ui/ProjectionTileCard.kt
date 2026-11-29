@@ -80,7 +80,8 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     init {
-        // MG4Link draws at the tile's own shape: the surface fills the card
+        // MG4Link draws at the tile's own shape: the picture fills the card
+        clipChildren = true
         addView(surface, LayoutParams(-1, -1, Gravity.CENTER))
         placeholder.addView(ImageView(context).apply {
             setImageResource(R.drawable.ic_sc_aa); setColorFilter(Themes.color(context, R.color.text_value))
@@ -164,12 +165,13 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The surface given to MG4Link, once both are there. */
     private fun attach() {
         val s = service ?: return
-        // Only once the card has its final size
-        if (!ready || attached || surface.width <= 0 || surface.height <= 0) return
+        if (!ready || attached) return
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         try {
-            // The card's real size in px: the surface view fills it (its buffer may have MG4Link's size: not that one)
-            sentW = surface.width; sentH = surface.height
+            // As in 1.8.1-beta3: the surface's frame, else the view's size
+            val frame = surface.holder.surfaceFrame
+            sentW = frame.width().takeIf { it > 0 } ?: surface.width
+            sentH = frame.height().takeIf { it > 0 } ?: surface.height
             attachParcel(data, surface.holder.surface, client, sentW, sentH)
             s.transact(ATTACH, data, reply, 0)
             // A raw answer (no exception header): 1 when the picture is there already
@@ -208,15 +210,4 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     }
 
 
-    /** The card resized or moved to another place: attached again at its new size, for MG4Link's next picture. */
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (w <= 0 || h <= 0) return
-        post {
-            if (!attached) attach()
-            else if (surface.width != sentW || surface.height != sentH) {
-                detach(); attach()
-            }
-        }
-    }
 }
