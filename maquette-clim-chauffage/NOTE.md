@@ -30,7 +30,7 @@ Règle d'affichage, additive comme les teintes de carrosserie :
 - sièges, niveaux 1, 2, 3 : 0,36 ; 0,62 ; 0,92 ;
 - volant : 0,27 (léger, à la demande de Marc ; ne pas monter).
 
-Le fondu des bords du volant est déjà dans le calque : demi-force sur le bord de la jante, plein à 6 px à l'intérieur, nul à 4 px à l'extérieur. Rien à flouter en plus. Le calque contourne les boutons du volant. Tracé retouché avec Marc le 29/11 vers 11 h 45 sur un gros plan annoté (jonctions des branches et bas du volant couverts, baguette chromée comprise ; bord extérieur resserré en haut à droite et en bas à droite).
+Le fondu des bords du volant est déjà dans le calque : demi-force sur le bord de la jante, plein à 4,5 px à l'intérieur, nul à 3,5 px à l'extérieur. Rien à flouter en plus. Le calque contourne les boutons du volant. Tracé retouché avec Marc le 29/11 vers 11 h 45 sur un gros plan annoté (jonctions des branches et bas du volant couverts, baguette chromée comprise ; bord extérieur resserré en haut à droite et en bas à droite). Dernière retouche à 11 h 51 (halo jusqu'au bord de l'écran du combiné et des boutons de droite), puis validé par Marc : « c'est bon ».
 
 En thème sombre la maquette assombrit un peu l'image (× 0,86, teinte chaude 1 ; 0,965 ; 0,93) avant d'ajouter la chaleur. C'est un choix de maquette, facultatif.
 
