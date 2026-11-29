@@ -26,8 +26,9 @@ class ClimateActivity : PageActivity() {
         const val K = 1808f / 2400f
         /** The tall picture shown from this line of its 1400 (the mock-up's framing, 29/11). */
         const val TALL_FROM = 230f
-        const val PILL_W = 110
-        const val PILL_H = 50
+        /** The seats' pills: the airflow tags' height (66 dp, Marc 29/11). */
+        const val PILL_W = 140
+        const val PILL_H = 66
         const val FADE = .12f
         /** Height of the temperature and fan bars (same as the climate card's), and the touch margin above and below. */
         const val BAR_DP = 18
@@ -110,7 +111,7 @@ class ClimateActivity : PageActivity() {
         }.apply { visibility = View.GONE; contentDescription = getString(R.string.cl_wheel_heat) }
         cab.addView(wheelTouch, android.widget.FrameLayout.LayoutParams(0, 0))
         pills = listOf(true, false).map { left ->
-            app.mg4dash.showroom.SeatPill(this, right = !left, day = day).apply {
+            app.mg4dash.showroom.SeatPill(this, right = !left, accent = app.mg4dash.ui.Themes.select(this)).apply {
                 visibility = View.GONE; isClickable = true
                 setOnClickListener { CarBridge.stepSeatHeat(left) }
             }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(kit.dp(PILL_W), kit.dp(PILL_H))) }

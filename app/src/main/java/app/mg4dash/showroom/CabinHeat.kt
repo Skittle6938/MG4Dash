@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
@@ -114,40 +113,44 @@ class CabinHeat(context: Context) : View(context) {
     override fun performClick(): Boolean { super.performClick(); return true }
 }
 
-/** A seat's pill: the seat, and three bars for its level (0 to 3), in the heat colour when on. */
-class SeatPill(context: Context, private val right: Boolean, private val day: Boolean) : View(context) {
+/**
+ * A seat's pill: the seat, and three bars for its level (0 to 3). The same look as the climate page's airflow tags
+ * (Marc, 29/11): their height, their glass, [accent] when on, white when off.
+ */
+class SeatPill(context: Context, private val right: Boolean, private val accent: Int) : View(context) {
     var level = 0
         set(v) { if (field != v) { field = v; contentDescription = "$v"; invalidate() } }
     private val d = resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val heat = Color.rgb(255, 145, 0)
+    private val off = 0xFFD5DCE8.toInt()
     private val seat = context.getDrawable(app.mg4dash.R.drawable.ic_seat_heat_0)!!.mutate()
     private val r = RectF()
-    private val path = Path()
+
+    init { elevation = 4 * d }
 
     override fun onDraw(c: Canvas) {
         val on = level > 0
+        val fg = if (on) accent else off
         val w = width.toFloat(); val h = height.toFloat()
-        r.set(1f, 1f, w - 1f, h - 1f)
-        p.style = Paint.Style.FILL
-        p.color = when { on && day -> 0xF2FFF1E0.toInt(); on -> 0xE62A1806.toInt(); day -> 0xD9FFFFFF.toInt(); else -> 0xD910151F.toInt() }
+        val sw = 2 * d
+        r.set(sw / 2, sw / 2, w - sw / 2, h - sw / 2)
+        p.style = Paint.Style.FILL; p.color = 0xB8090C12.toInt()
         c.drawRoundRect(r, h / 2, h / 2, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d
-        p.color = if (on) heat else if (day) 0x331E2633 else 0x26FFFFFF
+        p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.color = if (on) accent else 0x33FFFFFF
         c.drawRoundRect(r, h / 2, h / 2, p)
-        // The seat, facing the middle
-        val ic = (h * .56f).toInt(); val left = (w * .5f - ic - 6 * d).toInt(); val top = ((h - ic) / 2).toInt()
-        seat.setTint(if (on) heat else if (day) 0xFF1E2633.toInt() else Color.WHITE)
+        // The seat, facing the middle, as large as the tags' icons
+        val ic = (36 * d).toInt(); val left = (w * .5f - ic - 6 * d).toInt(); val top = ((h - ic) / 2).toInt()
+        seat.setTint(fg)
         c.save()
         if (right) c.scale(-1f, 1f, left + ic / 2f, h / 2)
         seat.setBounds(left, top, left + ic, top + ic); seat.draw(c)
         c.restore()
         // Three bars, growing
         p.style = Paint.Style.FILL
-        val bw = 6 * d; val gap = 4 * d; val x0 = w * .5f + 4 * d; val base = h / 2 + ic / 2f
+        val bw = 7 * d; val gap = 5 * d; val x0 = w * .5f + 6 * d; val base = h / 2 + ic / 2f - 2 * d
         for (i in 0 until 3) {
-            val bh = ic * (.45f + .275f * i)
-            p.color = if (i < level) heat else if (day) 0x401E2633 else 0x4DFFFFFF
+            val bh = (ic - 4 * d) * (.45f + .275f * i)
+            p.color = if (i < level) accent else 0x4DFFFFFF
             r.set(x0 + i * (bw + gap), base - bh, x0 + i * (bw + gap) + bw, base)
             c.drawRoundRect(r, 2 * d, 2 * d, p)
         }
