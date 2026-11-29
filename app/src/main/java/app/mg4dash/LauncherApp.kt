@@ -124,20 +124,10 @@ class LauncherApp : Application() {
         // Consumption map removed (1/11): file and accelerometer settings deleted
         java.io.File(filesDir, "consumption_map.json").takeIf { it.exists() }?.let { it.delete(); Log.i("App", "old consumption map deleted") }
         java.io.File(applicationInfo.dataDir, "shared_prefs/accel_cal.xml").takeIf { it.exists() }?.delete()
-        // First install: Full layout, full screen and vertical bar on the left by default.
+        // First install: Full layout, full screen and the wide vertical bar on the left by default (wide since 29/11, Marc).
         // Existing installs keep their settings (the preferences file is not empty).
-        if (!BuildConfig.MOCK) {
-            val sp = app.mg4dash.system.Prefs(this).raw
-            if (!sp.contains("defaults_v1")) {
-                val fresh = sp.all.isEmpty()
-                sp.edit().apply {
-                    if (fresh) putInt("home_style", 0).putBoolean("fullscreen", true).putBoolean("vertical_dock", true)
-                        .putBoolean("tutorial_pending", true)   // gesture tutorial on the first home screen
-                    putBoolean("defaults_v1", true)
-                }.apply()
-                if (fresh) Log.i("App", "first install: Full layout, full screen, vertical bar")
-            }
-        }
+        if (!BuildConfig.MOCK && firstInstallDefaults(app.mg4dash.system.Prefs(this).raw))
+            Log.i("App", "first install: Full layout, full screen, wide vertical bar")
         app.mg4dash.car.VehicleState.tempOffset = app.mg4dash.system.Prefs(this).tempOffset
         app.mg4dash.system.HomeSwitcher.init(this)
         // Default home lost during an update (Android's chooser at the next Home): MG4Dash set as home again
@@ -243,6 +233,21 @@ class LauncherApp : Application() {
     }
 
     companion object {
+        /**
+         * The first install's defaults, written once ([defaults_v1] marks it done) and only on an empty preferences file:
+         * an existing install keeps its settings, a restore made later wins. True when they were written.
+         */
+        internal fun firstInstallDefaults(sp: android.content.SharedPreferences): Boolean {
+            if (sp.contains("defaults_v1")) return false
+            val fresh = sp.all.isEmpty()
+            sp.edit().apply {
+                if (fresh) putInt("home_style", 0).putBoolean("fullscreen", true).putBoolean("vertical_dock", true).putBoolean("wide_bar", true)
+                    .putBoolean("tutorial_pending", true)   // gesture tutorial on the first home screen
+                putBoolean("defaults_v1", true)
+            }.commit()
+            return fresh
+        }
+
         private const val CRASH_LIMIT = 3
         private const val CRASH_WINDOW_MS = 3 * 60 * 1000L
     }
