@@ -59,6 +59,9 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     }
 
     /** The picture's size, as MG4Link says (the whole Android Auto screen, often 1920 × 720). */
+    /** The surface's buffer size, as MG4Link last said it draws (0: the view's own). */
+    private var bufferW = 0
+    private var bufferH = 0
     /** The size sent with the last ATTACH. */
     private var sentW = 0
     private var sentH = 0
@@ -141,10 +144,8 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         if (!ready || attached || surface.width <= 0 || surface.height <= 0) return
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         try {
-            // The surface's real size in px: it fills the card (as in 40c5b847)
-            val frame = surface.holder.surfaceFrame
-            sentW = frame.width().takeIf { it > 0 } ?: surface.width
-            sentH = frame.height().takeIf { it > 0 } ?: surface.height
+            // The card's real size in px: the surface view fills it (its buffer may have MG4Link's size: not that one)
+            sentW = surface.width; sentH = surface.height
             attachParcel(data, surface.holder.surface, client, sentW, sentH)
             s.transact(ATTACH, data, reply, 0)
             // A raw answer (no exception header): 1 when the picture is there already
@@ -175,7 +176,13 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The picture shown or the card's own face (Android Auto's icon and a short line). */
     internal fun state(on: Boolean, w: Int, h: Int) {
         showing = on
-        // The picture is never resized nor cut here (Marc, 29/11): MG4Link draws it at the size sent with ATTACH
+        // The surface's buffer at the size MG4Link says it draws (Marc, 29/11): its whole picture, scaled to the card,
+        // never cut at the edges; 0 × 0 ignored
+        if (on && w > 0 && h > 0 && (w != bufferW || h != bufferH)) {
+            bufferW = w; bufferH = h
+            surface.holder.setFixedSize(w, h)
+            Log.i(TAG, "buffer ${w}x$h for the card ${surface.width}x${surface.height}")
+        }
         placeholder.visibility = if (on) View.GONE else View.VISIBLE
         if (on) message.text = context.getString(R.string.aa_tile_waiting)
     }
@@ -187,7 +194,11 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         if (w <= 0 || h <= 0) return
         post {
             if (!attached) attach()
-            else if (surface.width != sentW || surface.height != sentH) { detach(); attach() }
+            else if (surface.width != sentW || surface.height != sentH) {
+                // The buffer back to the view's size until MG4Link says its new one
+                bufferW = 0; bufferH = 0; surface.holder.setSizeFromLayout()
+                detach(); attach()
+            }
         }
     }
 }

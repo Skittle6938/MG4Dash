@@ -90,6 +90,12 @@ class ProjectionTileCardTest {
         assertEquals(600 to 400, lay())
         c.state(true, 1920, 720); assertEquals(600 to 400, lay())
         c.state(true, 300, 400); assertEquals(600 to 400, lay())
+        // The buffer at MG4Link's size: its whole picture scaled into the card (29/11)
+        c.state(true, 684, 480)
+        fun field(n: String) = ProjectionTileCard::class.java.getDeclaredField(n).apply { isAccessible = true }.getInt(c)
+        assertEquals(684 to 480, field("bufferW") to field("bufferH"))
+        assertEquals("the view still fills the card", 600 to 400, lay())
+        c.state(true, 0, 0); assertEquals("0 x 0 ignored", 684, field("bufferW"))
     }
 
     @Test fun boundToMg4LinksTileService() {
