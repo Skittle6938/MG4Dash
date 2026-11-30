@@ -126,10 +126,12 @@ object WheelCentre {
         val before = dirBefore ?: return
         val what = held(code) ?: return
         Log.i(TAG, "direction $code held: $what, the car's step undone (${undo(code, before)})")
+        // Sent whatever the state shown: the car's step is not read back yet at this point (30/11: the 2nd held press
+        // in a row put nothing back, the shown temperature, fan or AUTO still equal to the noted one)
         when (undo(code, before)) {
-            Undo.TEMP -> CarBridge.setTempValue(before.temp!!)
-            Undo.AUTO -> if (s.autoOn != true) CarBridge.toggleAuto()
-            Undo.FAN -> CarBridge.setFanLevel(before.fan!!)
+            Undo.TEMP -> CarBridge.restoreTemp(before.temp!!)
+            Undo.AUTO -> CarBridge.restoreAuto()
+            Undo.FAN -> CarBridge.restoreFan(before.fan!!)
             Undo.NONE -> Unit
         }
         when (what) {
