@@ -567,30 +567,49 @@ class SettingsActivity : AppCompatActivity() {
         if (app.mg4dash.car.CarWindows.available) {
             val cal = panel(right, getString(R.string.wcal_panel))
             text(cal, getString(R.string.wcal_desc), 15f, R.color.text_sub)
-            // Each window: calibrated, or 5 s each way, and its two times set by hand by 0.1 s (30/11, Marc, #156)
+            // Each window on one line (30/11, Marc, #156): its name, its down and up times (5 s, or calibrated, set by hand
+            // by 0.1 s) under the two column headings, and its Calibrate / Recalibrate button at the end
             val step = app.mg4dash.car.CarWindows.CAL_STEP_MS
+            val gap = dp(16)
+            // The button column as wide as the longer of its two words in this language, so the columns line up
+            val buttonW = listOf(R.string.wcal_calibrate, R.string.wcal_recalibrate).maxOf { id ->
+                app.mg4dash.ui.Rows.actionButton(this, getString(id)) {}.apply { measure(0, 0) }.measuredWidth
+            }
+            fun stepperFor(w: app.mg4dash.car.CarWindows.Win, name: Int, open: Boolean, way: Int) = app.mg4dash.ui.Stepper(this,
+                (app.mg4dash.car.CarWindows.CAL_MIN_MS / step).toInt(), (app.mg4dash.car.CarWindows.CAL_MAX_MS / step).toInt(),
+                label = { String.format(java.util.Locale.getDefault(), "%.1f s", it / 10f) }, typedTitle = "${getString(name)} · ${getString(way)}",
+                parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 10) } },
+                valueMinDp = 76,
+                get = { Math.round(app.mg4dash.car.CarWindows.courseFor(w, open, this) / step.toFloat()) },
+                set = { app.mg4dash.car.CarWindows.setTime(this, w, open, it * step) })
+            // The steppers' width: − value + (56 + 6 + value + 6 + 56), the value at least 76 dp
+            val stepperW = stepperFor(WindowCalibration.WINDOWS[0].first, WindowCalibration.WINDOWS[0].second, true, R.string.wcal_down)
+                .view.apply { measure(0, 0) }.measuredWidth
+            // The headings, once, centred over their columns
+            val heads = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; tag = "wcal_heads"; setPadding(0, dp(10), 0, 0) }
+            heads.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            for (way in listOf(R.string.wcal_down, R.string.wcal_up)) heads.addView(TextView(this).apply {
+                text = getString(way); gravity = Gravity.CENTER; setTextColor(color(R.color.text_title))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.textSp(16f))
+            }, LinearLayout.LayoutParams(stepperW, -2).apply { leftMargin = gap })
+            heads.addView(View(this), LinearLayout.LayoutParams(buttonW, 1).apply { leftMargin = gap })
+            cal.addView(heads, LinearLayout.LayoutParams(-1, -2))
             WindowCalibration.WINDOWS.forEach { (w, name) ->
+                val line = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "wcal_line"
+                    minimumHeight = dp(app.mg4dash.ui.Rows.ROW_DP); setPadding(0, dp(8), 0, dp(8))
+                }
+                // A long name goes on two lines rather than pushing the rest
+                line.addView(TextView(this).apply {
+                    text = getString(name); setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); maxLines = 2
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                for ((open, way) in listOf(true to R.string.wcal_down, false to R.string.wcal_up))
+                    line.addView(stepperFor(w, name, open, way).view, LinearLayout.LayoutParams(stepperW, -2).apply { leftMargin = gap })
                 val label = if (app.mg4dash.car.CarWindows.calibration(w, this) != null) R.string.wcal_recalibrate else R.string.wcal_calibrate
-                val go = app.mg4dash.ui.Rows.actionButton(this, getString(label)) { WindowCalibration.show(this, w, getString(name)) { recreate() } }
-                app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(name), null, go, null))
-                // Down and up side by side, on one line under its name (30/11, Marc)
-                val times = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "wcal_times"
-                    minimumHeight = dp(app.mg4dash.ui.Rows.ROW_DP); setPadding(0, dp(6), 0, dp(12))
-                }
-                for ((open, way) in listOf(true to R.string.wcal_down, false to R.string.wcal_up)) {
-                    val time = app.mg4dash.ui.Stepper(this, (app.mg4dash.car.CarWindows.CAL_MIN_MS / step).toInt(), (app.mg4dash.car.CarWindows.CAL_MAX_MS / step).toInt(),
-                        label = { String.format(java.util.Locale.getDefault(), "%.1f s", it / 10f) }, typedTitle = "${getString(name)} · ${getString(way)}",
-                        parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 10) } },
-                        get = { Math.round(app.mg4dash.car.CarWindows.courseFor(w, open, this) / step.toFloat()) },
-                        set = { app.mg4dash.car.CarWindows.setTime(this, w, open, it * step) }, valueMinDp = 84)
-                    times.addView(TextView(this).apply {
-                        text = getString(way); setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                        maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                    }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (!open) leftMargin = dp(24) })
-                    times.addView(time.view, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
-                }
-                app.mg4dash.ui.Rows.add(cal, times)
+                line.addView(app.mg4dash.ui.Rows.actionButton(this, getString(label)) { WindowCalibration.show(this, w, getString(name)) { recreate() } },
+                    LinearLayout.LayoutParams(buttonW, -2).apply { leftMargin = gap })
+                if (w != WindowCalibration.WINDOWS.first().first) cal.addView(app.mg4dash.ui.Rows.divider(this), LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2)))
+                cal.addView(line, LinearLayout.LayoutParams(-1, -2))
             }
             val reset = app.mg4dash.ui.Rows.actionButton(this, getString(R.string.wc_reset)) { app.mg4dash.car.CarWindows.clearCalibrations(this); recreate() }
             app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_reset), getString(R.string.wcal_default_desc), reset, null))
