@@ -141,11 +141,25 @@ object EmbeddedApp {
     const val SAIC_PHONE = "com.saicmotor.btphone"
     /** SystemUI, whose climate pop-up forced the top bar (30/11). */
     const val SYSTEMUI = "com.android.systemui"
-    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     private var reread = Runnable {}
 
     private fun mapPackage(context: Context): String? =
         app.mg4dash.system.Prefs(context).mapApp?.let { ComponentName.unflattenFromString(it)?.packageName }
+
+    /**
+     * What MG4Dash claims in policy_control: itself and the map's app in full, the SAIC phone's call window (17/11: it
+     * does not ask for full screen, so the top bar came back over home for the whole call), and SystemUI in the status
+     * filter for the steering wheel's climate pop-up (30/11: its window carries FLAG_FORCE_NOT_FULLSCREEN, which
+     * brought the top bar back; PolicyControl takes that flag off), only where MG4Dash's pop-up overlay is for this
+     * SystemUI. Nothing out of full screen.
+     */
+    internal fun claims(self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, popupOverlay: Boolean): Map<String, Set<ImmersiveMode>> = buildMap {
+        if (!fullscreen) return@buildMap
+        if (mapPkg != null) { put(self, setOf(ImmersiveMode.FULL)); put(mapPkg, setOf(ImmersiveMode.FULL)) }
+        if (callBarHidden) put(SAIC_PHONE, setOf(ImmersiveMode.FULL))
+        if (popupOverlay) put(SYSTEMUI, setOf(ImmersiveMode.STATUS))
+    }
 
     /**
      * One pass of the common rule; true when something was written, or a write was refused (the
@@ -156,16 +170,7 @@ object EmbeddedApp {
         // The car's package even on the emulator build (app.mg4dash.emu): the key of the common rule
         val self = ImmersivePolicy.MG4DASH
         val prefs = app.mg4dash.system.Prefs(context)
-        val wanted = buildMap {
-            if (prefs.fullscreen && pkg != null) { put(self, setOf(ImmersiveMode.FULL)); put(pkg, setOf(ImmersiveMode.FULL)) }
-            // The SAIC phone's call window (17/11): it does not ask for full screen, so the top bar came back over
-            // home for the whole call; forced like the map's app, the bar stays hidden (a swipe from the top still shows it)
-            if (prefs.fullscreen && prefs.callBarHidden) put(SAIC_PHONE, setOf(ImmersiveMode.FULL))
-            // The steering wheel's climate pop-up (30/11): its window carries FLAG_FORCE_NOT_FULLSCREEN, which brought
-            // the top bar back; SystemUI in the status filter takes that flag off (PolicyControl). Only where MG4Dash's
-            // pop-up overlay is for this SystemUI, so nothing changes elsewhere
-            if (prefs.fullscreen && app.mg4dash.system.HvacPopupOverlay.fits(context)) put(SYSTEMUI, setOf(ImmersiveMode.STATUS))
-        }
+        val wanted = claims(self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }
         // A refused write stops the pass, the tracking keys as they are: the re-read takes over

@@ -55,6 +55,9 @@ object PopupLeds {
 
     enum class Lamp { DEFROST_FRONT, DEFROST_REAR, RECIRC, AC }
 
+    /** The lamps are shown while the pop-up is, the wheel on the climate. */
+    fun shownFor(function: Int?): Boolean = function == WheelCentre.CLIMATE
+
     /** The lamps lit for a climate state. */
     fun lit(s: VehicleState): Set<Lamp> = buildSet {
         if (s.hvacOn == true) {
@@ -92,7 +95,7 @@ object PopupLeds {
         override fun run() {
             val c = app ?: return
             Thread {
-                val on = CarProps.getInt(CarProps.SWC_FUNCTION) == WheelCentre.CLIMATE
+                val on = shownFor(CarProps.getInt(CarProps.SWC_FUNCTION))
                 val frame = if (on && view == null) frame() else null
                 main.post {
                     if (!on) { hide(); return@post }

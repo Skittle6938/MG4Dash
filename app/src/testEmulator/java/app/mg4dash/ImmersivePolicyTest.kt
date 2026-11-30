@@ -134,6 +134,18 @@ class ImmersivePolicyTest {
         assertEquals("immersive.full=$D,$tel:immersive.status=$D,$tel,$sys", v.policy)
     }
 
+    /** What MG4Dash claims (30/11): SystemUI in the status filter only with the pop-up overlay and in full screen. */
+    @Test fun `13c SystemUI reclamee seulement avec l overlay du popup`() {
+        val sys = app.mg4dash.ui.EmbeddedApp.SYSTEMUI
+        fun c(full: Boolean, overlay: Boolean) = app.mg4dash.ui.EmbeddedApp.claims(D, full, "com.map", false, overlay)
+        assertEquals(setOf(app.mg4dash.system.ImmersiveMode.STATUS), c(true, true)[sys])
+        assertEquals("no pop-up overlay", null, c(true, false)[sys])
+        assertEquals("not in full screen: nothing at all", emptyMap<String, Set<app.mg4dash.system.ImmersiveMode>>(), c(false, true))
+        // Taken back when no longer wanted
+        val v = Voiture().passe(D, "$D,$sys/status").passe(D, D)
+        assertFalse(v.policy.orEmpty().contains(sys))
+    }
+
     @Test fun `14 changement de mode`() {
         val v = Voiture().passe(C, "W/status").passe(D, "$D,O").passe(C, "W")
         assertEquals("immersive.full=$D,O,W", v.policy)

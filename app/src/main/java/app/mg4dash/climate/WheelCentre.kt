@@ -72,9 +72,30 @@ object WheelCentre {
         else -> Undo.NONE
     }
 
-    @Volatile private var dirBefore: Before? = null
-    @Volatile private var dirCode = 0
-    @Volatile private var dirLongDone = false
+    /**
+     * One direction's press: the state noted at its first report (a held key's repeats come as presses too), its
+     * function fired once when it becomes long, everything forgotten at the release (so the next press in a row starts
+     * afresh).
+     */
+    class HeldPress {
+        private var code = 0
+        private var before: Before? = null
+        private var fired = false
+
+        /** A report of [code]; returns the state to put back when the held function is to run now, else null. */
+        fun report(code: Int, down: Boolean, long: Boolean, now: Before): Before? {
+            if (!down) { this.code = 0; before = null; fired = false; return null }
+            if (!long) {
+                if (this.code != code || before == null) { this.code = code; before = now; fired = false }
+                return null
+            }
+            if (fired || this.code != code) return null
+            fired = true
+            return before
+        }
+    }
+
+    private val press = HeldPress()
 
     fun action(function: Int?, code: Int, down: Boolean, long: Boolean, wasAuto: Boolean, longSeen: Boolean,
                hvacOn: Boolean?): Action = when {
@@ -117,16 +138,8 @@ object WheelCentre {
     /** A direction: the state noted at its press; held, the car's step undone, then its function toggled once. */
     private fun direction(code: Int, down: Boolean, long: Boolean) {
         val s = CarBridge.state.value
-        if (down && !long) {
-            // The first report of the press (the repeats of a held key come as presses too): noted once
-            if (dirCode != code || dirBefore == null) { dirCode = code; dirBefore = Before(s.driverTemp, s.fanSpeed, s.autoOn); dirLongDone = false }
-            return
-        }
-        if (!down) { dirBefore = null; dirCode = 0; dirLongDone = false; return }
-        // Held
-        if (dirLongDone || dirCode != code || s.hvacOn != true) return
-        dirLongDone = true
-        val before = dirBefore ?: return
+        val before = press.report(code, down, long, Before(s.driverTemp, s.fanSpeed, s.autoOn)) ?: return
+        if (s.hvacOn != true) return
         val what = held(code) ?: return
         Log.i(TAG, "direction $code held: $what, the car's step undone (${undo(code, before)})")
         // Sent whatever the state shown: the car's step is not read back yet at this point (30/11: the 2nd held press
