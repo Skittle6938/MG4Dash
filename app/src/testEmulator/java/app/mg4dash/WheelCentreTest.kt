@@ -65,6 +65,10 @@ class WheelCentreTest {
         assertEquals(WheelCentre.Undo.TEMP, WheelCentre.undo(298, b))
         assertEquals(WheelCentre.Undo.FAN, WheelCentre.undo(299, b))
         assertEquals("AUTO before: AUTO back", WheelCentre.Undo.AUTO, WheelCentre.undo(300, b.copy(auto = true)))
+        assertEquals("recirculated → automatic", 2, WheelCentre.recircHeld(0))
+        assertEquals("outside → recirculated", 0, WheelCentre.recircHeld(1))
+        assertEquals("automatic → recirculated", 0, WheelCentre.recircHeld(2))
+        assertEquals("unknown → recirculated", 0, WheelCentre.recircHeld(null))
         assertEquals("nothing known", WheelCentre.Undo.NONE, WheelCentre.undo(297, WheelCentre.Before(null, null, null)))
     }
 
