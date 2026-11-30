@@ -74,6 +74,7 @@ object EnergyLogger {
     @Volatile var lastPowerW: Float? = null; private set
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val jobs = mutableListOf<kotlinx.coroutines.Job>()
 
     fun start(context: Context) {
         val prefs = Prefs(context)
@@ -81,8 +82,11 @@ object EnergyLogger {
         val file = File(dir, "energy_log.csv")
         Log.i(TAG, "file: Android/data/<app>/files/${file.name} (enabled: ${prefs.energyLog})")
 
+        // One pair of loops per process: the previous ones stopped (a new app per test started them each)
+        jobs.forEach { it.cancel() }
+        jobs.clear()
         // Power integration, every second
-        scope.launch {
+        jobs += scope.launch {
             var last = System.currentTimeMillis()
             while (true) {
                 delay(1000)
@@ -100,7 +104,7 @@ object EnergyLogger {
 
         // CSV line every 5 s, kept in memory and written every 5 min (or as soon as the car
         // goes to sleep or the option is turned off): 60 times fewer writes to the head unit's storage
-        scope.launch {
+        jobs += scope.launch {
             val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
             val pending = StringBuilder()
             var pendingSince = 0L

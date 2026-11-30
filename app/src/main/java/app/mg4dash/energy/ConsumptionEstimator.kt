@@ -41,6 +41,7 @@ object ConsumptionEstimator {
     val trip: StateFlow<Trip> = _trip
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var job: kotlinx.coroutines.Job? = null
     private var tripStartKm: Int? = null
     private var tripStartSoc: Int? = null
     private var lastShown: Boolean? = null
@@ -48,7 +49,9 @@ object ConsumptionEstimator {
     fun start(context: Context) {
         val prefs = Prefs(context)
         val sp = prefs.raw
-        scope.launch {
+        // One collector per process: the previous one stopped (a new app per test started one each)
+        job?.cancel()
+        job = scope.launch {
             CarBridge.state.collect { s ->
                 val km = s.odometerKm ?: return@collect
                 val soc = s.batteryPercent ?: return@collect

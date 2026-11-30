@@ -20,13 +20,18 @@ class LauncherApp : Application() {
      * once, which repairs it; then the crash goes on as usual. Only Android's own classes here: MG4Dash's may not load.
      */
     private fun tellRescueWhenCodeDoesNotLoad(base: android.content.Context) {
+        // Once per process (tests make a new app for each test: no chain of handlers, the latest app's context)
+        rescueBase = base
+        if (rescueInstalled) return
+        rescueInstalled = true
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
+                val ctx = rescueBase ?: throw IllegalStateException("no app")
                 var e: Throwable? = error
                 var load = false
                 while (e != null && !load) { load = e is ClassNotFoundException || e is LinkageError; e = e.cause }
-                if (load) base.sendBroadcast(android.content.Intent("app.mg4dash.rescue.CRASH").setPackage("app.mg4dash.rescue")
+                if (load) ctx.sendBroadcast(android.content.Intent("app.mg4dash.rescue.CRASH").setPackage("app.mg4dash.rescue")
                     .addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES or android.content.Intent.FLAG_RECEIVER_FOREGROUND))
             } catch (_: Throwable) {}
             previous?.uncaughtException(thread, error)
@@ -101,7 +106,9 @@ class LauncherApp : Application() {
         app.mg4dash.system.StorageCleaner.watchCarLogs(this)
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.on(this)) { startMaintenance(); return }
         // Profiles, not in maintenance mode (no switch there: it would set the drive and the brightness)
-        app.mg4dash.system.Profiles.onSwitch { afterProfileSwitch(it) }
+        // One listener per process: the latest app's (a new app per test would pile them up)
+        switchListener?.let { app.mg4dash.system.Profiles.offSwitch(it) }
+        switchListener = { p: app.mg4dash.system.Profiles.Profile -> afterProfileSwitch(p) }.also { app.mg4dash.system.Profiles.onSwitch(it) }
         // Each trip marked with the profile driving (step 12); the first profile's left unmarked, as the trips from before
         app.mg4dash.energy.TripLog.profile = { app.mg4dash.system.Profiles.current(this).id.takeIf { it != "p1" } }
         // Shortcuts menu, and MG's fog light button hidden by the SystemUI overlay (installed and switched with the
@@ -211,10 +218,15 @@ class LauncherApp : Application() {
      * so the car's screen never stays unusable.
      */
     private fun installCrashGuard() {
+        // Once per process, on the latest app (see tellRescueWhenCodeDoesNotLoad)
+        guardApp = this
+        if (guardInstalled) return
+        guardInstalled = true
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
-                val sp = getSharedPreferences("crash_guard", MODE_PRIVATE)
+                val app = guardApp ?: throw IllegalStateException("no app")
+                val sp = app.getSharedPreferences("crash_guard", MODE_PRIVATE)
                 val now = System.currentTimeMillis()
                 val recent = (sp.getString("times", "") ?: "")
                     .split(',').mapNotNull { it.toLongOrNull() }
@@ -223,7 +235,7 @@ class LauncherApp : Application() {
                 Log.e("Crash", "crash #${recent.size} in the window", error)
                 if (recent.size >= CRASH_LIMIT) {
                     sp.edit().putString("times", "").putBoolean("fell_back", true).commit()
-                    HomeSwitcher.switchToStock(this, auto = true)
+                    HomeSwitcher.switchToStock(app, auto = true)
                 }
             } catch (_: Throwable) {
                 // Never hide the original crash.
@@ -233,6 +245,13 @@ class LauncherApp : Application() {
     }
 
     companion object {
+        // The process-wide handlers and listener: installed once, pointing at the latest app
+        @Volatile private var rescueBase: android.content.Context? = null
+        @Volatile private var rescueInstalled = false
+        @Volatile private var guardApp: LauncherApp? = null
+        @Volatile private var guardInstalled = false
+        @Volatile private var switchListener: ((app.mg4dash.system.Profiles.Profile) -> Unit)? = null
+
         /**
          * The first install's defaults, written once ([defaults_v1] marks it done) and only on an empty preferences file:
          * an existing install keeps its settings, a restore made later wins. True when they were written.
