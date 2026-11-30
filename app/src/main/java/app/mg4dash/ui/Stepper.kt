@@ -24,6 +24,8 @@ class Stepper(
     private val label: (Int) -> String,
     private val typedTitle: String,
     private val parse: (String) -> Int? = { it.trim().replace(',', '.').toFloatOrNull()?.toInt() },
+    /** The value's least width: narrower where two steppers share a line (the windows' times, 30/11). */
+    valueMinDp: Int = 120,
     private val get: () -> Int, private val set: (Int) -> Unit,
 ) {
     private val d = a.resources.displayMetrics.density
@@ -31,7 +33,7 @@ class Stepper(
     private val value = TextView(a).apply {
         gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP); setTextColor(Themes.select(a))
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        minWidth = dp(120); setPadding(dp(8), 0, dp(8), 0); Rows.touchable(this)
+        minWidth = dp(valueMinDp); setPadding(dp(8), 0, dp(8), 0); Rows.touchable(this)
         setOnClickListener { type() }
     }
     private val minus = button("−", -1)

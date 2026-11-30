@@ -516,22 +516,38 @@ class SettingsActivity : AppCompatActivity() {
         fun stepper(label: String, desc: String?, min: Int, max: Int, step: Int, unit: String, get: () -> Int, put: (Int) -> Unit) {
             val st = app.mg4dash.ui.Stepper(this, min, max, step = { _, _ -> step }, label = { "$it $unit" }, typedTitle = label,
                 get = get, set = put)
+            // Lined up with the steppers followed by a switch (84 dp and its 20 dp gap)
+            st.view.setPadding(0, 0, dp(104), 0)
             app.mg4dash.ui.Rows.add(currentPanel!!, app.mg4dash.ui.Rows.row(this, label, desc, st.view, null))
         }
         val auto = panel(left, getString(R.string.wc_panel_auto)); currentPanel = auto
         toggle(auto, R.string.wc_enable, R.string.wc_enable_desc, { s().enabled }) { v -> set { it.copy(enabled = v) } }
         text(auto, getString(R.string.wc_arm), 16f, R.color.text_title)
-        toggle(auto, R.string.wc_speed, null, { s().speedOn }) { v -> set { it.copy(speedOn = v) } }
-        stepper(getString(R.string.wc_speed), null, T.SPEED_MIN_KMH, T.SPEED_MAX_KMH, 5, "km/h", { s().speedKmh }) { v -> set { it.copy(speedKmh = v) } }
-        toggle(auto, R.string.wc_time, null, { s().timeOn }) { v -> set { it.copy(timeOn = v) } }
-        stepper(getString(R.string.wc_time), null, T.TIME_MIN_MIN, T.TIME_MAX_MIN, 1, "min", { s().timeMin }) { v -> set { it.copy(timeMin = v) } }
+        // Each switch with its value on one line (30/11, Marc: denser and clearer); the value dimmed while it is off
+        fun switchedStepper(labelRes: Int, descRes: Int?, on: () -> Boolean, setOn: (Boolean) -> Unit, st: app.mg4dash.ui.Stepper) {
+            val sw = app.mg4dash.ui.SwitchView(this).apply { this.on = on() }
+            val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            controls.addView(st.view)
+            controls.addView(sw, LinearLayout.LayoutParams(sw.layoutParams).apply { leftMargin = dp(20) })
+            fun dim() { st.view.alpha = if (on()) 1f else 0.4f }
+            dim()
+            app.mg4dash.ui.Rows.add(auto, app.mg4dash.ui.Rows.row(this, getString(labelRes), descRes?.let { getString(it) }, controls) {
+                setOn(!on()); sw.on = on(); dim()
+            })
+        }
+        fun stepperOf(title: String, min: Int, max: Int, step: Int, unit: String, get: () -> Int, put: (Int) -> Unit) =
+            app.mg4dash.ui.Stepper(this, min, max, step = { _, _ -> step }, label = { "$it $unit" }, typedTitle = title, get = get, set = put)
+        switchedStepper(R.string.wc_speed, null, { s().speedOn }, { v -> set { it.copy(speedOn = v) } },
+            stepperOf(getString(R.string.wc_speed), T.SPEED_MIN_KMH, T.SPEED_MAX_KMH, 5, "km/h", { s().speedKmh }) { v -> set { it.copy(speedKmh = v) } })
+        switchedStepper(R.string.wc_time, null, { s().timeOn }, { v -> set { it.copy(timeOn = v) } },
+            stepperOf(getString(R.string.wc_time), T.TIME_MIN_MIN, T.TIME_MAX_MIN, 1, "min", { s().timeMin }) { v -> set { it.copy(timeMin = v) } })
         toggle(auto, R.string.wc_both, R.string.wc_both_desc, { s().both }) { v -> set { it.copy(both = v) } }
         stepper(getString(R.string.wc_delay), null, T.DELAY_MIN_S, T.DELAY_MAX_S, 1, "s", { s().delayS }) { v -> set { it.copy(delayS = v) } }
-        toggle(auto, R.string.wc_beep, R.string.wc_beep_desc, { s().beep }) { v -> set { it.copy(beep = v) } }
-        // Its volume, heard at each change (28/11, Marc)
-        stepper(getString(R.string.wc_beep_volume), null, W.VOLUME_MIN, W.VOLUME_MAX, W.VOLUME_STEP, "%", { s().beepVolume }) { v ->
-            set { it.copy(beepVolume = v) }; W.beep(v)
-        }
+        // The beep and its volume, heard at each change (28/11, Marc)
+        switchedStepper(R.string.wc_beep, R.string.wc_beep_desc, { s().beep }, { v -> set { it.copy(beep = v) } },
+            stepperOf(getString(R.string.wc_beep_volume), W.VOLUME_MIN, W.VOLUME_MAX, W.VOLUME_STEP, "%", { s().beepVolume }) { v ->
+                set { it.copy(beepVolume = v) }; W.beep(v)
+            })
         val lastText = W.last(this)?.let { (r, at) ->
             val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(at))
             val day = android.text.format.DateFormat.getMediumDateFormat(this).format(java.util.Date(at))
@@ -557,14 +573,24 @@ class SettingsActivity : AppCompatActivity() {
                 val label = if (app.mg4dash.car.CarWindows.calibration(w, this) != null) R.string.wcal_recalibrate else R.string.wcal_calibrate
                 val go = app.mg4dash.ui.Rows.actionButton(this, getString(label)) { WindowCalibration.show(this, w, getString(name)) { recreate() } }
                 app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(name), null, go, null))
+                // Down and up side by side, on one line under its name (30/11, Marc)
+                val times = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = "wcal_times"
+                    minimumHeight = dp(app.mg4dash.ui.Rows.ROW_DP); setPadding(0, dp(6), 0, dp(12))
+                }
                 for ((open, way) in listOf(true to R.string.wcal_down, false to R.string.wcal_up)) {
                     val time = app.mg4dash.ui.Stepper(this, (app.mg4dash.car.CarWindows.CAL_MIN_MS / step).toInt(), (app.mg4dash.car.CarWindows.CAL_MAX_MS / step).toInt(),
                         label = { String.format(java.util.Locale.getDefault(), "%.1f s", it / 10f) }, typedTitle = "${getString(name)} · ${getString(way)}",
                         parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 10) } },
                         get = { Math.round(app.mg4dash.car.CarWindows.courseFor(w, open, this) / step.toFloat()) },
-                        set = { app.mg4dash.car.CarWindows.setTime(this, w, open, it * step) })
-                    app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(way), null, time.view, null))
+                        set = { app.mg4dash.car.CarWindows.setTime(this, w, open, it * step) }, valueMinDp = 84)
+                    times.addView(TextView(this).apply {
+                        text = getString(way); setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                        maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (!open) leftMargin = dp(24) })
+                    times.addView(time.view, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
                 }
+                app.mg4dash.ui.Rows.add(cal, times)
             }
             val reset = app.mg4dash.ui.Rows.actionButton(this, getString(R.string.wc_reset)) { app.mg4dash.car.CarWindows.clearCalibrations(this); recreate() }
             app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_reset), getString(R.string.wcal_default_desc), reset, null))
