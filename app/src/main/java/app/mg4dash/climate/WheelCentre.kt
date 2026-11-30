@@ -1,0 +1,75 @@
+package app.mg4dash.climate
+
+import android.content.Context
+import app.mg4dash.car.CarBridge
+import app.mg4dash.system.Firmware
+import app.mg4dash.system.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/**
+ * The right joystick's centre with the steering wheel on the climate (a "*" set to Climate, wheel function
+ * 0x21407b14 = 2): the car turns a press into AUTO, MG4Dash adds what the car does not do (30/11, Marc):
+ * - pressed again with the climate already in AUTO: back to manual, with the fan, direction and recirculation from
+ *   before (as the climate card's AUTO button, [CarBridge.toggleAuto]), decided at the release;
+ * - held: the climate switched off.
+ * The climate popup's bottom line says so ([app.mg4dash.system.HvacPopupOverlay]).
+ */
+object WheelCentre {
+    private const val TAG = "WheelCentre"
+    /** Wheel function with the wheel on the climate. */
+    const val CLIMATE = 2
+    /** Right joystick centre. */
+    const val KEY_CENTRE = 301
+    /** AUTO already on for this long at the press: the press is a second one (the car answers in ~50 ms). */
+    private const val AUTO_SETTLED_MS = 500L
+
+    /** Tests: the firmware family to use instead of the car's. */
+    @Volatile internal var familyOverride: Firmware.Family? = null
+
+    /** Since when (elapsedRealtime) the climate is in AUTO, 0 = not in AUTO. */
+    @Volatile private var autoSince = 0L
+    /** The current press: AUTO already settled when it went down, and whether it became a long press. */
+    @Volatile private var wasAuto = false
+    @Volatile private var longSeen = false
+
+    enum class Action { NONE, MANUAL, CLIMATE_OFF }
+
+    fun action(function: Int?, code: Int, down: Boolean, long: Boolean, wasAuto: Boolean, longSeen: Boolean,
+               hvacOn: Boolean?): Action = when {
+        function != CLIMATE || code != KEY_CENTRE -> Action.NONE
+        down && long -> if (!longSeen && hvacOn == true) Action.CLIMATE_OFF else Action.NONE
+        !down && !longSeen && wasAuto && hvacOn == true -> Action.MANUAL
+        else -> Action.NONE
+    }
+
+    /** AUTO on and settled at the press. */
+    fun autoSettled(autoSince: Long, now: Long): Boolean = autoSince > 0 && now - autoSince >= AUTO_SETTLED_MS
+
+    private fun supported() = (familyOverride ?: Firmware.family) == Firmware.Family.A9
+
+    /** MG4Dash's start: notes when AUTO comes on. */
+    fun start() {
+        if (!supported()) return
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            CarBridge.state.collect { s ->
+                val on = s.autoOn == true && s.hvacOn == true
+                if (!on) autoSince = 0L else if (autoSince == 0L) autoSince = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+    }
+
+    /** A wheel button with the wheel away from the central screen (from [app.mg4dash.system.StarKey]). */
+    @Suppress("UNUSED_PARAMETER")
+    fun key(context: Context, function: Int?, code: Int, down: Boolean, long: Boolean) {
+        if (function != CLIMATE || code != KEY_CENTRE || !supported()) return
+        if (down && !long) { wasAuto = autoSettled(autoSince, android.os.SystemClock.elapsedRealtime()); longSeen = false; return }
+        when (action(function, code, down, long, wasAuto, longSeen, CarBridge.state.value.hvacOn)) {
+            Action.CLIMATE_OFF -> { longSeen = true; Log.i(TAG, "centre held: climate off"); CarBridge.setHvac(false) }
+            Action.MANUAL -> { Log.i(TAG, "centre pressed again in AUTO: manual, previous settings back"); autoSince = 0L; CarBridge.toggleAuto() }
+            Action.NONE -> if (down && long) longSeen = true
+        }
+    }
+}

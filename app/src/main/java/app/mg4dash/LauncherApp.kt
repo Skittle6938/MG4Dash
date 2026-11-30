@@ -115,6 +115,8 @@ class LauncherApp : Application() {
         // setting): only once unlocked, as they read the settings (unreadable from the boot screen: MG4Dash crashed in
         // a loop at start and Android showed its launcher picker)
         app.mg4dash.system.FogOverlay.start(this)
+        // The steering wheel's climate popup on black, its bottom line about the centre button (30/11)
+        app.mg4dash.system.HvacPopupOverlay.start(this)
         app.mg4dash.ui.ShortcutsPanel.init(this)
         app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
         // Brightness (automatic and its shift) put back as it was: the car resets it at each start (15/11)
@@ -162,6 +164,7 @@ class LauncherApp : Application() {
             app.mg4dash.system.LauncherLink.start(this)
             app.mg4dash.energy.V2lAuto.start(this)
             app.mg4dash.energy.PlugActions.start(this)
+            app.mg4dash.climate.WheelCentre.start()
         }
         // MG4Dash's own traffic on the Wi-Fi first, before the weather and the map ask for anything
         app.mg4dash.system.WifiFirst.start(this)

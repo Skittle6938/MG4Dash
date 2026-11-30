@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import app.mg4dash.media.MediaHub
+import app.mg4dash.climate.WheelCentre
 
 /**
  * Steering wheel "*" button set to the 360 camera (issue #33). The SAIC launcher's service does receive
@@ -67,9 +68,11 @@ object StarKey {
                 // (left = previous, right = next, as for the other sources)
                 // Wheel buttons assigned to the cluster or the quick climate window (#80): MG4Dash does not pass
                 // them to the player, like the stock launcher, which only acts on function 0 "central screen"
-                if ((code in JOY_LEFT..JOY_OK || code in VOLUME_KEYS) &&
-                    (CarProps.getInt(CarProps.SWC_FUNCTION) ?: SWC_HEAD_UNIT) != SWC_HEAD_UNIT) {
+                val function = if (code in JOY_LEFT..JOY_OK || code in VOLUME_KEYS) CarProps.getInt(CarProps.SWC_FUNCTION) else null
+                if (function != null && function != SWC_HEAD_UNIT) {
                     if (down) Log.i(TAG, "steering wheel on the driver's display or climate window: button ignored")
+                    // On the climate: the centre pressed again in AUTO goes back to manual, held switches it off (30/11)
+                    WheelCentre.key(app, function, code, down, long)
                     return
                 }
                 // Radio Dash on old firmware: right joystick, or media keys depending on wheel versions
