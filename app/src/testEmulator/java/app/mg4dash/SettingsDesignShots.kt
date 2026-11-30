@@ -82,7 +82,7 @@ class SettingsDesignShots {
     @Test fun windowsTab() {
         for ((theme, look) in looks) {
             prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme)
-                .putBoolean("settings_tabs_v2", true).putInt("settings_tab", 4).commit()
+                .putBoolean("settings_tabs_v2", true).putInt("settings_tab", 4).putBoolean("wide_bar", true).commit()
             // One window calibrated, the two others on 5 s
             app.mg4dash.car.CarWindows.setCalibration(RuntimeEnvironment.getApplication(), app.mg4dash.car.CarWindows.Win.FRONT_RIGHT, 4_100, 4_600)
             val i = android.content.Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TAB, 4)
