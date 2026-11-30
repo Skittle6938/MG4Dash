@@ -28,14 +28,18 @@ class CardSurfacesTest {
         else -> emptyList()
     }
 
-    /** The App and Web app cards: the ActivityView's SurfaceView, hidden and shown again. */
+    /**
+     * The App and Web app cards: the ActivityView's SurfaceView moved off the screen while hidden, its surface kept
+     * (the app's sound goes on), and back in place when shown.
+     */
     @Test fun embeddedAppSurfaceFollowsItsCard() {
         val av = FrameLayout(c).apply { addView(SurfaceView(c)) }
         val sv = av.getChildAt(0)
         EmbeddedApp.surfaceShown(av, false)
-        assertEquals(View.INVISIBLE, sv.visibility)
+        assertEquals(EmbeddedApp.AWAY_PX, sv.translationX, 0f)
+        assertEquals("never hidden: its surface stays", View.VISIBLE, sv.visibility)
         EmbeddedApp.surfaceShown(av, true)
-        assertEquals(View.VISIBLE, sv.visibility)
+        assertEquals(0f, sv.translationX, 0f)
         EmbeddedApp.surfaceShown(FrameLayout(c), false)   // no surface: nothing to do, no crash
     }
 

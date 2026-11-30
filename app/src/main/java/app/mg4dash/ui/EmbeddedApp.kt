@@ -126,15 +126,20 @@ object EmbeddedApp {
 
     private const val REREAD_MS = 5_000L
 
+    /** How far a hidden card's surface is moved: off any screen of these head units. */
+    internal const val AWAY_PX = 8000f
+
     /**
-     * The embedded app's SurfaceView shown or hidden with its card (30/11). An ActivityView holds a SurfaceView, which
-     * on Android 9 follows only its own visibility; hidden, its surface goes and the app's virtual display has none
-     * until it comes back (ActivityView gives it the new surface), the app running all along.
+     * The embedded app's SurfaceView out of the way while its card is hidden (30/11). An ActivityView holds a
+     * SurfaceView, which on Android 9 follows only its own visibility and kept its place under MG4Dash's window, so
+     * the hidden app came through the card shown at the same place (the Android Auto card). Moved off the screen
+     * rather than hidden: its surface and the app's virtual display stay, so the app keeps playing its sound until
+     * another source is chosen (Marc), and it comes back at once.
      */
     fun surfaceShown(v: View, on: Boolean) {
         val sv = (v as? ViewGroup)?.let { g -> (0 until g.childCount).map(g::getChildAt).firstOrNull { it is android.view.SurfaceView } } ?: return
-        val want = if (on) View.VISIBLE else View.INVISIBLE
-        if (sv.visibility != want) sv.visibility = want
+        val x = if (on) 0f else AWAY_PX
+        if (sv.translationX != x) { sv.translationX = x; sv.invalidate() }
     }
 
     /** The SAIC phone (A9 firmwares), whose call window brought the top bar back during calls. */
