@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import app.mg4dash.media.MediaHub
 import app.mg4dash.climate.WheelCentre
+import app.mg4dash.ui.PopupLeds
 
 /**
  * Steering wheel "*" button set to the 360 camera (issue #33). The SAIC launcher's service does receive
@@ -57,6 +58,9 @@ object StarKey {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 val code = code(i)
+                // The climate pop-up may come or go with a "*": its live lamps follow it (30/11)
+                if (code == KEY_LEFT_STAR || code == KEY_LEFT_STAR_ALT || code == KEY_RIGHT_STAR || code == KEY_RIGHT_STAR_ALT)
+                    PopupLeds.starPressed(c)
                 val side = WheelShortcuts.side(code, Firmware.gen)
                 if (side != null && (WheelShortcuts.testing || WheelKeyFilter.learningActive || WheelShortcuts.assigned(app, side))) return
                 val down = i.getBooleanExtra("android.intent.extra.hardkey.down", false)

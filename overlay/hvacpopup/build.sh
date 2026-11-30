@@ -4,7 +4,9 @@
 # is needed (#113 concerns layouts only). Needs the Android SDK build-tools, the API 28 platform and the AOSP
 # platform key (platform.pk8 next to platform.x509.pem in ../../keys).
 # The background is SystemUI's icon_bg_eh32_dialog_not_tai.png (A9_Systemui_V1.0.0.222) with its grey taken down to
-# black: levels (v - 58) * 255 / 197 on each channel, alpha kept.
+# black: levels (v - 58) * 255 / 197 on each channel, alpha kept. Style A (30/11): icon_middle_eh32_dialog_not_tai is
+# SystemUI's cross image with four framed symbols and unlit lamps added; icon_fan_large_dialog is a power symbol
+# in the original fan colour (MG4Dash lights the lamps, ui/PopupLeds.kt).
 # Usage: overlay/hvacpopup/build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
