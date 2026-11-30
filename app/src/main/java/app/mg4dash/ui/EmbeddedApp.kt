@@ -126,6 +126,17 @@ object EmbeddedApp {
 
     private const val REREAD_MS = 5_000L
 
+    /**
+     * The embedded app's SurfaceView shown or hidden with its card (30/11). An ActivityView holds a SurfaceView, which
+     * on Android 9 follows only its own visibility; hidden, its surface goes and the app's virtual display has none
+     * until it comes back (ActivityView gives it the new surface), the app running all along.
+     */
+    fun surfaceShown(v: View, on: Boolean) {
+        val sv = (v as? ViewGroup)?.let { g -> (0 until g.childCount).map(g::getChildAt).firstOrNull { it is android.view.SurfaceView } } ?: return
+        val want = if (on) View.VISIBLE else View.INVISIBLE
+        if (sv.visibility != want) sv.visibility = want
+    }
+
     /** The SAIC phone (A9 firmwares), whose call window brought the top bar back during calls. */
     const val SAIC_PHONE = "com.saicmotor.btphone"
     /** SystemUI, whose climate pop-up forced the top bar (30/11). */

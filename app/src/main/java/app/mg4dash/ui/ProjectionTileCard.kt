@@ -213,6 +213,11 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
 
     override fun shown(on: Boolean) {
         wanted = on
+        // The surface itself hidden with the card (30/11): on Android 9 a SurfaceView follows only its own visibility,
+        // not its parents', so a hidden card's surface stayed under MG4Dash's window, at the same place as the card shown
+        // in its stead (the App card's app came through the Android Auto card's picture). Hidden, its surface goes
+        // (surfaceDestroyed detaches); shown, it comes back (surfaceCreated attaches)
+        surface.visibility = if (on) View.VISIBLE else View.INVISIBLE
         if (on && !bound) {
             // Covered while MG4Link last had a picture, at most [WAIT_MS] without its word; the face otherwise
             main.removeCallbacks(waitRun)

@@ -136,7 +136,7 @@ class WebCard(private val activity: android.app.Activity) : FrameLayout(activity
             }
             return
         }
-        if (appView != null && appUrl == url) { WebViewer.shown(context, true); return }
+        if (appView != null && appUrl == url) { appView?.let { EmbeddedApp.surfaceShown(it, true) }; WebViewer.shown(context, true); return }
         WebViewer.grantLocation(context)
         removeApp()
         showMessage(loading(url))
@@ -176,6 +176,8 @@ class WebCard(private val activity: android.app.Activity) : FrameLayout(activity
         web?.onPause()
         closeKeyboard()
         if (appView != null) WebViewer.shown(context, false)
+        // Its surface too: on Android 9 it stayed under the card shown at the same place (30/11)
+        appView?.let { EmbeddedApp.surfaceShown(it, false) }
     }
 
     /**
