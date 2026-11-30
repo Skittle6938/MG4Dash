@@ -813,6 +813,10 @@
     <string name="st_v2l_auto_desc">Disattivato di default. La scarica parte appena si collega il cavo V2L, con l\'autoradio acceso, e si ferma alla soglia impostata nella pagina Energia.</string>
     <string name="st_v2l_auto_warning">Attenzione: appena si collega un cavo V2L, la scarica partirà da sola, senza altre azioni, e ciò che è collegato al cavo sarà alimentato.</string>
     <string name="st_v2l_auto_enable">Attiva</string>
+    <string name="st_plug_energy">Apri la pagina Energia al collegamento di un cavo</string>
+    <string name="st_plug_energy_desc">Disattivato per impostazione predefinita. Un caricatore o l\'adattatore V2L.</string>
+    <string name="st_plug_off">Spegnere l\'auto su un caricatore lento</string>
+    <string name="st_plug_off_desc">Disattivato per impostazione predefinita. Una volta avviata una ricarica AC, in P. Avviare l\'auto con il cavo già collegato non la spegne.</string>
     <string name="st_audio_source">Sorgente audio</string>
     <string name="st_media">Multimedia</string>
     <string name="st_start_source">Sorgente all\'avvio</string>
