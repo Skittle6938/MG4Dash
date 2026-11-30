@@ -1561,8 +1561,12 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         listOf(b.mediaCard, b.mediaInfo).forEach { it.setOnLongClickListener { mediaOptions(); true } }
         b.mediaInfo.setOnClickListener {
             if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
-            val owner = MediaHub.ownerComponent()
-            if (owner != null) Apps.open(this, owner, "Media") else Apps.open(this, Apps.RADIO, "Radio")
+            when (val t = MediaHub.tapTarget()) {
+                is MediaHub.Tap.Open -> Apps.open(this, t.cn, "Media")
+                MediaHub.Tap.Radio -> Apps.open(this, Apps.RADIO, "Radio")
+                MediaHub.Tap.Web -> showWebPage()
+                MediaHub.Tap.Nothing -> app.mg4dash.system.Log.i("Media", "media card touched: no app to open for this source")
+            }
         }
     }
 
@@ -1826,6 +1830,21 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     private fun detachWhenLaidOut(n: Int, detach: () -> Unit) {
         columnsRow.postDelayed({ if (columnsRow.width > 0 && columnsRow.height > 0) detach() else if (n < 20) detachWhenLaidOut(n + 1, detach) }, if (n == 0) 0L else 250L)
+    }
+
+    /**
+     * The media card touched while MG4Dash's web app plays (#36: Radio Dash opened): its page. Its window over home when
+     * it is detached, else its card brought to the front of its place as a swipe would; nothing if it is nowhere.
+     */
+    internal fun showWebPage() {
+        val fw = floatWeb
+        if (fw != null && fw.floating) { floatMap?.front(false); fw.front(true); webInFront = true; return }
+        val f = frames.values.firstOrNull { Card.WEB in it.cards }
+        if (f == null) { app.mg4dash.system.Log.i("Media", "media card touched, web app playing: no web card on home"); return }
+        if (f.shown == Card.WEB) return
+        f.current = Card.WEB
+        HomeSlots.setCurrent(prefs, slotLayout, f.slot.id, Card.WEB)
+        showFrame(f)
     }
 
     /** Double tap on the web app: it leaves its card for a window over home; its place shows its other cards meanwhile. */

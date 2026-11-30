@@ -2316,6 +2316,27 @@ object MediaHub {
         return SaicMedia.openMusicApp(ctx, usb)
     }
 
+    /** What a touch on the media card's cover / info does (#36). */
+    sealed class Tap {
+        /** MG4Dash's own web app plays: its page, not an app. */
+        object Web : Tap()
+        data class Open(val cn: ComponentName) : Tap()
+        /** No source at all: the radio, as before. */
+        object Radio : Tap()
+        /** A source with no app to open: nothing (never the radio for a source that is not the radio). */
+        object Nothing : Tap()
+    }
+
+    fun tapTarget(): Tap = tapTarget(radioShown, usbShown, current?.packageName, ownerComponent())
+
+    internal fun tapTarget(radio: Boolean, usb: Boolean, pkg: String?, owner: ComponentName?): Tap = when {
+        radio -> owner?.let { Tap.Open(it) } ?: Tap.Radio
+        usb -> owner?.let { Tap.Open(it) } ?: Tap.Nothing
+        pkg == app.mg4dash.system.WebViewer.PKG -> Tap.Web
+        pkg == null -> Tap.Radio
+        else -> owner?.let { Tap.Open(it) } ?: Tap.Nothing
+    }
+
     /** Component to open when touching the media card. */
     fun ownerComponent(): ComponentName? =
         if (radioShown) ownerOf(RADIO) else if (usbShown) ownerOf(USB) else current?.packageName?.let { pkg -> ownerOf(pkg) }
