@@ -78,6 +78,27 @@ class SettingsDesignShots {
         }
     }
 
+    /** The Windows tab (30/11, #156): no common time, each window's two times with arrows; the whole tab drawn. */
+    @Test fun windowsTab() {
+        for ((theme, look) in looks) {
+            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme)
+                .putBoolean("settings_tabs_v2", true).putInt("settings_tab", 4).commit()
+            // One window calibrated, the two others on 5 s
+            app.mg4dash.car.CarWindows.setCalibration(RuntimeEnvironment.getApplication(), app.mg4dash.car.CarWindows.Win.FRONT_RIGHT, 4_100, 4_600)
+            val i = android.content.Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TAB, 4)
+            val a = Robolectric.buildActivity(SettingsActivity::class.java, i).setup().get().also { idle() }
+            page(a, "windows_tab_$look.png")
+            fun scrolls(v: View): List<android.widget.ScrollView> = (if (v is android.widget.ScrollView && v.isShown) listOf(v) else emptyList()) +
+                if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { scrolls(v.getChildAt(it)) } else emptyList()
+            val cols = scrolls(a.window.decorView).maxBy { it.width * it.height }.getChildAt(0)
+            cols.measure(View.MeasureSpec.makeMeasureSpec(cols.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            cols.layout(0, 0, cols.measuredWidth, cols.measuredHeight)
+            val bmp = Bitmap.createBitmap(cols.measuredWidth, cols.measuredHeight, Bitmap.Config.ARGB_8888)
+            Canvas(bmp).apply { drawColor(if (theme == 2) 0xFFF2F4F5.toInt() else 0xFF0B0F12.toInt()); cols.draw(this) }
+            save(bmp, "windows_tab_full_$look.png")
+        }
+    }
+
     /** The consumption curve's confirmation (an anchored bubble before, a window now). */
     @Test fun clearConfirmation() {
         for ((theme, look) in looks) {

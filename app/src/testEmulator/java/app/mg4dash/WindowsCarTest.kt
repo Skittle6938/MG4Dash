@@ -156,10 +156,36 @@ class WindowsCarTest {
         assertFalse(CarWindows.moving)
     }
 
-    @Test fun theCourseTimeIsKeptWithinItsBounds() {
-        CarWindows.setCourseMs(ctx, 500); assertEquals(CarWindows.COURSE_MIN_MS, CarWindows.courseMs(ctx))
-        CarWindows.setCourseMs(ctx, 60_000); assertEquals(CarWindows.COURSE_MAX_MS, CarWindows.courseMs(ctx))
-        CarWindows.setCourseMs(ctx, 7_500); assertEquals(7_500L, CarWindows.courseMs(ctx))
+    /** The arrows (30/11, #156): one way set by 0.1 s, the other kept, within the bounds. */
+    @Test fun aWindowsTimeSetByHand() {
+        val w = CarWindows.Win.REAR_LEFT
+        CarWindows.setTime(ctx, w, open = true, ms = 4_300)
+        assertEquals(4_300L to 5_000L, CarWindows.calibration(w, ctx))
+        CarWindows.setTime(ctx, w, open = false, ms = 5_400)
+        assertEquals(4_300L to 5_400L, CarWindows.calibration(w, ctx))
+        CarWindows.setTime(ctx, w, open = true, ms = 500); assertEquals(CarWindows.CAL_MIN_MS, CarWindows.courseFor(w, true, ctx))
+        // A calibration stored to the nearest 0.1 s (4.19 s + 0.5 s → 4.7 s), what the arrows show
+        CarWindows.setCalibration(ctx, w, 4_190, 4_640)
+        assertEquals(4_700L to 5_100L, CarWindows.calibration(w, ctx))
+        assertEquals(4_700L, CarWindows.courseFor(w, true, ctx)); assertEquals(5_100L, CarWindows.courseFor(w, false, ctx))
+        CarWindows.setTime(ctx, w, open = false, ms = 60_000); assertEquals(CarWindows.CAL_MAX_MS, CarWindows.courseFor(w, false, ctx))
+    }
+
+    /** The common time of the versions before: copied into the windows without their own, then removed; 5 s: nothing. */
+    @Test fun theOldCommonTimeMovesToTheWindows() {
+        val sp = app.mg4dash.system.Prefs(ctx).raw
+        CarWindows.setCalibration(ctx, CarWindows.Win.REAR_RIGHT, 3_000, 3_500)
+        sp.edit().putLong("win_course_ms", 7_500).commit()
+        CarWindows.migrateCommonCourse(ctx)
+        assertEquals(7_500L to 7_500L, CarWindows.calibration(CarWindows.Win.FRONT_RIGHT, ctx))
+        assertEquals(7_500L to 7_500L, CarWindows.calibration(CarWindows.Win.REAR_LEFT, ctx))
+        assertEquals("its own kept", 3_500L to 4_000L, CarWindows.calibration(CarWindows.Win.REAR_RIGHT, ctx))
+        assertNull(CarWindows.calibration(CarWindows.Win.FRONT_LEFT, ctx))
+        assertFalse(sp.contains("win_course_ms"))
+        CarWindows.clearCalibrations(ctx)
+        sp.edit().putLong("win_course_ms", 5_000).commit()
+        CarWindows.migrateCommonCourse(ctx)
+        assertNull(CarWindows.calibration(CarWindows.Win.REAR_LEFT, ctx)); assertFalse(sp.contains("win_course_ms"))
     }
 
     /** SWI69 and SWI133 / SWI68 R71 move the windows; SWI68 R46 has no windows API and hides them. */
@@ -184,7 +210,7 @@ class WindowsCarTest {
         assertFalse("off by default", s.enabled)
         assertEquals(20, s.speedKmh); assertEquals(5, s.timeMin); assertEquals(5, s.delayS)
         assertTrue(s.speedOn && s.timeOn && s.beep); assertFalse(s.both)
-        assertEquals(5_000L, CarWindows.courseMs(ctx))
+        assertEquals(5_000L, CarWindows.courseMs())
         WindowAutoClose.save(ctx, s.copy(speedKmh = 200, timeMin = 99, delayS = 99))
         val b = WindowAutoClose.settings(ctx)
         assertEquals(50, b.speedKmh); assertEquals(15, b.timeMin); assertEquals(30, b.delayS)
@@ -285,7 +311,7 @@ class WindowsCarTest {
         val keys = listOf("vh_locked", "vh_unlocked", "vh_doors", "vh_windows", "vh_windows_open_one", "vh_windows_open_n", "st_tab_windows",
             "wc_panel_auto", "wc_enable", "wc_enable_desc", "wc_arm", "wc_speed", "wc_time", "wc_both", "wc_both_desc", "wc_delay", "wc_beep",
             "wc_beep_desc", "wc_last", "wc_last_none", "wc_last_done", "wc_last_partial", "wc_last_cancelled", "wc_panel_windows",
-            "wc_course", "wc_course_desc", "wc_sensor_note", "wc_mg4control", "wc_beep_volume")
+            "wc_sensor_note", "wc_mg4control", "wc_beep_volume", "wcal_down", "wcal_up", "wcal_desc", "wcal_default_desc")
         keys.forEach { assertTrue(it, it in rows) }
         keys.forEach { k -> val cols = rows.getValue(k); assertEquals(k, 9, cols.size); assertTrue(k, cols.drop(1).all { it.isNotBlank() }) }
     }
