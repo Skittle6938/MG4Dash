@@ -137,7 +137,8 @@ object WheelCentre {
         when (what) {
             Held.DEFROST_FRONT -> CarBridge.toggleDefrostFront()
             Held.DEFROST_REAR -> CarBridge.toggleDefrostRear()
-            Held.RECIRC -> CarBridge.toggleRecirc()
+            // On / off (the card's button goes through three states): recirculated air (0) or outside air (1)
+            Held.RECIRC -> CarBridge.setRecirc(if (s.recirc == 0) 1 else 0)
             Held.AC -> CarBridge.toggleAc()
         }
     }

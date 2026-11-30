@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The climate popup's bottom line (stars_exit): the "*" to leave, and what MG4Dash adds to the wheel's centre button -->
+<!-- The climate popup's bottom line (stars_exit): the "*" to leave; the rest is shown by the symbols (style A, 30/11) -->
 <resources>
-    <string name="stars_exit">★: Çıkış · Orta: Otomatik / Manuel · Basılı tut: Kapalı</string>
+    <string name="stars_exit">★: Çıkış</string>
 </resources>

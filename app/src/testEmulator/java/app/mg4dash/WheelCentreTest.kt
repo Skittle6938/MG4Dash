@@ -4,6 +4,7 @@ import app.mg4dash.climate.WheelCentre
 import app.mg4dash.climate.WheelCentre.Action
 import app.mg4dash.system.Firmware
 import app.mg4dash.system.HvacPopupOverlay
+import app.mg4dash.ui.PopupLeds.Lamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -65,5 +66,21 @@ class WheelCentreTest {
         assertEquals(WheelCentre.Undo.FAN, WheelCentre.undo(299, b))
         assertEquals("AUTO before: AUTO back", WheelCentre.Undo.AUTO, WheelCentre.undo(300, b.copy(auto = true)))
         assertEquals("nothing known", WheelCentre.Undo.NONE, WheelCentre.undo(297, WheelCentre.Before(null, null, null)))
+    }
+
+    /** The pop-up's live lamps (style A): which are lit, and where the panel is from SystemUI's window frame. */
+    @Test fun popupLamps() {
+        val L = app.mg4dash.ui.PopupLeds
+        val on = app.mg4dash.car.VehicleState(hvacOn = true, defrostFront = true, defrostRear = false, recirc = 0, acOn = true)
+        assertEquals(setOf(Lamp.DEFROST_FRONT, Lamp.RECIRC, Lamp.AC), L.lit(on))
+        assertEquals("outside air", setOf(Lamp.DEFROST_FRONT, Lamp.AC), L.lit(on.copy(recirc = 1)))
+        assertEquals("climate off: only the rear defrost (its own)", setOf(Lamp.DEFROST_REAR), L.lit(on.copy(hvacOn = false, defrostRear = true)))
+        assertEquals(331.5f to 115f, L.panelOrigin(0, 0, 1920, 720))
+        assertEquals(402.5f to 155f, L.panelOrigin(142, 80, 1920, 720))
+        val dump = listOf("  Window #6 Window{1 u0 app.mg4dash/app.mg4dash.MainActivity}:", "    mFrame=[0,0][1920,720] last=[0,0][1920,720]",
+            "  Window #7 Window{2 u0 HvacLargeDialogImplEH32}:", "    mFrame=[142,80][1920,720] last=[142,80][1920,720]")
+        assertTrue(intArrayOf(142, 80, 1920, 720).contentEquals(L.frameIn(dump)))
+        assertEquals("not shown", null, L.frameIn(dump.take(2)))
+        assertEquals(4, L.BARS.size)
     }
 }
