@@ -87,4 +87,45 @@ class WheelCentreTest {
         assertEquals("not shown", null, L.frameIn(dump.take(2)))
         assertEquals(4, L.BARS.size)
     }
+
+    /** A held direction (30/11): noted at its first report, the repeats ignored, fired once, afresh after the release. */
+    @Test fun heldPressesInARow() {
+        val p = WheelCentre.HeldPress()
+        val first = WheelCentre.Before(22f, 4, false)
+        val stepped = WheelCentre.Before(23f, 4, false)   // the car's own step, read back later
+        assertEquals(null, p.report(297, true, false, first))
+        assertEquals("a repeat keeps the first state", null, p.report(297, true, false, stepped))
+        assertEquals("long: the state from the press", first, p.report(297, true, true, stepped))
+        assertEquals("once per press", null, p.report(297, true, true, stepped))
+        assertEquals("repeats after the long press", null, p.report(297, true, false, stepped))
+        assertEquals(null, p.report(297, false, false, stepped))
+        // The next held press in a row: its own state, fired again
+        val second = WheelCentre.Before(22f, 4, false)
+        assertEquals(null, p.report(297, true, false, second))
+        assertEquals(second, p.report(297, true, true, WheelCentre.Before(23f, 4, false)))
+        p.report(297, false, false, second)
+        // Another direction straight after
+        val fan = WheelCentre.Before(22f, 11, false)
+        assertEquals(null, p.report(300, true, false, fan))
+        assertEquals("fan at its top: the exact level put back", fan, p.report(300, true, true, WheelCentre.Before(22f, 11, false)))
+        assertEquals(WheelCentre.Undo.FAN, WheelCentre.undo(300, fan))
+        assertEquals("a long press of another key does not fire this one", null, p.report(299, true, true, fan))
+    }
+
+    @Test fun heldUndoAtTheLimits() {
+        assertEquals("temperature at HI: the exact value put back", WheelCentre.Undo.TEMP, WheelCentre.undo(297, WheelCentre.Before(33f, 4, false)))
+        assertEquals("temperature at LO", WheelCentre.Undo.TEMP, WheelCentre.undo(298, WheelCentre.Before(17f, 4, false)))
+        assertEquals("fan at 1", WheelCentre.Undo.FAN, WheelCentre.undo(299, WheelCentre.Before(22f, 1, false)))
+        assertEquals("AUTO before: AUTO back, whatever the fan", WheelCentre.Undo.AUTO, WheelCentre.undo(299, WheelCentre.Before(22f, 15, true)))
+    }
+
+    @Test fun lampsShownWithThePopupOnly() {
+        assertTrue(app.mg4dash.ui.PopupLeds.shownFor(2))
+        assertFalse(app.mg4dash.ui.PopupLeds.shownFor(0))
+        assertFalse(app.mg4dash.ui.PopupLeds.shownFor(1))
+        assertFalse(app.mg4dash.ui.PopupLeds.shownFor(null))
+        val off = app.mg4dash.car.VehicleState(hvacOn = true, defrostFront = false, defrostRear = false, recirc = 2, acOn = false)
+        assertEquals("automatic recirculation: unlit", emptySet<Lamp>(), app.mg4dash.ui.PopupLeds.lit(off))
+        assertEquals(setOf(Lamp.DEFROST_REAR), app.mg4dash.ui.PopupLeds.lit(off.copy(defrostRear = true)))
+    }
 }
