@@ -125,6 +125,15 @@ class ImmersivePolicyTest {
         assertEquals("immersive.full=$D,O:immersive.status=W,$D,O", v.policy)
     }
 
+    /** The climate pop-up (30/11): SystemUI in the status filter only, next to the map's app and the call window. */
+    @Test fun `13b SystemUI en bandeau seul pour le popup clim`() {
+        val sys = app.mg4dash.ui.EmbeddedApp.SYSTEMUI
+        val tel = app.mg4dash.ui.EmbeddedApp.SAIC_PHONE
+        assertTrue(ImmersivePolicy.isClaimable(sys))
+        val v = Voiture().passe(D, "$D,$tel,$sys/status")
+        assertEquals("immersive.full=$D,$tel:immersive.status=$D,$tel,$sys", v.policy)
+    }
+
     @Test fun `14 changement de mode`() {
         val v = Voiture().passe(C, "W/status").passe(D, "$D,O").passe(C, "W")
         assertEquals("immersive.full=$D,O,W", v.policy)
