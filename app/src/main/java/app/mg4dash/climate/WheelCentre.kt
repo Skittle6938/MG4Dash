@@ -58,6 +58,9 @@ object WheelCentre {
         else -> null
     }
 
+    /** Left held: recirculated air (0) from any other mode, back to automatic (2) from recirculated air. */
+    fun recircHeld(current: Int?): Int = if (current == 0) 2 else 0
+
     /** The state at a direction's press, to undo the car's step if the press becomes a long one. */
     data class Before(val temp: Float?, val fan: Int?, val auto: Boolean?)
 
@@ -137,8 +140,8 @@ object WheelCentre {
         when (what) {
             Held.DEFROST_FRONT -> CarBridge.toggleDefrostFront()
             Held.DEFROST_REAR -> CarBridge.toggleDefrostRear()
-            // On / off (the card's button goes through three states): recirculated air (0) or outside air (1)
-            Held.RECIRC -> CarBridge.setRecirc(if (s.recirc == 0) 1 else 0)
+            // Recirculated air and back to automatic, never forced outside air (Marc, 30/11); the card's button keeps its three states
+            Held.RECIRC -> CarBridge.setRecirc(recircHeld(s.recirc))
             Held.AC -> CarBridge.toggleAc()
         }
     }
