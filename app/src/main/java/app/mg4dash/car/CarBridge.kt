@@ -1442,6 +1442,32 @@ object CarBridge {
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }
 
+    /**
+     * The state from before a wheel press put back (the climate pop-up's held directions, 30/11), sent whatever the
+     * state shown: the car's own step from the press is not read yet when the long press comes (about 0.4 s later),
+     * so the shown value may still equal the target and a plain set would do nothing (2nd held press in a row).
+     */
+    fun restoreTemp(target: Float) {
+        _state.value = _state.value.copy(driverTemp = target)
+        holdTemp = target to System.currentTimeMillis() + HOLD_MS
+        if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
+        else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
+    }
+
+    fun restoreFan(level: Int) {
+        val target = level.coerceIn(VehicleState.FAN_MIN, VehicleState.FAN_MAX)
+        _state.value = _state.value.copy(fanSpeed = target)
+        holdFan = target to System.currentTimeMillis() + HOLD_MS
+        if (useLegacy) legacy("fan=$target") { LegacyCar.fan(target) }
+        else command("fan=$target") { it.setFanSpeed(target) }
+    }
+
+    /** AUTO back on, read from the car itself (not the state shown). */
+    fun restoreAuto() {
+        showAtOnce(Toggle.AUTO, true)
+        if (useLegacy) legacy("auto") { LegacyCar.auto(true) } else cycleTo("auto", 1, 2, { it.autoStatus.asInt() }, { it.switchAutoStatus() })
+    }
+
     /** Fan level picked on the gauge (1..11): climate off, it is turned on as with "+"; otherwise sent once and held. */
     fun setFanLevel(level: Int) {
         if (_state.value.hvacOn != true) { togglePower(); return }
