@@ -38,6 +38,8 @@ object PopupLeds {
     private const val TAG = "PopupLeds"
     /** TYPE_BOOT_PROGRESS, as the shortcuts menu: above SystemUI's pop-up (TYPE_PHONE). */
     private const val TYPE = 2021
+    /** SystemUI's pop-up window, by its title in the window list. */
+    private const val POPUP_WINDOW = "HvacLargeDialogImplEH32"
     private const val PANEL_W = 1257
     private const val PANEL_H = 490
     private const val WATCH_MS = 500L
@@ -77,7 +79,7 @@ object PopupLeds {
         var inPopup = false
         for (l in dump) {
             val t = l.trim()
-            if (t.startsWith("Window #")) inPopup = t.contains("HvacLargeDialogImplEH32")
+            if (t.startsWith("Window #")) inPopup = t.contains(POPUP_WINDOW)
             else if (inPopup && t.startsWith("mFrame=")) {
                 val n = Regex("-?\\d+").findAll(t.substringBefore(" last")).map { it.value.toInt() }.toList()
                 if (n.size >= 4) return intArrayOf(n[0], n[1], n[2], n[3])
