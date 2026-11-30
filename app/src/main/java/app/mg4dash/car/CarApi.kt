@@ -49,6 +49,9 @@ class AdapterService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.ICarAd
 internal class IpkStarService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.ipk.ICarIpkService") {
     fun hvacCustomSwitch() = int(10)
     fun setHvacCustomSwitch(value: Int) = voidInt(9, value)
+    /** Left "*" (0x21407b19), same values. */
+    fun leftCustomSwitch() = int(12)
+    fun setLeftCustomSwitch(value: Int) = voidInt(11, value)
 }
 
 /** Climate (queryClient 7). The "switch" calls move one step, with no argument. */

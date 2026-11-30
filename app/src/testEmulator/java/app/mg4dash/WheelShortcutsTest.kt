@@ -98,20 +98,32 @@ class WheelShortcutsTest {
         assertFalse(key("wheel/240/31", true))
     }
 
-    @Test fun nativeAssignmentRetainsItsRealOriginalAcrossRestartAndRelease() {
-        val local = c.getSharedPreferences("wheel-test", Context.MODE_PRIVATE)
-        var value: Int? = null
-        val writes = mutableListOf<Int>()
-        fun reconcile(owned: Boolean) = WheelNative.reconcileAssignment(local, "right", 7, owned, { value }, writes::add)
-        assertFalse(reconcile(true)); assertTrue(writes.isEmpty()); assertFalse(local.contains("right"))
-        value = 0
-        assertFalse(reconcile(true)); assertEquals(listOf(7), writes)
-        value = 7; assertTrue(reconcile(true)); assertEquals(0, local.getInt("right", -99))
-        assertFalse(reconcile(false)); assertEquals(listOf(7, 0), writes)
-        value = 0; assertTrue(reconcile(false)); assertFalse(local.contains("right"))
-        value = 3; reconcile(true); value = 7; reconcile(true)
-        value = 2; assertTrue(reconcile(false)); assertEquals(7, writes.last())
-        assertFalse(local.contains("right"))
+    /** The car's "*" function follows the short press only (30/11): pop-up 0, another action -1, nothing: left alone. */
+    @Test fun carFunctionFollowsTheShortPress() {
+        assertEquals(0, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false))
+        assertEquals(-1, WheelNative.desired("page/CLIMATE", valet = false))
+        assertEquals(-1, WheelNative.desired("profile/p2", valet = false))
+        assertTrue("-1 kept in one byte", WheelNative.same(255, -1))
+        assertTrue(WheelNative.same(0, 0))
+        assertFalse(WheelNative.same(7, -1))
+        assertFalse("unreadable", WheelNative.same(null, -1))
+        assertEquals("nothing on the short press", null, WheelNative.desired(null, valet = false))
+        assertEquals("valet mode", null, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = true))
+        assertTrue(WheelShortcuts.popupOffered(WheelPress.SHORT, Firmware.Gen.SWI69))
+        assertFalse("long press", WheelShortcuts.popupOffered(WheelPress.LONG, Firmware.Gen.SWI69))
+        assertFalse("double press", WheelShortcuts.popupOffered(WheelPress.DOUBLE, Firmware.Gen.SWI69))
+        assertFalse("another firmware", WheelShortcuts.popupOffered(WheelPress.SHORT, Firmware.Gen.SWI173))
+    }
+
+    /** The pop-up runs nothing in MG4Dash; while it is shown, pages are ignored, profiles and commands still run. */
+    @Test fun whatRunsWhileThePopupIsShown() {
+        assertFalse(WheelShortcuts.runs(WheelShortcuts.HVAC_POPUP, popupShown = false))
+        assertTrue(WheelShortcuts.runs("page/ENERGY", popupShown = false))
+        assertFalse(WheelShortcuts.runs("page/ENERGY", popupShown = true))
+        assertTrue(WheelShortcuts.runs("profile/p2", popupShown = true))
+        assertTrue(WheelShortcuts.runs(WheelShortcuts.CLOSE, popupShown = true))
+        assertTrue(WheelShortcuts.runs("ha|switch.x|Light", popupShown = true))
+        assertFalse(WheelShortcuts.runs(null, popupShown = false))
     }
 
     @Test fun clearingPendingPressAndTesterNeverExecuteVehicleActions() {

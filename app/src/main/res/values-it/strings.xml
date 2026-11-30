@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Sedile riscaldato sinistro</string>
     <string name="pf_seat_right">Sedile riscaldato destro</string>
+    <string name="wh_hvac_popup">Pop-up clima</string>
     <string name="wh_title">Tasti stella al volante</string>
     <string name="wh_left">★ Stella sinistra</string>
     <string name="wh_right">☆ Stella destra</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Apri tutti i finestrini</string>
     <string name="wh_close_windows">Chiudi tutti i finestrini</string>
     <string name="wh_stop_windows">Ferma i finestrini</string>
-    <string name="wh_restore">Ripristina tasto</string>
     <string name="wh_test">Prova le pressioni</string>
     <string name="wh_press">Premi una delle stelle.</string>
     <string name="wh_configure">Configura scorciatoie</string>

@@ -21,6 +21,7 @@ pf_climate_auto|Automatic climate|Climatisation automatique|Klimaautomatik|Clima
 pf_ac|A/C|A/C|A/C|A/C|A/C|A/C|A/C|A/C
 pf_seat_left|Heated left seat|Siège chauffant gauche|Sitzheizung links|Asiento calefactable izquierdo|Sedile riscaldato sinistro|Stoelverwarming links|Sol koltuk ısıtması|Vyhřívání levého sedadla
 pf_seat_right|Heated right seat|Siège chauffant droit|Sitzheizung rechts|Asiento calefactable derecho|Sedile riscaldato destro|Stoelverwarming rechts|Sağ koltuk ısıtması|Vyhřívání pravého sedadla
+wh_hvac_popup|Climate pop-up|Pop-Up Climatisation|Klima-Pop-up|Ventana de climatización|Pop-up clima|Klimaat-pop-up|Klima açılır penceresi|Okno klimatizace
 wh_title|Steering wheel stars|Touches étoile|Sterntasten am Lenkrad|Teclas de estrella del volante|Tasti stella al volante|Sterknoppen op het stuur|Direksiyondaki yıldız tuşları|Hvězdičky na volantu
 wh_left|★ Left star|★ Étoile gauche|★ Linke Sterntaste|★ Estrella izquierda|★ Stella sinistra|★ Linker ster|★ Sol yıldız|★ Levá hvězdička
 wh_right|☆ Right star|☆ Étoile droite|☆ Rechte Sterntaste|☆ Estrella derecha|☆ Stella destra|☆ Rechter ster|☆ Sağ yıldız|☆ Pravá hvězdička
@@ -33,7 +34,6 @@ wh_profile|Apply a profile|Appliquer un profil|Profil anwenden|Aplicar un perfil
 wh_open_windows|Open all windows|Ouvrir toutes les vitres|Alle Fenster öffnen|Abrir todas las ventanillas|Apri tutti i finestrini|Alle ramen openen|Tüm camları aç|Otevřít všechna okna
 wh_close_windows|Close all windows|Fermer toutes les vitres|Alle Fenster schließen|Cerrar todas las ventanillas|Chiudi tutti i finestrini|Alle ramen sluiten|Tüm camları kapat|Zavřít všechna okna
 wh_stop_windows|Stop all windows|Arrêter les vitres|Alle Fenster stoppen|Detener las ventanillas|Ferma i finestrini|Alle ramen stoppen|Camları durdur|Zastavit všechna okna
-wh_restore|Restore button|Rétablir la touche|Taste zurücksetzen|Restablecer tecla|Ripristina tasto|Knop herstellen|Tuşu sıfırla|Obnovit tlačítko
 wh_test|Test presses|Tester les appuis|Tasten testen|Probar pulsaciones|Prova le pressioni|Knoppen testen|Tuşları dene|Vyzkoušet stisky
 wh_press|Press either star.|Appuie sur l’une des étoiles.|Eine Sterntaste drücken.|Pulsa una de las estrellas.|Premi una delle stelle.|Druk op een van de sterren.|Yıldız tuşlarından birine bas.|Stiskněte jednu z hvězdiček.
 wh_configure|Configure shortcuts|Configurer les raccourcis|Kurzbefehle einrichten|Configurar accesos directos|Configura scorciatoie|Snelkoppelingen instellen|Kısayolları ayarla|Nastavit zkratky

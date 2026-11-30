@@ -74,6 +74,21 @@ object WheelShortcuts {
     const val OPEN = "windows/open"
     const val CLOSE = "windows/close"
     const val STOP = "windows/stop"
+    /** Short press only: the car's Climate function, SystemUI's climate pop-up (30/11, SWI69, [WheelNative]). */
+    const val HVAC_POPUP = "native/hvac_popup"
+    /** The pop-up is offered where MG4Dash can set the car's "*" function. */
+    fun popupOffered(press: WheelPress, gen: Firmware.Gen = Firmware.gen) = press == WheelPress.SHORT && gen == Firmware.Gen.SWI69
+
+    /**
+     * What a press runs: nothing for the pop-up (the car opens it), and no page while the pop-up is shown (wheel on the
+     * climate), only profiles, commands and windows (30/11).
+     */
+    internal fun runs(target: String?, popupShown: Boolean): Boolean = when {
+        target == null || target == HVAC_POPUP -> false
+        popupShown && target.startsWith("page/") -> false
+        else -> true
+    }
+    private fun popupShown() = app.mg4dash.car.CarProps.getInt(app.mg4dash.car.CarProps.SWC_FUNCTION) == app.mg4dash.climate.WheelCentre.CLIMATE
     private val main = Handler(Looper.getMainLooper())
     private val gestures = mutableMapOf<WheelSide, StarGestures>()
     private var tester: ((WheelSide, WheelPress) -> Unit)? = null
@@ -117,7 +132,7 @@ object WheelShortcuts {
             StarGestures(main, { testing || action(app, side, WheelPress.DOUBLE) != null }) { press ->
                 val listener = tester
                 if (listener != null) listener(side, press)
-                else if (!Prefs(app).valetMode) run(app, action(app, side, press))
+                else if (!Prefs(app).valetMode) action(app, side, press).takeIf { runs(it, popupShown()) }?.let { run(app, it) }
             }
         }.event(down, long)
     }
@@ -133,6 +148,7 @@ object WheelShortcuts {
         }
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
+        if (target == HVAC_POPUP) return c.getString(R.string.wh_hvac_popup)
         return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: R.string.wh_none)
     }
 

@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Siège chauffant gauche</string>
     <string name="pf_seat_right">Siège chauffant droit</string>
+    <string name="wh_hvac_popup">Pop-Up Climatisation</string>
     <string name="wh_title">Touches étoile</string>
     <string name="wh_left">★ Étoile gauche</string>
     <string name="wh_right">☆ Étoile droite</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Ouvrir toutes les vitres</string>
     <string name="wh_close_windows">Fermer toutes les vitres</string>
     <string name="wh_stop_windows">Arrêter les vitres</string>
-    <string name="wh_restore">Rétablir la touche</string>
     <string name="wh_test">Tester les appuis</string>
     <string name="wh_press">Appuie sur l’une des étoiles.</string>
     <string name="wh_configure">Configurer les raccourcis</string>
