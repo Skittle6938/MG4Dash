@@ -1,0 +1,54 @@
+package app.mg4dash
+
+import app.mg4dash.climate.WheelCentre
+import app.mg4dash.climate.WheelCentre.Action
+import app.mg4dash.system.Firmware
+import app.mg4dash.system.HvacPopupOverlay
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The right joystick's centre with the wheel on the climate (30/11): pressed again in AUTO goes back to manual
+ * (decided at the release), held switches the climate off; and the climate popup's overlay is only for A9 SystemUIs
+ * that have the two resources it replaces.
+ */
+class WheelCentreTest {
+    private fun act(function: Int? = 2, code: Int = 301, down: Boolean = false, long: Boolean = false, wasAuto: Boolean = true,
+                    longSeen: Boolean = false, hvac: Boolean? = true) = WheelCentre.action(function, code, down, long, wasAuto, longSeen, hvac)
+
+    @Test fun pressedAgainInAutoGoesManual() {
+        assertEquals(Action.MANUAL, act())
+        assertEquals("AUTO from this very press", Action.NONE, act(wasAuto = false))
+        assertEquals("press down: decided at the release", Action.NONE, act(down = true))
+        assertEquals("the release of a long press", Action.NONE, act(longSeen = true))
+        assertEquals("climate off", Action.NONE, act(hvac = false))
+    }
+
+    @Test fun heldSwitchesTheClimateOff() {
+        assertEquals(Action.CLIMATE_OFF, act(down = true, long = true, wasAuto = false))
+        assertEquals("once per press", Action.NONE, act(down = true, long = true, longSeen = true))
+        assertEquals("already off", Action.NONE, act(down = true, long = true, hvac = false))
+    }
+
+    @Test fun onlyTheCentreOnTheClimate() {
+        assertEquals("wheel on the central screen", Action.NONE, act(function = 0))
+        assertEquals("driver's display", Action.NONE, act(function = 1))
+        assertEquals("unreadable", Action.NONE, act(function = null))
+        assertEquals("another button", Action.NONE, act(code = 297))
+    }
+
+    @Test fun autoSettledBeforeThePress() {
+        assertTrue(WheelCentre.autoSettled(1_000L, 2_000L))
+        assertFalse("AUTO from this press", WheelCentre.autoSettled(1_950L, 2_000L))
+        assertFalse("not in AUTO", WheelCentre.autoSettled(0L, 2_000L))
+    }
+
+    @Test fun popupOverlayOnlyWhereItFits() {
+        assertTrue(HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = true, hasLine = true))
+        assertFalse("old firmwares", HvacPopupOverlay.fits(Firmware.Family.LEGACY, hasBackground = true, hasLine = true))
+        assertFalse("no such background", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = false, hasLine = true))
+        assertFalse("no such line", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = true, hasLine = false))
+    }
+}

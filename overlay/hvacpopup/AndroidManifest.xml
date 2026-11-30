@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MG4Dash: the steering wheel's climate popup (SystemUI's HvacLargeDialogImplEH32) on a black background, its bottom
+     line telling what MG4Dash adds to the centre button (AUTO / manual, held: off). Resources replaced by their names
+     only (no layout), so it fits every SystemUI that has them -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.mg4dash.overlay.hvacpopup"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28" />
+    <overlay android:targetPackage="com.android.systemui" android:priority="2" />
+    <application android:hasCode="false" android:label="MG4Dash climate popup" />
+</manifest>

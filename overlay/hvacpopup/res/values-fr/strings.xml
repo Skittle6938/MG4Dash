@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The climate popup's bottom line (stars_exit): what MG4Dash adds to the wheel's centre button -->
+<resources>
+    <string name="stars_exit">Centre : Auto / Manuel · Maintenu : Arrêt</string>
+</resources>
