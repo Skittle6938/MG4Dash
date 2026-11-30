@@ -38,9 +38,6 @@ internal class WheelWindow(private val a: Activity) {
                 })
             }
             box.addView(group)
-            if (WheelShortcuts.assigned(a, side)) box.addView(Rows.ghostButton(a, s(R.string.wh_restore)) {
-                WheelShortcuts.clear(a, side); paint()
-            })
             columns.addView(box, LinearLayout.LayoutParams(0, -2, 1f).apply {
                 if (side == WheelSide.RIGHT) leftMargin = (16 * a.resources.displayMetrics.density).toInt()
             })
@@ -51,12 +48,15 @@ internal class WheelWindow(private val a: Activity) {
         val current = WheelShortcuts.action(a, side, press)
         fun set(target: String?) { WheelShortcuts.set(a, side, press, target); paint() }
         val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_page)
+        // The car's climate pop-up: short press only, the only one the car acts on (30/11)
+        if (WheelShortcuts.popupOffered(press)) ids.add(1, R.string.wh_hvac_popup)
         if (Prefs(a).haConfigured) ids += R.string.sc_ha
         val windows = listOf(WheelShortcuts.OPEN, WheelShortcuts.CLOSE, WheelShortcuts.STOP)
         if (CarWindows.available) ids += windows.mapNotNull(WheelShortcuts::windowLabel)
         Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
             when (val id = ids[i]) {
                 R.string.wh_none -> set(null)
+                R.string.wh_hvac_popup -> set(WheelShortcuts.HVAC_POPUP)
                 R.string.wh_profile -> {
                     val profiles = Profiles.list(a)
                     Windows.pick(a, s(R.string.wh_profile), profiles.map { it.name }, selected = profiles.indexOfFirst { current == "profile/" + it.id }) { set("profile/" + profiles[it].id) }

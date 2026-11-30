@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Heated left seat</string>
     <string name="pf_seat_right">Heated right seat</string>
+    <string name="wh_hvac_popup">Climate pop-up</string>
     <string name="wh_title">Steering wheel stars</string>
     <string name="wh_left">★ Left star</string>
     <string name="wh_right">☆ Right star</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Open all windows</string>
     <string name="wh_close_windows">Close all windows</string>
     <string name="wh_stop_windows">Stop all windows</string>
-    <string name="wh_restore">Restore button</string>
     <string name="wh_test">Test presses</string>
     <string name="wh_press">Press either star.</string>
     <string name="wh_configure">Configure shortcuts</string>

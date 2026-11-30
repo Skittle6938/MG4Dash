@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Vyhřívání levého sedadla</string>
     <string name="pf_seat_right">Vyhřívání pravého sedadla</string>
+    <string name="wh_hvac_popup">Okno klimatizace</string>
     <string name="wh_title">Hvězdičky na volantu</string>
     <string name="wh_left">★ Levá hvězdička</string>
     <string name="wh_right">☆ Pravá hvězdička</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Otevřít všechna okna</string>
     <string name="wh_close_windows">Zavřít všechna okna</string>
     <string name="wh_stop_windows">Zastavit všechna okna</string>
-    <string name="wh_restore">Obnovit tlačítko</string>
     <string name="wh_test">Vyzkoušet stisky</string>
     <string name="wh_press">Stiskněte jednu z hvězdiček.</string>
     <string name="wh_configure">Nastavit zkratky</string>

@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Sitzheizung links</string>
     <string name="pf_seat_right">Sitzheizung rechts</string>
+    <string name="wh_hvac_popup">Klima-Pop-up</string>
     <string name="wh_title">Sterntasten am Lenkrad</string>
     <string name="wh_left">★ Linke Sterntaste</string>
     <string name="wh_right">☆ Rechte Sterntaste</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Alle Fenster öffnen</string>
     <string name="wh_close_windows">Alle Fenster schließen</string>
     <string name="wh_stop_windows">Alle Fenster stoppen</string>
-    <string name="wh_restore">Taste zurücksetzen</string>
     <string name="wh_test">Tasten testen</string>
     <string name="wh_press">Eine Sterntaste drücken.</string>
     <string name="wh_configure">Kurzbefehle einrichten</string>

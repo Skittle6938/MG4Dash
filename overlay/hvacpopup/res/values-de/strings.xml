@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The climate popup's bottom line (stars_exit): what MG4Dash adds to the wheel's centre button -->
+<!-- The climate popup's bottom line (stars_exit): the "*" to leave, and what MG4Dash adds to the wheel's centre button -->
 <resources>
-    <string name="stars_exit">Mitte: Auto / Manuell · Halten: Aus</string>
+    <string name="stars_exit">★: Beenden · Mitte: Auto / Manuell · Halten: Aus</string>
 </resources>

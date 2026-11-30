@@ -20,7 +20,7 @@ import java.io.File
 object HvacPopupOverlay {
     private const val TAG = "HvacPopup"
     const val PKG = "app.mg4dash.overlay.hvacpopup"
-    private const val BUNDLED_VERSION = 1L
+    private const val BUNDLED_VERSION = 2L
     private const val ASSET = "overlay_hvacpopup.apk"
     private const val USER = 0
     private const val SYSTEMUI = "com.android.systemui"

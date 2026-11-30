@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Stoelverwarming links</string>
     <string name="pf_seat_right">Stoelverwarming rechts</string>
+    <string name="wh_hvac_popup">Klimaat-pop-up</string>
     <string name="wh_title">Sterknoppen op het stuur</string>
     <string name="wh_left">★ Linker ster</string>
     <string name="wh_right">☆ Rechter ster</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Alle ramen openen</string>
     <string name="wh_close_windows">Alle ramen sluiten</string>
     <string name="wh_stop_windows">Alle ramen stoppen</string>
-    <string name="wh_restore">Knop herstellen</string>
     <string name="wh_test">Knoppen testen</string>
     <string name="wh_press">Druk op een van de sterren.</string>
     <string name="wh_configure">Snelkoppelingen instellen</string>

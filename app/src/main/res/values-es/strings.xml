@@ -23,6 +23,7 @@
     <string name="pf_ac">A/C</string>
     <string name="pf_seat_left">Asiento calefactable izquierdo</string>
     <string name="pf_seat_right">Asiento calefactable derecho</string>
+    <string name="wh_hvac_popup">Ventana de climatización</string>
     <string name="wh_title">Teclas de estrella del volante</string>
     <string name="wh_left">★ Estrella izquierda</string>
     <string name="wh_right">☆ Estrella derecha</string>
@@ -35,7 +36,6 @@
     <string name="wh_open_windows">Abrir todas las ventanillas</string>
     <string name="wh_close_windows">Cerrar todas las ventanillas</string>
     <string name="wh_stop_windows">Detener las ventanillas</string>
-    <string name="wh_restore">Restablecer tecla</string>
     <string name="wh_test">Probar pulsaciones</string>
     <string name="wh_press">Pulsa una de las estrellas.</string>
     <string name="wh_configure">Configurar accesos directos</string>
