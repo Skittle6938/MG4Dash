@@ -2161,6 +2161,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             for (delay in longArrayOf(800, 1800, 3000, 4500)) v.postDelayed({ reclaimFromApp(cn.packageName) }, delay)
         }
         mapAppView?.visibility = if (show) View.VISIBLE else View.GONE
+        // Its SurfaceView too (30/11): on Android 9 it follows only its own visibility, so the hidden app's surface came
+        // through the card shown at the same place (the Android Auto card); the app keeps running on its virtual display
+        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, show) }
         // At rest, the swipes over an embedded app change card (#44)
         frameOf(Card.MAP)?.let { updateToggle(it) }
     }
