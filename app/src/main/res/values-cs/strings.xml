@@ -813,6 +813,10 @@
     <string name="st_v2l_auto_desc">Ve výchozím stavu vypnuto. Vybíjení se spustí, jakmile je připojen kabel V2L a jednotka je zapnutá, a zastaví se na prahu nastaveném na stránce Energie.</string>
     <string name="st_v2l_auto_warning">Upozornění: jakmile se připojí kabel V2L, vybíjení se spustí samo, bez dalšího zásahu, a vše připojené ke kabelu bude napájeno.</string>
     <string name="st_v2l_auto_enable">Zapnout</string>
+    <string name="st_plug_energy">Otevřít stránku Energie po připojení kabelu</string>
+    <string name="st_plug_energy_desc">Ve výchozím stavu vypnuto. Nabíječka nebo adaptér V2L.</string>
+    <string name="st_plug_off">Vypnout vůz na pomalé nabíječce</string>
+    <string name="st_plug_off_desc">Ve výchozím stavu vypnuto. Jakmile začne nabíjení AC, v P. Nastartování vozu s již připojeným kabelem jej nevypne.</string>
     <string name="st_audio_source">Zdroj zvuku</string>
     <string name="st_media">Média</string>
     <string name="st_start_source">Zdroj při spuštění</string>

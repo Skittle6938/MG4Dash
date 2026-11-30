@@ -813,6 +813,10 @@
     <string name="st_v2l_auto_desc">Désactivé par défaut. La décharge démarre dès le branchement du câble V2L, autoradio allumé, et s\'arrête au seuil réglé sur la page Énergie.</string>
     <string name="st_v2l_auto_warning">Attention : dès le branchement d\'un câble V2L, la décharge se mettra en route toute seule, sans autre action, et ce qui est relié au câble sera alimenté.</string>
     <string name="st_v2l_auto_enable">Activer</string>
+    <string name="st_plug_energy">Ouvrir la page Énergie au branchement d\'un câble</string>
+    <string name="st_plug_energy_desc">Désactivé par défaut. Un chargeur ou l\'adaptateur V2L.</string>
+    <string name="st_plug_off">Éteindre la voiture sur un chargeur lent</string>
+    <string name="st_plug_off_desc">Désactivé par défaut. Une fois la charge AC démarrée, en P. Démarrer la voiture câble déjà branché ne l\'éteint pas.</string>
     <string name="st_audio_source">Source audio</string>
     <string name="st_media">Média</string>
     <string name="st_start_source">Source au démarrage</string>

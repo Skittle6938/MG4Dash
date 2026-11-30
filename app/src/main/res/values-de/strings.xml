@@ -813,6 +813,10 @@
     <string name="st_v2l_auto_desc">Standardmäßig aus. Die Entladung startet, sobald das V2L-Kabel eingesteckt ist und das Radio läuft, und stoppt an der Schwelle der Energieseite.</string>
     <string name="st_v2l_auto_warning">Achtung: Sobald ein V2L-Kabel eingesteckt wird, startet die Entladung von selbst, ohne weitere Aktion, und alles, was am Kabel hängt, wird mit Strom versorgt.</string>
     <string name="st_v2l_auto_enable">Aktivieren</string>
+    <string name="st_plug_energy">Energie-Seite beim Einstecken eines Kabels öffnen</string>
+    <string name="st_plug_energy_desc">Standardmäßig aus. Ein Ladegerät oder der V2L-Adapter.</string>
+    <string name="st_plug_off">Auto an einem langsamen Ladegerät ausschalten</string>
+    <string name="st_plug_off_desc">Standardmäßig aus. Sobald eine AC-Ladung begonnen hat, in P. Wird das Auto mit bereits eingestecktem Kabel gestartet, schaltet es sich nicht aus.</string>
     <string name="st_audio_source">Audioquelle</string>
     <string name="st_media">Medien</string>
     <string name="st_start_source">Quelle beim Start</string>

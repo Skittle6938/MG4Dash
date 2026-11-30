@@ -813,6 +813,10 @@
     <string name="st_v2l_auto_desc">Desactivado por defecto. La descarga empieza en cuanto se conecta el cable V2L, con la radio encendida, y se detiene en el umbral de la página Energía.</string>
     <string name="st_v2l_auto_warning">Atención: en cuanto se conecte un cable V2L, la descarga se pondrá en marcha sola, sin otra acción, y lo que esté conectado al cable recibirá corriente.</string>
     <string name="st_v2l_auto_enable">Activar</string>
+    <string name="st_plug_energy">Abrir la página Energía al conectar un cable</string>
+    <string name="st_plug_energy_desc">Desactivado por defecto. Un cargador o el adaptador V2L.</string>
+    <string name="st_plug_off">Apagar el coche en un cargador lento</string>
+    <string name="st_plug_off_desc">Desactivado por defecto. Una vez iniciada una carga AC, en P. Arrancar el coche con el cable ya conectado no lo apaga.</string>
     <string name="st_audio_source">Fuente de audio</string>
     <string name="st_media">Multimedia</string>
     <string name="st_start_source">Fuente al arrancar</string>

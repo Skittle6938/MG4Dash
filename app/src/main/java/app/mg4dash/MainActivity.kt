@@ -934,6 +934,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 else app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_v2l_auto), getString(R.string.st_v2l_auto_warning),
                     getString(R.string.st_v2l_auto_enable), danger = false) { prefs.v2lAuto = true; popup.refresh() }
             }
+            // On plugging in (#29, 30/11): the Energy page, and the car switched off on a slow charger; both off by default
+            .toggle(getString(R.string.st_plug_energy), getString(R.string.st_plug_energy_desc), { prefs.plugEnergyPage }) { prefs.plugEnergyPage = it }
+            .toggle(getString(R.string.st_plug_off), getString(R.string.st_plug_off_desc), { prefs.plugPowerOff }) { prefs.plugPowerOff = it }
             // Power shown in this card: there is no Power card, so its options (XPower, full-throttle effects) live here
             .let { if (cardPower) powerOptions(it) else it }
     }

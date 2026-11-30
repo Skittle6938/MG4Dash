@@ -147,6 +147,16 @@ class Prefs(context: Context) {
     var v2lAuto: Boolean
         get() = sp.getBoolean("v2l_auto", false)
         set(v) = sp.edit().putBoolean("v2l_auto", v).apply()
+
+    /** #29: the Energy page opens when a charger or the V2L adapter is plugged in (off by default). */
+    var plugEnergyPage: Boolean
+        get() = sp.getBoolean("plug_energy_page", false)
+        set(v) = sp.edit().putBoolean("plug_energy_page", v).apply()
+
+    /** #29: the car is switched off when a slow (AC) charger is plugged in (off by default). */
+    var plugPowerOff: Boolean
+        get() = sp.getBoolean("plug_power_off", false)
+        set(v) = sp.edit().putBoolean("plug_power_off", v).apply()
     var mapOfflineSwitch: Boolean
         get() = sp.getBoolean("map_offline_switch", true)
         set(v) = sp.edit().putBoolean("map_offline_switch", v).apply()
