@@ -544,11 +544,6 @@ class SettingsActivity : AppCompatActivity() {
         app.mg4dash.ui.Rows.add(auto, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_last), lastText, null, null))
 
         val win = panel(right, getString(R.string.wc_panel_windows)); currentPanel = win
-        val course = app.mg4dash.ui.Stepper(this, (app.mg4dash.car.CarWindows.COURSE_MIN_MS / 500).toInt(), (app.mg4dash.car.CarWindows.COURSE_MAX_MS / 500).toInt(),
-            label = { String.format(java.util.Locale.getDefault(), "%.1f s", it / 2f) }, typedTitle = getString(R.string.wc_course),
-            parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 2) } },
-            get = { (app.mg4dash.car.CarWindows.courseMs(this) / 500).toInt() }, set = { app.mg4dash.car.CarWindows.setCourseMs(this, it * 500L) })
-        app.mg4dash.ui.Rows.add(win, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_course), getString(R.string.wc_course_desc), course.view, null))
         text(win, getString(R.string.wc_sensor_note), 15f, R.color.text_sub)
         // MG4Control's own close would fight this one
         if (runCatching { packageManager.getPackageInfo("com.mg4.control", 0) }.isSuccess) text(win, getString(R.string.wc_mg4control), 15f, R.color.text_sub)
@@ -556,10 +551,20 @@ class SettingsActivity : AppCompatActivity() {
         if (app.mg4dash.car.CarWindows.available) {
             val cal = panel(right, getString(R.string.wcal_panel))
             text(cal, getString(R.string.wcal_desc), 15f, R.color.text_sub)
+            // Each window: calibrated, or 5 s each way, and its two times set by hand by 0.1 s (30/11, Marc, #156)
+            val step = app.mg4dash.car.CarWindows.CAL_STEP_MS
             WindowCalibration.WINDOWS.forEach { (w, name) ->
                 val label = if (app.mg4dash.car.CarWindows.calibration(w, this) != null) R.string.wcal_recalibrate else R.string.wcal_calibrate
                 val go = app.mg4dash.ui.Rows.actionButton(this, getString(label)) { WindowCalibration.show(this, w, getString(name)) { recreate() } }
-                app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(name), WindowCalibration.summary(this, w), go, null))
+                app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(name), null, go, null))
+                for ((open, way) in listOf(true to R.string.wcal_down, false to R.string.wcal_up)) {
+                    val time = app.mg4dash.ui.Stepper(this, (app.mg4dash.car.CarWindows.CAL_MIN_MS / step).toInt(), (app.mg4dash.car.CarWindows.CAL_MAX_MS / step).toInt(),
+                        label = { String.format(java.util.Locale.getDefault(), "%.1f s", it / 10f) }, typedTitle = "${getString(name)} · ${getString(way)}",
+                        parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 10) } },
+                        get = { Math.round(app.mg4dash.car.CarWindows.courseFor(w, open, this) / step.toFloat()) },
+                        set = { app.mg4dash.car.CarWindows.setTime(this, w, open, it * step) })
+                    app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(way), null, time.view, null))
+                }
             }
             val reset = app.mg4dash.ui.Rows.actionButton(this, getString(R.string.wc_reset)) { app.mg4dash.car.CarWindows.clearCalibrations(this); recreate() }
             app.mg4dash.ui.Rows.add(cal, app.mg4dash.ui.Rows.row(this, getString(R.string.wc_reset), getString(R.string.wcal_default_desc), reset, null))

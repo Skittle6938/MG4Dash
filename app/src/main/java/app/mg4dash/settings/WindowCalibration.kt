@@ -19,8 +19,8 @@ import java.util.concurrent.Executors
 
 /**
  * Calibration of a window without a sensor (29/11, Marc, after MG4Control): closed first, then timed down and up,
- * each time ended by the user's touch when the window stops. The times (and half a second each) replace the common
- * course time for that window. Only stopped in P; a window switch used (the driver's window moving) or the lever
+ * each time ended by the user's touch when the window stops. The times (and half a second each) replace the 5 s
+ * of that window, and can be set by hand with the arrows afterwards. Only stopped in P; a window switch used (the driver's window moving) or the lever
  * leaving P stops it.
  */
 object WindowCalibration {
@@ -33,11 +33,6 @@ object WindowCalibration {
     private const val SWITCH_MOVE = 0.05f
 
     fun seconds(ms: Long): String = String.format(Locale.getDefault(), "%.1f s", ms / 1000f)
-
-    /** "Down 4.6 s · Up 5.1 s", or the common time when not calibrated. */
-    fun summary(a: Activity, w: Win): String = CarWindows.calibration(w, a)?.let { (down, up) ->
-        a.getString(R.string.wcal_times, seconds(down), seconds(up))
-    } ?: a.getString(R.string.wcal_none, seconds(CarWindows.courseMs(a)))
 
     /** In P now (unknown counts as not: nothing moves without it). Off the main thread. */
     internal var inPark: () -> Boolean? = { if (app.mg4dash.BuildConfig.MOCK) true else app.mg4dash.car.ReadyState.inPark() }

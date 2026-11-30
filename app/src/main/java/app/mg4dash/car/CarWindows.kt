@@ -10,7 +10,7 @@ import app.mg4dash.BuildConfig
 /**
  * The four power windows (WinClose, then MG4Control): one property each, written as a float, area 0x1000000.
  * Values: 0 stop, 1 up, 2 down, 3 auto up, 4 auto down. Every window gets "up" or "down" again every [REPEAT_MS]
- * for one fixed course time ([courseMs], no learning of the stops); the driver's until its sensor reads the stop. The
+ * for its own course time ([courseFor]: 5 s or the user's, no learning of the stops); the driver's until its sensor reads the stop. The
  * auto moves are not used: "stop" does not end them (28/11).
  *
  * Positions (0 = closed, 1 = open): the driver's window is read (0 to 100 %); the three others are estimated from
@@ -26,16 +26,18 @@ object CarWindows {
     const val REPEAT_MS = 120L
     /** The driver's window: the longest it is held, its sensor ending the move at its stop. */
     private const val AUTO_TRAVEL_MS = 6_000L
+    /** A window's time each way until calibrated or set by hand (30/11, Marc: no common setting any more). */
     const val COURSE_DEFAULT_MS = 5_000L
-    const val COURSE_MIN_MS = 2_000L
-    const val COURSE_MAX_MS = 10_000L
+    /** The common time of the versions before 30/11: copied once into the windows not calibrated, then removed. */
     private const val KEY_COURSE = "win_course_ms"
-    /** A window's own times (29/11, calibration in Settings › Windows): "down,up" in ms, the user's margin included. */
+    /** A window's own times (calibration or the arrows in Settings › Windows): "down,up" in ms, the margin included. */
     private const val KEY_CAL = "win_cal_"
     const val CAL_MIN_MS = 1_500L
     const val CAL_MAX_MS = 15_000L
     /** Added to each measured time: the window surely reaches its stop. */
     const val CAL_MARGIN_MS = 500L
+    /** The arrows' step for a window's times. */
+    const val CAL_STEP_MS = 100L
 
     private var appContext: Context? = null
     private val realWorker: Handler by lazy { Handler(HandlerThread("MG4Windows").apply { start() }.looper) }
@@ -56,6 +58,7 @@ object CarWindows {
 
     fun init(context: Context) {
         appContext = context.applicationContext
+        migrateCommonCourse(context)
         // SWI133 and SWI68 R71: the windows through the vehicle service (WinClose 1.3)
         val g = app.mg4dash.system.Firmware.gen
         if (g == app.mg4dash.system.Firmware.Gen.SWI133 || g == app.mg4dash.system.Firmware.Gen.SWI68) VehicleServiceWindows.bind(context)
@@ -73,12 +76,30 @@ object CarWindows {
         return rev < 71
     }
 
-    fun courseMs(context: Context? = appContext): Long =
-        (context?.let { app.mg4dash.system.Prefs(it).raw.getLong(KEY_COURSE, COURSE_DEFAULT_MS) } ?: COURSE_DEFAULT_MS)
-            .coerceIn(COURSE_MIN_MS, COURSE_MAX_MS)
+    /** Until a window has its own times; and the least the driver's window (its sensor ends the move) is held. */
+    fun courseMs(): Long = COURSE_DEFAULT_MS
 
-    fun setCourseMs(context: Context, ms: Long) {
-        app.mg4dash.system.Prefs(context).raw.edit().putLong(KEY_COURSE, ms.coerceIn(COURSE_MIN_MS, COURSE_MAX_MS)).apply()
+    /**
+     * The common time of the versions before 30/11: a value other than 5 s becomes the time of each window without
+     * its own, so nothing moves differently; then it is gone.
+     */
+    internal fun migrateCommonCourse(context: Context) {
+        val sp = app.mg4dash.system.Prefs(context).raw
+        if (!sp.contains(KEY_COURSE)) return
+        val common = sp.getLong(KEY_COURSE, COURSE_DEFAULT_MS).coerceIn(CAL_MIN_MS, CAL_MAX_MS)
+        val e = sp.edit()
+        if (common != COURSE_DEFAULT_MS) Win.entries.filter { it != Win.FRONT_LEFT && calibration(it, context) == null }
+            .forEach { e.putString(KEY_CAL + it.name, "$common,$common") }
+        e.remove(KEY_COURSE).apply()
+        Log.i(TAG, "common course $common ms: moved to the windows without their own")
+    }
+
+    /** [w]'s time one way ([open]: down) set by hand with the arrows, the other way kept (5 s if it had none). */
+    fun setTime(context: Context, w: Win, open: Boolean, ms: Long) {
+        val (down, up) = calibration(w, context) ?: (COURSE_DEFAULT_MS to COURSE_DEFAULT_MS)
+        val v = ms.coerceIn(CAL_MIN_MS, CAL_MAX_MS)
+        val pair = if (open) v to up else down to v
+        app.mg4dash.system.Prefs(context).raw.edit().putString(KEY_CAL + w.name, "${pair.first},${pair.second}").apply()
     }
 
     /** [w]'s calibrated times (down, up) in ms, margin included; null when it uses the common course time. */
@@ -88,22 +109,24 @@ object CarWindows {
         return (down to up).takeIf { down in CAL_MIN_MS..CAL_MAX_MS && up in CAL_MIN_MS..CAL_MAX_MS }
     }
 
-    /** Stores [w]'s measured times; [CAL_MARGIN_MS] added to each. */
+    /** Stores [w]'s measured times; [CAL_MARGIN_MS] added to each, rounded to 0.1 s. */
     fun setCalibration(context: Context, w: Win, measuredDownMs: Long, measuredUpMs: Long) {
-        val down = (measuredDownMs + CAL_MARGIN_MS).coerceIn(CAL_MIN_MS, CAL_MAX_MS)
-        val up = (measuredUpMs + CAL_MARGIN_MS).coerceIn(CAL_MIN_MS, CAL_MAX_MS)
+        // To the nearest 0.1 s: exactly what the arrows show
+        fun tenth(ms: Long) = (Math.round(ms / CAL_STEP_MS.toDouble()) * CAL_STEP_MS).coerceIn(CAL_MIN_MS, CAL_MAX_MS)
+        val down = tenth(measuredDownMs + CAL_MARGIN_MS)
+        val up = tenth(measuredUpMs + CAL_MARGIN_MS)
         app.mg4dash.system.Prefs(context).raw.edit().putString(KEY_CAL + w.name, "$down,$up").apply()
         Log.i(TAG, "${w.name}: calibrated, down $down ms, up $up ms")
     }
 
-    /** Default: every window back on the common course time. */
+    /** Default: every window back on 5 s each way. */
     fun clearCalibrations(context: Context) {
         app.mg4dash.system.Prefs(context).raw.edit().apply { Win.entries.forEach { remove(KEY_CAL + it.name) } }.apply()
     }
 
     /** How long [w] is held to open ([open]) or close fully: its calibration, or the common course time. */
     fun courseFor(w: Win, open: Boolean, context: Context? = appContext): Long =
-        calibration(w, context)?.let { if (open) it.first else it.second } ?: courseMs(context)
+        calibration(w, context)?.let { if (open) it.first else it.second } ?: courseMs()
 
     /** Positions now, FL FR RL RR (0 closed, 1 open, null unknown). Reads the driver's window: off the main thread. */
     fun positions(): List<Float?> {

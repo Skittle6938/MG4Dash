@@ -18,7 +18,7 @@ object WindowAutoClose {
     private const val TAG = "Windows"
     private const val TICK_MS = 1_000L
     private const val BEEP_MS = 150
-    private const val WAKE_MS = CarWindows.COURSE_MAX_MS + 20_000L
+    private const val WAKE_MS = CarWindows.CAL_MAX_MS + 20_000L
 
     const val KEY_ENABLED = "win_autoclose"
     private const val KEY_SPEED_ON = "win_autoclose_speed_on"
