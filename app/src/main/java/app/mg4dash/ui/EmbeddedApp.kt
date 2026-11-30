@@ -128,6 +128,8 @@ object EmbeddedApp {
 
     /** The SAIC phone (A9 firmwares), whose call window brought the top bar back during calls. */
     const val SAIC_PHONE = "com.saicmotor.btphone"
+    /** SystemUI, whose climate pop-up forced the top bar (30/11). */
+    const val SYSTEMUI = "com.android.systemui"
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private var reread = Runnable {}
 
@@ -148,6 +150,10 @@ object EmbeddedApp {
             // The SAIC phone's call window (17/11): it does not ask for full screen, so the top bar came back over
             // home for the whole call; forced like the map's app, the bar stays hidden (a swipe from the top still shows it)
             if (prefs.fullscreen && prefs.callBarHidden) put(SAIC_PHONE, setOf(ImmersiveMode.FULL))
+            // The steering wheel's climate pop-up (30/11): its window carries FLAG_FORCE_NOT_FULLSCREEN, which brought
+            // the top bar back; SystemUI in the status filter takes that flag off (PolicyControl). Only where MG4Dash's
+            // pop-up overlay is for this SystemUI, so nothing changes elsewhere
+            if (prefs.fullscreen && app.mg4dash.system.HvacPopupOverlay.fits(context)) put(SYSTEMUI, setOf(ImmersiveMode.STATUS))
         }
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }
