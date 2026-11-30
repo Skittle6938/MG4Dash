@@ -51,4 +51,19 @@ class WheelCentreTest {
         assertFalse("no such background", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = false, hasLine = true))
         assertFalse("no such line", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = true, hasLine = false))
     }
+
+    /** The four directions held (30/11): their functions, and what is put back of the car's own step. */
+    @Test fun directionsHeld() {
+        assertEquals(WheelCentre.Held.DEFROST_FRONT, WheelCentre.held(297))
+        assertEquals(WheelCentre.Held.DEFROST_REAR, WheelCentre.held(298))
+        assertEquals(WheelCentre.Held.RECIRC, WheelCentre.held(299))
+        assertEquals(WheelCentre.Held.AC, WheelCentre.held(300))
+        assertEquals(null, WheelCentre.held(301))
+        val b = WheelCentre.Before(21.5f, 4, false)
+        assertEquals(WheelCentre.Undo.TEMP, WheelCentre.undo(297, b))
+        assertEquals(WheelCentre.Undo.TEMP, WheelCentre.undo(298, b))
+        assertEquals(WheelCentre.Undo.FAN, WheelCentre.undo(299, b))
+        assertEquals("AUTO before: AUTO back", WheelCentre.Undo.AUTO, WheelCentre.undo(300, b.copy(auto = true)))
+        assertEquals("nothing known", WheelCentre.Undo.NONE, WheelCentre.undo(297, WheelCentre.Before(null, null, null)))
+    }
 }

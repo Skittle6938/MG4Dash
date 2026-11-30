@@ -16,6 +16,10 @@ import kotlinx.coroutines.launch
  *   before (as the climate card's AUTO button, [CarBridge.toggleAuto]), decided at the release;
  * - held: the climate switched off.
  * The climate popup's bottom line says so ([app.mg4dash.system.HvacPopupOverlay]).
+ *
+ * The four directions held (30/11, Marc): up the windscreen defrost, down the rear defrost, left the recirculation,
+ * right the A/C, each toggled. The car takes a held direction as one short press, applied at the press (about 150 ms
+ * after it; the key's repeats add nothing): the state from the press (exact temperature, fan, AUTO) is put back first.
  */
 object WheelCentre {
     private const val TAG = "WheelCentre"
@@ -36,6 +40,38 @@ object WheelCentre {
     @Volatile private var longSeen = false
 
     enum class Action { NONE, MANUAL, CLIMATE_OFF }
+
+    /** Right joystick directions. */
+    const val KEY_UP = 297
+    const val KEY_DOWN = 298
+    const val KEY_LEFT = 299
+    const val KEY_RIGHT = 300
+
+    enum class Held { DEFROST_FRONT, DEFROST_REAR, RECIRC, AC }
+
+    /** What a held direction toggles. */
+    fun held(code: Int): Held? = when (code) {
+        KEY_UP -> Held.DEFROST_FRONT
+        KEY_DOWN -> Held.DEFROST_REAR
+        KEY_LEFT -> Held.RECIRC
+        KEY_RIGHT -> Held.AC
+        else -> null
+    }
+
+    /** The state at a direction's press, to undo the car's step if the press becomes a long one. */
+    data class Before(val temp: Float?, val fan: Int?, val auto: Boolean?)
+
+    /** What to put back: the temperature for up / down, AUTO or the fan for left / right. */
+    enum class Undo { TEMP, AUTO, FAN, NONE }
+    fun undo(code: Int, before: Before): Undo = when (code) {
+        KEY_UP, KEY_DOWN -> if (before.temp != null) Undo.TEMP else Undo.NONE
+        KEY_LEFT, KEY_RIGHT -> when { before.auto == true -> Undo.AUTO; before.fan != null -> Undo.FAN; else -> Undo.NONE }
+        else -> Undo.NONE
+    }
+
+    @Volatile private var dirBefore: Before? = null
+    @Volatile private var dirCode = 0
+    @Volatile private var dirLongDone = false
 
     fun action(function: Int?, code: Int, down: Boolean, long: Boolean, wasAuto: Boolean, longSeen: Boolean,
                hvacOn: Boolean?): Action = when {
@@ -64,12 +100,43 @@ object WheelCentre {
     /** A wheel button with the wheel away from the central screen (from [app.mg4dash.system.StarKey]). */
     @Suppress("UNUSED_PARAMETER")
     fun key(context: Context, function: Int?, code: Int, down: Boolean, long: Boolean) {
-        if (function != CLIMATE || code != KEY_CENTRE || !supported()) return
+        if (function != CLIMATE || !supported()) return
+        if (held(code) != null) { direction(code, down, long); return }
+        if (code != KEY_CENTRE) return
         if (down && !long) { wasAuto = autoSettled(autoSince, android.os.SystemClock.elapsedRealtime()); longSeen = false; return }
         when (action(function, code, down, long, wasAuto, longSeen, CarBridge.state.value.hvacOn)) {
             Action.CLIMATE_OFF -> { longSeen = true; Log.i(TAG, "centre held: climate off"); CarBridge.setHvac(false) }
             Action.MANUAL -> { Log.i(TAG, "centre pressed again in AUTO: manual, previous settings back"); autoSince = 0L; CarBridge.toggleAuto() }
             Action.NONE -> if (down && long) longSeen = true
+        }
+    }
+
+    /** A direction: the state noted at its press; held, the car's step undone, then its function toggled once. */
+    private fun direction(code: Int, down: Boolean, long: Boolean) {
+        val s = CarBridge.state.value
+        if (down && !long) {
+            // The first report of the press (the repeats of a held key come as presses too): noted once
+            if (dirCode != code || dirBefore == null) { dirCode = code; dirBefore = Before(s.driverTemp, s.fanSpeed, s.autoOn); dirLongDone = false }
+            return
+        }
+        if (!down) { dirBefore = null; dirCode = 0; dirLongDone = false; return }
+        // Held
+        if (dirLongDone || dirCode != code || s.hvacOn != true) return
+        dirLongDone = true
+        val before = dirBefore ?: return
+        val what = held(code) ?: return
+        Log.i(TAG, "direction $code held: $what, the car's step undone (${undo(code, before)})")
+        when (undo(code, before)) {
+            Undo.TEMP -> CarBridge.setTempValue(before.temp!!)
+            Undo.AUTO -> if (s.autoOn != true) CarBridge.toggleAuto()
+            Undo.FAN -> CarBridge.setFanLevel(before.fan!!)
+            Undo.NONE -> Unit
+        }
+        when (what) {
+            Held.DEFROST_FRONT -> CarBridge.toggleDefrostFront()
+            Held.DEFROST_REAR -> CarBridge.toggleDefrostRear()
+            Held.RECIRC -> CarBridge.toggleRecirc()
+            Held.AC -> CarBridge.toggleAc()
         }
     }
 }
