@@ -76,6 +76,14 @@ object WheelShortcuts {
     const val STOP = "windows/stop"
     /** Short press only: the car's Climate function, SystemUI's climate pop-up (30/11, SWI69, [WheelNative]). */
     const val HVAC_POPUP = "native/hvac_popup"
+    /** Heated seats and steering wheel (#162): commands, for equipped cars only ([app.mg4dash.car.CarBridge.heatingShown]). */
+    const val SEAT_HEAT_L = "heat/seat_l"
+    const val SEAT_HEAT_R = "heat/seat_r"
+    const val WHEEL_HEAT = "heat/wheel"
+    fun heatLabel(target: String?): Int? = when (target) {
+        SEAT_HEAT_L -> R.string.pf_seat_left; SEAT_HEAT_R -> R.string.pf_seat_right; WHEEL_HEAT -> R.string.sc_wheel_heat
+        else -> null
+    }
     /** The pop-up is offered where MG4Dash can set the car's "*" function. */
     fun popupOffered(press: WheelPress, gen: Firmware.Gen = Firmware.gen) = press == WheelPress.SHORT && gen == Firmware.Gen.SWI69
 
@@ -149,7 +157,7 @@ object WheelShortcuts {
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
         if (target == HVAC_POPUP) return c.getString(R.string.wh_hvac_popup)
-        return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: R.string.wh_none)
+        return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: heatLabel(target) ?: R.string.wh_none)
     }
 
     private fun run(c: Context, target: String?) {
@@ -164,6 +172,12 @@ object WheelShortcuts {
             target.startsWith("page/") -> {
                 val page = WheelPage.values().find { it.name == target.substringAfter('/') } ?: return
                 c.startActivity(Intent(c, page.screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+            // Set earlier on a car without them: nothing
+            heatLabel(target) != null -> if (app.mg4dash.car.CarBridge.heatingShown(c)) when (target) {
+                SEAT_HEAT_L -> app.mg4dash.car.CarBridge.stepSeatHeat(true)
+                SEAT_HEAT_R -> app.mg4dash.car.CarBridge.stepSeatHeat(false)
+                else -> app.mg4dash.car.CarBridge.toggleWheelHeat()
             }
             windowLabel(target) != null -> {
                 if (!CarWindows.available) { Toasts.show(c, R.string.dv_unavailable); return }

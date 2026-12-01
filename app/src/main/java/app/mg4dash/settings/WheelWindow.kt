@@ -53,6 +53,9 @@ internal class WheelWindow(private val a: Activity) {
         if (Prefs(a).haConfigured) ids += R.string.sc_ha
         val windows = listOf(WheelShortcuts.OPEN, WheelShortcuts.CLOSE, WheelShortcuts.STOP)
         if (CarWindows.available) ids += windows.mapNotNull(WheelShortcuts::windowLabel)
+        // Heated seats and wheel (#162): equipped cars only
+        val heat = listOf(WheelShortcuts.SEAT_HEAT_L, WheelShortcuts.SEAT_HEAT_R, WheelShortcuts.WHEEL_HEAT)
+        if (app.mg4dash.car.CarBridge.heatingShown(a)) ids += heat.mapNotNull(WheelShortcuts::heatLabel)
         Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
             when (val id = ids[i]) {
                 R.string.wh_none -> set(null)
@@ -66,7 +69,7 @@ internal class WheelWindow(private val a: Activity) {
                     Windows.pick(a, s(R.string.wh_page), pages.map { s(it.title) }, selected = pages.indexOfFirst { current == "page/" + it.name }) { set("page/" + pages[it].name) }
                 }
                 R.string.sc_ha -> Shortcuts.pickHa(a) { set(it.encode()) }
-                else -> set(windows.first { WheelShortcuts.windowLabel(it) == id })
+                else -> set(heat.firstOrNull { WheelShortcuts.heatLabel(it) == id } ?: windows.first { WheelShortcuts.windowLabel(it) == id })
             }
         }
     }

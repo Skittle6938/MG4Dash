@@ -193,4 +193,31 @@ class ShortcutsMenuTest {
         assertEquals(0, ShortcutTiles.nextRegen(3))
         assertEquals(1, ShortcutTiles.nextRegen(6))       // one pedal → level 1
     }
+
+    /** Heated seat tiles (#162): "Off" or "Level n", lit above 0, the car's level icon, a touch steps it down. */
+    @Test fun heatedSeatTiles() {
+        val off = ShortcutTiles.seat(ctx, 0)
+        assertEquals(ctx.getString(R.string.sc_off), off.state)
+        assertFalse(ShortcutTiles.lit(Tile.SEAT_HEAT_L, off))
+        assertEquals(R.drawable.ic_seat_heat_0, ShortcutTiles.icon(Tile.SEAT_HEAT_L, off))
+        val three = ShortcutTiles.seat(ctx, 3)
+        assertEquals(ctx.getString(R.string.level_n, 3), three.state)
+        assertTrue(ShortcutTiles.lit(Tile.SEAT_HEAT_R, three))
+        assertEquals(R.drawable.ic_seat_heat_3, ShortcutTiles.icon(Tile.SEAT_HEAT_R, three))
+        assertFalse("unread", ShortcutTiles.seat(ctx, null).available)
+        assertEquals(listOf(3, 2, 1, 0), listOf(0, 3, 2, 1).map(ShortcutTiles::nextSeatHeat))
+        var shown = off
+        val seen = (1..4).map { shown = ShortcutTiles.flipped(ctx, Tile.SEAT_HEAT_L, shown)!!; shown.level }
+        assertEquals(listOf(3, 2, 1, 0), seen)
+        assertFalse("not in the default row", ShortcutTiles.DEFAULT.any { it == Tile.SEAT_HEAT_L || it == Tile.SEAT_HEAT_R })
+        assertEquals(listOf(Tile.SEAT_HEAT_R, Tile.FOG), ShortcutTiles.order(listOf("seat_heat_r", "fog")))
+    }
+
+    /** Heating tiles only on equipped cars (#162): the home buttons' setting decides. */
+    @Test fun heatingTilesOnEquippedCarsOnly() {
+        prefs.heatedSeats = 2
+        for (t in listOf(Tile.SEAT_HEAT_L, Tile.SEAT_HEAT_R, Tile.WHEEL_HEAT)) assertFalse(t.id, ShortcutTiles.read(ctx, t).available)
+        prefs.heatedSeats = 1
+        assertTrue(CarBridge.heatingShown(ctx))
+    }
 }

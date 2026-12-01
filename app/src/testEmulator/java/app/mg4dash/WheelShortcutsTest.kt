@@ -124,6 +124,18 @@ class WheelShortcutsTest {
         assertTrue(WheelShortcuts.runs(WheelShortcuts.CLOSE, popupShown = true))
         assertTrue(WheelShortcuts.runs("ha|switch.x|Light", popupShown = true))
         assertFalse(WheelShortcuts.runs(null, popupShown = false))
+        // Heating (#162): commands, they run with the pop-up shown
+        for (t in listOf(WheelShortcuts.SEAT_HEAT_L, WheelShortcuts.SEAT_HEAT_R, WheelShortcuts.WHEEL_HEAT))
+            assertTrue(t, WheelShortcuts.runs(t, popupShown = true))
+    }
+
+    /** The three heating actions (#162) are named as the home's buttons; an unknown target stays "None". */
+    @Test fun heatingActionsHaveTheirNames() {
+        val c = RuntimeEnvironment.getApplication()
+        assertEquals(c.getString(R.string.pf_seat_left), WheelShortcuts.label(c, WheelShortcuts.SEAT_HEAT_L))
+        assertEquals(c.getString(R.string.pf_seat_right), WheelShortcuts.label(c, WheelShortcuts.SEAT_HEAT_R))
+        assertEquals(c.getString(R.string.sc_wheel_heat), WheelShortcuts.label(c, WheelShortcuts.WHEEL_HEAT))
+        assertEquals(c.getString(R.string.wh_none), WheelShortcuts.label(c, "heat/other"))
     }
 
     @Test fun clearingPendingPressAndTesterNeverExecuteVehicleActions() {
