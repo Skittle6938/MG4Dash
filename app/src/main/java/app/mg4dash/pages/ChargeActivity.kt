@@ -92,6 +92,11 @@ class ChargeActivity : PageActivity() {
         fun set(t: String, v: CharSequence, s: String) { title.text = t.uppercase(); value.text = v; sub.text = s }
     }
 
+    private fun setBySoc(v: Boolean) {
+        if (shown?.kind == ChargeKind.AC) prefs.chargeBySocAc = v else prefs.chargeBySoc = v
+        paint()
+    }
+
     private fun chip(label: String, color: Int = R.color.text_value, onClick: () -> Unit) = kit.text(label, 16f, color).apply {
         gravity = Gravity.CENTER; isSingleLine = true; letterSpacing = .04f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -147,8 +152,8 @@ class ChargeActivity : PageActivity() {
         legend = kit.text("", 14f, R.color.text_sub).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
         top.addView(legend, kit.lp(0, -2, 1f, l = 16))
         switchRow = kit.row()
-        bySocBtn = chip(getString(R.string.chg_by_soc)) { prefs.chargeBySoc = true; paint() }.apply { textSize = 14f }
-        byTimeBtn = chip(getString(R.string.chg_by_time)) { prefs.chargeBySoc = false; paint() }.apply { textSize = 14f }
+        bySocBtn = chip(getString(R.string.chg_by_soc)) { setBySoc(true) }.apply { textSize = 14f }
+        byTimeBtn = chip(getString(R.string.chg_by_time)) { setBySoc(false) }.apply { textSize = 14f }
         switchRow.addView(bySocBtn, kit.lp(-2, kit.dp(42)))
         switchRow.addView(byTimeBtn, kit.lp(-2, kit.dp(42), l = 8))
         top.addView(switchRow)
@@ -245,7 +250,8 @@ class ChargeActivity : PageActivity() {
         stopChip.visibility = if (running && CarBridge.chargeControl) View.VISIBLE else View.GONE
         if (running) { stopChip.isEnabled = true; stopChip.alpha = 1f }
 
-        val bySoc = prefs.chargeBySoc && s?.kind == ChargeKind.DC
+        // By the % for fast charges, by the time for slow ones (Marc, Q2), each switchable and remembered apart
+        val bySoc = when (s?.kind) { ChargeKind.DC -> prefs.chargeBySoc; ChargeKind.AC -> prefs.chargeBySocAc; else -> false }
         switchRow.visibility = if (s != null && s.kind != ChargeKind.V2L) View.VISIBLE else View.GONE
         bySocBtn.isSelected = bySoc; byTimeBtn.isSelected = !bySoc
         listOf(bySocBtn to bySoc, byTimeBtn to !bySoc).forEach { (b, on) ->
@@ -255,9 +261,6 @@ class ChargeActivity : PageActivity() {
             }
             b.setTextColor(if (on) c else kit.color(R.color.text_sub))
         }
-        // A slow charge has nothing by the %: the button only for fast ones
-        bySocBtn.visibility = if (s?.kind == ChargeKind.DC) View.VISIBLE else View.GONE
-        byTimeBtn.visibility = bySocBtn.visibility
         chartTitle.text = getString(if (bySoc) R.string.chg_curve_by_soc else R.string.chg_curve_by_time).uppercase()
         legend.text = chart.compare?.let { p ->
             val t = p.tenToEighty?.let { m -> " (" + getString(R.string.chg_10_80_in, ChargeText.minutes(this, Math.round(m).toLong())) + ")" } ?: ""
@@ -299,7 +302,9 @@ class ChargeActivity : PageActivity() {
             else tiles[4].set(getString(R.string.chg_t_ended), ChargeText.time(this, s.end), s.stopReason?.let { stopReason(it) } ?: ChargeText.socRange(s))
             tiles[5].set(getString(R.string.chg_t_cost), ChargeText.cost(this, s), s.pricePerKwh?.let { ChargeText.perKwh(it) } ?: getString(R.string.chg_price_ask))
         }
-        if (live) tiles[6].set(getString(R.string.chg_t_va), p?.let { "${Math.round(it.volt)} V · ${Math.round(it.amp)} A" } ?: "—", getString(R.string.chg_battery_word))
+        // A few amps (V2L, a slow charge's end): to the tenth
+        if (live) tiles[6].set(getString(R.string.chg_t_va), p?.let { "${Math.round(it.volt)} V · ${if (kotlin.math.abs(it.amp) < 10f) ChargeText.f1(it.amp) else Math.round(it.amp).toString()} A" } ?: "—",
+            getString(R.string.chg_battery_word))
         else tiles[6].set(getString(R.string.chg_t_avg), s.kwAvg?.let { ChargeText.kw(it) + " kW" } ?: "—", getString(R.string.chg_while_flowing))
         if (s.kind == ChargeKind.DC) {
             val t = s.tenToEighty

@@ -163,6 +163,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("chg_by_soc", true)
         set(v) = sp.edit().putBoolean("chg_by_soc", v).apply()
 
+    /** The same for slow charges: by the time (false, Marc Q2) or by the %. */
+    var chargeBySocAc: Boolean
+        get() = sp.getBoolean("chg_by_soc_ac", false)
+        set(v) = sp.edit().putBoolean("chg_by_soc_ac", v).apply()
+
     /** #29: the car is switched off when a slow (AC) charger is plugged in (off by default). */
     var plugPowerOff: Boolean
         get() = sp.getBoolean("plug_power_off", false)
