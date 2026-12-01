@@ -36,7 +36,8 @@ class ChargeCardTest {
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
 
     /** The car as the tests before left it, given back after: the next tests in the process use it. */
-    private val carBefore = CarBridge.state.value
+    private lateinit var carBefore: VehicleState
+    @org.junit.Before fun keepCar() { carBefore = CarBridge.state.value }
 
     @After fun reset() { ChargeLog.setForTest(null, emptyList()); ChargeShots.car(carBefore) }
 
