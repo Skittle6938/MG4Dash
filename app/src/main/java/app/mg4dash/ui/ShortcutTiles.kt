@@ -30,6 +30,9 @@ object ShortcutTiles {
         ONE_PEDAL("one_pedal", R.drawable.ic_sc_one_pedal, R.string.sc_one_pedal),
         CLIMATE("climate", R.drawable.ic_sc_clim, R.string.sc_clim),
         BATTERY_HEAT("battery_heat", R.drawable.ic_sc_battery_heat, R.string.sc_battery_heat),
+        /** Heated seats (#162): their level, a touch steps it down as the car does (off → 3 → 2 → 1 → off). */
+        SEAT_HEAT_L("seat_heat_l", R.drawable.ic_seat_heat_0, R.string.pf_seat_left),
+        SEAT_HEAT_R("seat_heat_r", R.drawable.ic_seat_heat_0, R.string.pf_seat_right),
         WHEEL_HEAT("wheel_heat", R.drawable.ic_sc_wheel_heat, R.string.sc_wheel_heat),
         DOORS("doors", R.drawable.ic_sc_doors, R.string.sc_doors),
         CHARGE_LOCK("charge_lock", R.drawable.ic_sc_charge_lock, R.string.sc_charge_lock),
@@ -123,7 +126,10 @@ object ShortcutTiles {
             Tile.CLIMATE -> climate(context, s)
             // DRVNG_PTC_HEAT: read 0 = on, 1 = off (found on the car on 2026-10-15)
             Tile.BATTERY_HEAT -> onOff(CarProps.getInt(CarProps.DRVNG_PTC_HEAT)?.let { if (it in 0..1) it == 0 else null })
-            Tile.WHEEL_HEAT -> onOff(s.wheelHeat?.let { it > 0 })
+            // Equipped cars only (#162): the home's heating buttons' rule, and the car's reading
+            Tile.SEAT_HEAT_L -> if (!CarBridge.heatingShown(context)) Shown("", false, false) else seat(context, s.seatHeatL)
+            Tile.SEAT_HEAT_R -> if (!CarBridge.heatingShown(context)) Shown("", false, false) else seat(context, s.seatHeatR)
+            Tile.WHEEL_HEAT -> if (!CarBridge.heatingShown(context)) Shown("", false, false) else onOff(s.wheelHeat?.let { it > 0 })
             Tile.DOORS -> CarBridge.doorsLocked()?.let { Shown(t(if (it) R.string.sc_locked else R.string.sc_unlocked), !it) } ?: Shown("", false, false)
             Tile.CHARGE_LOCK -> CarBridge.chargeLockLocked()?.let { Shown(t(if (it) R.string.sc_locked else R.string.sc_unlocked), it) } ?: Shown("", false, false)
             Tile.V2L -> if (!CarBridge.chargeControl) Shown("", false, false) else onOff(VehicleState.isDischarging(s))
@@ -134,6 +140,16 @@ object ShortcutTiles {
             Tile.AA -> app.mg4dash.system.ConnectionToggle.isOff(context).let { Shown(t(if (it) R.string.sc_cut else R.string.sc_connected), it) }
         }
     }
+
+    /** A heated seat's tile for its [level] (0 to 3): "Off" or "Level n", on (lit) above 0; unavailable if unread. */
+    internal fun seat(context: Context, level: Int?): Shown = when (level) {
+        null -> Shown("", false, false)
+        0 -> Shown(context.getString(R.string.sc_off), false, level = 0)
+        else -> Shown(context.getString(R.string.level_n, level), true, level = level)
+    }
+
+    /** The heated seat's level after a touch: the car's step goes down, off → 3 → 2 → 1 → off. */
+    internal fun nextSeatHeat(level: Int): Int = (level + 3) % 4
 
     /**
      * Tile lit in the theme's accent colour (14/11, mockup A): what it switches is on / active, ESP active
@@ -165,6 +181,7 @@ object ShortcutTiles {
             Tile.AIDS -> if (s.level == 0) R.drawable.ic_sc_adas_off else tile.icon
             Tile.DEFROST -> if (on) tile.icon else R.drawable.ic_sc_defrost_off
             Tile.WHEEL_HEAT -> if (on) tile.icon else R.drawable.ic_sc_wheel_heat_off
+            Tile.SEAT_HEAT_L, Tile.SEAT_HEAT_R -> when (s.level) { 1 -> R.drawable.ic_seat_heat_1; 2 -> R.drawable.ic_seat_heat_2; 3 -> R.drawable.ic_seat_heat_3; else -> R.drawable.ic_seat_heat_0 }
             Tile.BATTERY_HEAT -> if (on) tile.icon else R.drawable.ic_sc_battery_heat_off
             Tile.REGEN -> when (s.level) { 0 -> R.drawable.ic_sc_regen_0; 1 -> R.drawable.ic_sc_regen_1; 2 -> R.drawable.ic_sc_regen_2; 3 -> R.drawable.ic_sc_regen_3; else -> tile.icon }
             Tile.ONE_PEDAL -> if (on) R.drawable.ic_sc_one_pedal_on else tile.icon
@@ -220,6 +237,7 @@ object ShortcutTiles {
             // inverted = locked; Android Auto: inverted = cut
             Tile.CHARGE_LOCK -> Shown(t(if (!inv) R.string.sc_locked else R.string.sc_unlocked), !inv)
             Tile.AA -> Shown(t(if (!inv) R.string.sc_cut else R.string.sc_connected), !inv)
+            Tile.SEAT_HEAT_L, Tile.SEAT_HEAT_R -> seat(context, nextSeatHeat(cur.level ?: 0))
             else -> null
         }
     }
@@ -286,6 +304,7 @@ object ShortcutTiles {
                 background { CarProps.setInt(CarProps.DRVNG_PTC_HEAT, if (on) 2 else 1, "battery heating ${if (on) "off" else "on"}") }
             }
             Tile.WHEEL_HEAT -> CarBridge.toggleWheelHeat()
+            Tile.SEAT_HEAT_L, Tile.SEAT_HEAT_R -> CarBridge.stepSeatHeat(tile == Tile.SEAT_HEAT_L)
             Tile.DOORS -> { val locked = shown?.let { !it.inverted } ?: return null; background { CarBridge.setDoors(!locked) } }
             Tile.CHARGE_LOCK -> { val locked = shown?.inverted ?: return null; CarBridge.setChargeLock(!locked) }
             Tile.V2L -> if (shown?.inverted ?: VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
