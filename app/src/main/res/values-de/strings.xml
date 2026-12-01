@@ -1651,7 +1651,7 @@
     <string name="cl_wheel_heat">Lenkradheizung</string>
     <string name="chg_10_80_in">10 → 80 %% in %1$s</string>
     <string name="chg_all_history">Gesamter Verlauf</string>
-    <string name="chg_at_this_pace">beim aktuellen Tempo</string>
+    <string name="chg_at_this_pace">beim mittleren Verbrauch</string>
     <string name="chg_auto_stop">automatischer Stopp</string>
     <string name="chg_avg_max">Durchschnitt · max. %1$s kW</string>
     <string name="chg_battery_word">Batterie</string>
@@ -1708,6 +1708,8 @@
     <string name="chg_rename">Umbenennen</string>
     <string name="chg_rename_title">Name dieser Ladung</string>
     <string name="chg_sessions">%1$d Sitzungen</string>
+    <string name="chg_session_one">1 Sitzung</string>
+    <string name="chg_sessions_few">%1$d Sitzungen</string>
     <string name="chg_since">seit %1$s</string>
     <string name="chg_slow">Langsame Ladung</string>
     <string name="chg_slow_live">Langsame Ladung läuft</string>

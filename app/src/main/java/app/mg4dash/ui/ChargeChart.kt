@@ -84,7 +84,7 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
         val padL = if (mini) 0f else 48 * d
         val padB = if (mini) 0f else 30 * d
         val padT = if (mini) 6 * d else 26 * d
-        val padR = if (mini) 10 * d else 14 * d
+        val padR = if (mini) 10 * d else 30 * d
         val w = width - padL - padR; val h = height - padT - padB
         if (w <= 0 || h <= 0) return
         if (s == null || pts.size < 2) {
@@ -95,10 +95,13 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
         // What is drawn: the whole session, or the last minutes on the card
         val shown = if (mini && !whole) { val t0 = pts.last().t - windowMs(s.kind); pts.filter { it.t >= t0 }.let { if (it.size >= 2) it else pts.takeLast(2) } } else pts
         val t0 = shown.first().t
-        val tEnd = maxOf(shown.last().t, if (!mini && live) endAt ?: 0L else 0L, t0 + 60_000L)
+        // The expected end: only a sensible one (the car's remaining time, within a day)
+        val end = endAt?.takeIf { !mini && live && it > shown.last().t && it - shown.last().t < 24 * 3_600_000L }
+        val tEnd = maxOf(shown.last().t, end ?: 0L, t0 + 60_000L)
         val kmax = niceMax(maxOf(shown.maxOf { it.kw }, compare?.takeIf { soc }?.points?.maxOfOrNull { it.kw } ?: 0f))
-        fun x(p: ChargePoint): Float = padL + w * if (soc) (p.soc / 100f).coerceIn(0f, 1f) else ((p.t - t0).toFloat() / (tEnd - t0)).coerceIn(0f, 1f)
         fun xSoc(v: Float) = padL + w * (v / 100f).coerceIn(0f, 1f)
+        val socs = if (soc) spreadSoc(shown) else null
+        val xs = FloatArray(shown.size) { i -> socs?.let { xSoc(it[i]) } ?: (padL + w * ((shown[i].t - t0).toFloat() / (tEnd - t0)).coerceIn(0f, 1f)) }
         fun y(kw: Float) = padT + h - h * (kw / kmax).coerceIn(0f, 1f)
         val bottom = padT + h
 
@@ -138,11 +141,11 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
             } else {
                 // Times of day under the curve: 4 to 6 marks on round minutes
                 val span = tEnd - t0
-                val stepMin = listOf(5, 10, 15, 30, 60, 120, 180, 240).firstOrNull { span / 60_000f / it <= 6f } ?: 360
+                val stepMin = listOf(5, 10, 15, 30, 60, 120, 180, 240, 360, 720).firstOrNull { span / 60_000f / it <= 6f } ?: 1440
                 val fmt = android.text.format.DateFormat.getTimeFormat(context)
-                val first = (s.start + t0) / (stepMin * 60_000L) * (stepMin * 60_000L) + stepMin * 60_000L
-                var at = first
-                while (at - s.start <= tEnd) {
+                var at = (s.start + t0) / (stepMin * 60_000L) * (stepMin * 60_000L) + stepMin * 60_000L
+                var n = 0
+                while (at - s.start <= tEnd && n++ < 12) {
                     val xx = padL + w * ((at - s.start - t0).toFloat() / span)
                     if (xx in padL + 20 * d..padL + w - 20 * d) canvas.drawText(fmt.format(java.util.Date(at)), xx, bottom + 22 * d, label)
                     at += stepMin * 60_000L
@@ -154,40 +157,42 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
         // The last charge at the same place, dashed grey
         compare?.takeIf { soc }?.points?.takeIf { it.size >= 2 }?.let { c ->
             path.reset()
-            c.forEachIndexed { i, p -> if (i == 0) path.moveTo(xSoc(p.soc), y(p.kw)) else path.lineTo(xSoc(p.soc), y(p.kw)) }
+            val cs = spreadSoc(c)
+            c.forEachIndexed { i, p -> if (i == 0) path.moveTo(xSoc(cs[i]), y(p.kw)) else path.lineTo(xSoc(cs[i]), y(p.kw)) }
             line.color = (sub and 0x00FFFFFF) or (0xB0 shl 24); line.strokeWidth = 2 * d; line.pathEffect = dash
             canvas.drawPath(path, line)
             line.pathEffect = null
         }
 
-        // The area under the measured parts, then the line, the slept times dashed
+        // The area under the whole curve, in one piece (the slept times included: no seam where they meet)
         fill.shader = LinearGradient(0f, padT, 0f, bottom, (col and 0x00FFFFFF) or (0x8C shl 24), (col and 0x00FFFFFF) or (0x05 shl 24), Shader.TileMode.CLAMP)
+        area.reset()
+        area.moveTo(xs[0], bottom)
+        shown.forEachIndexed { i, p -> area.lineTo(xs[i], y(p.kw)) }
+        area.lineTo(xs[shown.size - 1], bottom); area.close()
+        canvas.drawPath(area, fill)
+        fill.shader = null
+        // The line: solid where measured, dashed straight across the times the screen slept
         var k = 0
         while (k < shown.size - 1) {
-            // A run of measured points (no gap inside)
             var e = k + 1
             while (e < shown.size && !shown[e].gap) e++
             if (e - 1 > k) {
-                area.reset(); path.reset()
-                area.moveTo(x(shown[k]), bottom)
-                for (i in k until e) { val p = shown[i]; area.lineTo(x(p), y(p.kw)); if (i == k) path.moveTo(x(p), y(p.kw)) else path.lineTo(x(p), y(p.kw)) }
-                area.lineTo(x(shown[e - 1]), bottom); area.close()
-                canvas.drawPath(area, fill)
+                path.reset()
+                for (i in k until e) { val yy = y(shown[i].kw); if (i == k) path.moveTo(xs[i], yy) else path.lineTo(xs[i], yy) }
                 line.color = col; line.strokeWidth = (if (mini) 2.5f else 3f) * d; line.pathEffect = null
                 canvas.drawPath(path, line)
             }
             if (e < shown.size) {
-                // Across a gap: a dashed straight line
-                val a = shown[e - 1]; val b = shown[e]
                 line.color = col; line.strokeWidth = 2 * d; line.pathEffect = dash
-                canvas.drawLine(x(a), y(a.kw), x(b), y(b.kw), line)
+                canvas.drawLine(xs[e - 1], y(shown[e - 1].kw), xs[e], y(shown[e].kw), line)
                 line.pathEffect = null
             }
             k = e
         }
-        fill.shader = null
 
         val last = shown.last()
+        val lastX = xs[shown.size - 1]
         if (live) {
             // Where it is heading, dashed: the same place's last charge beyond the %, or flat to the expected end
             line.color = (col and 0x00FFFFFF) or (0x90 shl 24); line.strokeWidth = 2 * d; line.pathEffect = dash
@@ -196,13 +201,13 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
                     val ahead = compare?.points?.filter { it.soc > last.soc }
                     val target = (limit ?: 100).toFloat()
                     if (!ahead.isNullOrEmpty()) {
-                        path.reset(); path.moveTo(x(last), y(last.kw))
+                        path.reset(); path.moveTo(lastX, y(last.kw))
                         // The comparison's shape, scaled to today's power
                         val ratio = compare?.points?.lastOrNull { it.soc <= last.soc }?.kw?.takeIf { it > 1f }?.let { last.kw / it } ?: 1f
                         ahead.filter { it.soc <= target }.forEach { path.lineTo(xSoc(it.soc), y(it.kw * ratio)) }
                         canvas.drawPath(path, line)
-                    } else if (target > last.soc + 1f) canvas.drawLine(x(last), y(last.kw), xSoc(target), y(last.kw * 0.45f), line)
-                } else endAt?.takeIf { it > last.t }?.let { canvas.drawLine(x(last), y(last.kw), padL + w, y(last.kw), line) }
+                    } else if (target > last.soc + 1f) canvas.drawLine(lastX, y(last.kw), xSoc(target), y(last.kw * 0.45f), line)
+                } else if (end != null) canvas.drawLine(lastX, y(last.kw), padL + w, y(last.kw), line)
             }
             line.pathEffect = null
             // The newest point pulses
@@ -210,12 +215,41 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
             val r = (if (mini) 5f else 7f) * d
             dot.style = Paint.Style.FILL
             dot.color = (col and 0x00FFFFFF) or ((0xD8 * (1f - phase).coerceIn(0f, 1f)).toInt() shl 24)
-            canvas.drawCircle(x(last), y(last.kw), r * (1f + 1.6f * phase), dot)
+            canvas.drawCircle(lastX, y(last.kw), r * (1f + 1.6f * phase), dot)
             dot.color = Themes.color(context, R.color.text_value)
-            canvas.drawCircle(x(last), y(last.kw), r, dot)
+            canvas.drawCircle(lastX, y(last.kw), r, dot)
             dot.style = Paint.Style.STROKE; dot.strokeWidth = r * 0.6f; dot.color = col
-            canvas.drawCircle(x(last), y(last.kw), r, dot)
+            canvas.drawCircle(lastX, y(last.kw), r, dot)
             if (isShown) postInvalidateDelayed(60)
         }
     }
+}
+
+/**
+ * Each point's % for the curve by %: the car gives the % in steps (tenths, or whole % on some cars), so several points
+ * share one; those are spread towards the next step by the energy that came in, otherwise the line would climb and
+ * fall at every step. The newest step goes on by the energy, never as far as the next step.
+ */
+internal fun spreadSoc(p: List<ChargePoint>): FloatArray {
+    val out = FloatArray(p.size) { p[it].soc }
+    if (p.size < 2) return out
+    // The car's step: the smallest rise between two readings
+    var unit = 1f
+    for (i in 1 until p.size) { val r = p[i].soc - p[i - 1].soc; if (r > 0.01f && r < unit) unit = r }
+    // kWh per % over the session (a 64 kWh battery's when too short to tell)
+    val rise = p.last().soc - p.first().soc
+    val perPct = if (rise >= 2f) ((p.last().kwh - p.first().kwh) / rise).takeIf { it > 0.05f } ?: .62f else .62f
+    var i = 0
+    while (i < p.size) {
+        var j = i + 1
+        while (j < p.size && p[j].soc == p[i].soc && !p[j].gap) j++
+        if (j - i > 1) {
+            val e0 = p[i].kwh
+            val next = p.getOrNull(j)?.takeIf { !it.gap && it.soc > p[i].soc && it.kwh > e0 }
+            for (k in i + 1 until j) out[k] = p[i].soc + if (next != null) (next.soc - p[i].soc) * ((p[k].kwh - e0) / (next.kwh - e0)).coerceIn(0f, 1f)
+                else ((p[k].kwh - e0) / perPct).coerceIn(0f, unit * .9f)
+        }
+        i = j
+    }
+    return out
 }

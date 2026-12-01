@@ -1651,7 +1651,7 @@
     <string name="cl_wheel_heat">Vyhřívaný volant</string>
     <string name="chg_10_80_in">10 → 80 %% za %1$s</string>
     <string name="chg_all_history">Celá historie</string>
-    <string name="chg_at_this_pace">při současném tempu</string>
+    <string name="chg_at_this_pace">při průměrném odběru</string>
     <string name="chg_auto_stop">automatické zastavení</string>
     <string name="chg_avg_max">průměr · max. %1$s kW</string>
     <string name="chg_battery_word">baterie</string>
@@ -1708,6 +1708,8 @@
     <string name="chg_rename">Přejmenovat</string>
     <string name="chg_rename_title">Název tohoto nabíjení</string>
     <string name="chg_sessions">%1$d relací</string>
+    <string name="chg_session_one">1 relace</string>
+    <string name="chg_sessions_few">%1$d relace</string>
     <string name="chg_since">od %1$s</string>
     <string name="chg_slow">Pomalé nabíjení</string>
     <string name="chg_slow_live">Probíhá pomalé nabíjení</string>

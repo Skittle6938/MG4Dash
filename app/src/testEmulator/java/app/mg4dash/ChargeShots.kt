@@ -6,11 +6,10 @@ import android.os.Looper
 import android.view.View
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
-import app.mg4dash.energy.ChargeKind
 import app.mg4dash.energy.ChargeLog
-import app.mg4dash.energy.ChargePoint
 import app.mg4dash.energy.ChargeSession
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,70 +31,16 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
 class ChargeShots {
     companion object {
-        private const val MIN = 60_000L
-        private val NOW = 1_764_574_320_000L   // Mon 1 Dec 2025, 07:32 UTC
-
-        /** A fast charge: the usual MG4 curve, ramp, plateau around 135 kW, then the taper. */
-        fun dc(id: Long, from: Float, to: Float, k: Float = 1f): List<ChargePoint> {
-            val pts = mutableListOf<ChargePoint>(); var t = 0L; var e = 0f; var s = from
-            fun p(s: Float): Float = when {
-                s < 11 -> 60 + (s - 9) * 27; s < 16 -> 114 + (s - 11) * 4.8f; s < 34 -> 138 - (s - 16) * .25f; s < 46 -> 133.5f - (s - 34) * 1.6f
-                s < 56 -> 114.3f - (s - 46) * 1.8f; s < 66 -> 96.3f - (s - 56) * 2; s < 74 -> 76.3f - (s - 66) * 2.2f; else -> 58.7f - (s - 74) * 2
-            }
-            var n = 0
-            while (s <= to) {
-                val kw = (p(s) * k * (1f + ((n * 7919 % 13) - 6) * .004f)).coerceAtLeast(8f)
-                pts += ChargePoint(t, s, kw, 338 + s * .95f, kw * 1000 / (338 + s * .95f), e)
-                val de = .25f / 100f * 61.7f; e += de; t += (de / kw * 3_600_000f).toLong(); s += .25f; n++
-            }
-            return pts
-        }
-
-        /** A slow charge at about 7 kW, tapering above 86 %. */
-        fun ac(from: Float, to: Float, gapAt: Float? = null): List<ChargePoint> {
-            val pts = mutableListOf<ChargePoint>(); var t = 0L; var e = 0f; var s = from; var n = 0
-            while (s <= to) {
-                val kw = (if (s < 86) 7.2f else 7.2f - (s - 86) * .95f) * (1f + ((n * 7919 % 11) - 5) * .002f)
-                val gap = gapAt != null && kotlin.math.abs(s - gapAt) < .01f
-                pts += ChargePoint(t, s, kw, 338 + s * .95f, kw * 1000 / 380f, e, gap = gap)
-                val de = .5f / 100f * 61.7f; e += de; t += (de / kw * 3_600_000f).toLong(); s += .5f; n++
-            }
-            return pts
-        }
-
-        fun v2l(): List<ChargePoint> {
-            val pts = mutableListOf<ChargePoint>(); var s = 80f; var e = 0f
-            for (i in 0..150) {
-                val kw = if (i in 30..52) 2.2f else if (i in 95..98) 2.4f else .25f + (i % 5) * .03f
-                pts += ChargePoint(i * MIN, s, kw, 370f, kw * 1000 / 370f, e)
-                s -= kw / 60f / 61.7f * 100f; e += kw / 60f
-            }
-            return pts
-        }
-
-        fun session(id: Long, kind: ChargeKind, pts: List<ChargePoint>, name: String? = null, station: String? = null, address: String? = null,
-                    price: Float? = null, paid: Float? = null, free: Boolean = false, open: Boolean = false, limit: Int? = 80): ChargeSession {
-            val last = pts.last()
-            return ChargeSession(id, kind, id, id + last.t, name = name, station = station, address = address, lat = 47.0, lon = 4.8,
-                socStart = pts.first().soc, socEnd = last.soc, kwh = last.kwh, kwMax = pts.maxOf { it.kw }, activeMs = last.t,
-                rangeStart = (pts.first().soc * 3.4f).toInt(), rangeEnd = (last.soc * 3.4f).toInt(), limit = limit, v2lStop = if (kind == ChargeKind.V2L) 40 else null,
-                price = price, paid = paid, free = free, open = open, partial = pts.any { it.gap }, points = pts)
-        }
-
-        fun sampleHistory(): List<ChargeSession> = listOf(
-            session(NOW - 1 * 24 * 60 * MIN + 22 * 60 * MIN, ChargeKind.AC, ac(35f, 90f, gapAt = 60f), name = "Maison", price = .2516f),
-            session(NOW - 2 * 24 * 60 * MIN + 6 * 60 * MIN, ChargeKind.V2L, v2l(), name = "Camping"),
-            session(NOW - 5 * 24 * 60 * MIN + 60 * MIN, ChargeKind.AC, ac(41f, 78f), name = "Travail", free = true),
-            session(NOW - 10 * 24 * 60 * MIN + 8 * 60 * MIN, ChargeKind.DC, dc(1, 12f, 80f, .9f), station = "Fastned · A10", price = .59f),
-            session(NOW - 11 * 24 * 60 * MIN, ChargeKind.AC, ac(30f, 100f), name = "Maison", price = .2516f),
-            session(NOW - 14 * 24 * 60 * MIN, ChargeKind.DC, dc(2, 9f, 80f, .86f), station = "Ionity Aire de Beaune", paid = 17.08f),
-            session(NOW - 20 * 24 * 60 * MIN, ChargeKind.AC, ac(20f, 80f), address = "Rue de la Gare, Dijon", price = .35f),
-        )
-
         @Suppress("UNCHECKED_CAST")
         fun car(s: VehicleState) {
             (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as MutableStateFlow<VehicleState>).value = s
         }
+    }
+
+    /** Nothing left behind for the tests that follow in the same process. */
+    @After fun reset() {
+        ChargeLog.setForTest(null, emptyList())
+        car(VehicleState())
     }
 
     private fun save(root: View, name: String) {
@@ -118,28 +63,18 @@ class ChargeShots {
             .putBoolean("tutorial_shortcuts_seen", true).putFloat("kwh_price", .2516f).commit()
         val st = ChargeLog.store(ctx)
         st.deleteAll()
-        sampleHistory().forEach { st.save(it) }
+        ChargeSamples.history().forEach { st.save(it) }
         ChargeLog.setForTest(live, st.list())
     }
-
-    private fun liveDc(): ChargeSession {
-        val all = dc(0, 9f, 80f)
-        val upTo = all.indexOfFirst { it.soc >= 49f }
-        return session(NOW - all[upTo].t, ChargeKind.DC, all.take(upTo + 1), station = "Ionity Aire de Beaune", open = true, price = .39f)
-    }
-
-    private fun liveAc() = ac(35f, 90f).let { a -> session(NOW - a[60].t, ChargeKind.AC, a.take(61), name = "Maison", open = true, price = .2516f, limit = 90) }
-
-    private fun liveV2l() = v2l().let { v -> session(NOW - v[70].t, ChargeKind.V2L, v.take(71), name = "Camping", open = true, limit = null) }
 
     private val charging = VehicleState(connected = true, batteryPercent = 49, socPrecise = 49.2f, rangeKm = 194, chargeStatus = 10, chargeCtrl = 1,
         chargeRemainMin = 15, odometerKm = 12345, outsideTemp = 14f)
 
     @Test fun homeCard() {
         for ((name, live, state) in listOf(
-            Triple("dc", liveDc(), charging),
-            Triple("ac", liveAc(), charging.copy(batteryPercent = 64, socPrecise = 64.4f, chargeStatus = 1, chargeRemainMin = 210)),
-            Triple("v2l", liveV2l(), charging.copy(batteryPercent = 71, socPrecise = 71.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
+            Triple("dc", ChargeSamples.liveDc(), charging),
+            Triple("ac", ChargeSamples.liveAc(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 1, chargeRemainMin = 210)),
+            Triple("v2l", ChargeSamples.liveV2l(), charging.copy(batteryPercent = 78, socPrecise = 78.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
         )) {
             seed(live)
             car(state)
@@ -152,9 +87,9 @@ class ChargeShots {
 
     @Test fun livePage() {
         for ((name, live, state) in listOf(
-            Triple("dc", liveDc(), charging),
-            Triple("ac", liveAc(), charging.copy(batteryPercent = 64, socPrecise = 64.4f, chargeStatus = 1, chargeRemainMin = 210)),
-            Triple("v2l", liveV2l(), charging.copy(batteryPercent = 71, socPrecise = 71.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
+            Triple("dc", ChargeSamples.liveDc(), charging),
+            Triple("ac", ChargeSamples.liveAc(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 1, chargeRemainMin = 210)),
+            Triple("v2l", ChargeSamples.liveV2l(), charging.copy(batteryPercent = 78, socPrecise = 78.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
         )) {
             seed(live)
             car(state)
@@ -166,7 +101,7 @@ class ChargeShots {
         // A finished session from the history
         seed(null)
         car(charging.copy(chargeStatus = 0, chargeCtrl = 2))
-        val id = sampleHistory()[5].id
+        val id = ChargeSamples.history()[5].id
         val i = android.content.Intent(RuntimeEnvironment.getApplication(), app.mg4dash.pages.ChargeActivity::class.java).putExtra(app.mg4dash.pages.ChargeActivity.EXTRA_ID, id)
         val a = Robolectric.buildActivity(app.mg4dash.pages.ChargeActivity::class.java, i).setup().visible().get()
         settle()
@@ -174,7 +109,7 @@ class ChargeShots {
     }
 
     @Test fun energyPage() {
-        seed(liveDc())
+        seed(ChargeSamples.liveDc())
         car(charging)
         val a = Robolectric.buildActivity(app.mg4dash.pages.EnergyActivity::class.java).setup().visible().get()
         settle()

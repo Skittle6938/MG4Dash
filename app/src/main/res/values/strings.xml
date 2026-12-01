@@ -1651,7 +1651,7 @@
     <string name="cl_wheel_heat">Heated steering wheel</string>
     <string name="chg_10_80_in">10 → 80 %% in %1$s</string>
     <string name="chg_all_history">Whole history</string>
-    <string name="chg_at_this_pace">at the current pace</string>
+    <string name="chg_at_this_pace">at the average pace</string>
     <string name="chg_auto_stop">automatic stop</string>
     <string name="chg_avg_max">average · max %1$s kW</string>
     <string name="chg_battery_word">battery</string>
@@ -1708,6 +1708,8 @@
     <string name="chg_rename">Rename</string>
     <string name="chg_rename_title">Name of this charge</string>
     <string name="chg_sessions">%1$d sessions</string>
+    <string name="chg_session_one">1 session</string>
+    <string name="chg_sessions_few">%1$d sessions</string>
     <string name="chg_since">since %1$s</string>
     <string name="chg_slow">Slow charge</string>
     <string name="chg_slow_live">Slow charging</string>

@@ -1651,7 +1651,7 @@
     <string name="cl_wheel_heat">Stuurverwarming</string>
     <string name="chg_10_80_in">10 → 80 %% in %1$s</string>
     <string name="chg_all_history">Volledige geschiedenis</string>
-    <string name="chg_at_this_pace">in het huidige tempo</string>
+    <string name="chg_at_this_pace">bij gemiddeld verbruik</string>
     <string name="chg_auto_stop">automatische stop</string>
     <string name="chg_avg_max">gemiddeld · max %1$s kW</string>
     <string name="chg_battery_word">accu</string>
@@ -1708,6 +1708,8 @@
     <string name="chg_rename">Hernoemen</string>
     <string name="chg_rename_title">Naam van deze lading</string>
     <string name="chg_sessions">%1$d sessies</string>
+    <string name="chg_session_one">1 sessie</string>
+    <string name="chg_sessions_few">%1$d sessies</string>
     <string name="chg_since">sinds %1$s</string>
     <string name="chg_slow">Langzaam laden</string>
     <string name="chg_slow_live">Langzaam laden bezig</string>

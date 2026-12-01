@@ -26,6 +26,8 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     private fun dp(v: Float) = v * resources.displayMetrics.density
     private fun col(res: Int) = Themes.color(a, res)
 
+    /** Each text's size at full scale: first, the texts below fill it while they are built. */
+    private val sizes = mutableMapOf<TextView, Float>()
     private val dot = View(a)
     private val kindText = text(15f, R.color.text_sub).apply { letterSpacing = .14f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val price = chip(a.getString(R.string.chg_price_ask), R.color.accent_action)
@@ -42,7 +44,6 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     private val numbers = LinearLayout(a)
     private val foot = LinearLayout(a)
     private var session: ChargeSession? = null
-    private val sizes = mutableMapOf<TextView, Float>()
 
     private fun text(spSize: Float, color: Int, light: Boolean = false) = TextView(a).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, spSize); setTextColor(col(color)); isSingleLine = true; includeFontPadding = false
