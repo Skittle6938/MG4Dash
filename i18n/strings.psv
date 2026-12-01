@@ -1715,7 +1715,6 @@ chg_since|since %1$s|depuis %1$s|seit %1$s|desde %1$s|da %1$s|sinds %1$s|%1$s it
 chg_slow|Slow charge|Charge lente|Langsame Ladung|Carga lenta|Ricarica lenta|Langzaam laden|Yavaş şarj|Pomalé nabíjení
 chg_slow_live|Slow charging|Charge lente en cours|Langsame Ladung läuft|Carga lenta en curso|Ricarica lenta in corso|Langzaam laden bezig|Yavaş şarj sürüyor|Probíhá pomalé nabíjení
 chg_started_above_10|started above 10 %|commencée au-dessus de 10 %|über 10 % begonnen|empezada por encima del 10 %|iniziata sopra il 10 %|boven 10 % begonnen|%10 üzerinde başladı|začato nad 10 %
-chg_stop|Stop|Arrêter|Stoppen|Detener|Ferma|Stoppen|Durdur|Zastavit
 chg_t_avg|Average|Moyenne|Durchschnitt|Media|Media|Gemiddeld|Ortalama|Průměr
 chg_t_battery|Battery|Batterie|Batterie|Batería|Batteria|Accu|Batarya|Baterie
 chg_t_before_threshold|Before the threshold|Avant le seuil|Bis zur Schwelle|Antes del umbral|Prima della soglia|Tot de drempel|Eşiğe kadar|Do prahu

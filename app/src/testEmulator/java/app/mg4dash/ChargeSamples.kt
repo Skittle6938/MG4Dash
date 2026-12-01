@@ -108,6 +108,13 @@ object ChargeSamples {
         session(NOW - a[60].t, ChargeKind.AC, a.take(61), name = "Maison", lat = HOME_LAT, lon = HOME_LON, open = true, price = .2516f, limit = 90)
     }
 
+    /** The slow charge at home stopped 10 min ago (Stop pressed, or its hours over), still plugged in. */
+    fun liveAcPaused(): ChargeSession = liveAc().let { s ->
+        val p = s.points.last()
+        s.copy(end = s.end + 10 * MIN, points = s.points + ChargePoint(p.t + 3_000L, p.soc, 0f, p.volt, 0f, p.kwh) +
+            ChargePoint(p.t + 10 * MIN, p.soc, 0f, p.volt, 0f, p.kwh))
+    }
+
     /** V2L at the campsite for 70 min. */
     fun liveV2l(): ChargeSession = v2l().let { v -> session(NOW - v[70].t, ChargeKind.V2L, v.take(71), name = "Camping", lat = 46.912, lon = 4.311, open = true, limit = null) }
 }

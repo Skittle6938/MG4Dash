@@ -1714,7 +1714,6 @@
     <string name="chg_slow">Pomalé nabíjení</string>
     <string name="chg_slow_live">Probíhá pomalé nabíjení</string>
     <string name="chg_started_above_10" formatted="false">začato nad 10 %</string>
-    <string name="chg_stop">Zastavit</string>
     <string name="chg_t_avg">Průměr</string>
     <string name="chg_t_battery">Baterie</string>
     <string name="chg_t_before_threshold">Do prahu</string>
