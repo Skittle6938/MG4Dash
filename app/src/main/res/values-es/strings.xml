@@ -1651,7 +1651,7 @@
     <string name="cl_wheel_heat">Volante calefactado</string>
     <string name="chg_10_80_in">10 → 80 %% en %1$s</string>
     <string name="chg_all_history">Todo el historial</string>
-    <string name="chg_at_this_pace">al ritmo actual</string>
+    <string name="chg_at_this_pace">al ritmo medio</string>
     <string name="chg_auto_stop">parada automática</string>
     <string name="chg_avg_max">media · máx. %1$s kW</string>
     <string name="chg_battery_word">batería</string>
@@ -1708,6 +1708,8 @@
     <string name="chg_rename">Renombrar</string>
     <string name="chg_rename_title">Nombre de esta carga</string>
     <string name="chg_sessions">%1$d sesiones</string>
+    <string name="chg_session_one">1 sesión</string>
+    <string name="chg_sessions_few">%1$d sesiones</string>
     <string name="chg_since">desde %1$s</string>
     <string name="chg_slow">Carga lenta</string>
     <string name="chg_slow_live">Carga lenta en curso</string>

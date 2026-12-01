@@ -92,6 +92,11 @@ class ChargeHistoryActivity : PageActivity() {
         val (fRow, fSet) = kit.segmented(Filter.entries.map { getString(it.label) }) { i -> filter = Filter.entries[i]; refresh(keep = false) }
         setFilter = fSet
         fSet(0)
+        // As wide as their words, on one line (the row is not shared out in the header)
+        for (i in 0 until fRow.childCount) (fRow.getChildAt(i) as TextView).apply {
+            isSingleLine = true; textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0)
+            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { width = -2; weight = 0f }
+        }
         header.addView(fRow, kit.lp(-2, kit.dp(52), l = 10))
         calButton = ImageView(this).apply {
             setImageResource(R.drawable.ic_calendar); setColorFilter(kit.color(R.color.text_value)); scaleType = ImageView.ScaleType.CENTER
@@ -204,7 +209,8 @@ class ChargeHistoryActivity : PageActivity() {
         monthSum.text = if (inMonth.isEmpty()) getString(R.string.chg_none_month) else ChargeText.monthLine(this, ChargeText.monthName(month), inMonth).substringAfter(": ").substringAfter(" : ")
         grid.removeAllViews()
         val cal = Calendar.getInstance().apply { timeInMillis = month }
-        val first = cal.firstDayOfWeek
+        // Monday first (Europe), unless the language names a country that starts the week on another day
+        val first = if (java.util.Locale.getDefault().country.isEmpty()) Calendar.MONDAY else cal.firstDayOfWeek
         val heads = kit.row()
         val names = java.text.DateFormatSymbols.getInstance().shortWeekdays
         for (k in 0 until 7) heads.addView(kit.text(names[(first - 1 + k) % 7 + 1].trimEnd('.'), 13f, R.color.text_title).apply { gravity = Gravity.CENTER }, kit.lp(0, -2, 1f))
@@ -370,12 +376,12 @@ class ChargeHistoryActivity : PageActivity() {
                 val ad = kotlin.math.abs(d)
                 val scale = (1f - .16f * ad).coerceAtLeast(.55f)
                 v.scaleX = scale; v.scaleY = scale
-                // Side cards: overlapping, closer together as they go back
+                // Side cards: overlapping, closer together as they go back, the front one on top of them
                 val shift = Math.signum(d) * (ad.coerceAtMost(1f) * cw * .78f + (ad - 1f).coerceAtLeast(0f) * cw * .42f)
                 v.translationX = shift
-                v.alpha = (1f - .28f * ad).coerceIn(.25f, 1f)
-                v.translationZ = -ad * 10f
-                v.elevation = (6f - ad * 2f).coerceAtLeast(0f)
+                v.translationZ = (8f - ad * 3f) * resources.displayMetrics.density
+                // Dimmed by a veil of the page's colour, not made see-through (the card behind would show)
+                (v as FrameLayout).foreground?.alpha = (ad * 110f).toInt().coerceIn(0, 190)
             }
         }
 
@@ -407,11 +413,15 @@ class ChargeHistoryActivity : PageActivity() {
         /** One session's card: kind, name, date, five figures and its curve along the bottom. */
         private fun card(s: ChargeSession): View {
             val c = ChargeChart.color(this@ChargeHistoryActivity, s.kind)
+            val page = kit.color(R.color.bg_bottom)
             val f = FrameLayout(this@ChargeHistoryActivity).apply {
                 background = GradientDrawable().apply {
-                    cornerRadius = kit.dp(22).toFloat(); setColor(kit.color(R.color.panel_raised))
+                    cornerRadius = kit.dp(22).toFloat()
+                    // The panel colour laid on the page's: solid
+                    setColor(androidx.core.graphics.ColorUtils.compositeColors(kit.color(R.color.panel_raised), page or (0xFF shl 24)))
                     setStroke(kit.dp(1), (c and 0x00FFFFFF) or (0x70 shl 24))
                 }
+                foreground = android.graphics.drawable.ColorDrawable(page or (0xFF shl 24)).apply { alpha = 0 }
                 clipToOutline = true
                 outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             }

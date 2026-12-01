@@ -67,7 +67,11 @@ class ChargeActivity : PageActivity() {
             setPadding(kit.dp(14), kit.dp(12), kit.dp(14), kit.dp(10))
         }
         val title: TextView = kit.text("", 13f, R.color.text_title).apply { letterSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
-        val value: TextView = kit.text("—", 32f, light = true).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
+        // A long value ("385 V · 285 A") gets smaller to fit, rather than cut
+        val value: TextView = kit.text("—", 32f, light = true).apply {
+            isSingleLine = true
+            setAutoSizeTextTypeUniformWithConfiguration(16, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         val sub: TextView = kit.text("", 14f, R.color.text_sub).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
         var accent: Int? = null
             set(v) {
@@ -80,7 +84,7 @@ class ChargeActivity : PageActivity() {
             }
         init {
             view.addView(title)
-            view.addView(value, kit.lp(-1, -2, t = 6))
+            view.addView(value, kit.lp(-1, kit.dp(44), t = 4))
             view.addView(LinearLayout(this@ChargeActivity), kit.lp(-1, 0, 1f))
             view.addView(sub)
             if (highlight) accent = null
@@ -262,8 +266,9 @@ class ChargeActivity : PageActivity() {
         chart.bySoc = bySoc
         chart.live = live
         chart.limit = if (s?.kind == ChargeKind.V2L) null else limit
+        // The car's remaining time counts from now, and while live the newest point is now
         chart.endAt = if (live && s != null) car.chargeRemainMin?.takeIf { VehicleState.isCharging(car.chargeStatus) && it in 1..2000 }
-            ?.let { System.currentTimeMillis() - s.start + it * 60_000L } else null
+            ?.let { (s.points.lastOrNull()?.t ?: (System.currentTimeMillis() - s.start)) + it * 60_000L } else null
         chart.session = s
         paintTiles(s, car, live, c)
     }
@@ -278,12 +283,14 @@ class ChargeActivity : PageActivity() {
             if (live) getString(R.string.chg_max_kw, ChargeText.kw(s.kwMax)) else getString(R.string.chg_avg_max, ChargeText.kw(s.kwMax)))
         val pct = if (live) ChargeLog.socOf(car) ?: s.socEnd else s.socEnd
         tiles[1].set(getString(R.string.chg_t_battery), ChargeText.soc(pct), getString(R.string.chg_from, ChargeText.soc(s.socStart)))
-        tiles[2].set(getString(if (v2l) R.string.chg_t_given else R.string.chg_t_energy), ChargeText.kwhSigned(s), ChargeText.kmGained(this, s) ?: "")
+        tiles[2].set(getString(if (v2l) R.string.chg_t_given else R.string.chg_t_energy), if (v2l) ChargeText.f1(s.kwh) + " kWh" else ChargeText.kwhSigned(s),
+            ChargeText.kmGained(this, s) ?: "")
         tiles[3].set(getString(R.string.chg_t_duration), ChargeText.duration(this, s.durationMs), getString(R.string.chg_since, ChargeText.time(this, s.start)))
         if (v2l) {
             tiles[4].set(getString(R.string.chg_t_threshold), s.v2lStop?.let { "$it %" } ?: "—", getString(R.string.chg_auto_stop))
-            val left = if (live && pct != null && s.v2lStop != null && now != null && now > 0.1f)
-                ((pct - s.v2lStop).coerceAtLeast(0f) / 100f * prefs.batteryKwh / now * 60f).toLong() else null
+            val rate = s.kwAvg?.takeIf { it > 0.05f } ?: now
+            val left = if (live && pct != null && s.v2lStop != null && rate != null && rate > 0.05f)
+                ((pct - s.v2lStop).coerceAtLeast(0f) / 100f * prefs.batteryKwh / rate * 60f).toLong() else null
             tiles[5].set(getString(R.string.chg_t_before_threshold), left?.let { ChargeText.minutes(this, it) } ?: "—", getString(R.string.chg_at_this_pace))
         } else {
             val remain = car.chargeRemainMin?.takeIf { live && VehicleState.isCharging(car.chargeStatus) && it in 1..2000 }

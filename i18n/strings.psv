@@ -1652,7 +1652,7 @@ aa_tile_needs|Needs a recent MG4Link|Nécessite une version récente de MG4Link|
 cl_wheel_heat|Heated steering wheel|Volant chauffant|Lenkradheizung|Volante calefactado|Volante riscaldato|Stuurverwarming|Isıtmalı direksiyon|Vyhřívaný volant
 chg_10_80_in|10 → 80 %% in %1$s|10 → 80 %% en %1$s|10 → 80 %% in %1$s|10 → 80 %% en %1$s|10 → 80 %% in %1$s|10 → 80 %% in %1$s|%%10 → %%80: %1$s|10 → 80 %% za %1$s
 chg_all_history|Whole history|Tout l'historique|Gesamter Verlauf|Todo el historial|Tutta la cronologia|Volledige geschiedenis|Tüm geçmiş|Celá historie
-chg_at_this_pace|at the current pace|au rythme actuel|beim aktuellen Tempo|al ritmo actual|al ritmo attuale|in het huidige tempo|mevcut hızla|při současném tempu
+chg_at_this_pace|at the average pace|au rythme moyen|beim mittleren Verbrauch|al ritmo medio|al ritmo medio|bij gemiddeld verbruik|ortalama hızla|při průměrném odběru
 chg_auto_stop|automatic stop|arrêt automatique|automatischer Stopp|parada automática|arresto automatico|automatische stop|otomatik durma|automatické zastavení
 chg_avg_max|average · max %1$s kW|moyenne · max %1$s kW|Durchschnitt · max. %1$s kW|media · máx. %1$s kW|media · max %1$s kW|gemiddeld · max %1$s kW|ortalama · maks. %1$s kW|průměr · max. %1$s kW
 chg_battery_word|battery|batterie|Batterie|batería|batteria|accu|batarya|baterie
@@ -1709,6 +1709,8 @@ chg_record_desc|Each charge and V2L: curve, kWh, place and cost. On by default.|
 chg_rename|Rename|Renommer|Umbenennen|Renombrar|Rinomina|Hernoemen|Yeniden adlandır|Přejmenovat
 chg_rename_title|Name of this charge|Nom de cette recharge|Name dieser Ladung|Nombre de esta carga|Nome di questa ricarica|Naam van deze lading|Bu şarjın adı|Název tohoto nabíjení
 chg_sessions|%1$d sessions|%1$d sessions|%1$d Sitzungen|%1$d sesiones|%1$d sessioni|%1$d sessies|%1$d oturum|%1$d relací
+chg_session_one|1 session|1 session|1 Sitzung|1 sesión|1 sessione|1 sessie|1 oturum|1 relace
+chg_sessions_few|%1$d sessions|%1$d sessions|%1$d Sitzungen|%1$d sesiones|%1$d sessioni|%1$d sessies|%1$d oturum|%1$d relace
 chg_since|since %1$s|depuis %1$s|seit %1$s|desde %1$s|da %1$s|sinds %1$s|%1$s itibarıyla|od %1$s
 chg_slow|Slow charge|Charge lente|Langsame Ladung|Carga lenta|Ricarica lenta|Langzaam laden|Yavaş şarj|Pomalé nabíjení
 chg_slow_live|Slow charging|Charge lente en cours|Langsame Ladung läuft|Carga lenta en curso|Ricarica lenta in corso|Langzaam laden bezig|Yavaş şarj sürüyor|Probíhá pomalé nabíjení

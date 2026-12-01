@@ -71,7 +71,10 @@ object ChargeText {
         val charged = list.filter { it.kind != ChargeKind.V2L }
         val kwh = charged.sumOf { it.kwh.toDouble() }.toFloat()
         val costs = charged.mapNotNull { it.cost }
-        val parts = mutableListOf(c.getString(R.string.chg_sessions, list.size), f1(kwh) + " kWh")
+        val n = list.size
+        // "1 session", and Czech's own word for 2 to 4
+        val count = when (n) { 1 -> c.getString(R.string.chg_session_one); in 2..4 -> c.getString(R.string.chg_sessions_few, n); else -> c.getString(R.string.chg_sessions, n) }
+        val parts = mutableListOf(count, f1(kwh) + " kWh")
         if (costs.isNotEmpty()) parts += TripText.money(costs.sum())
         return c.getString(R.string.chg_month_line, month, parts.joinToString(" · "))
     }

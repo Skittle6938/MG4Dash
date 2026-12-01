@@ -1651,7 +1651,7 @@
     <string name="cl_wheel_heat">Isıtmalı direksiyon</string>
     <string name="chg_10_80_in">%%10 → %%80: %1$s</string>
     <string name="chg_all_history">Tüm geçmiş</string>
-    <string name="chg_at_this_pace">mevcut hızla</string>
+    <string name="chg_at_this_pace">ortalama hızla</string>
     <string name="chg_auto_stop">otomatik durma</string>
     <string name="chg_avg_max">ortalama · maks. %1$s kW</string>
     <string name="chg_battery_word">batarya</string>
@@ -1708,6 +1708,8 @@
     <string name="chg_rename">Yeniden adlandır</string>
     <string name="chg_rename_title">Bu şarjın adı</string>
     <string name="chg_sessions">%1$d oturum</string>
+    <string name="chg_session_one">1 oturum</string>
+    <string name="chg_sessions_few">%1$d oturum</string>
     <string name="chg_since">%1$s itibarıyla</string>
     <string name="chg_slow">Yavaş şarj</string>
     <string name="chg_slow_live">Yavaş şarj sürüyor</string>
