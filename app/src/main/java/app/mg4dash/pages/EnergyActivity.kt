@@ -425,7 +425,10 @@ class EnergyActivity : PageActivity() {
                 cornerRadius = kit.dp(14).toFloat(); setColor((c and 0x00FFFFFF) or (0x1E shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x70 shl 24))
             }
             liveTitle.setTextColor(c)
-            liveTitle.text = getString(R.string.chg_now_kind, app.mg4dash.ui.ChargeText.badge(live.kind))
+            // Plugged in but paused or done: the car's state, not "in progress" (Marc, 01/12/2026)
+            val car = CarBridge.state.value
+            liveTitle.text = if (app.mg4dash.energy.ChargeLog.flowing(live, car)) getString(R.string.chg_now_kind, app.mg4dash.ui.ChargeText.badge(live.kind))
+                else app.mg4dash.ui.ChargeText.badge(live.kind) + " · " + app.mg4dash.car.VehicleState.chargeStatusLabel(car.chargeStatus)
             liveKw.text = app.mg4dash.ui.ChargeText.kw(live.points.lastOrNull()?.kw) + " kW"
             liveSub.text = app.mg4dash.ui.ChargeText.soc(app.mg4dash.energy.ChargeLog.socOf(CarBridge.state.value) ?: live.socEnd) + " · " + app.mg4dash.ui.ChargeText.kwhSigned(live)
             liveChart.session = live; liveChart.live = true
