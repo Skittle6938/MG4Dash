@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">A/C met tussenpozen (lang op A/C drukken)</string>
     <string name="ac_cycle_on">Compressor aan</string>
     <string name="ac_cycle_off">Compressor uit</string>
+    <string name="ac_cycle_resume">Hervatten bij de volgende rit</string>
+    <string name="ac_cycle_resume_desc">Uit: de A/C met tussenpozen stopt aan het einde van de rit.</string>
     <string name="ac_cycle_started">A/C met tussenpozen aan, tik op A/C om te stoppen</string>
     <string name="ac_cycle_need_on">Zet eerst de airco aan</string>
     <string name="weather_rain">Regen %1$d %%</string>

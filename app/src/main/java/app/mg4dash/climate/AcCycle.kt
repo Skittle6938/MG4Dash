@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * Intermittent A/C (issue #34): long press on A/C, the compressor alternates on and off
  * (durations set in the temperature calibration). A touch on A/C stops the cycle and
  * leaves the compressor on. With the climate or car off, the cycle waits and resumes when
- * turned back on, from one trip to the next, as long as the driver has not stopped it (#61).
+ * turned back on, from one trip to the next, as long as the driver has not stopped it (#61). With "Resume on the
+ * next trip" off (#34, 01/12) it ends with the trip instead: READY lost, or MG4Dash started again.
  */
 object AcCycle {
     private const val TAG = "AcCycle"
@@ -45,28 +46,52 @@ object AcCycle {
     /** MG4Dash startup: resumes the cycle left active on the previous trip (#61). */
     fun resume(context: Context) {
         val prefs = Prefs(context.applicationContext)
-        if (prefs.acCycleOn && !_active.value) run(prefs, "resumed from the last trip")
+        if (!prefs.acCycleOn || _active.value) return
+        if (prefs.acCycleResume) run(prefs, "resumed from the last trip")
+        else { prefs.acCycleOn = false; Log.i(TAG, "not resumed: it ended with the last trip") }
     }
 
     private fun run(prefs: Prefs, why: String) {
         _active.value = true
         Log.i(TAG, "$why: ${prefs.acCycleOnSec} s on / ${prefs.acCycleOffSec} s off")
         job = scope.launch {
+            var ready: Boolean? = null
             while (true) {
                 // Climate off (or car stopped): wait for it to come back on, the cycle stays active
-                while (CarBridge.state.value.hvacOn != true) delay(2000)
+                while (CarBridge.state.value.hvacOn != true) {
+                    delay(2000)
+                    ready = tripCheck(prefs, ready) ?: return@launch
+                }
                 var on = true
                 cycle@ while (true) {
                     setAc(on)
                     val until = System.currentTimeMillis() + 1000L * (if (on) prefs.acCycleOnSec else prefs.acCycleOffSec)
                     while (System.currentTimeMillis() < until) {
                         delay(1000)
+                        ready = tripCheck(prefs, ready) ?: return@launch
                         if (CarBridge.state.value.hvacOn != true) { Log.i(TAG, "climate off: waiting for it to come back on"); break@cycle }
                     }
                     on = !on
                 }
             }
         }
+    }
+
+    /**
+     * The trip's end seen: READY [now] lost after [before] on. True when the cycle must stop there (#34): only with
+     * "Resume on the next trip" off; climate switched off during the trip is not an end.
+     */
+    internal fun endsWithTrip(before: Boolean?, now: Boolean?, resume: Boolean): Boolean = !resume && before == true && now == false
+
+    /** READY read again: null if the cycle ended with the trip, otherwise the reading to compare with next time. */
+    private fun tripCheck(prefs: Prefs, before: Boolean?): Boolean? {
+        val now = try { app.mg4dash.car.ReadyState.ready() } catch (_: Exception) { null }
+        if (endsWithTrip(before, now, prefs.acCycleResume)) {
+            prefs.acCycleOn = false; job = null; _active.value = false
+            Log.i(TAG, "stop: end of the trip (not resumed on the next one)")
+            return null
+        }
+        return now ?: before
     }
 
     /** Stopped by the driver: the compressor stays on, and the cycle will not resume. */

@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">A/C intermittente (pressione lunga su A/C)</string>
     <string name="ac_cycle_on">Compressore acceso</string>
     <string name="ac_cycle_off">Compressore spento</string>
+    <string name="ac_cycle_resume">Riprendere al prossimo viaggio</string>
+    <string name="ac_cycle_resume_desc">Disattivato: l\'A/C intermittente termina con il viaggio.</string>
     <string name="ac_cycle_started">A/C intermittente attivato, tocca A/C per fermarlo</string>
     <string name="ac_cycle_need_on">Accendi prima il clima</string>
     <string name="weather_rain">Pioggia %1$d %%</string>

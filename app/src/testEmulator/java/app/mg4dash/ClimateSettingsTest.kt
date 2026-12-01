@@ -64,9 +64,21 @@ class ClimateSettingsTest {
         choose(d, "Temperature calibration", "0°"); assertEquals(0, p.tempOffset)
         choose(d, "Compressor on", "7:00"); assertEquals(420, p.acCycleOnSec)
         choose(d, "Compressor off", "2:00"); assertEquals(120, p.acCycleOffSec)
+        // Intermittent A/C on the next trip (#34): on by default (#61), its row in the window
+        assertTrue(p.acCycleResume)
+        byText(d, "Resume on the next trip")
         // The window's own title, no OK: its round button closes it
         assertTrue(d.isShowing)
         assertTrue(all(d.window!!.decorView).filterIsInstance<TextView>().any { it.text.toString() == "Climate settings" })
         assertFalse(all(d.window!!.decorView).filterIsInstance<TextView>().any { it.text.toString().equals("OK", true) })
+    }
+
+    /** The intermittent A/C ends with the trip only with "Resume on the next trip" off, and only on READY lost (#34). */
+    @Test fun intermittentAcEndsWithTheTripOnlyWhenAsked() {
+        assertTrue(app.mg4dash.climate.AcCycle.endsWithTrip(before = true, now = false, resume = false))
+        assertFalse("resumed on the next trip (#61)", app.mg4dash.climate.AcCycle.endsWithTrip(true, false, resume = true))
+        assertFalse("still READY", app.mg4dash.climate.AcCycle.endsWithTrip(true, true, resume = false))
+        assertFalse("READY unread", app.mg4dash.climate.AcCycle.endsWithTrip(true, null, resume = false))
+        assertFalse("never seen on", app.mg4dash.climate.AcCycle.endsWithTrip(null, false, resume = false))
     }
 }

@@ -32,6 +32,7 @@ object TempCalibration {
         popup.note(activity.getString(R.string.ac_cycle_title))
             .choice(activity.getString(R.string.ac_cycle_on), null, steps.map { mmss(it) }, { near(prefs.acCycleOnSec) }) { prefs.acCycleOnSec = steps[it] }
             .choice(activity.getString(R.string.ac_cycle_off), null, steps.map { mmss(it) }, { near(prefs.acCycleOffSec) }) { prefs.acCycleOffSec = steps[it] }
+            .toggle(activity.getString(R.string.ac_cycle_resume), activity.getString(R.string.ac_cycle_resume_desc), { prefs.acCycleResume }) { prefs.acCycleResume = it }
         // Heating / cooling on the card (#34): none, the word only, the word and the animation
         return popup.choice(activity.getString(R.string.clim_fx_title), null,
             listOf(R.string.clim_fx_off, R.string.clim_fx_text, R.string.clim_fx_anim).map { activity.getString(it) }, { prefs.climateFxMode }) {

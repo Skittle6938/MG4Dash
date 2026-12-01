@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">A/C intermitente (pulsación larga en A/C)</string>
     <string name="ac_cycle_on">Compresor encendido</string>
     <string name="ac_cycle_off">Compresor apagado</string>
+    <string name="ac_cycle_resume">Reanudar en el próximo viaje</string>
+    <string name="ac_cycle_resume_desc">Desactivado: la A/C intermitente termina con el viaje.</string>
     <string name="ac_cycle_started">A/C intermitente activado, toque A/C para detenerlo</string>
     <string name="ac_cycle_need_on">Encienda primero el clima</string>
     <string name="weather_rain">Lluvia %1$d %%</string>
