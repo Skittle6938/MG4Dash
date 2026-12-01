@@ -229,7 +229,7 @@ class ChargeHistoryActivity : PageActivity() {
                     val ses = inMonth.filter { dayStart(it.start) == at }
                     val picked = day == at
                     cell.background = GradientDrawable().apply {
-                        cornerRadius = kit.dp(8).toFloat(); setColor(kit.color(R.color.panel_raised))
+                        cornerRadius = kit.dp(8).toFloat(); setColor(kit.color(R.color.button_idle))
                         if (picked) setStroke(kit.dp(2), kit.color(R.color.accent_cold))
                     }
                     cell.addView(kit.text("$dayN", 14f, R.color.text_sub), FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { leftMargin = kit.dp(6); topMargin = kit.dp(3) })
@@ -377,11 +377,11 @@ class ChargeHistoryActivity : PageActivity() {
                 val scale = (1f - .16f * ad).coerceAtLeast(.55f)
                 v.scaleX = scale; v.scaleY = scale
                 // Side cards: overlapping, closer together as they go back, the front one on top of them
-                val shift = Math.signum(d) * (ad.coerceAtMost(1f) * cw * .78f + (ad - 1f).coerceAtLeast(0f) * cw * .42f)
+                val shift = Math.signum(d) * (ad.coerceAtMost(1f) * cw * .9f + (ad - 1f).coerceAtLeast(0f) * cw * .42f)
                 v.translationX = shift
                 v.translationZ = (8f - ad * 3f) * resources.displayMetrics.density
                 // Dimmed by a veil of the page's colour, not made see-through (the card behind would show)
-                (v as FrameLayout).foreground?.alpha = (ad * 110f).toInt().coerceIn(0, 190)
+                (v as FrameLayout).foreground?.alpha = (ad * 70f).toInt().coerceIn(0, 160)
             }
         }
 
@@ -395,7 +395,7 @@ class ChargeHistoryActivity : PageActivity() {
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            val cw = (width * .38f).coerceAtLeast(1f) * .78f
+            val cw = (width * .38f).coerceAtLeast(1f) * .9f
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downPos = pos; anim?.cancel(); return true }
                 MotionEvent.ACTION_MOVE -> { pos = (downPos - (e.x - downX) / cw).coerceIn(-.3f, items.size - .7f); place() }

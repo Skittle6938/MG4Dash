@@ -164,7 +164,9 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
             line.pathEffect = null
         }
 
-        // The area under the whole curve, in one piece (the slept times included: no seam where they meet)
+        // The area under the whole curve, in one piece (the slept times included: no seam where they meet); the paint
+        // opaque again, its colour's alpha would fade the gradient (the 10 → 80 % range left it faint)
+        fill.color = 0xFFFFFFFF.toInt()
         fill.shader = LinearGradient(0f, padT, 0f, bottom, (col and 0x00FFFFFF) or (0x8C shl 24), (col and 0x00FFFFFF) or (0x05 shl 24), Shader.TileMode.CLAMP)
         area.reset()
         area.moveTo(xs[0], bottom)
@@ -206,7 +208,10 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
                         val ratio = compare?.points?.lastOrNull { it.soc <= last.soc }?.kw?.takeIf { it > 1f }?.let { last.kw / it } ?: 1f
                         ahead.filter { it.soc <= target }.forEach { path.lineTo(xSoc(it.soc), y(it.kw * ratio)) }
                         canvas.drawPath(path, line)
-                    } else if (target > last.soc + 1f) canvas.drawLine(lastX, y(last.kw), xSoc(target), y(last.kw * 0.45f), line)
+                    } else if (target > last.soc + 1f) {
+                        // A fast charge slows down towards its limit, a slow one keeps its power
+                        canvas.drawLine(lastX, y(last.kw), xSoc(target), y(last.kw * if (s.kind == ChargeKind.DC) 0.45f else 1f), line)
+                    }
                 } else if (end != null) canvas.drawLine(lastX, y(last.kw), padL + w, y(last.kw), line)
             }
             line.pathEffect = null
