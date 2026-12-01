@@ -293,6 +293,7 @@ object Dock {
             val cell = android.widget.FrameLayout(activity).apply {
                 setBackgroundResource(R.drawable.bg_dock_item); isSelected = selected
                 isClickable = true; isFocusable = true
+                contentDescription = activity.getString(item.label)   // an icon alone: its name for TalkBack (and the tests)
             }
             val icon = ImageView(activity)
             val custom = if (item.label == R.string.dock_aa) customAa(activity) else null
@@ -556,7 +557,6 @@ object Dock {
             }
         }
         val page = item.page ?: return
-        if (page == current) return
         val target = when (page) {
             Page.HOME -> MainActivity::class.java
             Page.VEHICLE -> VehicleActivity::class.java
@@ -566,9 +566,15 @@ object Dock {
             Page.SETTINGS -> SettingsActivity::class.java
             Page.APPS -> return
         }
+        // A screen under a page (the charge pages under Energy): its button goes back to the page itself (Marc, 01/12/2026)
+        val under = page == current && !target.isInstance(activity)
+        if (page == current && !under) return
         // Home (singleTask) closes the pages above it; between two pages,
         // replace the current page so as not to stack the history.
-        activity.startActivity(Intent(activity, target).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        activity.startActivity(Intent(activity, target).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION).apply {
+            // The page already open below: brought back as it was, the screens above it closed
+            if (under) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        })
         if (current != Page.HOME) activity.finish()
         @Suppress("DEPRECATION")
         activity.overridePendingTransition(0, 0)

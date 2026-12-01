@@ -1714,7 +1714,6 @@
     <string name="chg_slow">Yavaş şarj</string>
     <string name="chg_slow_live">Yavaş şarj sürüyor</string>
     <string name="chg_started_above_10" formatted="false">%10 üzerinde başladı</string>
-    <string name="chg_stop">Durdur</string>
     <string name="chg_t_avg">Ortalama</string>
     <string name="chg_t_battery">Batarya</string>
     <string name="chg_t_before_threshold">Eşiğe kadar</string>

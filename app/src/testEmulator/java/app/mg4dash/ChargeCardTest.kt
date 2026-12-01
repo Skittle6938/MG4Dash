@@ -3,6 +3,9 @@ package app.mg4dash
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import app.mg4dash.car.CarBridge
+import app.mg4dash.car.VehicleState
 import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.ChargePoint
 import app.mg4dash.system.Prefs
@@ -22,16 +25,17 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * The energy card during a charge (design A1, 01/12/2026): the live curve takes the card's place while a session is in
- * progress, and the card comes back as it was after it; turned off in the card's options, nothing changes. And the
- * curve by %: the car's % steps spread so that the line does not climb and fall at each step.
+ * The energy card during a charge (design A1, 01/12/2026): the live curve takes the card's place while the power flows,
+ * and the card comes back as it was after it, or while the charge waits; turned off in the card's options, nothing
+ * changes. Its charge button follows the car. The side bar's Energy button from the charge pages. And the curve by %:
+ * the car's % steps spread so that the line does not climb and fall at each step.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
 class ChargeCardTest {
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
 
-    @After fun reset() = ChargeLog.setForTest(null, emptyList())
+    @After fun reset() { ChargeLog.setForTest(null, emptyList()); ChargeShots.car(VehicleState()) }
 
     private fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
@@ -52,6 +56,66 @@ class ChargeCardTest {
         idle()
         assertTrue(all(card).none { it is ChargeCard })
         assertTrue("the card's rows back", rows.any { it.visibility == View.VISIBLE })
+    }
+
+    /** Marc, 01/12/2026: plugged in, the charge paused (or not started): the card itself, with its Charge button. */
+    @Test fun theCardItselfWhileNothingFlows() {
+        prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).commit()
+        val live = ChargeSamples.liveAc()
+        val last = live.points.last()
+        ChargeLog.setForTest(live.copy(points = live.points + ChargePoint(last.t + 60_000L, last.soc, 0f, 380f, 0f, live.kwh)), emptyList())
+        ChargeShots.car(VehicleState(connected = true, batteryPercent = 65, chargeStatus = 8, chargeCtrl = 2))
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().visible().get()
+        idle()
+        assertTrue(all(a.findViewById(R.id.energyCard)).none { it is ChargeCard })
+        val btn = a.findViewById<TextView>(R.id.chargeAction)
+        assertEquals(View.VISIBLE, btn.visibility)
+        assertEquals(a.getString(R.string.charge_btn), btn.text.toString())
+    }
+
+    /** Marc, 01/12/2026: the live card's button, large, says what the car is doing and does the other. */
+    @Test fun theLiveCardsButtonFollowsTheCar() {
+        prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).commit()
+        ChargeLog.setForTest(ChargeSamples.liveDc(), emptyList())
+        ChargeShots.car(VehicleState(connected = true, batteryPercent = 49, chargeStatus = 10, chargeCtrl = 1))
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().visible().get()
+        idle()
+        val live = all(a.findViewById(R.id.energyCard)).filterIsInstance<ChargeCard>().single()
+        val btn = all(live).filterIsInstance<TextView>().single { it.text.toString() == a.getString(R.string.stop_btn) }
+        assertTrue(btn.isShown)
+        assertTrue("${btn.height} px", btn.height >= (50 * a.resources.displayMetrics.density).toInt())
+        btn.performClick()
+        idle()
+        assertEquals(8, CarBridge.state.value.chargeStatus)
+        assertEquals(a.getString(R.string.charge_btn), btn.text.toString())
+        // V2L: Stop V2L while it gives, Start V2L once switched off
+        ChargeLog.setForTest(ChargeSamples.liveV2l(), emptyList())
+        ChargeShots.car(VehicleState(connected = true, batteryPercent = 78, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1))
+        idle()
+        val v2l = all(all(a.findViewById(R.id.energyCard)).filterIsInstance<ChargeCard>().single()).filterIsInstance<TextView>()
+            .single { it.text.toString() == a.getString(R.string.v2l_stop) }
+        v2l.performClick()
+        idle()
+        // Switched off: the card itself, with Start V2L
+        assertTrue(all(a.findViewById(R.id.energyCard)).none { it is ChargeCard })
+        assertEquals(a.getString(R.string.v2l_start), a.findViewById<TextView>(R.id.chargeAction).text.toString())
+    }
+
+    /** Marc, 01/12/2026: on the charge pages, the side bar's Energy button goes back to the Energy page. */
+    @Test fun theBarsEnergyButtonGoesBackToTheEnergyPage() {
+        for (vertical in listOf(false, true)) {
+            prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).putBoolean("vertical_dock", vertical).commit()
+            for (page in listOf(app.mg4dash.pages.ChargeActivity::class.java, app.mg4dash.pages.ChargeHistoryActivity::class.java)) {
+                val a = Robolectric.buildActivity(page).setup().visible().get()
+                idle()
+                val label = a.getString(R.string.dock_energy)
+                all(a.window.decorView).first { v -> v.isClickable && (v.contentDescription?.toString() == label ||
+                    (v is ViewGroup && (0 until v.childCount).any { (v.getChildAt(it) as? TextView)?.text?.toString() == label })) }.performClick()
+                val next = shadowOf(a).nextStartedActivity
+                assertEquals("${page.simpleName}, vertical $vertical", app.mg4dash.pages.EnergyActivity::class.java.name, next?.component?.className)
+                assertTrue(a.isFinishing)
+            }
+        }
     }
 
     @Test fun offInTheOptions() {

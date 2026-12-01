@@ -1714,7 +1714,6 @@
     <string name="chg_slow">Ricarica lenta</string>
     <string name="chg_slow_live">Ricarica lenta in corso</string>
     <string name="chg_started_above_10" formatted="false">iniziata sopra il 10 %</string>
-    <string name="chg_stop">Ferma</string>
     <string name="chg_t_avg">Media</string>
     <string name="chg_t_battery">Batteria</string>
     <string name="chg_t_before_threshold">Prima della soglia</string>

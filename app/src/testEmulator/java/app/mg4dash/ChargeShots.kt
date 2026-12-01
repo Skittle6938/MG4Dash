@@ -75,6 +75,9 @@ class ChargeShots {
             Triple("dc", ChargeSamples.liveDc(), charging),
             Triple("ac", ChargeSamples.liveAc(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 1, chargeRemainMin = 210)),
             Triple("v2l", ChargeSamples.liveV2l(), charging.copy(batteryPercent = 78, socPrecise = 78.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
+            // Plugged in waiting for its hours, and a charge stopped: the card itself, with its Charge button (Marc, 01/12/2026)
+            Triple("waiting", null, charging.copy(batteryPercent = 52, socPrecise = 52.0f, chargeStatus = 9, chargeCtrl = 2, chargeRemainMin = null)),
+            Triple("paused", ChargeSamples.liveAcPaused(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 8, chargeCtrl = 2, chargeRemainMin = null)),
         )) {
             seed(live)
             car(state)
@@ -90,6 +93,7 @@ class ChargeShots {
             Triple("dc", ChargeSamples.liveDc(), charging),
             Triple("ac", ChargeSamples.liveAc(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 1, chargeRemainMin = 210)),
             Triple("v2l", ChargeSamples.liveV2l(), charging.copy(batteryPercent = 78, socPrecise = 78.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
+            Triple("paused", ChargeSamples.liveAcPaused(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 8, chargeCtrl = 2, chargeRemainMin = null)),
         )) {
             seed(live)
             car(state)
