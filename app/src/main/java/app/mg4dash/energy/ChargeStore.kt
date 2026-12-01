@@ -15,8 +15,8 @@ import java.io.File
 class ChargeStore(private val dir: File) {
     companion object {
         private const val TAG = "ChargeStore"
-        /** 50 MB: about 1,500 sessions (Marc's choice to make, proposed on 01/12/2026). */
-        const val MAX_BYTES = 50L * 1024 * 1024
+        /** 10 MB (Marc, 01/12/2026): about 400 sessions with their whole curves, many more once the oldest are thinned. */
+        const val MAX_BYTES = 10L * 1024 * 1024
         /** A curve is never thinned below this many points. */
         const val MIN_POINTS = 60
         private const val INDEX = "index.json"

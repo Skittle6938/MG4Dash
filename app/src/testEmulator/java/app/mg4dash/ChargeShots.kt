@@ -82,7 +82,7 @@ class ChargeShots {
                 price = price, paid = paid, free = free, open = open, partial = pts.any { it.gap }, points = pts)
         }
 
-        fun history(): List<ChargeSession> = listOf(
+        fun sampleHistory(): List<ChargeSession> = listOf(
             session(NOW - 1 * 24 * 60 * MIN + 22 * 60 * MIN, ChargeKind.AC, ac(35f, 90f, gapAt = 60f), name = "Maison", price = .2516f),
             session(NOW - 2 * 24 * 60 * MIN + 6 * 60 * MIN, ChargeKind.V2L, v2l(), name = "Camping"),
             session(NOW - 5 * 24 * 60 * MIN + 60 * MIN, ChargeKind.AC, ac(41f, 78f), name = "Travail", free = true),
@@ -118,7 +118,7 @@ class ChargeShots {
             .putBoolean("tutorial_shortcuts_seen", true).putFloat("kwh_price", .2516f).commit()
         val st = ChargeLog.store(ctx)
         st.deleteAll()
-        history().forEach { st.save(it) }
+        sampleHistory().forEach { st.save(it) }
         ChargeLog.setForTest(live, st.list())
     }
 
@@ -166,7 +166,7 @@ class ChargeShots {
         // A finished session from the history
         seed(null)
         car(charging.copy(chargeStatus = 0, chargeCtrl = 2))
-        val id = history()[5].id
+        val id = sampleHistory()[5].id
         val i = android.content.Intent(RuntimeEnvironment.getApplication(), app.mg4dash.pages.ChargeActivity::class.java).putExtra(app.mg4dash.pages.ChargeActivity.EXTRA_ID, id)
         val a = Robolectric.buildActivity(app.mg4dash.pages.ChargeActivity::class.java, i).setup().visible().get()
         settle()
