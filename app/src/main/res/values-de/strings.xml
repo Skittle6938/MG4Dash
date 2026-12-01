@@ -1714,7 +1714,6 @@
     <string name="chg_slow">Langsame Ladung</string>
     <string name="chg_slow_live">Langsame Ladung läuft</string>
     <string name="chg_started_above_10" formatted="false">über 10 % begonnen</string>
-    <string name="chg_stop">Stoppen</string>
     <string name="chg_t_avg">Durchschnitt</string>
     <string name="chg_t_battery">Batterie</string>
     <string name="chg_t_before_threshold">Bis zur Schwelle</string>

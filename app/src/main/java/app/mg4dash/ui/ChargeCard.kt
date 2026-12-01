@@ -18,9 +18,10 @@ import app.mg4dash.energy.ChargeSession
 
 /**
  * The energy card during a charge or V2L (design A1 chosen by Marc, 01/12/2026): the kind, the %, the kWh, the power and
- * a small live curve of the last minutes, with a Stop button (Marc: stop without opening the live page) and, for a fast
- * charge without a price, "Price?" (Marc Q6: asked from the start, while charging). A touch anywhere else opens the
- * live charge page; a long press, the card's options as before.
+ * a small live curve of the last minutes, with the card's own charge button, large (Marc: stop without opening the live
+ * page; Stop or Charge, Stop or Start V2L, from the car's state) and, for a fast charge without a price, "Price?" (Marc
+ * Q6: asked from the start, while charging). A touch anywhere else opens the live charge page; a long press, the card's
+ * options as before.
  */
 class ChargeCard(private val a: Activity) : FrameLayout(a) {
     private fun dp(v: Float) = v * resources.displayMetrics.density
@@ -31,7 +32,17 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     private val dot = View(a)
     private val kindText = text(15f, R.color.text_sub).apply { letterSpacing = .14f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val price = chip(a.getString(R.string.chg_price_ask), R.color.accent_action)
-    private val stop = chip(a.getString(R.string.chg_stop), R.color.accent_danger)
+    private val action = TextView(a).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); gravity = Gravity.CENTER; letterSpacing = .06f; isSingleLine = true
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        background = GradientDrawable().apply { cornerRadius = dp(14f) }
+        setPadding(dp(24f).toInt(), 0, dp(24f).toInt(), 0)
+        minWidth = dp(150f).toInt()
+        sizes[this] = 19f
+    }
+    /** The label pressed and when: the button waits for the car to follow (a few seconds). */
+    private var pressed: String? = null
+    private var pressedAt = 0L
     private val chevron = text(30f, R.color.text_title).apply { text = "›" }
     private val soc = text(62f, R.color.text_value, light = true)
     private val kwh = text(22f, R.color.text_value)
@@ -68,7 +79,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         head.addView(dot, LinearLayout.LayoutParams(dp(9f).toInt(), dp(9f).toInt()).apply { rightMargin = dp(8f).toInt() })
         head.addView(kindText, LinearLayout.LayoutParams(0, -2, 1f))
         head.addView(price, LinearLayout.LayoutParams(-2, dp(40f).toInt()).apply { leftMargin = dp(8f).toInt() })
-        head.addView(stop, LinearLayout.LayoutParams(-2, dp(40f).toInt()).apply { leftMargin = dp(8f).toInt() })
+        head.addView(action, LinearLayout.LayoutParams(-2, dp(54f).toInt()).apply { leftMargin = dp(10f).toInt() })
         head.addView(chevron, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(10f).toInt() })
         col.addView(head, LinearLayout.LayoutParams(-1, -2))
         numbers.orientation = LinearLayout.HORIZONTAL; numbers.gravity = Gravity.CENTER_VERTICAL
@@ -88,10 +99,12 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         setOnClickListener { open(a) }
         // The long press stays the card's options
         setOnLongClickListener { (parent as? View)?.performLongClick() ?: false }
-        stop.setOnClickListener {
-            val s = CarBridge.state.value
-            if (VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.stopCharge()
-            stop.isEnabled = false; stop.alpha = .5f
+        action.setOnClickListener {
+            val car = CarBridge.state.value
+            pressed = ChargeButton.label(a, car); pressedAt = android.os.SystemClock.uptimeMillis()
+            ChargeButton.press(car)
+            // The car as it is now (the command may already have changed it)
+            paintAction(CarBridge.state.value)
         }
         price.setOnClickListener { session?.let { ChargePrice.ask(a, it) { } } }
     }
@@ -124,10 +137,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         kw.text = spanUnit(ChargeText.kw(p?.kw), " kW", .4f)
         chart.session = s
         chart.live = true
-        // Stop: only while the power flows and MG4Dash can command the car
-        val running = car.chargeCtrl == 1 || VehicleState.isDischarging(car)
-        stop.visibility = if (CarBridge.chargeControl && running) View.VISIBLE else View.GONE
-        if (running) { stop.isEnabled = true; stop.alpha = 1f }
+        paintAction(car)
         price.visibility = if (s.kind == ChargeKind.DC && s.price == null && s.paid == null && !s.free) View.VISIBLE else View.GONE
         footLeft.text = listOfNotNull(
             a.getString(when (s.kind) { ChargeKind.DC -> R.string.chg_last_12min; ChargeKind.AC -> R.string.chg_last_2h; ChargeKind.V2L -> R.string.chg_last_hour }),
@@ -136,12 +146,25 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         footRight.text = endLine(s, car) ?: ""
     }
 
-    /** "80 % at 08:20", or for V2L the stop threshold. */
+    /** The card's charge button, as the car is now; after a press, dimmed until the car follows. */
+    private fun paintAction(car: VehicleState) {
+        action.visibility = if (ChargeButton.shown(car)) View.VISIBLE else View.GONE
+        val label = ChargeButton.label(a, car)
+        val busy = pressed == label && android.os.SystemClock.uptimeMillis() - pressedAt < 8_000L
+        if (!busy) pressed = null
+        action.text = label
+        action.isEnabled = !busy; action.alpha = if (busy) .5f else 1f
+        val c = ChargeButton.color(a, car)
+        action.setTextColor(c)
+        (action.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); setStroke(dp(2f).toInt(), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
+    }
+
+    /** "80 % at 08:20" (100 % where the car has no limit), or for V2L the stop threshold. */
     private fun endLine(s: ChargeSession, car: VehicleState): String? {
         if (s.kind == ChargeKind.V2L) return s.v2lStop?.let { a.getString(R.string.chg_v2l_stops_at, it) }
         val min = car.chargeRemainMin?.takeIf { VehicleState.isCharging(car.chargeStatus) && it in 1..2000 } ?: return null
         val at = ChargeText.time(a, System.currentTimeMillis() + min * 60_000L)
-        return a.getString(R.string.chg_end_at, s.limit ?: 100, at)
+        return a.getString(R.string.chg_end_at, app.mg4dash.energy.ChargeLog.limitOf(s) ?: 100, at)
     }
 
     private fun spanUnit(v: String, unit: String, ratio: Float): CharSequence = android.text.SpannableString(v + unit).apply {
@@ -156,8 +179,45 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
 }
 
 /**
- * Puts [ChargeCard] in the energy card while a session is in progress, and the card back as it was after it (its rows
- * hidden and shown again, nothing else of the home screen changes).
+ * The charge button, the same on the energy card, its live curve and the live page (Marc, 01/12/2026): Charge or Stop,
+ * Start or Stop V2L with the V2L adapter in, from the car's state.
+ */
+object ChargeButton {
+    private fun v2l(car: VehicleState) = VehicleState.isDischargeMode(car.chargeStatus)
+
+    /** The power on: the button stops it. */
+    fun stops(car: VehicleState): Boolean = if (v2l(car)) VehicleState.isDischarging(car) else car.chargeCtrl == 1
+
+    fun label(c: android.content.Context, car: VehicleState): String = c.getString(when {
+        v2l(car) -> if (VehicleState.isDischarging(car)) R.string.v2l_stop else R.string.v2l_start
+        car.chargeCtrl == 1 -> R.string.stop_btn
+        else -> R.string.charge_btn
+    })
+
+    /** Red to stop, the charge's green to start it, V2L's orange to start V2L. */
+    fun color(c: android.content.Context, car: VehicleState): Int = Themes.color(c, when {
+        stops(car) -> R.color.accent_danger
+        v2l(car) -> R.color.accent_heat
+        else -> R.color.accent_energy
+    })
+
+    /** Where MG4Dash can command the charge, with the cable plugged in. */
+    fun shown(car: VehicleState): Boolean = CarBridge.chargeControl && VehicleState.isPlugged(car.chargeStatus)
+
+    fun press(car: VehicleState = CarBridge.state.value) {
+        if (!VehicleState.isPlugged(car.chargeStatus)) return
+        when {
+            v2l(car) -> if (VehicleState.isDischarging(car)) CarBridge.stopV2L() else CarBridge.startV2L()
+            car.chargeCtrl == 1 -> CarBridge.stopCharge()
+            else -> CarBridge.startCharge()
+        }
+    }
+}
+
+/**
+ * Puts [ChargeCard] in the energy card while the power flows (a charge or V2L in progress), and the card back as it was
+ * otherwise (its rows hidden and shown again, nothing else of the home screen changes): plugged in and waiting, paused
+ * or done, the card itself with its charge button (Marc, 01/12/2026).
  */
 class ChargeCardMount(private val a: Activity, private val card: ViewGroup, private val alsoHide: () -> List<View?>) {
     private var view: ChargeCard? = null
@@ -165,7 +225,7 @@ class ChargeCardMount(private val a: Activity, private val card: ViewGroup, priv
     val active: Boolean get() = view != null
 
     fun update(s: ChargeSession?, car: VehicleState) {
-        val on = s != null && app.mg4dash.system.Prefs(a).chargeHistory
+        val on = s != null && app.mg4dash.system.Prefs(a).chargeHistory && app.mg4dash.energy.ChargeLog.flowing(s, car)
         if (on) {
             val v = view ?: ChargeCard(a).also { view = it }
             if (v.parent !== card) {

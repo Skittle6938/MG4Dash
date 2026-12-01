@@ -1442,12 +1442,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.chargeAction.visibility = if (CarBridge.chargeControl) View.VISIBLE else View.GONE
         b.chargeAction.setBackgroundResource(if (discharge) R.drawable.bg_chip_heat else R.drawable.bg_chip)
         b.chargeAction.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, if (discharge) R.color.chip_text_heat else R.color.chip_text))
-        b.chargeAction.isSelected = if (discharge) VehicleState.isDischarging(s) else s.chargeCtrl == 1
-        b.chargeAction.put(when {
-            discharge -> getString(if (VehicleState.isDischarging(s)) R.string.v2l_stop else R.string.v2l_start)
-            s.chargeCtrl == 1 -> getString(R.string.stop_btn)
-            else -> getString(R.string.charge_btn)
-        })
+        b.chargeAction.isSelected = app.mg4dash.ui.ChargeButton.stops(s)
+        b.chargeAction.put(app.mg4dash.ui.ChargeButton.label(this, s))
         placeChargeOnBar(VehicleState.isPlugged(s.chargeStatus))
         renderCharge(s)
     }
@@ -1552,15 +1548,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var chargeOnBar = false
     private var chargeTitleVis = View.VISIBLE
 
-    private fun onChargeAction() {
-        val s = CarBridge.state.value
-        if (!VehicleState.isPlugged(s.chargeStatus)) return
-        when {
-            VehicleState.isDischargeMode(s.chargeStatus) -> if (VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
-            s.chargeCtrl == 1 -> CarBridge.stopCharge()
-            else -> CarBridge.startCharge()
-        }
-    }
+    private fun onChargeAction() = app.mg4dash.ui.ChargeButton.press()
 
     // ── Media ────────────────────────────────────────────────────────────────
 

@@ -16,6 +16,7 @@ import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.ChargePlaces
 import app.mg4dash.energy.ChargeSession
 import app.mg4dash.system.Prefs
+import app.mg4dash.ui.ChargeButton
 import app.mg4dash.ui.ChargeChart
 import app.mg4dash.ui.ChargePrice
 import app.mg4dash.ui.ChargeText
@@ -28,8 +29,9 @@ import kotlinx.coroutines.withContext
 /**
  * The live charge page (design A3 chosen by Marc, 01/12/2026), from the energy card, the Energy page or a plugging in:
  * eight figures on the left, the power curve on the right (by the % for a fast charge, by the time otherwise, a button to
- * switch, Marc Q2), the last charge at the same place dashed (Q3), the limit, the price and Stop. Opened from the
- * history ([EXTRA_ID]), or after the charge, it shows that session's summary the same way.
+ * switch, Marc Q2), the last charge at the same place dashed (Q3), the limit (where the car has one), the price and the
+ * charge button (Stop or Charge, Stop or Start V2L). Opened from the history ([EXTRA_ID]), or after the charge, it shows
+ * that session's summary the same way.
  */
 class ChargeActivity : PageActivity() {
     companion object { const val EXTRA_ID = "charge_id" }
@@ -44,7 +46,10 @@ class ChargeActivity : PageActivity() {
     private lateinit var headPlace: TextView
     private lateinit var limitChip: TextView
     private lateinit var priceChip: TextView
-    private lateinit var stopChip: TextView
+    private lateinit var actionChip: TextView
+    /** The label pressed and when: the button waits for the car to follow (a few seconds). */
+    private var pressed: String? = null
+    private var pressedAt = 0L
     private lateinit var chart: ChargeChart
     private lateinit var chartTitle: TextView
     private lateinit var legend: TextView
@@ -108,7 +113,7 @@ class ChargeActivity : PageActivity() {
     override fun buildBody() {
         prefs = Prefs(this)
         wanted = intent.getLongExtra(EXTRA_ID, -1L).takeIf { it > 0 }
-        // Header: the kind, its name and place, then Limit, price, Stop, History
+        // Header: the kind, its name and place, then Limit, price, the charge button, History
         val info = kit.row()
         badge = kit.text("", 14f).apply {
             setPadding(kit.dp(8), kit.dp(3), kit.dp(8), kit.dp(3)); typeface = android.graphics.Typeface.DEFAULT_BOLD; letterSpacing = .08f
@@ -121,15 +126,17 @@ class ChargeActivity : PageActivity() {
         header.addView(info, 2, kit.lp(0, -2, 1.6f, l = 10))
         limitChip = chip("") { pickLimit() }
         priceChip = chip("") { shown?.let { s -> ChargePrice.ask(this, s) { reload() } } }
-        stopChip = chip(getString(R.string.chg_stop), R.color.accent_danger) {
+        actionChip = chip("") {
             val car = CarBridge.state.value
-            if (VehicleState.isDischarging(car)) CarBridge.stopV2L() else CarBridge.stopCharge()
-            stopChip.isEnabled = false; stopChip.alpha = .5f
-        }
+            pressed = ChargeButton.label(this, car); pressedAt = android.os.SystemClock.uptimeMillis()
+            ChargeButton.press(car)
+            // The car as it is now (the command may already have changed it)
+            paintAction(CarBridge.state.value)
+        }.apply { textSize = 18f; minWidth = kit.dp(140) }
         val history = chip(getString(R.string.chg_history)) {
             startActivity(android.content.Intent(this, ChargeHistoryActivity::class.java))
         }
-        listOf(limitChip, priceChip, stopChip, history).forEach { header.addView(it, kit.lp(-2, kit.dp(52), l = 10)) }
+        listOf(limitChip, priceChip, actionChip, history).forEach { header.addView(it, kit.lp(-2, kit.dp(52), l = 10)) }
 
         // Left: the eight figures, two by two
         val left = kit.column()
@@ -213,7 +220,25 @@ class ChargeActivity : PageActivity() {
         paint()
     }
 
-    override fun render(s: VehicleState) { if (shown?.open == true) paint() }
+    override fun render(s: VehicleState) { if (shown?.open == true) paint() else paintAction(s) }
+
+    /**
+     * The charge button as the car is now: on the session in progress, and on the last one when none is (plugged in and
+     * waiting, to start it from here); after a press, dimmed until the car follows.
+     */
+    private fun paintAction(car: VehicleState) {
+        val s = shown
+        val here = s?.open == true || (wanted == null && ChargeLog.live.value == null)
+        actionChip.visibility = if (here && ChargeButton.shown(car)) View.VISIBLE else View.GONE
+        val label = ChargeButton.label(this, car)
+        val busy = pressed == label && android.os.SystemClock.uptimeMillis() - pressedAt < 8_000L
+        if (!busy) pressed = null
+        actionChip.text = label
+        actionChip.isEnabled = !busy; actionChip.alpha = if (busy) .5f else 1f
+        val c = ChargeButton.color(this, car)
+        actionChip.setTextColor(c)
+        (actionChip.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); setStroke(kit.dp(2), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
+    }
 
     private fun paint() {
         val s = shown
@@ -228,15 +253,16 @@ class ChargeActivity : PageActivity() {
         }
         headTitle.text = when {
             s == null -> getString(R.string.chg_none_yet)
+            // Plugged in but paused or done: the car's state, not "in progress" (Marc, 01/12/2026)
+            live && !ChargeLog.flowing(s, car) -> VehicleState.chargeStatusLabel(car.chargeStatus)
             live -> ChargeText.kindLive(this, s.kind)
             else -> ChargeText.kind(this, s.kind) + " · " + ChargeText.date(this, s)
         }
         headPlace.text = s?.let { ChargeLog.placeTitle(it) }?.let { "📍 $it" } ?: ""
-        // Limit: the car's, changed here only where the car applies it itself
-        val limit = s?.limit
-        limitChip.visibility = if (live && s?.kind != ChargeKind.V2L && limit != null) View.VISIBLE else View.GONE
+        // Limit: only where the car applies it itself, and changed here (Marc's car has none, 01/12/2026)
+        val limit = s?.let { ChargeLog.limitOf(it) }
+        limitChip.visibility = if (live && limit != null) View.VISIBLE else View.GONE
         limitChip.text = getString(R.string.chg_limit_chip, limit ?: 100)
-        limitChip.isEnabled = app.mg4dash.system.Firmware.nativeChargeLimit
         priceChip.visibility = if (s != null && s.kind != ChargeKind.V2L) View.VISIBLE else View.GONE
         priceChip.text = when {
             s == null -> ""
@@ -246,9 +272,7 @@ class ChargeActivity : PageActivity() {
             else -> getString(R.string.chg_price_ask)
         }
         priceChip.setTextColor(kit.color(if (s != null && s.cost == null) R.color.accent_action else R.color.text_value))
-        val running = live && (car.chargeCtrl == 1 || VehicleState.isDischarging(car))
-        stopChip.visibility = if (running && CarBridge.chargeControl) View.VISIBLE else View.GONE
-        if (running) { stopChip.isEnabled = true; stopChip.alpha = 1f }
+        paintAction(car)
 
         // By the % for fast charges, by the time for slow ones (Marc, Q2), each switchable and remembered apart
         val bySoc = when (s?.kind) { ChargeKind.DC -> prefs.chargeBySoc; ChargeKind.AC -> prefs.chargeBySocAc; else -> false }
@@ -268,7 +292,7 @@ class ChargeActivity : PageActivity() {
         } ?: ""
         chart.bySoc = bySoc
         chart.live = live
-        chart.limit = if (s?.kind == ChargeKind.V2L) null else limit
+        chart.limit = limit
         // The car's remaining time counts from now, and while live the newest point is now
         chart.endAt = if (live && s != null) car.chargeRemainMin?.takeIf { VehicleState.isCharging(car.chargeStatus) && it in 1..2000 }
             ?.let { (s.points.lastOrNull()?.t ?: (System.currentTimeMillis() - s.start)) + it * 60_000L } else null
@@ -298,7 +322,7 @@ class ChargeActivity : PageActivity() {
         } else {
             val remain = car.chargeRemainMin?.takeIf { live && VehicleState.isCharging(car.chargeStatus) && it in 1..2000 }
             if (live) tiles[4].set(getString(R.string.chg_t_end), remain?.let { ChargeText.time(this, System.currentTimeMillis() + it * 60_000L) } ?: "—",
-                remain?.let { getString(R.string.chg_limit_in, s.limit ?: 100, ChargeText.minutes(this, it.toLong())) } ?: VehicleState.chargeStatusLabel(car.chargeStatus))
+                remain?.let { getString(R.string.chg_limit_in, ChargeLog.limitOf(s) ?: 100, ChargeText.minutes(this, it.toLong())) } ?: VehicleState.chargeStatusLabel(car.chargeStatus))
             else tiles[4].set(getString(R.string.chg_t_ended), ChargeText.time(this, s.end), s.stopReason?.let { stopReason(it) } ?: ChargeText.socRange(s))
             tiles[5].set(getString(R.string.chg_t_cost), ChargeText.cost(this, s), s.pricePerKwh?.let { ChargeText.perKwh(it) } ?: getString(R.string.chg_price_ask))
         }
@@ -323,7 +347,7 @@ class ChargeActivity : PageActivity() {
         4 -> getString(R.string.sr_voltage); 5 -> getString(R.string.sr_other); else -> null
     }?.let { getString(R.string.en_stop_reason, it) }
 
-    /** The charge limit, where the car applies it itself (old SDK); elsewhere the chip only shows it. */
+    /** The charge limit, where the car applies it itself (old SDK; elsewhere no limit is shown). */
     private fun pickLimit() {
         if (!app.mg4dash.system.Firmware.nativeChargeLimit) return
         val limits = listOf(50, 60, 70, 80, 90, 100)

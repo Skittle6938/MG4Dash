@@ -1714,7 +1714,6 @@
     <string name="chg_slow">Langzaam laden</string>
     <string name="chg_slow_live">Langzaam laden bezig</string>
     <string name="chg_started_above_10" formatted="false">boven 10 % begonnen</string>
-    <string name="chg_stop">Stoppen</string>
     <string name="chg_t_avg">Gemiddeld</string>
     <string name="chg_t_battery">Accu</string>
     <string name="chg_t_before_threshold">Tot de drempel</string>

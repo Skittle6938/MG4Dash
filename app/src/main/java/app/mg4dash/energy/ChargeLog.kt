@@ -31,7 +31,7 @@ object ChargeLog {
     private const val SLOW_READ_MS = 10_000L
 
     private val _live = MutableStateFlow<ChargeSession?>(null)
-    /** The session in progress; null when nothing is plugged in (or the history is off). */
+    /** The session in progress; null until the charge (or V2L) starts after the plugging in, and with the history off. */
     val live: StateFlow<ChargeSession?> = _live
     private val _history = MutableStateFlow<List<ChargeSession>>(emptyList())
     val history: StateFlow<List<ChargeSession>> = _history
@@ -45,6 +45,19 @@ object ChargeLog {
     fun store(context: Context): ChargeStore = store ?: synchronized(this) {
         store ?: ChargeStore(dir(context)).also { store = it }
     }
+
+    /**
+     * The power flowing now (V2L switched on): only then the energy card gives way to the live curve and the live page
+     * says "in progress" (Marc, 01/12/2026). A session waiting plugged in (paused, done) shows the car's state instead.
+     */
+    fun flowing(s: ChargeSession, car: VehicleState): Boolean = when {
+        !s.open -> false
+        s.kind == ChargeKind.V2L -> VehicleState.isDischarging(car)
+        else -> (s.points.lastOrNull()?.kw ?: 0f) >= ChargeRecorder.ACTIVE_KW
+    }
+
+    /** The charge limit shown: only where the car applies it itself. */
+    fun limitOf(s: ChargeSession): Int? = s.limit?.takeIf { s.kind != ChargeKind.V2L && app.mg4dash.system.Firmware.nativeChargeLimit }
 
     /** The default name of a session: the driver's, the place's, or null (the screens then show its kind). */
     fun placeTitle(s: ChargeSession): String? = s.name?.takeIf { it.isNotBlank() } ?: s.placeName
@@ -86,7 +99,7 @@ object ChargeLog {
                     amp = if (plugged) CarProps.getFloat(CarProps.BMS_PACK_CRNT) else null,
                     dcGun = slow.dc, odometer = s.odometerKm, range = s.rangeKm, lat = loc?.latitude, lon = loc?.longitude,
                     limit = slow.limit, v2lStop = slow.v2lStop, heat = slow.heat, outside = s.outsideTemp, stopReason = slow.reason,
-                    acVolt = slow.acVolt, acAmp = slow.acAmp,
+                    acVolt = slow.acVolt, acAmp = slow.acAmp, discharging = VehicleState.isDischarging(s),
                 )
                 when (val e = rec.step(sample)) {
                     is ChargeRecorder.Event.Started -> {
@@ -182,7 +195,8 @@ object ChargeLog {
 
     private fun readSlow(): Slow = Slow(
         dc = CarProps.readIntArea(0x2140f43f, 0x1000000) == 2,
-        limit = CarProps.targetSocPercent(CarProps.getInt(CarProps.CHRG_TRGT_SOC)),
+        // The limit only where the car applies it (Marc's car has none: no limit shown, 01/12/2026)
+        limit = if (app.mg4dash.system.Firmware.nativeChargeLimit) CarProps.targetSocPercent(CarProps.getInt(CarProps.CHRG_TRGT_SOC)) else null,
         v2lStop = CarProps.v2lPercent(CarProps.getInt(CarProps.V2X_SP_SOC)),
         heat = CarProps.getInt(CarProps.DRVNG_PTC_HEAT) == 0 && EnergyMonitor.batteryHeatPossible,
         reason = CarProps.getInt(CarProps.BMS_CHRG_SP_RSN),

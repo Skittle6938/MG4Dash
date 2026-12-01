@@ -1714,7 +1714,6 @@
     <string name="chg_slow">Slow charge</string>
     <string name="chg_slow_live">Slow charging</string>
     <string name="chg_started_above_10" formatted="false">started above 10 %</string>
-    <string name="chg_stop">Stop</string>
     <string name="chg_t_avg">Average</string>
     <string name="chg_t_battery">Battery</string>
     <string name="chg_t_before_threshold">Before the threshold</string>
