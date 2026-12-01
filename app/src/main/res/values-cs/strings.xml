@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">Přerušovaná A/C (dlouhý stisk A/C)</string>
     <string name="ac_cycle_on">Kompresor zapnut</string>
     <string name="ac_cycle_off">Kompresor vypnut</string>
+    <string name="ac_cycle_resume">Pokračovat při další jízdě</string>
+    <string name="ac_cycle_resume_desc">Vypnuto: přerušovaná A/C skončí s koncem jízdy.</string>
     <string name="ac_cycle_started">Přerušovaná A/C zapnuta, klepnutím na A/C zastavíte</string>
     <string name="ac_cycle_need_on">Nejprve zapněte klimatizaci</string>
     <string name="weather_rain">Déšť %1$d %%</string>

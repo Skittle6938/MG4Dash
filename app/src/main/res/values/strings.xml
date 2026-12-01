@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">Intermittent A/C (long press on A/C)</string>
     <string name="ac_cycle_on">Compressor on</string>
     <string name="ac_cycle_off">Compressor off</string>
+    <string name="ac_cycle_resume">Resume on the next trip</string>
+    <string name="ac_cycle_resume_desc">Off: the intermittent A/C ends with the trip.</string>
     <string name="ac_cycle_started">Intermittent A/C on, tap A/C to stop</string>
     <string name="ac_cycle_need_on">Turn the climate on first</string>
     <string name="weather_rain">Rain %1$d %%</string>

@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">Aralıklı A/C (A/C\'ye uzun basın)</string>
     <string name="ac_cycle_on">Kompresör açık</string>
     <string name="ac_cycle_off">Kompresör kapalı</string>
+    <string name="ac_cycle_resume">Sonraki yolculukta devam et</string>
+    <string name="ac_cycle_resume_desc">Kapalı: aralıklı A/C yolculuk bitince durur.</string>
     <string name="ac_cycle_started">Aralıklı A/C açık, durdurmak için A/C\'ye dokunun</string>
     <string name="ac_cycle_need_on">Önce klimayı açın</string>
     <string name="weather_rain">Yağmur %%%1$d</string>

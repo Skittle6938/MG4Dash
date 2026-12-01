@@ -619,6 +619,8 @@
     <string name="ac_cycle_title">A/C im Intervall (lang auf A/C drücken)</string>
     <string name="ac_cycle_on">Kompressor an</string>
     <string name="ac_cycle_off">Kompressor aus</string>
+    <string name="ac_cycle_resume">Bei der nächsten Fahrt fortsetzen</string>
+    <string name="ac_cycle_resume_desc">Aus: die A/C im Intervall endet mit der Fahrt.</string>
     <string name="ac_cycle_started">A/C im Intervall an, A/C tippen zum Beenden</string>
     <string name="ac_cycle_need_on">Zuerst die Klimaanlage einschalten</string>
     <string name="weather_rain">Regen %1$d %%</string>

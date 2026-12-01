@@ -52,6 +52,10 @@ class Prefs(context: Context) {
         get() = sp.getInt("ac_cycle_off", 300)
         set(v) = sp.edit().putInt("ac_cycle_off", v.coerceIn(30, 1800)).apply()
     /** Intermittent A/C turned on by the driver: stays active from one trip to the next until stopped (#61). */
+    /** Intermittent A/C taken up on the next trip (#61, default); off: it ends with the trip (#34, 01/12). */
+    var acCycleResume: Boolean
+        get() = sp.getBoolean("ac_cycle_resume", true)
+        set(v) = sp.edit().putBoolean("ac_cycle_resume", v).apply()
     var acCycleOn: Boolean
         get() = sp.getBoolean("ac_cycle_active", false)
         set(v) = sp.edit().putBoolean("ac_cycle_active", v).apply()
