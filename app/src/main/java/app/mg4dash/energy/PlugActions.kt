@@ -5,6 +5,7 @@ import android.content.Intent
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.VehicleState
+import app.mg4dash.pages.ChargeActivity
 import app.mg4dash.pages.EnergyActivity
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
@@ -53,9 +54,11 @@ object PlugActions {
                 val status = s.chargeStatus ?: return@collect
                 if (pluggedIn(previous, status)) {
                     if (prefs.plugEnergyPage) {
-                        Log.i(TAG, "plugged in (state $status): Energy page")
+                        // The live charge page when the history records it (Marc Q8, 01/12/2026), else the Energy page
+                        val page = if (prefs.chargeHistory) ChargeActivity::class.java else EnergyActivity::class.java
+                        Log.i(TAG, "plugged in (state $status): ${page.simpleName}")
                         withContext(Dispatchers.Main) {
-                            app.startActivity(Intent(app, EnergyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            app.startActivity(Intent(app, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
                     }
                     if (prefs.plugPowerOff && !VehicleState.isDischargeMode(status)) {
