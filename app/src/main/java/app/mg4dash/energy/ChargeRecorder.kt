@@ -190,7 +190,7 @@ class ChargeRecorder(private val capacityKwh: () -> Float) {
     private fun stepOf(kind: ChargeKind) = when (kind) { ChargeKind.DC -> DC_STEP_MS; ChargeKind.V2L -> V2L_STEP_MS; ChargeKind.AC -> AC_STEP_MS }
 
     /** The power before the screen slept, or the kind's usual one. */
-    private fun lastKw(s: ChargeSession): Float = s.points.lastOrNull { !it.gap && it.kw >= ACTIVE_KW }?.kw ?: usualKw(s.kind)
+    private fun lastKw(pts: List<ChargePoint>, kind: ChargeKind): Float = pts.lastOrNull { !it.gap && it.kw >= ACTIVE_KW }?.kw ?: usualKw(kind)
 
     private fun open(x: Sample): ChargeSession {
         val kind = kindOf(x)
@@ -257,9 +257,15 @@ class ChargeRecorder(private val capacityKwh: () -> Float) {
             // Waiting before, and hardly anything gained (a charge's %; V2L off gives nothing): only a longer pause
             if (flowing || (kind != ChargeKind.V2L && gained >= 0.5f)) {
                 val e = gained / 100f * capacityKwh()
-                // Stopped meanwhile: it ended at a time estimated from the power before (the car does not say when)
-                val ms = if (e > 0f && !now) (e / lastKw(s) * 3_600_000f).toLong().coerceIn(60_000L, dt) else dt
-                val at = t - dt + ms
+                val est = if (e > 0f) (e / lastKw(pts, kind) * 3_600_000f).toLong().coerceIn(60_000L, dt) else dt
+                // Flowing before and after: all along. Otherwise for as long as that energy takes at the power seen (the car
+                // does not say when): stopped meanwhile, from the start of the sleep; started meanwhile, up to now
+                val ms = if (flowing && now) dt else est
+                val at = if (now) t else t - dt + ms
+                val kw = if (e > 0f) e / (ms / 3_600_000f) else 0f
+                // Not flowing before (the car switched off just after the start, a pause): it rises where it starts, dashed,
+                // rather than sloping up from nothing across the whole sleep
+                if (!flowing && e > 0f) pts += ChargePoint(maxOf(at - ms, t - dt + 1000L), before ?: pts.last().soc, kw, lastVolt, abs(lastAmp), kwh, gap = true)
                 kwh += e
                 if (e > 0f) {
                     active += ms
@@ -267,7 +273,7 @@ class ChargeRecorder(private val capacityKwh: () -> Float) {
                     lastFlowT = at; gridAtFlow = grid
                 }
                 partial = true
-                pts += ChargePoint(at, x.soc ?: pts.last().soc, if (e > 0f) e / (ms / 3_600_000f) else 0f, lastVolt, abs(lastAmp), kwh, gap = true)
+                pts += ChargePoint(at, x.soc ?: pts.last().soc, kw, lastVolt, abs(lastAmp), kwh, gap = true)
                 lastPointT = at
                 if (!now && at < t) { pts += ChargePoint(at + 1000L, x.soc ?: pts.last().soc, 0f, lastVolt, abs(lastAmp), kwh); lastPointT = at + 1000L }
             } else if (now) {
@@ -334,22 +340,25 @@ class ChargeRecorder(private val capacityKwh: () -> Float) {
     private fun close(s: ChargeSession, x: Sample): ChargeSession {
         val dt = x.now - lastNow
         val before = lastSoc
-        if (dt > GAP_MS && x.soc != null && before != null) {
+        val pts = s.points.toMutableList()
+        flush(pts, s, s.end - s.start, x)
+        // V2L switched off before the sleep: the % gone meanwhile is the car's own, not V2L's
+        if (dt > GAP_MS && x.soc != null && before != null && (flowing || s.kind != ChargeKind.V2L)) {
             val gained = (if (s.kind == ChargeKind.V2L) before - x.soc else x.soc - before).coerceAtLeast(0f)
             if (gained >= 0.5f) {
                 val e = gained / 100f * capacityKwh()
-                val ms = (e / lastKw(s) * 3_600_000f).toLong().coerceIn(60_000L, dt)
-                val t = (s.end - s.start) + ms
+                val ms = (e / lastKw(pts, s.kind) * 3_600_000f).toLong().coerceIn(60_000L, dt)
+                val t0 = s.end - s.start
+                val kw = e / (ms / 3_600_000f)
+                if (!flowing) pts += ChargePoint(t0 + 1000L, before, kw, lastVolt, abs(lastAmp), s.kwh, gap = true)
                 val kwh = s.kwh + e
+                pts += ChargePoint(t0 + ms, x.soc, kw, lastVolt, abs(lastAmp), kwh, gap = true)
                 return s.copy(
-                    open = false, end = s.start + t, kwh = kwh, socEnd = x.soc, partial = true, activeMs = s.activeMs + ms,
-                    gridKwh = s.gridKwh?.let { if (s.kind == ChargeKind.AC) it + e / 0.9f else it },
-                    points = s.points + ChargePoint(t, x.soc, e / (ms / 3_600_000f), lastVolt, abs(lastAmp), kwh, gap = true),
+                    open = false, end = s.start + t0 + ms, kwh = kwh, socEnd = x.soc, partial = true, activeMs = s.activeMs + ms,
+                    gridKwh = s.gridKwh?.let { if (s.kind == ChargeKind.AC) it + e / 0.9f else it }, points = pts,
                 )
             }
         }
-        val pts = s.points.toMutableList()
-        flush(pts, s, s.end - s.start, x)
         return endAtLastFlow(s.copy(open = false, points = pts))
     }
 

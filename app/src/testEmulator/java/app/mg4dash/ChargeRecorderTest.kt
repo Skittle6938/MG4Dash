@@ -240,6 +240,25 @@ class ChargeRecorderTest {
         assertEquals(6f + 7f * 600 / 3600, s.kwh, 0.05f)
     }
 
+    /** Marc's slow charges: the car switched off by the option just after the start, woken in the morning. */
+    @Test fun switchedOffJustAfterTheStart() {
+        val c = Car(30f)
+        c.run(60, 0f, status = 7)
+        c.run(10, 7f, status = 1)
+        c.run(3, 0f, status = 1)              // going to sleep: nothing read as flowing
+        val asleep = c.now
+        c.sleep(8 * 3600, 70f)
+        c.run(60, 0f, status = 2)             // awake, the charge done
+        c.unplug()
+        val s = ended(c)
+        assertEquals(24f, s.kwh, 0.1f)
+        // From where it went to sleep, for as long as 24 kWh take at the power seen
+        assertEquals(24f / 7f, (s.end - asleep) / 3_600_000f, 0.05f)
+        // Flat and dashed, not a slope up from nothing across the night
+        val g = s.points.filter { it.gap }
+        assertTrue("${g.map { it.kw }}", g.size == 2 && g.all { it.kw > 6.5f })
+    }
+
     @Test fun asleepWhilePausedIsNotAGap() {
         val c = Car(40f)
         c.run(600, 7f, status = 1)
