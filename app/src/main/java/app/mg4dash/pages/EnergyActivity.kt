@@ -312,12 +312,16 @@ class EnergyActivity : PageActivity() {
 
         // ── Colonne 3 : consommation ──
         val c3 = kit.panel(getString(R.string.en_consumption))
-        val (pRow, pSet) = kit.segmented(listOf(getString(R.string.en_since_charge), getString(R.string.en_trip), getString(R.string.en_last_year))) { i ->
+        // A fourth tab, the charges (design A2, 01/12/2026): the one in progress and the last ones, the whole history
+        val (pRow, pSet) = kit.segmented(listOf(getString(R.string.en_since_charge), getString(R.string.en_trip), getString(R.string.en_last_year), getString(R.string.chg_tab))) { i ->
+            if (i == 3) { showCharges(true); setPeriod(3); return@segmented }
+            showCharges(false)
             period = i; prefs.consumptionPeriod = i; setPeriod(i); refreshProps(); renderHistory()
         }
         setPeriod = pSet
         period = prefs.consumptionPeriod.coerceIn(0, 2)
         pSet(period)
+        fitChips(pRow)
         c3.addView(pRow, kit.lp(-1, -2, t = 10))
         // Total, and to its right what regeneration gave back
         consTotal = kit.text("—", 36f, light = true)
@@ -346,6 +350,12 @@ class EnergyActivity : PageActivity() {
         c3.addView(chart, kit.lp(-1, 0, 1f, t = 8))
         chartNote = kit.text("", 15f, R.color.text_title)
         c3.addView(chartNote, kit.lp(-1, -2, t = 4))
+        consViews = (c3.indexOfChild(pRow) + 1 until c3.childCount).map { c3.getChildAt(it) }
+        chargesBox = buildCharges()
+        c3.addView(chargesBox, kit.lp(-1, 0, 1f, t = 12))
+        // A charge in progress: the tab of the charges at once
+        showCharges(app.mg4dash.energy.ChargeLog.live.value != null && prefs.chargeHistory)
+        if (charges) setPeriod(3)
 
         body.addView(leftCol, kit.lp(kit.dp(400), -1))
         body.addView(center, kit.lp(0, -1, 1f, l = 6, r = 6))
@@ -354,10 +364,98 @@ class EnergyActivity : PageActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { app.mg4dash.energy.ConsumptionCurve.curves.collect { renderHistory() } }
+                launch { app.mg4dash.energy.ChargeLog.live.collect { renderCharges() } }
+                launch { app.mg4dash.energy.ChargeLog.history.collect { renderCharges() } }
                 while (true) { refreshProps(); delay(2_000) }
             }
         }
         renderLimit()
+    }
+
+    // ── Charges tab (design A2, 01/12/2026) ──
+
+    private var consViews: List<android.view.View> = emptyList()
+    private lateinit var chargesBox: LinearLayout
+    private var charges = false
+    private lateinit var liveBox: LinearLayout
+    private lateinit var liveTitle: TextView
+    private lateinit var liveKw: TextView
+    private lateinit var liveSub: TextView
+    private lateinit var liveChart: app.mg4dash.ui.ChargeChart
+    private lateinit var recentList: LinearLayout
+
+    private fun showCharges(on: Boolean) {
+        charges = on
+        consViews.forEach { it.visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE }
+        if (::chargesBox.isInitialized) chargesBox.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
+        if (on) renderCharges()
+    }
+
+    private fun buildCharges(): LinearLayout {
+        val box = kit.column().apply { visibility = android.view.View.GONE }
+        liveBox = kit.row().apply {
+            setPadding(kit.dp(14), kit.dp(10), kit.dp(10), kit.dp(10))
+            setOnClickListener { app.mg4dash.ui.ChargeCard.open(this@EnergyActivity) }
+        }
+        val txt = kit.column()
+        liveTitle = kit.text("", 13f).apply { letterSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        liveKw = kit.text("", 30f)
+        liveSub = kit.text("", 15f, R.color.text_sub)
+        txt.addView(liveTitle); txt.addView(liveKw, kit.lp(-2, -2, t = 4)); txt.addView(liveSub, kit.lp(-2, -2, t = 2))
+        liveBox.addView(txt, kit.lp(-2, -2))
+        liveChart = app.mg4dash.ui.ChargeChart(this, mini = true)
+        liveBox.addView(liveChart, kit.lp(0, kit.dp(84), 1f, l = 12))
+        box.addView(liveBox, kit.lp(-1, -2, b = 12))
+        box.addView(kit.title(getString(R.string.chg_recent).uppercase()), kit.lp(-1, -2))
+        recentList = kit.column()
+        box.addView(recentList, kit.lp(-1, 0, 1f, t = 6))
+        box.addView(kit.toggleTile(getString(R.string.chg_all_history) + " ›") {
+            startActivity(android.content.Intent(this, ChargeHistoryActivity::class.java))
+        }.apply { textSize = 16f; letterSpacing = .06f }, kit.lp(-1, kit.dp(54), t = 8))
+        return box
+    }
+
+    private fun renderCharges() {
+        if (!::recentList.isInitialized || !charges) return
+        val live = app.mg4dash.energy.ChargeLog.live.value
+        liveBox.visibility = if (live != null) android.view.View.VISIBLE else android.view.View.GONE
+        if (live != null) {
+            val c = app.mg4dash.ui.ChargeChart.color(this, live.kind)
+            liveBox.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = kit.dp(14).toFloat(); setColor((c and 0x00FFFFFF) or (0x1E shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x70 shl 24))
+            }
+            liveTitle.setTextColor(c)
+            liveTitle.text = getString(R.string.chg_now_kind, app.mg4dash.ui.ChargeText.badge(live.kind))
+            liveKw.text = app.mg4dash.ui.ChargeText.kw(live.points.lastOrNull()?.kw) + " kW"
+            liveSub.text = app.mg4dash.ui.ChargeText.soc(app.mg4dash.energy.ChargeLog.socOf(CarBridge.state.value) ?: live.socEnd) + " · " + app.mg4dash.ui.ChargeText.kwhSigned(live)
+            liveChart.session = live; liveChart.live = true
+        }
+        val done = app.mg4dash.energy.ChargeLog.history.value.take(if (live != null) 4 else 5)
+        recentList.removeAllViews()
+        if (done.isEmpty()) recentList.addView(kit.text(getString(R.string.chg_none_yet), 17f, R.color.text_sub), kit.lp(-1, -2, t = 10))
+        done.forEach { s -> recentList.addView(recentRow(s), kit.lp(-1, kit.dp(64))) }
+    }
+
+    /** A finished session: kind, name and day, its small curve, its kWh. */
+    private fun recentRow(s: app.mg4dash.energy.ChargeSession): android.view.View {
+        val c = app.mg4dash.ui.ChargeChart.color(this, s.kind)
+        val r = kit.row().apply { setOnClickListener { app.mg4dash.ui.ChargeCard.open(this@EnergyActivity, s.id) } }
+        r.addView(kit.text(app.mg4dash.ui.ChargeText.badge(s.kind), 12f).apply {
+            setTextColor(c); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = kit.dp(7).toFloat(); setColor((c and 0x00FFFFFF) or (0x22 shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x66 shl 24)) }
+        }, kit.lp(kit.dp(40), kit.dp(24)))
+        val t = kit.column()
+        t.addView(kit.text(app.mg4dash.ui.ChargeText.title(this, s), 17f).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END })
+        t.addView(kit.text(java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(java.util.Date(s.start)), 13f, R.color.text_sub))
+        r.addView(t, kit.lp(0, -2, 1f, l = 12))
+        val ch = app.mg4dash.ui.ChargeChart(this, mini = true).apply { whole = true }
+        r.addView(ch, kit.lp(kit.dp(90), kit.dp(34), l = 8))
+        lifecycleScope.launch { ch.session = withContext(Dispatchers.IO) { app.mg4dash.energy.ChargeLog.load(this@EnergyActivity, s.id) } }
+        val k = kit.column().apply { gravity = Gravity.END }
+        k.addView(kit.text((if (s.kind == app.mg4dash.energy.ChargeKind.V2L) "−" else "+") + app.mg4dash.ui.ChargeText.f1(s.kwh), 18f))
+        k.addView(kit.text("kWh", 12f, R.color.text_sub))
+        r.addView(k, kit.lp(kit.dp(64), -2, l = 8))
+        return r
     }
 
     // ── BMS data (read off the main thread) ──

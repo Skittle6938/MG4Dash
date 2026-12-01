@@ -934,6 +934,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 else app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_v2l_auto), getString(R.string.st_v2l_auto_warning),
                     getString(R.string.st_v2l_auto_enable), danger = false) { prefs.v2lAuto = true; popup.refresh() }
             }
+            // Charge and V2L history (01/12/2026): on by default, and the history itself
+            .toggle(getString(R.string.chg_record), getString(R.string.chg_record_desc), { prefs.chargeHistory }) { prefs.chargeHistory = it; renderCharge() }
+            .action(getString(R.string.chg_history_title), null, getString(R.string.chg_open)) {
+                startActivity(android.content.Intent(this, app.mg4dash.pages.ChargeHistoryActivity::class.java))
+            }
             // On plugging in (#29, 30/11): the Energy page, and the car switched off on a slow charger; both off by default
             .toggle(getString(R.string.st_plug_energy), getString(R.string.st_plug_energy_desc), { prefs.plugEnergyPage }) { prefs.plugEnergyPage = it }
             .toggle(getString(R.string.st_plug_off), getString(R.string.st_plug_off_desc), { prefs.plugPowerOff }) { prefs.plugPowerOff = it }
@@ -1444,6 +1449,18 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             else -> getString(R.string.charge_btn)
         })
         placeChargeOnBar(VehicleState.isPlugged(s.chargeStatus))
+        renderCharge(s)
+    }
+
+    /** The energy card during a charge or V2L (design A1, 01/12/2026): the live curve in place of its rows. */
+    private var chargeMount: app.mg4dash.ui.ChargeCardMount? = null
+    private fun renderCharge(s: VehicleState = CarBridge.state.value) {
+        if (simpleMode) return
+        val m = chargeMount ?: app.mg4dash.ui.ChargeCardMount(this, b.energyCard) { listOf(chargeOverlay) }.also { chargeMount = it }
+        val was = m.active
+        m.update(app.mg4dash.energy.ChargeLog.live.value, s)
+        // Back to the card as it was: drawn again from the car's state
+        if (was && !m.active) renderEnergy(s, ConsumptionEstimator.average.value)
     }
 
     /**
@@ -2774,6 +2791,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                     }
                 }
                 launch { ConsumptionEstimator.average.collect { renderEnergy(CarBridge.state.value, it) } }
+                launch { app.mg4dash.energy.ChargeLog.live.collect { renderCharge() } }
                 // The card contract's cards: shown while home is in sight, stopped when it goes
                 launch {
                     try { homeCards.forEach { (c, h) -> if (h.pausesWithHome && isShown(c)) h.shown(true) }; kotlinx.coroutines.awaitCancellation() }

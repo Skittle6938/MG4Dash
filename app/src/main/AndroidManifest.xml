@@ -183,6 +183,19 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.MG4Launcher" />
 
+        <!-- Charge history (01/12/2026): the live charge page and the history -->
+        <activity
+            android:name=".pages.ChargeActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.MG4Launcher" />
+
+        <activity
+            android:name=".pages.ChargeHistoryActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.MG4Launcher" />
+
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"

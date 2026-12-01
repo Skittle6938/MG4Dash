@@ -50,12 +50,12 @@ object ChargeLog {
     fun placeTitle(s: ChargeSession): String? = s.name?.takeIf { it.isNotBlank() } ?: s.placeName
 
     fun start(context: Context) {
-        val app = context.applicationContext
-        val st = store(app)
+        val appCtx = context.applicationContext
+        val st = store(appCtx)
         scope.launch { _history.value = st.list() }
         if (BuildConfig.MOCK) return
         if (job?.isActive == true) return
-        val prefs = Prefs(app)
+        val prefs = Prefs(appCtx)
         job = scope.launch {
             val rec = ChargeRecorder { prefs.batteryKwh }
             st.loadCurrent()?.let { s ->
@@ -78,7 +78,7 @@ object ChargeLog {
                 val s = CarBridge.state.value
                 val tick = android.os.SystemClock.elapsedRealtime()
                 val plugged = VehicleState.isPlugged(s.chargeStatus)
-                if (plugged && tick - slowAt >= SLOW_READ_MS) { slowAt = tick; slow = readSlow(); priceChanged(app) }
+                if (plugged && tick - slowAt >= SLOW_READ_MS) { slowAt = tick; slow = readSlow(); priceChanged(appCtx) }
                 val loc = app.mg4dash.map.LocationRepo.location.value
                 val sample = ChargeRecorder.Sample(
                     now = now, status = s.chargeStatus, soc = socOf(s),
@@ -101,7 +101,7 @@ object ChargeLog {
                         st.save(done); st.saveCurrent(null)
                         _live.value = null
                         _history.value = st.list()
-                        if (done.placeName == null && done.lat != null) scope.launch { nameLater(app, done.id) }
+                        if (done.placeName == null && done.lat != null) scope.launch { nameLater(appCtx, done.id) }
                     }
                     is ChargeRecorder.Event.Dropped -> {
                         Log.i(TAG, "session dropped: ${"%.2f".format(java.util.Locale.US, e.session.kwh)} kWh")
