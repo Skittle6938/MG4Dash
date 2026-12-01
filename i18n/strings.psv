@@ -811,7 +811,7 @@ st_v2l_auto|Start V2L when the cable is plugged in|Démarrer le V2L au brancheme
 st_v2l_auto_desc|Off by default. Discharge starts as soon as the V2L cable is plugged in, with the head unit on, and stops at the threshold set on the Energy page.|Désactivé par défaut. La décharge démarre dès le branchement du câble V2L, autoradio allumé, et s'arrête au seuil réglé sur la page Énergie.|Standardmäßig aus. Die Entladung startet, sobald das V2L-Kabel eingesteckt ist und das Radio läuft, und stoppt an der Schwelle der Energieseite.|Desactivado por defecto. La descarga empieza en cuanto se conecta el cable V2L, con la radio encendida, y se detiene en el umbral de la página Energía.|Disattivato di default. La scarica parte appena si collega il cavo V2L, con l'autoradio acceso, e si ferma alla soglia impostata nella pagina Energia.|Standaard uit. Het ontladen start zodra de V2L-kabel is aangesloten en de radio aan staat, en stopt bij de drempel op de pagina Energie.|Varsayılan olarak kapalı. Radyo açıkken V2L kablosu takılır takılmaz deşarj başlar ve Enerji sayfasındaki eşikte durur.|Ve výchozím stavu vypnuto. Vybíjení se spustí, jakmile je připojen kabel V2L a jednotka je zapnutá, a zastaví se na prahu nastaveném na stránce Energie.
 st_v2l_auto_warning|Warning: as soon as a V2L cable is plugged in, discharge will start by itself, with no other action, and whatever is connected to the cable will be powered.|Attention : dès le branchement d'un câble V2L, la décharge se mettra en route toute seule, sans autre action, et ce qui est relié au câble sera alimenté.|Achtung: Sobald ein V2L-Kabel eingesteckt wird, startet die Entladung von selbst, ohne weitere Aktion, und alles, was am Kabel hängt, wird mit Strom versorgt.|Atención: en cuanto se conecte un cable V2L, la descarga se pondrá en marcha sola, sin otra acción, y lo que esté conectado al cable recibirá corriente.|Attenzione: appena si collega un cavo V2L, la scarica partirà da sola, senza altre azioni, e ciò che è collegato al cavo sarà alimentato.|Let op: zodra een V2L-kabel wordt aangesloten, start het ontladen vanzelf, zonder verdere actie, en alles wat op de kabel is aangesloten krijgt stroom.|Dikkat: bir V2L kablosu takılır takılmaz deşarj başka bir işlem olmadan kendiliğinden başlar ve kabloya bağlı olan her şeye güç verilir.|Upozornění: jakmile se připojí kabel V2L, vybíjení se spustí samo, bez dalšího zásahu, a vše připojené ke kabelu bude napájeno.
 st_v2l_auto_enable|Enable|Activer|Aktivieren|Activar|Attiva|Inschakelen|Etkinleştir|Zapnout
-st_plug_energy|Open the Energy page when a cable is plugged in|Ouvrir la page Énergie au branchement d'un câble|Energie-Seite beim Einstecken eines Kabels öffnen|Abrir la página Energía al conectar un cable|Apri la pagina Energia al collegamento di un cavo|Energiepagina openen bij het aansluiten van een kabel|Kablo takılınca Enerji sayfasını aç|Otevřít stránku Energie po připojení kabelu
+st_plug_energy|Open the charge page when a cable is plugged in|Ouvrir la page de recharge au branchement d'un câble|Ladeseite beim Einstecken eines Kabels öffnen|Abrir la página de carga al conectar un cable|Apri la pagina di ricarica al collegamento di un cavo|Laadpagina openen bij het aansluiten van een kabel|Kablo takılınca şarj sayfasını aç|Otevřít stránku nabíjení po připojení kabelu
 st_plug_energy_desc|Off by default. A charger or the V2L adapter.|Désactivé par défaut. Un chargeur ou l'adaptateur V2L.|Standardmäßig aus. Ein Ladegerät oder der V2L-Adapter.|Desactivado por defecto. Un cargador o el adaptador V2L.|Disattivato per impostazione predefinita. Un caricatore o l'adattatore V2L.|Standaard uit. Een lader of de V2L-adapter.|Varsayılan olarak kapalı. Bir şarj cihazı veya V2L adaptörü.|Ve výchozím stavu vypnuto. Nabíječka nebo adaptér V2L.
 st_plug_off|Switch the car off on a slow charger|Éteindre la voiture sur un chargeur lent|Auto an einem langsamen Ladegerät ausschalten|Apagar el coche en un cargador lento|Spegnere l'auto su un caricatore lento|Auto uitschakelen aan een langzame lader|Yavaş şarj cihazında aracı kapat|Vypnout vůz na pomalé nabíječce
 st_plug_off_desc|Off by default. Once an AC charge has started, in P. Starting the car with the cable already in does not switch it off.|Désactivé par défaut. Une fois la charge AC démarrée, en P. Démarrer la voiture câble déjà branché ne l'éteint pas.|Standardmäßig aus. Sobald eine AC-Ladung begonnen hat, in P. Wird das Auto mit bereits eingestecktem Kabel gestartet, schaltet es sich nicht aus.|Desactivado por defecto. Una vez iniciada una carga AC, en P. Arrancar el coche con el cable ya conectado no lo apaga.|Disattivato per impostazione predefinita. Una volta avviata una ricarica AC, in P. Avviare l'auto con il cavo già collegato non la spegne.|Standaard uit. Zodra een AC-laadbeurt is begonnen, in P. De auto starten met de kabel al aangesloten schakelt hem niet uit.|Varsayılan olarak kapalı. AC şarj başladıktan sonra, P konumunda. Kablo zaten takılıyken aracı çalıştırmak onu kapatmaz.|Ve výchozím stavu vypnuto. Jakmile začne nabíjení AC, v P. Nastartování vozu s již připojeným kabelem jej nevypne.
@@ -1650,3 +1650,88 @@ wc_aa|Android Auto|Android Auto|Android Auto|Android Auto|Android Auto|Android A
 aa_tile_waiting|Waiting for Android Auto. Touch to open it.|En attente d'Android Auto. Touchez pour l'ouvrir.|Warten auf Android Auto. Tippen zum Öffnen.|Esperando a Android Auto. Toque para abrirlo.|In attesa di Android Auto. Toccate per aprirlo.|Wachten op Android Auto. Tik om het te openen.|Android Auto bekleniyor. Açmak için dokunun.|Čeká se na Android Auto. Klepnutím jej otevřete.
 aa_tile_needs|Needs a recent MG4Link|Nécessite une version récente de MG4Link|Benötigt ein aktuelles MG4Link|Necesita un MG4Link reciente|Richiede un MG4Link recente|Vereist een recente MG4Link|Güncel bir MG4Link gerekir|Vyžaduje aktuální MG4Link
 cl_wheel_heat|Heated steering wheel|Volant chauffant|Lenkradheizung|Volante calefactado|Volante riscaldato|Stuurverwarming|Isıtmalı direksiyon|Vyhřívaný volant
+chg_10_80_in|10 → 80 %% in %1$s|10 → 80 %% en %1$s|10 → 80 %% in %1$s|10 → 80 %% en %1$s|10 → 80 %% in %1$s|10 → 80 %% in %1$s|%%10 → %%80: %1$s|10 → 80 %% za %1$s
+chg_all_history|Whole history|Tout l'historique|Gesamter Verlauf|Todo el historial|Tutta la cronologia|Volledige geschiedenis|Tüm geçmiş|Celá historie
+chg_at_this_pace|at the average pace|au rythme moyen|beim mittleren Verbrauch|al ritmo medio|al ritmo medio|bij gemiddeld verbruik|ortalama hızla|při průměrném odběru
+chg_auto_stop|automatic stop|arrêt automatique|automatischer Stopp|parada automática|arresto automatico|automatische stop|otomatik durma|automatické zastavení
+chg_avg_max|average · max %1$s kW|moyenne · max %1$s kW|Durchschnitt · max. %1$s kW|media · máx. %1$s kW|media · max %1$s kW|gemiddeld · max %1$s kW|ortalama · maks. %1$s kW|průměr · max. %1$s kW
+chg_battery_word|battery|batterie|Batterie|batería|batteria|accu|batarya|baterie
+chg_by_soc|kW by %|kW selon le %|kW nach %|kW según el %|kW per %|kW per %|% başına kW|kW podle %
+chg_by_time|kW over time|kW selon l'heure|kW nach Uhrzeit|kW según la hora|kW per ora|kW per tijd|saate göre kW|kW podle času
+chg_cal_legend|Cyan: fast · green: slow · orange: V2L · size: kWh|Cyan : rapide · vert : lente · orange : V2L · taille : kWh|Cyan: schnell · grün: langsam · orange: V2L · Größe: kWh|Cian: rápida · verde: lenta · naranja: V2L · tamaño: kWh|Ciano: rapida · verde: lenta · arancione: V2L · dimensione: kWh|Cyaan: snel · groen: langzaam · oranje: V2L · grootte: kWh|Camgöbeği: hızlı · yeşil: yavaş · turuncu: V2L · boyut: kWh|Azurová: rychlé · zelená: pomalé · oranžová: V2L · velikost: kWh
+chg_calendar|Calendar|Calendrier|Kalender|Calendario|Calendario|Kalender|Takvim|Kalendář
+chg_compare_legend|dashed: last time here, %1$s|pointillés : dernière fois ici, %1$s|gestrichelt: letztes Mal hier, %1$s|discontinua: última vez aquí, %1$s|tratteggio: ultima volta qui, %1$s|gestippeld: vorige keer hier, %1$s|kesikli: burada son kez, %1$s|čárkovaně: naposledy zde, %1$s
+chg_curve_by_soc|Power by battery level|Puissance selon la batterie|Leistung nach Ladestand|Potencia según la batería|Potenza per livello batteria|Vermogen per accuniveau|Batarya seviyesine göre güç|Výkon podle stavu baterie
+chg_curve_by_time|Power over time|Puissance selon l'heure|Leistung nach Uhrzeit|Potencia según la hora|Potenza nel tempo|Vermogen in de tijd|Zamana göre güç|Výkon v čase
+chg_delete|Delete|Supprimer|Löschen|Eliminar|Elimina|Verwijderen|Sil|Smazat
+chg_delete_all|Delete all|Tout supprimer|Alle löschen|Eliminar todo|Elimina tutto|Alles verwijderen|Tümünü sil|Smazat vše
+chg_delete_all_msg|The %1$d recorded sessions will be deleted.|Les %1$d sessions enregistrées seront supprimées.|Die %1$d gespeicherten Sitzungen werden gelöscht.|Se eliminarán las %1$d sesiones guardadas.|Le %1$d sessioni registrate saranno eliminate.|De %1$d opgeslagen sessies worden verwijderd.|Kaydedilen %1$d oturum silinecek.|Uložené relace (%1$d) budou smazány.
+chg_delete_all_sure|Really delete the whole history?|Vraiment supprimer tout l'historique ?|Wirklich den gesamten Verlauf löschen?|¿Eliminar de verdad todo el historial?|Eliminare davvero tutta la cronologia?|Echt de volledige geschiedenis verwijderen?|Tüm geçmiş gerçekten silinsin mi?|Opravdu smazat celou historii?
+chg_delete_all_title|Delete the whole history|Supprimer tout l'historique|Gesamten Verlauf löschen|Eliminar todo el historial|Elimina tutta la cronologia|Volledige geschiedenis verwijderen|Tüm geçmişi sil|Smazat celou historii
+chg_delete_title|Delete this session?|Supprimer cette session ?|Diese Sitzung löschen?|¿Eliminar esta sesión?|Eliminare questa sessione?|Deze sessie verwijderen?|Bu oturum silinsin mi?|Smazat tuto relaci?
+chg_end_at|%1$d %% at %2$s|%1$d %% vers %2$s|%1$d %% gegen %2$s|%1$d %% hacia las %2$s|%1$d %% verso le %2$s|%1$d %% rond %2$s|%%%1$d, saat %2$s|%1$d %% kolem %2$s
+chg_f_all|All|Toutes|Alle|Todas|Tutte|Alle|Tümü|Vše
+chg_f_fast|Fast|Rapides|Schnell|Rápidas|Rapide|Snel|Hızlı|Rychlé
+chg_f_slow|Slow|Lentes|Langsam|Lentas|Lente|Langzaam|Yavaş|Pomalé
+chg_f_v2l|V2L|V2L|V2L|V2L|V2L|V2L|V2L|V2L
+chg_fast|Fast charge|Charge rapide|Schnellladung|Carga rápida|Ricarica rapida|Snelladen|Hızlı şarj|Rychlé nabíjení
+chg_fast_live|Fast charging|Charge rapide en cours|Schnellladung läuft|Carga rápida en curso|Ricarica rapida in corso|Snelladen bezig|Hızlı şarj sürüyor|Probíhá rychlé nabíjení
+chg_free|Free|Gratuit|Kostenlos|Gratis|Gratis|Gratis|Ücretsiz|Zdarma
+chg_from|start %1$s|départ %1$s|Start %1$s|inicio %1$s|inizio %1$s|start %1$s|başlangıç %1$s|začátek %1$s
+chg_history|History|Historique|Verlauf|Historial|Cronologia|Geschiedenis|Geçmiş|Historie
+chg_history_title|Charge history|Historique des recharges|Ladeverlauf|Historial de cargas|Cronologia ricariche|Laadgeschiedenis|Şarj geçmişi|Historie nabíjení
+chg_in_progress|in progress|en cours|läuft|en curso|in corso|bezig|sürüyor|probíhá
+chg_last_12min|last 12 min|dernières 12 min|letzte 12 Min.|últimos 12 min|ultimi 12 min|laatste 12 min|son 12 dk|posledních 12 min
+chg_last_2h|last 2 h|dernières 2 h|letzte 2 Std.|últimas 2 h|ultime 2 h|laatste 2 u|son 2 sa|poslední 2 h
+chg_last_hour|last hour|dernière heure|letzte Stunde|última hora|ultima ora|laatste uur|son saat|poslední hodina
+chg_limit_chip|Limit %1$d %%|Limite %1$d %%|Limit %1$d %%|Límite %1$d %%|Limite %1$d %%|Limiet %1$d %%|Sınır %%%1$d|Limit %1$d %%
+chg_limit_in|%1$d %% in %2$s|%1$d %% dans %2$s|%1$d %% in %2$s|%1$d %% en %2$s|%1$d %% tra %2$s|%1$d %% over %2$s|%%%1$d: %2$s içinde|%1$d %% za %2$s
+chg_limit_line|limit %1$d %%|limite %1$d %%|Limit %1$d %%|límite %1$d %%|limite %1$d %%|limiet %1$d %%|sınır %%%1$d|limit %1$d %%
+chg_max_kw|max %1$s kW|max %1$s kW|max. %1$s kW|máx. %1$s kW|max %1$s kW|max %1$s kW|maks. %1$s kW|max. %1$s kW
+chg_min|%1$d min|%1$d min|%1$d Min.|%1$d min|%1$d min|%1$d min|%1$d dk|%1$d min
+chg_month_line|%1$s: %2$s|%1$s : %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s
+chg_none_month|No charge this month|Aucune recharge ce mois-ci|Keine Ladung in diesem Monat|Ninguna carga este mes|Nessuna ricarica questo mese|Geen lading deze maand|Bu ay şarj yok|Tento měsíc žádné nabíjení
+chg_none_yet|No charge recorded yet|Aucune recharge enregistrée pour l'instant|Noch keine Ladung gespeichert|Aún no hay cargas guardadas|Ancora nessuna ricarica registrata|Nog geen lading opgeslagen|Henüz kayıtlı şarj yok|Zatím žádné uložené nabíjení
+chg_now_kind|In progress · %1$s|En cours · %1$s|Läuft · %1$s|En curso · %1$s|In corso · %1$s|Bezig · %1$s|Sürüyor · %1$s|Probíhá · %1$s
+chg_open|Open|Ouvrir|Öffnen|Abrir|Apri|Openen|Aç|Otevřít
+chg_page_title|Charge|Recharge|Laden|Carga|Ricarica|Laden|Şarj|Nabíjení
+chg_partial|screen asleep: partly estimated|écran endormi : estimée en partie|Bildschirm im Ruhezustand: teils geschätzt|pantalla en reposo: estimada en parte|schermo in standby: stimata in parte|scherm in slaap: deels geschat|ekran uykudaydı: kısmen tahmini|obrazovka spala: zčásti odhadnuto
+chg_price_ask|Price?|Prix ?|Preis?|¿Precio?|Prezzo?|Prijs?|Fiyat?|Cena?
+chg_price_default|Default price (%1$s)|Prix par défaut (%1$s)|Standardpreis (%1$s)|Precio por defecto (%1$s)|Prezzo predefinito (%1$s)|Standaardprijs (%1$s)|Varsayılan fiyat (%1$s)|Výchozí cena (%1$s)
+chg_price_kwh|Price per kWh|Prix au kWh|Preis pro kWh|Precio por kWh|Prezzo al kWh|Prijs per kWh|kWh başına fiyat|Cena za kWh
+chg_price_none|No price|Pas de prix|Kein Preis|Sin precio|Nessun prezzo|Geen prijs|Fiyat yok|Bez ceny
+chg_price_title|Price of this charge|Prix de cette recharge|Preis dieser Ladung|Precio de esta carga|Prezzo di questa ricarica|Prijs van deze lading|Bu şarjın fiyatı|Cena tohoto nabíjení
+chg_price_total|Total paid|Total payé|Bezahlter Betrag|Total pagado|Totale pagato|Totaal betaald|Ödenen toplam|Zaplaceno celkem
+chg_range_10_80|10 → 80 %|10 → 80 %|10 → 80 %|10 → 80 %|10 → 80 %|10 → 80 %|%10 → %80|10 → 80 %
+chg_recent|Last charges|Dernières recharges|Letzte Ladungen|Últimas cargas|Ultime ricariche|Laatste ladingen|Son şarjlar|Poslední nabíjení
+chg_record|Record charges|Enregistrer les recharges|Ladungen aufzeichnen|Registrar las cargas|Registra le ricariche|Ladingen vastleggen|Şarjları kaydet|Zaznamenávat nabíjení
+chg_record_desc|Each charge and V2L: curve, kWh, place and cost. On by default.|Chaque recharge et V2L : courbe, kWh, lieu et coût. Activé par défaut.|Jede Ladung und V2L: Kurve, kWh, Ort und Kosten. Standardmäßig an.|Cada carga y V2L: curva, kWh, lugar y coste. Activado por defecto.|Ogni ricarica e V2L: curva, kWh, luogo e costo. Attivo per impostazione predefinita.|Elke lading en V2L: curve, kWh, plaats en kosten. Standaard aan.|Her şarj ve V2L: eğri, kWh, yer ve maliyet. Varsayılan olarak açık.|Každé nabíjení a V2L: křivka, kWh, místo a cena. Ve výchozím stavu zapnuto.
+chg_rename|Rename|Renommer|Umbenennen|Renombrar|Rinomina|Hernoemen|Yeniden adlandır|Přejmenovat
+chg_rename_title|Name of this charge|Nom de cette recharge|Name dieser Ladung|Nombre de esta carga|Nome di questa ricarica|Naam van deze lading|Bu şarjın adı|Název tohoto nabíjení
+chg_sessions|%1$d sessions|%1$d sessions|%1$d Sitzungen|%1$d sesiones|%1$d sessioni|%1$d sessies|%1$d oturum|%1$d relací
+chg_session_one|1 session|1 session|1 Sitzung|1 sesión|1 sessione|1 sessie|1 oturum|1 relace
+chg_sessions_few|%1$d sessions|%1$d sessions|%1$d Sitzungen|%1$d sesiones|%1$d sessioni|%1$d sessies|%1$d oturum|%1$d relace
+chg_since|since %1$s|depuis %1$s|seit %1$s|desde %1$s|da %1$s|sinds %1$s|%1$s itibarıyla|od %1$s
+chg_slow|Slow charge|Charge lente|Langsame Ladung|Carga lenta|Ricarica lenta|Langzaam laden|Yavaş şarj|Pomalé nabíjení
+chg_slow_live|Slow charging|Charge lente en cours|Langsame Ladung läuft|Carga lenta en curso|Ricarica lenta in corso|Langzaam laden bezig|Yavaş şarj sürüyor|Probíhá pomalé nabíjení
+chg_started_above_10|started above 10 %|commencée au-dessus de 10 %|über 10 % begonnen|empezada por encima del 10 %|iniziata sopra il 10 %|boven 10 % begonnen|%10 üzerinde başladı|začato nad 10 %
+chg_stop|Stop|Arrêter|Stoppen|Detener|Ferma|Stoppen|Durdur|Zastavit
+chg_t_avg|Average|Moyenne|Durchschnitt|Media|Media|Gemiddeld|Ortalama|Průměr
+chg_t_battery|Battery|Batterie|Batterie|Batería|Batteria|Accu|Batarya|Baterie
+chg_t_before_threshold|Before the threshold|Avant le seuil|Bis zur Schwelle|Antes del umbral|Prima della soglia|Tot de drempel|Eşiğe kadar|Do prahu
+chg_t_cost|Cost|Coût|Kosten|Coste|Costo|Kosten|Maliyet|Cena
+chg_t_duration|Duration|Durée|Dauer|Duración|Durata|Duur|Süre|Doba
+chg_t_end|Expected end|Fin prévue|Voraussichtliches Ende|Fin prevista|Fine prevista|Verwacht einde|Tahmini bitiş|Předpokládaný konec
+chg_t_ended|Ended|Terminée|Beendet|Terminada|Terminata|Beëindigd|Bitti|Skončeno
+chg_t_energy|Energy|Énergie|Energie|Energía|Energia|Energie|Enerji|Energie
+chg_t_given|Supplied|Fournie|Abgegeben|Suministrada|Fornita|Geleverd|Verilen|Dodáno
+chg_t_max|Max|Max|Max.|Máx.|Max|Max|Maks.|Max.
+chg_t_power|Power|Puissance|Leistung|Potencia|Potenza|Vermogen|Güç|Výkon
+chg_t_threshold|Threshold|Seuil|Schwelle|Umbral|Soglia|Drempel|Eşik|Práh
+chg_t_va|Voltage · current|Tension · courant|Spannung · Strom|Tensión · corriente|Tensione · corrente|Spanning · stroom|Gerilim · akım|Napětí · proud
+chg_tab|Charges|Recharges|Ladungen|Cargas|Ricariche|Ladingen|Şarjlar|Nabíjení
+chg_timed_from_10|timed from 10 %|chrono depuis 10 %|ab 10 % gemessen|cronometrado desde el 10 %|cronometrato dal 10 %|getimed vanaf 10 %|%10'dan itibaren ölçüldü|měřeno od 10 %
+chg_v2l|V2L|V2L|V2L|V2L|V2L|V2L|V2L|V2L
+chg_v2l_live|V2L in progress|V2L en cours|V2L läuft|V2L en curso|V2L in corso|V2L bezig|V2L sürüyor|Probíhá V2L
+chg_v2l_stops_at|stops at %1$d %%|arrêt à %1$d %%|Stopp bei %1$d %%|se detiene al %1$d %%|si ferma al %1$d %%|stopt bij %1$d %%|%%%1$d'de durur|zastaví na %1$d %%
+chg_while_flowing|while charging|pendant la charge|während des Ladens|durante la carga|durante la ricarica|tijdens het laden|şarj sırasında|během nabíjení
