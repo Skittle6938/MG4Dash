@@ -153,6 +153,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("plug_energy_page", false)
         set(v) = sp.edit().putBoolean("plug_energy_page", v).apply()
 
+    /** Charge and V2L history (01/12/2026): every session recorded, on by default (energy card's options). */
+    var chargeHistory: Boolean
+        get() = sp.getBoolean("chg_enabled", true)
+        set(v) = sp.edit().putBoolean("chg_enabled", v).apply()
+
+    /** The live charge page's curve for fast charges: power by the % (true, Marc Q2) or by the time. */
+    var chargeBySoc: Boolean
+        get() = sp.getBoolean("chg_by_soc", true)
+        set(v) = sp.edit().putBoolean("chg_by_soc", v).apply()
+
     /** #29: the car is switched off when a slow (AC) charger is plugged in (off by default). */
     var plugPowerOff: Boolean
         get() = sp.getBoolean("plug_power_off", false)
