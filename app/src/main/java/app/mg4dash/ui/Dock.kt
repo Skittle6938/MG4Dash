@@ -195,6 +195,8 @@ object Dock {
         })
         if (right) root.addView(bar, LinearLayout.LayoutParams(kit.dp(barDp), LinearLayout.LayoutParams.MATCH_PARENT).apply { rightMargin = -kit.dp(4) })
         buildVertical(activity, bar, current)
+        // During a call, the car's call bar against the right edge: the bar leaves a gap where it is (#161)
+        CallBarRoom.watch(bar)
     }
 
     /**
