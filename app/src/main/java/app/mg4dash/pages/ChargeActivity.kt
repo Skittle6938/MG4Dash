@@ -130,7 +130,8 @@ class ChargeActivity : PageActivity() {
             val car = CarBridge.state.value
             pressed = ChargeButton.label(this, car); pressedAt = android.os.SystemClock.uptimeMillis()
             ChargeButton.press(car)
-            paintAction(car)
+            // The car as it is now (the command may already have changed it)
+            paintAction(CarBridge.state.value)
         }.apply { textSize = 18f; minWidth = kit.dp(140) }
         val history = chip(getString(R.string.chg_history)) {
             startActivity(android.content.Intent(this, ChargeHistoryActivity::class.java))

@@ -37,10 +37,13 @@ class ChargeShots {
         }
     }
 
+    /** The car as the tests before left it, given back after: the next tests in the process use it. */
+    private val carBefore = CarBridge.state.value
+
     /** Nothing left behind for the tests that follow in the same process. */
     @After fun reset() {
         ChargeLog.setForTest(null, emptyList())
-        car(VehicleState())
+        car(carBefore)
     }
 
     private fun save(root: View, name: String) {
