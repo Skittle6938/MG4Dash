@@ -38,7 +38,8 @@ class ChargeShots {
     }
 
     /** The car as the tests before left it, given back after: the next tests in the process use it. */
-    private val carBefore = CarBridge.state.value
+    private lateinit var carBefore: VehicleState
+    @org.junit.Before fun keepCar() { carBefore = CarBridge.state.value }
 
     /** Nothing left behind for the tests that follow in the same process. */
     @After fun reset() {
