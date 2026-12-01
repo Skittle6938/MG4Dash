@@ -35,7 +35,10 @@ import java.util.concurrent.TimeUnit
 class ChargeCardTest {
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
 
-    @After fun reset() { ChargeLog.setForTest(null, emptyList()); ChargeShots.car(VehicleState()) }
+    /** The car as the tests before left it, given back after: the next tests in the process use it. */
+    private val carBefore = CarBridge.state.value
+
+    @After fun reset() { ChargeLog.setForTest(null, emptyList()); ChargeShots.car(carBefore) }
 
     private fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)

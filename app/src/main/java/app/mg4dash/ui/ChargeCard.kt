@@ -103,7 +103,8 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
             val car = CarBridge.state.value
             pressed = ChargeButton.label(a, car); pressedAt = android.os.SystemClock.uptimeMillis()
             ChargeButton.press(car)
-            paintAction(car)
+            // The car as it is now (the command may already have changed it)
+            paintAction(CarBridge.state.value)
         }
         price.setOnClickListener { session?.let { ChargePrice.ask(a, it) { } } }
     }
