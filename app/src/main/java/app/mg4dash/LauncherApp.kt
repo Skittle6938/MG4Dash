@@ -156,6 +156,8 @@ class LauncherApp : Application() {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.energy.BatteryCapacity.apply(this) }, 15_000)
         ConsumptionEstimator.start(this)
         app.mg4dash.energy.EnergyLogger.start(this)
+        // Charge and V2L history (01/12/2026): every session recorded, its screens follow it
+        app.mg4dash.energy.ChargeLog.start(this)
         MediaHub.start(this)
         app.mg4dash.map.LocationRepo.start(this)
         app.mg4dash.map.NavRepo.start(this)
