@@ -55,8 +55,10 @@ class ChargeChart(context: Context, private val mini: Boolean = false) : View(co
     private val area = Path()
 
     companion object {
-        /** The kind's colour: fast cyan, slow green, V2L orange (the mock-ups). */
-        fun color(c: Context, k: ChargeKind): Int = Themes.color(c, when (k) { ChargeKind.DC -> R.color.accent_cold; ChargeKind.AC -> R.color.accent_energy; ChargeKind.V2L -> R.color.accent_heat })
+        /** The kind's colour: fast cyan, slow green (the darker one in light mode, as everywhere), V2L orange (the mock-ups). */
+        fun color(c: Context, k: ChargeKind): Int = when (k) {
+            ChargeKind.DC -> Themes.color(c, R.color.accent_cold); ChargeKind.AC -> Themes.energy(c); ChargeKind.V2L -> Themes.color(c, R.color.accent_heat)
+        }
 
         /** The small curve's window: the last 12 min of a fast charge, 2 h of a slow one, the last hour of V2L. */
         fun windowMs(k: ChargeKind): Long = when (k) { ChargeKind.DC -> 12 * 60_000L; ChargeKind.AC -> 2 * 3_600_000L; ChargeKind.V2L -> 3_600_000L }
