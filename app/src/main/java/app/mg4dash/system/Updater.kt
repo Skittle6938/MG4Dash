@@ -29,6 +29,9 @@ object Updater {
     /** A check gives up after this, whatever the networks (27/11, #137); room for two 10 s name lookups and the 4G (02/12). */
     const val CHECK_MS = 35_000L
 
+    /** "No internet" for a failed check: no network resolved GitHub's name and Android has no validated network (02/12). */
+    fun saysOffline(e: Throwable, validated: Boolean): Boolean = e is Download.NoInternet && !validated
+
     /** The check tried once more after a failure only with updates on Wi-Fi only (02/12, Marc), this long after. */
     fun retryCheck(wifiOnly: Boolean): Boolean = wifiOnly
     const val RETRY_MS = 5_000L
