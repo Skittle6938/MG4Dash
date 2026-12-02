@@ -37,4 +37,11 @@ class UpdaterVersionTest {
         org.junit.Assert.assertNull("an older failure", Updater.retries(failed, installed = "1.8.1-beta7"))
         org.junit.Assert.assertNull("nothing failed", Updater.retries(Updater.State.Idle, installed = "1.8.1-beta5"))
     }
+
+    /** A failed check tried once more only with updates on Wi-Fi only (02/12). */
+    @Test fun checkRetriedOnWifiOnly() {
+        assertTrue(Updater.retryCheck(wifiOnly = true))
+        assertFalse(Updater.retryCheck(wifiOnly = false))
+        assertTrue("10 s per network for the name", app.mg4dash.system.Download.DNS_MS == 10_000L)
+    }
 }
