@@ -16,6 +16,8 @@ import app.mg4dash.system.Log
 object CallBarRoom {
     private const val TAG = "CallBarRoom"
     const val PHONE = "com.saicmotor.btphone"
+    /** The window's owner line in the window list. */
+    private const val OWNER = "package=$PHONE"
     private const val POLL_MS = 1_500L
     /** A window this tall or more is the phone's own screen, not its bar: nothing to make room for. */
     private const val MAX_BAR_SHARE = 0.6f
@@ -38,7 +40,7 @@ object CallBarRoom {
                 mine = t.contains(PHONE); bar = false; shown = true; surface = false; frame = null
                 continue
             }
-            if (t.contains("package=$PHONE")) mine = true
+            if (t.contains(OWNER)) mine = true
             if (t.startsWith("mAttrs=")) bar = t.contains(CALL_BAR_TYPE)
             if (t.startsWith("mViewVisibility=")) shown = t.substringBefore(' ') == "mViewVisibility=0x0"
             if (t.startsWith("mHasSurface=")) surface = t.startsWith("mHasSurface=true")
