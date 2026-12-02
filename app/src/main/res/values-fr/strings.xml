@@ -791,7 +791,10 @@
     <string name="st_bar_section">BARRE</string>
     <string name="st_formats">FORMATS</string>
     <string name="st_input">SAISIE</string>
-    <string name="du_last30">30 derniers jours</string>
+    <string name="du_last30">Ce mois-ci</string>
+    <string name="du_month">Mois</string>
+    <string name="du_month_current">%1$s (en cours)</string>
+    <string name="du_month_reset">Le compteur repart à zéro le 1er de chaque mois, comme le forfait MG de 1 Go. %1$d mois sont conservés.</string>
     <string name="du_detail_open">Voir le détail</string>
     <string name="du_detail_open_desc">Jour par jour, l\'alerte et son seuil, la remise à zéro</string>
     <string name="st_night_sun">Nuit après le coucher du soleil</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Volume actuel de la voiture</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">Données 4G</string>
-    <string name="du_panel_total">30 DERNIERS JOURS · 4G DE LA VOITURE</string>
+    <string name="du_panel_total">PAR MOIS · 4G DE LA VOITURE</string>
     <string name="du_used_of">utilisés par MG4Dash sur ~%1$s</string>
     <string name="du_map">Carte (tuiles)</string>
     <string name="du_updates">Mises à jour</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s Go</string>
     <string name="du_alert_title_threshold">Données 4G : seuil atteint</string>
     <string name="du_alert_title_limit">Données 4G : limite MG dépassée</string>
-    <string name="du_alert_text">MG4Dash a utilisé %1$s sur la 4G de la voiture sur les 30 derniers jours (seuil réglé : %2$s, limite MG d\'environ 1 Go par mois).</string>
+    <string name="du_alert_text">MG4Dash a utilisé %1$s sur la 4G de la voiture ce mois-ci (seuil réglé : %2$s, limite MG d\'environ 1 Go par mois).</string>
     <string name="du_alert_mostly">Plus gros usages : %1$s.</string>
     <string name="du_alert_once">Ce message ne revient que si le total repasse sous le seuil puis le dépasse à nouveau.</string>
     <string name="du_alert_detail">Voir le détail</string>

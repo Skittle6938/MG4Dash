@@ -791,7 +791,10 @@
     <string name="st_bar_section">LIŠTA</string>
     <string name="st_formats">FORMÁTY</string>
     <string name="st_input">PSANÍ</string>
-    <string name="du_last30">Posledních 30 dní</string>
+    <string name="du_last30">Tento měsíc</string>
+    <string name="du_month">Měsíc</string>
+    <string name="du_month_current">%1$s (probíhající)</string>
+    <string name="du_month_reset">Počítadlo se nuluje 1. dne každého měsíce, stejně jako tarif MG 1 GB. Uchovává se %1$d měsíců.</string>
     <string name="du_detail_open">Zobrazit podrobnosti</string>
     <string name="du_detail_open_desc">Den po dni, upozornění a jeho práh, vynulování</string>
     <string name="st_night_sun">Noc po západu slunce</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Aktuální hlasitost vozu</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">Data 4G</string>
-    <string name="du_panel_total">POSLEDNÍCH 30 DNÍ · 4G VOZU</string>
+    <string name="du_panel_total">PO MĚSÍCÍCH · 4G VOZU</string>
     <string name="du_used_of">spotřebováno aplikací MG4Dash z přibližně %1$s</string>
     <string name="du_map">Mapa (dlaždice)</string>
     <string name="du_updates">Aktualizace</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">Data 4G: práh dosažen</string>
     <string name="du_alert_title_limit">Data 4G: limit MG překročen</string>
-    <string name="du_alert_text">MG4Dash za posledních 30 dní spotřeboval %1$s přes 4G vozu (nastavený práh: %2$s, limit MG přibližně 1 GB měsíčně).</string>
+    <string name="du_alert_text">MG4Dash tento měsíc spotřeboval %1$s přes 4G vozu (nastavený práh: %2$s, limit MG přibližně 1 GB měsíčně).</string>
     <string name="du_alert_mostly">Největší spotřeba: %1$s.</string>
     <string name="du_alert_once">Tato zpráva se znovu zobrazí, jen pokud celkový objem klesne pod práh a pak ho opět překročí.</string>
     <string name="du_alert_detail">Zobrazit detail</string>

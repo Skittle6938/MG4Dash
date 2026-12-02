@@ -11,7 +11,8 @@ import app.mg4dash.R
 import java.util.Calendar
 
 /**
- * Data used by MG4Dash on the car's 4G, over the last 30 days, by use.
+ * Data used by MG4Dash on the car's 4G, by calendar month (02/12, Marc: MG's 1 GB a month starts again on the 1st, the
+ * counter does too), by use; the previous months kept a year to look back.
  *
  * The car's 4G is not a "mobile" network for Android: it goes through the T-box interface (tbox0),
  * that Android records as ETHERNET (metered, roaming). The Wi-Fi client (wlan0) is WIFI: it is counted
@@ -38,7 +39,8 @@ object DataUsage {
         LYRICS(0x4D470008, R.string.du_lyrics, R.color.accent_battery),
     }
 
-    const val DAYS = 30
+    /** Months of history kept, the current one included. */
+    const val MONTHS = 12
     /** MG's limit, about 1 GB a month. */
     const val MG_LIMIT = 1_000_000_000L
     /** Alert thresholds offered (bytes); 750 MB by default. */
@@ -56,8 +58,11 @@ object DataUsage {
         fun sum(g: Boolean, w: Boolean): Long = of(g, w).sum()
     }
 
-    /** The last 30 days, oldest first (today last). [available]: false if this head unit cannot be read. */
-    class Snapshot(val days: List<Day>, val available: Boolean) {
+    /**
+     * One calendar month [month] (yyyymm), every day of it, oldest first (the days to come at 0). [available]: false if
+     * this head unit cannot be read.
+     */
+    class Snapshot(val days: List<Day>, val available: Boolean, val month: Int = days.firstOrNull()?.date?.div(100) ?: 0) {
         /** 4G only (quota and alert). */
         val total: Long get() = days.sumOf { it.total }
         fun of(use: Use): Long = days.sumOf { it.bytes[use.ordinal] }
@@ -146,7 +151,7 @@ object DataUsage {
         // In the log when the total changes by 1 MB or more (or the counters' state)
         val prev = last
         if (prev == null || prev.available != s.available || Math.abs(prev.total - s.total) >= 1_000_000L)
-            Log.i(TAG, "4G, $DAYS days: ${s.total / 1000} kB, today ${s.days.last().total / 1000} kB " +
+            Log.i(TAG, "4G, month ${s.month}: ${s.total / 1000} kB, today ${(s.days.firstOrNull { it.date == ymd(now()) }?.total ?: 0L) / 1000} kB " +
                 Use.values().joinToString(" ", "(", ")") { "${it.name.lowercase()} ${s.of(it) / 1000}" } +
                 ", Wi-Fi ${s.total(false, true) / 1000} kB" + if (s.available) "" else ", counters unavailable")
         last = s
@@ -157,11 +162,52 @@ object DataUsage {
     /** Days kept by Android per tag (15) and read again at each poll: the older ones are frozen here. */
     private const val REREAD_DAYS = 8
 
+    /** Today (replaced by the tests). */
+    internal var now: () -> Calendar = { Calendar.getInstance() }
+
+    /** yyyymm of [c]. */
+    fun ym(c: Calendar) = c.get(Calendar.YEAR) * 100 + (c.get(Calendar.MONTH) + 1)
+
+    /** The days (yyyymmdd) of month [month] (yyyymm), the 1st first. */
+    fun daysOf(month: Int): List<Int> {
+        val c = Calendar.getInstance().apply { clear(); set(month / 100, month % 100 - 1, 1) }
+        return (1..c.getActualMaximum(Calendar.DAY_OF_MONTH)).map { month * 100 + it }
+    }
+
+    /** [month] (yyyymm) moved by [by] months. */
+    fun monthAdd(month: Int, by: Int): Int {
+        val n = month / 100 * 12 + (month % 100 - 1) + by
+        return n / 12 * 100 + n % 12 + 1
+    }
+
+    /** The months shown (yyyymm), the current one first: those of the kept year that have data, the current one always. */
+    fun months(context: Context): List<Int> {
+        val cur = ym(now())
+        val oldest = monthAdd(cur, -(MONTHS - 1))
+        if (BuildConfig.MOCK) return (0 until 3).map { monthAdd(cur, -it) }
+        val withData = sp(context).all.keys.filter { isDayKey(it) }.map { it.drop(1).toInt() / 100 }.filter { it in oldest until cur }.toSet()
+        return listOf(cur) + withData.sortedDescending()
+    }
+
+    /** A past month as stored (no reading of Android's counters); the current month is [last]. */
+    fun month(context: Context, month: Int): Snapshot {
+        if (BuildConfig.MOCK) return Snapshot(daysOf(month).mapIndexed { i, d -> if (d > ymd(now())) Day(d, LongArray(Use.values().size)) else mockDay(i, d) }, true, month)
+        val sp = sp(context)
+        fun stored(key: String): LongArray {
+            val v = sp.getString(key, null)?.split(',')?.map { it.toLongOrNull() ?: 0L }
+            return LongArray(Use.values().size) { v?.getOrNull(it) ?: 0L }
+        }
+        return Snapshot(daysOf(month).map { d -> Day(d, stored("d$d"), stored("w$d")) }, last?.available ?: true, month)
+    }
+
+    /** Days kept: those of the last [MONTHS] months (the current one included). */
+    internal fun keeps(ymd: Int, current: Int): Boolean = ymd / 100 >= monthAdd(current, -(MONTHS - 1))
+
     private fun read(context: Context): Snapshot {
         val sp = sp(context)
-        val today = Calendar.getInstance()
-        val dates = (DAYS - 1 downTo 0).map { back -> dayStart(today, -back) }
-        if (BuildConfig.MOCK) return Snapshot(dates.mapIndexed { i, c -> mockDay(i, ymd(c)) }, true)
+        val today = now()
+        val month = ym(today)
+        if (BuildConfig.MOCK) return month(context, month)
         val resetAt = sp.getLong("reset_at", 0L)
         val available = try {
             Stats(context).use { stats ->
@@ -183,8 +229,8 @@ object DataUsage {
                         e.putString(prefix + ymd(start), bytes.joinToString(","))
                     }
                 }
-                // Days older than the window: no longer needed
-                sp.all.keys.filter { isDayKey(it) && (it.drop(1).toIntOrNull() ?: 0) < ymd(dates.first()) }.forEach { e.remove(it) }
+                // Days older than the kept year: no longer needed
+                sp.all.keys.filter { isDayKey(it) && !keeps(it.drop(1).toIntOrNull() ?: 0, month) }.forEach { e.remove(it) }
                 e.apply()
             }
             true
@@ -196,15 +242,16 @@ object DataUsage {
             val v = sp.getString(key, null)?.split(',')?.map { it.toLongOrNull() ?: 0L }
             return LongArray(Use.values().size) { v?.getOrNull(it) ?: 0L }
         }
-        val days = dates.map { c -> val d = ymd(c); Day(d, stored("d$d"), stored("w$d")) }
-        return Snapshot(days, available)
+        val days = daysOf(month).map { d -> Day(d, stored("d$d"), stored("w$d")) }
+        return Snapshot(days, available, month)
     }
 
-    /** Counter back to zero: what was used before now is no longer counted. */
+    /** Counter back to zero: what was used before now this month is no longer counted (the previous months stay). */
     fun reset(context: Context) {
         val sp = sp(context)
+        val month = ym(now())
         val e = sp.edit().putLong("reset_at", System.currentTimeMillis()).putInt("alert_level", 0)
-        sp.all.keys.filter { isDayKey(it) }.forEach { e.remove(it) }
+        sp.all.keys.filter { isDayKey(it) && (it.drop(1).toIntOrNull() ?: 0) / 100 == month }.forEach { e.remove(it) }
         e.apply()
         refreshSoon(context)
     }
@@ -285,12 +332,13 @@ object DataUsage {
 
     /**
      * Once per crossing: the threshold, then MG's limit if the threshold is below it. The message comes
-     * back only after the total went under the threshold again (old days leave the 30-day window).
+     * back only after the total went under the threshold again, or in a new month (the counter starts again on the 1st).
      */
     private fun checkAlert(context: Context) {
         val s = last ?: return
         if (!s.available) return
         val sp = sp(context)
+        if (sp.getInt("alert_month", 0) != s.month) sp.edit().putInt("alert_month", s.month).putInt("alert_level", 0).apply()
         val total = s.total; val thr = threshold(context)
         val level = when {
             total >= MG_LIMIT && thr < MG_LIMIT -> 2
@@ -301,7 +349,7 @@ object DataUsage {
         if (level == before) return
         sp.edit().putInt("alert_level", level).apply()
         if (level > before && popup(context)) {
-            Log.i(TAG, "alert level $level: ${total / 1_000_000} MB in $DAYS days (threshold ${thr / 1_000_000} MB)")
+            Log.i(TAG, "alert level $level: ${total / 1_000_000} MB in month ${s.month} (threshold ${thr / 1_000_000} MB)")
             pendingAlert = level
             main.post { alertListeners.forEach { it() } }
         }

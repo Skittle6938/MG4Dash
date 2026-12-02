@@ -26,8 +26,11 @@ class DataAlertTest {
     @Before fun setUp() {
         activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         DataUsage.pendingAlert = null
+        // The 28th: the simulated month has most of its days (counted by calendar month, 02/12)
+        DataUsage.now = { java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 28) } }
         DataUsage.refreshSoon(activity)
     }
+    @org.junit.After fun realClock() { DataUsage.now = { java.util.Calendar.getInstance() } }
 
     private fun content() = activity.findViewById<ViewGroup>(android.R.id.content)
     private fun alert(): View? = content().findViewWithTag("data_alert")

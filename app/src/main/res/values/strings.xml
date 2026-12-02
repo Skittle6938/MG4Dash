@@ -791,7 +791,10 @@
     <string name="st_bar_section">BAR</string>
     <string name="st_formats">FORMATS</string>
     <string name="st_input">TYPING</string>
-    <string name="du_last30">Last 30 days</string>
+    <string name="du_last30">This month</string>
+    <string name="du_month">Month</string>
+    <string name="du_month_current">%1$s (current)</string>
+    <string name="du_month_reset">The counter starts again on the 1st of each month, like MG\'s 1 GB plan. %1$d months are kept.</string>
     <string name="du_detail_open">See the detail</string>
     <string name="du_detail_open_desc">Day by day, the alert and its threshold, the reset</string>
     <string name="st_night_sun">Night after sunset</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Current car volume</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">4G data</string>
-    <string name="du_panel_total">LAST 30 DAYS · CAR\'S 4G</string>
+    <string name="du_panel_total">BY MONTH · CAR\'S 4G</string>
     <string name="du_used_of">used by MG4Dash out of about %1$s</string>
     <string name="du_map">Map (tiles)</string>
     <string name="du_updates">Updates</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">4G data: threshold reached</string>
     <string name="du_alert_title_limit">4G data: MG limit exceeded</string>
-    <string name="du_alert_text">MG4Dash used %1$s on the car\'s 4G over the last 30 days (threshold set: %2$s, MG limit about 1 GB a month).</string>
+    <string name="du_alert_text">MG4Dash used %1$s on the car\'s 4G this month (threshold set: %2$s, MG limit about 1 GB a month).</string>
     <string name="du_alert_mostly">Biggest uses: %1$s.</string>
     <string name="du_alert_once">This message comes back only if the total goes under the threshold, then over it again.</string>
     <string name="du_alert_detail">See the detail</string>

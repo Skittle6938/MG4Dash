@@ -791,7 +791,10 @@
     <string name="st_bar_section">BARRA</string>
     <string name="st_formats">FORMATOS</string>
     <string name="st_input">ESCRITURA</string>
-    <string name="du_last30">Últimos 30 días</string>
+    <string name="du_last30">Este mes</string>
+    <string name="du_month">Mes</string>
+    <string name="du_month_current">%1$s (en curso)</string>
+    <string name="du_month_reset">El contador vuelve a cero el día 1 de cada mes, como el plan MG de 1 GB. Se guardan %1$d meses.</string>
     <string name="du_detail_open">Ver el detalle</string>
     <string name="du_detail_open_desc">Día a día, la alerta y su umbral, el reinicio</string>
     <string name="st_night_sun">Noche tras la puesta de sol</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Volumen actual del coche</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">Datos 4G</string>
-    <string name="du_panel_total">ÚLTIMOS 30 DÍAS · 4G DEL COCHE</string>
+    <string name="du_panel_total">POR MES · 4G DEL COCHE</string>
     <string name="du_used_of">usados por MG4Dash de unos %1$s</string>
     <string name="du_map">Mapa (teselas)</string>
     <string name="du_updates">Actualizaciones</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">Datos 4G: umbral alcanzado</string>
     <string name="du_alert_title_limit">Datos 4G: límite MG superado</string>
-    <string name="du_alert_text">MG4Dash ha usado %1$s en el 4G del coche en los últimos 30 días (umbral fijado: %2$s, límite MG de unos 1 GB al mes).</string>
+    <string name="du_alert_text">MG4Dash ha usado %1$s en el 4G del coche este mes (umbral fijado: %2$s, límite MG de unos 1 GB al mes).</string>
     <string name="du_alert_mostly">Usos principales: %1$s.</string>
     <string name="du_alert_once">Este mensaje solo vuelve si el total baja del umbral y luego lo supera de nuevo.</string>
     <string name="du_alert_detail">Ver el detalle</string>

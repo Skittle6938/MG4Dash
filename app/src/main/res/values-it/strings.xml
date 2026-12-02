@@ -791,7 +791,10 @@
     <string name="st_bar_section">BARRA</string>
     <string name="st_formats">FORMATI</string>
     <string name="st_input">DIGITAZIONE</string>
-    <string name="du_last30">Ultimi 30 giorni</string>
+    <string name="du_last30">Questo mese</string>
+    <string name="du_month">Mese</string>
+    <string name="du_month_current">%1$s (in corso)</string>
+    <string name="du_month_reset">Il contatore riparte da zero il 1° di ogni mese, come il piano MG da 1 GB. Vengono conservati %1$d mesi.</string>
     <string name="du_detail_open">Vedi il dettaglio</string>
     <string name="du_detail_open_desc">Giorno per giorno, l\'avviso e la sua soglia, l\'azzeramento</string>
     <string name="st_night_sun">Notte dopo il tramonto</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Volume attuale dell\'auto</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">Dati 4G</string>
-    <string name="du_panel_total">ULTIMI 30 GIORNI · 4G DELL\'AUTO</string>
+    <string name="du_panel_total">PER MESE · 4G DELL\'AUTO</string>
     <string name="du_used_of">usati da MG4Dash su circa %1$s</string>
     <string name="du_map">Mappa (tessere)</string>
     <string name="du_updates">Aggiornamenti</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">Dati 4G: soglia raggiunta</string>
     <string name="du_alert_title_limit">Dati 4G: limite MG superato</string>
-    <string name="du_alert_text">MG4Dash ha usato %1$s sul 4G dell\'auto negli ultimi 30 giorni (soglia impostata: %2$s, limite MG di circa 1 GB al mese).</string>
+    <string name="du_alert_text">MG4Dash ha usato %1$s sul 4G dell\'auto questo mese (soglia impostata: %2$s, limite MG di circa 1 GB al mese).</string>
     <string name="du_alert_mostly">Usi principali: %1$s.</string>
     <string name="du_alert_once">Questo messaggio torna solo se il totale scende sotto la soglia e poi la supera di nuovo.</string>
     <string name="du_alert_detail">Vedi il dettaglio</string>

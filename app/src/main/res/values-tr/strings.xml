@@ -791,7 +791,10 @@
     <string name="st_bar_section">ÇUBUK</string>
     <string name="st_formats">BİÇİMLER</string>
     <string name="st_input">YAZMA</string>
-    <string name="du_last30">Son 30 gün</string>
+    <string name="du_last30">Bu ay</string>
+    <string name="du_month">Ay</string>
+    <string name="du_month_current">%1$s (devam eden)</string>
+    <string name="du_month_reset">Sayaç, MG\'nin 1 GB paketi gibi her ayın 1\'inde sıfırlanır. %1$d ay saklanır.</string>
     <string name="du_detail_open">Ayrıntıyı gör</string>
     <string name="du_detail_open_desc">Gün gün, uyarı ve eşiği, sıfırlama</string>
     <string name="st_night_sun">Gün batımından sonra gece</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Mevcut araç sesi</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">4G verisi</string>
-    <string name="du_panel_total">SON 30 GÜN · ARACIN 4G\'Sİ</string>
+    <string name="du_panel_total">AYLIK · ARACIN 4G\'Sİ</string>
     <string name="du_used_of">MG4Dash tarafından kullanıldı, yaklaşık %1$s içinden</string>
     <string name="du_map">Harita (karolar)</string>
     <string name="du_updates">Güncellemeler</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">4G verisi: eşiğe ulaşıldı</string>
     <string name="du_alert_title_limit">4G verisi: MG sınırı aşıldı</string>
-    <string name="du_alert_text">MG4Dash son 30 günde aracın 4G\'sinde %1$s kullandı (ayarlanan eşik: %2$s, MG sınırı ayda yaklaşık 1 GB).</string>
+    <string name="du_alert_text">MG4Dash bu ay aracın 4G\'sinde %1$s kullandı (ayarlanan eşik: %2$s, MG sınırı ayda yaklaşık 1 GB).</string>
     <string name="du_alert_mostly">En büyük kullanımlar: %1$s.</string>
     <string name="du_alert_once">Bu mesaj ancak toplam eşiğin altına düşüp yeniden aştığında tekrar gelir.</string>
     <string name="du_alert_detail">Ayrıntıyı gör</string>
