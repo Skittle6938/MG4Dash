@@ -436,8 +436,8 @@ object Shortcuts {
         d = app.mg4dash.ui.Windows.show(activity, slot.label, group, buttons = listOf(ok))
     }
 
-    /** Title, search field, buttons and margins of [searchList]: the list takes the rest of the screen. */
-    private const val SEARCH_LIST_CHROME_DP = 200
+    /** Kept under [searchList]'s list inside the window's content area (its own bottom room). */
+    private const val SEARCH_LIST_MARGIN_DP = 24
 
     /**
      * List with a search field filtering as you type (ignoring accents
@@ -469,9 +469,12 @@ object Shortcuts {
         val box = kit.column().apply {
             setPadding(kit.dp(20), 0, kit.dp(20), 0)
             addView(search, LinearLayout.LayoutParams(-1, -2))
-            // An explicit height: the head unit's dialog layout does not give a weight the free space
-            val screen = android.util.DisplayMetrics().also { activity.windowManager.defaultDisplay.getRealMetrics(it) }
-            addView(list, LinearLayout.LayoutParams(-1, screen.heightPixels - kit.dp(SEARCH_LIST_CHROME_DP)))
+            // An explicit height: the head unit's dialog layout does not give a weight the free space. Exactly the
+            // window's room under the search field (02/12, Marc: the list was taller, and the window's scrolling area
+            // drew its faded edge over the last rows)
+            search.measure(android.view.View.MeasureSpec.UNSPECIFIED, android.view.View.MeasureSpec.UNSPECIFIED)
+            val room = app.mg4dash.ui.Rows.contentRoom(activity) - search.measuredHeight - kit.dp(SEARCH_LIST_MARGIN_DP)
+            addView(list, LinearLayout.LayoutParams(-1, room.coerceAtLeast(kit.dp(120))))
         }
         box.setPadding(0, 0, 0, 0)
         lateinit var dialog: android.app.AlertDialog
@@ -485,7 +488,12 @@ object Shortcuts {
             }
         })
         list.setOnItemClickListener { _, _, pos, _ -> dialog.dismiss(); onPick(shown[pos]) }
-        dialog = app.mg4dash.ui.Windows.show(activity, title, box, widthDp = 1800)
+        // In a scroll of its own without faded edges: the window only bounds it, the list scrolls by itself
+        val holder = android.widget.ScrollView(activity).apply {
+            isVerticalFadingEdgeEnabled = false; isVerticalScrollBarEnabled = false; overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            addView(box, android.widget.FrameLayout.LayoutParams(-1, -2))
+        }
+        dialog = app.mg4dash.ui.Windows.show(activity, title, holder, widthDp = 1800)
         app.mg4dash.ui.Dialogs.hideBars(dialog)
         app.mg4dash.ui.CarKeyboard.attachInDialog(search, dialog, box)
     }

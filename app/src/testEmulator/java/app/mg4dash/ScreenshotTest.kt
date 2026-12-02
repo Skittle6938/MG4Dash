@@ -529,7 +529,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "fr-w1920dp-h720dp-land-mdpi") fun searchListKeyboard() {
         org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", 2).commit()
         val act = Robolectric.buildActivity(app.mg4dash.pages.PhoneActivity::class.java).setup().get()
-        app.mg4dash.shortcuts.Shortcuts.searchList(act, "Action Home Assistant", (1..12).map { "Example action $it  ·  script.example_action_$it" }) {}
+        app.mg4dash.shortcuts.Shortcuts.searchList(act, "Action Home Assistant", (1..40).map { "Example action $it  ·  script.example_action_$it" }) {}
         repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         val root = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
         save(root, "search_list_keyboard.png")
