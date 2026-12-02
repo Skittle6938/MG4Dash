@@ -31,6 +31,9 @@ class WheelCentreTest {
         assertEquals(Action.CLIMATE_OFF, act(down = true, long = true, wasAuto = false))
         assertEquals("once per press", Action.NONE, act(down = true, long = true, longSeen = true))
         assertEquals("already off", Action.NONE, act(down = true, long = true, hvac = false))
+        // From manual the car's AUTO (made by this press) is undone first, so the climate starts again in manual (02/12)
+        assertTrue(WheelCentre.offFromManual(wasAuto = false))
+        assertFalse("already in AUTO: switched off in AUTO", WheelCentre.offFromManual(wasAuto = true))
     }
 
     @Test fun onlyTheCentreOnTheClimate() {
