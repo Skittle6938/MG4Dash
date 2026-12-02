@@ -29,6 +29,10 @@ object Updater {
     /** A check gives up after this, whatever the networks (27/11, #137); room for two 10 s name lookups and the 4G (02/12). */
     const val CHECK_MS = 35_000L
 
+    /** The check tried once more after a failure only with updates on Wi-Fi only (02/12, Marc), this long after. */
+    fun retryCheck(wifiOnly: Boolean): Boolean = wifiOnly
+    const val RETRY_MS = 5_000L
+
     data class Release(val version: String, val url: String, val size: Long, val notes: String)
 
     /** Latest published release (pre-releases included if [beta]), or null if none. Network: off the main thread. */

@@ -315,7 +315,13 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 var failed = false
                 var offline = false
-                val r = withContext(Dispatchers.IO) { try { app.mg4dash.system.Updater.latest(prefs.updateBeta) } catch (e: Exception) {
+                // Updates on Wi-Fi only: one more try a moment later before an error (02/12, Marc: the Wi-Fi just joined)
+                fun once(): app.mg4dash.system.Updater.Release? = app.mg4dash.system.Updater.latest(prefs.updateBeta)
+                val r = withContext(Dispatchers.IO) { try { try { once() } catch (first: Exception) {
+                    if (!app.mg4dash.system.Updater.retryCheck(DataUsage.updatesWifiOnly(this@SettingsActivity))) throw first
+                    Log.i("Update", "check failed (${first.message}), Wi-Fi only: once more in ${app.mg4dash.system.Updater.RETRY_MS / 1000} s")
+                    Thread.sleep(app.mg4dash.system.Updater.RETRY_MS); once()
+                } } catch (e: Exception) {
                     // "No internet" only when Android has no working network either; otherwise GitHub was not reached (02/12)
                     Log.w("Update", "${e.message}"); failed = true
                     offline = e is app.mg4dash.system.Download.NoInternet && !app.mg4dash.system.Download.anyValidated(this@SettingsActivity); null } }
