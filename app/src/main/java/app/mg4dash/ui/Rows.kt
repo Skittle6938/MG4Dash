@@ -161,7 +161,8 @@ object Rows {
 
     /**
      * [content] in a scrolling area no taller than [maxPx] (24/11: the driving window did not fit the screen and did
-     * not scroll); left as it is when it scrolls by itself already. Faded edges say there is more.
+     * not scroll); left as it is when it scrolls by itself already. Its scroll bar says there is more: no faded edge,
+     * it covered the last rows and buttons (02/12, Marc).
      */
     fun scrolling(c: Context, content: View, maxPx: Int): Bounded {
         (content.parent as? ViewGroup)?.removeView(content)
@@ -169,10 +170,9 @@ object Rows {
         if (content is android.widget.ScrollView) return Bounded(c, maxPx).apply { addView(content, android.widget.FrameLayout.LayoutParams(-1, -2)) }
         val scroll = android.widget.ScrollView(c).apply {
             isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; scrollBarStyle = View.SCROLLBARS_OUTSIDE_INSET
-            isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(c, 36)); overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalFadingEdgeEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
             addView(content, android.widget.FrameLayout.LayoutParams(-1, -2))
-            // Room under the last row (24/11: windows looked cut at the bottom): its rounded edge in sight once at the end,
-            // where the fade is gone
+            // Room under the last row (24/11: windows looked cut at the bottom): its rounded edge in sight once at the end
             setPadding(0, 0, 0, dp(c, 20)); clipToPadding = false
         }
         return Bounded(c, maxPx).apply { addView(scroll, android.widget.FrameLayout.LayoutParams(-1, -2)) }

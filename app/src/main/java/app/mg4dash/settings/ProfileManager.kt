@@ -355,8 +355,8 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             addView(Rows.titleBar(a, null, p.name + " · " + label(category.title)) { d.dismiss() })
             addView(scroll(group).apply {
                 isScrollbarFadingEnabled = false
-                isVerticalFadingEdgeEnabled = true
-                setFadingEdgeLength(dp(16))
+                // No faded edge over the last rows (02/12, Marc): the scroll bar says there is more
+                isVerticalFadingEdgeEnabled = false
             }, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(LinearLayout(a).apply {
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
