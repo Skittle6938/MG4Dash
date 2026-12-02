@@ -36,8 +36,39 @@ object Updater {
     data class Release(val version: String, val url: String, val size: Long, val notes: String)
 
     /** Latest published release (pre-releases included if [beta]), or null if none. Network: off the main thread. */
-    fun latest(beta: Boolean = true, api: String = API): Release? {
-        val arr = JSONArray(get(api))
+    fun latest(beta: Boolean = true, api: String = API): Release? = latest(beta, api, ::get)
+
+    internal fun latest(beta: Boolean, api: String, fetch: (String) -> String): Release? {
+        val listed = listed(beta, JSONArray(fetch(api)))
+        // GitHub's list can miss new releases for a while (02/12: beta6 and beta7 absent for hours while their tags and
+        // pages existed): the newest tag as a fallback, never an error of its own
+        val tagged = try { fromTags(api, beta, listed?.version, fetch) } catch (e: Exception) { Log.w(TAG, "tags fallback: ${e.message}"); null }
+        if (tagged != null) Log.i(TAG, "${tagged.version} found by its tag, not yet in GitHub's release list")
+        return tagged ?: listed
+    }
+
+    /**
+     * The newest tag of [api]'s repository when it is newer than [listed]: its release (GET releases/tags/<tag>) if it
+     * exists, is not a draft, has an APK and is allowed by [beta]; null otherwise. One small request, the second only
+     * when a newer tag exists.
+     */
+    internal fun fromTags(api: String, beta: Boolean, listed: String?, fetch: (String) -> String): Release? {
+        val base = api.substringBefore("/releases")
+        val tags = JSONArray(fetch("$base/tags?per_page=30"))
+        val names = (0 until tags.length()).mapNotNull { tags.optJSONObject(it)?.optString("name") }
+            .filter { it.trimStart('v').firstOrNull()?.isDigit() == true }
+        var newest: String? = null
+        for (n in names) if (newest == null || isNewer(n.trimStart('v'), newest.trimStart('v'))) newest = n
+        newest ?: return null
+        if (listed != null && !isNewer(newest.trimStart('v'), listed)) return null
+        val r = JSONObject(fetch("$base/releases/tags/$newest"))
+        if (r.optBoolean("draft")) return null
+        if (!beta && r.optBoolean("prerelease")) return null
+        return parse(r)
+    }
+
+    /** The highest release of GitHub's list. */
+    private fun listed(beta: Boolean, arr: JSONArray): Release? {
         // The highest version, not the first one: GitHub lists the same day's releases by tag name,
         // so 1.7.3-beta9 came before 1.7.3-beta10 and beta 9 did not see beta 10
         var best: Release? = null
