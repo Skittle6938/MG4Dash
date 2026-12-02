@@ -37,6 +37,11 @@ object DataUsage {
         /** Speed camera alerter (OpenStreetMap through Overpass); last, the days stored keep their order. */
         RADARS(0x4D470007, R.string.du_radars, R.color.text_sub),
         LYRICS(0x4D470008, R.string.du_lyrics, R.color.accent_battery),
+        /**
+         * MG4Link's own traffic (02/12, Marc: its updates mainly): it shares the system uid with MG4Dash, so it is told
+         * apart only by this tag, which MG4Link puts on its connections ([MG4LINK_TAG], the contract between the two).
+         */
+        MG4LINK(MG4LINK_TAG, R.string.du_mg4link, R.color.accent_energy_light),
     }
 
     /** Months of history kept, the current one included. */
@@ -46,6 +51,8 @@ object DataUsage {
     /** Alert thresholds offered (bytes); 750 MB by default. */
     val THRESHOLDS = longArrayOf(250_000_000, 500_000_000, 750_000_000, 900_000_000, 1_000_000_000, 1_500_000_000, 2_000_000_000)
     const val DEFAULT_THRESHOLD = 750_000_000L
+    /** The tag MG4Link puts on its internet connections (TrafficStats.setThreadStatsTag), counted as [Use.MG4LINK]. */
+    const val MG4LINK_TAG = 0x4D470009
     /** Scale of the quota bar: 1 GB, then 2, 5 and 10 GB when it is exceeded. */
     fun scale(bytes: Long): Long = longArrayOf(1, 2, 5, 10, 20).map { it * 1_000_000_000L }.firstOrNull { bytes <= it } ?: 50_000_000_000L
 
@@ -277,8 +284,9 @@ object DataUsage {
         val upd = when (i) { 6 -> 34; 13 -> 38; 22 -> 30; 27 -> 16; else -> 0 }
         return Day(date, longArrayOf(
             if (drive) ((2 + r.nextFloat() * 11) * mb).toLong() else 0L, upd * mb,
-            if (drive) ((0.5f + r.nextFloat() * 3) * mb).toLong() else 0L, 370_000L, 300_000L, 200_000L, if (drive) 400_000L else 0L, 0L),
-            longArrayOf((r.nextFloat() * 4 * mb).toLong(), if (i % 9 == 4) 36 * mb else 0L, (r.nextFloat() * 6 * mb).toLong(), 200_000L, 900_000L, 100_000L, 0L, 0L))
+            if (drive) ((0.5f + r.nextFloat() * 3) * mb).toLong() else 0L, 370_000L, 300_000L, 200_000L, if (drive) 400_000L else 0L, 0L,
+            if (i == 9) 12 * mb else 0L),
+            longArrayOf((r.nextFloat() * 4 * mb).toLong(), if (i % 9 == 4) 36 * mb else 0L, (r.nextFloat() * 6 * mb).toLong(), 200_000L, 900_000L, 100_000L, 0L, 0L, 0L))
     }
 
     /**

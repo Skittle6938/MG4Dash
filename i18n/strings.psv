@@ -1313,6 +1313,7 @@ ly_cache_used|Used: %1$.1f MB / %2$d MB · %3$d tracks|Utilisé : %1$.1f Mo / %2
 ly_clear|Clear cache|Vider le cache|Cache leeren|Vaciar caché|Svuota cache|Cache wissen|Önbelleği temizle|Vymazat cache
 ly_cleared|Lyrics cache cleared|Cache des paroles vidé|Liedtext-Cache geleert|Caché de letras vaciado|Cache testi svuotata|Songteksten-cache gewist|Şarkı sözü önbelleği temizlendi|Mezipaměť textů vymazána
 du_lyrics|Synchronized lyrics|Paroles synchronisées|Synchronisierte Liedtexte|Letras sincronizadas|Testi sincronizzati|Gesynchroniseerde songteksten|Senkronize şarkı sözleri|Synchronizované texty
+du_mg4link|MG4Link|MG4Link|MG4Link|MG4Link|MG4Link|MG4Link|MG4Link|MG4Link
 lyrics_shortcut_short|Lyrics overlay|Superposition des paroles|Liedtext-Overlay|Superposición de letras|Overlay testi|Songtekst-overlay|Şarkı sözü katmanı|Překryv textu
 lyrics_shortcut_long|Synchronized lyrics overlay|Superposition des paroles synchronisées|Overlay synchronisierter Liedtexte|Superposición de letras sincronizadas|Overlay testi sincronizzati|Overlay gesynchroniseerde songteksten|Senkronize şarkı sözü katmanı|Překryv synchronizovaných textů
 lyrics_mg4control_title|MG4Control Shortcut (Broadcast)|Raccourci MG4Control (Broadcast)|MG4Control-Kurzbefehl (Broadcast)|Acceso directo MG4Control (Broadcast)|Tasto rapido su MG4Control (Broadcast)|MG4Control-snelkoppeling (Broadcast)|MG4Control Kısayolu (Broadcast)|Zkratka MG4Control (Broadcast)
