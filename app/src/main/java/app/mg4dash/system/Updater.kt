@@ -26,8 +26,8 @@ object Updater {
     /** Latest non-beta release (GitHub ignores pre-releases and drafts). */
     private const val API_STABLE = "https://api.github.com/repos/Skittle6938/MG4Dash/releases/latest"
 
-    /** A check gives up after this, whatever the networks (27/11, #137). */
-    const val CHECK_MS = 20_000L
+    /** A check gives up after this, whatever the networks (27/11, #137); room for two 10 s name lookups and the 4G (02/12). */
+    const val CHECK_MS = 35_000L
 
     data class Release(val version: String, val url: String, val size: Long, val notes: String)
 
