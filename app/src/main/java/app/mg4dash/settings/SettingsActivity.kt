@@ -324,7 +324,7 @@ class SettingsActivity : AppCompatActivity() {
                 } } catch (e: Exception) {
                     // "No internet" only when Android has no working network either; otherwise GitHub was not reached (02/12)
                     Log.w("Update", "${e.message}"); failed = true
-                    offline = e is app.mg4dash.system.Download.NoInternet && !app.mg4dash.system.Download.anyValidated(this@SettingsActivity); null } }
+                    offline = app.mg4dash.system.Updater.saysOffline(e, app.mg4dash.system.Download.anyValidated(this@SettingsActivity)); null } }
                 val newer = r?.takeIf { app.mg4dash.system.Updater.isNewer(it.version) }
                 if (!failed) app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, app = r?.version)
                 if (newer != null) {
