@@ -231,8 +231,14 @@ object Download {
     /** No network could resolve a name: the head unit has no internet (DNS) at all. */
     class NoInternet(what: String, cause: Throwable?) : IOException("$what: no network resolves names (no internet)", cause)
 
-    /** The time a name may take to resolve before the next network is tried. */
-    const val DNS_MS = 5_000L
+    /**
+     * The time a name may take to resolve before the next network is tried: 10 s (02/12, Marc: just after the phone's
+     * hotspot came up, 5 s gave "no internet" while the Wi-Fi and the 4G both worked a moment later).
+     */
+    const val DNS_MS = 10_000L
+
+    /** A network Android has validated (its internet answered): "no internet" would be wrong then. */
+    fun anyValidated(context: Context): Boolean = try { picks(context, false).any { it.validated } } catch (_: Exception) { false }
 
     private val dns = java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "dns").apply { isDaemon = true } }
 
