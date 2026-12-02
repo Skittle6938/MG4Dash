@@ -353,9 +353,9 @@ object CardsEditor {
                 options.forEach { grid.addView(it) }
                 column.addView(grid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             }
-            // More than the place holds: it scrolls, the bar and a fade say so
+            // More than the place holds: it scrolls, the bar says so (no faded edge over the tiles, 02/12)
             box.addView(ScrollView(context).apply {
-                isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(28))
+                isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; isVerticalFadingEdgeEnabled = false
                 addView(column)
             }, LinearLayout.LayoutParams(-1, 0, 1f))
         }
