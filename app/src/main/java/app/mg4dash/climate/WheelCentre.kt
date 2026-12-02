@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * 0x21407b14 = 2): the car turns a press into AUTO, MG4Dash adds what the car does not do (30/11, Marc):
  * - pressed again with the climate already in AUTO: back to manual, with the fan, direction and recirculation from
  *   before (as the climate card's AUTO button, [CarBridge.toggleAuto]), decided at the release;
- * - held: the climate switched off.
+ * - held: the climate switched off; from manual, the car's AUTO undone first (02/12, Marc: it started again in AUTO).
  * The climate popup's bottom line says so ([app.mg4dash.system.HvacPopupOverlay]).
  *
  * The four directions held (30/11, Marc): up the windscreen defrost, down the rear defrost, left the recirculation,
@@ -105,6 +105,9 @@ object WheelCentre {
         else -> Action.NONE
     }
 
+    /** The centre held with the climate in manual at the press: the car's AUTO is undone before switching off. */
+    fun offFromManual(wasAuto: Boolean): Boolean = !wasAuto
+
     /** AUTO on and settled at the press. */
     fun autoSettled(autoSince: Long, now: Long): Boolean = autoSince > 0 && now - autoSince >= AUTO_SETTLED_MS
 
@@ -129,7 +132,11 @@ object WheelCentre {
         if (code != KEY_CENTRE) return
         if (down && !long) { wasAuto = autoSettled(autoSince, android.os.SystemClock.elapsedRealtime()); longSeen = false; return }
         when (action(function, code, down, long, wasAuto, longSeen, CarBridge.state.value.hvacOn)) {
-            Action.CLIMATE_OFF -> { longSeen = true; Log.i(TAG, "centre held: climate off"); CarBridge.setHvac(false) }
+            Action.CLIMATE_OFF -> {
+                longSeen = true
+                if (offFromManual(wasAuto)) { Log.i(TAG, "centre held from manual: the car's AUTO undone, then off"); CarBridge.manualThenOff() }
+                else { Log.i(TAG, "centre held in AUTO: climate off"); CarBridge.setHvac(false) }
+            }
             Action.MANUAL -> { Log.i(TAG, "centre pressed again in AUTO: manual, previous settings back"); autoSince = 0L; CarBridge.toggleAuto() }
             Action.NONE -> if (down && long) longSeen = true
         }

@@ -1260,14 +1260,24 @@ object CarBridge {
         }
     }
 
-    /** Leaves AUTO then restores previous fan, direction and recirculation, rereading the car at each step. */
-    private fun leaveAuto() {
+    /**
+     * The climate switched off from manual (02/12, Marc): the wheel's centre held when the climate was in manual, the
+     * car having already put it in AUTO at the press. Back to manual with its settings first, then off, so it starts
+     * again in manual next time. Sent whatever the state shown (the car's AUTO is not read back yet).
+     */
+    fun manualThenOff() {
+        showAtOnce(Toggle.AUTO, false); showAtOnce(Toggle.POWER, false)
+        leaveAuto(thenOff = true)
+    }
+
+    /** Leaves AUTO then restores previous fan, direction and recirculation, rereading the car at each step; [thenOff]: the climate switched off last. */
+    private fun leaveAuto(thenOff: Boolean = false) {
         val sp = appContext?.let { app.mg4dash.system.Prefs(it).raw }
         val fan = sp?.getInt("manual_fan", -1)?.takeIf { it >= VehicleState.FAN_MIN }
         val dir = sp?.getInt("manual_dir", -1)?.takeIf { it in 0..6 }
         val rec = sp?.getInt("manual_recirc", -1)?.takeIf { it in 0..2 }
         Log.i(TAG, "leaving AUTO, back to fan $fan, direction $dir, recirc $rec")
-        if (BuildConfig.MOCK) { _state.value = _state.value.copy(autoOn = false, fanSpeed = fan ?: _state.value.fanSpeed, fanDirection = dir ?: _state.value.fanDirection, recirc = rec ?: _state.value.recirc); return }
+        if (BuildConfig.MOCK) { _state.value = _state.value.copy(autoOn = false, fanSpeed = fan ?: _state.value.fanSpeed, fanDirection = dir ?: _state.value.fanDirection, recirc = rec ?: _state.value.recirc, hvacOn = if (thenOff) false else _state.value.hvacOn); return }
         ownCommandAt = android.os.SystemClock.elapsedRealtime()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
@@ -1277,6 +1287,7 @@ object CarBridge {
                         fan?.let { LegacyCar.fan(it); delay(500) }
                         dir?.let { LegacyCar.direction(it); delay(500) }
                         rec?.let { LegacyCar.loop(it) }
+                        if (thenOff) { delay(500); LegacyCar.power(false) }
                     } catch (e: Exception) { Log.w(TAG, "leave AUTO (old SDK): ${e.message}") }
                     delay(500); refreshHvac(); return@withLock
                 }
@@ -1303,8 +1314,17 @@ object CarBridge {
                         delay(400)
                     }
                 }
+                // 4) Then off, in manual: the next start is in manual too
+                if (thenOff) {
+                    delay(400)
+                    for (i in 0 until 2) {
+                        if (safe { h.hvacPowerStatus } != true) break
+                        try { h.switchHvacPowerStatus() } catch (e: Exception) { Log.w(TAG, "off after AUTO: ${e.message}"); break }
+                        delay(400)
+                    }
+                }
                 refreshHvac()
-                Log.i(TAG, "AUTO left: fan ${_state.value.fanSpeed}, direction ${_state.value.fanDirection}, recirc ${_state.value.recirc}")
+                Log.i(TAG, "AUTO left: fan ${_state.value.fanSpeed}, direction ${_state.value.fanDirection}, recirc ${_state.value.recirc}${if (thenOff) ", climate ${if (_state.value.hvacOn == true) "still on" else "off"}" else ""}")
             }
         }
     }
