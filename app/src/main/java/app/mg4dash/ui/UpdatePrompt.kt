@@ -141,7 +141,8 @@ object UpdatePrompt {
             if (s is Updater.State.Failed) now.setText(R.string.upd_try_again)
         }
         now = button(R.string.upd_now, R.color.accent_action) {
-            if (!Updater.start(activity, (Updater.state.value as? Updater.State.Failed)?.release ?: r)) state.text = activity.getString(R.string.st_update_busy)
+            // The prompt's own release, the latest: never an older one left by an earlier failure (02/12)
+            if (!Updater.start(activity, r)) state.text = activity.getString(R.string.st_update_busy)
         }
         watch?.cancel()
         watch = scope.launch { Updater.state.collect { if (shownIn?.get() === activity) render(it) } }

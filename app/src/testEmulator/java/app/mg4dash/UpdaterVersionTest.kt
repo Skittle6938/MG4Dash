@@ -27,4 +27,14 @@ class UpdaterVersionTest {
         org.junit.Assert.assertEquals("**Beta 1** english", Updater.localNotes(md, "it"))
         org.junit.Assert.assertEquals("old notes", Updater.localNotes("old notes", "fr"))
     }
+
+    /** "Try again" after a failed download (02/12): the same release only while still newer, otherwise a new check. */
+    @Test fun tryAgainOnlyForANewerRelease() {
+        val r = Updater.Release("1.8.1-beta6", "u", 1L, "")
+        val failed = Updater.State.Failed("no answer", r)
+        org.junit.Assert.assertEquals(r, Updater.retries(failed, installed = "1.8.1-beta5"))
+        org.junit.Assert.assertNull("installed meanwhile", Updater.retries(failed, installed = "1.8.1-beta6"))
+        org.junit.Assert.assertNull("an older failure", Updater.retries(failed, installed = "1.8.1-beta7"))
+        org.junit.Assert.assertNull("nothing failed", Updater.retries(Updater.State.Idle, installed = "1.8.1-beta5"))
+    }
 }
