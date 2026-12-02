@@ -791,7 +791,10 @@
     <string name="st_bar_section">BALK</string>
     <string name="st_formats">NOTATIES</string>
     <string name="st_input">INVOER</string>
-    <string name="du_last30">Laatste 30 dagen</string>
+    <string name="du_last30">Deze maand</string>
+    <string name="du_month">Maand</string>
+    <string name="du_month_current">%1$s (lopend)</string>
+    <string name="du_month_reset">De teller begint op de 1e van elke maand opnieuw, net als het MG-bundel van 1 GB. %1$d maanden worden bewaard.</string>
     <string name="du_detail_open">Details bekijken</string>
     <string name="du_detail_open_desc">Dag voor dag, de waarschuwing en de drempel, het resetten</string>
     <string name="st_night_sun">Nacht na zonsondergang</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Huidig autovolume</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">4G-data</string>
-    <string name="du_panel_total">LAATSTE 30 DAGEN · 4G VAN DE AUTO</string>
+    <string name="du_panel_total">PER MAAND · 4G VAN DE AUTO</string>
     <string name="du_used_of">gebruikt door MG4Dash van ongeveer %1$s</string>
     <string name="du_map">Kaart (tegels)</string>
     <string name="du_updates">Updates</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">4G-data: drempel bereikt</string>
     <string name="du_alert_title_limit">4G-data: MG-limiet overschreden</string>
-    <string name="du_alert_text">MG4Dash heeft de afgelopen 30 dagen %1$s op de 4G van de auto gebruikt (ingestelde drempel: %2$s, MG-limiet ongeveer 1 GB per maand).</string>
+    <string name="du_alert_text">MG4Dash heeft deze maand %1$s op de 4G van de auto gebruikt (ingestelde drempel: %2$s, MG-limiet ongeveer 1 GB per maand).</string>
     <string name="du_alert_mostly">Grootste gebruik: %1$s.</string>
     <string name="du_alert_once">Deze melding komt pas terug als het totaal onder de drempel zakt en er daarna weer boven komt.</string>
     <string name="du_alert_detail">Details bekijken</string>

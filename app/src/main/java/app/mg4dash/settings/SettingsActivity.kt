@@ -316,7 +316,9 @@ class SettingsActivity : AppCompatActivity() {
                 var failed = false
                 var offline = false
                 val r = withContext(Dispatchers.IO) { try { app.mg4dash.system.Updater.latest(prefs.updateBeta) } catch (e: Exception) {
-                    Log.w("Update", "${e.message}"); failed = true; offline = e is app.mg4dash.system.Download.NoInternet; null } }
+                    // "No internet" only when Android has no working network either; otherwise GitHub was not reached (02/12)
+                    Log.w("Update", "${e.message}"); failed = true
+                    offline = e is app.mg4dash.system.Download.NoInternet && !app.mg4dash.system.Download.anyValidated(this@SettingsActivity); null } }
                 val newer = r?.takeIf { app.mg4dash.system.Updater.isNewer(it.version) }
                 if (!failed) app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, app = r?.version)
                 if (newer != null) {
@@ -455,7 +457,7 @@ class SettingsActivity : AppCompatActivity() {
         if (prefs.raw.getBoolean("diag_mode", false) || prefs.energyLog)
             toggle(diag, R.string.st_energy_log, R.string.st_energy_log_desc, { prefs.energyLog }) { prefs.energyLog = it }
 
-        // ════ 4G data (24/11, once a tab): the last 30 days here, the whole detail (days, alert, reset) in a window ════
+        // ════ 4G data (24/11, once a tab): this month here, the whole detail (months, days, alert, reset) in a window ════
         val data = panel(genR, getString(R.string.du_tab).uppercase())
         val last30 = TextView(this)
         app.mg4dash.ui.Rows.add(data, app.mg4dash.ui.Rows.row(this, getString(R.string.du_last30), null, last30.apply {
@@ -622,11 +624,22 @@ class SettingsActivity : AppCompatActivity() {
     /** The panel the Windows tab's steppers go into. */
     private var currentPanel: LinearLayout? = null
 
-    // ── 4G data: total over 30 days, by use, day by day, alert ──
+    // ── 4G data: total of the month (02/12: calendar months, a year back), by use, day by day, alert ──
     private var dataListener: ((DataUsage.Snapshot) -> Unit)? = null
 
     private fun dataTab(left: LinearLayout, right: LinearLayout) {
         val total = panel(left, getString(R.string.du_panel_total))
+        // The month shown: the current one (live), or one of the year kept
+        val monthFormat = java.text.SimpleDateFormat("LLLL yyyy", Locale.getDefault())
+        fun monthName(m: Int) = monthFormat.format(DataUsage.calendarOf(m * 100 + 1).time).replaceFirstChar { it.uppercase() }
+        val months = DataUsage.months(this)
+        var month = months.first()
+        var render: (DataUsage.Snapshot) -> Unit = {}
+        dropdown(total, getString(R.string.du_month), months.mapIndexed { i, m -> if (i == 0) getString(R.string.du_month_current, monthName(m)) else monthName(m) },
+            { months.indexOf(month).coerceAtLeast(0) }) { i ->
+            month = months[i]
+            (if (i == 0) DataUsage.last else DataUsage.month(this, month))?.let { render(it) }
+        }
         val big = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM }
         val amount = TextView(this).apply {
             setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
@@ -640,6 +653,7 @@ class SettingsActivity : AppCompatActivity() {
         total.addView(big, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         val quota = app.mg4dash.ui.QuotaBar(this)
         total.addView(quota, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        text(total, getString(R.string.du_month_reset, DataUsage.MONTHS), 15f, R.color.text_title).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(4) }
         // Detail: on the car's 4G, the Wi-Fi client, or both (the quota above stays 4G only)
         var g = DataUsage.show4g(this); var w = DataUsage.showWifi(this)
         if (!g && !w) g = true
@@ -733,7 +747,7 @@ class SettingsActivity : AppCompatActivity() {
                     .also { app.mg4dash.ui.Dialogs.hideBars(it) }
             }
         }
-        val render: (DataUsage.Snapshot) -> Unit = { s ->
+        render = { s ->
             shown = s
             amount.text = DataUsage.format(this, s.total)
             quota.used = s.total; quota.threshold = DataUsage.threshold(this)
@@ -753,13 +767,18 @@ class SettingsActivity : AppCompatActivity() {
             dailyDesc.text = if (biggest == null || biggest.sum(g, w) <= 0) getString(R.string.du_daily_empty) else {
                 val bytes = biggest.of(g, w)
                 val use = DataUsage.Use.values().maxByOrNull { bytes[it.ordinal] }!!
-                getString(R.string.du_daily_desc, DataUsage.format(this, shownTotal / DataUsage.DAYS),
+                // The average over the days gone (all of a past month, up to today for the current one)
+                val today = DataUsage.ymd(DataUsage.now())
+                val gone = s.days.count { it.date <= today }.coerceAtLeast(1)
+                getString(R.string.du_daily_desc, DataUsage.format(this, shownTotal / gone),
                     getString(R.string.du_biggest, DataUsage.format(this, bytes.sum()), shortFormat.format(DataUsage.calendarOf(biggest.date).time), getString(use.label)))
             }
         }
         rerender = { shown?.let(render) }
-        dataListener = render
-        DataUsage.listen(render)
+        // Live readings: the current month only, not over a past month being looked at
+        val live: (DataUsage.Snapshot) -> Unit = { s -> if (s.month == month || month == months.first()) render(s) }
+        dataListener = live
+        DataUsage.listen(live)
         DataUsage.refreshSoon(this)
     }
 

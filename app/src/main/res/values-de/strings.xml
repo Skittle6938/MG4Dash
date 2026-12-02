@@ -791,7 +791,10 @@
     <string name="st_bar_section">LEISTE</string>
     <string name="st_formats">FORMATE</string>
     <string name="st_input">EINGABE</string>
-    <string name="du_last30">Letzte 30 Tage</string>
+    <string name="du_last30">Dieser Monat</string>
+    <string name="du_month">Monat</string>
+    <string name="du_month_current">%1$s (laufend)</string>
+    <string name="du_month_reset">Der Zähler beginnt am 1. jedes Monats neu, wie das MG-Paket von 1 GB. %1$d Monate werden aufbewahrt.</string>
     <string name="du_detail_open">Details anzeigen</string>
     <string name="du_detail_open_desc">Tag für Tag, die Warnung und ihre Schwelle, das Zurücksetzen</string>
     <string name="st_night_sun">Nacht nach Sonnenuntergang</string>
@@ -921,7 +924,7 @@
     <string name="st_sound_vol_default">Aktuelle Lautstärke</string>
     <string name="st_sound_volume_level">%1$d / 32</string>
     <string name="du_tab">4G-Daten</string>
-    <string name="du_panel_total">LETZTE 30 TAGE · 4G DES AUTOS</string>
+    <string name="du_panel_total">PRO MONAT · 4G DES AUTOS</string>
     <string name="du_used_of">von MG4Dash genutzt, von etwa %1$s</string>
     <string name="du_map">Karte (Kacheln)</string>
     <string name="du_updates">Updates</string>
@@ -949,7 +952,7 @@
     <string name="du_gb">%1$s GB</string>
     <string name="du_alert_title_threshold">4G-Daten: Schwelle erreicht</string>
     <string name="du_alert_title_limit">4G-Daten: MG-Limit überschritten</string>
-    <string name="du_alert_text">MG4Dash hat in den letzten 30 Tagen %1$s über das 4G des Autos genutzt (eingestellte Schwelle: %2$s, MG-Limit etwa 1 GB pro Monat).</string>
+    <string name="du_alert_text">MG4Dash hat diesen Monat %1$s über das 4G des Autos genutzt (eingestellte Schwelle: %2$s, MG-Limit etwa 1 GB pro Monat).</string>
     <string name="du_alert_mostly">Größte Nutzungen: %1$s.</string>
     <string name="du_alert_once">Diese Meldung kommt erst wieder, wenn die Summe unter die Schwelle fällt und sie dann wieder überschreitet.</string>
     <string name="du_alert_detail">Details ansehen</string>

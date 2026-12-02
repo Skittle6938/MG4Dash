@@ -20,14 +20,19 @@ import org.robolectric.annotation.Config
 import java.util.Calendar
 import java.util.Locale
 
-/** 4G data counted by use over 30 days: sums, settings, alert once per crossing, texts. */
+/** 4G data counted by use per calendar month: sums, settings, months kept, alert once per crossing, texts. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class DataUsageTest {
     private val ctx: Context get() = RuntimeEnvironment.getApplication()
     private val mb = 1_000_000L
 
-    @Before fun noAlertWaiting() { DataUsage.pendingAlert = null }
+    /** The 28th of this month: the simulated month has most of its days (02/12: by calendar month). */
+    @Before fun noAlertWaiting() {
+        DataUsage.pendingAlert = null
+        DataUsage.now = { Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 28) } }
+    }
+    @org.junit.After fun realClock() { DataUsage.now = { Calendar.getInstance() } }
 
     // ── Sums ──
 
@@ -127,14 +132,17 @@ class DataUsageTest {
 
     // ── Reading (simulated month in the emulator build) ──
 
-    @Test fun readingGivesThirtyDaysEndingToday() {
+    @Test fun readingGivesTheCalendarMonth() {
         DataUsage.refreshSoon(ctx)
         val s = DataUsage.last
         assertNotNull(s)
         s!!
         assertTrue(s.available)
-        assertEquals(DataUsage.DAYS, s.days.size)
-        assertEquals(DataUsage.ymd(Calendar.getInstance()), s.days.last().date)
+        val today = DataUsage.now()
+        assertEquals(today.getActualMaximum(Calendar.DAY_OF_MONTH), s.days.size)
+        assertEquals("the 1st first", DataUsage.ym(today) * 100 + 1, s.days.first().date)
+        assertEquals(DataUsage.ym(today), s.month)
+        assertTrue("the days to come at 0", s.days.filter { it.date > DataUsage.ymd(today) }.all { it.total == 0L })
         assertEquals(s.days.map { it.date }.sorted(), s.days.map { it.date })
         assertEquals(s.days.size, s.days.map { it.date }.toSet().size)
         assertEquals(s.total, Use.values().sumOf { s.of(it) })
@@ -230,5 +238,21 @@ class DataUsageTest {
         val before = Locale.getDefault()
         Locale.setDefault(l)
         try { block() } finally { Locale.setDefault(before) }
+    }
+
+    // ── Months (02/12) ──
+
+    @Test fun monthsAndTheYearKept() {
+        assertEquals(202612, DataUsage.monthAdd(202612, 0))
+        assertEquals(202601, DataUsage.monthAdd(202612, -11))
+        assertEquals(202512, DataUsage.monthAdd(202601, -1))
+        assertEquals(202701, DataUsage.monthAdd(202612, 1))
+        assertEquals(29, DataUsage.daysOf(202802).size)
+        assertEquals(20261231, DataUsage.daysOf(202612).last())
+        assertTrue("12 months: January kept in December", DataUsage.keeps(20260115, 202612))
+        assertFalse("13 months ago: gone", DataUsage.keeps(20251231, 202612))
+        val months = DataUsage.months(ctx)
+        assertEquals("the current month first", DataUsage.ym(DataUsage.now()), months.first())
+        assertTrue(months.size <= DataUsage.MONTHS)
     }
 }

@@ -150,7 +150,7 @@ class ProfilesTest {
     @Test fun everyKeyIsSorted() {
         val src = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
         // Keys of other files (data use, crash guard), and strings that are not settings (JSON fields, package names)
-        val others = setOf("alert_level", "popup", "reset_at", "show_4g", "show_wifi", "threshold", "updates_wifi_only", "times", "adb",
+        val others = setOf("alert_level", "alert_month", "popup", "reset_at", "show_4g", "show_wifi", "threshold", "updates_wifi_only", "times", "adb",
             "android", "band", "radio", "source", "browser_download_url", "name", "tag_name", "chunked", "gzip", "d", "t", "dresel", "error",
             "entity_id", "HfpClientConnectionService", "id", "ref", "k", "windows", "key_car_source_type", "lenspicker", "Resolver", "setupwizard",
             "mCurrentFocus", "mg4dash", "relative_humidity_2m", "time", "list", "current", "generation", "switching",
