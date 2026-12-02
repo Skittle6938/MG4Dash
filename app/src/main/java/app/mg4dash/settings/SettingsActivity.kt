@@ -306,8 +306,10 @@ class SettingsActivity : AppCompatActivity() {
             if (!U.start(this, r)) updState.text = getString(R.string.st_update_busy)
         }
         updButton.setOnClickListener {
-            // After a failure: the same release again, at once
-            (U.state.value as? app.mg4dash.system.Updater.State.Failed)?.let { install(it.release); return@setOnClickListener }
+            // After a failure: the same release again, at once, if it is still newer; otherwise a new check (02/12, Marc:
+            // an old failure stayed on the line and "Try again" never checked GitHub)
+            U.retries(U.state.value)?.let { install(it); return@setOnClickListener }
+            U.forget(); updButton.text = getString(R.string.st_update_check)
             if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { updState.text = getString(R.string.du_updates_wait); return@setOnClickListener }
             updState.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {

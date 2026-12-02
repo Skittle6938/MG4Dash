@@ -195,8 +195,20 @@ object Updater {
         return true
     }
 
+    /**
+     * What "Try again" does after a failed download (02/12, Marc): the same release again only while it is still newer
+     * than this version; otherwise (installed meanwhile, or older than a later one) the failure is forgotten and the
+     * button checks GitHub afresh, never an old failure kept on screen.
+     */
+    internal fun retries(failed: State?, installed: String = BuildConfig.VERSION_NAME): Release? =
+        (failed as? State.Failed)?.release?.takeIf { isNewer(it.version, installed) }
+
+    /** The failure shown forgotten: back to idle (nothing running). */
+    fun forget() { if (_state.value is State.Failed) _state.value = State.Idle }
+
     private fun fail(context: Context, message: String) {
         val r = installing
+        Log.w(TAG, "download of ${r?.version} stopped: $message")
         end()
         _state.value = if (r != null) State.Failed(message, r) else State.Idle
     }
