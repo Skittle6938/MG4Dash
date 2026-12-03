@@ -94,6 +94,26 @@ class BackgroundsTest {
         assertFalse("no profile uses it any more", mine.exists())
     }
 
+    /** The profile shown: its own copy still naming the old picture does not keep it; another profile's does. */
+    @Test fun replacedAtOnceInTheProfileShown() {
+        val store = ctx.getSharedPreferences(Profiles.FILE, android.content.Context.MODE_PRIVATE)
+        assertTrue(Backgrounds.choose(ctx, Kind.HOME_DARK, picture("a.jpg", 1920, 720)))
+        val a = Backgrounds.file(ctx, Kind.HOME_DARK)!!
+        fun copy(name: String) = JSONObject().put("bg_home_dark", JSONArray().put("s").put(name)).toString()
+        store.edit().putString("dashboard_owner", "p1").putBoolean("dashboard_pending_p1", false).putString("data_p1", copy(a.name)).commit()
+        try {
+            Thread.sleep(5)
+            assertTrue(Backgrounds.choose(ctx, Kind.HOME_DARK, picture("b.jpg", 1920, 720)))
+            assertFalse("P1's old copy does not keep it", a.exists())
+            // Another profile using B: kept when P1 changes again
+            val b = Backgrounds.file(ctx, Kind.HOME_DARK)!!
+            store.edit().putString("data_p2", copy(b.name)).commit()
+            Thread.sleep(5)
+            assertTrue(Backgrounds.choose(ctx, Kind.HOME_DARK, picture("c.jpg", 1920, 720)))
+            assertTrue("P2 still uses it", b.exists())
+        } finally { store.edit().remove("dashboard_owner").remove("dashboard_pending_p1").remove("data_p1").remove("data_p2").commit() }
+    }
+
     @Test fun personalKeys() {
         Kind.entries.forEach { assertTrue(it.key, Profiles.isPersonal(it.key)) }
         assertTrue(Profiles.isPersonal(Backgrounds.KEY_OPACITY))

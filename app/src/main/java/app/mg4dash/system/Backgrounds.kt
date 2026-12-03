@@ -101,12 +101,17 @@ object Backgrounds {
         } catch (e: Exception) { Log.w(TAG, "tidy: ${e.message}") }
     }
 
-    /** The pictures' names in the settings and in every profile's own copy of them. */
+    /**
+     * The pictures' names in the settings and in every profile's own copy of them; not the copy of the profile shown
+     * (its settings are the live ones, the copy only rewritten at the next switch), unless its settings are pending.
+     */
     internal fun used(c: Context): Set<String> {
         val keys = Kind.entries.map { it.key }
         val out = keys.mapNotNull { prefs(c).getString(it, null) }.toMutableSet()
         val store = c.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE)
-        store.all.filterKeys { it.startsWith("data_") }.values.forEach { v -> out += namesIn(v as? String ?: return@forEach, keys) }
+        val owner = store.getString("dashboard_owner", null) ?: try { Profiles.dashboardOwner(c).id } catch (_: Exception) { null }
+        val live = owner?.takeIf { !store.getBoolean("dashboard_pending_$it", false) }
+        store.all.filterKeys { it.startsWith("data_") && it != "data_$live" }.values.forEach { v -> out += namesIn(v as? String ?: return@forEach, keys) }
         return out.filter { it.isNotEmpty() }.toSet()
     }
 
