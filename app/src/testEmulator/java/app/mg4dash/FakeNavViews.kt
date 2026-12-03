@@ -168,7 +168,11 @@ class FakeProjectionView(context: Context) : FakeAppView(context) {
         // Arrival time, time and distance left
         val bar = RectF(10 * d, h - 58 * d, w - 10 * d, h - 10 * d)
         p.color = 0xF0202631.toInt(); c.drawRoundRect(bar, 14 * d, 14 * d, p)
-        text(c, "18:42", bar.left + 16 * d, bar.bottom - 16 * d, 20f, 0xFF4ADE80.toInt(), bold = true)
+        text(c, arrivalIn(24), bar.left + 16 * d, bar.bottom - 16 * d, 20f, 0xFF4ADE80.toInt(), bold = true)
         text(c, "24 min · 17 km", bar.right - 16 * d, bar.bottom - 16 * d, 18f, Color.WHITE, align = Paint.Align.RIGHT)
     }
 }
+
+/** The arrival in [minutes] from now, as the home's clock shows the time (the screenshots' clock is the real one). */
+internal fun arrivalIn(minutes: Int): String =
+    java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() + minutes * 60_000L))
