@@ -476,7 +476,7 @@
     <string name="sw_batt_temp">Batterie %1$d °C</string>
     <string name="st_map_vdock">Senkrechte Leiste links (alle Bildschirme und MG4Radio): %1$s</string>
     <string name="st_wide_bar">Breite Seitenleiste</string>
-    <string name="st_wide_bar_desc">Doppelt so breit, mit größeren Symbolen, während der Fahrt leichter zu treffen.</string>
+    <string name="st_wide_bar_desc">Etwa ein Drittel breiter, mit größeren Symbolen, während der Fahrt leichter zu treffen.</string>
     <string name="st_map_titles">Widget-Titel ausblenden (alle Layouts): %1$s</string>
     <string name="st_map_vdock_btn">Senkrechte Leiste</string>
     <string name="st_bar">Menüleiste</string>

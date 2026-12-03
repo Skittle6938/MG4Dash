@@ -476,7 +476,7 @@
     <string name="sw_batt_temp">Batteria %1$d °C</string>
     <string name="st_map_vdock">Barra verticale a sinistra (tutte le schermate e MG4Radio): %1$s</string>
     <string name="st_wide_bar">Barra laterale larga</string>
-    <string name="st_wide_bar_desc">Larga il doppio, con icone più grandi, più facile da toccare durante la guida.</string>
+    <string name="st_wide_bar_desc">Circa un terzo più larga, con icone più grandi, più facile da toccare durante la guida.</string>
     <string name="st_map_titles">Nascondi i titoli dei widget (tutti gli stili): %1$s</string>
     <string name="st_map_vdock_btn">Barra verticale</string>
     <string name="st_bar">Barra dei menu</string>
