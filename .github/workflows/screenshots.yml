@@ -31,6 +31,9 @@ jobs:
           ./gradlew --no-daemon -q -Pscreenshots :app:testEmulatorDebugUnitTest \
             --tests app.mg4dash.ScreenshotTest.home \
             --tests app.mg4dash.ScreenshotTest.homeLight \
+            --tests app.mg4dash.ScreenshotTest.homePicture \
+            --tests app.mg4dash.ScreenshotTest.homePictureLight \
+            --tests app.mg4dash.ScreenshotTest.settingsLook \
             --tests app.mg4dash.ScreenshotTest.climateLight \
             --tests app.mg4dash.ScreenshotTest.energyLight \
             --tests app.mg4dash.ScreenshotTest.settingsLight \
