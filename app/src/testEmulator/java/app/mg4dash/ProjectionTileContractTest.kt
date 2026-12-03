@@ -91,6 +91,9 @@ class ProjectionTileContractTest {
         assertEquals(1, ProjectionTileCard.ATTACH)
         assertEquals(2, ProjectionTileCard.DETACH)
         assertEquals(1, ProjectionTileCard.CLIENT_STATE)
+        // Why there is no picture (#164): the int after the others, in the callback and in ATTACH's answer
+        assertEquals(listOf(0, 1, 2, 3), listOf(ProjectionTileCard.REASON_NONE, ProjectionTileCard.REASON_CLUSTER,
+            ProjectionTileCard.REASON_OFF, ProjectionTileCard.REASON_NO_MAP))
     }
 
     // 2. ATTACH's parcel, field by field, nothing else
