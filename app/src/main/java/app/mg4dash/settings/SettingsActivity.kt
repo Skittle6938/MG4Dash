@@ -249,6 +249,7 @@ class SettingsActivity : AppCompatActivity() {
         swatches(bgCol, app.mg4dash.ui.Themes.backgroundDots(this), prefs.themeBackground, getString(R.string.st_theme_bg)) { prefs.themeBackground = it; onThemeChanged() }
         text(accentCol, getString(R.string.st_theme_accent), 18f, R.color.text_value)
         swatches(accentCol, app.mg4dash.ui.Themes.ACCENT_SWATCHES, prefs.themeAccent, getString(R.string.st_theme_accent)) { prefs.themeAccent = it; onThemeChanged() }
+        picturesSetting(theme)
         text(theme, getString(R.string.st_theme_desc), 16f, R.color.text_title)
 
         // Battery (model, reference capacity, health): on the Energy page (24/11)
@@ -1332,6 +1333,85 @@ class SettingsActivity : AppCompatActivity() {
                 android.content.Intent(this, SettingsActivity::class.java)))
             overridePendingTransition(0, 0)
         }
+    }
+
+    /**
+     * The driver's own pictures (images-fond): home's in the dark and light looks, the startup screen's, the widgets'
+     * background opacity over them, and the screen's size for reference.
+     */
+    private fun picturesSetting(parent: LinearLayout) {
+        val B = app.mg4dash.system.Backgrounds
+        fun name(kind: app.mg4dash.system.Backgrounds.Kind) = getString(when {
+            B.file(this, kind) != null -> R.string.bg_own
+            kind == app.mg4dash.system.Backgrounds.Kind.SPLASH -> R.string.bg_logo
+            else -> R.string.bg_plain
+        })
+        for ((kind, label) in listOf(app.mg4dash.system.Backgrounds.Kind.HOME_DARK to R.string.bg_home_dark,
+            app.mg4dash.system.Backgrounds.Kind.HOME_LIGHT to R.string.bg_home_light, app.mg4dash.system.Backgrounds.Kind.SPLASH to R.string.bg_splash)) {
+            val v = app.mg4dash.ui.Rows.value(this, name(kind))
+            app.mg4dash.ui.Rows.add(parent, app.mg4dash.ui.Rows.row(this, getString(label), null, v) { pickPicture(kind, getString(label)) })
+        }
+        val pcts = B.OPACITIES
+        val op = dropdown(parent, getString(R.string.bg_opacity), pcts.map { "$it %" }, { pcts.indexOf(B.opacity(this)).coerceAtLeast(0) }) {
+            B.setOpacity(this, pcts[it]); onThemeChanged()
+        }
+        // Only over a home picture: greyed with the plain colours
+        val any = B.home(this, false) != null || B.home(this, true) != null
+        (op.parent as? View)?.let { it.alpha = if (any) 1f else 0.4f; it.isEnabled = any }
+        val (w, h) = B.screen(this)
+        text(parent, getString(R.string.bg_screen, w, h), 15f, R.color.text_sub)
+    }
+
+    /** The pictures of the stick, as thumbnails, and MG4Dash's own first: the one touched becomes [kind]'s. */
+    private fun pickPicture(kind: app.mg4dash.system.Backgrounds.Kind, title: String) {
+        val B = app.mg4dash.system.Backgrounds
+        val files = B.onStick(this)
+        val grid = android.widget.GridLayout(this).apply { columnCount = 4 }
+        lateinit var d: AlertDialog
+        val (sw, sh) = B.screen(this)
+        val tw = dp(200); val th = tw * sh / sw
+        fun tile(label: String, thumb: android.widget.ImageView.() -> Unit, onPick: () -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(8)); isClickable = true
+            setBackgroundResource(R.drawable.bg_button)
+            addView(android.widget.ImageView(this@SettingsActivity).apply {
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setBackgroundColor(color(R.color.text_disabled)); thumb()
+            }, LinearLayout.LayoutParams(tw, th))
+            addView(TextView(this@SettingsActivity).apply {
+                text = label; setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE; setPadding(0, dp(6), 0, 0)
+            }, LinearLayout.LayoutParams(tw, -2))
+            setOnClickListener { d.dismiss(); onPick() }
+            grid.addView(this, android.widget.GridLayout.LayoutParams().apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
+        }
+        tile(getString(if (kind == app.mg4dash.system.Backgrounds.Kind.SPLASH) R.string.bg_logo else R.string.bg_plain), {
+            setImageDrawable(androidx.core.content.ContextCompat.getDrawable(this@SettingsActivity, R.drawable.bg_root))
+        }) { Thread { B.clear(this, kind); runOnUiThread { onThemeChanged() } }.start() }
+        for (f in files) tile(f.name, {
+            val iv = this
+            Thread {
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, o)
+                var s = 1; while (o.outWidth / (s * 2) >= tw && o.outHeight / (s * 2) >= th) s *= 2
+                val bmp = try { android.graphics.BitmapFactory.decodeFile(f.absolutePath, android.graphics.BitmapFactory.Options().apply { inSampleSize = s }) } catch (_: Throwable) { null }
+                if (bmp != null) iv.post { iv.setImageBitmap(bmp) }
+            }.start()
+        }) {
+            app.mg4dash.ui.Toasts.show(this, getString(R.string.bg_copying))
+            Thread {
+                val ok = try { B.choose(this, kind, f) } catch (e: Throwable) { app.mg4dash.system.Log.e("Backgrounds", "choose ${f.name}", e); false }
+                runOnUiThread { if (ok) onThemeChanged() else app.mg4dash.ui.Toasts.show(this, getString(R.string.bg_failed)) }
+            }.start()
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            if (files.isEmpty()) addView(TextView(this@SettingsActivity).apply {
+                text = getString(R.string.bg_none); setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                setPadding(dp(6), dp(4), dp(6), dp(10))
+            })
+            addView(ScrollView(this@SettingsActivity).apply { isVerticalFadingEdgeEnabled = false; addView(grid) },
+                LinearLayout.LayoutParams(-2, minOf(dp(470), (th + dp(70)) * ((files.size + 4) / 4))))
+        }
+        d = app.mg4dash.ui.Windows.show(this, title, content, sub = getString(R.string.bg_screen, sw, sh), widthDp = 1000)
     }
 
     private fun onThemeChanged() {

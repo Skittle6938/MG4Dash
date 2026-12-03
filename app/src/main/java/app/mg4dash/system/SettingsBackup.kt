@@ -7,8 +7,8 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Settings backup on the USB stick (#129): every setting, the profiles, the start sound (its settings and its files)
- * and the web addresses in one JSON file, to put back after a reset of the head unit.
+ * Settings backup on the USB stick (#129): every setting, the profiles, the start sound (its settings and its files),
+ * the profiles' own pictures (images-fond) and the web addresses in one JSON file, to put back after a reset of the head unit.
  *
  * What is saved: the settings known to MG4Dash ([Profiles.classified]), less the state of this install (Rescue, boot
  * marks, pending updates, the media playing, maintenance mode, open floating windows). The history (trips, consumption,
@@ -81,11 +81,14 @@ object SettingsBackup {
         app.mg4dash.sound.SoundTriggerSettings.soundDir(c).listFiles()?.filter { it.isFile && it.length() in 1..SOUND_MAX }?.forEach {
             files.put(it.name, android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP))
         }
+        // The profiles' own pictures (images-fond)
+        val pictures = JSONObject()
+        Backgrounds.forBackup(c).forEach { (n, b) -> pictures.put(n, android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP)) }
         val profileCount = try { JSONArray(prefs(c, Profiles.FILE).getString("list", null) ?: "[]").length() } catch (e: Exception) { 0 }
         return JSONObject()
             .put("app", "MG4Dash").put("format", FORMAT).put("version", version).put("created", now)
             .put("history", o.history).put("ha_token", o.haToken).put("profiles_count", maxOf(1, profileCount))
-            .put("settings", settings).put("profiles", profiles).put("sound", sound).put("sound_files", files)
+            .put("settings", settings).put("profiles", profiles).put("sound", sound).put("sound_files", files).put("picture_files", pictures)
             .toString(1)
     }
 
@@ -136,11 +139,18 @@ object SettingsBackup {
                 catch (e: Exception) { Log.w(TAG, "sound $name: ${e.message}") }
             }
         }
+        // The pictures too, before the settings that name them; those no profile uses any more go after
+        j.optJSONObject("picture_files")?.let { pics ->
+            Backgrounds.restore(c, pics.keys().asSequence().mapNotNull { n ->
+                try { n to android.util.Base64.decode(pics.getString(n), android.util.Base64.NO_WRAP) } catch (_: Exception) { null }
+            }.toMap())
+        }
         val skipped = replace(prefs(c, SETTINGS), settings) { inScope(it, o) } +
             replace(prefs(c, Profiles.FILE), j.optJSONObject("profiles") ?: JSONObject()) { profileKey(it) } +
             replace(prefs(c, SOUND), j.optJSONObject("sound") ?: JSONObject()) { Profiles.isSoundSetting(it) }
         // The open screens rebuild with the restored theme (Profiles' signature)
         prefs(c, Profiles.FILE).let { it.edit().putInt("generation", it.getInt("generation", 0) + 1).remove("switching").commit() }
+        Backgrounds.tidy(c)
         Log.i(TAG, "restored: from ${j.optString("version")}, ${skipped} unknown or bad values skipped")
         return true
     }

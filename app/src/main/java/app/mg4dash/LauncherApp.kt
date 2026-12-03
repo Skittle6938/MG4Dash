@@ -190,6 +190,8 @@ class LauncherApp : Application() {
     private fun afterProfileSwitch(p: app.mg4dash.system.Profiles.Profile) {
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             app.mg4dash.ui.Themes.publish(this)
+            // The profile's startup picture named for the next boot (images-fond)
+            Thread { app.mg4dash.system.Backgrounds.tidy(this) }.start()
             if (!BuildConfig.MOCK) app.mg4dash.system.BrightnessMemory.restore(this, "profile ${p.name}")
             app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
             // The profile's own curve (and its mode)

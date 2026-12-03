@@ -17,13 +17,19 @@ import app.mg4dash.R
  * Home panels in the style of the MG dashboard (issue #38): no solid background, a
  * thin outline, light at the top, fading downwards. The vertical bar keeps its background.
  */
-class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = true) : Drawable() {
+class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = true, private val fill: Int = 0) : Drawable() {
     private val rgb = color and 0x00FFFFFF
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * d }
+    private val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; this.color = fill }
     private val rect = RectF()
 
     override fun draw(c: Canvas) {
         val b = bounds
+        // Over a home picture (images-fond): the card's own background, at the opacity chosen
+        if (fill ushr 24 != 0) {
+            rect.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
+            c.drawRoundRect(rect, RADIUS * d, RADIUS * d, back)
+        }
         p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(),
             // Full outline (#40): same tint all around, not fading at the bottom
             if (fade) intArrayOf(rgb or (0x8C shl 24), rgb or (0x40 shl 24), rgb) else intArrayOf(rgb or (0x70 shl 24), rgb or (0x70 shl 24), rgb or (0x70 shl 24)),
@@ -38,6 +44,19 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
     override fun setAlpha(a: Int) {}
     override fun setColorFilter(cf: ColorFilter?) {}
     @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    /** A card's background only, at its corners (a card drawn over its content, over a home picture). */
+    class Fill(private val d: Float, color: Int) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; this.color = color }
+        private val rect = RectF()
+        override fun draw(c: Canvas) {
+            rect.set(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
+            c.drawRoundRect(rect, RADIUS * d, RADIUS * d, p)
+        }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(cf: ColorFilter?) {}
+        @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
 
     /**
      * Frame of a page or an app awake (#98): the same corners as the card's clip, its outer edge on the card's edge.
@@ -65,6 +84,27 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
          */
         const val RADIUS = 14f
 
+        /**
+         * The cards' background over a home picture (images-fond): the theme's own background colour at the opacity
+         * chosen; none (0) with the plain colours, as before.
+         */
+        fun cardFill(c: android.content.Context): Int {
+            val light = Themes.isLight(c)
+            if (app.mg4dash.system.Backgrounds.home(c, light) == null) return 0
+            val a = Math.round(app.mg4dash.system.Backgrounds.opacity(c) * 2.55f)
+            // Black in the dark look, white in the light one (Marc, 03/12)
+            return (a shl 24) or (if (light) 0xFFFFFF else 0x000000)
+        }
+
+        /**
+         * The cards that show another app or a picture (the map and its app, the web app, Android Auto's picture and
+         * guidance, the media's cover): their background stays opaque over a home picture.
+         */
+        val OPAQUE = setOf(HomeSlots.Card.MAP, HomeSlots.Card.WEB, HomeSlots.Card.AA, HomeSlots.Card.NAV)
+
+        /** [v] keeps an opaque background over a home picture (see [OPAQUE]). */
+        fun opaque(v: View) { v.setTag(R.id.card_opaque, true) }
+
         /** [RADIUS] in pixels. */
         fun radius(c: android.content.Context) = RADIUS * c.resources.displayMetrics.density
 
@@ -85,10 +125,13 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
                 val d = root.resources.displayMetrics.density
                 val color = Themes.color(root.context, R.color.text_sub)
                 val fade = app.mg4dash.system.Prefs(root.context).panelFade
+                val fill = cardFill(root.context)
                 fun style(v: View) {
+                    // Over a home picture: the card's background, fully opaque for a card showing another app or a picture
+                    val f = if (fill == 0) 0 else if (v.getTag(R.id.card_opaque) == true) fill or (0xFF shl 24) else fill
                     // Once only: a card drawn over its content (FRONT) has it as its foreground, not twice (its two
                     // see-through strokes over each other made its frame look brighter than the others')
-                    v.background = if (v.tag == FRONT) null else FadeOutline(d, color, fade); v.elevation = 0f
+                    v.background = if (v.tag == FRONT) (if (f != 0) Fill(d, f) else null) else FadeOutline(d, color, fade, f); v.elevation = 0f
                     if (v.tag == FRONT) {
                         v.outlineProvider = object : ViewOutlineProvider() {
                             override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, RADIUS * d) }

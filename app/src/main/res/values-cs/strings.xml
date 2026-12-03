@@ -1742,4 +1742,15 @@
     <string name="chg_v2l_live">Probíhá V2L</string>
     <string name="chg_v2l_stops_at">zastaví na %1$d %%</string>
     <string name="chg_while_flowing">během nabíjení</string>
+    <string name="bg_home_dark">Obrázek pozadí · Tmavý</string>
+    <string name="bg_home_light">Obrázek pozadí · Světlý</string>
+    <string name="bg_splash">Úvodní obrazovka</string>
+    <string name="bg_plain">Jednobarevné</string>
+    <string name="bg_logo">Logo MG4Dash</string>
+    <string name="bg_own">Vlastní obrázek</string>
+    <string name="bg_opacity">Pozadí widgetů na obrázku</string>
+    <string name="bg_screen">Obrazovka: %1$d × %2$d px. Obrázek ji vyplní bez deformace; co přesahuje, se ořízne.</string>
+    <string name="bg_none">Na USB disku není žádný obrázek: dejte soubory JPG, PNG nebo WebP do jeho kořene nebo do složky MG4Dash.</string>
+    <string name="bg_copying">Kopírování obrázku…</string>
+    <string name="bg_failed">Tento obrázek nelze přečíst.</string>
 </resources>
