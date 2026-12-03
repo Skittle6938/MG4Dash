@@ -123,3 +123,52 @@ class FakeGuidanceView(context: Context) : FakeAppView(context) {
         text(c, "Distance", w - 16 * d, h - 12 * d, 12f, 0xFF6B7280.toInt(), align = Paint.Align.RIGHT)
     }
 }
+
+/**
+ * A phone navigation picture as MG4Link draws it on the Android Auto card (README screenshots): dark map of fictional
+ * streets, the route highlighted, the car's arrow, the next turn's banner and the arrival line. Generic drawing, no
+ * logo, name or icon of any real app.
+ */
+class FakeProjectionView(context: Context) : FakeAppView(context) {
+    override fun onDraw(c: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        // Night map: blocks, a park, a river and streets of two widths
+        c.drawColor(0xFF1A1F29.toInt())
+        p.style = Paint.Style.FILL
+        p.color = 0xFF1D3326.toInt(); c.drawRoundRect(RectF(w * 0.62f, h * 0.30f, w * 0.92f, h * 0.55f), 18f, 18f, p)
+        p.color = 0xFF173049.toInt()
+        c.drawPath(Path().apply { moveTo(0f, h * 0.62f); cubicTo(w * 0.25f, h * 0.55f, w * 0.45f, h * 0.75f, w, h * 0.66f); lineTo(w, h * 0.72f); cubicTo(w * 0.45f, h * 0.81f, w * 0.25f, h * 0.61f, 0f, h * 0.68f); close() }, p)
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        p.color = 0xFF2C3442.toInt()
+        var x = -30f; var i = 0
+        while (x < w + 60) { p.strokeWidth = if (i % 3 == 0) 9f * d else 4f * d; c.drawLine(x, 0f, x + w * 0.12f, h, p); x += 68f * d; i++ }
+        var y = 0f; i = 0
+        while (y < h + 60) { p.strokeWidth = if (i % 2 == 0) 8f * d else 4f * d; c.drawLine(0f, y + 20f * d, w, y - 20f * d, p); y += 58f * d; i++ }
+        // The route: from the car up, then right at the next street
+        val cx = w * 0.42f; val cy = h * 0.80f
+        val route = Path().apply { moveTo(cx, h + 10f); lineTo(cx, cy); lineTo(w * 0.47f, h * 0.38f); lineTo(w * 0.72f, h * 0.30f); lineTo(w * 1.05f, h * 0.22f) }
+        p.style = Paint.Style.STROKE; p.strokeJoin = Paint.Join.ROUND
+        p.color = 0xFF0B3D73.toInt(); p.strokeWidth = 14f * d; c.drawPath(route, p)
+        p.color = 0xFF3D8BFF.toInt(); p.strokeWidth = 9f * d; c.drawPath(route, p)
+        p.style = Paint.Style.FILL
+        // The car's arrow on the route
+        p.color = 0x553D8BFF; c.drawCircle(cx, cy, 24 * d, p)
+        val car = Path().apply { moveTo(cx, cy - 16 * d); lineTo(cx + 12 * d, cy + 12 * d); lineTo(cx, cy + 5 * d); lineTo(cx - 12 * d, cy + 12 * d); close() }
+        p.color = Color.WHITE; c.drawPath(car, p)
+        // Next turn: arrow, distance, street
+        val top = RectF(10 * d, 10 * d, w * 0.72f, 86 * d)
+        p.color = 0xF0163A2E.toInt(); c.drawRoundRect(top, 14 * d, 14 * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 5 * d; p.strokeCap = Paint.Cap.ROUND; p.color = Color.WHITE
+        val ax = top.left + 30 * d; val ab = top.bottom - 16 * d; val at = top.top + 30 * d
+        c.drawPath(Path().apply { moveTo(ax, ab); lineTo(ax, at); lineTo(ax + 18 * d, at) }, p)
+        p.style = Paint.Style.FILL
+        c.drawPath(Path().apply { moveTo(ax + 28 * d, at); lineTo(ax + 16 * d, at - 10 * d); lineTo(ax + 16 * d, at + 10 * d); close() }, p)
+        text(c, "250 m", top.left + 66 * d, top.top + 34 * d, 22f, Color.WHITE, bold = true)
+        text(c, "Rue des Tilleuls", top.left + 66 * d, top.top + 62 * d, 17f, 0xFFDDE7E2.toInt())
+        // Arrival time, time and distance left
+        val bar = RectF(10 * d, h - 58 * d, w - 10 * d, h - 10 * d)
+        p.color = 0xF0202631.toInt(); c.drawRoundRect(bar, 14 * d, 14 * d, p)
+        text(c, "18:42", bar.left + 16 * d, bar.bottom - 16 * d, 20f, 0xFF4ADE80.toInt(), bold = true)
+        text(c, "24 min · 17 km", bar.right - 16 * d, bar.bottom - 16 * d, 18f, Color.WHITE, align = Paint.Align.RIGHT)
+    }
+}

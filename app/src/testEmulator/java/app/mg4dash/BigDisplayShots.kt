@@ -47,6 +47,13 @@ class BigDisplayShots {
     }
 
     @Test fun home() = shoot(MainActivity::class.java, "big_home.png")
+
+    /** README (big_quad.png): Four in English, the live power in the bottom left quarter (not the Trip card). */
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun homeReadme() {
+        prefs.raw.edit().putString("home_layout_big", "big_quad").putString("slots_big_quad", "tl=climate;tr=media;bl=power,energy,phone;br=hourly,daily")
+            .putString("slot_now_big_quad_bl", "power").commit()
+        shoot(MainActivity::class.java, "big_home_readme.png")
+    }
     @Test fun homeNormalForComparison() { prefs.homeStyle = 0; shoot(MainActivity::class.java, "big_home_off.png") }
 
     /** Settings opened from the enlarged home: Settings at its normal size, home behind still enlarged. */
