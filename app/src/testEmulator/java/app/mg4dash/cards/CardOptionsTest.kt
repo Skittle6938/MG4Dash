@@ -110,27 +110,39 @@ class CardOptionsTest {
     }
 
     @org.junit.experimental.categories.Category(Screenshot::class)
-    @Test fun optionsWindows() {
+    @Test fun optionsWindows() = optionsShots("")
+
+    /** README (climate_options.png): the options windows in English. */
+    @org.junit.experimental.categories.Category(Screenshot::class)
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun optionsWindowsEn() = optionsShots("_en")
+
+    private fun optionsShots(sfx: String) {
         for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
             val a = home(slots, theme)
             for (card in listOf(Card.CONSUMPTION, Card.RADAR, Card.ENERGY, Card.CLIMATE)) {
                 cards(a).getValue(card).view.performLongClick(); idle(2)
                 val d = ShadowDialog.getLatestDialog()
-                save(d.window!!.decorView, "options_${card.id}_$look.png")
+                save(d.window!!.decorView, "options_${card.id}_$look$sfx.png")
                 d.dismiss(); idle(1)
             }
         }
     }
 
     @org.junit.experimental.categories.Category(Screenshot::class)
-    @Test fun cardsOfferedSetting() {
+    @Test fun cardsOfferedSetting() = cardsOfferedShots("")
+
+    /** README (cards_offered.png): the window in English. */
+    @org.junit.experimental.categories.Category(Screenshot::class)
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun cardsOfferedSettingEn() = cardsOfferedShots("_en")
+
+    private fun cardsOfferedShots(sfx: String) {
         for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
             prefs.raw.edit().clear().putInt("theme_mode", theme).commit()
             prefs.cardsOff = setOf("radar", "web", "nav")
             val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
             SettingsActivity::class.java.getDeclaredMethod("cardsOffered").apply { isAccessible = true }.invoke(s); idle(2)
             val d = ShadowDialog.getLatestDialog()
-            save(d.window!!.decorView, "setting_cards_offered_$look.png")
+            save(d.window!!.decorView, "setting_cards_offered_$look$sfx.png")
             d.dismiss(); idle(1)
         }
     }
