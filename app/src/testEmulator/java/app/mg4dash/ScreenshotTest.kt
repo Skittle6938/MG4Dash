@@ -450,6 +450,43 @@ class ScreenshotTest {
         shoot(SettingsActivity::class.java, "settings_bottom_bar.png")
     }
 
+    /** Own pictures (images-fond): the test pictures as home's background, the widgets' background at 50 %. */
+    private fun withPicture(kind: app.mg4dash.system.Backgrounds.Kind, res: String) {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val src = java.io.File.createTempFile("bgpic", "." + res.substringAfterLast('.')).apply {
+            ScreenshotTest::class.java.getResourceAsStream("/backgrounds/$res")!!.use { i -> outputStream().use { i.copyTo(it) } }
+        }
+        org.junit.Assert.assertTrue(app.mg4dash.system.Backgrounds.choose(ctx, kind, src))
+    }
+
+    @Test fun homePicture() {
+        withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_DARK, "test_sombre.png")
+        shoot(MainActivity::class.java, "home_picture.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline()))
+    }
+
+    @Test fun homePictureLight() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        ctx.getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", 2).apply()
+        withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_LIGHT, "test_clair.jpg")
+        shoot(MainActivity::class.java, "home_picture_light.png", androidAuto("Salt & Sunlight", "Coastline Club", "Golden Hours", goldenHours()))
+    }
+
+    /** Settings › Look with the own pictures' rows (images-fond): a dark picture chosen, in English. */
+    @Test fun settingsLook() {
+        withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_DARK, "test_sombre.png")
+        val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
+        sp.edit().putInt("theme_mode", 1).commit()
+        val a = Robolectric.buildActivity(SettingsActivity::class.java,
+            android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, 1)).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        // Scrolled down to the pictures' rows
+        fun scrolls(v: View): List<android.widget.ScrollView> = (if (v is android.widget.ScrollView) listOf(v) else emptyList()) +
+            ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { scrolls(g.getChildAt(it)) } } ?: emptyList())
+        scrolls(a.window.decorView).filter { it.isShown }.forEach { it.scrollTo(0, it.getChildAt(0).height) }
+        repeat(2) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        save(a.window.decorView, "settings_look.png")
+    }
+
     @Test fun home() = shoot(MainActivity::class.java, "home.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline()))
     @Test fun climate() = shoot(ClimateActivity::class.java, "climate.png")
     @Test fun vehicle() = shoot(app.mg4dash.pages.VehicleActivity::class.java, "vehicle.png")
