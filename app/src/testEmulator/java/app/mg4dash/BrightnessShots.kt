@@ -76,6 +76,8 @@ class BrightnessShots {
         for ((lang, theme) in runs) for (big in listOf(false, true)) {
             if (big && (lang != "fr" || theme != 1)) continue
             RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
+            // The first profile named in this run's language ("Main" in English, not the French run's "Principal")
+            RuntimeEnvironment.getApplication().getSharedPreferences(app.mg4dash.system.Profiles.FILE, android.content.Context.MODE_PRIVATE).edit().clear().commit()
             prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true)
                 .putInt("theme_mode", theme).putInt("settings_tab", 1).putBoolean("bright_smart", true)
                 .putString("bright_curve_dark", dark.encode()).putString("bright_curve_light", light.encode())
