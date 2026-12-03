@@ -471,20 +471,29 @@ class ScreenshotTest {
         shoot(MainActivity::class.java, "home_picture_light.png", androidAuto("Salt & Sunlight", "Coastline Club", "Golden Hours", goldenHours()))
     }
 
-    /** Settings › Look with the own pictures' rows (images-fond): a dark picture chosen, in English. */
-    @Test fun settingsLook() {
+    /** Settings › Look, its top (theme, colours, brightness), a dark picture chosen, in English. */
+    @Test fun settingsLook() = look(scrolled = false, "settings_look.png")
+
+    /** Settings › Look scrolled to the own pictures' rows (images-fond), its left column. */
+    @Test fun settingsLookPictures() = look(scrolled = true, "settings_look_pictures.png")
+
+    private fun look(scrolled: Boolean, name: String) {
         withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_DARK, "test_sombre.png")
         val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
         sp.edit().putInt("theme_mode", 1).commit()
         val a = Robolectric.buildActivity(SettingsActivity::class.java,
             android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, 1)).setup().get()
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-        // Scrolled down to the pictures' rows
+        if (!scrolled) { save(a.window.decorView, name); return }
         fun scrolls(v: View): List<android.widget.ScrollView> = (if (v is android.widget.ScrollView) listOf(v) else emptyList()) +
             ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { scrolls(g.getChildAt(it)) } } ?: emptyList())
         scrolls(a.window.decorView).filter { it.isShown }.forEach { it.scrollTo(0, it.getChildAt(0).height) }
         repeat(2) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-        save(a.window.decorView, "settings_look.png")
+        val root = a.window.decorView
+        val full = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
+        // The left column only (the right one is empty down there)
+        val crop = Bitmap.createBitmap(full, 0, 0, 1000, full.height)
+        java.io.File(java.io.File("build/screenshots").apply { mkdirs() }, name).outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun home() = shoot(MainActivity::class.java, "home.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline()))
