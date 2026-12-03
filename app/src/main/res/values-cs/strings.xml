@@ -476,7 +476,7 @@
     <string name="sw_batt_temp">Baterie %1$d °C</string>
     <string name="st_map_vdock">Svislá lišta vlevo (všechny obrazovky a MG4Radio): %1$s</string>
     <string name="st_wide_bar">Široká boční lišta</string>
-    <string name="st_wide_bar_desc">Dvakrát širší, s většími ikonami, snáze se trefíte za jízdy.</string>
+    <string name="st_wide_bar_desc">Asi o třetinu širší, s většími ikonami, snáze se trefíte za jízdy.</string>
     <string name="st_map_titles">Skrýt názvy widgetů (všechna rozložení): %1$s</string>
     <string name="st_map_vdock_btn">Svislá lišta</string>
     <string name="st_bar">Lišta nabídky</string>

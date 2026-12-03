@@ -34,6 +34,7 @@ jobs:
             --tests app.mg4dash.ScreenshotTest.homePicture \
             --tests app.mg4dash.ScreenshotTest.homePictureLight \
             --tests app.mg4dash.ScreenshotTest.settingsLook \
+            --tests app.mg4dash.ScreenshotTest.settingsLookPictures \
             --tests app.mg4dash.ScreenshotTest.climateLight \
             --tests app.mg4dash.ScreenshotTest.energyLight \
             --tests app.mg4dash.ScreenshotTest.settingsLight \

@@ -109,7 +109,9 @@ The default home screen (*Standard* style, *Full* layout) shows, from left to ri
 - **Media**: the source playing, with its picture.
 - **Trip, power or phone**: the bottom-right card; swipe it for the next one.
 
-MG4Dash is always full screen: the SAIC side bar and the top bar stay hidden, also during calls.
+MG4Dash is always full screen: the SAIC side bar and the top bar stay hidden, also during calls. During a call, the vertical bar leaves a gap where the car's call bar shows, so none of its icons is covered.
+
+To put a picture of your own behind the cards, see [Background pictures](#background-pictures-and-startup-screen).
 
 <details>
 <summary>Climate card details</summary>
@@ -118,7 +120,7 @@ MG4Dash is always full screen: the SAIC side bar and the top bar stay hidden, al
 - Long press **A/C** for intermittent A/C: the compressor runs and rests in cycles; tap A/C to stop.
 - Tap the temperature area for the Climate page.
 - Long press the power button for [Keep climate on](#keep-climate-on).
-- **Long press the card** for its settings: calibration of the displayed set point (−5° to +5°, display only), the intermittent A/C cycle times, the heating / cooling shown on the card, heated seats and wheel (auto, yes, no), Keep climate on, and on old firmwares, keeping MG4Dash in front of the SAIC climate screen.
+- **Long press the card** for its settings: calibration of the displayed set point (−5° to +5°, display only), the intermittent A/C cycle times and *Resume on the next trip* (on by default; off, the cycle ends with the trip), the heating / cooling shown on the card, heated seats and wheel (auto, yes, no), Keep climate on, and on old firmwares, keeping MG4Dash in front of the SAIC climate screen.
 
 </details>
 
@@ -144,6 +146,10 @@ Energy left is the charge level × estimated battery health × usable capacity w
 - *Voltage and current under the power bar*.
 - The map layout's stack going back to the battery when plugged in.
 - *Start V2L when the cable is plugged in*.
+- *Record charges* (on by default) and the *Charge history* (see [Charges](#charges)).
+- *Open the charge page when a cable is plugged in* and *Switch the car off on a slow charger* (once an AC charge has started, in P); both off by default.
+
+While a charge or V2L is flowing, the card shows its live curve, with a Stop button and the price of the charge.
 
 ![Live power in the energy card, driving](docs/screenshots/home_energy_card_power_driving.png)
 
@@ -156,7 +162,7 @@ Every place of the home screen holds one or more cards; a swipe on a place shows
 | Card | What it shows | Long press |
 |---|---|---|
 | **Climate** | Temperature, fan, air, heated seats | calibration, intermittent A/C, Keep climate on |
-| **Energy** | Battery, range, consumption, drive mode, regeneration | live power, voltage and current, V2L |
+| **Energy** | Battery, range, consumption, drive mode, regeneration; the live curve while charging | live power, voltage and current, V2L, charge history, what to do when plugged in |
 | **App** (map) | OpenStreetMap map following the car, or another app | zoom, map colours, offline switch; menu of apps |
 | **Consumption** | Consumption curves by trip, since the last charge or over 12 months | periods, consumption at rest, clear the curve |
 | **Shortcuts** | Apps and Home Assistant actions | Home Assistant settings |
@@ -172,8 +178,24 @@ Every place of the home screen holds one or more cards; a swipe on a place shows
 | **Lyrics** | Lyrics of the song playing, synchronized when available; a tap opens the karaoke view | Wi-Fi only, cache, lyrics timing, floating pill and its previous line |
 | **Chrono** | 0-50, 0-100 and 80-120 km/h timing, last 10 runs and records | Sport mode and climate off during a run, history, each run's power curve |
 | **Voice memos** | Records voice memos, even when another screen is shown | play back, rename, delete, copy or move to a USB stick, recording settings |
+| **Android Auto** | The phone's Android Auto picture (MG4Link's extra map); a tap opens Android Auto | |
 
-Lyrics, Chrono and Voice memos are optional: place them from the home screen's edit mode.
+Recent trips, Driving, Speed cameras, Guidance, Lyrics, Chrono, Voice memos and Android Auto only show where you place them, from the home screen's edit mode.
+
+<details>
+<summary>Android Auto card</summary>
+
+With [MG4Link](https://github.com/Skittle6938/MG4Link) and its *Extra map*, the phone draws a second Android Auto picture straight into the card, at the card's exact size, while MG4Link's own screen is not in front. A tap opens Android Auto full screen. Until the picture is there, the card says why:
+
+- *Waiting for Android Auto. Touch to open it.*
+- the extra map goes to the cluster: choose *Other app* in MG4Link (*Extra map › Where to show it*);
+- *Extra map* is off in MG4Link;
+- the phone isn't sending the extra map;
+- *Needs a recent MG4Link*.
+
+The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Link 2.2.8-beta26 or later.
+
+</details>
 
 | | | |
 |---|---|---|
@@ -185,7 +207,7 @@ Lyrics, Chrono and Voice memos are optional: place them from the home screen's e
 - **Map**: follows the car, north up or heading up (tap the recenter button again). At rest a one-finger swipe changes card; touch the map once to wake it (its outline lights up), then one finger moves it and two fingers zoom. Without a data connection the map stays while the area is in the tile cache, then home can switch to the energy card (optional).
 - **Another app**: long press the card and pick the OpenStreetMap map, one of the last 3 apps or *Other app…*, for example ABRP or Waze. It runs live inside the card and rests and wakes like the map.
 - **Full screen**: a double tap enlarges the card over the screen; a double tap, Home or any bar button brings it back.
-- **Detached window** (off by default): in the edit mode, *Double tap on the app › Detached window* makes the double tap take the card out of its place into a window over home. Long press it › *Move / resize* to move it, pull a corner or a side, or use two fingers, then OK.
+- **Detached window** (off by default): in the edit mode, *Double tap* set to *Window* in the App card's place makes the double tap take the card out of its place into a window over home. Long press it › *Move / resize* to move it, pull a corner or a side, or use two fingers, then OK.
 - **Turn-by-turn**: with [MG4Link](https://github.com/Skittle6938/MG4Link) or another Headunit Revived-based app, the next manoeuvre shows over the map. The stock Android Auto app does not give this information.
 
 | EV route planner in the App card | Navigation banner over the map |
@@ -198,8 +220,8 @@ Lyrics, Chrono and Voice memos are optional: place them from the home screen's e
 <summary>Consumption, shortcuts and web app cards in detail</summary>
 
 - **Consumption**: a tap goes to the next period: since the last charge, current trip, or the last 12 months. The dashed line is the average (energy out of the battery minus regeneration, over the distance). *Regen* shows the energy recovered and the part of the distance it powered.
-- **Shortcuts**: apps or Home Assistant actions (scripts, automations, scenes, gate, garage door…), 4 to 32 by the size of the place. Tap an empty slot or long press a slot to change it. A Home Assistant shortcut shows its live state under its name. The Home Assistant address and token are in the card's long press › *Home Assistant settings*: type them with Dash's keyboard, or import them from a `mg4dash_ha.txt` file at the root of a USB stick (address on one line, token on another).
-- **Web app** (off by default): turn it on in the edit mode and touch its line for its list of addresses. At rest it behaves like the other cards; touch it once to use it as in a browser. On the car the page is shown by *MG4Dash Web*, a small app embedded in MG4Dash (Android refuses web pages to an app with system rights). Many recent sites need the [recent web engine](#updates-backups-and-companion-apps).
+- **Shortcuts**: apps or Home Assistant actions (scripts, automations, scenes, gate, garage door…), 4 to 32 by the size of the place. Tap an empty slot or long press a slot to change it. A Home Assistant shortcut shows its live state under its name; a command can *Ask for confirmation first* in a big window before it is sent (gate, garage door…). The Home Assistant address and token are in the card's long press › *Home Assistant settings*, or Settings › **General** › *Home Assistant*: type them with Dash's keyboard, or import them from a `mg4dash_ha.txt` file at the root of a USB stick (address on one line, token on another).
+- **Web app** (off by default): place it in the edit mode and touch its *Web address* option for its list of addresses. At rest it behaves like the other cards; touch it once to use it as in a browser. On the car the page is shown by *MG4Dash Web*, a small app embedded in MG4Dash (Android refuses web pages to an app with system rights). Many recent sites need the [recent web engine](#updates-backups-and-companion-apps).
 
 | Consumption | Shortcuts |
 |---|---|
@@ -209,11 +231,12 @@ Lyrics, Chrono and Voice memos are optional: place them from the home screen's e
 
 ## Arrange the home screen
 
-**Choose the cards of each place**: pinch the home screen with two fingers, or Settings › **Screen** › *Edit the layout and the widgets*. Each place shows what it can hold:
+**Choose the cards of each place**: pinch the home screen with two fingers, or Settings › **Screen** › *Edit the layout and the widgets*. Each place has its own block, headed by its size (large, medium or small place):
 
-- a **medium place** shows the climate, the media, or cards in turn;
-- in a place of **cards**, touch a card to add it there or remove it (a card is in one place at a time);
-- **Default** puts the layout back as it was; **Done** closes the edit mode.
+- **Cards | Media**: the place shows its cards in turn, or the media alone (the media then uses the swipes for its sources and tracks);
+- touch a card's tile to show it there or remove it; the number on a tile gives the swipe order (a card is in one place at a time, the climate included);
+- under the tiles, the place's options: the App card's app, the web app's addresses, what a *Double tap* does (*Full screen* or *Window*), how long a page stays awake after a touch, and the *Connection bar* there;
+- **Default** puts the layout back as it was; **Done** or the Home key closes the edit mode.
 
 ![Edit mode](docs/screenshots/edit_cards.png)
 
@@ -231,7 +254,7 @@ Lyrics, Chrono and Voice memos are optional: place them from the home screen's e
 |---|---|
 | ![Large display, four places](docs/screenshots/big_quad.png) | ![Standard, map on the right](docs/screenshots/home_map_layout.png) |
 
-The **bar** can be vertical on the driver's side (default), forced left or right, or horizontal at the bottom with the clock; *Wide side bar* makes it twice as wide (Settings › **Screen** › *Bar*).
+The **bar** can be vertical on the driver's side (default), forced left or right, or horizontal at the bottom with the clock; *Wide side bar* gives it the Large display's bigger bar and icons, about a third wider (Settings › **Screen** › *Bar*). It is on by default on a new install.
 
 ## Shortcuts menu
 
@@ -239,7 +262,7 @@ The **bar** can be vertical on the driver's side (default), forced left or right
 
 Slide one finger down from the very top of the screen. The panel follows the finger, over every MG4Dash screen and over other apps, Android Auto included. Slide it back up or touch beside it to close it.
 
-- Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, heated wheel, doors, charge lock, V2L, screen off, cut Android Auto, ADB, profile, large display. Tiles the car does not support are not offered.
+- Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, heated wheel, left and right heated seats (with their level), doors, charge lock, V2L, screen off, cut Android Auto, ADB, profile, large display. Tiles the car does not support are not offered.
 - **Long press** the menu to choose its tiles.
 - **Screen brightness** under the tiles, with **AUTO** (see [brightness](#look-themes-colours-and-brightness)).
 - Settings › **Screen** › *Shortcuts menu* (on by default) also hides MG's fog light button with an overlay, from the head unit's next start, and gives its corner back to the bar.
@@ -257,11 +280,12 @@ The media card follows the car's active source (DAB / FM radio, Bluetooth, USB, 
 
 - **Swipe** up / down for the next source, left / right for the next / previous track.
 - **Tap the source name** for the source menu: it lists only the sources available now.
-- **Tap the picture** to open the source's app; **long press play / pause** for the Sound page.
+- **Tap the picture** to open the source's app (for MG4Dash's web app, its page); **long press play / pause** for the Sound page.
+- **Long press the card** for its settings: source and playback at startup, *Pause when leaving READY*, and MG4Radio's bands.
 - **Open Android Auto from anywhere**: with a phone connected, slide one finger in from the left or right edge of the screen.
 - **Cut the phone connection**: double tap the Android Auto button of the bar. The icon turns red and the phone stays on Bluetooth for calls and music; double tap again to bring Android Auto back.
 
-**At startup** (Settings › **Media and sounds**): the *Source at startup* is *Automatic* by default (back to the last source still available), the car's choice, or a fixed source. *Playback at startup* resumes as when the car was switched off, always paused or always playing. The startup sequence and the startup sound wait until the car is really in use: screen on, and READY, or playback started by you (unlocking or opening a door is not enough). Opening the boot of a locked car plays nothing ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause when leaving READY* (off by default) pauses playback when the car leaves READY; it plays again when READY comes back.
+**At startup** (long press the media card): the *Source at startup* is *Automatic* by default (back to the last source still available), the car's choice, or a fixed source. *Playback at startup* resumes as when the car was switched off, always paused or always playing. The startup sequence and the startup sound wait until the car is really in use: screen on, and READY, or playback started by you (unlocking or opening a door is not enough). Opening the boot of a locked car plays nothing ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause when leaving READY* (off by default) pauses playback when the car leaves READY; it plays again when READY comes back.
 
 ### Synchronized lyrics
 
@@ -272,9 +296,9 @@ Place the optional **Lyrics** card from the home screen's edit mode. When a song
 
 - **Steering wheel** left / right change track on the source shown, apps included. The car still hands these buttons to its last own source (often the radio); MG4Dash puts the radio back on its station and returns to the app at once.
 - **Other apps** playing music (MG4Link, SimpMusic…) are offered as sources. Switching to an app sends it play, leaving it pauses it.
-- **The Android Auto button of the bar** (Settings › **Media and sounds**) opens the original Android Auto, CarPlay or another app such as MG4Link.
-- With **MG4Radio** on SWI69, DAB and FM can be two separate sources, and the AM band can be added.
-- A **startup sound** of your own (an audio file from a USB stick or the internal storage, 30 s and 20 MB at most) can play when the car starts, with its own volume (Settings › **Media and sounds**).
+- **The Android Auto button of the bar** opens the original Android Auto, CarPlay or another app such as MG4Link: long press it to choose.
+- With **MG4Radio**, DAB and FM can be two separate sources, and the AM band can be added where the car's radio has it (media card's long press).
+- A **startup sound** of your own (an audio file from a USB stick or the internal storage, 30 s and 20 MB at most) can play when the car starts, with its own volume (Settings › **General** › *Startup sound*).
 
 </details>
 
@@ -284,9 +308,18 @@ Place the optional **Lyrics** card from the home screen's edit mode. When a song
 
 ![Climate page](docs/screenshots/climate.png)
 
-The car's real dashboard, with the air flowing from its vents: orange when it heats, blue when it cools, faster as the fan goes up. Touch the windscreen, face or feet to choose where the air goes. The glass panels hold the temperature and fan on the driver's side, and AUTO, A/C, ECO, recirculation and defrost on the other. A long press on the picture switches between left- and right-hand drive. In the light theme it is a day picture. Open it from the temperature area of the climate card.
+The car's real dashboard, with the air flowing from its vents: orange when it heats, blue when it cools, faster as the fan goes up. Touch the windscreen, face or feet to choose where the air goes. The glass panels hold the temperature and fan on the driver's side, and AUTO, A/C, ECO, recirculation and defrost on the other. On equipped cars the front seats and the steering wheel glow with their heat, the seats with their level; a touch on the wheel turns its heat on or off. A long press on the picture switches between left- and right-hand drive. In the light theme it is a day picture. Open it from the temperature area of the climate card.
 
 ![Climate page, light theme](docs/screenshots/climate_light.png)
+
+### Climate pop-up on the steering wheel (SWI69)
+
+Set a star's short press to *Climate pop-up* (Settings › **General** › *Steering wheel stars*): the car's own pop-up opens and the right joystick sets the climate. MG4Dash adds to it:
+
+- **Centre** pressed again in AUTO: back to manual with the previous settings; held: the climate off.
+- **Directions held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right). Lamps on the pop-up show them.
+
+While the pop-up is shown, the stars open no page.
 
 ### Keep climate on
 
@@ -307,11 +340,18 @@ A see-through car with its battery at its real place, filling with the charge. B
 
 The **battery** line under the car estimates the battery's health: while driving, MG4Dash measures the energy taken from the battery against the drop in %, and from a 15 % drop gives a dated measurement of the usable capacity. Its window (tap that line) sets the battery model and your own capacity when new. This is an estimate, not an official measurement.
 
+### Charges
+
+Every AC and DC charge and every V2L session is recorded (energy card's long press › *Record charges*, on by default): its power curve, kWh, 10 → 80 % time, place (the nearest charging station from OpenStreetMap, else the address) and price (the Trips page's kWh price by default; per kWh, total paid or free for a given charge, asked on the card at the start of a fast charge).
+
+- **While charging**, the energy card shows the live curve; a tap opens the charge page: power by battery level or over time, with the last charge at the same place dashed.
+- **Energy page › Charges**: the live charge and the last ones; *Whole history* opens the **Charge history**: sessions as cards to slide, filtered by fast, slow or V2L, and a month calendar. Each session can be renamed, priced or deleted.
+
 ### Vehicle
 
 ![Vehicle page](docs/screenshots/vehicle.png)
 
-Your car in the centre, in your colours: touch it for the other view (three-quarter or profile), long press it for **Colours and style** (version, wheels, black roof, MG and fun colours, liveries). Tyre pressures and temperatures hang under the wheels. A label below each reading marks pressures under 2.40 bar in amber and under 2.20 bar in red. Warnings from the vehicle appear in red as “TPMS · Check”. Top right, the gear engaged (P R N D), with the parking brake telltale in P. The daytime running lights always glow softly; with the lights on, in the dark theme, the headlights, the rear lamp and the light on the road ahead come on too. On the left, drive mode, steering and brake pedal (Custom mode), regeneration and one-pedal driving, energy saving, lane keeping, emergency braking, sign recognition and drowsiness warning, each changed with a touch. On the right, range, today's trips, the car's state, and the running apps of the head unit (tap the head unit section).
+Your car in the centre, in your colours: touch it for the other view (three-quarter or profile), long press it for **Colours and style** (version, wheels, black roof, MG and fun colours, liveries). Tyre pressures and temperatures hang under the wheels. A label below each reading marks pressures under 2.40 bar in amber and under 2.20 bar in red. Warnings from the vehicle appear in red as “TPMS · Check”. Top right, the gear engaged (P R N D), with the parking brake telltale in P. The daytime running lights always glow softly; with the lights on, in the dark theme, the headlights, the rear lamp and the light on the road ahead come on too. On the left, drive mode, steering and brake pedal (Custom mode), regeneration and one-pedal driving, energy saving, lane keeping, emergency braking, sign recognition and drowsiness warning, each changed with a touch. On the right, range, today's trips, the car's state, and the running apps of the head unit (tap the head unit section). Right of the car, a padlock locks or unlocks the doors, and a toggle closes (up) or opens (down) all the windows, with Stop between them; the windows go down in the car's doors as they open. Where the firmware has no windows access, only the padlock stays.
 
 ![Vehicle page, light theme](docs/screenshots/vehicle_light.png)
 
@@ -338,25 +378,27 @@ Tap the **gear** on the bar. Settings has five tabs; the profile menu (*Profile:
 | Tab | What you find there |
 |---|---|
 | **Screen** | Home style and layout, edit the layout and the cards, *Cards offered*, the gesture tour, the bar (position, wide bar), the shortcuts menu |
-| **Look** | Light, dark or automatic, night after sunset, panel outline, background and button colours (24 each), brightness |
-| **Media and sounds** | Source and playback at startup, the Android Auto button of the bar, the startup sound, MG4Radio's bands (with MG4Radio) |
-| **General** | Units, tyre pressure unit, clock, MG4Dash keyboard, 4G data of the last 30 days and its detail |
-| **System** | Replace SAIC home, maintenance mode, updates, settings backup, diagnostics (compatibility test, log, ADB at start, energy data recorder) |
+| **Look** | Light, dark or automatic, night after sunset, panel outline, background and button colours (24 each), [background pictures and startup screen](#background-pictures-and-startup-screen), brightness |
+| **General** | *Language and formats* (MG4Dash's language or the car's, units, tyre pressure, clock), MG4Dash keyboard, startup sound, steering wheel stars, Home Assistant, 4G data of this month and its detail |
+| **System** | Replace SAIC home, maintenance mode, updates, settings backup, diagnostics (compatibility test, log, storage and *Clean now*, *Limit the car's own system logs*, ADB at start) |
+| **Windows** | Closing the windows when leaving the car, and each window's travel times and calibration |
 
 | Screen | Look |
 |---|---|
 | ![Settings, Screen](docs/screenshots/settings_screen.png) | ![Settings, Look](docs/screenshots/settings_look.png) |
-| **Media and sounds** | **General** |
-| ![Settings, Media and sounds](docs/screenshots/settings_media.png) | ![Settings, General](docs/screenshots/settings_general.png) |
-| **System** | |
-| ![Settings, System](docs/screenshots/settings_system.png) | |
+| **General** | **System** |
+| ![Settings, General](docs/screenshots/settings_general.png) | ![Settings, System](docs/screenshots/settings_system.png) |
+| **Windows** | |
+| ![Settings, Windows](docs/screenshots/settings_windows.png) | |
 
 **Settings that moved to their card or page** (long press the card):
 
 | Setting | Where |
 |---|---|
 | Climate calibration, intermittent A/C, heated seats and wheel, Keep climate on | Climate card |
-| Live power in the energy card, voltage and current, V2L | Energy card |
+| Live power in the energy card, voltage and current, V2L, charge recording and history, what to do when plugged in | Energy card |
+| Source and playback at startup, pause when leaving READY, MG4Radio's bands | Media card |
+| The app of the bar's Android Auto button | Long press that button |
 | MG4 XPower, full-throttle effects and their sound | Power card |
 | Map zoom, map colours, switch to the energy widget when offline | App card (long press › gear) |
 | Consumption at rest, clear a curve | Consumption card |
@@ -391,7 +433,26 @@ When a refresh fails (no data connection) the last forecast stays for up to 3 ho
 <details>
 <summary>4G data</summary>
 
-Settings › **General** shows the car's 4G data over the last 30 days. *See the detail* opens it by use and by day, the Wi-Fi's too, with an optional monthly quota and an alert.
+Settings › **General** shows the car's 4G data this month: the counter starts again on the 1st, like MG's 1 GB plan. *See the detail* opens it by use (MG4Link's own line included) and day by day, the Wi-Fi's too, with a *Month* menu over the last 12 months, an *Alert threshold*, *Reset the counter* and *Updates on Wi-Fi only*.
+
+</details>
+
+<details>
+<summary>Language and formats</summary>
+
+Settings › **General** › *Language and formats* groups the *Language* (*Automatic (like the car)* or one of the eight; a chosen language no longer follows the car's), the *Units*, the *Tyre pressure* unit and the *Clock* (12 h or 24 h).
+
+</details>
+
+<details>
+<summary>Windows: closing them when leaving the car</summary>
+
+Settings › **Windows**, where the car gives access to the windows:
+
+- *Close the windows when leaving*: after a trip, when the car leaves READY in P (opening the driver's door). It arms after a *Speed reached* and / or a *Time in READY*, closes after a *Delay before closing*, with an optional *Warning beep* and its volume. *Last close* says how the last one went. If MG4Control also closes the windows, keep only one of the two on.
+- *Window calibration*: only the driver's window reports its position; the three others are moved for a set time, 5 s each way by default. *Calibrate* times one (stopped, lever in P), or set its *Down* and *Up* times with the arrows by 0.1 s; *Default* puts every window back on 5 s.
+
+The stars can also open, close or stop all the windows, and the Vehicle page has the same commands.
 
 </details>
 
@@ -400,6 +461,17 @@ Settings › **General** shows the car's 4G data over the last 30 days. *See the
 **Theme** (Settings › **Look**): **Auto** (default, follows the car's lights), **Dark** or **Light**. In Auto, *Night after sunset* (on by default) makes it dark from sunset to sunrise at the car's position, computed on the head unit. The switch waits for stable lights and fades smoothly.
 
 **Colours**: 24 backgrounds and 24 button colours, the first ones on the tab and *More colours…* for the whole grid. They apply to every page and to [MG4Radio](https://github.com/Skittle6938/MG4Radio). Battery green, heating orange, cooling cyan and alert red keep their meaning.
+
+### Background pictures and startup screen
+
+![Home with a background picture](docs/screenshots/home_picture.png)
+
+Settings › **Look** › *Background picture · Dark*, *Background picture · Light* and *Startup screen* each open the pictures found: JPG, PNG or WebP files at the root of the USB stick or in its `MG4Dash` folder, or in `Download/MG4Dash` in the car's memory. The one touched is copied into MG4Dash and cropped to the 1920 × 720 screen, centred and never stretched; the stick can then be removed. The first tile (*Plain colours*, or the *MG4Dash logo* for the startup screen) goes back to MG4Dash's own.
+
+- Each profile has its own pictures; a picture no profile uses any more is deleted. They are part of the [settings backup](#updates-backups-and-companion-apps).
+- *Widgets' background over a picture*: 0, 25, 50 (default), 75 or 100 %, black in the dark look and white in the light look. The map, the web app, the Android Auto, Guidance and media cards stay opaque.
+
+![Settings, Look, the pictures' rows](docs/screenshots/settings_look_pictures.png)
 
 **Brightness** (Settings › **Look** › *Brightness*): *Smart* is the default, *Original* is Android's own automatic mode. The car's light sensor gives Android no real reading, so the smart mode estimates the light outside from the sun's height at the car's position, the cloud cover of the forecast and the side lights. Each correction you make with the brightness bar of the shortcuts menu becomes a point of its curve.
 
@@ -416,10 +488,10 @@ By default the curve gives 15 % at night, 35 % at dusk, 70 % on a grey day and 1
 
 Choose one of up to five profiles at the top of **Settings** or from the *Profile* shortcut tile. In **Manage profiles**, tap the driver’s name to rename it and select the categories to apply. Under **Associated phone**, choose a paired phone. Its switch pauses or resumes automatic profile selection.
 
-- **Dashboard** includes the layout, widgets, shortcuts, appearance, media and radar preferences. Leave it off to keep the dashboard already on screen.
+- **Dashboard** includes the layout, widgets, shortcuts, appearance (background pictures included), media and radar preferences. Leave it off to keep the dashboard already on screen.
 - Dash applies **Driving aids** first, then **Driving**, **Dashboard** and **Comfort**. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores the saved values.
 - **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies the categories and their switches. You can then associate the new profile with its own phone.
-- In **Settings › General › Steering wheel stars**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, the windows, or a Home Assistant action if you’ve configured Home Assistant. Use *Test presses* to check the buttons on your firmware.
+- In **Settings › General › Steering wheel stars › Configure shortcuts**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, opening, closing or stopping all the windows, the heated seats or wheel (equipped cars), a Home Assistant action if you’ve configured Home Assistant, or on SWI69 the [climate pop-up](#climate-pop-up-on-the-steering-wheel-swi69) (short press only). Use *Test presses* to check the buttons on your firmware.
 
 ![Profile window](docs/screenshots/profile_window.png)
 
@@ -440,9 +512,9 @@ Place the **Speed cameras** card on the home screen (pinch the home screen). It 
 
 ## Updates, backups and companion apps
 
-**Updates** (Settings › **System**): one line each for MG4Dash, MG4Radio and MG4Link, with the installed and latest versions. *Install* shows the release notes and installs. *Check automatically* (on by default) looks once a week, or every day with *Include beta versions*. A new official release is also offered on the home screen. A download cut by the network goes on where it stopped. Since 1.8.0, the published app is shrunk with R8: about 8.6 MB instead of 14.9 MB.
+**Updates** (Settings › **System**): one line each for MG4Dash, MG4Radio and MG4Link, with the installed and latest versions. *Install* shows the release notes and installs. *Check automatically* (on by default) looks once a week, or every day with *Include beta versions*. A new official release is also offered on the home screen. If GitHub's release list misses a new release, the newest tag is used instead. A download cut by the network goes on where it stopped; *Try again* after a failure checks GitHub afresh. With *Updates on Wi-Fi only* (4G data detail), checks and downloads wait for the Wi-Fi. Since 1.8.0, the published app is shrunk with R8: about 8.6 MB instead of 14.9 MB.
 
-**Settings backup** (Settings › **System**): *Save to the USB stick* writes every setting, the profiles, the startup sound and the web addresses to `mg4dash_settings_YYYYMMDD_HHMM.json` at the root of the stick. *Include the history* adds the trips, consumption and battery health; *Include the Home Assistant token* adds the token, in plain text. *Restore…* lists the backups on the stick; MG4Dash replaces its settings and restarts.
+**Settings backup** (Settings › **System**): *Save to the USB stick* writes every setting, the profiles, the startup sound, the background pictures and the web addresses to `mg4dash_settings_YYYYMMDD_HHMM.json` at the root of the stick. *Include the history* adds the trips, consumption and battery health (not the charge history, which stays on the head unit); *Include the Home Assistant token* adds the token, in plain text. *Restore…* lists the backups on the stick; MG4Dash replaces its settings and restarts.
 
 <details>
 <summary>MG4Radio, the recent web engine and uninstalling</summary>
@@ -526,6 +598,13 @@ After an install, Android may ask which home to use: choose MG4Dash and *Always*
 <summary>A feature is missing on my car</summary>
 
 The firmware probably does not expose it (see [Before you install](#before-you-install)). Run the compatibility test (Settings › **System** › *Diagnostics*) and open the issue it prepares.
+
+</details>
+
+<details>
+<summary>Report a bug with the log</summary>
+
+MG4Dash keeps its log on the head unit for 7 days (20 MB at most), across switching the car off, restarts and crashes. Settings › **System** › *Diagnostics* › *Log* shows the latest lines; *Export to the USB stick* writes `mg4dash_log_YYYYMMDD_HHMM.txt` with the compatibility report, Android's own records of MG4Dash's crashes and freezes (ANR) and of system restarts, the last crash's whole stack, then the log kept. Above 20 MB it is zipped, so it can be attached to a GitHub issue. *Eject the USB stick* before removing it. If the car refuses to write on the stick, the file goes to `Download/MG4Dash` in its memory.
 
 </details>
 
