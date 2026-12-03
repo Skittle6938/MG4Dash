@@ -39,7 +39,26 @@ jobs:
             --tests app.mg4dash.ScreenshotTest.energyLight \
             --tests app.mg4dash.ScreenshotTest.settingsLight \
             --tests app.mg4dash.ScreenshotTest.splashFrames \
-            --tests app.mg4dash.BigDisplayShots.home             --tests app.mg4dash.PagesReadmeShots \
+            --tests app.mg4dash.BigDisplayShots.home \
+            --tests app.mg4dash.PagesReadmeShots \
+            --tests app.mg4dash.ScreenshotTest.editCardsReadme \
+            --tests app.mg4dash.ScreenshotTest.homeEnergyCardPowerDriving \
+            --tests app.mg4dash.ScreenshotTest.shortcutsMenuDark \
+            --tests app.mg4dash.ScreenshotTest.homeMapAppPlanner \
+            --tests app.mg4dash.ScreenshotTest.homeMapLayout \
+            --tests app.mg4dash.ScreenshotTest.homeMapLayoutConsumption \
+            --tests app.mg4dash.ScreenshotTest.homeNavMapRoundabout \
+            --tests app.mg4dash.ScreenshotTest.homeMapLayoutShortcuts \
+            --tests app.mg4dash.ScreenshotTest.phone \
+            --tests app.mg4dash.ScreenshotTest.climateHoldEn \
+            --tests app.mg4dash.ScreenshotTest.settingsTabsEn \
+            --tests app.mg4dash.BigDisplayShots.homeReadme \
+            --tests app.mg4dash.BigDisplayShots.profiles \
+            --tests app.mg4dash.RadarShotTest.settingsPageEn \
+            --tests app.mg4dash.cards.CardOptionsTest.optionsWindowsEn \
+            --tests app.mg4dash.cards.CardOptionsTest.cardsOfferedSettingEn \
+            --tests app.mg4dash.cards.CardGalleryShots.readme \
+            --tests app.mg4dash.BrightnessShots.panelV3 \
             --tests app.mg4dash.BottomDockPagesShots \
             --tests app.mg4dash.GearLightsShots \
             --tests app.mg4dash.ChargeShots
@@ -68,6 +87,8 @@ jobs:
           path: |
             app/build/screenshots/*.png
             app/build/screenshots/*.gif
+            app/build/screenshots/cards/*_en.png
+            app/build/screenshots/cards_en/*.png
             app/build/reports/tests/testEmulatorDebugUnitTest
           retention-days: 14
           if-no-files-found: warn

@@ -42,7 +42,7 @@ class CardGalleryShots {
         Size.QUARTER to (659 to 252), Size.HALF to (659 to 516), Size.BAND to (1330 to 252),
     )
 
-    private fun shoot(name: String, make: (Context) -> HomeCard) {
+    private fun shoot(name: String, make: (Context) -> HomeCard, dir: String = "cards", only: Set<Size>? = null) {
         val app = RuntimeEnvironment.getApplication()
         for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
             Prefs(app).raw.edit().clear().putInt("theme_mode", theme).commit()
@@ -51,6 +51,7 @@ class CardGalleryShots {
             for ((size, wh) in dpSizes) {
                 val h = make(ctx)
                 if (!HomeSlots.fits(h.card, size) && name != "template") continue
+                if (only != null && size !in only) continue
                 val d = ctx.resources.displayMetrics.density
                 val w = (wh.first * d).toInt(); val ht = (wh.second * d).toInt()
                 // In the cards' frame, as on the home screen (panel background, corners)
@@ -64,7 +65,7 @@ class CardGalleryShots {
                 val bmp = Bitmap.createBitmap(w, ht, Bitmap.Config.ARGB_8888)
                 Canvas(bmp).apply { drawColor(Themes.color(ctx, R.color.bg_top)) }.also { frame.draw(it) }
                 h.shown(false)
-                val out = File("build/screenshots/cards").apply { mkdirs() }
+                val out = File("build/screenshots/$dir").apply { mkdirs() }
                 File(out, "${name}_${size.name.lowercase()}_$look.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 assertTrue("$name drew nothing in $size", frame.width > 0)
             }
@@ -73,4 +74,10 @@ class CardGalleryShots {
 
     @Test fun registeredCards() = HomeCards.factories.forEach { (card, make) -> shoot(card.id, make) }
     @Test fun template() = shoot("template", ::TemplateCard)
+
+    /** README (card_*.png): the guidance, speed camera, recent trips cards and the template, medium, in English. */
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun readme() {
+        for (card in listOf(HomeSlots.Card.NAV, HomeSlots.Card.RADAR, HomeSlots.Card.TRIPS)) shoot(card.id, HomeCards.factories.getValue(card), "cards_en", setOf(Size.MEDIUM))
+        shoot("template", ::TemplateCard, "cards_en", setOf(Size.MEDIUM))
+    }
 }
