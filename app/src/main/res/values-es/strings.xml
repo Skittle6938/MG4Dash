@@ -1742,4 +1742,15 @@
     <string name="chg_v2l_live">V2L en curso</string>
     <string name="chg_v2l_stops_at">se detiene al %1$d %%</string>
     <string name="chg_while_flowing">durante la carga</string>
+    <string name="bg_home_dark">Imagen de fondo · Oscuro</string>
+    <string name="bg_home_light">Imagen de fondo · Claro</string>
+    <string name="bg_splash">Pantalla de inicio</string>
+    <string name="bg_plain">Colores lisos</string>
+    <string name="bg_logo">Logo de MG4Dash</string>
+    <string name="bg_own">Imagen propia</string>
+    <string name="bg_opacity">Fondo de los widgets sobre una imagen</string>
+    <string name="bg_screen">Pantalla: %1$d × %2$d px. La imagen la llena sin deformarse; lo que sobra se recorta.</string>
+    <string name="bg_none">No hay imágenes en la memoria USB: ponga archivos JPG, PNG o WebP en su raíz o en su carpeta MG4Dash.</string>
+    <string name="bg_copying">Copiando la imagen…</string>
+    <string name="bg_failed">No se puede leer esta imagen.</string>
 </resources>

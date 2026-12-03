@@ -26,7 +26,7 @@ object Profiles {
         "home_style", "home_style_before_big", "home_layout", "home_layout_big", "home_widget", "secondary_widget", "stack_page",
         "stack_auto", "weather_page", "shortcuts_page", "energy_card_power", "conn_icons_hidden", "conn_usb_shown", "fav_phone_count",
         // Look: theme, background, colour, transitions, night at sunset, effects and their volume
-        "theme_mode", "theme_bg", "theme_accent", "theme_smooth", "night_by_sun", "panel_fade", "climate_fx", "climate_fx_mode", "power_fx",
+        "theme_mode", "theme_bg", "theme_accent", "bg_splash", "bg_home_dark", "bg_home_light", "bg_opacity", "theme_smooth", "night_by_sun", "panel_fade", "climate_fx", "climate_fx_mode", "power_fx",
         "fx_sound", "fx_volume", "power_va", "power_fx_on",
         // Bar: at the bottom or vertical, side, wide, the Android Auto button's app
         "vertical_dock", "bar_side", "wide_bar", "dock_aa_target", "dock_slot",

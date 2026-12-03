@@ -4,6 +4,8 @@
     <item name="tag_ac_cycle" type="id" />
     <item name="fullscreen_focus" type="id" />
     <item name="home_panel" type="id" />
+    <!-- A home card showing another app or a picture: its background stays opaque over a home picture (images-fond) -->
+    <item name="card_opaque" type="id" />
     <item name="fullscreen_watch" type="id" />
     <!-- Last image and last tint written on a view (QuietViews) -->
     <item name="tag_shown_image" type="id" />

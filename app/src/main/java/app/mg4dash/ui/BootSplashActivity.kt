@@ -39,14 +39,18 @@ class BootSplashActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Already unlocked (home requested later): directly MG4Dash home
         if (isUnlocked()) { openHome(); return }
-        val v = SplashView(this).apply {
+        // The last profile's own picture (images-fond): alone, filling the screen; else MG4Dash's animated logo
+        val picture = try { app.mg4dash.system.Backgrounds.splash(this)?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) } } catch (_: Throwable) { null }
+        val v = if (picture != null) android.widget.ImageView(this).apply {
+            setImageBitmap(picture); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setBackgroundColor(android.graphics.Color.BLACK)
+        } else SplashView(this).apply {
             version = try { packageManager.getPackageInfo(packageName, 0).versionName.substringBefore('-') } catch (_: Throwable) { "" }
         }
         setContentView(v)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        v.start()
+        (v as? SplashView)?.start()
         try { registerReceiver(unlocked, IntentFilter(Intent.ACTION_USER_UNLOCKED)) } catch (_: Throwable) {}
         handler.postDelayed(poll, 1000)
     }

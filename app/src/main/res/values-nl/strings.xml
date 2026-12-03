@@ -1742,4 +1742,15 @@
     <string name="chg_v2l_live">V2L bezig</string>
     <string name="chg_v2l_stops_at">stopt bij %1$d %%</string>
     <string name="chg_while_flowing">tijdens het laden</string>
+    <string name="bg_home_dark">Achtergrondafbeelding · Donker</string>
+    <string name="bg_home_light">Achtergrondafbeelding · Licht</string>
+    <string name="bg_splash">Opstartscherm</string>
+    <string name="bg_plain">Effen kleuren</string>
+    <string name="bg_logo">MG4Dash-logo</string>
+    <string name="bg_own">Eigen afbeelding</string>
+    <string name="bg_opacity">Achtergrond van de widgets op een afbeelding</string>
+    <string name="bg_screen">Scherm: %1$d × %2$d px. De afbeelding vult het zonder vervorming; wat uitsteekt, wordt afgesneden.</string>
+    <string name="bg_none">Geen afbeelding op de USB-stick: zet JPG-, PNG- of WebP-bestanden in de hoofdmap of in de map MG4Dash.</string>
+    <string name="bg_copying">Afbeelding kopiëren…</string>
+    <string name="bg_failed">Deze afbeelding kan niet worden gelezen.</string>
 </resources>

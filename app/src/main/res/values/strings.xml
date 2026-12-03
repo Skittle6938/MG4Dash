@@ -1742,4 +1742,15 @@
     <string name="chg_v2l_live">V2L in progress</string>
     <string name="chg_v2l_stops_at">stops at %1$d %%</string>
     <string name="chg_while_flowing">while charging</string>
+    <string name="bg_home_dark">Background picture · Dark</string>
+    <string name="bg_home_light">Background picture · Light</string>
+    <string name="bg_splash">Startup screen</string>
+    <string name="bg_plain">Plain colours</string>
+    <string name="bg_logo">MG4Dash logo</string>
+    <string name="bg_own">Own picture</string>
+    <string name="bg_opacity">Widgets\' background over a picture</string>
+    <string name="bg_screen">Screen: %1$d × %2$d px. The picture fills it without being stretched; what goes beyond is cut.</string>
+    <string name="bg_none">No picture on the USB stick: put JPG, PNG or WebP files at its root or in its MG4Dash folder.</string>
+    <string name="bg_copying">Copying the picture…</string>
+    <string name="bg_failed">This picture cannot be read.</string>
 </resources>

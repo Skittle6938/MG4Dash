@@ -99,6 +99,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             val sh = SimpleHome(this)
             simple = sh
             setContentView(sh.root)
+            homePicture(sh.root)
             app.mg4dash.ui.FadeOutline.applyTo(sh.root)
             sh.start()
             warmUpStockLauncherIfNeeded()
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         registerReceiver(callChanged, android.content.IntentFilter("android.bluetooth.headsetclient.profile.action.AG_CALL_CHANGED"))
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        homePicture(b.root)
         b.fanGauge.segments = VehicleState.FAN_MAX
         // Touched or slid along: that fan level, sent once when lifted
         b.fanGauge.onSegmentPick = { CarBridge.setFanLevel(it + 1) }
@@ -271,6 +273,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** One view per card, placed later in its place; a card left out keeps its view, out of the screen. */
     private fun buildPanels() {
         climatePanel = b.climateCard
+        // The media's cover fills its card: kept opaque over a home picture (images-fond)
+        app.mg4dash.ui.FadeOutline.opaque(b.mediaCard)
         // Media: vertical swipe = source (issue #6), left / right = next / previous track, like the buttons
         mediaPanel = app.mg4dash.ui.SwipeBox(this, vertical = true, horizontal = false) { MediaHub.cycleSource(it) }.apply {
             onHorizontal = { if (it > 0) MediaHub.next() else MediaHub.previous() }
@@ -333,6 +337,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 h.options(app.mg4dash.ui.OptionsPopup(this, getString(card.label), card.icon))?.show { h.optionsClosed() }; true
             }
             panels[card] = if (h.framed) frame(h.view) else h.view
+            // Another app's content or a picture: an opaque background over a home picture (images-fond)
+            if (card in app.mg4dash.ui.FadeOutline.OPAQUE) panels[card]?.let { app.mg4dash.ui.FadeOutline.opaque(it) }
         }
         webPanel = panels[Card.WEB]
     }
@@ -1008,6 +1014,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (isShown(Card.WEB) || webDetached) webCard?.show()
         if (isShown(Card.SHORTCUTS)) renderShortcuts()
         Fullscreen.apply(this)
+    }
+
+    /** The driver's own picture behind home (images-fond), for the look shown; else the theme's colours. */
+    private fun homePicture(root: View) {
+        app.mg4dash.system.Backgrounds.homeDrawable(this, app.mg4dash.ui.Themes.isLight(this))?.let { root.background = it }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
