@@ -461,6 +461,8 @@ class ScreenshotTest {
 
     @Test fun homePicture() {
         withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_DARK, "test_sombre.png")
+        // Driving card at the bottom right
+        cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=driving,power,phone", "br" to "driving")
         shoot(MainActivity::class.java, "home_picture.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline()))
     }
 
@@ -468,6 +470,8 @@ class ScreenshotTest {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         ctx.getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", 2).apply()
         withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_LIGHT, "test_clair.jpg")
+        // 0-100 chrono at the bottom right
+        cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=chrono,power,phone", "br" to "chrono")
         shoot(MainActivity::class.java, "home_picture_light.png", androidAuto("Salt & Sunlight", "Coastline Club", "Golden Hours", goldenHours()))
     }
 
@@ -496,7 +500,12 @@ class ScreenshotTest {
         java.io.File(java.io.File("build/screenshots").apply { mkdirs() }, name).outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun home() = shoot(MainActivity::class.java, "home.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline()))
+    /** README home: the Android Auto card with a navigation picture in the middle, the recent trips at the bottom right. */
+    @Test fun home() {
+        cardsOf("full", "tl=climate;tc=aa,map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=trips,power,phone", "tc" to "aa", "br" to "trips")
+        paris()
+        shoot(MainActivity::class.java, "home.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline())) { recentTrips(it); projectionPicture(it) }
+    }
     @Test fun climate() = shoot(ClimateActivity::class.java, "climate.png")
     @Test fun vehicle() = shoot(app.mg4dash.pages.VehicleActivity::class.java, "vehicle.png")
     @Test fun appsPage() = shoot(app.mg4dash.apps.AppsActivity::class.java, "apps_page.png")
@@ -505,6 +514,8 @@ class ScreenshotTest {
     @Test fun homeLight() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         ctx.getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", 2).apply()
+        // Live power at the bottom right
+        cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=power,phone", "br" to "power")
         shoot(MainActivity::class.java, "home_light.png", androidAuto("Salt & Sunlight", "Coastline Club", "Golden Hours", goldenHours()))
     }
 
@@ -666,6 +677,9 @@ class ScreenshotTest {
         val f = app.mg4dash.energy.EnergyMonitor::class.java.getDeclaredField("_tripStartSoc").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
         (f.get(app.mg4dash.energy.EnergyMonitor) as kotlinx.coroutines.flow.MutableStateFlow<Int?>).value = 92
+        // Phone favourites at the bottom right
+        cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=phone,power", "br" to "phone")
+        phoneFavourites()
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         val sf = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }
@@ -769,6 +783,14 @@ class ScreenshotTest {
         org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
             .putInt("home_style", 2).putString("wc_map", "map,consumption,shortcuts,web").putString("web_url", "http://homeassistant.local:8123/mg4").apply()
         editCards("edit_cards_map.png")
+    }
+
+    /** README: the Full layout's edit mode in English, the Trip card not ticked. */
+    @Test fun editCardsReadme() {
+        cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=power,phone,driving")
+        org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
+            .putInt("home_style", 0).apply()
+        editCards("edit_cards.png")
     }
 
     /** Same in the Full layout: weather, bottom right widget and map widget. */
@@ -1312,7 +1334,12 @@ class ScreenshotTest {
     }
 
     /** Shortcuts menu pulled down from the top edge (the real gesture, through the screen's touches). */
-    @Test fun shortcutsMenuDark() = shortcutsMenu(1, "shortcuts_menu_dark.png")
+    @Test fun shortcutsMenuDark() {
+        // Guidance card at the bottom right, a fictional route
+        cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=nav,power,phone", "br" to "nav")
+        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(400, 25, "Rue des Tilleuls", 4, "Turn right", 2, null, null, 9800, 1080L, "18:42"))
+        try { shortcutsMenu(1, "shortcuts_menu_dark.png") } finally { app.mg4dash.map.NavRepo.setForTest(null) }
+    }
     @Test fun shortcutsMenuLight() = shortcutsMenu(2, "shortcuts_menu_light.png")
     @Test fun shortcutsMenuHalf() = shortcutsMenu(2, "shortcuts_menu_half.png", release = false)
 
@@ -1333,7 +1360,50 @@ class ScreenshotTest {
         save(activity.window.decorView, name)
     }
 
-    private fun <T : Activity> shoot(cls: Class<T>, name: String, media: app.mg4dash.media.MediaHub.NowPlaying? = null) {
+    /**
+     * README shots: the cards of [layout]'s places ([slots]) and the card shown in some of them ([now], place to card id),
+     * so the shots show varied cards (the Trip card left out of every README shot).
+     */
+    private fun cardsOf(layout: String, slots: String, vararg now: Pair<String, String>) {
+        val e = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
+            .putString("home_layout", layout).putString("slots_$layout", slots)
+        now.forEach { (place, card) -> e.putString("slot_now_${layout}_$place", card) }
+        e.commit()
+    }
+
+    /** Fictional phone favourites for the Phone card. */
+    private fun phoneFavourites() {
+        val e = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
+            .putInt("fav_phone_count", 4)
+        listOf("Home", "Office", "Garage", "School").forEachIndexed { i, n -> e.putString("fav_phone_$i", "$n\u001F+3360000000$i") }
+        e.commit()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun homeCardsOf(act: Activity) =
+        MainActivity::class.java.getDeclaredField("homeCards").apply { isAccessible = true }.get(act) as Map<app.mg4dash.ui.HomeSlots.Card, app.mg4dash.cards.HomeCard>
+
+    /** The sample trips in the Recent trips card, after the energy monitor's first pass. */
+    private fun recentTrips(act: Activity) {
+        seedTrips()
+        (homeCardsOf(act)[app.mg4dash.ui.HomeSlots.Card.TRIPS] as? app.mg4dash.ui.TripsCard)?.show()
+        repeat(2) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+    }
+
+    /**
+     * The Android Auto card showing a navigation picture: MG4Link's word "picture shown" given to the card, and a drawn
+     * picture over its surface (a SurfaceView draws nothing under Robolectric).
+     */
+    private fun projectionPicture(act: Activity) {
+        val tile = homeCardsOf(act)[app.mg4dash.ui.HomeSlots.Card.AA] as? app.mg4dash.ui.ProjectionTileCard ?: return
+        tile.state(true, 0, 0)
+        tile.addView(FakeProjectionView(act), 1, android.widget.FrameLayout.LayoutParams(-1, -1))
+        repeat(2) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+    }
+
+    @org.junit.After fun projectionWordBack() { app.mg4dash.ui.ProjectionTileCard.linkShowing = false }
+
+    private fun <T : Activity> shoot(cls: Class<T>, name: String, media: app.mg4dash.media.MediaHub.NowPlaying? = null, prepare: ((Activity) -> Unit)? = null) {
         // Screenshots in dark mode, unless the test chose another mode
         val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
         if (!sp.contains("theme_mode")) sp.edit().putInt("theme_mode", 1).commit()
@@ -1348,6 +1418,7 @@ class ScreenshotTest {
             (f.get(app.mg4dash.media.MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.media.MediaHub.NowPlaying>).value = media
             repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         }
+        prepare?.invoke(activity)
         save(activity.window.decorView, name)
     }
 

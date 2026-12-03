@@ -83,6 +83,8 @@ class RadarShotTest {
     }
 
     @Test fun settingsPage() = settingsWindow("radar_settings_page.png")
+    /** README (radar_window.png): the same window in English. */
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun settingsPageEn() = settingsWindow("radar_settings_page_en.png")
     @Test fun settingsPageLight() = settingsWindow("radar_settings_light.png", theme = 2)
     /** Scrolled to its end: the sounds and the storage. */
     @Test fun settingsPageScrolled() = settingsWindow("radar_settings_scrolled.png", scrolled = true)
