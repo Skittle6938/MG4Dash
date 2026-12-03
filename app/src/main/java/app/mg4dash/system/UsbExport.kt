@@ -88,12 +88,17 @@ object UsbExport {
      * folder (shared view then raw mount); the car refusing all of them, in Download/MG4Dash of the car's memory (the
      * message says the stick was refused). Null without a stick (nothing written) or with nothing writable.
      */
-    fun write(context: Context, name: String, text: String): Written? {
+    fun write(context: Context, name: String, text: String): Written? = write(context, name) { it.writeText(text) }
+
+    /** [src] copied as [name] (see [write]). */
+    fun copy(context: Context, name: String, src: File): Written? = write(context, name) { src.copyTo(it, overwrite = true) }
+
+    private fun write(context: Context, name: String, put: (File) -> Unit): Written? {
         val usb = stick(context) ?: return null
         val raw = rawRoot(context, usb)
         val root = internalRoot()
         val inside = internalFolder(root)
-        val f = writeTo(usb, raw, inside, name, text) ?: return null
+        val f = writeTo(usb, raw, inside, name, put) ?: return null
         val isInside = inside != null && f.absolutePath.startsWith(inside.absolutePath)
         val base = if (isInside) root else listOfNotNull(usb, raw).firstOrNull { f.absolutePath.startsWith(it.absolutePath) }
         val rel = base?.let { f.absolutePath.removePrefix(it.absolutePath).trimStart('/', '\\').replace('\\', '/') } ?: f.absolutePath
@@ -118,7 +123,10 @@ object UsbExport {
 
     /** The first of [places] that takes the file: the file written, or null. */
     internal fun writeTo(usb: File, raw: File?, inside: File?, name: String, text: String): File? =
+        writeTo(usb, raw, inside, name) { it.writeText(text) }
+
+    internal fun writeTo(usb: File, raw: File?, inside: File?, name: String, put: (File) -> Unit): File? =
         places(usb, raw, inside, name).firstOrNull { f ->
-            try { f.parentFile?.mkdirs(); f.writeText(text); true } catch (e: Exception) { Log.w(TAG, "write to ${f.absolutePath}: ${e.message}"); false }
+            try { f.parentFile?.mkdirs(); put(f); true } catch (e: Exception) { Log.w(TAG, "write to ${f.absolutePath}: ${e.message}"); false }
         }?.also { Log.i(TAG, "written: ${it.absolutePath}") }
 }

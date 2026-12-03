@@ -40,6 +40,8 @@ class LauncherApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The log kept on disk and the crash record, before anything else (03/12)
+        Log.init(this, BuildConfig.VERSION_NAME)
         crashTest()
         Tr.app = this
         // Car started before unlock (BootSplash screen): the settings storage

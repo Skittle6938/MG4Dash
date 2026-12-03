@@ -1258,12 +1258,31 @@ class SettingsActivity : AppCompatActivity() {
         view.postDelayed(watch, 2_000)
         refresh.setOnClickListener { view.text = Log.snapshot().joinToString("\n"); withRadio(); paintStick() }
         export.setOnClickListener {
-            val text = LogExport.text(title, Compat.report(this), Log.snapshot(radioLines))
-            val w = app.mg4dash.system.UsbExport.write(this, LogExport.fileName(System.currentTimeMillis()), text)
-            // The car refused every place on the stick: saved in its own memory, and said so (#110, 21/11)
-            if (w == null) paintStick()
-            else if (w.internal) say(getString(R.string.usb_saved_internal, w.path), ok = false)
-            else say(getString(R.string.st_log_exported, w.path), ok = true)
+            // The whole log kept (up to 20 MB, 03/12): written off the main thread, then copied to the stick
+            export.isEnabled = false
+            val report = Compat.report(this)
+            val latest = Log.snapshot(radioLines)
+            Thread {
+                val w = try {
+                    Log.flush()
+                    val logs = Log.folder(this)
+                    val kept = Log.kept(logs)
+                    val crashes = Log.crashFolder(logs)
+                    val name = LogExport.fileName(System.currentTimeMillis())
+                    val tmp = java.io.File(cacheDir, name)
+                    tmp.bufferedWriter().use { LogExport.write(it, title, report, kept.filter { it.parentFile == crashes },
+                        kept.filter { it.parentFile != crashes }, latest) }
+                    val (file, shown) = LogExport.packed(tmp, name)
+                    app.mg4dash.system.UsbExport.copy(this, shown, file).also { tmp.delete(); file.delete() }
+                } catch (e: Throwable) { Log.e("Settings", "log export", e); null }
+                runOnUiThread {
+                    // The car refused every place on the stick: saved in its own memory, and said so (#110, 21/11)
+                    if (w == null) paintStick()
+                    else if (w.internal) say(getString(R.string.usb_saved_internal, w.path), ok = false)
+                    else say(getString(R.string.st_log_exported, w.path), ok = true)
+                    if (w != null) paintStick()
+                }
+            }.start()
         }
         eject.setOnClickListener {
             ejecting = true; paintStick(); say(getString(R.string.st_log_ejecting), ok = false)

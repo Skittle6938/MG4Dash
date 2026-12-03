@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.REAL_GET_TASKS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.DUMP" tools:ignore="ProtectedPermissions" />
+    <!-- Android's records of MG4Dash's crashes and of the system's restarts (DropBox), kept in the exported log -->
+    <uses-permission android:name="android.permission.READ_LOGS" tools:ignore="ProtectedPermissions" />
     <!-- Copy of the system UI to the USB stick (#62): writing to removable storage, granted to the platform signature -->
     <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE" tools:ignore="ProtectedPermissions" />
     <!-- Eject the USB stick from the log window (#106): unmounting a volume, granted to the platform signature -->
