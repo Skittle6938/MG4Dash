@@ -1654,6 +1654,9 @@
     <string name="wc_aa">Android Auto</string>
     <string name="aa_tile_waiting">Warten auf Android Auto. Tippen zum Öffnen.</string>
     <string name="aa_tile_needs">Benötigt ein aktuelles MG4Link</string>
+    <string name="aa_tile_cluster">Die zusätzliche Karte geht ins Kombiinstrument. Um sie hier zu zeigen, in MG4Link „Andere App“ wählen (Zusätzliche Karte &gt; Wo anzeigen).</string>
+    <string name="aa_tile_off">„Zusätzliche Karte“ in MG4Link einschalten, um die Karte hier zu zeigen.</string>
+    <string name="aa_tile_no_map">Das Telefon sendet die zusätzliche Karte nicht. Tippen, um Android Auto zu öffnen.</string>
     <string name="cl_wheel_heat">Lenkradheizung</string>
     <string name="chg_10_80_in">10 → 80 %% in %1$s</string>
     <string name="chg_all_history">Gesamter Verlauf</string>

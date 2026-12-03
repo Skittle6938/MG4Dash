@@ -1654,6 +1654,9 @@
     <string name="wc_aa">Android Auto</string>
     <string name="aa_tile_waiting">Android Auto bekleniyor. Açmak için dokunun.</string>
     <string name="aa_tile_needs">Güncel bir MG4Link gerekir</string>
+    <string name="aa_tile_cluster">Ek harita gösterge paneline gidiyor. Burada göstermek için MG4Link\'te “Other app” seçin (Extra map &gt; Where to show it).</string>
+    <string name="aa_tile_off">Haritayı burada göstermek için MG4Link\'te “Extra map”i açın.</string>
+    <string name="aa_tile_no_map">Telefon ek haritayı göndermiyor. Android Auto\'yu açmak için dokunun.</string>
     <string name="cl_wheel_heat">Isıtmalı direksiyon</string>
     <string name="chg_10_80_in">%%10 → %%80: %1$s</string>
     <string name="chg_all_history">Tüm geçmiş</string>

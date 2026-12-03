@@ -1654,6 +1654,9 @@
     <string name="wc_aa">Android Auto</string>
     <string name="aa_tile_waiting">Čeká se na Android Auto. Klepnutím jej otevřete.</string>
     <string name="aa_tile_needs">Vyžaduje aktuální MG4Link</string>
+    <string name="aa_tile_cluster">Další mapa jde na přístrojový panel. Chcete-li ji zobrazit zde, zvolte v MG4Link „Other app“ (Extra map &gt; Where to show it).</string>
+    <string name="aa_tile_off">Zapněte v MG4Link „Extra map“, aby se zde zobrazila mapa.</string>
+    <string name="aa_tile_no_map">Telefon neposílá další mapu. Klepnutím otevřete Android Auto.</string>
     <string name="cl_wheel_heat">Vyhřívaný volant</string>
     <string name="chg_10_80_in">10 → 80 %% za %1$s</string>
     <string name="chg_all_history">Celá historie</string>

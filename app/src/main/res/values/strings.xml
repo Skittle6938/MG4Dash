@@ -1654,6 +1654,9 @@
     <string name="wc_aa">Android Auto</string>
     <string name="aa_tile_waiting">Waiting for Android Auto. Touch to open it.</string>
     <string name="aa_tile_needs">Needs a recent MG4Link</string>
+    <string name="aa_tile_cluster">The extra map goes to the cluster. To show it here, choose “Other app” in MG4Link (Extra map &gt; Where to show it).</string>
+    <string name="aa_tile_off">Turn on “Extra map” in MG4Link to show the map here.</string>
+    <string name="aa_tile_no_map">The phone isn\'t sending the extra map. Touch to open Android Auto.</string>
     <string name="cl_wheel_heat">Heated steering wheel</string>
     <string name="chg_10_80_in">10 → 80 %% in %1$s</string>
     <string name="chg_all_history">Whole history</string>

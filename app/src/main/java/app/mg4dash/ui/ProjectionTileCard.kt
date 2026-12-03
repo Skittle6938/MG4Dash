@@ -8,7 +8,6 @@ import android.content.ServiceConnection
 import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
-import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.SurfaceHolder
@@ -19,6 +18,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
+import app.mg4dash.system.Log
 
 /**
  * The Android Auto card (MG4Link #82): the phone's Android Auto picture, drawn by MG4Link on this card's surface while
@@ -34,6 +34,9 @@ import app.mg4dash.R
  * - DETACH ([DETACH], synchronous): before the surface goes (surfaceDestroyed), so nothing draws on it any more.
  * - MG4Link's callback ([CLIENT_STATE], one-way, [CLIENT_DESCRIPTOR]): showing, width, height. Showing 1: the picture is
  *   there; 0: lost for good. Its size is only logged: it never resizes nor re-attaches. Ignored while not attached.
+ * - Why there is no picture (#164, 03/12): an int more, at the very end, read only when present (older MG4Link: 0).
+ *   The 4th int of the callback, the 2nd of ATTACH's answer. [REASON_NONE], [REASON_CLUSTER], [REASON_OFF],
+ *   [REASON_NO_MAP]; any other value counts as none. With no picture, the face's line says it.
  * - Nothing is resized here: the surface fills the card (MATCH_PARENT), no fixed buffer size, no transform.
  * - Attached again: a surface created again (moved to another place) attaches by itself; a surface resized in place
  *   attaches again once after [RESIZE_MS]; the binding dead (MG4Link updated or force-stopped) binds again after [REBIND_MS].
@@ -57,6 +60,28 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         const val ATTACH = 1
         const val DETACH = 2
         const val CLIENT_STATE = 1
+        /** No reason given: the usual line. */
+        const val REASON_NONE = 0
+        /** The extra map is on but goes to the cluster. */
+        const val REASON_CLUSTER = 1
+        /** The extra map is off. */
+        const val REASON_OFF = 2
+        /** The extra map goes to another app, but the phone sent none 8 s after it was declared. */
+        const val REASON_NO_MAP = 3
+
+        /**
+         * The int after the others when there is one (MG4Link with reasons; unknown values count as none), else null:
+         * an older MG4Link, without reasons.
+         */
+        internal fun readReason(p: Parcel): Int? = if (p.dataAvail() >= 4) p.readInt().takeIf { it in REASON_CLUSTER..REASON_NO_MAP } ?: REASON_NONE else null
+
+        /** The face's line for a reason. */
+        internal fun reasonText(reason: Int?): Int = when (reason) {
+            REASON_CLUSTER -> R.string.aa_tile_cluster
+            REASON_OFF -> R.string.aa_tile_off
+            REASON_NO_MAP -> R.string.aa_tile_no_map
+            else -> R.string.aa_tile_waiting
+        }
         /** Wait before attaching again at a new size, the card resized in place. */
         const val RESIZE_MS = 300L
         /** Wait before binding again after MG4Link's service was stopped for good (its update, a force stop). */
@@ -69,6 +94,20 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
          * it is built again. Changed only by MG4Link's answers and callbacks, and by its service lost. Main thread.
          */
         @Volatile internal var linkShowing = false
+
+        /** The frames Android Auto's main picture comes in (MG4Link's video codec), landscape or portrait. */
+        private val MAIN_FRAMES = listOf(800 to 480, 1280 to 720, 1920 to 1080, 2560 to 1440, 3840 to 2160)
+
+        /**
+         * An older MG4Link sends Android Auto's whole main picture instead of the extra map (#164): it reports one of the
+         * main picture's codec frames, not the card's size. The extra map has the card's size (or the previous card's
+         * while the phone reconnects), never a codec frame. Shown as it is, the main picture is cut to the card: the
+         * face instead, with [REASON_NO_MAP]'s line. Only without a reason: a MG4Link with reasons never sends it, and
+         * while the phone reconnects at a new size its map of the previous size (1280 × 720 when none was known yet)
+         * stays shown.
+         */
+        internal fun mainPicture(w: Int, h: Int, sentW: Int, sentH: Int): Boolean =
+            w > 0 && h > 0 && (w != sentW || h != sentH) && MAIN_FRAMES.any { (a, b) -> (w == a && h == b) || (w == b && h == a) }
 
         /**
          * ATTACH's arguments: the surface (1 then the surface, or 0), our binder, then the tile's size in px
@@ -151,11 +190,11 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             if (code != CLIENT_STATE) return super.onTransact(code, data, reply, flags)
             // Another descriptor: not MG4Link's tile client call, ignored
             try { data.enforceInterface(CLIENT_DESCRIPTOR) } catch (e: SecurityException) { Log.w(TAG, "client call ignored: ${e.message}"); return true }
-            val on = data.readInt() != 0; val w = data.readInt(); val h = data.readInt()
-            Log.i(TAG, "MG4Link: showing $on, ${w}x$h")
+            val on = data.readInt() != 0; val w = data.readInt(); val h = data.readInt(); val reason = readReason(data)
+            Log.i(TAG, "MG4Link: showing $on, ${w}x$h, reason $reason")
             main.post {
                 // A late one after our DETACH must not change MG4Link's word
-                if (attached) state(on, w, h) else Log.i(TAG, "MG4Link: showing $on ignored, not attached")
+                if (attached) state(on, w, h, reason) else Log.i(TAG, "MG4Link: showing $on ignored, not attached")
             }
             return true
         }
@@ -249,9 +288,9 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
             s.transact(ATTACH, data, reply, 0)
             // A raw answer (no exception header): 1 when MG4Link has a picture and draws it at once
             attached = true
-            val answer = reply.readInt()
-            Log.i(TAG, "attached at ${sentW}x$sentH, answer $answer")
-            state(answer == 1, 0, 0)
+            val answer = reply.readInt(); val reason = readReason(reply)
+            Log.i(TAG, "attached at ${sentW}x$sentH, answer $answer, reason $reason")
+            state(answer == 1, 0, 0, reason)
         } catch (e: Exception) {
             Log.w(TAG, "attach failed: ${e.message}")
         } finally { data.recycle(); reply.recycle() }
@@ -276,14 +315,18 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
      * MG4Link's word, the single entry for it: its answer to ATTACH, its callback, or its service lost (false). It is
      * kept in [linkShowing] and sets the look at once: the picture, or the face.
      */
-    internal fun state(on: Boolean, w: Int, h: Int) {
+    internal fun state(on: Boolean, w: Int, h: Int, reason: Int? = null) {
         linkShowing = on
         main.removeCallbacks(waitRun)
         // Shown as it comes (Marc, 29/11): MG4Dash asks for exactly its card's size, MG4Link sends a picture of exactly
         // that size; nothing resized here
         if (on && w > 0 && h > 0 && (w != sentW || h != sentH)) Log.w(TAG, "MG4Link draws ${w}x$h, the card asked ${sentW}x$sentH")
-        if (on) message.text = context.getString(R.string.aa_tile_waiting)
-        show(if (on) Look.PICTURE else Look.FACE)
+        // An older MG4Link's whole main picture instead of the extra map: the face, not a cut picture
+        val main = on && reason == null && mainPicture(w, h, sentW, sentH)
+        if (main) Log.w(TAG, "MG4Link sends the main picture ${w}x$h, not the extra map: the face")
+        val why = if (main) REASON_NO_MAP else if (on) REASON_NONE else reason
+        message.text = context.getString(reasonText(why))
+        show(if (on && !main) Look.PICTURE else Look.FACE)
     }
 
     private var pendingW = 0
