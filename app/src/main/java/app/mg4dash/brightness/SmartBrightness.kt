@@ -84,16 +84,25 @@ object SmartBrightness {
         worker.post { retarget(LIGHTS_RAMP_MS) }
     }
 
-    /** The curve edited by hand (Settings): kept for this profile and look, the screen follows at once. */
+    /**
+     * The curve edited by hand (Settings): kept for this profile and look, the screen follows at once, in a single
+     * write (#165: on SWI68 every write goes round the car's services; a ramp per point was ten).
+     */
     fun save(c: Context, curve: BrightnessCurve, light: Boolean = isLight(c)) {
         Prefs(c).raw.edit().putString(curveKey(light), curve.encode()).apply()
-        refresh(c)
+        ctx = c.applicationContext
+        userUntil = 0L
+        worker.post { retarget(STEP_MS) }
     }
 
-    /** The light now on the curve's scale (log10 lux), for the "now" marker; null if it cannot be told. */
+    /**
+     * The light now on the curve's scale (log10 lux), for the "now" marker; null if it cannot be told. Drawn on the
+     * main thread at every move of the finger: the lights as last read by the loop, never asked to the car here (#165,
+     * a slow or refused read froze the settings).
+     */
     fun levelNow(c: Context): Double? = try {
         val now = System.currentTimeMillis()
-        LightEstimator.level(lightNow(now, app.mg4dash.system.SunTimes.position(c), lights ?: readLights(), SkyForecast.at(now)))
+        LightEstimator.level(lightNow(now, app.mg4dash.system.SunTimes.position(c), lights ?: lightsRead, SkyForecast.at(now)))
     } catch (_: Exception) { null }
 
     /** The screen set from the curve again at once (AUTO touched, a profile or a look changed). */

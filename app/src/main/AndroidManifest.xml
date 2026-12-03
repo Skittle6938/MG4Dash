@@ -202,6 +202,7 @@
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
+            android:configChanges="uiMode"
             android:screenOrientation="landscape"
             android:theme="@style/Theme.MG4Launcher" />
 
