@@ -142,6 +142,17 @@ object Profiles {
 
     fun dashboardOwner(c: Context): Profile = list(c).firstOrNull { it.id == store(c).getString("dashboard_owner", null) } ?: current(c)
 
+    /**
+     * Every profile's saved copy of its settings (own pictures, images-fond), less the copy of the profile shown: its
+     * settings are the live ones and its copy is only rewritten at the next switch, unless its settings are pending.
+     */
+    internal fun savedCopies(c: Context): List<String> {
+        val s = store(c)
+        val owner = s.getString("dashboard_owner", null) ?: try { dashboardOwner(c).id } catch (_: Exception) { null }
+        val live = owner?.takeIf { !s.getBoolean("dashboard_pending_$it", false) }
+        return s.all.filterKeys { it.startsWith("data_") && it != "data_$live" }.values.mapNotNull { it as? String }
+    }
+
     fun current(c: Context): Profile = list(c).let { l -> l.firstOrNull { it.id == store(c).getString("current", null) } ?: l.first() }
 
     /** Changes at each switch: in the theme's signature, so that the open screens rebuild even with the same theme. */

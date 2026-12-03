@@ -108,10 +108,8 @@ object Backgrounds {
     internal fun used(c: Context): Set<String> {
         val keys = Kind.entries.map { it.key }
         val out = keys.mapNotNull { prefs(c).getString(it, null) }.toMutableSet()
-        val store = c.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE)
-        val owner = store.getString("dashboard_owner", null) ?: try { Profiles.dashboardOwner(c).id } catch (_: Exception) { null }
-        val live = owner?.takeIf { !store.getBoolean("dashboard_pending_$it", false) }
-        store.all.filterKeys { it.startsWith("data_") && it != "data_$live" }.values.forEach { v -> out += namesIn(v as? String ?: return@forEach, keys) }
+        // The copies are read by Profiles, which keeps its own keys
+        Profiles.savedCopies(c).forEach { out += namesIn(it, keys) }
         return out.filter { it.isNotEmpty() }.toSet()
     }
 
