@@ -1337,7 +1337,7 @@ class ScreenshotTest {
     @Test fun shortcutsMenuDark() {
         // Guidance card at the bottom right, a fictional route
         cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=nav,power,phone", "br" to "nav")
-        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(400, 25, "Rue des Tilleuls", 4, "Turn right", 2, null, null, 9800, 1080L, "18:42"))
+        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(400, 25, "Rue des Tilleuls", 4, "Turn right", 2, null, null, 9800, 1080L, arrivalIn(18)))
         try { shortcutsMenu(1, "shortcuts_menu_dark.png") } finally { app.mg4dash.map.NavRepo.setForTest(null) }
     }
     @Test fun shortcutsMenuLight() = shortcutsMenu(2, "shortcuts_menu_light.png")
