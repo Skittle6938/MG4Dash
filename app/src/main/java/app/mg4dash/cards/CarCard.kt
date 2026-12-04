@@ -120,6 +120,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     }
 
     private var unit = 0f
+    /** The car render's frame in the card (tests). */
+    internal val carBox: android.graphics.RectF get() = car.box
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
@@ -162,16 +164,19 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val m = PaintShop.meta(context).getValue(view)
         val an = m.anchors
         fun pt(key: String, part: String, i: Int) = an.getJSONObject(key).getJSONArray(part).getDouble(i).toFloat()
-        // About 470 units wide, its left at the card's margin; centred in height above the battery block, pressures included
+        // About 470 units wide, its left 14 from the card's edge; the plug's whole film (it goes to the picture's right
+        // edge) ends before the buttons' column (484, the column at 498): smaller in three-quarter view (#171, 04/12).
+        // Centred in height above the battery block, pressures included
         val (left, top, right) = if (q) Triple(166f, 79f, 1442f) else Triple(61f, 31f, 1782f)
-        val k = CAR_W * u / (right - left)
+        val filmRight = PlugData.get(context).views.getValue(view).box.right
+        val k = minOf(CAR_W / (right - left), (FILM_END - CAR_LEFT) / (filmRight - left)) * u
         val gF = pt("front", "ground", 1); val gR = pt("rear", "ground", 1)
         val labelH = frontPair.measuredHeight.toFloat()
         val gap = 6f * u
         val group = (maxOf(gF, gR) - top) * k + gap + labelH
         val room = bTop - (oy + PAD_T * u) - 8f * u
         val y0 = oy + PAD_T * u + ((room - group) / 2f).coerceAtLeast(0f)
-        val bx = PAD_L * u - left * k
+        val bx = CAR_LEFT * u - left * k
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k
@@ -339,6 +344,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val PAD_B = 18f
         const val PAD_L = 22f
         const val CAR_W = 470f
+        /** The car's left and where the plug's film must end, before the buttons' column (mock-up units). */
+        const val CAR_LEFT = 14f
+        const val FILM_END = 484f
         const val TEXT_FADE_MS = 350f
         /** Debug builds: `am broadcast -a app.mg4dash.debug.PLUG --es mode charge|v2l|off --ef kw 11`. */
         const val DEBUG_PLUG = "app.mg4dash.debug.PLUG"
@@ -356,9 +364,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         fun pressure(kpa: Int?, locale: Locale = Locale.getDefault()): String =
             kpa?.let { String.format(locale, "%.2f", it / 100f) } ?: "—"
 
-        /** "11", "7,4": whole from 20 kW, to the tenth below, as the charge pages; "—" when unknown. */
-        fun power(kw: Float?, locale: Locale = Locale.getDefault()): String =
-            kw?.let { if (it >= 20f) Math.round(it).toString() else String.format(locale, "%.1f", it) } ?: "—"
+        /** "11", "7,4", "1,8": whole from 20 kW or when its tenth is 0 (as the mock-up), else to the tenth; "—" when unknown. */
+        fun power(kw: Float?, locale: Locale = Locale.getDefault()): String = kw?.let {
+            val tenths = Math.round(it * 10)
+            if (it >= 20f || tenths % 10 == 0) Math.round(it).toString() else String.format(locale, "%.1f", tenths / 10f)
+        } ?: "—"
 
         /** The charge text's colour: green while charging, orange in V2L, darker in the light theme. */
         fun plugColor(m: PlugMode?, light: Boolean): Int = when (m) {

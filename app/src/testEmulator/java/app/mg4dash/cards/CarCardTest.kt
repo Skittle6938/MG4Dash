@@ -31,6 +31,8 @@ class CarCardTest {
         assertEquals("2,40", CarCard.pressure(240, Locale.GERMANY))
         assertEquals("—", CarCard.pressure(null))
         assertEquals("11.2", CarCard.power(11.2f, Locale.US))
+        assertEquals("no ,0", "11", CarCard.power(11.02f, Locale.FRANCE))
+        assertEquals("7,4", CarCard.power(7.4f, Locale.FRANCE))
         assertEquals("whole on a fast charge", "48", CarCard.power(47.6f, Locale.US))
         assertEquals("1,8", CarCard.power(1.84f, Locale.FRANCE))
         assertEquals("—", CarCard.power(null))
@@ -76,6 +78,26 @@ class CarCardTest {
         // Three-quarter: the face stays open after the film; profile: only seen at frames 1 to 4
         assertNotNull(d.views.getValue(PaintShop.View.Q34).face[44])
         assertEquals((1..4).toList(), d.views.getValue(PaintShop.View.SIDE).face.indices.filter { d.views.getValue(PaintShop.View.SIDE).face[it] != null })
+    }
+
+    /** The plug's whole film left of the buttons' column, both views, medium, tall and Grand affichage's half. */
+    @Test fun theFilmEndsBeforeTheColumn() {
+        val look = app.mg4dash.showroom.CarLook(ctx)
+        try {
+            for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696, 659 to 516)) {
+                look.threeQuarter = q
+                val card = CarCard(ctx)
+                card.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                card.layout(0, 0, w, h)
+                val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
+                val v = PlugData.get(ctx).views.getValue(view)
+                val k = card.carBox.width() / v.w
+                val u = w / CarCard.MOCK_W
+                val filmRight = card.carBox.left + v.box.right * k
+                assertTrue("$view $w×$h: film to $filmRight, column at ${w - (CarCard.PAD_R + 76f) * u}", filmRight <= w - (CarCard.PAD_R + 76f) * u)
+                assertTrue("$view $w×$h: car on the card", card.carBox.left + (if (q) 166f else 61f) * k >= 0f)
+            }
+        } finally { look.threeQuarter = true }
     }
 
     private fun timeline() = PlugData.get(ctx).let { PlugTimeline(it.rest, it.dock, it.frameTimes) }
