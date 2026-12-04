@@ -54,5 +54,7 @@ class PopupTempTest {
         assertNull(PopupLeds.drawnOver(on.copy(hvacOn = false), -5))
         assertNull(PopupLeds.drawnOver(on.copy(hvacOn = null), -5))
         assertNull("no calibration", PopupLeds.drawnOver(on, 0))
+        // Switched off by MG4Dash (centre held), before the car reports it: gone at once
+        assertNull(PopupLeds.drawnOver(on, -5, on = false))
     }
 }

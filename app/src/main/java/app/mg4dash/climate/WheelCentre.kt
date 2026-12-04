@@ -134,6 +134,7 @@ object WheelCentre {
         when (action(function, code, down, long, wasAuto, longSeen, CarBridge.state.value.hvacOn)) {
             Action.CLIMATE_OFF -> {
                 longSeen = true
+                app.mg4dash.ui.PopupLeds.climateOffNow()
                 if (offFromManual(wasAuto)) { Log.i(TAG, "centre held from manual: the car's AUTO undone, then off"); CarBridge.manualThenOff() }
                 else { Log.i(TAG, "centre held in AUTO: climate off"); CarBridge.setHvac(false) }
             }
