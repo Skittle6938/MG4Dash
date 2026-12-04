@@ -201,7 +201,8 @@ class VehicleActivity : PageActivity() {
 
         val regen = sk.card()
         val head = kit.row()
-        head.addView(sk.label(getString(R.string.vh_regen).substringBefore(" (")), kit.lp(0, -2, 1f, r = 12))
+        // Its letters a little closer than the other titles: the long names ("Récupération d'énergie") keep a gap before the value
+        head.addView(sk.label(getString(R.string.vh_regen).substringBefore(" (")).apply { letterSpacing = .05f }, kit.lp(0, -2, 1f, r = 12))
         regenValue = kit.text("—", 19f, R.color.accent_energy)
         head.addView(regenValue)
         regen.addView(head, kit.lp(-1, -2))
@@ -301,8 +302,11 @@ class VehicleActivity : PageActivity() {
         todayKm = kit.text("—", if (tight) 30f else 36f, light = true)
         val tRight = kit.column().apply { gravity = android.view.Gravity.END }
         todayCount = kit.text("", 19f); todayLast = kit.text("", 17f, R.color.text_sub)
-        tRight.addView(todayCount); tRight.addView(todayLast, kit.lp(-2, -2, t = 3))
-        tr.addView(todayKm, kit.lp(0, -2, 1f)); tr.addView(tRight, kit.lp(-2, -2, l = 12))
+        tRight.addView(todayCount, kit.lp(-1, -2)); tRight.addView(todayLast, kit.lp(-1, -2, t = 3))
+        // The distance whole, then the trips' lines in the room left (the last trip on two lines if needed)
+        tr.addView(todayKm, kit.lp(-2, -2)); tr.addView(tRight, kit.lp(0, -2, 1f, l = 12))
+        app.mg4dash.ui.FitText.apply(todayLast, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2); todayLast.gravity = android.view.Gravity.END
+        todayCount.gravity = android.view.Gravity.END
         today.addView(tr, kit.lp(-1, -2, t = 6))
         col.addView(today, kit.lp(-1, -2, t = if (tight) 6 else 10))
 
