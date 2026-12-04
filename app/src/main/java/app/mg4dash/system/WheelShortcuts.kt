@@ -110,12 +110,14 @@ object WheelShortcuts {
         prefs(c).edit().putString(key(s, p), value).apply()
         if (!assigned(c, s)) WheelKeyFilter.forget(c, s)
         WheelNative.sync(c, s)
+        app.mg4dash.ui.PopupLeds.sync(c)
     }
     fun clear(c: Context, s: WheelSide) {
         gestures.remove(s)?.reset()
         prefs(c).edit().also { e -> WheelPress.values().forEach { e.remove(key(s, it)) } }.apply()
         WheelKeyFilter.forget(c, s)
         WheelNative.sync(c, s)
+        app.mg4dash.ui.PopupLeds.sync(c)
     }
     fun forgetProfile(c: Context, id: String) {
         for (s in WheelSide.values()) for (p in WheelPress.values())
