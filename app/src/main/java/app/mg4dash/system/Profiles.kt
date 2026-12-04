@@ -62,7 +62,7 @@ object Profiles {
         // The car
         "storage_clean_at", "clean_car_logs", "version", "paint", "roof", "wheel", "three_quarter", "rhd", "livery", "last_official",   // its look on the pages (CarLook, own file)
         "stock_radio_off", "battery_kwh", "battery_model", "battery_new_kwh", "heated_seats", "temp_offset", "charge_limit", "v2l_auto", "plug_energy_page", "plug_power_off", "kwh_price", "xpower",
-        "rhd_cached", "force_rhd", "popup_frame", "heat_seen", "hvac", "manual_dir", "manual_fan", "manual_recirc", "cap_current", "cap_current_drop",
+        "rhd_cached", "force_rhd", "heat_seen", "hvac", "manual_dir", "manual_fan", "manual_recirc", "cap_current", "cap_current_drop",
         "cap_samples", "soh_drop", "soh_km", "soh_kwh", "last_soc", "ref_km", "ref_low", "ref_soc", "power_cons_source", "power_scale_kw",
         // The shortcuts menu itself (MG's fog button), its aids memory
         "shortcuts_menu", "shortcut_fcw", "shortcut_lane_mode",
