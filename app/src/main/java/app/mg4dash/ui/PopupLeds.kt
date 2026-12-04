@@ -31,9 +31,7 @@ import kotlinx.coroutines.launch
  * pop-up is (wheel function 2).
  *
  * The pop-up's panel (1257 × 490) is centred in SystemUI's window, whose frame depends on what is in front and on
- * the top bar: it is read from the window list each time the pop-up shows, not assumed. To show with the pop-up, the
- * window comes as soon as the wheel's function turns to the climate, at the last frame seen, then that frame is
- * checked (04/12).
+ * the top bar: it is read from the window list, not assumed, and followed while the pop-up shows.
  *
  * The set point (04/12, Marc): SystemUI writes the car's whole degrees; with a calibration ([VehicleState.tempOffset])
  * the same number as MG4Dash's ([VehicleState.tempLabel]) is drawn over SystemUI's, in its style, the "°C" image left
@@ -125,66 +123,65 @@ object PopupLeds {
         return right to baseline
     }
 
-    /** "mFrame=[l,t][r,b]" of the pop-up's window in `dumpsys window windows`, null if not shown. */
+    /**
+     * "mFrame=[l,t][r,b]" of the pop-up's window in `dumpsys window windows`, null if not shown: absent, without a
+     * surface yet, or not laid out yet (an empty frame, [0,0][0,0], for a moment after SystemUI adds it: taken for the
+     * real one, it moved MG4Dash's drawing off the screen from the second pop-up on, 04/12).
+     */
     fun frameIn(dump: List<String>): IntArray? {
         var inPopup = false
+        var frame: IntArray? = null
+        var surface: Boolean? = null
+        fun result() = frame?.takeIf { surface != false && it[2] > it[0] && it[3] > it[1] }
         for (l in dump) {
             val t = l.trim()
-            if (t.startsWith("Window #")) inPopup = t.contains(POPUP_WINDOW)
-            else if (inPopup && t.startsWith("mFrame=")) {
+            if (t.startsWith("Window #")) {
+                if (inPopup) return result()
+                inPopup = t.contains(POPUP_WINDOW)
+            } else if (inPopup && t.startsWith("mFrame=")) {
                 val n = Regex("-?\\d+").findAll(t.substringBefore(" last")).map { it.value.toInt() }.toList()
-                if (n.size >= 4) return intArrayOf(n[0], n[1], n[2], n[3])
-            }
+                if (n.size >= 4) frame = intArrayOf(n[0], n[1], n[2], n[3])
+            } else if (inPopup && t.contains("mHasSurface=")) surface = t.contains("mHasSurface=true")
         }
-        return null
+        return if (inPopup) result() else null
     }
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var app: Context? = null
     private var view: LampsView? = null
+    private var viewFrame: IntArray? = null
     private var stateJob: Job? = null
-    /** The pop-up's last frame seen: the window shows there at once, the frame checked after. */
-    @Volatile private var lastFrame: IntArray? = null
     @Volatile private var fastUntil = 0L
 
+    /**
+     * Shown while the wheel is on the climate and SystemUI's pop-up is really on the screen (laid out, with a
+     * surface): never before it (MG4Dash's number alone over the home screen), moved if its frame changes. Read
+     * often for a moment after a "*", then every [WATCH_MS].
+     */
     private val check = object : Runnable {
         override fun run() {
             val c = app ?: return
             Thread {
                 val on = shownFor(CarProps.getInt(CarProps.SWC_FUNCTION))
-                val known = lastFrame
-                val frame = if (on && view == null && known == null) frame() else null
+                val f = if (on) frame() else null
                 main.post {
                     val fast = android.os.SystemClock.uptimeMillis() < fastUntil
-                    if (!on) {
+                    if (f == null) {
                         hide()
-                        if (fast) { main.removeCallbacks(this); main.postDelayed(this, FAST_MS) }
+                        if (on || fast) { main.removeCallbacks(this); main.postDelayed(this, if (fast) FAST_MS else WATCH_MS) }
                         return@post
                     }
-                    if (view == null) (frame ?: known)?.let { f ->
-                        show(c, f)
-                        if (frame == null) verifyFrame(f)
+                    val v = view
+                    if (v == null) show(c, f)
+                    else if (!f.contentEquals(viewFrame)) {
+                        val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
+                        v.moveTo(x, y); viewFrame = f
+                        Log.i(TAG, "pop-up frame now [${f.joinToString()}]: panel at ($x, $y)")
                     }
-                    main.removeCallbacks(this); main.postDelayed(this, if (view == null && fast) FAST_MS else WATCH_MS)
+                    main.removeCallbacks(this); main.postDelayed(this, WATCH_MS)
                 }
             }.start()
         }
-    }
-
-    /** The frame used came from an earlier pop-up: read the current one and move there if it changed. */
-    private fun verifyFrame(used: IntArray) {
-        Thread {
-            val f = frame() ?: return@Thread
-            main.post {
-                lastFrame = f
-                val v = view ?: return@post
-                if (!f.contentEquals(used)) {
-                    val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
-                    v.moveTo(x, y)
-                    Log.i(TAG, "pop-up frame now [${f.joinToString()}] (was [${used.joinToString()}]): panel at ($x, $y)")
-                }
-            }
-        }.start()
     }
 
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
@@ -214,7 +211,7 @@ object PopupLeds {
         try {
             (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
             view = v
-            lastFrame = f
+            viewFrame = f
             v.update(CarBridge.state.value)
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
                 CarBridge.state.collect { s -> v.update(s) }
@@ -225,7 +222,7 @@ object PopupLeds {
 
     private fun hide() {
         val v = view ?: return
-        view = null
+        view = null; viewFrame = null
         stateJob?.cancel(); stateJob = null
         try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
         Log.i(TAG, "climate pop-up gone: lamps hidden")
