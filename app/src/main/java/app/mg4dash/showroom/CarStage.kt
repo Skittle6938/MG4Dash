@@ -89,12 +89,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
             tyre.status.put(status.label?.let(context::getString))
             tyre.status.visibility = if (status.label == null) View.INVISIBLE else View.VISIBLE
             val light = Themes.isLight(context)
-            val color = when (status) {
-                TyreStatus.NORMAL -> Themes.color(context, R.color.text_value)
-                TyreStatus.WATCH -> if (light) 0xFF855300.toInt() else 0xFFFFC070.toInt()
-                TyreStatus.LOW_PRESSURE, TyreStatus.SENSOR_WARNING ->
-                    if (light) 0xFFAB2438.toInt() else Themes.color(context, R.color.accent_danger)
-            }
+            val color = TyreStatus.color(status, light, Themes.color(context, R.color.text_value), Themes.color(context, R.color.accent_danger))
             tyre.pressure.setTextColor(color)
             tyre.status.setTextColor(color)
         }

@@ -21,7 +21,13 @@ import app.mg4dash.ui.Themes
  */
 @SuppressLint("ViewConstructor")
 class OpeningsColumn(context: Context, private val onLock: () -> Unit, private val onWindows: (open: Boolean) -> Unit,
-                     private val onStop: () -> Unit = {}) : View(context) {
+                     private val onStop: () -> Unit = {}, private val compact: Compact? = null) : View(context) {
+    /**
+     * The home card's column (#171): the buttons [buttonPx] wide in a column [widthPx] wide, no word under the padlock
+     * (its drawing tells), the windows' word under the toggle.
+     */
+    class Compact(val buttonPx: Float, val widthPx: Int)
+
     /** Doors locked; null = unknown (the button stays, its word is "—"). */
     var locked: Boolean? = null
         set(v) { if (field != v) { field = v; invalidate() } }
@@ -39,14 +45,16 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
 
     private val d = resources.displayMetrics.density
     private val sp = resources.displayMetrics.scaledDensity
-    private fun dp(v: Float) = v * d
+    /** The home card's column: everything at the scale of its buttons. */
+    private val k = compact?.let { it.buttonPx / (BUTTON_DP * d) } ?: 1f
+    private fun dp(v: Float) = v * d * k
     /** The buttons and their drawings, 25 % bigger than the validated mock-up (Marc, 28/11). */
-    private fun sz(v: Float) = v * d * SCALE
+    private fun sz(v: Float) = v * d * SCALE * k
     private val light = Themes.isLight(context)
     private val accent = Themes.select(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 17f * sp }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 17f * sp * k }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(dp(14f), BlurMaskFilter.Blur.NORMAL) }
     private val path = Path()
     private val r = RectF()
@@ -57,14 +65,15 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val tilesH = sz(44f)
     private val lockTop get() = dp(14f)    // room for the halo
     private val lockWordY get() = lockTop + lockSize + dp(8f) + text.textSize
-    private val toggleTop get() = lockWordY + dp(16f) + dp(4f)
+    private val toggleTop get() = if (compact != null) lockTop + lockSize + dp(16f) else lockWordY + dp(16f) + dp(4f)
     private val toggleBottom get() = toggleTop + chevronH * 2 + tilesH
     private val windowsWordY get() = toggleBottom + dp(8f) + text.textSize
 
     init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // the halo's blur
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(WIDTH_DP.let { dp(it) }.toInt(), ((if (windowsShown) windowsWordY else lockWordY) + dp(10f)).toInt())
+        setMeasuredDimension(compact?.widthPx ?: WIDTH_DP.let { dp(it) }.toInt(),
+            ((if (windowsShown) windowsWordY else if (compact != null) lockTop + lockSize else lockWordY) + dp(10f)).toInt())
     }
 
     private fun color(id: Int) = Themes.color(context, id)
@@ -85,7 +94,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)
         drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = padlockOpen(locked))
         text.color = if (unlocked) accent else color(R.color.text_sub)
-        canvas.drawText(context.getString(when (locked) { true -> R.string.vh_locked; false -> R.string.vh_unlocked; null -> R.string.vh_doors }), cx, lockWordY, text)
+        if (compact == null) canvas.drawText(context.getString(when (locked) { true -> R.string.vh_locked; false -> R.string.vh_unlocked; null -> R.string.vh_doors }), cx, lockWordY, text)
 
         if (!windowsShown) return
         // Windows toggle

@@ -1652,6 +1652,9 @@
     <string name="wcal_too_long">Na %1$d s geen stop: doe deze stap opnieuw</string>
     <string name="wcal_saved">Kalibratie opgeslagen</string>
     <string name="wc_aa">Android Auto</string>
+    <string name="wc_car">Auto</string>
+    <string name="cc_charging">Laden · %1$s kW</string>
+    <string name="cc_v2l">V2L · %1$s kW</string>
     <string name="aa_tile_waiting">Wachten op Android Auto. Tik om het te openen.</string>
     <string name="aa_tile_needs">Vereist een recente MG4Link</string>
     <string name="aa_tile_cluster">De extra kaart gaat naar het instrumentenpaneel. Kies om hem hier te tonen “Other app” in MG4Link (Extra map &gt; Where to show it).</string>

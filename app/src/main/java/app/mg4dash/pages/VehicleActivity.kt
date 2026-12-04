@@ -33,7 +33,7 @@ import java.util.Locale
 class VehicleActivity : PageActivity() {
     companion object {
         private const val GEAR_POLL_MS = 750L
-        private const val SIDE_LIGHTS = 557880099   // VEH_SIDE_LGHT
+        internal const val SIDE_LIGHTS = 557880099   // VEH_SIDE_LGHT
         /** The emulator's (and the screenshots') gear and lights. */
         @JvmField var MOCK_GEAR: Int? = 1
         @JvmField var MOCK_LIGHTS = false

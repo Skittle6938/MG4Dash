@@ -1652,6 +1652,9 @@
     <string name="wcal_too_long">Nach %1$d s kein Halt: diesen Schritt wiederholen</string>
     <string name="wcal_saved">Kalibrierung gespeichert</string>
     <string name="wc_aa">Android Auto</string>
+    <string name="wc_car">Fahrzeug</string>
+    <string name="cc_charging">Lädt · %1$s kW</string>
+    <string name="cc_v2l">V2L · %1$s kW</string>
     <string name="aa_tile_waiting">Warten auf Android Auto. Tippen zum Öffnen.</string>
     <string name="aa_tile_needs">Benötigt ein aktuelles MG4Link</string>
     <string name="aa_tile_cluster">Die zusätzliche Karte geht ins Kombiinstrument. Um sie hier zu zeigen, in MG4Link „Andere App“ wählen (Zusätzliche Karte &gt; Wo anzeigen).</string>

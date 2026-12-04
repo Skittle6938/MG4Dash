@@ -46,6 +46,10 @@ class CarImage(context: Context) : View(context) {
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val light = app.mg4dash.ui.Themes.isLight(context)
     var onPainted: (() -> Unit)? = null
+    /** Drawn over the settled car (never during its fade): the canvas, the car's picture and its config. */
+    var overlay: ((Canvas, Bitmap, PaintShop.Config) -> Unit)? = null
+    /** The car's picture is shown, settled (no fade running). */
+    val settled: Boolean get() = image != null && previous == null && !fadeIn
 
     fun show(cfg: PaintShop.Config, widthPx: Int) {
         val sc = PaintShop.scaleFor(context, cfg.view, widthPx)
@@ -114,6 +118,8 @@ class CarImage(context: Context) : View(context) {
             canvas.restoreToCount(layer)
         } else drawCar(canvas, img, if (previous != null || fadeIn) t else 1f)
         if (windows && m != null) glass.draw(canvas, box, m.w, m.h, q, windowFront, windowRear)
+        // Drawn over the car once its picture is settled, as the windows (the home card's plug, #171)
+        if (cfg != null && previous == null && !fadeIn) overlay?.invoke(canvas, img, cfg)
         if (previous != null || fadeIn) postInvalidateOnAnimation()
     }
 

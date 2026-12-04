@@ -69,8 +69,11 @@ class HomeLayoutsTest {
         // A card stored in a place too big for it is left out there
         assertEquals(listOf(Card.MAP), HomeSlots.decode(Layout.BAND_TOP, "w=map,energy;tr=climate").cards("w"))
         // In a small or tall place, everything goes but the climate (medium places only, as before)
-        assertTrue(Card.entries.filter { it != Card.CLIMATE }.all { HomeSlots.fits(it, Size.SMALL) && HomeSlots.fits(it, Size.TALL) })
+        assertTrue(Card.entries.filter { it != Card.CLIMATE && it != Card.CAR }.all { HomeSlots.fits(it, Size.SMALL) && HomeSlots.fits(it, Size.TALL) })
         assertTrue(HomeSlots.fits(Card.CLIMATE, Size.MEDIUM) && !HomeSlots.fits(Card.CLIMATE, Size.SMALL))
+        // The car card (#171): medium or tall, Grand affichage's half too, nothing else
+        assertTrue(listOf(Size.MEDIUM, Size.TALL, Size.HALF).all { HomeSlots.fits(Card.CAR, it) })
+        assertTrue(listOf(Size.SMALL, Size.LARGE, Size.WIDE, Size.QUARTER, Size.BAND).none { HomeSlots.fits(Card.CAR, it) })
     }
 
     /** The owner's matrix (10 Nov 2026): what each size of place offers. */
@@ -151,7 +154,8 @@ class HomeLayoutsTest {
     /** Every card in every place of the mode, the media too (alone in its place, as always). */
     @Test fun everyCardInEveryBigPlace() {
         for (size in listOf(Size.QUARTER, Size.HALF, Size.BAND)) {
-            assertTrue(Card.entries.all { HomeSlots.fits(it, size) })
+            // All but the car card, laid out for a medium place (#171): Grand affichage's half only
+            assertTrue(Card.entries.filter { it != Card.CAR }.all { HomeSlots.fits(it, size) })
             assertTrue(HomeSlots.mediaFits(size))
         }
         val c = HomeSlots.load(prefs, Layout.BIG_QUAD)
