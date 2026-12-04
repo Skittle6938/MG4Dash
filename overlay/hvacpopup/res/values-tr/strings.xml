@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The climate popup's bottom line (stars_exit): the "*" to leave; the rest is shown by the symbols (style A, 30/11) -->
+<!-- The climate popup's bottom line (stars_exit): the "*" to leave, then the wheel's long presses (centre: climate off;
+     a direction: the function drawn beside it) (04/12, Marc) -->
 <resources>
-    <string name="stars_exit">★: Çıkış</string>
+    <string name="stars_exit">★: Çıkış  ·  Uzun basma: orta = KAPALI, oklar = çizili işlev</string>
 </resources>
