@@ -54,6 +54,8 @@ class PageTextShots {
                 val l = v.layout
                 val cut = l != null && ((0 until l.lineCount).any { l.getEllipsisCount(it) > 0 } ||
                     l.height > v.height - v.compoundPaddingTop - v.compoundPaddingBottom + 1 ||
+                    // Text left out past the last line shown (maxLines without "…")
+                    l.getLineEnd(l.lineCount - 1) < v.text.length ||
                     // A word broken over two lines
                     (1 until l.lineCount).any { i -> val e = l.getLineEnd(i - 1); e in 1 until v.text.length && !v.text[e - 1].isWhitespace() && !v.text[e].isWhitespace() && v.text[e - 1] != '-' })
                 val xy = IntArray(2).also { v.getLocationInWindow(it) }
