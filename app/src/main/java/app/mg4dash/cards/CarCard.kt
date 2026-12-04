@@ -157,7 +157,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             unit = u
             column(u)
             fun px(v: TextView, size: Float) = v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u)
-            tyres.forEach { px(it, 21f) }
+            tyres.forEach { px(it, 20f) }   // 6 % smaller, with the car
             tyres[1].setPadding((12 * u).toInt(), 0, 0, 0); tyres[3].setPadding((12 * u).toInt(), 0, 0, 0)
             px(percent, 46f); px(plugText, 20f); px(range, 20f)
             plugText.setPadding((14 * u).toInt(), 0, 0, 0)
