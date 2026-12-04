@@ -106,6 +106,18 @@ class LauncherApp : Application() {
         // Storage kept from filling up (26/11): once a day, a while after the start
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.system.StorageCleaner.runIfDue(this, "start") }, 120_000)
         app.mg4dash.system.StorageCleaner.watchCarLogs(this)
+        // The stock radio switched off or on again as it should be (trial, MG4Radio #6), in maintenance mode too; and
+        // again whenever Radio Dash is installed, removed, switched on or off
+        Thread({ app.mg4dash.system.StockRadioSwitch.apply(this, "start") }, "stock-radio").start()
+        registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+                if (i.data?.schemeSpecificPart == app.mg4dash.system.StockRadioSwitch.RADIO_DASH)
+                    Thread({ app.mg4dash.system.StockRadioSwitch.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}") }, "stock-radio").start()
+            }
+        }, android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_PACKAGE_REMOVED); addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
+            addAction(android.content.Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
+        })
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.on(this)) { startMaintenance(); return }
         // Profiles, not in maintenance mode (no switch there: it would set the drive and the brightness)
         // One listener per process: the latest app's (a new app per test would pile them up)

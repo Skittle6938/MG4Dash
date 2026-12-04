@@ -832,6 +832,8 @@
     <string name="st_radio_bands_desc">Veeg over de muziekkaart of gebruik het bronnenmenu om te wisselen.</string>
     <string name="st_radio_am">MG4Radio: AM-band</string>
     <string name="st_radio_am_desc">Toont het AM-tabblad in MG4Radio en voegt AM toe aan het wisselen van band, als de autoradio het heeft. Weinig getest, standaard uit.</string>
+    <string name="st_stock_radio_off">Originele radio uitschakelen (test)</string>
+    <string name="st_stock_radio_off_desc">De stuurtoetsen gaan dan alleen naar Radio Dash. In onderhoudsmodus of zonder Radio Dash komt ze vanzelf terug.</string>
     <string name="st_start_playback">Afspelen bij het starten</string>
     <string name="st_play_resume">Zoals bij het uitzetten</string>
     <string name="st_play_pause">Altijd gepauzeerd</string>

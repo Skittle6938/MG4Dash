@@ -832,6 +832,8 @@
     <string name="st_radio_bands_desc">Swipe on the music card or use its source menu to go from one to the other.</string>
     <string name="st_radio_am">MG4Radio: AM band</string>
     <string name="st_radio_am_desc">Shows the AM tab in MG4Radio and adds AM to the band change, if the car\'s radio has it. Little tested, off by default.</string>
+    <string name="st_stock_radio_off">Switch off the stock radio (trial)</string>
+    <string name="st_stock_radio_off_desc">The wheel\'s keys then only reach Radio Dash. Switched on again by itself in maintenance mode or without Radio Dash.</string>
     <string name="st_start_playback">Playback at startup</string>
     <string name="st_play_resume">As when the car was switched off</string>
     <string name="st_play_pause">Always paused</string>

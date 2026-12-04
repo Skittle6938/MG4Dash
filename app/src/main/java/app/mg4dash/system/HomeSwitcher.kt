@@ -78,6 +78,7 @@ object HomeSwitcher {
         Prefs(context).valetAuto = false
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it
         RadioDashGuard.maintenanceOff(context)
+        StockRadioSwitch.apply(context, "maintenance left")
         setPreferred(context, ours(context))
         return try {
             context.packageManager.setComponentEnabledSetting(
@@ -101,6 +102,7 @@ object HomeSwitcher {
         Prefs(context).valetMode = false
         Prefs(context).valetAuto = false
         RadioDashGuard.maintenanceOff(context)
+        StockRadioSwitch.apply(context, "maintenance left")
         noteHome(context)
         Log.i(TAG, "maintenance mode left, SAIC home kept: MG4Dash used as an app")
     }
@@ -184,6 +186,8 @@ object HomeSwitcher {
         Maintenance.hideLyricsOverlay()
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
         if (!auto) RadioDashGuard.maintenanceOn(context)
+        // The car keeps its own radio in maintenance mode (the trial's switch undone, MG4Radio #6)
+        StockRadioSwitch.apply(context, "maintenance")
         val ok = try {
             context.packageManager.setComponentEnabledSetting(
                 STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP,
@@ -213,6 +217,7 @@ object HomeSwitcher {
      */
     fun stockHomeBack(context: Context): Boolean = try {
         RadioDashGuard.maintenanceOff(context)
+        StockRadioSwitch.restore(context, "before MG4Dash's uninstall")
         context.packageManager.setComponentEnabledSetting(STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
         setPreferred(context, STOCK)
         (currentHome(context) == STOCK).also { Log.i(TAG, "SAIC home back before the uninstall → $it") }

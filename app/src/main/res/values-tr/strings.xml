@@ -832,6 +832,8 @@
     <string name="st_radio_bands_desc">Geçiş yapmak için müzik kartını kaydırın veya kaynak menüsünü kullanın.</string>
     <string name="st_radio_am">MG4Radio: AM bandı</string>
     <string name="st_radio_am_desc">Aracın radyosunda varsa MG4Radio\'da AM sekmesini gösterir ve AM\'yi bant değişimine ekler. Az test edildi, varsayılan olarak kapalı.</string>
+    <string name="st_stock_radio_off">Orijinal radyoyu kapat (deneme)</string>
+    <string name="st_stock_radio_off_desc">Direksiyon tuşları o zaman yalnızca Radio Dash\'e gider. Bakım modunda veya Radio Dash olmadan kendiliğinden geri gelir.</string>
     <string name="st_start_playback">Başlangıçta oynatma</string>
     <string name="st_play_resume">Araç kapatıldığındaki gibi</string>
     <string name="st_play_pause">Her zaman duraklatılmış</string>

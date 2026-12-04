@@ -832,6 +832,8 @@
     <string name="st_radio_bands_desc">Scorri sulla scheda musica o usa il suo menu delle sorgenti per passare dall\'una all\'altra.</string>
     <string name="st_radio_am">MG4Radio: banda AM</string>
     <string name="st_radio_am_desc">Mostra la scheda AM in MG4Radio e la aggiunge al cambio di banda, se la radio dell\'auto la prevede. Poco testata, disattivata per impostazione predefinita.</string>
+    <string name="st_stock_radio_off">Disattiva la radio originale (prova)</string>
+    <string name="st_stock_radio_off_desc">I tasti del volante vanno allora solo a Radio Dash. Torna da sola in modalità manutenzione o senza Radio Dash.</string>
     <string name="st_start_playback">Riproduzione all\'avvio</string>
     <string name="st_play_resume">Come allo spegnimento</string>
     <string name="st_play_pause">Sempre in pausa</string>

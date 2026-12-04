@@ -1281,6 +1281,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             popup.toggle(getString(R.string.st_radio_bands), getString(R.string.st_radio_bands_desc), { prefs.radioDashBands }) { prefs.radioDashBands = it }
             if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
                 popup.toggle(getString(R.string.st_radio_am), getString(R.string.st_radio_am_desc), { prefs.radioDashAm }) { prefs.radioDashAm = it; app.mg4dash.ui.Themes.publish(this) }
+            // Trial (MG4Radio #6): the stock radio switched off, the wheel's keys then only reach Radio Dash (LEGACY only)
+            if (app.mg4dash.system.StockRadioSwitch.offered(this))
+                popup.toggle(getString(R.string.st_stock_radio_off), getString(R.string.st_stock_radio_off_desc),
+                    { app.mg4dash.system.StockRadioSwitch.option(this) }) { on -> Thread({ app.mg4dash.system.StockRadioSwitch.setOption(this, on) }, "stock-radio").start() }
         }
         popup.show()
     }

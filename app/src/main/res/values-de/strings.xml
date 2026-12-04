@@ -832,6 +832,8 @@
     <string name="st_radio_bands_desc">Wischen Sie über die Musikkarte oder nutzen Sie ihr Quellenmenü, um zu wechseln.</string>
     <string name="st_radio_am">MG4Radio: AM-Band</string>
     <string name="st_radio_am_desc">Zeigt den AM-Tab in MG4Radio und nimmt AM in den Bandwechsel auf, wenn das Autoradio es hat. Wenig getestet, standardmäßig aus.</string>
+    <string name="st_stock_radio_off">Originalradio ausschalten (Test)</string>
+    <string name="st_stock_radio_off_desc">Die Lenkradtasten gehen dann nur an Radio Dash. Im Wartungsmodus oder ohne Radio Dash kommt sie von selbst zurück.</string>
     <string name="st_start_playback">Wiedergabe beim Start</string>
     <string name="st_play_resume">Wie beim Ausschalten</string>
     <string name="st_play_pause">Immer pausiert</string>
