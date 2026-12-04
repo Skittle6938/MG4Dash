@@ -46,4 +46,16 @@ class AirToneTest {
         assertEquals(AirTone.HEAT, AirTone.shown(AirTone.HEAT, alwaysNeutral = false))
         assertEquals(COOL, AirTone.shown(COOL, alwaysNeutral = false))
     }
+
+    /** The gap is taken from the set point as shown, calibration included (04/12); LO and HI as the car gives them. */
+    @Test fun calibratedSetPoint() {
+        assertEquals(17f, AirTone.setPoint(22f, -5, 17.5f, 32.5f)!!, 0f)
+        assertEquals("LO", 17.5f, AirTone.setPoint(17.5f, -5, 17.5f, 32.5f)!!, 0f)
+        assertEquals("HI", 32.5f, AirTone.setPoint(32.5f, -5, 17.5f, 32.5f)!!, 0f)
+        assertEquals(null, AirTone.setPoint(null, -5, 17.5f, 32.5f))
+        // 22 shown as 17 with 11 outside: 6 above, heating; the raw 22 would say the same, 15 outside tells them apart
+        assertEquals(AirTone.HEAT, AirTone.of(AirTone.setPoint(22f, -5, 17.5f, 32.5f), 11f, ac = false))
+        assertEquals("17 shown, 15 outside: neutral", AirTone.NEUTRAL, AirTone.of(AirTone.setPoint(22f, -5, 17.5f, 32.5f), 15f, ac = false))
+        assertEquals("raw 22, 15 outside: heating", AirTone.HEAT, AirTone.of(22f, 15f, ac = false))
+    }
 }

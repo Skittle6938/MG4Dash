@@ -908,7 +908,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // The chrono armed or measuring: its own animation only
         val shown = if (!prefs.climateFx || s.hvacOn != true || app.mg4dash.chrono.ChronoEngine.busy || app.mg4dash.chrono.ChronoScreen.showing) null
             else app.mg4dash.ui.ShortcutTiles.climate(this, s).takeIf { it.inverted && (it.level == 1 || it.level == 2) }
-        val set = s.driverTemp; val out = s.outsideTemp?.takeIf { it > -60f && it < 70f }
+        // The set point as shown (with the calibration) against the outside (04/12)
+        val set = app.mg4dash.climate.AirTone.setPoint(s.driverTemp); val out = s.outsideTemp?.takeIf { it > -60f && it < 70f }
         // Neutral air (#34: set point close to outside, or below it with the A/C off): no warm or cold effect
         homeAirTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, homeAirTone)
         val k = if (shown == null || set == null || out == null ||

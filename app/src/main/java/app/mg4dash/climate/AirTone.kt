@@ -36,6 +36,14 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
         }
 
         /**
+         * The set point compared with the outside (04/12, Marc): the one MG4Dash shows, with the calibration [offset]
+         * ([app.mg4dash.car.VehicleState.tempOffset]); LO, HI and unknown as the car gives them.
+         */
+        fun setPoint(t: Float?, offset: Int = app.mg4dash.car.VehicleState.tempOffset,
+                     lo: Float = app.mg4dash.car.VehicleState.tempLo, hi: Float = app.mg4dash.car.VehicleState.tempHi): Float? =
+            if (t == null || t.isNaN() || t <= 0f || t <= lo || t >= hi) t else t + offset
+
+        /**
          * The tone the colours take: [tone], or always neutral with the climate card's option (04/12, Marc; off by
          * default). The mode's word (heating, cooling, ventilation) keeps following [tone].
          */

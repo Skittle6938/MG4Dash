@@ -369,9 +369,11 @@ object ShortcutTiles {
         val set = s.driverTemp
         val state = if (set != null) context.getString(R.string.sc_clim_state, temp(set), out?.let { temp(it) } ?: "?") else ""
         // Only the blower measured (#34): neither heating nor cooling
-        val mode = if (drawing == false) null else modeFor(s.acOn == true, set, out, lastCooling)
+        // The set point as shown (with the calibration) against the outside (04/12)
+        val shown = app.mg4dash.climate.AirTone.setPoint(set)
+        val mode = if (drawing == false) null else modeFor(s.acOn == true, shown, out, lastCooling)
         // The air's tone (#34): set point close to outside, or nothing to cool: "Ventilation", as the blower alone
-        lastTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, lastTone)
+        lastTone = app.mg4dash.climate.AirTone.of(shown, out, s.acOn, lastTone)
         if (mode == null || lastTone == app.mg4dash.climate.AirTone.NEUTRAL) return Shown(state, true, level = NEUTRAL, label = t(R.string.sc_ventilation))
         lastCooling = mode == 2
         // The card's option (04/12): the colour neutral, the word as it is
