@@ -46,7 +46,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val accent = Themes.select(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 17f * sp }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 19f * sp }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(dp(14f), BlurMaskFilter.Blur.NORMAL) }
     private val path = Path()
     private val r = RectF()

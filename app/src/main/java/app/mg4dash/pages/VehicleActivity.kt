@@ -172,7 +172,7 @@ class VehicleActivity : PageActivity() {
     /** A tile of the left column, compact when [tight]. */
     private fun leftTile(title: Int, onClick: () -> Unit) = sk.Tile(compact = tight).apply {
         this.title.text = getString(title); view.setOnClickListener { onClick() }
-        if (tight) { value.textSize = 18f; view.setPadding(kit.dp(12), kit.dp(6), kit.dp(12), kit.dp(6)); value.layoutParams = kit.lp(-1, -2, t = 2) }
+        if (tight) { app.mg4dash.ui.FitText.apply(value, 20f, 15f); view.setPadding(kit.dp(12), kit.dp(6), kit.dp(12), kit.dp(6)); value.layoutParams = kit.lp(-1, -2, t = 2) }
     }
 
     // ── Left: driving, set from here ──
@@ -276,8 +276,8 @@ class VehicleActivity : PageActivity() {
         socGauge = app.mg4dash.ui.SocBar(this).apply { currentBubble = false }
         r.addView(socGauge, kit.lp(-1, kit.dp(30), t = 6))
         val cr = kit.row()
-        cr.addView(kit.text(getString(R.string.vh_avg_cons), 16f, R.color.text_sub), kit.lp(0, -2, 1f))
-        cons = kit.text("—", 16f)
+        cr.addView(kit.text(getString(R.string.vh_avg_cons), 19f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 19f, 14f) }, kit.lp(0, -2, 1f))
+        cons = kit.text("—", 19f)
         cr.addView(cons)
         r.addView(cr, kit.lp(-1, -2, t = 10))
         col.addView(r, kit.lp(-1, -2))
@@ -285,12 +285,12 @@ class VehicleActivity : PageActivity() {
         val today = sk.card().apply { setOnClickListener { startActivity(android.content.Intent(this@VehicleActivity, TripsActivity::class.java)) } }
         val th = kit.row()
         th.addView(sk.label(getString(R.string.tr_today)), kit.lp(0, -2, 1f))
-        th.addView(kit.text(getString(R.string.sr_trips), 16f, R.color.accent_action))
+        th.addView(kit.text(getString(R.string.sr_trips), 18f, R.color.accent_action))
         today.addView(th, kit.lp(-1, -2))
         val tr = kit.row()
         todayKm = kit.text("—", 36f, light = true)
         val tRight = kit.column().apply { gravity = android.view.Gravity.END }
-        todayCount = kit.text("", 17f); todayLast = kit.text("", 14f, R.color.text_sub)
+        todayCount = kit.text("", 19f); todayLast = kit.text("", 17f, R.color.text_sub)
         tRight.addView(todayCount); tRight.addView(todayLast, kit.lp(-2, -2, t = 3))
         tr.addView(todayKm, kit.lp(0, -2, 1f)); tr.addView(tRight)
         today.addView(tr, kit.lp(-1, -2, t = 6))
@@ -300,6 +300,8 @@ class VehicleActivity : PageActivity() {
         speed = sk.Tile(true).apply { title.text = getString(R.string.vh_speed) }
         outside = sk.Tile(true).apply { title.text = getString(R.string.vh_outside) }
         charge = sk.Tile(true).apply { title.text = getString(R.string.vh_charge) }
+        // With the bottom dock the column is shorter: a little smaller there, the head unit's two lines still shown
+        if (tight) listOf(odo, speed, outside, charge).forEach { app.mg4dash.ui.FitText.apply(it.title, 15f, 12f); it.view.setPadding(kit.dp(14), kit.dp(6), kit.dp(14), kit.dp(6)) }
         listOf(odo to speed, outside to charge).forEachIndexed { i, (a, b) ->
             val row = kit.row().apply { isBaselineAligned = false }
             row.addView(a.view, kit.lp(0, -2, 1f, r = 5)); row.addView(b.view, kit.lp(0, -2, 1f, l = 5))
@@ -309,7 +311,7 @@ class VehicleActivity : PageActivity() {
         val unit = sk.card(padV = 12).apply { setOnClickListener { app.mg4dash.ui.ProcessDialog.show(this@VehicleActivity) } }
         val uh = kit.row()
         uh.addView(sk.label(getString(R.string.vh_head_unit)), kit.lp(0, -2, 1f))
-        uh.addView(kit.text(getString(R.string.ps_hint), 15f, R.color.accent_action))
+        uh.addView(kit.text(getString(R.string.ps_hint), 18f, R.color.accent_action))
         unit.addView(uh, kit.lp(-1, -2))
         cpu = bar(unit, getString(R.string.vh_cpu))
         ram = bar(unit, getString(R.string.vh_ram))
@@ -319,15 +321,16 @@ class VehicleActivity : PageActivity() {
 
     private fun bar(parent: LinearLayout, label: String): Pair<TextView, android.widget.ProgressBar> {
         val row = kit.row()
-        row.addView(kit.text(label, 15f, R.color.text_sub), kit.lp(kit.dp(96), -2))
+        val sp = if (tight) 16f else 18f
+        row.addView(kit.text(label, sp, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, sp, 13f) }, kit.lp(kit.dp(118), -2))
         val pb = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progressTintList = android.content.res.ColorStateList.valueOf(kit.color(R.color.accent_action))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(kit.color(R.color.gauge_off))
         }
         row.addView(pb, kit.lp(0, kit.dp(10), 1f, l = 8, r = 12))
-        val v = kit.text("—", 15f).apply { gravity = android.view.Gravity.END }
-        row.addView(v, kit.lp(kit.dp(100), -2))
-        parent.addView(row, kit.lp(-1, -2, t = 8))
+        val v = kit.text("—", sp).apply { gravity = android.view.Gravity.END; app.mg4dash.ui.FitText.apply(this, sp, 13f) }
+        row.addView(v, kit.lp(kit.dp(150), -2))
+        parent.addView(row, kit.lp(-1, -2, t = if (tight) 4 else 8))
         return v to pb
     }
 
