@@ -24,13 +24,13 @@ object FitText {
         return min
     }
 
-    /** [text] holds in [width] px at [paint]'s size on at most [lines] lines, no word cut. */
-    fun holds(text: CharSequence, paint: TextPaint, width: Int, lines: Int): Boolean {
+    /** [text] holds in [width] px (and [height] px) at [paint]'s size on at most [lines] lines, no word cut. */
+    fun holds(text: CharSequence, paint: TextPaint, width: Int, lines: Int, height: Int = Int.MAX_VALUE, pad: Boolean = false): Boolean {
         if (width <= 0 || text.isEmpty()) return true
-        if (lines <= 1) return paint.measureText(text, 0, text.length) <= width
-        val l = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).setIncludePad(false)
+        if (lines <= 1) return paint.measureText(text, 0, text.length) <= width && paint.fontSpacing <= height
+        val l = StaticLayout.Builder.obtain(text, 0, text.length, paint, width).setIncludePad(pad)
             .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE).build()
-        if (l.lineCount > lines) return false
+        if (l.lineCount > lines || l.height > height) return false
         // A word longer than the width is broken by the layout: not held
         val words = text.split(' ', '\n')
         return words.all { paint.measureText(it) <= width }
@@ -88,15 +88,18 @@ object FitText {
         val f = v.getTag(app.mg4dash.R.id.fit_text) as? Fit ?: return
         val w = v.width - v.compoundPaddingLeft - v.compoundPaddingRight
         if (w <= 0) return
+        // A view of a set height (a chip): its lines must hold in it too; one sized by its text: no limit
+        val lp = v.layoutParams
+        val h = if (lp != null && lp.height > 0) v.height - v.compoundPaddingTop - v.compoundPaddingBottom else Int.MAX_VALUE
         val shown = v.transformationMethod?.getTransformation(v.text, v) ?: v.text
         val p = TextPaint(v.paint)
         val scale = v.resources.displayMetrics.scaledDensity
-        fun best(lines: Int, min: Float) = size(f.max, min, scale) { px -> p.textSize = px; holds(shown, p, w, lines) }
+        fun best(lines: Int, min: Float) = size(f.max, min, scale) { px -> p.textSize = px; holds(shown, p, w, lines, h, v.includeFontPadding) }
         val wrap = f.wrapBelow
         val (sp, n) = if (wrap == null) best(f.lines, f.min) to f.lines else {
             val one = best(1, wrap)
             p.textSize = one * scale
-            if (holds(shown, p, w, 1)) one to 1 else best(2, f.min) to 2
+            if (holds(shown, p, w, 1, h, v.includeFontPadding)) one to 1 else best(2, f.min) to 2
         }
         lines(v, n)
         if (kotlin.math.abs(v.textSize - sp * scale) > .1f) v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
