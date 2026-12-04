@@ -178,6 +178,7 @@ class LauncherApp : Application() {
         app.mg4dash.map.NavRepo.start(this)
         if (!BuildConfig.MOCK) {
             app.mg4dash.system.StarKey.start(this)
+            app.mg4dash.ui.PopupLeds.prepare(this)
             app.mg4dash.system.LauncherLink.start(this)
             app.mg4dash.energy.V2lAuto.start(this)
             app.mg4dash.energy.PlugActions.start(this)

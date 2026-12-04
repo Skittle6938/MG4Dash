@@ -239,7 +239,7 @@ object PopupLeds {
 
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
     fun starPressed(context: Context, code: Int = 0, down: Boolean = false, long: Boolean = false) {
-        if (!armed(context)) { main.post { hide() }; return }
+        if (!armed(context)) { main.post { hide(); unpark() }; return }
         if (!HvacPopupOverlay.fits(context)) return
         app = context.applicationContext
         measure(code, down, long)
@@ -248,6 +248,7 @@ object PopupLeds {
         val c = context.applicationContext
         main.post {
             if (lastFrame == null) lastFrame = savedFrame(c)
+            if (parked == null) park(c)
             val st = CarBridge.state.value
             val decision = fastOnPress(down, long, sideArmed, view != null, fastPending, lastFrame != null, st)
             if (down && !long) Log.i(TAG, "fast: press → $decision (armed side $sideArmed, drawn ${view != null}, pending $fastPending, " +
@@ -361,25 +362,74 @@ object PopupLeds {
         frameIn(lines)
     } catch (e: Throwable) { Log.w(TAG, "pop-up frame: ${e.message}"); null }
 
-    private fun show(c: Context, f: IntArray) {
+    /*
+     * The window is made once and parked off the screen (04/12: added at each opening it took 140 to 230 ms, its first
+     * frame 350 to 420 ms after the press). Showing moves it onto the screen, hiding moves it off: one frame each. Off
+     * the screen it covers nothing, so other apps' touches are never seen as obscured.
+     */
+    private const val PARKED_X = 10_000
+    private var parked: LampsView? = null
+    private var parkedLp: WindowManager.LayoutParams? = null
+
+    private fun params(x: Int) = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash pop-up lamps"; this.x = x }
+
+    /** The parked window, made ahead (on the window's thread), its contents laid out with the current state. */
+    private fun park(c: Context) {
+        if (parked != null) return
+        val f = lastFrame ?: savedFrame(c) ?: c.resources.displayMetrics.let { intArrayOf(0, 0, it.widthPixels, it.heightPixels) }
         val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
         val v = LampsView(c, x, y)
-        val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash pop-up lamps" }
+        val lp = params(PARKED_X)
         try {
             (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
+            v.update(CarBridge.state.value)
+            parked = v; parkedLp = lp
+            Log.i(TAG, "pop-up drawing parked off the screen, ready")
+        } catch (e: Throwable) { Log.w(TAG, "parked window: ${e.message}") }
+    }
+
+    private fun unpark() {
+        val v = parked ?: return
+        if (view === v) hide()
+        parked = null; parkedLp = null
+        try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
+    }
+
+    /** Ready ahead when a star opens the pop-up from MG4Dash (at MG4Dash's start and after a star setting changes). */
+    fun prepare(c: Context) {
+        val app = c.applicationContext
+        main.post { if (armed(app) && HvacPopupOverlay.fits(app)) park(app) else unpark() }
+    }
+
+    private fun show(c: Context, f: IntArray) {
+        val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
+        val p = parked; val plp = parkedLp
+        val v: LampsView
+        try {
+            if (p != null && plp != null) {
+                p.moveTo(x, y)
+                p.update(CarBridge.state.value)
+                plp.x = 0
+                (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(p, plp)
+                v = p
+            } else {
+                v = LampsView(c, x, y)
+                (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, params(0))
+                v.update(CarBridge.state.value)
+            }
             view = v
             viewFrame = f
-            v.update(CarBridge.state.value)
+            v.firstFrame = true
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
                 // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
                 // the next regular poll (1 to 5 s)
                 launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS) } }
                 CarBridge.state.collect { s -> main.post { v.update(s) } }
             }
-            Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown, panel at ($x, $y), +${sinceStar()} ms after the star")
+            Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown${if (v === p) " (moved on)" else ""}, panel at ($x, $y), +${sinceStar()} ms after the star")
         } catch (e: Throwable) { Log.w(TAG, "lamps: ${e.message}") }
     }
 
@@ -387,7 +437,13 @@ object PopupLeds {
         val v = view ?: return
         view = null; viewFrame = null
         stateJob?.cancel(); stateJob = null
-        try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
+        val plp = parkedLp
+        try {
+            if (v === parked && plp != null) {
+                plp.x = PARKED_X
+                (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(v, plp)
+            } else (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v)
+        } catch (_: Throwable) {}
         Log.i(TAG, "climate pop-up gone: lamps hidden, +${sinceStar()} ms after the star")
     }
 
