@@ -25,12 +25,19 @@ object AppLanguage {
         return NAMES.getOrNull(CODES.indexOf(code)) ?: car().getDisplayLanguage(car()).replaceFirstChar { it.uppercase() }
     }
 
-    /** [base] in the chosen language; [base] itself when MG4Dash follows the car. For attachBaseContext. */
+    /**
+     * [base] in the chosen language, and always at MG4Dash's own text size (#170: the car's font size setting made the
+     * pages' and the cards' texts overlap; MG4Dash has its own sizes, and Grand affichage for bigger ones); [base]
+     * itself when nothing differs. For attachBaseContext.
+     */
     fun wrap(base: Context): Context {
-        val code = chosen(base).ifEmpty { return base }
+        val code = chosen(base)
         val conf = Configuration(base.resources.configuration)
-        if (conf.locales[0].language == code) return base
-        conf.setLocale(Locale(code))
+        val language = code.isNotEmpty() && conf.locales[0].language != code
+        val font = conf.fontScale != 1f
+        if (!language && !font) return base
+        if (language) conf.setLocale(Locale(code))
+        conf.fontScale = 1f
         return try { base.createConfigurationContext(conf) } catch (_: Throwable) { base }
     }
 
@@ -41,7 +48,8 @@ object AppLanguage {
             val locale = chosen(app).ifEmpty { null }?.let { Locale(it) } ?: car()
             Locale.setDefault(locale)
             val res = app.resources
-            val conf = Configuration(res.configuration).apply { setLocale(locale) }
+            // MG4Dash's own text size, whatever the car's font size setting (#170)
+            val conf = Configuration(res.configuration).apply { setLocale(locale); fontScale = 1f }
             res.updateConfiguration(conf, res.displayMetrics)
         } catch (_: Throwable) {}
     }

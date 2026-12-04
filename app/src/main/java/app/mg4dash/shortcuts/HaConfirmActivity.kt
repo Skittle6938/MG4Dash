@@ -17,6 +17,8 @@ import app.mg4dash.ui.Themes
  * whatever is on screen, the command's name and two large buttons. Nothing is sent unless Confirm is pressed.
  */
 class HaConfirmActivity : Activity() {
+    /** MG4Dash's language and its own text size, whatever the car's font size (#170). */
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.mg4dash.system.AppLanguage.wrap(newBase))
     companion object {
         const val EXTRA_ENTITY = "entity"
         const val EXTRA_LABEL = "label"

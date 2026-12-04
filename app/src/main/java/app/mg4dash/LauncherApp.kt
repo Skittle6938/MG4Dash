@@ -219,7 +219,8 @@ class LauncherApp : Application() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         // A language chosen in MG4Dash (29/11) stays
-        if (started && app.mg4dash.system.AppLanguage.chosen(this).isNotEmpty()) app.mg4dash.system.AppLanguage.applyToApp(this)
+        // and so does MG4Dash's own text size, the car's font size setting changed (#170)
+        if (started && (app.mg4dash.system.AppLanguage.chosen(this).isNotEmpty() || newConfig.fontScale != 1f)) app.mg4dash.system.AppLanguage.applyToApp(this)
         WeatherRepo.refreshNow(this)
     }
 
