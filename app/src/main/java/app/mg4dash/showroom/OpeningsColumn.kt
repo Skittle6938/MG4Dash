@@ -21,7 +21,8 @@ import app.mg4dash.ui.Themes
  */
 @SuppressLint("ViewConstructor")
 class OpeningsColumn(context: Context, private val onLock: () -> Unit, private val onWindows: (open: Boolean) -> Unit,
-                     private val onStop: () -> Unit = {}, private val compact: Compact? = null) : View(context) {
+                     private val onStop: () -> Unit = {}, private val compact: Compact? = null,
+                     onMemory: ((store: Boolean) -> Unit)? = null) : View(context) {
     /**
      * The home card's column (#171, version 9 of the mock-up): the buttons [buttonPx] wide in a column [widthPx] wide,
      * no word (the drawings tell), the windows' bar down to the bottom of the column with, top to bottom, up, the
@@ -29,7 +30,12 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
      */
     class Compact(val buttonPx: Float, val widthPx: Int, val onMemory: (store: Boolean) -> Unit = {})
 
-    /** A position of the windows is stored (home card): C drawn plain, else greyed. */
+    /** C, the windows' stored position (home card, and the Vehicle page with [onMemory]); null: no C. */
+    private val memory: ((Boolean) -> Unit)? = compact?.onMemory ?: onMemory
+    /** The Vehicle page's toggle: C between up and stop. */
+    private val cH get() = if (memory != null) tilesH else 0f
+
+    /** A position of the windows is stored: C drawn plain, else greyed. */
     var memorySet = false
         set(v) { if (field != v) { field = v; invalidate() } }
 
@@ -71,7 +77,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val lockTop get() = dp(14f)    // room for the halo
     private val lockWordY get() = lockTop + lockSize + dp(8f) + text.textSize
     private val toggleTop get() = if (compact != null) lockTop + lockSize + dp(16f) else lockWordY + dp(16f) + dp(4f)
-    private val toggleBottom get() = toggleTop + chevronH * 2 + tilesH
+    private val toggleBottom get() = toggleTop + chevronH * 2 + tilesH + cH
     private val windowsWordY get() = toggleBottom + dp(8f) + text.textSize
 
     init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // the halo's blur
@@ -114,8 +120,10 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         r.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, line)
         chevron(canvas, cx, toggleTop + chevronH / 2 + dp(4f), up = true, color = icon)
         chevron(canvas, cx, toggleBottom - chevronH / 2 - dp(4f), up = false, color = icon)
+        // C, under up (04/12, as on the home card)
+        if (memory != null) drawC(canvas, cx, toggleTop + chevronH + cH / 2, icon, border)
         // Stop, between the chevrons (28/11, Marc): a filled square, in the accent colour while a window moves
-        val sq = sz(14f); val sy = toggleTop + chevronH + tilesH / 2
+        val sq = sz(14f); val sy = toggleTop + chevronH + cH + tilesH / 2
         fill.color = if (moving) accent else icon
         r.set(cx - sq / 2, sy - sq / 2, cx + sq / 2, sy + sq / 2)
         canvas.drawRoundRect(r, sz(2.5f), sz(2.5f), fill)
@@ -173,13 +181,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         line.strokeWidth = dp(1.5f); line.color = border
         r.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, line)
         chevron(canvas, cx, slot(0), up = true, color = icon)
-        // C, the stored position: a ring and its letter, greyed while nothing is stored
-        val cr = dp(27.7f)
-        val c = if (memorySet) icon else withAlpha(icon, .4f)
-        line.color = if (memorySet) 0xFF5A6478.toInt().let { if (light) border else it } else withAlpha(border, .6f); line.strokeWidth = dp(2.1f)
-        canvas.drawCircle(cx, slot(1), cr - line.strokeWidth / 2, line)
-        cText.color = c; cText.textSize = dp(25.6f)
-        canvas.drawText("C", cx, slot(1) - (cText.descent() + cText.ascent()) / 2, cText)
+        drawC(canvas, cx, slot(1), icon, border)
         val sq = sz(14f); val sy = slot(2)
         fill.color = if (moving) accent else icon
         r.set(cx - sq / 2, sy - sq / 2, cx + sq / 2, sy + sq / 2)
@@ -187,11 +189,20 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         chevron(canvas, cx, slot(3), up = false, color = icon)
     }
 
+    /** C, the stored position: a ring and its letter, greyed while nothing is stored. */
+    private fun drawC(canvas: Canvas, cx: Float, cy: Float, icon: Int, border: Int) {
+        val cr = dp(27.7f)
+        line.color = if (memorySet) (if (light) border else 0xFF5A6478.toInt()) else withAlpha(border, .6f); line.strokeWidth = dp(2.1f)
+        canvas.drawCircle(cx, cy, cr - line.strokeWidth / 2, line)
+        cText.color = if (memorySet) icon else withAlpha(icon, .4f); cText.textSize = dp(25.6f)
+        canvas.drawText("C", cx, cy - (cText.descent() + cText.ascent()) / 2, cText)
+    }
+
     private var longDone = false
     private val longPress = Runnable {
         longDone = true
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        compact?.onMemory?.invoke(true)
+        memory?.invoke(true)
     }
 
     /** The home card's slot touched: -1 the padlock, 0 to 3 the bar's (up, C, stop, down), null nothing. */
@@ -213,7 +224,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
                 if (longDone) return true
                 val z = compactZone(e.y) ?: return true
                 performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                when (z) { -1 -> onLock(); 0 -> onWindows(false); 1 -> compact?.onMemory?.invoke(false); 2 -> onStop(); 3 -> onWindows(true) }
+                when (z) { -1 -> onLock(); 0 -> onWindows(false); 1 -> memory?.invoke(false); 2 -> onStop(); 3 -> onWindows(true) }
             }
         }
         return true
@@ -222,14 +233,19 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (compact != null) return compactTouch(e)
-        if (e.action == MotionEvent.ACTION_DOWN) return true
+        // The Vehicle page's C: a long press stores, a short touch goes back
+        val inC = memory != null && windowsShown && e.y in (toggleTop + chevronH)..(toggleTop + chevronH + cH)
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) { longDone = false; if (inC) postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout().toLong()); return true }
+        if (e.actionMasked == MotionEvent.ACTION_CANCEL) { removeCallbacks(longPress); return true }
+        if (e.actionMasked == MotionEvent.ACTION_UP) { removeCallbacks(longPress); if (longDone) return true
+            if (inC) { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); memory?.invoke(false); return true } }
         if (e.action != MotionEvent.ACTION_UP) return super.onTouchEvent(e)
         val y = e.y
         when {
             y in 0f..(lockTop + lockSize + dp(8f)) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onLock() }
             !windowsShown -> { }
             y in toggleTop..(toggleTop + chevronH) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onWindows(false) }
-            y in (toggleTop + chevronH)..(toggleBottom - chevronH) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onStop() }
+            y in (toggleTop + chevronH + cH)..(toggleBottom - chevronH) -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onStop() }
             y in (toggleBottom - chevronH)..toggleBottom -> { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); onWindows(true) }
         }
         return true

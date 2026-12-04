@@ -67,7 +67,8 @@ object StyleWindow {
         lateinit var render: () -> Unit
         val (tabs, showTab) = sk.segments(listOf(a.getString(R.string.sr_tab_model), a.getString(R.string.sr_tab_colour), a.getString(R.string.sr_tab_livery))) { i -> tab = i; render() }
         panel.addView(tabs, kit.lp(-1, -2, t = 14))
-        panel.addView(content, kit.lp(-1, 0, 1f, t = 16))
+        // Its texts at the Vehicle page's 20 sp: the content scrolls when it is taller than the panel
+        panel.addView(android.widget.ScrollView(a).apply { isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(content) }, kit.lp(-1, 0, 1f, t = 16))
         under.addView(option(a, kit, a.getString(R.string.sr_random), null, false) { look.random(); render() }, kit.lp(kit.dp(150), kit.dp(50)))
         under.addView(viewSeg, kit.lp(kit.dp(300), kit.dp(50), l = 6))
         root.addView(panel, LinearLayout.LayoutParams(kit.dp(760), -1))
@@ -144,7 +145,8 @@ object StyleWindow {
     }
 
     private fun colourTab(a: Activity, kit: Kit, sk: ShowroomKit, parent: LinearLayout, look: CarLook, redo: () -> Unit) {
-        fun grid(list: List<CarPaint>) = list.chunked(4).forEachIndexed { r, row ->
+        // Three a row (04/12): each colour's name at 20 sp in its tile, in every language
+        fun grid(list: List<CarPaint>) = list.chunked(3).forEachIndexed { r, row ->
             val line = kit.row()
             row.forEachIndexed { i, p ->
                 val on = look.paint.id == p.id
@@ -156,13 +158,17 @@ object StyleWindow {
                     setPadding(kit.dp(10), kit.dp(8), kit.dp(8), kit.dp(8))
                     addView(Swatch(a, p), kit.lp(kit.dp(44), kit.dp(44), r = 10))
                     val label = kit.column()
-                    label.addView(kit.text(p.label(a), 15f, if (on) R.color.text_value else R.color.text_sub).apply { maxLines = 2; isSingleLine = false })
-                    if (p.finish == PaintShop.Finish.SATIN) label.addView(kit.text("${a.getString(R.string.sr_satin)} · XPower", 12f, R.color.text_title))
+                    label.addView(kit.text(p.label(a), 15f, if (on) R.color.text_value else R.color.text_sub).apply { isSingleLine = false; maxLines = 2 })
+                    if (p.finish == PaintShop.Finish.SATIN) label.addView(kit.text("${a.getString(R.string.sr_satin)} · XPower", 12f, R.color.text_title).apply { isSingleLine = false; maxLines = 2 })
                     addView(label, kit.lp(0, -2, 1f))
                     isClickable = true; setOnClickListener { look.paint = p; redo() }
                 }
-                line.addView(tile, kit.lp(0, kit.dp(62), 1f, l = if (i > 0) 8 else 0))
+                // As tall as its name needs at 20 sp (two lines, the satin's note under it), every tile of the row alike
+                tile.minimumHeight = kit.dp(62)
+                line.addView(tile, kit.lp(0, -1, 1f, l = if (i > 0) 8 else 0))
             }
+            // A last row of fewer: its tiles as wide as the others
+            repeat(3 - row.size) { line.addView(View(a), kit.lp(0, -1, 1f, l = 8)) }
             parent.addView(line, kit.lp(-1, -2, t = if (r == 0) 9 else 8))
         }
         parent.addView(sk.label(a.getString(R.string.sr_mg4_colours)))

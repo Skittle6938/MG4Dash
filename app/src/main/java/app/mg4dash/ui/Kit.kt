@@ -120,7 +120,7 @@ class Kit(private val c: Context) {
 
     fun text(value: String = "", sp: Float = 18f, colorRes: Int = R.color.text_value, light: Boolean = false): TextView =
         TextView(c).apply {
-            text = value; setTextColor(color(colorRes)); setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+            text = value; setTextColor(color(colorRes)); setTextSize(TypedValue.COMPLEX_UNIT_SP, MinText.at(c, sp))
             if (light) typeface = Themes.valueFont(c)
             includeFontPadding = false; maxLines = 1
         }
@@ -138,7 +138,7 @@ class Kit(private val c: Context) {
     /** Toggle tile: label + state, selected = cold (or warm) accent. */
     fun toggleTile(label: String, heat: Boolean = false, onClick: () -> Unit): TextView = TextView(c).apply {
         text = label; gravity = Gravity.CENTER
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, MinText.at(c, 18f))
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         letterSpacing = 0.06f
         setTextColor(ContextCompat.getColorStateList(c, if (heat) R.color.chip_text_heat else R.color.chip_text))

@@ -133,23 +133,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     }
 
     /** C: a long press stores the four windows' positions, a short touch puts them back there. */
-    private fun memory(store: Boolean) {
-        val ac = context.applicationContext
-        if (store) {
-            kotlinx.coroutines.MainScope().launch {
-                val pos = withContext(Dispatchers.IO) { if (BuildConfig.MOCK) VehicleActivity.MOCK_WINDOWS else CarWindows.positions() }
-                val known = pos.takeIf { p -> p.size == 4 && p.all { it != null } }?.map { it!! }
-                if (known == null) { app.mg4dash.ui.Toasts.show(ac, R.string.cc_memory_unknown); return@launch }
-                WindowMemory.set(ac, known)
-                col?.memorySet = true
-                app.mg4dash.ui.Toasts.show(ac, R.string.cc_memory_saved)
-            }
-            return
-        }
-        val target = WindowMemory.get(ac)
-        if (target == null) { app.mg4dash.ui.Toasts.show(ac, R.string.cc_memory_hint); return }
-        CarWindows.moveTo(target, "card C")
-    }
+    private fun memory(store: Boolean) = WindowMemory.press(context, store) { col?.memorySet = true }
 
     private var unit = 0f
     /** The gear block's bounds on the card, as drawn (scaled), and the windows' column's (tests). */
@@ -216,14 +200,17 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         // Centred in height above the battery block, pressures included
         val (left, top, right) = if (q) Triple(166f, 79f, 1442f) else Triple(61f, 31f, 1782f)
         val filmRight = PlugData.get(context).views.getValue(view).box.right
-        val k = minOf(CAR_W / (right - left), (FILM_END - CAR_LEFT) / (filmRight - left)) * u
+        // Centred in the free room (Marc, 04/12): from the card's inner left edge to the column, from the top to the
+        // bottom line; smaller when centred the plug's film would reach the column
+        val cxU = (PAD_L + (MOCK_W - PAD_R - 76f)) / 2f
+        val k = minOf(CAR_W / (right - left), (FILM_END - cxU) / ((right - left) / 2f + (filmRight - right))) * u
         val gF = pt("front", "ground", 1); val gR = pt("rear", "ground", 1)
         val labelH = frontPair.measuredHeight.toFloat()
         val gap = 6f * u
         val group = (maxOf(gF, gR) - top) * k + gap + labelH
         val room = bTop - (oy + PAD_T * u) - 8f * u
         val y0 = oy + PAD_T * u + ((room - group) / 2f).coerceAtLeast(0f)
-        val bx = CAR_LEFT * u - left * k
+        val bx = cxU * u - (left + right) / 2f * k
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k
@@ -441,6 +428,26 @@ object WindowMemory {
     private fun prefs(c: Context) = CardPrefs(c, HomeSlots.Card.CAR)
 
     fun get(c: Context): List<Float>? = prefs(c).string("windows", null)?.let { decode(it) }
+
+    /**
+     * C pressed (home card, Vehicle page): [store] (a long press) saves the four positions, refused with a message if
+     * one is unknown, then [stored]; a short touch puts the windows back there, or says how to store one.
+     */
+    fun press(c: Context, store: Boolean, stored: () -> Unit = {}) {
+        val ac = c.applicationContext
+        if (!store) {
+            val target = get(ac) ?: return app.mg4dash.ui.Toasts.show(ac, app.mg4dash.R.string.cc_memory_hint)
+            CarWindows.moveTo(target, "C"); return
+        }
+        kotlinx.coroutines.MainScope().launch {
+            val pos = withContext(Dispatchers.IO) { if (BuildConfig.MOCK) VehicleActivity.MOCK_WINDOWS else CarWindows.positions() }
+            val known = pos.takeIf { p -> p.size == 4 && p.all { it != null } }?.map { it!! }
+                ?: return@launch app.mg4dash.ui.Toasts.show(ac, app.mg4dash.R.string.cc_memory_unknown)
+            set(ac, known)
+            stored()
+            app.mg4dash.ui.Toasts.show(ac, app.mg4dash.R.string.cc_memory_saved)
+        }
+    }
 
     fun set(c: Context, positions: List<Float>) = prefs(c).setString("windows", encode(positions))
 

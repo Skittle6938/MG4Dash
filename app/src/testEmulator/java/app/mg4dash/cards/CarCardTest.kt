@@ -96,6 +96,10 @@ class CarCardTest {
                 val filmRight = card.carBox.left + v.box.right * k
                 assertTrue("$view $w×$h: film to $filmRight, column at ${w - (CarCard.PAD_R + 76f) * u}", filmRight <= w - (CarCard.PAD_R + 76f) * u)
                 assertTrue("$view $w×$h: car on the card", card.carBox.left + (if (q) 166f else 61f) * k >= 0f)
+                // Centred between the inner left edge and the column (Marc, 04/12)
+                val (vl, vr) = if (q) 166f to 1442f else 61f to 1782f
+                val mid = card.carBox.left + (vl + vr) / 2f * k
+                assertEquals("$view $w×$h: centred", (CarCard.PAD_L + CarCard.MOCK_W - CarCard.PAD_R - 76f) / 2f * u, mid, 1.5f)
             }
         } finally { look.threeQuarter = true }
     }

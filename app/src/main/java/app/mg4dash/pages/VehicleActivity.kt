@@ -110,7 +110,10 @@ class VehicleActivity : PageActivity() {
         openings = app.mg4dash.showroom.OpeningsColumn(this,
             onLock = { val l = openings.locked; lifecycleScope.launch(Dispatchers.IO) { if (l != null) CarBridge.setDoors(!l) else CarBridge.lockDoors() } },
             onWindows = { open -> app.mg4dash.car.CarWindows.all(open, "vehicle page") },
-            onStop = { app.mg4dash.car.CarWindows.stopAll("vehicle page") })
+            onStop = { app.mg4dash.car.CarWindows.stopAll("vehicle page") },
+            // C, the windows' stored position, shared with the home card (04/12, Marc)
+            onMemory = { store -> app.mg4dash.cards.WindowMemory.press(this, store) { openings.memorySet = true } })
+        openings.memorySet = app.mg4dash.cards.WindowMemory.get(this) != null
         stage.mountOpenings(openings)
         // The headlights' pool on the floor, over the whole page (it falls on the left column)
         // Under the page's content, over its background: the light is behind the frames, their text stays sharp over it

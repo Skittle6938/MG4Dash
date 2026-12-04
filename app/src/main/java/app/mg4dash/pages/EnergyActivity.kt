@@ -64,6 +64,9 @@ class EnergyActivity : PageActivity() {
     private lateinit var setPeriod: (Int?) -> Unit
     private lateinit var consTotal: TextView
     private lateinit var legend: LinearLayout
+    /** The legend's lines shown (names) and their figures, kept from one refresh to the next. */
+    private var legendNames: List<String>? = null
+    private val legendValues = ArrayList<TextView>()
     private lateinit var ring: app.mg4dash.ui.RingChart
     private lateinit var regenLabel: TextView
     private lateinit var regen: TextView
@@ -618,16 +621,26 @@ class EnergyActivity : PageActivity() {
         val violet = kit.color(R.color.accent_battery)
         ring.show(if (ok) listOfNotNull(drive to green, clim.coerceAtLeast(0f) to cyan, (heat to violet).takeIf { showHeat }, acc.coerceAtLeast(0f) to orange) else emptyList(),
             if (ok) "${Math.round(drive / shared * 100)} %" else "")
-        legend.removeAllViews()
-        listOfNotNull(Triple(getString(R.string.en_drive), drive, green), Triple(getString(R.string.en_climate), clim, cyan),
+        val rows = listOfNotNull(Triple(getString(R.string.en_drive), drive, green), Triple(getString(R.string.en_climate), clim, cyan),
             Triple(getString(R.string.en_battery_heat), heat, violet).takeIf { showHeat },
-            Triple(getString(R.string.en_accessories), acc, orange)).forEach { (l, v, col) ->
-            val r = kit.row()
-            r.addView(android.view.View(this).apply { setBackgroundColor(col) }, kit.lp(kit.dp(12), kit.dp(12)))
-            // A long name ("battery heating") on two lines rather than cut
-            r.addView(kit.text(l, 20f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }, kit.lp(0, -2, 1f, l = 10))
-            r.addView(kit.text(if (ok && v >= 0f) String.format(Locale.getDefault(), "%.1f kWh · %d %%", v, Math.round(v / shared * 100)) else "—", 18f))
-            legend.addView(r, kit.lp(-1, -2, t = 6))
+            Triple(getString(R.string.en_accessories), acc, orange))
+        // Built again only when its lines change (battery heating shown or not); else only the figures are written:
+        // rebuilt at every refresh, the figures blinked (04/12, Marc)
+        val names = rows.map { it.first }
+        if (names != legendNames) {
+            legendNames = names; legendValues.clear(); legend.removeAllViews()
+            rows.forEach { (l, _, col) ->
+                val r = kit.row()
+                r.addView(android.view.View(this).apply { setBackgroundColor(col) }, kit.lp(kit.dp(12), kit.dp(12)))
+                // A long name ("battery heating") on two lines rather than cut
+                r.addView(kit.text(l, 20f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }, kit.lp(0, -2, 1f, l = 10))
+                legendValues += kit.text("—", app.mg4dash.ui.MinText.PAGE_SP).also { r.addView(it) }
+                legend.addView(r, kit.lp(-1, -2, t = 6))
+            }
+        }
+        rows.forEachIndexed { i, (_, v, _) ->
+            val t = if (ok && v >= 0f) String.format(Locale.getDefault(), "%.1f kWh · %d %%", v, Math.round(v / shared * 100)) else "—"
+            legendValues.getOrNull(i)?.let { if (it.text.toString() != t) it.text = t }
         }
         regen.text = if (rgn > 0f) app.mg4dash.ui.ConsumptionCard.regenValues(this, rgn,
             app.mg4dash.ui.ConsumptionCard.regenKm(EnergyMonitor.totals(period))) else ""
