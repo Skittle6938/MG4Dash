@@ -33,6 +33,8 @@ import java.util.Locale
  * Contains Valet / Service mode: the SAIC launcher becomes the default home again.
  */
 class SettingsActivity : AppCompatActivity() {
+    /** MG4Dash's language and its own text size, whatever the car's font size (#170); never enlarged by Grand affichage. */
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.mg4dash.system.AppLanguage.wrap(newBase))
     /** Closed at once in maintenance mode (its onCreate went no further). */
     private var closedForMaintenance = false
     private val edgeSwipe by lazy { app.mg4dash.ui.EdgeSwipe(this) }

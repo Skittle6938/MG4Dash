@@ -19,8 +19,12 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putFloat("battery_kwh", v).apply()
 
     /** Model's original battery, in gross kWh: 51, 64 or 77 (battery health reference). */
+    /**
+     * The battery (gross kWh), chosen in the Energy page's options; never chosen: 51, or 64 on SWI68, which the
+     * Standard 51 kWh never had (#166: an SWI68 Long Range taken for a 51 kWh hid its heated seats and wheel).
+     */
     var batteryModel: Int
-        get() = sp.getInt("battery_model", 51)
+        get() = sp.getInt("battery_model", if (app.mg4dash.system.Firmware.gen == app.mg4dash.system.Firmware.Gen.SWI68) 64 else 51)
         set(v) = sp.edit().putInt("battery_model", v).apply()
 
     /** Map layout: vertical bar on the left instead of the bottom dock (issue #6). */
