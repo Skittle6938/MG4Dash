@@ -18,6 +18,11 @@ import app.mg4dash.car.VehicleState
 import app.mg4dash.climate.WheelCentre
 import app.mg4dash.system.HvacPopupOverlay
 import app.mg4dash.system.Log
+import app.mg4dash.system.Prefs
+import app.mg4dash.system.WheelPress
+import app.mg4dash.system.WheelShortcuts
+import app.mg4dash.system.WheelSide
+import app.mg4dash.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -186,7 +191,7 @@ object PopupLeds {
 
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
     fun starPressed(context: Context) {
-        if (!HvacPopupOverlay.fits(context)) return
+        if (listening || !HvacPopupOverlay.fits(context)) return
         app = context.applicationContext
         main.post {
             fastUntil = android.os.SystemClock.uptimeMillis() + FAST_FOR_MS
@@ -204,10 +209,7 @@ object PopupLeds {
     private fun show(c: Context, f: IntArray) {
         val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
         val v = LampsView(c, x, y)
-        val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash pop-up lamps" }
+        val lp = params(0)
         try {
             (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
             view = v
@@ -226,6 +228,169 @@ object PopupLeds {
         stateJob?.cancel(); stateJob = null
         try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
         Log.i(TAG, "climate pop-up gone: lamps hidden")
+    }
+
+    // ---- Armed (04/12, Marc): a "*" set to the pop-up in MG4Dash, the drawing comes and goes with it ----
+
+    /** After the wheel turns to the climate, SystemUI shows its pop-up about this much later (its log, 04/12). */
+    internal const val SHOW_DELAY_MS = 70L
+    private const val VERIFY_EVERY_MS = 100L
+    private const val VERIFY_FOR_MS = 1_500L
+    /** The pop-up's last frame (car-wide, "l,t,r,b"): the drawing is shown there at once. */
+    internal const val FRAME_PREF = "popup_frame"
+
+    /**
+     * A "*" (left or right, the same) set to SystemUI's climate pop-up in MG4Dash. Only then does MG4Dash listen to
+     * the wheel's function and keep its window ready; otherwise the pop-up (opened by the car's own "*" setting) is
+     * followed as before, from the "*" presses, with nothing running meanwhile.
+     */
+    fun armed(c: Context): Boolean = WheelSide.values().any {
+        WheelShortcuts.action(c, it, WheelPress.SHORT) == WheelShortcuts.HVAC_POPUP
+    }
+
+    /** Armed now: listening to the wheel's function, the window ready. */
+    @Volatile internal var listening = false
+        private set
+    private var callback: Any? = null
+    private var ready: LampsView? = null
+    private var readyJob: Job? = null
+    private var eventAt = 0L
+    private var verifyUntil = 0L
+
+    /** At MG4Dash's start. */
+    fun start(c: Context) { app = c.applicationContext; sync(c) }
+
+    /** A "*" setting changed (either side): armed or not, at once. */
+    fun sync(c: Context) {
+        app = c.applicationContext
+        val want = armed(c) && (BuildConfig.MOCK || HvacPopupOverlay.fits(c))
+        if (want == listening) return
+        listening = want
+        main.post {
+            if (want) { hide(); attach(c.applicationContext); listen(c.applicationContext, 0) }
+            else { unlisten(); detach() }
+            Log.i(TAG, if (want) "a \"*\" opens the climate pop-up: drawing kept ready" else "no \"*\" on the climate pop-up: nothing kept ready")
+        }
+    }
+
+    private val propCallbackClass by lazy {
+        try { Class.forName("android.car.hardware.property.CarPropertyManager\$CarPropertyEventCallback") } catch (_: Throwable) { null }
+    }
+
+    /** The wheel's function, as the car reports its changes (retried while the car service is not connected). */
+    private fun listen(c: Context, tries: Int) {
+        if (!listening || callback != null) return
+        val m = CarProps.manager()
+        val cls = propCallbackClass
+        if (m == null || cls == null) {
+            if (tries < 30 && !BuildConfig.MOCK) main.postDelayed({ listen(c, tries + 1) }, 2_000)
+            return
+        }
+        try {
+            val cb = java.lang.reflect.Proxy.newProxyInstance(cls.classLoader, arrayOf(cls)) { proxy, method, args ->
+                when (method.name) {
+                    "onChangeEvent" -> {
+                        val v = args?.getOrNull(0)?.let { e -> e.javaClass.getMethod("getValue").invoke(e) } as? Int
+                        main.post { onFunction(v) }; null
+                    }
+                    "hashCode" -> System.identityHashCode(proxy)
+                    "equals" -> proxy === args?.getOrNull(0)
+                    "toString" -> "MG4Dash pop-up watch"
+                    else -> null
+                }
+            }
+            m.javaClass.getMethod("registerCallback", cls, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+                .invoke(m, cb, CarProps.SWC_FUNCTION, 0f)
+            callback = cb
+        } catch (e: Throwable) { Log.w(TAG, "wheel function watch: ${(e.cause ?: e).message}") }
+    }
+
+    private fun unlisten() {
+        val cb = callback ?: return
+        callback = null
+        try {
+            val m = CarProps.manager() ?: return
+            m.javaClass.getMethod("unregisterCallback", propCallbackClass).invoke(m, cb)
+        } catch (e: Throwable) { Log.w(TAG, "wheel function watch off: ${(e.cause ?: e).message}") }
+    }
+
+    private fun savedFrame(c: Context): IntArray? = Prefs(c).raw.getString(FRAME_PREF, null)
+        ?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }?.toIntArray()
+
+    /** The window, added once, empty and hidden (no surface) outside the pop-up; it takes no touch nor focus. */
+    private fun attach(c: Context) {
+        if (ready != null) return
+        val f = savedFrame(c) ?: c.resources.displayMetrics.let { intArrayOf(0, 0, it.widthPixels, it.heightPixels) }
+        val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
+        val v = LampsView(c, x, y).apply { visibility = View.GONE }
+        try {
+            (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, params(android.R.style.Animation_Dialog))
+            ready = v; viewFrame = f
+        } catch (e: Throwable) { Log.w(TAG, "ready window: ${e.message}") }
+    }
+
+    private fun detach() {
+        val v = ready ?: return
+        ready = null
+        readyJob?.cancel(); readyJob = null
+        try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
+    }
+
+    /** The wheel's function changed: to the climate, the drawing comes with SystemUI's pop-up; away, it goes first. */
+    private fun onFunction(v: Int?) {
+        val r = ready ?: return
+        main.removeCallbacks(showReady)
+        if (shownFor(v)) { eventAt = android.os.SystemClock.uptimeMillis(); main.postDelayed(showReady, SHOW_DELAY_MS) }
+        else if (r.visibility == View.VISIBLE) {
+            r.visibility = View.GONE
+            readyJob?.cancel(); readyJob = null
+            verifyUntil = 0L
+            Log.i(TAG, "wheel off the climate: drawing hidden at once")
+        }
+    }
+
+    private val showReady = Runnable {
+        val r = ready ?: return@Runnable
+        r.update(CarBridge.state.value)
+        r.visibility = View.VISIBLE
+        readyJob?.cancel()
+        readyJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch { CarBridge.state.collect { s -> r.update(s) } }
+        Log.i(TAG, "climate pop-up: drawing shown ${android.os.SystemClock.uptimeMillis() - eventAt} ms after the wheel's event")
+        verifyUntil = android.os.SystemClock.uptimeMillis() + VERIFY_FOR_MS
+        verify()
+    }
+
+    /** The pop-up's real frame, read once it is laid out: the drawing moves there if it differs, and it is kept. */
+    private fun verify() {
+        val c = app ?: return
+        Thread {
+            val f = frame()
+            main.post {
+                val r = ready ?: return@post
+                if (r.visibility != View.VISIBLE) return@post
+                if (f == null) {
+                    if (android.os.SystemClock.uptimeMillis() < verifyUntil) main.postDelayed({ verify() }, VERIFY_EVERY_MS)
+                    return@post
+                }
+                if (!f.contentEquals(viewFrame)) {
+                    val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
+                    r.moveTo(x, y); viewFrame = f
+                    Prefs(c).raw.edit().putString(FRAME_PREF, f.joinToString(",")).apply()
+                    Log.i(TAG, "pop-up frame now [${f.joinToString()}]: panel at ($x, $y), kept")
+                }
+            }
+        }.start()
+    }
+
+    private fun params(animation: Int) = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.MATCH_PARENT, TYPE,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT).apply {
+        gravity = Gravity.TOP or Gravity.START
+        // SystemUI's pop-up fades in and out with the dialog animation: the drawing with it
+        windowAnimations = animation
+        title = "MG4Dash pop-up lamps"
     }
 
     private class LampsView(c: Context, var panelX: Float, var panelY: Float) : View(c) {

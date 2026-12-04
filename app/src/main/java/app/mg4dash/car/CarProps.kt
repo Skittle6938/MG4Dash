@@ -98,6 +98,9 @@ object CarProps {
 
     val ready: Boolean get() = BuildConfig.MOCK || cpm != null
 
+    /** The CarPropertyManager (null until connected), for a watch of a property's changes. */
+    fun manager(): Any? = cpm
+
     /**
      * Diagnostic: lists all properties exposed by the car with their value, in the
      * Android logcat ("MG4L.Props" tag), outside the in-app journal's limited buffer.
