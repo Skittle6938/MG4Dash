@@ -1652,6 +1652,12 @@
     <string name="wcal_too_long">%1$d sn sonra durma yok: bu adımı yineleyin</string>
     <string name="wcal_saved">Kalibrasyon kaydedildi</string>
     <string name="wc_aa">Android Auto</string>
+    <string name="wc_car">Araç</string>
+    <string name="cc_charging">Şarj oluyor · %1$s kW</string>
+    <string name="cc_v2l">V2L · %1$s kW</string>
+    <string name="cc_memory_saved">Konum kaydedildi</string>
+    <string name="cc_memory_unknown">Bir camın konumu bilinmiyor: kaydedilmedi</string>
+    <string name="cc_memory_hint">Kaydetmek için uzun basın</string>
     <string name="aa_tile_waiting">Android Auto bekleniyor. Açmak için dokunun.</string>
     <string name="aa_tile_needs">Güncel bir MG4Link gerekir</string>
     <string name="aa_tile_cluster">Ek harita gösterge paneline gidiyor. Burada göstermek için MG4Link\'te “Other app” seçin (Extra map &gt; Where to show it).</string>

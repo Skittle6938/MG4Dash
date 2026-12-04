@@ -67,7 +67,9 @@ object HomeSlots {
         /** Voice memos (24/11): only where the driver places it, in any size. */
         MEMO("memo", R.string.wc_memo, R.drawable.ic_mic, big = true, manual = true),
         /** Android Auto's picture, drawn by MG4Link on the card (MG4Link #82, 29/11): only placed by the driver, in any size. */
-        AA("aa", R.string.wc_aa, R.drawable.ic_sc_aa, big = true, manual = true);
+        AA("aa", R.string.wc_aa, R.drawable.ic_sc_aa, big = true, manual = true),
+        /** The driver's car, its pressures, battery, padlock and windows, and the plug film (#171): placed by the driver. */
+        CAR("car", R.string.wc_car, R.drawable.ic_car, manual = true);
     }
 
     /**
@@ -76,6 +78,8 @@ object HomeSlots {
      * offered there in the edit mode.
      */
     fun fits(card: Card, size: Size): Boolean = when {
+        // The car card: laid out for a medium place, its content centred in a tall one (#171), whatever the grid
+        card == Card.CAR -> size.form == Size.MEDIUM || size.form == Size.TALL
         // Grand affichage: every card in every place (the study, step 2)
         size.big -> true
         card == Card.CLIMATE -> size == Size.MEDIUM || size == Size.TALL

@@ -1652,6 +1652,12 @@
     <string name="wcal_too_long">Nessun arresto dopo %1$d s: ripetete questo passo</string>
     <string name="wcal_saved">Calibrazione salvata</string>
     <string name="wc_aa">Android Auto</string>
+    <string name="wc_car">Auto</string>
+    <string name="cc_charging">In carica · %1$s kW</string>
+    <string name="cc_v2l">V2L · %1$s kW</string>
+    <string name="cc_memory_saved">Posizione memorizzata</string>
+    <string name="cc_memory_unknown">Posizione di un finestrino sconosciuta: non memorizzata</string>
+    <string name="cc_memory_hint">Premi a lungo per memorizzare</string>
     <string name="aa_tile_waiting">In attesa di Android Auto. Toccate per aprirlo.</string>
     <string name="aa_tile_needs">Richiede un MG4Link recente</string>
     <string name="aa_tile_cluster">La mappa aggiuntiva va sul quadro strumenti. Per mostrarla qui, scegliete “Other app” in MG4Link (Extra map &gt; Where to show it).</string>
