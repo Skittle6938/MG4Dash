@@ -208,7 +208,7 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     }
     /** The scale's text size (sp); the Energy page's is bigger (04/12). */
     var labelSp = 14f
-        set(v) { field = v; label.textSize = v * d; invalidate() }
+        set(v) { field = v; label.textSize = v * d; empty.textSize = maxOf(17f, v) * d; invalidate() }
     private val empty = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = app.mg4dash.ui.Themes.color(context, R.color.text_sub); textSize = 17f * d; textAlign = Paint.Align.CENTER
     }
