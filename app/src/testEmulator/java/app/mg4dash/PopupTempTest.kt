@@ -46,4 +46,13 @@ class PopupTempTest {
         // Centred in height with the fan row below: the baseline a little above the panel's middle
         assertTrue("baseline $base", base in 180f..245f)
     }
+
+    /** Climate off: SystemUI shows "- -", nothing drawn over it (04/12). */
+    @Test fun nothingWithTheClimateOff() {
+        val on = VehicleState(hvacOn = true, driverTemp = 26f)
+        assertEquals("21" , PopupLeds.drawnOver(on, -5)?.second)
+        assertNull(PopupLeds.drawnOver(on.copy(hvacOn = false), -5))
+        assertNull(PopupLeds.drawnOver(on.copy(hvacOn = null), -5))
+        assertNull("no calibration", PopupLeds.drawnOver(on, 0))
+    }
 }

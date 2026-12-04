@@ -110,6 +110,17 @@ object PopupLeds {
         return Math.round(t + offset).toString()
     }
 
+    /**
+     * SystemUI's number and MG4Dash's to draw over it for [s], null: nothing. Climate off, SystemUI shows "- -"
+     * (04/12, Marc saw MG4Dash's number there): nothing drawn.
+     */
+    fun drawnOver(s: VehicleState, offset: Int = VehicleState.tempOffset): Pair<String, String>? {
+        if (s.hvacOn != true) return null
+        val t = s.driverTemp ?: return null
+        val ours = calibrated(t, offset, VehicleState.tempLo, VehicleState.tempHi) ?: return null
+        return systemUiNumber(t) to ours
+    }
+
     /** SystemUI's number for [t]: the whole degrees, cut. */
     fun systemUiNumber(t: Float): String = t.toInt().toString()
 
@@ -331,7 +342,8 @@ object PopupLeds {
         val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
         val v = LampsView(c, x, y).apply { visibility = View.GONE }
         try {
-            (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, params(android.R.style.Animation_Dialog))
+            // No fade (04/12, Marc: the dialog's fade made it leave slowly): it comes and goes at once
+            (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, params(0))
             ready = v; viewFrame = f
         } catch (e: Throwable) { Log.w(TAG, "ready window: ${e.message}") }
     }
@@ -349,7 +361,7 @@ object PopupLeds {
      */
     private const val BURST_MS = 1_500L
     private const val BURST_EVERY_MS = 25L
-    private const val SHOWN_EVERY_MS = 150L
+    private const val SHOWN_EVERY_MS = 25L
     internal const val SAFETY_MS = 600L
     @Volatile private var burstUntil = 0L
     /** The drawing is on the screen now (armed). */
@@ -444,7 +456,6 @@ object PopupLeds {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT).apply {
         gravity = Gravity.TOP or Gravity.START
-        // SystemUI's pop-up fades in and out with the dialog animation: the drawing with it
         windowAnimations = animation
         title = "MG4Dash pop-up lamps"
     }
@@ -470,9 +481,7 @@ object PopupLeds {
 
         fun update(s: VehicleState) {
             lamps = lit(s)
-            val t = s.driverTemp
-            val ours = calibrated(t, VehicleState.tempOffset, VehicleState.tempLo, VehicleState.tempHi)
-            val next = if (t != null && ours != null) systemUiNumber(t) to ours else null
+            val next = drawnOver(s)
             if (next != temp) { temp = next; invalidate() }
         }
 
