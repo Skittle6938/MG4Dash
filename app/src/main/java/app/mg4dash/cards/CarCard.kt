@@ -150,10 +150,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     internal val carBox: android.graphics.RectF get() = car.box
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // The mock-up's units, the card fitted whole in its place: a medium place is shorter with the bottom bar (04/12)
-        val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
-        val u = if (h > 0) minOf(w / MOCK_W, h / MOCK_H) else w / MOCK_W
-        if (u > 0f && u != unit) {
+        // The mock-up's units from the place's width (texts at 20 or more whatever the height); a shorter or wider place
+        // moves the blocks to its edges and only the car gets smaller (Marc, 04/12)
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val u = (w / MOCK_W).coerceIn(1f, 1.2f)
+        if (w > 0 && u != unit) {
             unit = u
             column(u)
             fun px(v: TextView, size: Float) = v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u)
@@ -173,52 +174,48 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     private fun place() {
         val u = unit
-        // The mock-up's frame centred in the place (wider than it with the bottom bar): its right edge
-        val ox = ((width - MOCK_W * u) / 2f).coerceAtLeast(0f)
-        val w = ox + MOCK_W * u
-        if (w <= 0f || u <= 0f) return
-        // A tall place: the medium card's content, centred
-        val oy = ((height - MOCK_H * u) / 2f).coerceAtLeast(0f)
-        // The padlock's top at the card's margin: the column keeps room above it for the halo (14 of its 72.5)
-        // The padlock's top at the card's margin (the column keeps room above it for the halo), the windows' bar down
-        // to the card's bottom margin (v9)
+        val w = width.toFloat(); val h = height.toFloat()
+        if (w <= 0f || h <= 0f || u <= 0f) return
+        // The padlock and windows' column against the right edge, its bar down to the bottom margin (v9); the column
+        // keeps room above the padlock for its halo
+        val colLeft = w - (PAD_R + 76f) * u
         col?.let { c ->
-            val top = (oy + PAD_T * u - 68f * u * 14f / OpeningsColumn.BUTTON_DP).toInt()
-            val bottom = (oy + (MOCK_H - PAD_B) * u).toInt()
+            val top = (PAD_T * u - 68f * u * 14f / OpeningsColumn.BUTTON_DP).toInt()
+            val bottom = (h - PAD_B * u).toInt()
             c.measure(MeasureSpec.makeMeasureSpec((76f * u).toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(bottom - top, MeasureSpec.EXACTLY))
-            c.layout((w - (PAD_R + 76f) * u).toInt(), top, (w - PAD_R * u).toInt(), bottom)
+            c.layout(colLeft.toInt(), top, (w - PAD_R * u).toInt(), bottom)
         }
-        // The gear, bottom right on the percentage's line, as on the Vehicle page (the mock-up's 224 × 54)
+        // The gear, bottom right against the column, on the percentage's line (the mock-up's 224 × 54)
         val gs = GEAR_W * u / gear.measuredWidth.coerceAtLeast(1)
         gear.pivotX = gear.measuredWidth.toFloat(); gear.pivotY = gear.measuredHeight.toFloat()
         gear.scaleX = gs; gear.scaleY = gs
-        val gr = (w - (PAD_R + 76f + 12f) * u).toInt(); val gb = (oy + (MOCK_H - PAD_B) * u).toInt()
+        val gr = (colLeft - 12f * u).toInt(); val gb = (h - PAD_B * u).toInt()
         gear.layout(gr - gear.measuredWidth, gb - gear.measuredHeight, gr, gb)
         // The battery block, bottom left
         val bh = battery.measuredHeight
-        val bTop = oy + (MOCK_H - PAD_B) * u - bh
-        battery.layout((ox + PAD_L * u).toInt(), bTop.toInt(), (ox + PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
+        val bTop = h - PAD_B * u - bh
+        battery.layout((PAD_L * u).toInt(), bTop.toInt(), (PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
+        // The free room: from the inner left edge to the column, from the top margin to the bottom line
+        val lineTop = minOf(bTop, gb - gear.measuredHeight * gs)
+        val freeL = PAD_L * u; val freeR = colLeft; val freeT = PAD_T * u; val freeB = lineTop - 8f * u
 
         val q = look.threeQuarter
         val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
         val m = PaintShop.meta(context).getValue(view)
         val an = m.anchors
         fun pt(key: String, part: String, i: Int) = an.getJSONObject(key).getJSONArray(part).getDouble(i).toFloat()
-        // About 470 units wide, its left 14 from the card's edge; the plug's whole film (it goes to the picture's right
-        // edge) ends before the buttons' column (484, the column at 498): smaller in three-quarter view (#171, 04/12).
-        // Centred in height above the battery block, pressures included
         val (left, top, right) = if (q) Triple(166f, 79f, 1442f) else Triple(61f, 31f, 1782f)
-        // Centred in the free room (Marc, 04/12): from the card's inner left edge to the column, from the top to the
-        // bottom line, at the mock-up's size; the plug's film may go on behind the column (drawn over it)
-        val cxU = (PAD_L + (MOCK_W - PAD_R - 76f)) / 2f
-        val k = CAR_W / (right - left) * u
         val gF = pt("front", "ground", 1); val gR = pt("rear", "ground", 1)
         val labelH = frontPair.measuredHeight.toFloat()
         val gap = 6f * u
+        // The car at its size (CAR_W units wide), smaller only when the free room is too short or too narrow; the
+        // car and its pressures centred in it; the plug's film may go on behind the column (drawn over it)
+        val kWide = minOf(CAR_W * u, freeR - freeL) / (right - left)
+        val kTall = (freeB - freeT - gap - labelH).coerceAtLeast(1f) / (maxOf(gF, gR) - top)
+        val k = minOf(kWide, kTall)
         val group = (maxOf(gF, gR) - top) * k + gap + labelH
-        val room = bTop - (oy + PAD_T * u) - 8f * u
-        val y0 = oy + PAD_T * u + ((room - group) / 2f).coerceAtLeast(0f)
-        val bx = ox + cxU * u - (left + right) / 2f * k
+        val y0 = freeT + ((freeB - freeT - group) / 2f).coerceAtLeast(0f)
+        val bx = (freeL + freeR) / 2f - (left + right) / 2f * k
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k
@@ -231,7 +228,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         car.show(look.config(view), (m.w * k).toInt())
         fun under(p: LinearLayout, wheel: String, ground: Float) {
             // Under its wheel, never under the column (the rear pair in three-quarter view)
-            val x = (bx + pt(wheel, "c", 0) * k - p.measuredWidth / 2f).coerceAtMost(w - (PAD_R + 76f + 6f) * u - p.measuredWidth)
+            val x = (bx + pt(wheel, "c", 0) * k - p.measuredWidth / 2f).coerceAtMost(colLeft - 6f * u - p.measuredWidth)
             val y = by + ground * k + gap
             p.layout(x.toInt(), y.toInt(), x.toInt() + p.measuredWidth, y.toInt() + p.measuredHeight)
         }
