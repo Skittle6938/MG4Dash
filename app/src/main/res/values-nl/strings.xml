@@ -1237,6 +1237,10 @@
     <string name="pf_main">Hoofd</string>
     <string name="pf_menu">Profiel: %1$s</string>
     <string name="pf_new">Nieuw profiel</string>
+    <string name="pf_boot">Profiel bij start</string>
+    <string name="pf_boot_last">Laatst gebruikt</string>
+    <string name="pf_boot_none">Geen</string>
+    <string name="pf_boot_desc">Toegepast bij het starten van de auto, met zijn rij- en comfortinstellingen. Een telefoon van een ander profiel wisselt nog steeds bij verbinden.</string>
     <string name="pf_edit">Profiel bewerken</string>
     <string name="pf_delete">Profiel verwijderen</string>
     <string name="pf_name">Naam</string>

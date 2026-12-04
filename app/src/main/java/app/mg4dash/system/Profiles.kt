@@ -202,6 +202,52 @@ object Profiles {
         write(c, list(c).map { if (it.id == id) it.copy(phone = phone, phoneEnabled = phone != null && enabled) else it })
     }
 
+    // ── The profile applied at the car's start (#169) ──
+
+    /** The start profile's choices besides a profile's id: the last one used (default), or none. */
+    const val START_LAST = "last"
+    const val START_NONE = "none"
+    /** Why a switch is made at the car's start: like the phone's, not a choice by hand. */
+    const val START = "start"
+
+    /** The profile applied at the car's start: [START_LAST], [START_NONE] or a profile's id (gone: the last used). */
+    fun startChoice(c: Context): String {
+        val v = store(c).getString("start_profile", null) ?: return START_LAST
+        return if (v == START_LAST || v == START_NONE || list(c).any { it.id == v }) v else START_LAST
+    }
+
+    fun setStartChoice(c: Context, v: String) { store(c).edit().putString("start_profile", v).apply() }
+
+    /** The profile to apply at start for [choice] ([current]: the last used); null: none. */
+    internal fun startTarget(choice: String, profiles: List<Profile>, current: String): String? = when (choice) {
+        START_NONE -> null
+        START_LAST -> current
+        else -> profiles.firstOrNull { it.id == choice }?.id ?: current
+    }
+
+    /** A new start of the car (not a restart of MG4Dash): the boot counter changed since the last time we looked. */
+    internal fun newBoot(c: Context, bootCount: Int?): Boolean {
+        val s = store(c)
+        val seen = s.getInt("start_boot", -1)
+        if (bootCount == null || bootCount == seen) return false
+        s.edit().putInt("start_boot", bootCount).apply()
+        return true
+    }
+
+    /**
+     * At the car's start, before a paired phone is looked at: the chosen profile applied with its categories (driving
+     * mode, comfort…; one pedal as ever, strong first). A paired phone connecting after still switches.
+     */
+    fun applyAtStart(c: Context) {
+        val boot = try { android.provider.Settings.Global.getInt(c.contentResolver, android.provider.Settings.Global.BOOT_COUNT) } catch (_: Exception) { null }
+        if (!newBoot(c, boot)) return
+        val choice = startChoice(c)
+        val id = startTarget(choice, list(c), current(c).id)
+        if (id == null) { Log.i(TAG, "car start: no profile applied (option)"); return }
+        Log.i(TAG, "car start: profile ${list(c).firstOrNull { it.id == id }?.name} applied ($choice)")
+        switchTo(c, id, START)
+    }
+
     /** [id] deleted: never the last; the current one hands over first (to the next in the list). */
     fun delete(c: Context, id: String, after: () -> Unit = {}): Refusal? {
         val l = list(c)
@@ -215,6 +261,8 @@ object Profiles {
             .forEach { e.remove("${it}_$id") }
         e.commit()
         WheelShortcuts.forgetProfile(c, id)
+        // Chosen for the car's start: back to the last used
+        if (store(c).getString("start_profile", null) == id) setStartChoice(c, START_LAST)
         after()
         return null
     }
@@ -318,7 +366,8 @@ object Profiles {
     fun switchTo(c: Context, id: String, why: String, onChanged: () -> Unit = {}): Boolean {
         val from = current(c)
         val to = list(c).firstOrNull { it.id == id } ?: return false
-        if (why != "phone") manualThisStart = true
+        // Neither the paired phone nor the start's profile is a choice by hand: a phone connecting still switches after
+        if (why != "phone" && why != START) manualThisStart = true
         val s = store(c)
         val owner = dashboardOwner(c).id
         val activateDashboard = enabled(c, id, ProfileCategory.DASHBOARD) &&

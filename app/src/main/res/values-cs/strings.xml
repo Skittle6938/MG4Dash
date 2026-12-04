@@ -1237,6 +1237,10 @@
     <string name="pf_main">Hlavní</string>
     <string name="pf_menu">Profil: %1$s</string>
     <string name="pf_new">Nový profil</string>
+    <string name="pf_boot">Profil při startu</string>
+    <string name="pf_boot_last">Naposledy použitý</string>
+    <string name="pf_boot_none">Žádný</string>
+    <string name="pf_boot_desc">Použije se při startu auta, s nastavením jízdy a pohodlí. Telefon spárovaný s jiným profilem ho po připojení stále přepne.</string>
     <string name="pf_edit">Upravit profil</string>
     <string name="pf_delete">Smazat profil</string>
     <string name="pf_name">Jméno</string>

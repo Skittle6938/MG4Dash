@@ -65,6 +65,8 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             if (Profiles.list(a).size >= Profiles.MAX) Toasts.show(a, R.string.pf_refused_full)
             else ProfileWindow.create(a) { select(it.id) }
         })
+        // The profile applied at the car's start (#169): its name and its value on one line
+        sidebar.addView(startRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         val detail = column().apply { setPadding(dp(22), 0, 0, 0) }
         detail.addView(header)
         detail.addView(details, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -87,8 +89,30 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
         details.scrollTo(0, 0)
     }
 
+    /** "Start profile" and its value, under the profiles' list. */
+    private val startRow by lazy { LinearLayout(a).apply { orientation = LinearLayout.VERTICAL } }
+
+    private fun startName(choice: String): String = when (choice) {
+        Profiles.START_LAST -> label(R.string.pf_boot_last)
+        Profiles.START_NONE -> label(R.string.pf_boot_none)
+        else -> Profiles.list(a).firstOrNull { it.id == choice }?.name ?: label(R.string.pf_boot_last)
+    }
+
+    private fun renderStart() {
+        startRow.removeAllViews()
+        val choice = Profiles.startChoice(a)
+        val row = Rows.row(a, label(R.string.pf_boot), null, Rows.value(a, startName(choice)), 20f) {
+            val ids = listOf(Profiles.START_LAST, Profiles.START_NONE) + Profiles.list(a).map { it.id }
+            Windows.pick(a, label(R.string.pf_boot), ids.map { startName(it) }, selected = ids.indexOf(choice),
+                sub = label(R.string.pf_boot_desc)) { i -> Profiles.setStartChoice(a, ids[i]); renderStart() }
+        }
+        row.background = Rows.groupBackground(a); row.setPadding(dp(16), dp(5), dp(10), dp(5))
+        startRow.addView(row, LinearLayout.LayoutParams(-1, -2))
+    }
+
     private fun render() {
         endRename()
+        renderStart()
         left.removeAllViews(); header.removeAllViews(); right.removeAllViews(); footer.removeAllViews()
         val list = Profiles.list(a)
         val active = Profiles.current(a)
