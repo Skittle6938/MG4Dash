@@ -88,6 +88,15 @@ class WheelCentreTest {
             "  Window #7 Window{2 u0 HvacLargeDialogImplEH32}:", "    mFrame=[142,80][1920,720] last=[142,80][1920,720]")
         assertTrue(intArrayOf(142, 80, 1920, 720).contentEquals(L.frameIn(dump)))
         assertEquals("not shown", null, L.frameIn(dump.take(2)))
+        // Just added by SystemUI, not laid out yet (04/12: taken for the frame, it sent the drawing off the screen)
+        val early = listOf("  Window #7 Window{2 u0 HvacLargeDialogImplEH32}:", "    mFrame=[0,0][0,0] last=[0,0][0,0]",
+            "  Window #8 Window{3 u0 StatusBar}:", "    mFrame=[0,0][1920,80] last=[0,0][1920,80]")
+        assertEquals("empty frame", null, L.frameIn(early))
+        val noSurface = listOf("  Window #7 Window{2 u0 HvacLargeDialogImplEH32}:", "    mFrame=[0,0][1920,720] last=[0,0][1920,720]",
+            "    mHasSurface=false isReadyForDisplay()=false")
+        assertEquals("no surface yet", null, L.frameIn(noSurface))
+        val ready = noSurface.dropLast(1) + "    mHasSurface=true isReadyForDisplay()=true"
+        assertTrue(intArrayOf(0, 0, 1920, 720).contentEquals(L.frameIn(ready)))
         assertEquals(4, L.BARS.size)
     }
 
