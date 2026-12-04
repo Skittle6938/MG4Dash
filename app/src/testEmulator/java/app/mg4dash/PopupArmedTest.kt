@@ -73,4 +73,16 @@ class PopupArmedTest {
         org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(down = false))
         org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(long = true))
     }
+
+    /** The opening's delay: 0 by default, else the Global setting (adjusted by adb while trying), bounded. */
+    @Test fun delayFromTheGlobalSetting() {
+        val cr = c.contentResolver
+        android.provider.Settings.Global.putString(cr, PopupLeds.DELAY_KEY, null)
+        org.junit.Assert.assertEquals(0L, PopupLeds.delayMs(c))
+        android.provider.Settings.Global.putInt(cr, PopupLeds.DELAY_KEY, 60)
+        org.junit.Assert.assertEquals(60L, PopupLeds.delayMs(c))
+        android.provider.Settings.Global.putInt(cr, PopupLeds.DELAY_KEY, 99_999)
+        org.junit.Assert.assertEquals(1_000L, PopupLeds.delayMs(c))
+        android.provider.Settings.Global.putString(cr, PopupLeds.DELAY_KEY, null)
+    }
 }
