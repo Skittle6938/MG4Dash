@@ -1237,6 +1237,10 @@
     <string name="pf_main">Ana</string>
     <string name="pf_menu">Profil: %1$s</string>
     <string name="pf_new">Yeni profil</string>
+    <string name="pf_boot">Başlangıç profili</string>
+    <string name="pf_boot_last">Son kullanılan</string>
+    <string name="pf_boot_none">Hiçbiri</string>
+    <string name="pf_boot_desc">Araç çalıştığında sürüş ve konfor ayarlarıyla uygulanır. Başka bir profile bağlı telefon bağlandığında yine değiştirir.</string>
     <string name="pf_edit">Profili düzenle</string>
     <string name="pf_delete">Profili sil</string>
     <string name="pf_name">Ad</string>

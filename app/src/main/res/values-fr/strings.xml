@@ -1237,6 +1237,10 @@
     <string name="pf_main">Principal</string>
     <string name="pf_menu">Profil : %1$s</string>
     <string name="pf_new">Nouveau profil</string>
+    <string name="pf_boot">Profil au démarrage</string>
+    <string name="pf_boot_last">Dernier utilisé</string>
+    <string name="pf_boot_none">Aucun</string>
+    <string name="pf_boot_desc">Appliqué au démarrage de la voiture, avec ses réglages de conduite et de confort. Un téléphone associé à un autre profil le remplace toujours en se connectant.</string>
     <string name="pf_edit">Modifier le profil</string>
     <string name="pf_delete">Supprimer le profil</string>
     <string name="pf_name">Nom</string>

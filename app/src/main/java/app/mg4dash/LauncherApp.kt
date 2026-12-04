@@ -157,7 +157,8 @@ class LauncherApp : Application() {
         app.mg4dash.system.HomeSwitcher.ensureHome(this, "start")
         CarBridge.start(this)
         // The paired phone's profile: once the car link is up (its drive memory reads the car)
-        if (!BuildConfig.MOCK) app.mg4dash.system.PhoneProfile.start(this)
+        // The profile chosen for the car's start (#169), then a paired phone as before
+        if (!BuildConfig.MOCK) { app.mg4dash.system.Profiles.applyAtStart(this); app.mg4dash.system.PhoneProfile.start(this) }
         app.mg4dash.phone.PhoneBookAuto.start(this)
         app.mg4dash.car.CarProps.start(this)
         // Power windows: positions and the automatic close on leaving the car (Settings › Windows)

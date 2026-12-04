@@ -1237,6 +1237,10 @@
     <string name="pf_main">Main</string>
     <string name="pf_menu">Profile: %1$s</string>
     <string name="pf_new">New profile</string>
+    <string name="pf_boot">Profile at start</string>
+    <string name="pf_boot_last">Last used</string>
+    <string name="pf_boot_none">None</string>
+    <string name="pf_boot_desc">Applied when the car starts, with its driving and comfort settings. A phone paired with another profile still switches when it connects.</string>
     <string name="pf_edit">Edit the profile</string>
     <string name="pf_delete">Delete the profile</string>
     <string name="pf_name">Name</string>
