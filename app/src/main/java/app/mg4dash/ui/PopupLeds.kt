@@ -17,7 +17,9 @@ import app.mg4dash.car.CarProps
 import app.mg4dash.car.VehicleState
 import app.mg4dash.climate.WheelCentre
 import app.mg4dash.system.HvacPopupOverlay
+import app.mg4dash.system.Firmware
 import app.mg4dash.system.Log
+import app.mg4dash.system.Prefs
 import app.mg4dash.system.WheelPress
 import app.mg4dash.system.WheelShortcuts
 import app.mg4dash.system.WheelSide
@@ -182,11 +184,24 @@ object PopupLeds {
                 main.post {
                     val fast = android.os.SystemClock.uptimeMillis() < fastUntil
                     if (f == null) {
+                        // A drawing put by the fast path keeps while the wheel is on the climate: the pop-up is
+                        // listed a little later; the wheel not on it, the pop-up did not open: removed
+                        if (on && android.os.SystemClock.uptimeMillis() - fastShownAt < FAST_GRACE_MS && view != null) {
+                            main.removeCallbacks(this); main.postDelayed(this, FAST_MS); return@post
+                        }
                         hide()
                         if (on || fast) { main.removeCallbacks(this); main.postDelayed(this, if (fast) FAST_MS else WATCH_MS) }
                         return@post
                     }
+                    if (!f.contentEquals(lastFrame)) {
+                        lastFrame = f
+                        Prefs(c).raw.edit().putString(FRAME_PREF, f.joinToString(",")).apply()
+                    }
                     val v = view
+                    // Just closed at the press: the pop-up is still listed for a moment, not shown again
+                    if (v == null && android.os.SystemClock.uptimeMillis() - closedAt < CLOSED_FOR_MS) {
+                        main.removeCallbacks(this); main.postDelayed(this, FAST_MS); return@post
+                    }
                     if (v == null) show(c, f)
                     else if (!f.contentEquals(viewFrame)) {
                         val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
@@ -220,6 +235,18 @@ object PopupLeds {
         if (!HvacPopupOverlay.fits(context)) return
         app = context.applicationContext
         measure(code, down, long)
+        val side = WheelShortcuts.side(code, Firmware.gen)
+        val sideArmed = side != null && WheelShortcuts.action(context, side, WheelPress.SHORT) == WheelShortcuts.HVAC_POPUP
+        val c = context.applicationContext
+        main.post {
+            if (lastFrame == null) lastFrame = savedFrame(c)
+            when (fastOnPress(down, long, sideArmed, view != null, fastPending, lastFrame != null, CarBridge.state.value)) {
+                Fast.OPEN -> { fastPending = true; main.postDelayed(fastShow, FAST_DELAY_MS) }
+                Fast.CLOSE -> { fastPending = false; main.removeCallbacks(fastShow); closedAt = android.os.SystemClock.uptimeMillis(); hide(); Log.i(TAG, "fast: drawing removed at the press, +${sinceStar()} ms") }
+                Fast.CANCEL -> { fastPending = false; main.removeCallbacks(fastShow); Log.i(TAG, "fast: second press, drawing not put") }
+                Fast.NONE -> {}
+            }
+        }
         main.post {
             fastUntil = android.os.SystemClock.uptimeMillis() + FAST_FOR_MS
             main.removeCallbacks(check)
@@ -253,6 +280,57 @@ object PopupLeds {
             } catch (_: Throwable) {} finally { measuring = false }
         }, "popup-timing").start()
     }
+
+    // ---- Fast path (04/12, Marc), on top of the checks above which stay as the safety ----
+    /*
+     * Measured on the car (20:45, 7 openings, 7 closings): SystemUI reacts to the star's press, not its release. Press →
+     * SystemUI's mDialog.show(): 28 to 145 ms (median 98); press → its dismiss: −55 to +83 ms (it often comes before
+     * MG4Dash even hears the press). The wheel's function read at the press is already the new one or not yet, either
+     * way: not used. Open or not is what MG4Dash knows: its drawing shown, or about to be.
+     */
+    /** After the press: just after SystemUI's slowest mDialog.show() seen, so never before the pop-up. */
+    internal const val FAST_DELAY_MS = 160L
+    /** How long a fast drawing waits for the pop-up to be listed before the checks may take it away. */
+    internal const val FAST_GRACE_MS = 1_200L
+    /** The pop-up's last frame ("l,t,r,b", car-wide). */
+    internal const val FRAME_PREF = "popup_frame"
+
+    enum class Fast { OPEN, CLOSE, CANCEL, NONE }
+
+    /**
+     * What a raw star event does at once. [sideArmed]: this star's short press opens the pop-up from MG4Dash; [drawn]:
+     * MG4Dash's drawing is shown; [pending]: about to be. Opened only with the climate on, a number set point and a
+     * known frame (else the checks alone, as before).
+     */
+    fun fastOnPress(down: Boolean, long: Boolean, sideArmed: Boolean, drawn: Boolean, pending: Boolean, frameKnown: Boolean,
+                    s: VehicleState): Fast = when {
+        !down || long || !sideArmed -> Fast.NONE
+        drawn -> Fast.CLOSE
+        pending -> Fast.CANCEL
+        !frameKnown || s.hvacOn != true -> Fast.NONE
+        s.driverTemp.let { t -> t == null || t <= VehicleState.tempLo || t >= VehicleState.tempHi } -> Fast.NONE
+        else -> Fast.OPEN
+    }
+
+    private var lastFrame: IntArray? = null
+    private var fastPending = false
+    private var fastShownAt = 0L
+    private var closedAt = 0L
+    /** After a close at the press, how long the pop-up still listed is not drawn over again. */
+    private const val CLOSED_FOR_MS = 700L
+
+    private val fastShow = Runnable {
+        fastPending = false
+        val c = app ?: return@Runnable
+        val f = lastFrame ?: return@Runnable
+        if (view != null) return@Runnable
+        show(c, f)
+        fastShownAt = android.os.SystemClock.uptimeMillis()
+        Log.i(TAG, "fast: drawing put at the last frame, +${sinceStar()} ms after the press")
+    }
+
+    private fun savedFrame(c: Context): IntArray? = Prefs(c).raw.getString(FRAME_PREF, null)
+        ?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }?.toIntArray()
 
     private fun frame(): IntArray? = try {
         val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
