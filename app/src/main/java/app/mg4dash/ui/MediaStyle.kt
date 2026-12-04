@@ -21,6 +21,13 @@ import app.mg4dash.databinding.ActivityMainBinding
  * title and artist on top, pill play button and progress bar in the image's
  * vivid colour. (The "Classic" presentation was removed.)
  */
+/**
+ * Without a cover, the media card's background: the other cards' outline and, over a home picture, their see-through
+ * fill at the opacity chosen (#36, 04/12; none with the plain colours, as before).
+ */
+internal fun noCoverBackground(a: android.content.Context) = FadeOutline(a.resources.displayMetrics.density,
+    Themes.color(a, R.color.text_sub), app.mg4dash.system.Prefs(a).panelFade, FadeOutline.cardFill(a))
+
 class MediaStyle private constructor(
     private val a: Activity, private val play: ImageView, private val progress: android.widget.ProgressBar?,
 ) {
@@ -150,7 +157,7 @@ class MediaStyle private constructor(
     private fun showOutline(show: Boolean) {
         val p = panel ?: return
         if (show && p.background == null) {
-            p.background = FadeOutline(d, Themes.color(a, R.color.text_sub), app.mg4dash.system.Prefs(a).panelFade)
+            p.background = noCoverBackground(a)
         } else if (!show && p.background != null) {
             p.background = null; p.elevation = 0f
         }

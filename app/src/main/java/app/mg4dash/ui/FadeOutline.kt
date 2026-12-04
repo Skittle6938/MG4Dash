@@ -97,8 +97,9 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
         }
 
         /**
-         * The cards that show another app or a picture (the map and its app, the web app, Android Auto's picture and
-         * guidance, the media's cover): their background stays opaque over a home picture.
+         * The cards that show another app (the map and its app, the web app, Android Auto's picture and guidance): their
+         * background stays opaque over a home picture. Not the media card: its cover's frame covers it, and without a
+         * cover it is see-through like the others (#36).
          */
         val OPAQUE = setOf(HomeSlots.Card.MAP, HomeSlots.Card.WEB, HomeSlots.Card.AA, HomeSlots.Card.NAV)
 
