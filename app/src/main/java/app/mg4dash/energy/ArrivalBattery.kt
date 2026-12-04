@@ -1,11 +1,8 @@
 package app.mg4dash.energy
 
-import android.content.Context
-import app.mg4dash.car.CarBridge
-import app.mg4dash.system.Prefs
-
 /**
- * The battery left at the end of the Android Auto route (guidance card, 19/11): the charge now, less the
+ * The battery left at the end of the Android Auto route (guidance card, 19/11; since MG4Link #92, 04/12, the card shows
+ * MG4Link's figure and this estimate is no longer used there): the charge now, less the
  * distance left at the consumption so far, over the battery's usable capacity. An estimate: neither the climbs, nor a
  * faster road, nor the climate ahead are known, hence the "≈" on the card.
  */
@@ -30,26 +27,4 @@ object ArrivalBattery {
      */
     fun consumption(tripKm: Int, tripPer100: Float?, average: Float?): Float? =
         average ?: tripPer100?.takeIf { tripKm >= MIN_TRIP_KM }
-
-    @Volatile private var capacity: Pair<Long, Float?> = 0L to null
-
-    /** The usable capacity measured (cached a minute, it reads the stored measurements), else the one set. */
-    private fun usable(context: Context): Float {
-        val now = System.currentTimeMillis()
-        val (at, kwh) = capacity
-        if (now - at < 60_000L && kwh != null) return kwh
-        val k = BatteryCapacity.estimate(context)?.first ?: Prefs(context).batteryKwh
-        capacity = now to k
-        return k
-    }
-
-    /** The % on arrival for [remainingMeters] left, from what the car and the energy counters say now. */
-    fun now(context: Context, remainingMeters: Int?): Int? {
-        val s = CarBridge.state.value
-        val soc = s.socPrecise?.takeIf { v -> s.batteryPercent == null || Math.abs(v - s.batteryPercent) < 1.5f } ?: s.batteryPercent?.toFloat()
-        val trip = EnergyMonitor.sinceStart.value
-        val per100 = consumption(trip.km, trip.per100, ConsumptionEstimator.average.value)
-        return percent(soc, remainingMeters?.takeIf { it >= 0 }?.let { it / 1000f }, per100, usable(context))
-    }
-
 }
