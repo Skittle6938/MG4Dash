@@ -25,10 +25,10 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
 
     override fun place(p: app.mg4dash.cards.CardPlace) { form = formFor(p.size) }
 
-    /** Shown: Android Auto's guidance followed, with the battery estimated on arrival from the distance left. */
+    /** Shown: Android Auto's guidance followed, with MG4Link's battery on arrival (MG4Link #92: Dash estimates nothing). */
     private val follow = app.mg4dash.cards.CardScope()
     override fun shown(on: Boolean) = follow.set(on) {
-        launch { NavRepo.nav.collect { n -> show(n, n?.let { app.mg4dash.energy.ArrivalBattery.now(context, it.totalMeters) }) } }
+        launch { NavRepo.nav.collect { n -> show(n, n?.arrivalBattery) } }
     }
 
     enum class Form { SMALL, MEDIUM, TALL, WIDE }
