@@ -52,4 +52,25 @@ class PopupArmedTest {
         WheelShortcuts.clear(c, WheelSide.LEFT)
         assertFalse(PopupLeds.armed(c))
     }
+
+    // ---- The fast path at the star's press (04/12) ----
+    private val on = app.mg4dash.car.VehicleState(hvacOn = true, driverTemp = 22f)
+    private fun fast(down: Boolean = true, long: Boolean = false, sideArmed: Boolean = true, drawn: Boolean = false,
+                     pending: Boolean = false, frameKnown: Boolean = true, s: app.mg4dash.car.VehicleState = on) =
+        PopupLeds.fastOnPress(down, long, sideArmed, drawn, pending, frameKnown, s)
+
+    @Test fun fastOpen() = org.junit.Assert.assertEquals(PopupLeds.Fast.OPEN, fast())
+    @Test fun fastClose() = org.junit.Assert.assertEquals(PopupLeds.Fast.CLOSE, fast(drawn = true))
+    @Test fun secondPressCancels() = org.junit.Assert.assertEquals(PopupLeds.Fast.CANCEL, fast(pending = true))
+    @Test fun noFrameKnownOldPathOnly() = org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(frameKnown = false))
+    @Test fun climateOffNothing() = org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(s = on.copy(hvacOn = false)))
+    @Test fun loHiNothing() {
+        org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(s = on.copy(driverTemp = app.mg4dash.car.VehicleState.tempLo)))
+        org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(s = on.copy(driverTemp = app.mg4dash.car.VehicleState.tempHi)))
+    }
+    @Test fun otherStarOrNotSetNothing() = org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(sideArmed = false))
+    @Test fun releaseAndLongNothing() {
+        org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(down = false))
+        org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(long = true))
+    }
 }
