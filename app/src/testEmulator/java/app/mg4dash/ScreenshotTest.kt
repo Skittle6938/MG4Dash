@@ -745,14 +745,14 @@ class ScreenshotTest {
     }
 
     @Test fun homeNavFull() {
-        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(300, 25, "Rue de Rivoli", 4, "Turn right", 2, null, null, 12400, 1260L, "17:42"))
+        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(300, 25, "Rue de Rivoli", 4, "Turn right", 2, null, null, 12400, 1260L, "17:42", arrivalBattery = 62))
         shoot(MainActivity::class.java, "home_nav.png")
         app.mg4dash.map.NavRepo.setForTest(null)
     }
 
     @Test fun homeNavMapRoundabout() {
         org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("home_style", 2).apply()
-        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(850, 60, "Avenue de la Grande Armée", 13, "", 2, 3, 90, 12400, 1260L, "17:42"))
+        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(850, 60, "Avenue de la Grande Armée", 13, "", 2, 3, 90, 12400, 1260L, "17:42", arrivalBattery = 62))
         shoot(MainActivity::class.java, "home_map_layout_nav.png")
         app.mg4dash.map.NavRepo.setForTest(null)
     }
@@ -1337,7 +1337,7 @@ class ScreenshotTest {
     @Test fun shortcutsMenuDark() {
         // Guidance card at the bottom right, a fictional route
         cardsOf("full", "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=nav,power,phone", "br" to "nav")
-        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(400, 25, "Rue des Tilleuls", 4, "Turn right", 2, null, null, 9800, 1080L, arrivalIn(18)))
+        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(400, 25, "Rue des Tilleuls", 4, "Turn right", 2, null, null, 9800, 1080L, arrivalIn(18), arrivalBattery = 64))
         try { shortcutsMenu(1, "shortcuts_menu_dark.png") } finally { app.mg4dash.map.NavRepo.setForTest(null) }
     }
     @Test fun shortcutsMenuLight() = shortcutsMenu(2, "shortcuts_menu_light.png")

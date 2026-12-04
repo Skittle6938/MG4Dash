@@ -54,6 +54,11 @@ object NavRepo {
          * 0 unknown or not a roundabout. turn_angle and turn_number count from the entry in that direction.
          */
         val roundaboutDirection: Int = 0,
+        /**
+         * The battery left at the destination of [totalMeters], in %, computed by MG4Link (MG4Link #92, 04/12): the
+         * same figure as its drop on the Android Auto card and the cluster. Null when MG4Link has none (-1) or is older.
+         */
+        val arrivalBattery: Int? = null,
     )
 
     /** A following manoeuvre: as [Nav]'s eventType, side, exitNumber and angle, and its road. */
@@ -109,6 +114,7 @@ object NavRepo {
                     Then(it, int("next2_side"), int("next2_exit")?.takeIf { e -> e > 0 }, int("next2_angle")?.takeIf { a -> a >= 0 }, str("next2_road"))
                 },
                 roundaboutDirection = int("roundabout_direction")?.takeIf { it in 0..2 } ?: 0,
+                arrivalBattery = int("arrival_battery_percent")?.takeIf { it in 0..100 },
             )
     }
 

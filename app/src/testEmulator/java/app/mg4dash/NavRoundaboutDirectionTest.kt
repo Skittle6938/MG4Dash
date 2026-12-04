@@ -50,4 +50,15 @@ class NavRoundaboutDirectionTest {
     @Test fun unknownValuesAreZero() {
         assertEquals(0, NavRepo.fromExtras(extras(90, 7)).roundaboutDirection)
     }
+
+    /** MG4Link #92 (04/12): the battery on arrival is MG4Link's, 0..100; -1 or absent, no figure. */
+    @Test fun arrivalBatteryFromMg4Link() {
+        fun with(v: Int?) = NavRepo.fromExtras(extras(90, null).apply { if (v != null) putInt("arrival_battery_percent", v) }).arrivalBattery
+        assertEquals(16, with(16))
+        assertEquals(0, with(0))
+        assertEquals(100, with(100))
+        assertEquals(null, with(-1))
+        assertEquals(null, with(null))
+        assertEquals(null, with(140))
+    }
 }
