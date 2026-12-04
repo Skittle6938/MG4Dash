@@ -45,6 +45,8 @@ class VehicleActivity : PageActivity() {
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_vehicle)
+    /** No text smaller than the drive modes' names (04/12, Marc). */
+    override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
     override val page = app.mg4dash.ui.Dock.Page.VEHICLE
 
     private lateinit var sk: ShowroomKit
@@ -79,6 +81,8 @@ class VehicleActivity : PageActivity() {
     private lateinit var charge: ShowroomKit.Tile
     private lateinit var cpu: Pair<TextView, android.widget.ProgressBar>
     private lateinit var ram: Pair<TextView, android.widget.ProgressBar>
+    /** Processor and memory on one line, with the bottom dock. */
+    private var unitLine: TextView? = null
     private var last = VehicleState()
 
     private val modes = listOf(2 to R.string.dm_eco, 3 to R.string.dm_normal, 4 to R.string.dm_sport, 6 to R.string.dm_snow, 7 to R.string.dm_custom)
@@ -136,6 +140,8 @@ class VehicleActivity : PageActivity() {
                     val (c, m) = withContext(Dispatchers.IO) { app.mg4dash.system.HeadUnitLoad.cpuPercent() to app.mg4dash.system.HeadUnitLoad.memoryMb() }
                     cpu.first.text = c?.let { "$it %" } ?: "—"; cpu.second.progress = c ?: 0
                     ram.first.text = m?.let { (u, t) -> String.format(Locale.getDefault(), "%,d / %,d %s", u, t, getString(R.string.unit_mb)) } ?: "—"
+                    unitLine?.text = getString(R.string.vh_cpu) + " " + (c?.let { "$it %" } ?: "—") + "  ·  " + getString(R.string.vh_ram) + " " +
+                        (m?.let { (u, t) -> if (t > 0) "${u * 100 / t} %" else null } ?: "—")
                     ram.second.progress = m?.let { (u, t) -> if (t > 0) u * 100 / t else 0 } ?: 0
                     kotlinx.coroutines.delay(2_000)
                 }
@@ -170,9 +176,11 @@ class VehicleActivity : PageActivity() {
     private val tight by lazy { !app.mg4dash.ui.Dock.vertical(this) }
 
     /** A tile of the left column, compact when [tight]. */
-    private fun leftTile(title: Int, onClick: () -> Unit) = sk.Tile(compact = tight).apply {
+    private fun leftTile(title: Int, onClick: () -> Unit) = sk.Tile(compact = true).apply {
         this.title.text = getString(title); view.setOnClickListener { onClick() }
-        if (tight) { app.mg4dash.ui.FitText.apply(value, 20f, 15f); view.setPadding(kit.dp(12), kit.dp(6), kit.dp(12), kit.dp(6)); value.layoutParams = kit.lp(-1, -2, t = 2) }
+        // Compact in both docks since the texts are 20 sp at least (04/12): their value kept in the tile
+        app.mg4dash.ui.FitText.apply(value, if (tight) 20f else 22f, app.mg4dash.ui.MinText.PAGE_SP)
+        view.setPadding(kit.dp(12), kit.dp(6), kit.dp(12), kit.dp(6)); value.layoutParams = kit.lp(-1, -2, t = 2)
     }
 
     // ── Left: driving, set from here ──
@@ -265,16 +273,18 @@ class VehicleActivity : PageActivity() {
     // ── Right: the car's state ──
     private fun right(): LinearLayout {
         val col = kit.column()
-        val r = sk.card()
+        // With the bottom dock: tighter cards, so the head unit's line keeps its room (texts of 20 sp at least)
+        val padV = if (tight) 10 else 16
+        val r = sk.card(padV = padV)
         r.addView(sk.label(getString(R.string.vh_range)))
         val big = kit.row().apply { gravity = android.view.Gravity.BOTTOM }
-        range = kit.text("—", 52f, light = true)
+        range = kit.text("—", if (tight) 44f else 52f, light = true)
         soc = kit.text("", 28f, R.color.accent_energy, light = true)
         big.addView(range, kit.lp(0, -2, 1f)); big.addView(soc)
         r.addView(big, kit.lp(-1, -2, t = 6))
         // A continuous bar, the Energy card's own (Marc, 28/11), its trip start marker without the bubble
         socGauge = app.mg4dash.ui.SocBar(this).apply { currentBubble = false }
-        r.addView(socGauge, kit.lp(-1, kit.dp(30), t = 6))
+        r.addView(socGauge, kit.lp(-1, kit.dp(if (tight) 24 else 30), t = 6))
         val cr = kit.row()
         cr.addView(kit.text(getString(R.string.vh_avg_cons), 19f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 19f, 14f) }, kit.lp(0, -2, 1f))
         cons = kit.text("—", 19f)
@@ -282,40 +292,46 @@ class VehicleActivity : PageActivity() {
         r.addView(cr, kit.lp(-1, -2, t = 10))
         col.addView(r, kit.lp(-1, -2))
 
-        val today = sk.card().apply { setOnClickListener { startActivity(android.content.Intent(this@VehicleActivity, TripsActivity::class.java)) } }
+        val today = sk.card(padV = padV).apply { setOnClickListener { startActivity(android.content.Intent(this@VehicleActivity, TripsActivity::class.java)) } }
         val th = kit.row()
         th.addView(sk.label(getString(R.string.tr_today)), kit.lp(0, -2, 1f))
         th.addView(kit.text(getString(R.string.sr_trips), 18f, R.color.accent_action))
         today.addView(th, kit.lp(-1, -2))
         val tr = kit.row()
-        todayKm = kit.text("—", 36f, light = true)
+        todayKm = kit.text("—", if (tight) 30f else 36f, light = true)
         val tRight = kit.column().apply { gravity = android.view.Gravity.END }
         todayCount = kit.text("", 19f); todayLast = kit.text("", 17f, R.color.text_sub)
         tRight.addView(todayCount); tRight.addView(todayLast, kit.lp(-2, -2, t = 3))
         tr.addView(todayKm, kit.lp(0, -2, 1f)); tr.addView(tRight)
         today.addView(tr, kit.lp(-1, -2, t = 6))
-        col.addView(today, kit.lp(-1, -2, t = 10))
+        col.addView(today, kit.lp(-1, -2, t = if (tight) 6 else 10))
 
         odo = sk.Tile(true).apply { title.text = getString(R.string.vh_odometer) }
         speed = sk.Tile(true).apply { title.text = getString(R.string.vh_speed) }
         outside = sk.Tile(true).apply { title.text = getString(R.string.vh_outside) }
-        charge = sk.Tile(true).apply { title.text = getString(R.string.vh_charge) }
+        // The charge state on two lines when long ("Connected, not charging")
+        charge = sk.Tile(true).apply { title.text = getString(R.string.vh_charge); app.mg4dash.ui.FitText.apply(value, 22f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }
         // With the bottom dock the column is shorter: a little smaller there, the head unit's two lines still shown
         if (tight) listOf(odo, speed, outside, charge).forEach { app.mg4dash.ui.FitText.apply(it.title, 15f, 12f); it.view.setPadding(kit.dp(14), kit.dp(6), kit.dp(14), kit.dp(6)) }
         listOf(odo to speed, outside to charge).forEachIndexed { i, (a, b) ->
             val row = kit.row().apply { isBaselineAligned = false }
             row.addView(a.view, kit.lp(0, -2, 1f, r = 5)); row.addView(b.view, kit.lp(0, -2, 1f, l = 5))
-            col.addView(row, kit.lp(-1, -2, t = if (i == 0) 10 else 8))
+            col.addView(row, kit.lp(-1, -2, t = if (tight) 6 else if (i == 0) 10 else 8))
         }
 
-        val unit = sk.card(padV = 12).apply { setOnClickListener { app.mg4dash.ui.ProcessDialog.show(this@VehicleActivity) } }
+        val unit = sk.card(padV = if (tight) 8 else 12).apply { setOnClickListener { app.mg4dash.ui.ProcessDialog.show(this@VehicleActivity) } }
         val uh = kit.row()
         uh.addView(sk.label(getString(R.string.vh_head_unit)), kit.lp(0, -2, 1f))
         uh.addView(kit.text(getString(R.string.ps_hint), 18f, R.color.accent_action))
         unit.addView(uh, kit.lp(-1, -2))
         cpu = bar(unit, getString(R.string.vh_cpu))
         ram = bar(unit, getString(R.string.vh_ram))
-        col.addView(unit, kit.lp(-1, 0, 1f, t = 10))
+        // With the bottom dock the column is shorter (04/12, texts of 20 sp at least): processor and memory on one line
+        if (tight) {
+            listOf(cpu.first, ram.first).forEach { (it.parent as View).visibility = View.GONE }
+            unitLine = kit.text("—", 20f, R.color.text_sub).also { unit.addView(it, kit.lp(-1, -2, t = 4)) }
+        }
+        col.addView(unit, kit.lp(-1, 0, 1f, t = if (tight) 6 else 10))
         return col
     }
 

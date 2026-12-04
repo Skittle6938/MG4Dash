@@ -134,7 +134,7 @@ st_on|On|Marche|Ein|Encendido|Acceso|Aan|Açık|Zapnuto
 alert|Alert|Alerte|Warnung|Alerta|Avviso|Waarschuwing|Uyarı|Varování
 assist|Assist|Assistance|Assistent|Asistencia|Assistenza|Assistentie|Destek|Asistence
 emergency|Emergency|Urgence|Notfall|Emergencia|Emergenza|Noodgeval|Acil|Nouzové
-aeb_alert_brake|Alert + braking|Alerte + freinage|Warnung + Bremsen|Alerta + frenado|Avviso + frenata|Waarschuwing + remmen|Uyarı + fren|Varování + brzdění
+aeb_alert_brake|Alert + braking|Alerte + freinage|Alarm + Bremse|Alerta + frenado|Avviso + frenata|Alarm + remmen|Uyarı + fren|Varování + brzdění
 active|Active|Actif|Aktiv|Activo|Attivo|Actief|Etkin|Aktivní
 value_n|Value %1$d|Valeur %1$d|Wert %1$d|Valor %1$d|Valore %1$d|Waarde %1$d|Değer %1$d|Hodnota %1$d
 cl_driver_temp|Driver temperature|Température conducteur|Fahrertemperatur|Temperatura conductor|Temperatura desiderata|Temperatuur bestuurder|Sürücü sıcaklığı|Teplota řidiče
@@ -166,8 +166,8 @@ en_limit|CHARGE LIMIT|LIMITE DE CHARGE|LADELIMIT|LÍMITE DE CARGA|LIMITE DI RICA
 en_ac_current|AC CHARGING CURRENT|COURANT DE CHARGE AC|AC-LADESTROM|CORRIENTE DE CARGA AC|CORRENTE DI RICARICA AC|AC-LAADSTROOM|AC ŞARJ AKIMI|NABÍJECÍ PROUD AC
 en_max|Max|Max|Max|Máx|Max|Max|Maks|Max
 en_scheduled|SCHEDULED CHARGING|CHARGE PROGRAMMÉE|GEPLANTES LADEN|CARGA PROGRAMADA|RICARICA PROGRAMMATA|GEPLAND LADEN|PLANLI ŞARJ|PLÁNOVANÉ NABÍJENÍ
-en_schedule|SCHEDULE|PROGRAMMATION|ZEITPLAN|PROGRAMACIÓN|PROGRAMMAZIONE|PLANNING|PLAN|PLÁN
-en_finish|FINISH TO THE LIMIT|FINIR JUSQU'À LA LIMITE|BIS ZUM LIMIT LADEN|TERMINAR HASTA EL LÍMITE|CONTINUA FINO AL LIMITE|TOT LIMIET AFMAKEN|SINIRA KADAR TAMAMLA|DOKONČIT DO LIMITU
+en_schedule|SCHEDULE|PROGRAMMER|ZEITPLAN|PROGRAMAR|PROGRAMMA|PLANNING|PLAN|PLÁN
+en_finish|FINISH TO THE LIMIT|FINIR JUSQU'À LA LIMITE|BIS ZUM LIMIT LADEN|HASTA EL LÍMITE|CONTINUA FINO AL LIMITE|TOT LIMIET AFMAKEN|SINIRA KADAR TAMAMLA|DOKONČIT DO LIMITU
 en_start|Start|Début|Beginn|Inicio|Inizio|Begin|Başlangıç|Začátek
 en_end|End|Fin|Ende|Fin|Fine|Einde|Bitiş|Konec
 en_limit_word|limit|limite|Limit|límite|limite|limiet|sınır|limit
@@ -176,9 +176,9 @@ en_v2l_stop_at|Stop discharging at|Arrêt de la décharge à|Entladung stoppen b
 en_v2l_start|START V2L|LANCER LE V2L|V2L STARTEN|INICIAR V2L|AVVIA V2L|V2L STARTEN|V2L BAŞLAT|SPUSTIT V2L
 en_v2l_stopbtn|STOP V2L|ARRÊTER LE V2L|V2L STOPPEN|DETENER V2L|FERMA V2L|V2L STOPPEN|V2L DURDUR|ZASTAVIT V2L
 en_consumption|CONSUMPTION|CONSOMMATION|VERBRAUCH|CONSUMO|CONSUMO|VERBRUIK|TÜKETİM|SPOTŘEBA
-en_since_charge|Since last charge|Depuis la recharge|Seit dem Laden|Desde la recarga|Dalla ricarica|Sinds laden|Son şarjdan beri|Od posledního nabití
+en_since_charge|Since last charge|Depuis la recharge|Seit dem Laden|Desde la recarga|Dalla ricarica|Sinds laden|Son şarjdan beri|Od nabití
 en_since_start|Since start|Depuis le démarrage|Seit dem Start|Desde el arranque|Dall'avvio|Sinds start|Çalıştırmadan beri|Od startu
-en_recent|RECENT CONSUMPTION (%1$s)|CONSO RÉCENTE (%1$s)|AKTUELLER VERBRAUCH (%1$s)|CONSUMO RECIENTE (%1$s)|CONSUMO RECENTE (%1$s)|RECENT VERBRUIK (%1$s)|SON TÜKETİM (%1$s)|NEDÁVNÁ SPOTŘEBA (%1$s)
+en_recent|RECENT CONSUMPTION (%1$s)|CONSO RÉCENTE (%1$s)|VERBRAUCH (%1$s)|CONSUMO RECIENTE (%1$s)|CONSUMO RECENTE (%1$s)|RECENT VERBRUIK (%1$s)|SON TÜKETİM (%1$s)|NEDÁVNÁ SPOTŘEBA (%1$s)
 cc_curve_title|CONSUMPTION (%1$s)|CONSOMMATION (%1$s)|VERBRAUCH (%1$s)|CONSUMO (%1$s)|CONSUMO (%1$s)|VERBRUIK (%1$s)|TÜKETİM (%1$s)|SPOTŘEBA (%1$s)
 en_power|Power %1$s kW|Puissance %1$s kW|Leistung %1$s kW|Potencia %1$s kW|Potenza %1$s kW|Vermogen %1$s kW|Güç %1$s kW|Výkon %1$s kW
 en_ends_in|ends in %1$d h %2$02d|fin dans %1$d h %2$02d|fertig in %1$d h %2$02d|termina en %1$d h %2$02d|termina tra %1$d h %2$02d|klaar over %1$d u %2$02d|%1$d sa %2$02d içinde biter|konec za %1$d h %2$02d
@@ -228,10 +228,10 @@ ps_hint|Details per app ›|Détail par appli ›|Details pro App ›|Detalle po
 ps_note|≈ : recent average from the system, for apps that can't be read live.|≈ : moyenne récente donnée par le système, pour les applis qu'on ne peut pas lire en direct.|≈ : aktueller Durchschnitt des Systems, für Apps, die nicht live gelesen werden können.|≈ : media reciente del sistema, para las aplicaciones que no se pueden leer en directo.|≈ : media recente del sistema, per le app non leggibili dal vivo.|≈ : recent gemiddelde van het systeem, voor apps die niet live gelezen kunnen worden.|≈ : canlı okunamayan uygulamalar için sistemin son ortalaması.|≈ : nedávný průměr ze systému u aplikací, které nelze číst živě.
 unit_mb|MB|Mo|MB|MB|MB|MB|MB|MB
 vh_adas|DRIVER ASSISTANCE|AIDES À LA CONDUITE|FAHRASSISTENZ|ASISTENCIA A LA CONDUCCIÓN|ASSISTENZA ALLA GUIDA|RIJHULPSYSTEMEN|SÜRÜŞ DESTEĞİ|ASISTENCE ŘIDIČE
-vh_lane|Lane keeping|Maintien de voie|Spurhalteassistent|Mantener carril|Mantenimento corsia|Rijstrookassistent|Şerit takip|Udržování v pruhu
-vh_aeb|Emergency braking|Freinage d'urgence|Notbremsung|Frenado de emergencia|Frenata di emergenza|Noodremming|Acil fren|Nouzové brzdění
-vh_tsr|Sign recognition|Lecture des panneaux|Verkehrszeichen|Lectura de señales|Lettura segnali|Verkeersborden|Trafik işaretleri|Rozpoznávání značek
-vh_udw|Drowsiness warning|Alerte de somnolence|Müdigkeitswarnung|Aviso de somnolencia|Avviso di sonnolenza|Vermoeidheidsalarm|Yorgunluk uyarısı|Upozornění na únavu
+vh_lane|Lane keeping|Maintien de voie|Spurhalten|Mantener carril|Assist. corsia|Rijstrook|Şerit takip|Udržení v pruhu
+vh_aeb|Emergency brake|Frein d'urgence|Notbremsung|Freno de emerg.|Frenata emerg.|Noodremming|Acil fren|Nouzové brzdění
+vh_tsr|Sign recognition|Panneaux|Verkehrszeichen|Lectura señales|Lettura segnali|Verkeersborden|Trafik işaretleri|Dopravní značky
+vh_udw|Fatigue alert|Somnolence|Müdigkeit|Somnolencia|Sonnolenza|Vermoeidheid|Yorgunluk|Únava řidiče
 vh_overspeed|Overspeed alert|Alerte de survitesse|Geschwindigkeitswarnung|Alerta de exceso de velocidad|Avviso di eccesso di velocità|Snelheidswaarschuwing|Hız aşımı uyarısı|Upozornění na rychlost
 vh_limit_beep|Speed limit beep|Bip limite de vitesse|Tempolimit-Signal|Aviso de límite de velocidad|Segnale limite di velocità|Pieptoon snelheidslimiet|Hız sınırı sesli uyarısı|Pípnutí při limitu
 vh_use_mg4control|Use MG4 Control to change these settings.|Pour modifier ces réglages, utilisez MG4 Control.|Diese Einstellungen in MG4 Control ändern.|Use MG4 Control para cambiar estos ajustes.|Usa MG4 Control per modificare queste impostazioni.|Gebruik MG4 Control om deze instellingen te wijzigen.|Bu ayarları değiştirmek için MG4 Control'ü kullanın.|Tato nastavení změňte v MG4 Control.
@@ -241,7 +241,7 @@ vh_range|Range|Autonomie|Reichweite|Autonomía|Autonomia|Bereik|Menzil|Dojezd
 vh_avg_cons|Average consumption|Conso moyenne|Durchschnittsverbrauch|Consumo medio|Consumo medio|Gemiddeld verbruik|Ortalama tüketim|Průměrná spotřeba
 vh_odometer|Odometer|Odomètre|Kilometerstand|Odómetro|Contachilometri|Kilometerstand|Kilometre sayacı|Počítadlo km
 vh_speed|Speed|Vitesse|Geschwindigkeit|Velocidad|Velocità|Snelheid|Hız|Rychlost
-vh_outside|Outside temperature|Température extérieure|Außentemperatur|Temperatura exterior|Temperatura esterna|Buitentemperatuur|Dış sıcaklık|Venkovní teplota
+vh_outside|Outside temp.|Temp. extérieure|Außentemperatur|Temp. exterior|Temp. esterna|Buitentemperatuur|Dış sıcaklık|Venkovní teplota
 vh_charge|Charging|Charge|Laden|Carga|Ricarica|Laden|Şarj|Nabíjení
 vh_soh|Battery health (estimated)|Santé batterie (estimée)|Batteriezustand (geschätzt)|Salud de la batería (estimada)|Salute batteria (stimata)|Batterijgezondheid (geschat)|Batarya sağlığı (tahmini)|Stav baterie (odhad)
 vh_soh_detail|Estimated over about %1$s driven.|Estimée sur environ %1$s parcourus.|Geschätzt über etwa %1$s Fahrt.|Estimada sobre unos %1$s recorridos.|Stimata su circa %1$s percorsi.|Geschat over ongeveer %1$s gereden.|Yaklaşık %1$s sürüşte tahmin edildi.|Odhad za přibližně %1$s jízdy.
@@ -519,7 +519,7 @@ en_trip|Current trip|Trajet en cours|Aktuelle Fahrt|Trayecto actual|Viaggio in c
 cs_last_km|Last km|Dernier km|Letzter km|Último km|Ultimo km|Laatste km|Son km|Poslední km
 cs_car|SAIC|SAIC|SAIC|SAIC|SAIC|SAIC|SAIC|SAIC
 cd_cons_source|Consumption: %1$s, %2$s. Tap for the next one|Consommation : %1$s, %2$s. Toucher pour la suivante|Verbrauch: %1$s, %2$s. Tippen für den nächsten|Consumo: %1$s, %2$s. Toca para el siguiente|Consumo: %1$s, %2$s. Tocca per il successivo|Verbruik: %1$s, %2$s. Tik voor het volgende|Tüketim: %1$s, %2$s. Sonraki için dokunun|Spotřeba: %1$s, %2$s. Klepnutím přepnete na další
-en_last_year|Last 12 months|12 derniers mois|Letzte 12 Monate|Últimos 12 meses|Ultimi 12 mesi|Laatste 12 maanden|Son 12 ay|Posledních 12 měsíců
+en_last_year|Last 12 months|12 derniers mois|Letzte 12 Monate|Últimos 12 meses|Ultimi 12 mesi|12 maanden|Son 12 ay|12 měsíců
 en_months_note|%1$d months, one point per month · average %2$s (dashed)|%1$d mois, un point par mois · moyenne %2$s (pointillés)|%1$d Monate, ein Punkt pro Monat · Durchschnitt %2$s (gestrichelt)|%1$d meses, un punto por mes · media %2$s (discontinua)|%1$d mesi, un punto al mese · media %2$s (tratteggiata)|%1$d maanden, één punt per maand · gemiddelde %2$s (gestippeld)|%1$d ay, ay başına bir nokta · ortalama %2$s (kesikli)|%1$d měsíců, jeden bod za měsíc · průměr %2$s (čárkovaně)
 en_months_wait|The curve fills month by month (at least 20 km per month).|La courbe se remplit mois après mois (au moins 20 km par mois).|Die Kurve füllt sich Monat für Monat (mindestens 20 km pro Monat).|La curva se llena mes a mes (al menos 20 km al mes).|La curva si riempie mese dopo mese (almeno 20 km al mese).|De curve vult zich maand na maand (minstens 20 km per maand).|Eğri ay ay dolar (ayda en az 20 km).|Křivka se plní měsíc po měsíci (alespoň 20 km za měsíc).
 cons_avg_mi|mi/kWh avg.|mi/kWh moy.|mi/kWh Ø|mi/kWh med.|mi/kWh media|mi/kWh gem.|mi/kWh ort.|mi/kWh prům.
@@ -1496,7 +1496,7 @@ en_battery_header|Battery %1$s|Batterie %1$s|Batterie %1$s|Batería %1$s|Batteri
 sr_touch_hint|Touch the car: other view|Toucher la voiture : autre vue|Auto antippen: andere Ansicht|Toca el coche: otra vista|Tocca l'auto: altra vista|Tik op de auto: andere weergave|Araca dokun: diğer görünüm|Klepnutí na auto: jiný pohled
 sr_long_hint|Long press: colours and style|Appui long : couleurs et style|Lange drücken: Farben und Stil|Pulsación larga: colores y estilo|Pressione lunga: colori e stile|Lang drukken: kleuren en stijl|Uzun bas: renkler ve stil|Dlouhé podržení: barvy a styl
 sr_tap_change|Touch to change|Toucher pour changer|Antippen zum Ändern|Toca para cambiar|Tocca per cambiare|Tik om te wijzigen|Değiştirmek için dokun|Klepnutím změníte
-sr_custom_only|Adjustable in Custom mode|Réglable en mode Perso|Im Modus Individuell einstellbar|Ajustable en modo Personal|Regolabile in modalità Personal.|Instelbaar in modus Eigen|Özel modda ayarlanabilir|Nastavitelné v režimu Vlastní
+sr_custom_only|In Custom mode|En mode Perso|Nur Individuell|Modo Personal|Modo Personal.|In modus Eigen|Özel modda|Režim Vlastní
 sr_gear|Gear|Rapport|Gang|Marcha|Marcia|Versnelling|Vites|Převodovka
 sr_front_tyres|Front tyres|Pneus avant|Reifen vorne|Neumáticos delanteros|Pneumatici anteriori|Voorbanden|Ön lastikler|Přední pneumatiky
 sr_rear_tyres|Rear tyres|Pneus arrière|Reifen hinten|Neumáticos traseros|Pneumatici posteriori|Achterbanden|Arka lastikler|Zadní pneumatiky

@@ -31,6 +31,8 @@ class EnergyActivity : PageActivity() {
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_energy)
+    /** No text smaller than the Vehicle page's drive modes (04/12, Marc). */
+    override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
     override val page = app.mg4dash.ui.Dock.Page.ENERGY
 
     private lateinit var prefs: Prefs
@@ -334,8 +336,19 @@ class EnergyActivity : PageActivity() {
         setPeriod = pSet
         period = prefs.consumptionPeriod.coerceIn(0, 2)
         pSet(period)
-        fitChips(pRow, byText = true)
-        c3.addView(pRow, kit.lp(-1, -2, t = 10))
+        // Two rows of two (04/12, Marc: no text under 20 sp): each tab's name on one line, whatever the language
+        val tabs = pRow.children(); pRow.removeAllViews()
+        val pGrid = kit.column()
+        tabs.chunked(2).forEachIndexed { r, pair ->
+            val line = kit.row()
+            pair.forEachIndexed { i, v ->
+                (v as TextView).setPadding(kit.dp(10), 0, kit.dp(10), 0)
+                app.mg4dash.ui.FitText.apply(v, 20f, app.mg4dash.ui.MinText.PAGE_SP)
+                line.addView(v, kit.lp(0, kit.dp(46), 1f, l = if (i > 0) 8 else 0))
+            }
+            pGrid.addView(line, kit.lp(-1, -2, t = if (r > 0) 8 else 0))
+        }
+        c3.addView(pGrid, kit.lp(-1, -2, t = 10))
         // Total, and to its right what regeneration gave back
         consTotal = kit.text("—", 36f, light = true)
         val totalRow = kit.row().apply { gravity = android.view.Gravity.CENTER_VERTICAL }
@@ -346,7 +359,7 @@ class EnergyActivity : PageActivity() {
         recovered.addView(regenLabel, kit.lp(-1, -2))
         c3.addView(totalRow, kit.lp(-1, -2, t = 14))
         // Breakdown ring on the left, the detail on the right
-        ring = app.mg4dash.ui.RingChart(this)
+        ring = app.mg4dash.ui.RingChart(this).apply { textSp = app.mg4dash.ui.MinText.PAGE_SP }
         legend = kit.column()
         c3.addView(kit.row().apply {
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -357,14 +370,14 @@ class EnergyActivity : PageActivity() {
         recovered.addView(regen, kit.lp(-1, -2))
         c3.addView(kit.title(getString(R.string.en_recent, app.mg4dash.system.Units.stackUnit(this))), kit.lp(-1, -2, t = 18))
         chart = LineChart(this).apply {
-            labelSp = 17f
+            labelSp = app.mg4dash.ui.MinText.PAGE_SP
             // Long press on the curve: erase it (#44)
             setOnLongClickListener { app.mg4dash.ui.ConsumptionCard.confirmClear(this@EnergyActivity, this, period); true }
         }
         c3.addView(chart, kit.lp(-1, 0, 1f, t = 8))
         chartNote = kit.text("", 17f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 17f, 15f, lines = 2) }
         c3.addView(chartNote, kit.lp(-1, -2, t = 4))
-        consViews = (c3.indexOfChild(pRow) + 1 until c3.childCount).map { c3.getChildAt(it) }
+        consViews = (c3.indexOfChild(pGrid) + 1 until c3.childCount).map { c3.getChildAt(it) }
         chargesBox = buildCharges()
         c3.addView(chargesBox, kit.lp(-1, 0, 1f, t = 12))
         // A charge in progress: the tab of the charges at once
@@ -611,7 +624,8 @@ class EnergyActivity : PageActivity() {
             Triple(getString(R.string.en_accessories), acc, orange)).forEach { (l, v, col) ->
             val r = kit.row()
             r.addView(android.view.View(this).apply { setBackgroundColor(col) }, kit.lp(kit.dp(12), kit.dp(12)))
-            r.addView(kit.text(l, 18f, R.color.text_sub), kit.lp(0, -2, 1f, l = 10))
+            // A long name ("battery heating") on two lines rather than cut
+            r.addView(kit.text(l, 20f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }, kit.lp(0, -2, 1f, l = 10))
             r.addView(kit.text(if (ok && v >= 0f) String.format(Locale.getDefault(), "%.1f kWh · %d %%", v, Math.round(v / shared * 100)) else "—", 18f))
             legend.addView(r, kit.lp(-1, -2, t = 6))
         }

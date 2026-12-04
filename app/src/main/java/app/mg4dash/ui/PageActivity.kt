@@ -47,6 +47,9 @@ abstract class PageActivity : AppCompatActivity() {
     /** The whole body scrolls in Grand affichage when it does not fit; false for a page that scrolls its own lists. */
     protected open val scrollsWhenBig: Boolean = true
 
+    /** No text of the page under this size (sp), whatever builds it ([MinText]); null: no floor. */
+    protected open val minTextSp: Float? = null
+
     abstract val pageTitle: String
     abstract val page: Dock.Page
     abstract fun buildBody()
@@ -93,6 +96,7 @@ abstract class PageActivity : AppCompatActivity() {
         builtVertical = Dock.vertical(this)
         setContentView(root)
         buildBody()
+        minTextSp?.let { MinText.keep(body, it); MinText.keep(header, it) }
         // Same panel outline as home, faded or full according to the setting (#40)
         FadeOutline.applyTo(root)
         lifecycleScope.launch {
