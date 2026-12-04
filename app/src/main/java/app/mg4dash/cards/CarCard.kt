@@ -394,7 +394,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val PAD_R = 20f
         const val PAD_B = 18f
         const val PAD_L = 22f
-        const val CAR_W = 470f
+        const val CAR_W = 440f   // the mock-up's 470, a little smaller (Marc, 04/12)
         /** The gear block's width in the mock-up (its telltale, its gap and four letters). */
         const val GEAR_W = 224f
         const val TEXT_FADE_MS = 350f
