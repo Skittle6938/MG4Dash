@@ -2,7 +2,6 @@ package app.mg4dash.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -194,9 +193,12 @@ object PopupLeds {
                     if (f == null) {
                         // A drawing put by the fast path keeps while the wheel is on the climate: the pop-up is
                         // listed a little later; the wheel not on it, the pop-up did not open: removed
-                        if (on && android.os.SystemClock.uptimeMillis() - fastShownAt < FAST_GRACE_MS && view != null) {
+                        // Put by the fast path: left alone until the pop-up has had time to come (04/12: removed at
+                        // +142 ms, the wheel not yet on the climate, then put back at +462 ms, SystemUI's number seen)
+                        if (view != null && android.os.SystemClock.uptimeMillis() - fastShownAt < FAST_GRACE_MS) {
                             main.removeCallbacks(this); main.postDelayed(this, FAST_MS); return@post
                         }
+                        if (view != null) checkHiddenAt = android.os.SystemClock.uptimeMillis()
                         hide()
                         if (on || fast) { main.removeCallbacks(this); main.postDelayed(this, if (fast) FAST_MS else WATCH_MS) }
                         return@post
@@ -250,7 +252,9 @@ object PopupLeds {
             if (lastFrame == null) lastFrame = savedFrame(c)
             if (parked == null) park(c)
             val st = CarBridge.state.value
-            val decision = fastOnPress(down, long, sideArmed, view != null, fastPending, lastFrame != null, st)
+            // SystemUI often closes before MG4Dash hears the press: the checks may have removed the drawing just before
+            val justHidden = android.os.SystemClock.uptimeMillis() - checkHiddenAt < JUST_HIDDEN_MS
+            val decision = fastOnPress(down, long, sideArmed, view != null || justHidden, fastPending, lastFrame != null, st)
             if (down && !long) Log.i(TAG, "fast: press → $decision (armed side $sideArmed, drawn ${view != null}, pending $fastPending, " +
                 "frame ${lastFrame != null}, climate ${st.hvacOn}, set ${st.driverTemp}) +${sinceStar()} ms")
             when (decision) {
@@ -308,7 +312,10 @@ object PopupLeds {
     /** After the press: at once (04/12, Marc: "immédiat ou le plus vite possible"), SystemUI's pop-up follows within ~100 ms. */
     internal const val FAST_DELAY_MS = 0L
     /** How long a fast drawing waits for the pop-up to be listed before the checks may take it away. */
-    internal const val FAST_GRACE_MS = 1_200L
+    internal const val FAST_GRACE_MS = 1_000L
+    /** A press this soon after the checks removed the drawing (SystemUI closed the pop-up first): a close, not an opening. */
+    internal const val JUST_HIDDEN_MS = 200L
+    private var checkHiddenAt = 0L
     /** The pop-up's last frame ("l,t,r,b", car-wide). */
     internal const val FRAME_PREF = "popup_frame"
 
@@ -370,11 +377,16 @@ object PopupLeds {
     private const val PARKED_X = 10_000
     private var parked: LampsView? = null
     private var parkedLp: WindowManager.LayoutParams? = null
+    private var parkedJob: Job? = null
 
     private fun params(x: Int) = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, TYPE,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-        PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash pop-up lamps"; this.x = x }
+        PixelFormat.TRANSLUCENT).apply {
+        gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash pop-up lamps"; this.x = x
+        // Drawn by the GPU: a full-screen software layer took 75 to 125 ms to draw after the move (04/12)
+        flags = flags or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+    }
 
     /** The parked window, made ahead (on the window's thread), its contents laid out with the current state. */
     private fun park(c: Context) {
@@ -387,6 +399,8 @@ object PopupLeds {
             (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
             v.update(CarBridge.state.value)
             parked = v; parkedLp = lp
+            // Kept up to date while parked: at the press nothing is left to draw, the window only moves
+            parkedJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch { CarBridge.state.collect { s -> main.post { v.update(s) } } }
             Log.i(TAG, "pop-up drawing parked off the screen, ready")
         } catch (e: Throwable) { Log.w(TAG, "parked window: ${e.message}") }
     }
@@ -395,6 +409,7 @@ object PopupLeds {
         val v = parked ?: return
         if (view === v) hide()
         parked = null; parkedLp = null
+        parkedJob?.cancel(); parkedJob = null
         try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
     }
 
@@ -458,13 +473,15 @@ object PopupLeds {
         }
         private val cover = Paint().apply { color = TEMP_COVER }
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LIT }
-        private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO; maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL) }
+        // The bars' glow without a blur (drawn by the GPU): two wider, fainter bars
+        private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO and 0x00FFFFFF or 0x40000000 }
+        private val halo2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO and 0x00FFFFFF or 0x22000000 }
+        private val rh = RectF()
         private val r = RectF()
         private val loc = IntArray(2)
 
-        init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
 
-        fun moveTo(x: Float, y: Float) { panelX = x; panelY = y; invalidate() }
+        fun moveTo(x: Float, y: Float) { if (x != panelX || y != panelY) { panelX = x; panelY = y; invalidate() } }
 
         private var offAt = 0L
         private var last: VehicleState? = null
@@ -500,7 +517,8 @@ object PopupLeds {
                 val (bx, by) = BARS[l] ?: continue
                 val x = panelX + bx - loc[0]; val y = panelY + by - loc[1]
                 r.set(x, y, x + BAR_W, y + BAR_H)
-                canvas.drawRoundRect(r, 2f, 2f, halo)
+                rh.set(r.left - 6f, r.top - 6f, r.right + 6f, r.bottom + 6f); canvas.drawRoundRect(rh, 6f, 6f, halo2)
+                rh.set(r.left - 3f, r.top - 3f, r.right + 3f, r.bottom + 3f); canvas.drawRoundRect(rh, 4f, 4f, halo)
                 canvas.drawRoundRect(r, 2f, 2f, fill)
             }
         }
