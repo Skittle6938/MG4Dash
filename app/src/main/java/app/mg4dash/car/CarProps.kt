@@ -58,9 +58,6 @@ object CarProps {
     private var appContext: Context? = null
     private val mock = mutableMapOf<Int, Number>()
 
-    /** Tests (mock build): a property's value. */
-    internal fun setMock(id: Int, v: Number?) { if (v == null) mock.remove(id) else mock[id] = v }
-
     fun start(context: Context) {
         appContext = context.applicationContext
         if (BuildConfig.MOCK) { seedMock(); return }
@@ -100,9 +97,6 @@ object CarProps {
     }
 
     val ready: Boolean get() = BuildConfig.MOCK || cpm != null
-
-    /** The CarPropertyManager (null until connected), for a watch of a property's changes. */
-    fun manager(): Any? = cpm
 
     /**
      * Diagnostic: lists all properties exposed by the car with their value, in the
