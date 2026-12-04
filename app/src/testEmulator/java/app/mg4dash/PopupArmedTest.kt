@@ -67,4 +67,29 @@ class PopupArmedTest {
         WheelShortcuts.clear(c, WheelSide.LEFT); idle()
         assertFalse(PopupLeds.listening)
     }
+
+    /**
+     * 04/12, on the car: the wheel's function never came as an event, so nothing was drawn. A "*" press alone must
+     * bring the drawing while the pop-up is open, and take it away when it closes.
+     */
+    @Test fun drawnWithoutPropertyEvents() {
+        WheelShortcuts.set(c, WheelSide.LEFT, WheelPress.SHORT, WheelShortcuts.HVAC_POPUP); idle()
+        assertTrue(PopupLeds.listening)
+        try {
+            app.mg4dash.car.CarProps.setMock(app.mg4dash.car.CarProps.SWC_FUNCTION, 2)
+            PopupLeds.starPressed(c)
+            val until = System.currentTimeMillis() + 3_000
+            while (!PopupLeds.drawingShown && System.currentTimeMillis() < until) {
+                Thread.sleep(20); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
+            }
+            assertTrue("drawn after a star press, no event", PopupLeds.drawingShown)
+            app.mg4dash.car.CarProps.setMock(app.mg4dash.car.CarProps.SWC_FUNCTION, 0)
+            PopupLeds.starPressed(c)
+            val gone = System.currentTimeMillis() + 3_000
+            while (PopupLeds.drawingShown && System.currentTimeMillis() < gone) {
+                Thread.sleep(20); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
+            }
+            assertFalse("gone with the pop-up", PopupLeds.drawingShown)
+        } finally { app.mg4dash.car.CarProps.setMock(app.mg4dash.car.CarProps.SWC_FUNCTION, null) }
+    }
 }
