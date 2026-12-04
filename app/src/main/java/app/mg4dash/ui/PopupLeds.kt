@@ -12,6 +12,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import app.mg4dash.BuildConfig
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.VehicleState
@@ -163,7 +164,14 @@ object PopupLeds {
         return if (inPopup) result() else null
     }
 
-    private val main by lazy { Handler(Looper.getMainLooper()) }
+    /**
+     * The window's own thread (04/12): on MG4Dash's main thread, busy drawing the home screen, a drawing due 160 ms after
+     * the press came 260 to 330 ms after it. Here it comes when asked. (Tests: the main looper.)
+     */
+    private val main by lazy {
+        if (BuildConfig.MOCK) Handler(Looper.getMainLooper())
+        else Handler(android.os.HandlerThread("popup-ui", android.os.Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper)
+    }
     private var app: Context? = null
     private var view: LampsView? = null
     private var viewFrame: IntArray? = null
@@ -240,8 +248,16 @@ object PopupLeds {
         val c = context.applicationContext
         main.post {
             if (lastFrame == null) lastFrame = savedFrame(c)
-            when (fastOnPress(down, long, sideArmed, view != null, fastPending, lastFrame != null, CarBridge.state.value)) {
-                Fast.OPEN -> { fastPending = true; main.postDelayed(fastShow, FAST_DELAY_MS) }
+            val st = CarBridge.state.value
+            val decision = fastOnPress(down, long, sideArmed, view != null, fastPending, lastFrame != null, st)
+            if (down && !long) Log.i(TAG, "fast: press → $decision (armed side $sideArmed, drawn ${view != null}, pending $fastPending, " +
+                "frame ${lastFrame != null}, climate ${st.hvacOn}, set ${st.driverTemp}) +${sinceStar()} ms")
+            when (decision) {
+                Fast.OPEN -> {
+                    fastPending = true
+                    val delay = delayMs(c)
+                    if (delay <= 0) fastShow.run() else main.postDelayed(fastShow, delay)
+                }
                 Fast.CLOSE -> { fastPending = false; main.removeCallbacks(fastShow); closedAt = android.os.SystemClock.uptimeMillis(); hide(); Log.i(TAG, "fast: drawing removed at the press, +${sinceStar()} ms") }
                 Fast.CANCEL -> { fastPending = false; main.removeCallbacks(fastShow); Log.i(TAG, "fast: second press, drawing not put") }
                 Fast.NONE -> {}
@@ -288,8 +304,8 @@ object PopupLeds {
      * MG4Dash even hears the press). The wheel's function read at the press is already the new one or not yet, either
      * way: not used. Open or not is what MG4Dash knows: its drawing shown, or about to be.
      */
-    /** After the press: just after SystemUI's slowest mDialog.show() seen, so never before the pop-up. */
-    internal const val FAST_DELAY_MS = 160L
+    /** After the press: at once (04/12, Marc: "immédiat ou le plus vite possible"), SystemUI's pop-up follows within ~100 ms. */
+    internal const val FAST_DELAY_MS = 0L
     /** How long a fast drawing waits for the pop-up to be listed before the checks may take it away. */
     internal const val FAST_GRACE_MS = 1_200L
     /** The pop-up's last frame ("l,t,r,b", car-wide). */
@@ -311,6 +327,13 @@ object PopupLeds {
         s.driverTemp.let { t -> t == null || t <= VehicleState.tempLo || t >= VehicleState.tempHi } -> Fast.NONE
         else -> Fast.OPEN
     }
+
+    /** The opening's delay, set by adb while trying (`settings put global mg4dash_popup_delay_ms N`), read at each press. */
+    internal const val DELAY_KEY = "mg4dash_popup_delay_ms"
+
+    internal fun delayMs(c: Context): Long = try {
+        android.provider.Settings.Global.getInt(c.contentResolver, DELAY_KEY, FAST_DELAY_MS.toInt()).coerceIn(0, 1_000).toLong()
+    } catch (_: Throwable) { FAST_DELAY_MS }
 
     private var lastFrame: IntArray? = null
     private var fastPending = false
@@ -354,7 +377,7 @@ object PopupLeds {
                 // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
                 // the next regular poll (1 to 5 s)
                 launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS) } }
-                CarBridge.state.collect { s -> v.update(s) }
+                CarBridge.state.collect { s -> main.post { v.update(s) } }
             }
             Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown, panel at ($x, $y), +${sinceStar()} ms after the star")
         } catch (e: Throwable) { Log.w(TAG, "lamps: ${e.message}") }
@@ -401,7 +424,11 @@ object PopupLeds {
             if (next != temp) { temp = next; invalidate() }
         }
 
+        /** Set when shown: the first frame really drawn is logged against the star's press. */
+        var firstFrame = true
+
         override fun onDraw(canvas: Canvas) {
+            if (firstFrame) { firstFrame = false; Log.i(TAG, "timing: first frame drawn +${sinceStar()} ms after the press") }
             getLocationOnScreen(loc)
             temp?.let { (saic, ours) ->
                 val (right, base) = tempPlace(saic, tempPaint)
