@@ -1655,6 +1655,9 @@
     <string name="wc_car">Coche</string>
     <string name="cc_charging">Cargando · %1$s kW</string>
     <string name="cc_v2l">V2L · %1$s kW</string>
+    <string name="cc_memory_saved">Posición guardada</string>
+    <string name="cc_memory_unknown">Posición de una ventanilla desconocida: no guardada</string>
+    <string name="cc_memory_hint">Mantén pulsado para guardar</string>
     <string name="aa_tile_waiting">Esperando a Android Auto. Toque para abrirlo.</string>
     <string name="aa_tile_needs">Necesita un MG4Link reciente</string>
     <string name="aa_tile_cluster">El mapa adicional va al cuadro. Para mostrarlo aquí, elija «Otra app» en MG4Link (Mapa adicional &gt; Dónde mostrarlo).</string>
