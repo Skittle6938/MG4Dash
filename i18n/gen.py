@@ -32,8 +32,9 @@ def esc(s):
         s = '"' + s + '"'
     return s
 
-# rescueapp_* keys: MG4Dash Rescue's own texts (rescue/src/main/res), the others MG4Dash's
-for module, wanted in (('app', lambda k: not k.startswith('rescueapp_')), ('rescue', lambda k: k.startswith('rescueapp_'))):
+# rescueapp_* keys: MG4Dash Rescue's own texts (rescue/src/main/res); hvacpopup_* ones are drawn into the climate
+# popup overlay's images (overlay/hvacpopup/legend.py); the others MG4Dash's
+for module, wanted in (('app', lambda k: not k.startswith(('rescueapp_', 'hvacpopup_'))), ('rescue', lambda k: k.startswith('rescueapp_'))):
   for i, lang in enumerate(hdr):
     d = module + '/src/main/res/values' + ('' if lang == 'en' else '-' + lang)
     os.makedirs(d, exist_ok=True)

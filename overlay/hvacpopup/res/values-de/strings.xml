@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The climate popup's bottom line (stars_exit): the "*" to leave, then the wheel's long presses (centre: climate off;
-     a direction: the function drawn beside it) (04/12, Marc) -->
+<!-- The climate popup's bottom line is drawn in the background (legend.py, one image per language): SystemUI's
+     own text emptied in every language it has (04/12) -->
 <resources>
-    <string name="stars_exit">★: Beenden  ·  Lang drücken: Mitte = AUS, Pfeile = gezeigte Funktion</string>
+    <string name="stars_exit"></string>
 </resources>

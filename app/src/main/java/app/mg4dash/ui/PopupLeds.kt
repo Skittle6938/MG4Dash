@@ -31,7 +31,13 @@ import kotlinx.coroutines.launch
  * pop-up is (wheel function 2).
  *
  * The pop-up's panel (1257 × 490) is centred in SystemUI's window, whose frame depends on what is in front and on
- * the top bar: it is read from the window list each time the pop-up shows, not assumed.
+ * the top bar: it is read from the window list each time the pop-up shows, not assumed. To show with the pop-up, the
+ * window comes as soon as the wheel's function turns to the climate, at the last frame seen, then that frame is
+ * checked (04/12).
+ *
+ * The set point (04/12, Marc): SystemUI writes the car's whole degrees; with a calibration ([VehicleState.tempOffset])
+ * the same number as MG4Dash's ([VehicleState.tempLabel]) is drawn over SystemUI's, in its style, the "°C" image left
+ * as SystemUI draws it. LO, HI and "- -" are SystemUI's own; without a calibration nothing is drawn.
  */
 @SuppressLint("StaticFieldLeak")
 object PopupLeds {
@@ -54,6 +60,23 @@ object PopupLeds {
     private const val BAR_H = 4f
     private const val LIT = 0xFF4EF4FF.toInt()
     private const val HALO = 0xAA4EF4FF.toInt()
+    /** How often the wheel's function is read after a "*", and for how long. */
+    private const val FAST_MS = 50L
+    private const val FAST_FOR_MS = 1_500L
+
+    /*
+     * The set point in the panel (SystemUI's dialog_hvac_large_eh32_not_tai): tv_ac_large_temp (74 sp, default font,
+     * #FAFAFA, no font padding) then the "°C" image (60 px) in a row centred in a 260-wide column right of the cross
+     * image (x 980.5 to the panel's right); below them the fan row, 20 below, 90 high (its icon). The column is centred
+     * in the panel's height. The panel's background is black there.
+     */
+    internal const val TEMP_SP = 74f
+    internal const val TEMP_COLOUR = 0xFFFAFAFA.toInt()
+    private const val TEMP_COVER = 0xFF000000.toInt()
+    internal const val COLUMN_CENTRE_X = 980.5f + (1257f - 980.5f) / 2f
+    internal const val DEGREE_W = 60f
+    private const val FAN_ROW_GAP = 20f
+    private const val FAN_ROW_H = 90f
 
     enum class Lamp { DEFROST_FRONT, DEFROST_REAR, RECIRC, AC }
 
@@ -74,6 +97,34 @@ object PopupLeds {
     fun panelOrigin(left: Int, top: Int, right: Int, bottom: Int): Pair<Float, Float> =
         (left + (right - left - PANEL_W) / 2f) to (top + (bottom - top - PANEL_H) / 2f)
 
+    /**
+     * The number to draw over SystemUI's for the car's set point [t] (°C), the calibration [offset] and the car's LO
+     * and HI set points ([lo], [hi]); null: leave SystemUI's. SystemUI shows a number strictly between LO and HI.
+     */
+    fun calibrated(t: Float?, offset: Int, lo: Float, hi: Float): String? {
+        if (offset == 0 || t == null || t.isNaN() || t <= 0f || t <= lo || t >= hi) return null
+        // As VehicleState.tempLabel, whose offset is this one
+        return Math.round(t + offset).toString()
+    }
+
+    /** SystemUI's number for [t]: the whole degrees, cut. */
+    fun systemUiNumber(t: Float): String = t.toInt().toString()
+
+    /**
+     * Where SystemUI's number sits in the panel for its text [saic] with [p] (its size and font): the left of the
+     * "°C" image (the number's right) and the baseline.
+     */
+    internal fun tempPlace(saic: String, p: Paint): Pair<Float, Float> {
+        val w = p.measureText(saic)
+        val fm = p.fontMetrics
+        val textH = fm.descent - fm.ascent
+        val rowH = maxOf(textH, 62f)
+        val top = (PANEL_H - (rowH + FAN_ROW_GAP + FAN_ROW_H)) / 2f
+        val right = COLUMN_CENTRE_X - (w + DEGREE_W) / 2f + w
+        val baseline = top + (rowH - textH) / 2f - fm.ascent
+        return right to baseline
+    }
+
     /** "mFrame=[l,t][r,b]" of the pop-up's window in `dumpsys window windows`, null if not shown. */
     fun frameIn(dump: List<String>): IntArray? {
         var inPopup = false
@@ -92,30 +143,58 @@ object PopupLeds {
     private var app: Context? = null
     private var view: LampsView? = null
     private var stateJob: Job? = null
+    /** The pop-up's last frame seen: the window shows there at once, the frame checked after. */
+    @Volatile private var lastFrame: IntArray? = null
+    @Volatile private var fastUntil = 0L
 
     private val check = object : Runnable {
         override fun run() {
             val c = app ?: return
             Thread {
                 val on = shownFor(CarProps.getInt(CarProps.SWC_FUNCTION))
-                val frame = if (on && view == null) frame() else null
+                val known = lastFrame
+                val frame = if (on && view == null && known == null) frame() else null
                 main.post {
-                    if (!on) { hide(); return@post }
-                    if (view == null) frame?.let { show(c, it) }
-                    main.removeCallbacks(this); main.postDelayed(this, WATCH_MS)
+                    val fast = android.os.SystemClock.uptimeMillis() < fastUntil
+                    if (!on) {
+                        hide()
+                        if (fast) { main.removeCallbacks(this); main.postDelayed(this, FAST_MS) }
+                        return@post
+                    }
+                    if (view == null) (frame ?: known)?.let { f ->
+                        show(c, f)
+                        if (frame == null) verifyFrame(f)
+                    }
+                    main.removeCallbacks(this); main.postDelayed(this, if (view == null && fast) FAST_MS else WATCH_MS)
                 }
             }.start()
         }
     }
 
-    /** A "*" was pressed: the pop-up may come or go. */
+    /** The frame used came from an earlier pop-up: read the current one and move there if it changed. */
+    private fun verifyFrame(used: IntArray) {
+        Thread {
+            val f = frame() ?: return@Thread
+            main.post {
+                lastFrame = f
+                val v = view ?: return@post
+                if (!f.contentEquals(used)) {
+                    val (x, y) = panelOrigin(f[0], f[1], f[2], f[3])
+                    v.moveTo(x, y)
+                    Log.i(TAG, "pop-up frame now [${f.joinToString()}] (was [${used.joinToString()}]): panel at ($x, $y)")
+                }
+            }
+        }.start()
+    }
+
+    /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
     fun starPressed(context: Context) {
         if (!HvacPopupOverlay.fits(context)) return
         app = context.applicationContext
         main.post {
+            fastUntil = android.os.SystemClock.uptimeMillis() + FAST_FOR_MS
             main.removeCallbacks(check)
-            main.postDelayed(check, 400)
-            main.postDelayed({ check.run() }, 1_000)
+            check.run()
         }
     }
 
@@ -135,9 +214,10 @@ object PopupLeds {
         try {
             (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, lp)
             view = v
-            v.lamps = lit(CarBridge.state.value)
+            lastFrame = f
+            v.update(CarBridge.state.value)
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
-                CarBridge.state.collect { s -> v.lamps = lit(s) }
+                CarBridge.state.collect { s -> v.update(s) }
             }
             Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown, panel at ($x, $y)")
         } catch (e: Throwable) { Log.w(TAG, "lamps: ${e.message}") }
@@ -151,9 +231,16 @@ object PopupLeds {
         Log.i(TAG, "climate pop-up gone: lamps hidden")
     }
 
-    private class LampsView(c: Context, val panelX: Float, val panelY: Float) : View(c) {
+    private class LampsView(c: Context, var panelX: Float, var panelY: Float) : View(c) {
         var lamps: Set<Lamp> = emptySet()
             set(v) { if (v != field) { field = v; invalidate() } }
+        /** SystemUI's number and ours (null: nothing drawn over the set point). */
+        private var temp: Pair<String, String>? = null
+        private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = TEMP_COLOUR; typeface = android.graphics.Typeface.DEFAULT
+            textSize = TEMP_SP * c.resources.displayMetrics.scaledDensity
+        }
+        private val cover = Paint().apply { color = TEMP_COVER }
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LIT }
         private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO; maskFilter = BlurMaskFilter(7f, BlurMaskFilter.Blur.NORMAL) }
         private val r = RectF()
@@ -161,8 +248,28 @@ object PopupLeds {
 
         init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
 
+        fun moveTo(x: Float, y: Float) { panelX = x; panelY = y; invalidate() }
+
+        fun update(s: VehicleState) {
+            lamps = lit(s)
+            val t = s.driverTemp
+            val ours = calibrated(t, VehicleState.tempOffset, VehicleState.tempLo, VehicleState.tempHi)
+            val next = if (t != null && ours != null) systemUiNumber(t) to ours else null
+            if (next != temp) { temp = next; invalidate() }
+        }
+
         override fun onDraw(canvas: Canvas) {
             getLocationOnScreen(loc)
+            temp?.let { (saic, ours) ->
+                val (right, base) = tempPlace(saic, tempPaint)
+                val x = panelX + right - loc[0]; val y = panelY + base - loc[1]
+                val fm = tempPaint.fontMetrics
+                // Covers SystemUI's number and leaves room for ours, both ending at the "°C" image
+                val left = x - maxOf(tempPaint.measureText(saic), tempPaint.measureText(ours))
+                canvas.drawRect(left - 4f, y + fm.ascent, x, y + fm.descent, cover)
+                tempPaint.textAlign = Paint.Align.RIGHT
+                canvas.drawText(ours, x, y, tempPaint)
+            }
             for (l in lamps) {
                 val (bx, by) = BARS[l] ?: continue
                 val x = panelX + bx - loc[0]; val y = panelY + by - loc[1]
