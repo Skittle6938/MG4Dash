@@ -64,6 +64,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("ac_cycle_active", false)
         set(v) = sp.edit().putBoolean("ac_cycle_active", v).apply()
 
+    /** The air's colour always neutral (climate card's option, 04/12): a home card setting, so per profile. */
+    var airNeutral: Boolean
+        get() = sp.getBoolean("card_climate_neutral_air", false)
+        set(v) = sp.edit().putBoolean("card_climate_neutral_air", v).apply()
+
     /** Calibration of the displayed set point, in degrees (−5 to +5): display only, the car receives its value. */
     var tempOffset: Int
         get() = sp.getInt("temp_offset", 0).coerceIn(-5, 5)

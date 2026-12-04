@@ -38,4 +38,12 @@ class AirToneTest {
         assertEquals(COOL, AirTone.of(21f, null, ac = true))
         assertEquals(COOL, AirTone.of(null, 10f, ac = true))
     }
+
+    /** The climate card's option (04/12): the colours always neutral, off by default. */
+    @Test fun alwaysNeutralOption() {
+        assertEquals(AirTone.NEUTRAL, AirTone.shown(AirTone.HEAT, alwaysNeutral = true))
+        assertEquals(AirTone.NEUTRAL, AirTone.shown(COOL, alwaysNeutral = true))
+        assertEquals(AirTone.HEAT, AirTone.shown(AirTone.HEAT, alwaysNeutral = false))
+        assertEquals(COOL, AirTone.shown(COOL, alwaysNeutral = false))
+    }
 }

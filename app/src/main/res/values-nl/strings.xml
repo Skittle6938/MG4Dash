@@ -1766,4 +1766,5 @@
     <string name="bg_none">Geen afbeelding op de USB-stick: zet JPG-, PNG- of WebP-bestanden in de hoofdmap of in de map MG4Dash.</string>
     <string name="bg_copying">Afbeelding kopiëren…</string>
     <string name="bg_failed">Deze afbeelding kan niet worden gelezen.</string>
+    <string name="st_air_neutral">Luchtkleur altijd neutraal</string>
 </resources>

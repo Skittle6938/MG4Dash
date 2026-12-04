@@ -911,7 +911,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         val set = s.driverTemp; val out = s.outsideTemp?.takeIf { it > -60f && it < 70f }
         // Neutral air (#34: set point close to outside, or below it with the A/C off): no warm or cold effect
         homeAirTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, homeAirTone)
-        val k = if (shown == null || set == null || out == null || homeAirTone == app.mg4dash.climate.AirTone.NEUTRAL) 0f
+        val k = if (shown == null || set == null || out == null ||
+            app.mg4dash.climate.AirTone.shown(homeAirTone!!, prefs.airNeutral) == app.mg4dash.climate.AirTone.NEUTRAL) 0f
             else app.mg4dash.ui.ClimateFx.intensity(set - out)
         if (k <= 0f && climateFx == null) return
         val fx = climateFx ?: app.mg4dash.ui.ClimateFx.Effect(resources.displayMetrics.density,
@@ -1307,6 +1308,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         popup.choice(getString(R.string.st_heated), null, listOf(getString(R.string.st_mode_auto_short), getString(R.string.yes), getString(R.string.no)),
             { prefs.heatedSeats }) { prefs.heatedSeats = it }
             .toggle(getString(R.string.st_climhold), getString(R.string.st_climhold_desc), { prefs.climateHoldEnabled }) { prefs.climateHoldEnabled = it }
+            .toggle(getString(R.string.st_air_neutral), null, { prefs.airNeutral }) { prefs.airNeutral = it; renderClimate(CarBridge.state.value) }
         if (app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY)
             popup.toggle(getString(R.string.st_hide_saic_climate), getString(R.string.st_hide_saic_climate_desc), { prefs.hideSaicClimate }) { prefs.hideSaicClimate = it }
         // The fine adjustments right here (24/11, once a menu of their own)
