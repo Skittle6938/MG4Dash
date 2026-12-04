@@ -101,7 +101,16 @@ class EnergyActivity : PageActivity() {
     /** Smaller chips whose row is as tall as they are, plus room for the selected outline (26/11: cut at top and bottom). */
     private fun fitChips(row: LinearLayout) {
         row.setPadding(0, kit.dp(2), 0, kit.dp(2)); row.clipToPadding = false; row.clipChildren = false
-        row.children().forEach { v -> (v as TextView).textSize = 15f; v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(46) } }
+        // Bigger (04/12, Marc), fitted to each chip in every language: two lines where a label is long (the tabs)
+        row.children().forEach { v -> (v as TextView); v.setPadding(kit.dp(6), 0, kit.dp(6), 0); app.mg4dash.ui.FitText.apply(v, 20f, 13f, lines = 2); v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(50) } }
+        // Each chip as wide as its label needs on two lines (a long "since the last charge" next to "Charges"), never under
+        // its longest word: the long languages are then not cut
+        val p = android.text.TextPaint((row.getChildAt(0) as TextView).paint).apply { textSize = 18f * resources.displayMetrics.scaledDensity }
+        row.children().forEach { v ->
+            val t = (v as TextView).text.toString()
+            val need = app.mg4dash.ui.FitText.twoLineWidth(t, p) + kit.dp(14)
+            v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = need }
+        }
     }
 
     /** As in the mock-up (a 910 px wide centre): the car under the charge, battery heating above the battery. */
@@ -171,7 +180,7 @@ class EnergyActivity : PageActivity() {
         val side = kit.column()
         range = kit.text("—", 28f)
         status = kit.text("—", 19f, R.color.text_sub)
-        power = kit.text("", 15f, R.color.text_title)
+        power = kit.text("", 18f, R.color.text_title)
         side.addView(range); side.addView(status, kit.lp(-2, -2, t = 4)); side.addView(power, kit.lp(-2, -2, t = 2))
         top.addView(side, kit.lp(-2, -2, l = 24))
         center.addView(top, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
@@ -195,8 +204,8 @@ class EnergyActivity : PageActivity() {
         if (app.mg4dash.system.Firmware.nativeChargeLimit) {
             val lim = kit.column()
             val lHead = kit.row()
-            lHead.addView(sk.label(getString(R.string.en_limit), 13f), kit.lp(0, -2, 1f))
-            limitNote = kit.text("", 13f, R.color.text_title)
+            lHead.addView(sk.label(getString(R.string.en_limit), 16f), kit.lp(0, -2, 1f))
+            limitNote = kit.text("", 16f, R.color.text_title)
             lHead.addView(limitNote)
             lim.addView(lHead, kit.lp(-1, -2))
             val limits = listOf(50, 60, 70, 80, 90, 100)
@@ -209,7 +218,7 @@ class EnergyActivity : PageActivity() {
             chips.addView(lim, kit.lp(0, -2, 1.25f, r = 18))
         }
         val cur = kit.column()
-        currentTitle = sk.label(getString(R.string.en_ac_current), 13f)
+        currentTitle = sk.label(getString(R.string.en_ac_current), 16f).apply { app.mg4dash.ui.FitText.apply(this, 16f, 12f) }
         val curHead = kit.row().apply { gravity = Gravity.CENTER_VERTICAL }
         curHead.addView(currentTitle, kit.lp(0, -2, 1f))
         cur.addView(curHead, kit.lp(-1, -2))
@@ -226,7 +235,7 @@ class EnergyActivity : PageActivity() {
         v2lBanner = kit.toggleTile("", heat = true) {}.apply { isSelected = true; isClickable = false; textSize = 17f; letterSpacing = .03f; visibility = android.view.View.GONE }
         bottom.addView(v2lBanner, 0, kit.lp(-1, kit.dp(60)))
         v2lBox = kit.column().apply { visibility = android.view.View.GONE }
-        v2lBox.addView(sk.label(getString(R.string.sr_v2l_before), 13f))
+        v2lBox.addView(sk.label(getString(R.string.sr_v2l_before), 16f))
         val infos = kit.row()
         v2lInfo = listOf(R.string.sr_v2l_usable, R.string.sr_v2l_energy, R.string.sr_v2l_time).mapIndexed { i, l ->
             val t = sk.Tile(true).apply { title.text = getString(l) }
@@ -275,7 +284,9 @@ class EnergyActivity : PageActivity() {
         }
         finish = kit.toggleTile(getString(R.string.en_finish)) {
             CarProps.setInt(CarProps.RESER_CTRL, if (reser == 3) 1 else 3, "continue after end time"); refreshProps()
-        }.apply { textSize = 17f }
+        }
+        // The two buttons fitted to their half, on two lines at most (the long "finish at the limit")
+        listOf(schedule, finish).forEach { it.setPadding(kit.dp(8), 0, kit.dp(8), 0); app.mg4dash.ui.FitText.apply(it, 19f, 14f, lines = 2) }
         tRow.addView(schedule, kit.lp(0, kit.dp(60), 1f))
         tRow.addView(finish, kit.lp(0, kit.dp(60), 1f, l = 10))
         c2.addView(tRow, kit.lp(-1, -2, t = 10))
@@ -290,7 +301,7 @@ class EnergyActivity : PageActivity() {
         v2lStatus = kit.text("—", 19f, R.color.text_sub)
         v2lStatus.maxLines = 2; v2lStatus.isSingleLine = false
         v2lCard.addView(v2lStatus, kit.lp(-1, -2, t = 8))
-        v2lCard.addView(kit.text(getString(R.string.en_v2l_stop_at), 16f, R.color.text_title), kit.lp(-1, -2, t = 12))
+        v2lCard.addView(kit.text(getString(R.string.en_v2l_stop_at), 18f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 18f, 14f) }, kit.lp(-1, -2, t = 12))
         val v2ls = listOf(20, 30, 40, 50, 60, 70, 80)
         val (vRow, vSet) = kit.segmented(v2ls.map { "$it" }) { i ->
             CarProps.setInt(CarProps.V2X_SP_SOC, CarProps.v2lCode(v2ls[i]), "V2L threshold ${v2ls[i]} %"); refreshProps()
@@ -329,7 +340,7 @@ class EnergyActivity : PageActivity() {
         totalRow.addView(consTotal, kit.lp(-2, -2))
         val recovered = kit.column()
         totalRow.addView(recovered, kit.lp(0, -2, 1f, l = 16))
-        regenLabel = kit.text(getString(R.string.en_regen_short).uppercase(), 15f, R.color.text_sub).apply { letterSpacing = 0.1f }
+        regenLabel = kit.text(getString(R.string.en_regen_short).uppercase(), 17f, R.color.text_sub).apply { letterSpacing = 0.1f }
         recovered.addView(regenLabel, kit.lp(-1, -2))
         c3.addView(totalRow, kit.lp(-1, -2, t = 14))
         // Breakdown ring on the left, the detail on the right
@@ -344,11 +355,12 @@ class EnergyActivity : PageActivity() {
         recovered.addView(regen, kit.lp(-1, -2))
         c3.addView(kit.title(getString(R.string.en_recent, app.mg4dash.system.Units.stackUnit(this))), kit.lp(-1, -2, t = 18))
         chart = LineChart(this).apply {
+            labelSp = 17f
             // Long press on the curve: erase it (#44)
             setOnLongClickListener { app.mg4dash.ui.ConsumptionCard.confirmClear(this@EnergyActivity, this, period); true }
         }
         c3.addView(chart, kit.lp(-1, 0, 1f, t = 8))
-        chartNote = kit.text("", 15f, R.color.text_title)
+        chartNote = kit.text("", 17f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 17f, 15f, lines = 2) }
         c3.addView(chartNote, kit.lp(-1, -2, t = 4))
         consViews = (c3.indexOfChild(pRow) + 1 until c3.childCount).map { c3.getChildAt(it) }
         chargesBox = buildCharges()
@@ -398,9 +410,9 @@ class EnergyActivity : PageActivity() {
             setOnClickListener { app.mg4dash.ui.ChargeCard.open(this@EnergyActivity) }
         }
         val txt = kit.column()
-        liveTitle = kit.text("", 13f).apply { letterSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        liveTitle = kit.text("", 16f).apply { letterSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
         liveKw = kit.text("", 30f)
-        liveSub = kit.text("", 15f, R.color.text_sub)
+        liveSub = kit.text("", 18f, R.color.text_sub)
         txt.addView(liveTitle); txt.addView(liveKw, kit.lp(-2, -2, t = 4)); txt.addView(liveSub, kit.lp(-2, -2, t = 2))
         liveBox.addView(txt, kit.lp(-2, -2))
         liveChart = app.mg4dash.ui.ChargeChart(this, mini = true)
@@ -443,20 +455,20 @@ class EnergyActivity : PageActivity() {
     private fun recentRow(s: app.mg4dash.energy.ChargeSession): android.view.View {
         val c = app.mg4dash.ui.ChargeChart.color(this, s.kind)
         val r = kit.row().apply { setOnClickListener { app.mg4dash.ui.ChargeCard.open(this@EnergyActivity, s.id) } }
-        r.addView(kit.text(app.mg4dash.ui.ChargeText.badge(s.kind), 12f).apply {
+        r.addView(kit.text(app.mg4dash.ui.ChargeText.badge(s.kind), 14f).apply {
             setTextColor(c); typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = kit.dp(7).toFloat(); setColor((c and 0x00FFFFFF) or (0x22 shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x66 shl 24)) }
         }, kit.lp(kit.dp(40), kit.dp(24)))
         val t = kit.column()
         t.addView(kit.text(app.mg4dash.ui.ChargeText.title(this, s), 17f).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END })
-        t.addView(kit.text(java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(java.util.Date(s.start)), 13f, R.color.text_sub))
+        t.addView(kit.text(java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(java.util.Date(s.start)), 16f, R.color.text_sub))
         r.addView(t, kit.lp(0, -2, 1f, l = 12))
         val ch = app.mg4dash.ui.ChargeChart(this, mini = true).apply { whole = true }
         r.addView(ch, kit.lp(kit.dp(90), kit.dp(34), l = 8))
         lifecycleScope.launch { ch.session = withContext(Dispatchers.IO) { app.mg4dash.energy.ChargeLog.load(this@EnergyActivity, s.id) } }
         val k = kit.column().apply { gravity = Gravity.END }
         k.addView(kit.text((if (s.kind == app.mg4dash.energy.ChargeKind.V2L) "−" else "+") + app.mg4dash.ui.ChargeText.f1(s.kwh), 18f))
-        k.addView(kit.text("kWh", 12f, R.color.text_sub))
+        k.addView(kit.text("kWh", 15f, R.color.text_sub))
         r.addView(k, kit.lp(kit.dp(64), -2, l = 8))
         return r
     }

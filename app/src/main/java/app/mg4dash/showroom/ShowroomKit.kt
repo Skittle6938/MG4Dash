@@ -34,7 +34,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
     }
 
     /** The small upper-case title of a card. */
-    fun label(text: String, sp: Float = 15f): TextView = kit.text(text.uppercase(), sp, R.color.text_title).apply {
+    fun label(text: String, sp: Float = 16f): TextView = kit.text(text.uppercase(), sp, R.color.text_title).apply {
         letterSpacing = .1f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -46,9 +46,10 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
         }
         private val head = kit.row()
         private val dotView = View(c).apply { visibility = View.GONE }
-        val title: TextView = kit.text("", if (compact) 13f else 14f, R.color.text_title)
-        val value: TextView = kit.text("—", if (compact) 20f else 22f).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
-        val sub: TextView = kit.text("", 13f, R.color.text_sub).apply { visibility = View.GONE }
+        // Bigger texts (04/12, Marc), fitted to the tile's width in every language
+        val title: TextView = kit.text("", 17f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 17f, 13f) }
+        val value: TextView = kit.text("—", if (compact) 22f else 24f).apply { app.mg4dash.ui.FitText.apply(this, if (compact) 22f else 24f, 15f) }
+        val sub: TextView = kit.text("", 16f, R.color.text_sub).apply { visibility = View.GONE; app.mg4dash.ui.FitText.apply(this, 16f, 13f) }
         init {
             head.addView(dotView, kit.lp(dp(9), dp(9), r = 7))
             head.addView(title, kit.lp(0, -2, 1f))
@@ -65,7 +66,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
     }
 
     /** A segmented choice; returns the row and how to show the chosen one. */
-    fun segments(labels: List<String>, sp: Float = 17f, onPick: (Int) -> Unit): Pair<LinearLayout, (Int?) -> Unit> {
+    fun segments(labels: List<String>, sp: Float = 20f, onPick: (Int) -> Unit): Pair<LinearLayout, (Int?) -> Unit> {
         val row = kit.row().apply {
             background = GradientDrawable().apply { setColor(color(R.color.panel_raised)); cornerRadius = dp(14).toFloat() }
             setPadding(dp(4), dp(4), dp(4), dp(4))
@@ -73,8 +74,13 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
         val cells = labels.mapIndexed { i, l ->
             TextView(c).apply {
                 text = l; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); maxLines = 1
+                setPadding(dp(4), 0, dp(4), 0); app.mg4dash.ui.FitText.apply(this, sp, 14f)
                 setOnClickListener { onPick(i) }
-            }.also { row.addView(it, kit.lp(0, dp(46), 1f)) }
+            }.also {
+                // Each choice as wide as its word (a long "Individuell" next to "Eco"), then fitted if all do not hold
+                val bold = android.text.TextPaint(it.paint).apply { typeface = Typeface.create("sans-serif-medium", Typeface.BOLD) }
+                row.addView(it, kit.lp(0, dp(46), bold.measureText(l) + dp(22)))
+            }
         }
         return row to { sel ->
             cells.forEachIndexed { i, v ->
@@ -82,6 +88,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
                 v.setTextColor(color(if (on) R.color.on_action else R.color.text_sub))
                 v.background = if (on) GradientDrawable().apply { setColor(color(R.color.accent_action)); cornerRadius = dp(11).toFloat() } else null
                 v.typeface = Typeface.create("sans-serif-medium", if (on) Typeface.BOLD else Typeface.NORMAL)
+                app.mg4dash.ui.FitText.refit(v)   // bold is wider
             }
         }
     }

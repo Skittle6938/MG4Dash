@@ -29,7 +29,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
     private val gearView = GearView(context, kit)
     private val gearBox = kit.column().apply {
         gravity = Gravity.END; visibility = View.GONE
-        addView(kit.text(context.getString(R.string.sr_gear).uppercase(), 15f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true },
+        addView(kit.text(context.getString(R.string.sr_gear).uppercase(), 17f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true },
             kit.lp(-2, -2).apply { gravity = Gravity.END })
         addView(gearView, kit.lp(-2, -2, t = 2))
     }
@@ -40,12 +40,12 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         gearView.gear = g
         gearBox.visibility = if (g != null) View.VISIBLE else View.GONE
     }
-    private val title = kit.text("", 15f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true }
+    private val title = kit.text("", 17f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true }
     private val name = kit.text("", 20f, R.color.text_sub).apply { isSingleLine = true }
     private val head = kit.column()
     val front = TyreLabel(context.getString(R.string.sr_front_tyres))
     val rear = TyreLabel(context.getString(R.string.sr_rear_tyres))
-    private val hint = kit.text(context.getString(R.string.sr_touch_hint) + "   |   " + context.getString(R.string.sr_long_hint), 15f, R.color.text_sub).apply {
+    private val hint = kit.text(context.getString(R.string.sr_touch_hint) + "   |   " + context.getString(R.string.sr_long_hint), 17f, R.color.text_sub).apply {
         // Theme colours: the light theme's text was on a background of its own colour (26/11)
         background = GradientDrawable().apply { setColor(Themes.color(context, R.color.panel_raised)); cornerRadius = kit.dp(20).toFloat(); setStroke(1, Themes.color(context, R.color.panel_border)) }
         setPadding(kit.dp(16), kit.dp(8), kit.dp(16), kit.dp(8))
@@ -61,7 +61,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         private var wheelX = 0f
 
         init {
-            view.addView(kit.text(t.uppercase(), 15f, R.color.text_title).apply { letterSpacing = .1f }, kit.lp(-2, -2))
+            view.addView(kit.text(t.uppercase(), 17f, R.color.text_title).apply { letterSpacing = .1f }, kit.lp(-2, -2))
             val r = kit.row()
             r.addView(left.view, kit.lp(-2, -2))
             r.addView(View(context).apply { setBackgroundColor(Themes.color(context, R.color.panel_border)) }, kit.lp(1, kit.dp(38), l = 16, r = 16))
@@ -74,7 +74,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
             val col = kit.column().apply { gravity = Gravity.CENTER_HORIZONTAL }
             val pressure = kit.text("—", 28f, light = true)
             val detail = kit.text("", 20f, R.color.text_sub)
-            val status = kit.text("", 15f).apply { minLines = 1; visibility = View.INVISIBLE }
+            val status = kit.text("", 17f).apply { minLines = 1; visibility = View.INVISIBLE }
             // Each reading contributes its own width even when the status is empty.
             col.addView(pressure, kit.lp(-2, -2))
             col.addView(detail, kit.lp(-2, -2))
