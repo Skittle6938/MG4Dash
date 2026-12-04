@@ -137,6 +137,22 @@ class BackgroundsTest {
         raw.edit().remove(Backgrounds.KEY_OPACITY).commit()
     }
 
+    /** The media card without a cover (#36): the other cards' see-through fill at the opacity chosen, none without a picture. */
+    @Test fun mediaCardWithoutCoverSeeThrough() {
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        raw.edit().putInt("theme_mode", 1).commit()
+        try {
+            val noPicture = app.mg4dash.ui.noCoverBackground(a)
+            assertEquals("plain colours: no fill, as before", 0, noPicture.javaClass.getDeclaredField("fill").apply { isAccessible = true }.getInt(noPicture))
+            assertTrue(Backgrounds.choose(ctx, Kind.HOME_DARK, picture("d.jpg", 1920, 720)))
+            Backgrounds.setOpacity(ctx, 40)
+            val bg = app.mg4dash.ui.noCoverBackground(a)
+            val fill = bg.javaClass.getDeclaredField("fill").apply { isAccessible = true }.getInt(bg)
+            assertEquals(app.mg4dash.ui.FadeOutline.cardFill(a), fill)
+            assertEquals(Math.round(40 * 2.55f), fill ushr 24)
+        } finally { raw.edit().remove("theme_mode").remove(Backgrounds.KEY_OPACITY).commit() }
+    }
+
     /** Both looks: the light one's cards white, the dark one's black. */
     @Test fun whiteInLightBlackInDark() {
         val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()

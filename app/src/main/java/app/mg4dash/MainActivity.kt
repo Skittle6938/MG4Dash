@@ -273,8 +273,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** One view per card, placed later in its place; a card left out keeps its view, out of the screen. */
     private fun buildPanels() {
         climatePanel = b.climateCard
-        // The media's cover fills its card: kept opaque over a home picture (images-fond)
-        app.mg4dash.ui.FadeOutline.opaque(b.mediaCard)
+        // Over a home picture the media card is see-through like the others without a cover (#36): with one, its
+        // player's frame covers the whole card (MediaStyle), so it is not marked opaque
         // Media: vertical swipe = source (issue #6), left / right = next / previous track, like the buttons
         mediaPanel = app.mg4dash.ui.SwipeBox(this, vertical = true, horizontal = false) { MediaHub.cycleSource(it) }.apply {
             onHorizontal = { if (it > 0) MediaHub.next() else MediaHub.previous() }
