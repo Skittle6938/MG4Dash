@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Menü lange drücken, um Verknüpfungen zu wählen und zu verschieben.</string>
     <string name="tu_shortcuts_3">Die Home-Taste schließt das Menü.</string>
     <string name="sc_heating">Heizung</string>
+    <string name="sc_ventilation">Lüftung</string>
     <string name="sc_cooling">Kühlung</string>
     <string name="sc_clim_state">%1$s · außen %2$s</string>
     <string name="sc_adb">ADB</string>

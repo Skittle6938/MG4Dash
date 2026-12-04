@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Long press the menu to choose and move its shortcuts.</string>
     <string name="tu_shortcuts_3">The Home key closes the menu.</string>
     <string name="sc_heating">Heating</string>
+    <string name="sc_ventilation">Ventilation</string>
     <string name="sc_cooling">Cooling</string>
     <string name="sc_clim_state">%1$s · out. %2$s</string>
     <string name="sc_adb">ADB</string>

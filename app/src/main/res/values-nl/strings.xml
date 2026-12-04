@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Houd het menu ingedrukt om snelkoppelingen te kiezen en te verplaatsen.</string>
     <string name="tu_shortcuts_3">De Home-knop sluit het menu.</string>
     <string name="sc_heating">Verwarming</string>
+    <string name="sc_ventilation">Ventilatie</string>
     <string name="sc_cooling">Koeling</string>
     <string name="sc_clim_state">%1$s · buiten %2$s</string>
     <string name="sc_adb">ADB</string>

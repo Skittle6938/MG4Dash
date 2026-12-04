@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Podržením nabídky vyberete a přesunete zkratky.</string>
     <string name="tu_shortcuts_3">Tlačítko Domů zavře nabídku.</string>
     <string name="sc_heating">Topení</string>
+    <string name="sc_ventilation">Větrání</string>
     <string name="sc_cooling">Chlazení</string>
     <string name="sc_clim_state">%1$s · venku %2$s</string>
     <string name="sc_adb">ADB</string>

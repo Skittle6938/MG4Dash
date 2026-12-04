@@ -1,0 +1,38 @@
+package app.mg4dash.climate
+
+import kotlin.math.abs
+
+/**
+ * The air's colour on the Climate page and the climate card (#34, 04/12, from mquiambao00): orange when the climate
+ * heats, blue when it cools, and neutral when the set point is close to the outside temperature (it then does little
+ * either way), or when it is below it with the A/C off (it cannot cool). A hint from the set point and the outside
+ * temperature: the car does not give the cabin's.
+ */
+enum class AirTone { HEAT, COOL, NEUTRAL;
+
+    companion object {
+        /** Neutral below this gap (°C) between the set point and outside, coloured above [COLOURED]; between, as before. */
+        const val NEUTRAL_BELOW = 3.5f
+        const val COLOURED_ABOVE = 4.5f
+
+        /**
+         * The tone for the set point [set] and the outside [outside] (°C), the A/C [ac] (null: unknown), [previous]
+         * the tone shown (the margin between the two thresholds keeps it: no blinking as the outside moves by tenths).
+         * Outside or set point unknown: as before this tone existed (orange above the outside, else blue).
+         */
+        fun of(set: Float?, outside: Float?, ac: Boolean?, previous: AirTone? = null): AirTone {
+            if (set == null || outside == null) return if ((set ?: 0f) > (outside ?: 99f)) HEAT else COOL
+            val gap = set - outside
+            val coloured = if (gap > 0f) HEAT else COOL
+            val tone = when {
+                abs(gap) < NEUTRAL_BELOW -> NEUTRAL
+                abs(gap) > COLOURED_ABOVE -> coloured
+                previous == NEUTRAL -> NEUTRAL
+                previous == coloured -> coloured
+                else -> if (abs(gap) >= (NEUTRAL_BELOW + COLOURED_ABOVE) / 2f) coloured else NEUTRAL
+            }
+            // Below the outside with the A/C off: nothing cools the air
+            return if (tone == COOL && ac == false) NEUTRAL else tone
+        }
+    }
+}
