@@ -482,6 +482,11 @@ object CarBridge {
         else -> false
     }
 
+    /** The climate's state read now, off the regular poll (the climate pop-up follows on and off at once, 04/12). */
+    fun refreshHvacNow() {
+        scope.launch { try { refreshHvac() } catch (e: Exception) { Log.w(TAG, "climate now: ${e.message}") } }
+    }
+
     private fun refreshHvac() {
         if (hvac != null) detectTempRange()
         val h = hvac ?: run {

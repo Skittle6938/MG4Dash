@@ -113,8 +113,8 @@ object PopupLeds {
      * (updateTemperature(0)); MG4Dash's state keeps the last set point, so its number was drawn there (04/12, Marc
      * saw 22): nothing drawn unless the climate is on.
      */
-    fun drawnOver(s: VehicleState, offset: Int = VehicleState.tempOffset): Pair<String, String>? {
-        if (s.hvacOn != true) return null
+    fun drawnOver(s: VehicleState, offset: Int = VehicleState.tempOffset, on: Boolean? = s.hvacOn): Pair<String, String>? {
+        if (on != true) return null
         val t = s.driverTemp ?: return null
         val ours = calibrated(t, offset, VehicleState.tempLo, VehicleState.tempHi) ?: return null
         return systemUiNumber(t) to ours
@@ -207,6 +207,13 @@ object PopupLeds {
         WheelShortcuts.action(c, it, WheelPress.SHORT) == WheelShortcuts.HVAC_POPUP
     }
 
+    private const val HVAC_EVERY_MS = 250L
+    /** How long a climate switched off by MG4Dash counts before the car's state says so. */
+    private const val OFF_FOR_MS = 6_000L
+
+    /** MG4Dash switched the climate off (the wheel's centre held): its number goes at once, before the car reports it. */
+    fun climateOffNow() { main.post { view?.offNow() } }
+
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
     fun starPressed(context: Context) {
         if (!armed(context)) { main.post { hide() }; return }
@@ -238,6 +245,9 @@ object PopupLeds {
             viewFrame = f
             v.update(CarBridge.state.value)
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
+                // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
+                // the next regular poll (1 to 5 s)
+                launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS) } }
                 CarBridge.state.collect { s -> v.update(s) }
             }
             Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown, panel at ($x, $y)")
@@ -271,9 +281,17 @@ object PopupLeds {
 
         fun moveTo(x: Float, y: Float) { panelX = x; panelY = y; invalidate() }
 
+        private var offAt = 0L
+        private var last: VehicleState? = null
+
+        fun offNow() { offAt = android.os.SystemClock.uptimeMillis(); last?.let { update(it) } }
+
         fun update(s: VehicleState) {
+            last = s
             lamps = lit(s)
-            val next = drawnOver(s)
+            if (s.hvacOn == false) offAt = 0L
+            val switchedOff = offAt > 0L && android.os.SystemClock.uptimeMillis() - offAt < OFF_FOR_MS
+            val next = drawnOver(s, on = if (switchedOff) false else s.hvacOn)
             if (next != temp) { temp = next; invalidate() }
         }
 
