@@ -14,6 +14,8 @@ class OpenProjectionActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Dash's full screen while this invisible window is on top: else the SAIC bars came back for a moment
+        Fullscreen.apply(this)
         // A radio shortcut can reach this activity while the stock launcher is in use.
         if (Maintenance.on(this)) {
             finish()
@@ -24,6 +26,11 @@ class OpenProjectionActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_DIRECT, false)) Dock.openProjection(this) { main.removeCallbacks(leave); finish() }
         else Dock.pressProjection(this) { main.removeCallbacks(leave); finish() }
         main.postDelayed(leave, 4000)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) Fullscreen.apply(this)
     }
 
     override fun onDestroy() {
