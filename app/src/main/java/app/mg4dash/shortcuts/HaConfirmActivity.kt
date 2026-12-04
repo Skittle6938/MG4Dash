@@ -69,5 +69,12 @@ class HaConfirmActivity : Activity() {
         }
         box.isClickable = true
         setContentView(root)
+        // Dash's full screen over this window too: without it the SAIC side bar came back with it (04/12, Marc)
+        app.mg4dash.ui.Fullscreen.apply(this)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) app.mg4dash.ui.Fullscreen.apply(this)
     }
 }
