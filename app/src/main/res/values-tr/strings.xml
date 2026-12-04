@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Kısayolları seçmek ve taşımak için menüye uzun basın.</string>
     <string name="tu_shortcuts_3">Ana ekran tuşu menüyü kapatır.</string>
     <string name="sc_heating">Isıtma</string>
+    <string name="sc_ventilation">Havalandırma</string>
     <string name="sc_cooling">Klima</string>
     <string name="sc_clim_state">%1$s · dış %2$s</string>
     <string name="sc_adb">ADB</string>

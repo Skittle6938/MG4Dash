@@ -22,7 +22,8 @@ import kotlin.math.pow
  * a 1808 × 644 frame scaled to the view; mirrored for right-hand drive.
  */
 class AirFlow(context: Context) : View(context) {
-    var heat = false
+    /** Heating, cooling or neutral (#34). */
+    var tone = app.mg4dash.climate.AirTone.COOL
     var rhd = false
     /** 0: off (nothing drawn), up to 1 at full fan. */
     var power = 0f
@@ -146,7 +147,7 @@ class AirFlow(context: Context) : View(context) {
         canvas.save()
         canvas.scale(w / CW, h / CH)
         if (rhd) { canvas.scale(-1f, 1f, CW / 2, 0f) }
-        val c = colour(heat, day)
+        val c = colour(tone, day)
         val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
         val sp = .14f + .42f * power
         for ((k, on) in listOf("screen" to screen, "face" to face, "feet" to feet)) {
@@ -184,7 +185,13 @@ class AirFlow(context: Context) : View(context) {
     private fun argb(a: Float, r: Int, g: Int, b: Int) = ((a.coerceIn(0f, 1f) * 255).toInt() shl 24) or (r shl 16) or (g shl 8) or b
 
     companion object {
-        /** The streams' colour: orange heats, blue cools; deeper in the day. Also the airflow tags' and seats' (29/11). */
+        /** The streams' colour for [tone]: orange, blue, or neutral (#34: a bluish white, grey in the day). Also the tags'. */
+        fun colour(tone: app.mg4dash.climate.AirTone, day: Boolean): Int = when (tone) {
+            app.mg4dash.climate.AirTone.NEUTRAL -> if (day) android.graphics.Color.rgb(118, 130, 146) else android.graphics.Color.rgb(214, 228, 244)
+            else -> colour(tone == app.mg4dash.climate.AirTone.HEAT, day)
+        }
+
+        /** The streams' colour: orange heats, blue cools; deeper in the day. Also the seats' (29/11). */
         fun colour(heat: Boolean, day: Boolean): Int = when {
             day && heat -> android.graphics.Color.rgb(240, 96, 0)
             day -> android.graphics.Color.rgb(0, 128, 230)

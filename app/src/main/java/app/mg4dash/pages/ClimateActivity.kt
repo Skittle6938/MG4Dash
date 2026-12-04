@@ -382,12 +382,14 @@ class ClimateActivity : PageActivity() {
         parent.addView(this, android.widget.FrameLayout.LayoutParams(-2, kit.dp(66)))
     }
 
-    /** Heating (else cooling, also when unknown): the airflow tags take the streams' colour (Marc, 29/11). */
-    private var heating = false
+    /** Heating, cooling (also when unknown) or neutral: the airflow tags take the streams' colour (Marc, 29/11; #34). */
+    private var airTone: app.mg4dash.climate.AirTone? = null
 
     private fun paintTag(t: TextView, on: Boolean) {
         // On: the streams' colour, orange heating, blue cooling (29/11); off: white as before
-        val c = if (on) app.mg4dash.showroom.AirFlow.colour(heating, day) else 0xFFD5DCE8.toInt()
+        // The tags are dark pills in both looks: neutral in its light shade there, readable on them (#34)
+        val tone = airTone ?: app.mg4dash.climate.AirTone.COOL
+        val c = if (on) app.mg4dash.showroom.AirFlow.colour(tone, day && tone != app.mg4dash.climate.AirTone.NEUTRAL) else 0xFFD5DCE8.toInt()
         t.setTextColor(c)
         t.compoundDrawables[0]?.setTint(c)
         t.background = android.graphics.drawable.GradientDrawable().apply { setColor(0xB8090C12.toInt()); cornerRadius = kit.dp(33).toFloat(); setStroke(kit.dp(2), if (on) c else 0x33FFFFFF) }
@@ -593,15 +595,15 @@ class ClimateActivity : PageActivity() {
         // In AUTO the car gives direction 7 (its own choice), fan 15, no real speed (seen on the car 26/11): shown as
         // face and feet at a medium speed
         val parts = partsOf(s.fanDirection) ?: if (s.fanDirection != null && (on || s.autoOn == true)) booleanArrayOf(true, true, false) else null
-        // Orange heats (set point above the outside), blue cools
-        val heatMode = (t ?: 0f) > (s.outsideTemp ?: 99f)
-        val k = kit.color(if (heatMode) R.color.accent_heat else R.color.accent_cold)
+        // Orange heats (set point above the outside), blue cools, neutral when they are close or with nothing to cool (#34)
+        val tone = app.mg4dash.climate.AirTone.of(t, s.outsideTemp, s.acOn, airTone)
+        val k = app.mg4dash.showroom.AirFlow.colour(tone, day)
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
-        heating = heatMode
+        airTone = tone
         paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
         rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE
         paintTag(rearTag, true)
-        air.heat = heatMode
+        air.tone = tone
         air.power = if (!on) 0f else if (autoOn || realFan == null || realFan == 0) .55f else .2f + .8f * realFan / VehicleState.FAN_MAX
         air.day = day
         air.face = parts?.get(0) == true; air.feet = parts?.get(1) == true; air.screen = scr; air.defrost = s.defrostFront == true

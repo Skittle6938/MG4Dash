@@ -370,13 +370,17 @@ object ShortcutTiles {
         val state = if (set != null) context.getString(R.string.sc_clim_state, temp(set), out?.let { temp(it) } ?: "?") else ""
         // Only the blower measured (#34): neither heating nor cooling
         val mode = if (drawing == false) null else modeFor(s.acOn == true, set, out, lastCooling)
-        if (mode == null) return Shown(state, true, level = NEUTRAL)
+        // The air's tone (#34): set point close to outside, or nothing to cool: "Ventilation", as the blower alone
+        lastTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, lastTone)
+        if (mode == null || lastTone == app.mg4dash.climate.AirTone.NEUTRAL) return Shown(state, true, level = NEUTRAL, label = t(R.string.sc_ventilation))
         lastCooling = mode == 2
         return Shown(state, true, level = mode, label = t(if (mode == 2) R.string.sc_cooling else R.string.sc_heating))
     }
 
     /** Climate on, neither heating nor cooling (the blower, or no rule applies): the fan. */
     const val NEUTRAL = 3
+    /** The air's tone last shown, kept for its margin (#34). */
+    private var lastTone: app.mg4dash.climate.AirTone? = null
 
     /**
      * The mode by the rule (#34): with the A/C on, cooling when the set point is under the outside temperature (as
@@ -405,7 +409,7 @@ object ShortcutTiles {
     fun climateMode(context: Context, s: VehicleState): Pair<Int, String>? {
         if (!app.mg4dash.system.Prefs(context).climateIndicator) return null
         val v = shown(Tile.CLIMATE, climate(context, s))
-        if (!v.available || !v.inverted || (v.level != 1 && v.level != 2)) return null
+        if (!v.available || !v.inverted || (v.level != 1 && v.level != 2 && v.level != NEUTRAL)) return null
         val icon = icon(Tile.CLIMATE, v)
         return icon to (v.label ?: context.getString(Tile.CLIMATE.label))
     }

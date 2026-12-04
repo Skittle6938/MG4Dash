@@ -901,12 +901,18 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
      * The climate card heats or cools (#122): its animation, as strong as the set point is far from the outside, by the
      * shortcut tile's own mode; none with the climate off, the option off or no outside temperature.
      */
+    /** The home climate card's air tone, kept for its margin (#34). */
+    private var homeAirTone: app.mg4dash.climate.AirTone? = null
+
     private fun renderClimateFx(s: VehicleState) {
         // The chrono armed or measuring: its own animation only
         val shown = if (!prefs.climateFx || s.hvacOn != true || app.mg4dash.chrono.ChronoEngine.busy || app.mg4dash.chrono.ChronoScreen.showing) null
             else app.mg4dash.ui.ShortcutTiles.climate(this, s).takeIf { it.inverted && (it.level == 1 || it.level == 2) }
         val set = s.driverTemp; val out = s.outsideTemp?.takeIf { it > -60f && it < 70f }
-        val k = if (shown == null || set == null || out == null) 0f else app.mg4dash.ui.ClimateFx.intensity(set - out)
+        // Neutral air (#34: set point close to outside, or below it with the A/C off): no warm or cold effect
+        homeAirTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, homeAirTone)
+        val k = if (shown == null || set == null || out == null || homeAirTone == app.mg4dash.climate.AirTone.NEUTRAL) 0f
+            else app.mg4dash.ui.ClimateFx.intensity(set - out)
         if (k <= 0f && climateFx == null) return
         val fx = climateFx ?: app.mg4dash.ui.ClimateFx.Effect(resources.displayMetrics.density,
             app.mg4dash.ui.FadeOutline.RADIUS * resources.displayMetrics.density,

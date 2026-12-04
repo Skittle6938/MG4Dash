@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Tieni premuto il menu per scegliere e spostare le scorciatoie.</string>
     <string name="tu_shortcuts_3">Il tasto Home chiude il menu.</string>
     <string name="sc_heating">Riscaldamento</string>
+    <string name="sc_ventilation">Ventilazione</string>
     <string name="sc_cooling">Clima</string>
     <string name="sc_clim_state">%1$s · est. %2$s</string>
     <string name="sc_adb">ADB</string>

@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Appui long sur le menu pour choisir et déplacer ses raccourcis.</string>
     <string name="tu_shortcuts_3">La touche Accueil ferme le menu.</string>
     <string name="sc_heating">Chauffage</string>
+    <string name="sc_ventilation">Ventilation</string>
     <string name="sc_cooling">Clim</string>
     <string name="sc_clim_state">%1$s · ext. %2$s</string>
     <string name="sc_adb">ADB</string>

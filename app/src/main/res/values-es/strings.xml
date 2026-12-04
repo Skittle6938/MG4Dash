@@ -1023,6 +1023,7 @@
     <string name="tu_shortcuts_2">Mantén pulsado el menú para elegir y mover accesos.</string>
     <string name="tu_shortcuts_3">La tecla Inicio cierra el menú.</string>
     <string name="sc_heating">Calefacción</string>
+    <string name="sc_ventilation">Ventilación</string>
     <string name="sc_cooling">Aire acond.</string>
     <string name="sc_clim_state">%1$s · ext. %2$s</string>
     <string name="sc_adb">ADB</string>

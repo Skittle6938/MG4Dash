@@ -1021,6 +1021,7 @@ tu_shortcuts_1|One finger down from the very top of the screen, on every screen 
 tu_shortcuts_2|Long press the menu to choose and move its shortcuts.|Appui long sur le menu pour choisir et déplacer ses raccourcis.|Menü lange drücken, um Verknüpfungen zu wählen und zu verschieben.|Mantén pulsado el menú para elegir y mover accesos.|Tieni premuto il menu per scegliere e spostare le scorciatoie.|Houd het menu ingedrukt om snelkoppelingen te kiezen en te verplaatsen.|Kısayolları seçmek ve taşımak için menüye uzun basın.|Podržením nabídky vyberete a přesunete zkratky.
 tu_shortcuts_3|The Home key closes the menu.|La touche Accueil ferme le menu.|Die Home-Taste schließt das Menü.|La tecla Inicio cierra el menú.|Il tasto Home chiude il menu.|De Home-knop sluit het menu.|Ana ekran tuşu menüyü kapatır.|Tlačítko Domů zavře nabídku.
 sc_heating|Heating|Chauffage|Heizung|Calefacción|Riscaldamento|Verwarming|Isıtma|Topení
+sc_ventilation|Ventilation|Ventilation|Lüftung|Ventilación|Ventilazione|Ventilatie|Havalandırma|Větrání
 sc_cooling|Cooling|Clim|Kühlung|Aire acond.|Clima|Koeling|Klima|Chlazení
 sc_clim_state|%1$s · out. %2$s|%1$s · ext. %2$s|%1$s · außen %2$s|%1$s · ext. %2$s|%1$s · est. %2$s|%1$s · buiten %2$s|%1$s · dış %2$s|%1$s · venku %2$s
 sc_adb|ADB|ADB|ADB|ADB|ADB|ADB|ADB|ADB
