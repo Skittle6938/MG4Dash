@@ -100,6 +100,52 @@ class CarCardTest {
         } finally { look.threeQuarter = true }
     }
 
+    /** The windows' bar down to the card's bottom margin; the gear on the percentage's line, clear of the film and the column. */
+    @Test fun barToTheBottomGearClear() {
+        val look = app.mg4dash.showroom.CarLook(ctx)
+        val prev = app.mg4dash.pages.VehicleActivity.MOCK_GEAR
+        try {
+            app.mg4dash.pages.VehicleActivity.MOCK_GEAR = 1
+            for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696)) {
+                look.threeQuarter = q
+                val card = CarCard(ctx)
+                card.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                card.layout(0, 0, w, h)
+                val u = w / CarCard.MOCK_W
+                val oy = ((h - CarCard.MOCK_H * u) / 2f).coerceAtLeast(0f)
+                val col = card.columnBounds!!
+                assertEquals("$q $w×$h: bar to the bottom margin", oy + (CarCard.MOCK_H - CarCard.PAD_B) * u, col.bottom, 1.5f)
+                val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
+                val v = PlugData.get(ctx).views.getValue(view)
+                val k = card.carBox.width() / v.w
+                val film = android.graphics.RectF(card.carBox.left + v.box.left * k, card.carBox.top + v.box.top * k, card.carBox.left + v.box.right * k, card.carBox.top + v.box.bottom * k)
+                val g = card.gearBounds
+                assertTrue("$q $w×$h: gear $g, film $film", !android.graphics.RectF.intersects(g, film))
+                assertTrue("$q $w×$h: gear $g, column $col", g.right <= col.left)
+                assertEquals("$q $w×$h: gear on the bottom line", oy + (CarCard.MOCK_H - CarCard.PAD_B) * u, g.bottom, 1.5f)
+            }
+        } finally { look.threeQuarter = true; app.mg4dash.pages.VehicleActivity.MOCK_GEAR = prev }
+    }
+
+    @Test fun windowsPlan() {
+        val P = app.mg4dash.car.CarWindows
+        assertEquals(app.mg4dash.car.CarWindows.Plan.Full(false), P.plan(.01f, .5f, 4000, 5000))
+        assertEquals(app.mg4dash.car.CarWindows.Plan.Full(true), P.plan(.99f, .5f, 4000, 5000))
+        assertEquals(app.mg4dash.car.CarWindows.Plan.None, P.plan(.5f, .51f, 4000, 5000))
+        assertEquals("down a quarter of its opening time", app.mg4dash.car.CarWindows.Plan.Part(true, 1000), P.plan(.5f, .25f, 4000, 5000))
+        assertEquals("up a quarter of its closing time", app.mg4dash.car.CarWindows.Plan.Part(false, 1250), P.plan(.25f, .5f, 4000, 5000))
+        assertEquals("unknown: closed first, then down", app.mg4dash.car.CarWindows.Plan.CloseThenOpen(1600), P.plan(.4f, null, 4000, 5000))
+        assertTrue(P.reached(.41f, .4f, open = true)); assertFalse(P.reached(.39f, .4f, open = true))
+        assertTrue(P.reached(.39f, .4f, open = false))
+    }
+
+    @Test fun storedPosition() {
+        assertNull(WindowMemory.decode("0.1,0.2"))
+        assertEquals(listOf(0f, .5f, 1f, .25f), WindowMemory.decode(WindowMemory.encode(listOf(0f, .5f, 1.2f, .25f))))
+        WindowMemory.set(ctx, listOf(.1f, 0f, 0f, 1f))
+        assertEquals(listOf(.1f, 0f, 0f, 1f), WindowMemory.get(ctx))
+    }
+
     private fun timeline() = PlugData.get(ctx).let { PlugTimeline(it.rest, it.dock, it.frameTimes) }
 
     @Test fun theFilmPlaysOnceWhenAChargeStarts() {

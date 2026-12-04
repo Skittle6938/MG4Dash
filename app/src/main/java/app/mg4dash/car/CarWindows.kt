@@ -178,6 +178,60 @@ object CarWindows {
         }
     }
 
+    /**
+     * How [w]'s window reaches [target] (0 closed to 1 open) from [from] (null: unknown), the course each way
+     * ([downMs] to open, [upMs] to close) without the calibration's margin.
+     */
+    sealed class Plan {
+        /** Already there. */
+        data object None : Plan()
+        /** The whole way: open or closed. */
+        data class Full(val open: Boolean) : Plan()
+        /** Moved [open] or closed for [ms]. */
+        data class Part(val open: Boolean, val ms: Long) : Plan()
+        /** Position unknown: closed fully first, then opened for [ms]. */
+        data class CloseThenOpen(val ms: Long) : Plan()
+    }
+
+    /** Below this, "closed"; above 1 − this, "open"; a gap this small is no move. */
+    const val SNAP = .02f
+
+    internal fun plan(target: Float, from: Float?, downMs: Long, upMs: Long): Plan = when {
+        target < SNAP -> Plan.Full(false)
+        target > 1f - SNAP -> Plan.Full(true)
+        from == null -> Plan.CloseThenOpen((target * downMs).toLong())
+        kotlin.math.abs(target - from) < SNAP -> Plan.None
+        target > from -> Plan.Part(true, ((target - from) * downMs).toLong())
+        else -> Plan.Part(false, ((from - target) * upMs).toLong())
+    }
+
+    /** [w]'s real travel one way: its calibrated time without the margin, or the common course time. */
+    private fun travel(w: Win, open: Boolean): Long =
+        calibration(w)?.let { (if (open) it.first else it.second) - CAL_MARGIN_MS } ?: courseMs()
+
+    /**
+     * The four windows to their [targets] (FL FR RL RR, 0 closed to 1 open): the home card's stored position (C,
+     * 04/12). The driver's window is read again and stopped by its sensor at the target; the others go by time.
+     */
+    fun moveTo(targets: List<Float>, origin: String) {
+        Log.i(TAG, "to ${targets.joinToString { "%.2f".format(it) }} ($origin)")
+        worker.post {
+            val now = SystemClock.elapsedRealtime()
+            val driver = readDriver()
+            Win.entries.forEachIndexed { i, w ->
+                val target = targets.getOrNull(i)?.coerceIn(0f, 1f) ?: return@forEachIndexed
+                val from = if (w == Win.FRONT_LEFT) driver ?: estimates.getValue(w).current(now, courseMs())
+                    else estimates.getValue(w).let { e -> e.current(now, courses[w] ?: courseFor(w, e.direction > 0)) }
+                when (val p = plan(target, from, travel(w, true), travel(w, false))) {
+                    Plan.None -> {}
+                    is Plan.Full -> move(w, p.open) {}
+                    is Plan.Part -> { stop(w, "replaced"); hold(w, p.open, p.ms, courseFor(w, p.open), target) }
+                    is Plan.CloseThenOpen -> move(w, false) { _ -> hold(w, true, p.ms, courseFor(w, true), target) }
+                }
+            }
+        }
+    }
+
     /** Delayed steps of a running move (auto check and end), by window. Only on [worker]. */
     private val timers = HashMap<Win, MutableList<Runnable>>()
     /** The running move's end callback and the course time its estimate runs on, by window. Only on [worker]. */
@@ -219,26 +273,36 @@ object CarWindows {
         hold(w, open, if (w == Win.FRONT_LEFT) maxOf(courseMs(), AUTO_TRAVEL_MS) else courseFor(w, open))
     }
 
+    /** The driver's window read past its [target] the way it moves. */
+    internal fun reached(position: Float, target: Float, open: Boolean) = if (open) position >= target else position <= target
+
     /** The driver's window read at its stop: closed below 1 %, open above 99 %. */
     internal fun atStop(position: Float?, open: Boolean): Boolean =
         position != null && (if (open) position >= .99f else position <= .01f)
 
-    /** On [worker]: "up" or "down" again every [REPEAT_MS] for [course], or until the sensor reads the stop. */
-    private fun hold(w: Win, open: Boolean, course: Long) {
+    /**
+     * On [worker]: "up" or "down" again every [REPEAT_MS] for [course], or until the sensor reads the stop (or, for a
+     * move to a [target], the driver's window reaches it). [rate]: the whole course's time, for the estimate.
+     */
+    private fun hold(w: Win, open: Boolean, course: Long, rate: Long = course, target: Float? = null) {
         val now = SystemClock.elapsedRealtime()
         val est = estimates.getValue(w)
-        est.start(if (open) 1 else -1, now, course)
-        courses[w] = course
+        est.start(if (open) 1 else -1, now, rate)
+        courses[w] = rate
         val value = if (open) DOWN else UP
         var sent = 0; var failed = 0
         val r = object : Runnable {
             override fun run() {
                 val elapsed = SystemClock.elapsedRealtime() - now
-                val sensorStop = w == Win.FRONT_LEFT && atStop(readDriver(), open)
+                val read = if (w == Win.FRONT_LEFT) readDriver() else null
+                val sensorStop = w == Win.FRONT_LEFT && (atStop(read, open) || (target != null && read != null && reached(read, target, open)))
                 if (elapsed >= course || sensorStop) {
                     repeats.remove(w); send(w, STOP, quiet = true)
                     Log.i(TAG, "${w.name}: ${if (open) "down" else "up"} ${elapsed} ms${if (sensorStop) " (at its stop)" else ""}, $sent sent, $failed refused")
-                    finish(w, failed == 0, course); return
+                    // A move to a target is not a whole course: the estimate keeps where it went
+                    finish(w, failed == 0 && target == null, rate)
+                    if (w == Win.FRONT_LEFT && read != null) est.set(read)
+                    return
                 }
                 if (send(w, value, quiet = true)) sent++ else failed++
                 worker.postDelayed(this, REPEAT_MS)

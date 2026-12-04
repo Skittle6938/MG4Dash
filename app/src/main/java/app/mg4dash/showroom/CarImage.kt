@@ -45,6 +45,12 @@ class CarImage(context: Context) : View(context) {
     private val floorPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val light = app.mg4dash.ui.Themes.isLight(context)
+    /** The car's edge feathered (a faint, slightly larger copy under it): the light theme's, and the home card's in both. */
+    var softEdge = light
+    /** A soft light on the floor under the car, in this view's pixels (the home card's), drawn before the car. */
+    var floorRect: RectF? = null
+    /** The floor light's colour (RGB): blue by default, the paint's own on the home card (Marc, 04/12). */
+    var floorColor = 0x406EBE
     var onPainted: (() -> Unit)? = null
     /** Drawn over the settled car (never during its fade): the canvas, the car's picture and its config. */
     var overlay: ((Canvas, Bitmap, PaintShop.Config) -> Unit)? = null
@@ -94,6 +100,11 @@ class CarImage(context: Context) : View(context) {
             canvas.save(); canvas.translate(cx, floorY); canvas.scale(rx, floorH / 2)
             canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
         }
+        floorRect?.let { f ->
+            floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x57000000 or floorColor, floorColor), null, Shader.TileMode.CLAMP)
+            canvas.save(); canvas.translate(f.centerX(), f.centerY()); canvas.scale(f.width() / 2, f.height() / 2)
+            canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
+        }
         val img = image ?: return
         val t = ((android.os.SystemClock.uptimeMillis() - fadeStart) / FADE_MS.toFloat()).coerceIn(0f, 1f)
         if (t >= 1f) fadeIn = false
@@ -137,7 +148,7 @@ class CarImage(context: Context) : View(context) {
             canvas.restoreToCount(layer)
         }
         paint.alpha = (alpha * 255).toInt()
-        if (light) {
+        if (softEdge) {
             // Feathered edge: the car drawn once slightly larger and faint under itself
             halo.set(box.left - 1.5f, box.top - 1.5f, box.right + 1.5f, box.bottom + 1.5f)
             paint.alpha = (alpha * 70).toInt(); canvas.drawBitmap(b, null, halo, paint)

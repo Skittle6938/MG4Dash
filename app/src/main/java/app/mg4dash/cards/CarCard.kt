@@ -48,7 +48,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     private val look = CarLook(context)
     private val light = Themes.isLight(context)
-    private val car = CarImage(context).apply { reflection = false; floorH = 0f }
+    // A feathered edge and a light on the floor in both themes, so the car does not look stuck on the card (v9)
+    private val car = CarImage(context).apply { reflection = false; floorH = 0f; softEdge = true }
     private val lights = HeadLights(context).apply { dark = !light }
     private val plug by lazy { PlugLayer(context) }
     private val timeline by lazy { PlugData.get(context).let { PlugTimeline(it.rest, it.dock, it.frameTimes) } }
@@ -59,6 +60,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         if (value) typeface = Themes.valueFont(context)
     }
 
+    /** The gear engaged (P R N D, the parking telltale in P), hidden when unreadable, or plugged in (the line is the charge's). */
+    private val gear = app.mg4dash.showroom.GearView(context, app.mg4dash.ui.Kit(context)).apply { visibility = View.GONE }
     private val tyres = List(4) { tv(R.color.text_value, value = true) }
     private val frontPair = pair(tyres[0], tyres[1])
     private val rearPair = pair(tyres[2], tyres[3])
@@ -90,6 +93,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         addView(lights, LayoutParams(-1, -1))
         addView(frontPair, LayoutParams(-2, -2)); addView(rearPair, LayoutParams(-2, -2))
         addView(battery, LayoutParams(-2, -2))
+        addView(gear, LayoutParams(-2, -2))
         // The whole card takes the touch (a swipe still changes card in its place); the column keeps its own touches
         isClickable = true
         setOnClickListener {
@@ -113,13 +117,46 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             onLock = { val l = lockedNow; kotlinx.coroutines.MainScope().launch(Dispatchers.IO) { if (l != null) CarBridge.setDoors(!l) else CarBridge.lockDoors() } },
             onWindows = { open -> CarWindows.all(open, "card") },
             onStop = { CarWindows.stopAll("card") },
-            compact = OpeningsColumn.Compact(px, w))
+            compact = OpeningsColumn.Compact(px, w) { store -> memory(store) })
         c.locked = lockedNow; c.windows = windowsNow; c.windowsShown = windowsShown; c.moving = CarWindows.moving
+        c.memorySet = WindowMemory.get(context) != null
         addView(c, LayoutParams(w, -2))
         col = c
     }
 
+    private var gearNow: Int? = null
+
+    private fun showGear(raw: Int?) {
+        gearNow = raw?.takeIf { it in 1..4 }
+        gear.gear = gearNow
+        gear.visibility = if (gearNow != null && mode == null) View.VISIBLE else View.GONE
+    }
+
+    /** C: a long press stores the four windows' positions, a short touch puts them back there. */
+    private fun memory(store: Boolean) {
+        val ac = context.applicationContext
+        if (store) {
+            kotlinx.coroutines.MainScope().launch {
+                val pos = withContext(Dispatchers.IO) { if (BuildConfig.MOCK) VehicleActivity.MOCK_WINDOWS else CarWindows.positions() }
+                val known = pos.takeIf { p -> p.size == 4 && p.all { it != null } }?.map { it!! }
+                if (known == null) { app.mg4dash.ui.Toasts.show(ac, R.string.cc_memory_unknown); return@launch }
+                WindowMemory.set(ac, known)
+                col?.memorySet = true
+                app.mg4dash.ui.Toasts.show(ac, R.string.cc_memory_saved)
+            }
+            return
+        }
+        val target = WindowMemory.get(ac)
+        if (target == null) { app.mg4dash.ui.Toasts.show(ac, R.string.cc_memory_hint); return }
+        CarWindows.moveTo(target, "card C")
+    }
+
     private var unit = 0f
+    /** The gear block's bounds on the card, as drawn (scaled), and the windows' column's (tests). */
+    internal val gearBounds: android.graphics.RectF get() = android.graphics.RectF(
+        gear.right - gear.width * gear.scaleX, gear.bottom - gear.height * gear.scaleY, gear.right.toFloat(), gear.bottom.toFloat())
+    internal val columnBounds: android.graphics.RectF? get() = col?.let { android.graphics.RectF(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
+
     /** The car render's frame in the card (tests). */
     internal val carBox: android.graphics.RectF get() = car.box
 
@@ -150,10 +187,20 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         // A tall place: the medium card's content, centred
         val oy = ((height - MOCK_H * u) / 2f).coerceAtLeast(0f)
         // The padlock's top at the card's margin: the column keeps room above it for the halo (14 of its 72.5)
+        // The padlock's top at the card's margin (the column keeps room above it for the halo), the windows' bar down
+        // to the card's bottom margin (v9)
         col?.let { c ->
             val top = (oy + PAD_T * u - 68f * u * 14f / OpeningsColumn.BUTTON_DP).toInt()
-            c.layout((w - (PAD_R + 76f) * u).toInt(), top, (w - PAD_R * u).toInt(), top + c.measuredHeight)
+            val bottom = (oy + (MOCK_H - PAD_B) * u).toInt()
+            c.measure(MeasureSpec.makeMeasureSpec((76f * u).toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(bottom - top, MeasureSpec.EXACTLY))
+            c.layout((w - (PAD_R + 76f) * u).toInt(), top, (w - PAD_R * u).toInt(), bottom)
         }
+        // The gear, bottom right on the percentage's line, as on the Vehicle page (the mock-up's 224 × 54)
+        val gs = GEAR_W * u / gear.measuredWidth.coerceAtLeast(1)
+        gear.pivotX = gear.measuredWidth.toFloat(); gear.pivotY = gear.measuredHeight.toFloat()
+        gear.scaleX = gs; gear.scaleY = gs
+        val gr = (w - (PAD_R + 76f + 12f) * u).toInt(); val gb = (oy + (MOCK_H - PAD_B) * u).toInt()
+        gear.layout(gr - gear.measuredWidth, gb - gear.measuredHeight, gr, gb)
         // The battery block, bottom left
         val bh = battery.measuredHeight
         val bTop = oy + (MOCK_H - PAD_B) * u - bh
@@ -180,6 +227,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k
+        // The floor's light: under the car, 6 % in from each end, its bottom 10 below the lower wheels (v9)
+        val vl = bx + left * k; val vr = bx + right * k; val gy = by + maxOf(gF, gR) * k
+        // Tinted by the car's paint (Marc, 04/12: "joli et ça intègre bien")
+        car.floorColor = look.paint.hex and 0xFFFFFF
+        car.floorRect = android.graphics.RectF(vl + (vr - vl) * .06f, gy + 10f * u - 34f * u, vr - (vr - vl) * .06f, gy + 10f * u)
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
         car.show(look.config(view), (m.w * k).toInt())
         fun under(p: LinearLayout, wheel: String, ground: Float) {
@@ -219,6 +271,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val t = now()
         val film = timeline.update(m, t)
         mode = timeline.mode
+        showGear(gearNow)
         if (mode != was) { kw = null; showPower(); readPowerSoon() }
         val view = if (look.threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
         val cur = mode
@@ -289,6 +342,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
                     CarProps.readAny(VehicleActivity.SIDE_LIGHTS).let { it.isNotEmpty() && it != "0" && it != "false" })
             } catch (_: Exception) { Triple(listOf<Float?>(null, null, null, null), null, false) }
         }
+        val g = withContext(Dispatchers.IO) { if (BuildConfig.MOCK) VehicleActivity.MOCK_GEAR else try { app.mg4dash.car.ReadyState.gearRaw() } catch (_: Exception) { null } }
+        showGear(g)
         lockedNow = locked; windowsNow = windows; windowsShown = BuildConfig.MOCK || CarWindows.available
         col?.let { c -> c.windows = windows; c.locked = locked; c.moving = CarWindows.moving; c.windowsShown = windowsShown }
         car.showWindows(windows[0], windows[2])
@@ -344,6 +399,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val PAD_B = 18f
         const val PAD_L = 22f
         const val CAR_W = 470f
+        /** The gear block's width in the mock-up (its telltale, its gap and four letters). */
+        const val GEAR_W = 224f
         /** The car's left and where the plug's film must end, before the buttons' column (mock-up units). */
         const val CAR_LEFT = 14f
         const val FILM_END = 484f
@@ -377,4 +434,18 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             null -> 0
         }
     }
+}
+
+/** The windows' stored position (C on the car card, 04/12): FL FR RL RR, 0 closed to 1 open, per profile. */
+object WindowMemory {
+    private fun prefs(c: Context) = CardPrefs(c, HomeSlots.Card.CAR)
+
+    fun get(c: Context): List<Float>? = prefs(c).string("windows", null)?.let { decode(it) }
+
+    fun set(c: Context, positions: List<Float>) = prefs(c).setString("windows", encode(positions))
+
+    internal fun encode(p: List<Float>) = p.joinToString(",") { String.format(java.util.Locale.US, "%.3f", it.coerceIn(0f, 1f)) }
+
+    internal fun decode(s: String): List<Float>? = s.split(',').mapNotNull { it.trim().toFloatOrNull() }
+        .takeIf { it.size == 4 }?.map { it.coerceIn(0f, 1f) }
 }

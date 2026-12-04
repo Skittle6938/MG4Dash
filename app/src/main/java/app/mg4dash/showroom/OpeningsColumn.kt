@@ -23,10 +23,15 @@ import app.mg4dash.ui.Themes
 class OpeningsColumn(context: Context, private val onLock: () -> Unit, private val onWindows: (open: Boolean) -> Unit,
                      private val onStop: () -> Unit = {}, private val compact: Compact? = null) : View(context) {
     /**
-     * The home card's column (#171): the buttons [buttonPx] wide in a column [widthPx] wide, no word under the padlock
-     * (its drawing tells), the windows' word under the toggle.
+     * The home card's column (#171, version 9 of the mock-up): the buttons [buttonPx] wide in a column [widthPx] wide,
+     * no word (the drawings tell), the windows' bar down to the bottom of the column with, top to bottom, up, the
+     * stored position C, stop, down. C: [onMemory] (a short touch, false: go there; a long press, true: store).
      */
-    class Compact(val buttonPx: Float, val widthPx: Int)
+    class Compact(val buttonPx: Float, val widthPx: Int, val onMemory: (store: Boolean) -> Unit = {})
+
+    /** A position of the windows is stored (home card): C drawn plain, else greyed. */
+    var memorySet = false
+        set(v) { if (field != v) { field = v; invalidate() } }
 
     /** Doors locked; null = unknown (the button stays, its word is "—"). */
     var locked: Boolean? = null
@@ -72,6 +77,10 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // the halo's blur
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // The home card gives its column's exact height (the bar reaches the bottom)
+        if (compact != null && MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            setMeasuredDimension(compact.widthPx, MeasureSpec.getSize(heightMeasureSpec)); return
+        }
         setMeasuredDimension(compact?.widthPx ?: WIDTH_DP.let { dp(it) }.toInt(),
             ((if (windowsShown) windowsWordY else if (compact != null) lockTop + lockSize else lockWordY) + dp(10f)).toInt())
     }
@@ -80,6 +89,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private fun withAlpha(c: Int, a: Float) = Color.argb((Color.alpha(c) * a).toInt(), Color.red(c), Color.green(c), Color.blue(c))
 
     override fun onDraw(canvas: Canvas) {
+        if (compact != null) { drawCompact(canvas); return }
         val cx = width / 2f
         val unlocked = locked == false
         val bg = withAlpha(color(R.color.panel_raised), .9f)
@@ -137,8 +147,81 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         c.drawPath(path, line)
     }
 
+    // ── The home card's column ──
+
+    /** The bar's top and bottom, and its four slots: up, C, stop, down. */
+    private val barTop get() = lockTop + lockSize + dp(12.8f)
+    private val barBottom get() = height - dp(1f)
+    private fun slot(i: Int) = barTop + (barBottom - barTop) * (i + .5f) / 4f
+    private val cText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
+
+    private fun drawCompact(canvas: Canvas) {
+        val cx = width / 2f
+        val unlocked = locked == false
+        val bg = withAlpha(color(R.color.panel_raised), .9f)
+        val border = color(R.color.panel_border)
+        val icon = if (light) color(R.color.text_value) else 0xFFE8EEF8.toInt()
+        val lcy = lockTop + lockSize / 2
+        if (unlocked) { halo.color = withAlpha(accent, .32f); canvas.drawCircle(cx, lcy, lockSize / 2, halo) }
+        fill.color = bg; canvas.drawCircle(cx, lcy, lockSize / 2, fill)
+        line.strokeWidth = dp(1.5f); line.color = if (unlocked) accent else border
+        canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)
+        drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = padlockOpen(locked))
+        if (!windowsShown) return
+        r.set(cx - toggleW / 2, barTop, cx + toggleW / 2, barBottom)
+        fill.color = bg; canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, fill)
+        line.strokeWidth = dp(1.5f); line.color = border
+        r.inset(line.strokeWidth / 2, line.strokeWidth / 2); canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, line)
+        chevron(canvas, cx, slot(0), up = true, color = icon)
+        // C, the stored position: a ring and its letter, greyed while nothing is stored
+        val cr = dp(27.7f)
+        val c = if (memorySet) icon else withAlpha(icon, .4f)
+        line.color = if (memorySet) 0xFF5A6478.toInt().let { if (light) border else it } else withAlpha(border, .6f); line.strokeWidth = dp(2.1f)
+        canvas.drawCircle(cx, slot(1), cr - line.strokeWidth / 2, line)
+        cText.color = c; cText.textSize = dp(25.6f)
+        canvas.drawText("C", cx, slot(1) - (cText.descent() + cText.ascent()) / 2, cText)
+        val sq = sz(14f); val sy = slot(2)
+        fill.color = if (moving) accent else icon
+        r.set(cx - sq / 2, sy - sq / 2, cx + sq / 2, sy + sq / 2)
+        canvas.drawRoundRect(r, sz(2.5f), sz(2.5f), fill)
+        chevron(canvas, cx, slot(3), up = false, color = icon)
+    }
+
+    private var longDone = false
+    private val longPress = Runnable {
+        longDone = true
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        compact?.onMemory?.invoke(true)
+    }
+
+    /** The home card's slot touched: -1 the padlock, 0 to 3 the bar's (up, C, stop, down), null nothing. */
+    private fun compactZone(y: Float): Int? = when {
+        y <= lockTop + lockSize + dp(6f) -> -1
+        !windowsShown || y < barTop || y > barBottom -> null
+        else -> ((y - barTop) / ((barBottom - barTop) / 4f)).toInt().coerceIn(0, 3)
+    }
+
+    private fun compactTouch(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                longDone = false
+                if (compactZone(e.y) == 1) postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+            }
+            MotionEvent.ACTION_CANCEL -> removeCallbacks(longPress)
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPress)
+                if (longDone) return true
+                val z = compactZone(e.y) ?: return true
+                performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                when (z) { -1 -> onLock(); 0 -> onWindows(false); 1 -> compact?.onMemory?.invoke(false); 2 -> onStop(); 3 -> onWindows(true) }
+            }
+        }
+        return true
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (compact != null) return compactTouch(e)
         if (e.action == MotionEvent.ACTION_DOWN) return true
         if (e.action != MotionEvent.ACTION_UP) return super.onTouchEvent(e)
         val y = e.y
