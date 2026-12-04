@@ -215,15 +215,43 @@ object PopupLeds {
     fun climateOffNow() { main.post { view?.offNow() } }
 
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
-    fun starPressed(context: Context) {
+    fun starPressed(context: Context, code: Int = 0, down: Boolean = false, long: Boolean = false) {
         if (!armed(context)) { main.post { hide() }; return }
         if (!HvacPopupOverlay.fits(context)) return
         app = context.applicationContext
+        measure(code, down, long)
         main.post {
             fastUntil = android.os.SystemClock.uptimeMillis() + FAST_FOR_MS
             main.removeCallbacks(check)
             check.run()
         }
+    }
+
+    // ---- Timing (04/12): the star's raw events against the wheel's function and the pop-up, in the log ----
+    @Volatile private var starDownAt = 0L
+    @Volatile private var measuring = false
+
+    /** Since the last "*" press (its raw "down"), in ms; -1 if none in the last 5 s. */
+    internal fun sinceStar(): Long = android.os.SystemClock.uptimeMillis().minus(starDownAt).takeIf { starDownAt > 0 && it < 5_000 } ?: -1
+
+    private fun measure(code: Int, down: Boolean, long: Boolean) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (down && !long) starDownAt = now
+        Log.i(TAG, "timing: star $code ${if (down) "down" else "up"}${if (long) " (long)" else ""} at +${sinceStar()} ms")
+        if (!down || long || measuring) return
+        measuring = true
+        Thread({
+            try {
+                var last = CarProps.getInt(CarProps.SWC_FUNCTION)
+                Log.i(TAG, "timing: wheel function $last at the press")
+                val end = now + 1_500
+                while (android.os.SystemClock.uptimeMillis() < end) {
+                    val v = CarProps.getInt(CarProps.SWC_FUNCTION)
+                    if (v != last) { Log.i(TAG, "timing: wheel function $last → $v at +${sinceStar()} ms"); last = v }
+                    Thread.sleep(10)
+                }
+            } catch (_: Throwable) {} finally { measuring = false }
+        }, "popup-timing").start()
     }
 
     private fun frame(): IntArray? = try {
@@ -250,7 +278,7 @@ object PopupLeds {
                 launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS) } }
                 CarBridge.state.collect { s -> v.update(s) }
             }
-            Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown, panel at ($x, $y)")
+            Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown, panel at ($x, $y), +${sinceStar()} ms after the star")
         } catch (e: Throwable) { Log.w(TAG, "lamps: ${e.message}") }
     }
 
@@ -259,7 +287,7 @@ object PopupLeds {
         view = null; viewFrame = null
         stateJob?.cancel(); stateJob = null
         try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
-        Log.i(TAG, "climate pop-up gone: lamps hidden")
+        Log.i(TAG, "climate pop-up gone: lamps hidden, +${sinceStar()} ms after the star")
     }
 
     private class LampsView(c: Context, var panelX: Float, var panelY: Float) : View(c) {
