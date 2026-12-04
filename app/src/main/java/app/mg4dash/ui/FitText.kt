@@ -52,7 +52,9 @@ object FitText {
      * Cut with "…" only if even [min] does not hold. [wrapBelow]: on one line down to that size, else on two lines
      * (a long name in a narrow tile, in some languages).
      */
-    fun apply(v: TextView, max: Float, min: Float, lines: Int = 1, wrapBelow: Float? = null) {
+    fun apply(v: TextView, maxSp: Float, minSp: Float, lines: Int = 1, wrapBelow: Float? = null) {
+        // On a page with a text floor: never under it, from the start
+        val max = MinText.at(v.context, maxSp); val min = MinText.at(v.context, minSp)
         lines(v, if (wrapBelow != null) 1 else lines)
         v.ellipsize = android.text.TextUtils.TruncateAt.END
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, max)

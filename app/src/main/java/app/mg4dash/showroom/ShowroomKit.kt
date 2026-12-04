@@ -73,7 +73,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
         }
         val cells = labels.mapIndexed { i, l ->
             TextView(c).apply {
-                text = l; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); maxLines = 1
+                text = l; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.MinText.at(c, sp)); maxLines = 1
                 setPadding(dp(4), 0, dp(4), 0); app.mg4dash.ui.FitText.apply(this, sp, 14f)
                 setOnClickListener { onPick(i) }
             }.also {

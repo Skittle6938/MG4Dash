@@ -187,7 +187,7 @@ en_car_only|Limit sent to the car only|Limite transmise à la voiture uniquement
 en_drive|Driving|Conduite|Fahren|Conducción|Guida|Rijden|Sürüş|Jízda
 en_climate|Climate control|Climatisation|Klimaanlage|Climatización|Climatizzazione|Klimaatregeling|Klima|Klimatizace
 en_accessories|Accessories|Accessoires|Zubehör|Accesorios|Accessori|Accessoires|Aksesuarlar|Příslušenství
-en_battery_heat|Battery heating|Réchauffage batterie|Batterieheizung|Calefacción batería|Riscaldamento batteria|Batterijverwarming|Batarya ısıtma|Ohřev baterie
+en_battery_heat|Battery heating|Réchauffage batterie|Batterieheizung|Calefacción batería|Riscaldamento batteria|Accuverwarming|Batarya ısıtma|Ohřev baterie
 en_regen_short|regen|récup|rekup.|recup.|recup.|terugwinning|rejen|rekup.
 cc_ago|%1$s ago|il y a %1$s|vor %1$s|hace %1$s|%1$s fa|%1$s geleden|%1$s önce|před %1$s
 cc_now|now|maintenant|jetzt|ahora|adesso|nu|şimdi|teď
@@ -1524,7 +1524,7 @@ sr_wh_steel16_sub|Black hubcap, rare|Enjoliveur noir, rare|Schwarze Radkappe, se
 sr_wh_aero17|17″ alloy|17″ alliage|17″ Alu|17″ aleación|17″ lega|17″ lichtmetaal|17″ alaşım|17″ slitina
 sr_wh_aero17_sub|Two-tone cover|Enjoliveur bi-ton|Zweifarbige Abdeckung|Tapacubos bicolor|Copricerchio bicolore|Tweekleurige afdekking|İki renkli kapak|Dvoubarevný kryt
 sr_wh_lux18|18″ alloy|18″ alliage|18″ Alu|18″ aleación|18″ lega|18″ lichtmetaal|18″ alaşım|18″ slitina
-sr_wh_lux18_sub|Luxury cover|Enjoliveur Luxury|Luxury-Abdeckung|Tapacubos Luxury|Copricerchio Luxury|Luxury-afdekking|Luxury kapağı|Kryt Luxury
+sr_wh_lux18_sub|Luxury cover|Enjoliveur Luxury|Luxury Abdeckung|Tapacubos Luxury|Copricerchio Luxury|Luxury-afdekking|Luxury kapağı|Kryt Luxury
 sr_wh_xp18|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower
 sr_wh_xp18_sub|Orange callipers|Étriers orange|Orange Bremssättel|Pinzas naranjas|Pinze arancioni|Oranje remklauwen|Turuncu kaliperler|Oranžové třmeny
 sr_limit_at|limit %1$d %%|limite %1$d %%|Grenze %1$d %%|límite %1$d %%|limite %1$d %%|limiet %1$d %%|sınır %%%1$d|limit %1$d %%

@@ -67,6 +67,28 @@ class PageTextShots {
         return rows.sortedBy { it.first }.joinToString("\n") { "${it.third}  |  ${it.second}" } + "\n"
     }
 
+    /** "Colours and style" (long press on the Vehicle page's car), its three tabs. */
+    private fun style(name: String) {
+        val a = Robolectric.buildActivity(app.mg4dash.pages.VehicleActivity::class.java).setup().get()
+        for (tab in 0..2) {
+            app.mg4dash.showroom.StyleWindow.show(a, app.mg4dash.showroom.CarLook(a), tab) {}
+            repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            val root = d.window!!.decorView
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 1920, 720)
+            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 1920, 720)
+            val bmp = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(bmp))
+            File(out, "${name}_$tab.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "${name}_$tab.txt").writeText(sizes(root))
+            d.dismiss()
+        }
+        a.finish()
+    }
+
     private fun run(lang: String, vertical: Boolean = true) {
         val sp = RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
         RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
@@ -77,16 +99,30 @@ class PageTextShots {
             val bar = if (vertical) "" else "_bottom"
             shot(app.mg4dash.pages.VehicleActivity::class.java, "vehicle_${lang}_$t$bar.png")
             shot(app.mg4dash.pages.EnergyActivity::class.java, "energy_${lang}_$t$bar.png")
+            // The consumption's other tabs: the current trip, the last 12 months
+            for (period in 1..2) {
+                app.mg4dash.system.Prefs(RuntimeEnvironment.getApplication()).consumptionPeriod = period
+                shot(app.mg4dash.pages.EnergyActivity::class.java, "energy_${lang}_$t${bar}_tab$period.png")
+            }
+            app.mg4dash.system.Prefs(RuntimeEnvironment.getApplication()).consumptionPeriod = 0
+            style("style_${lang}_$t$bar")
         }
     }
 
     @Test fun english() = run("en")
+    @Test fun englishBottomBar() = run("en", vertical = false)
     @Test fun french() = run("fr")
+    @Test fun frenchBottomBar() = run("fr", vertical = false)
     @Test fun german() = run("de")
     @Test fun germanBottomBar() = run("de", vertical = false)
     @Test fun dutch() = run("nl")
+    @Test fun dutchBottomBar() = run("nl", vertical = false)
     @Test fun turkish() = run("tr")
+    @Test fun turkishBottomBar() = run("tr", vertical = false)
     @Test fun czech() = run("cs")
+    @Test fun czechBottomBar() = run("cs", vertical = false)
     @Test fun spanish() = run("es")
+    @Test fun spanishBottomBar() = run("es", vertical = false)
     @Test fun italian() = run("it")
+    @Test fun italianBottomBar() = run("it", vertical = false)
 }

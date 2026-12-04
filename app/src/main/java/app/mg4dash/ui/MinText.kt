@@ -15,6 +15,19 @@ object MinText {
     /** The Vehicle and Energy pages' floor: the drive modes' names. */
     const val PAGE_SP = 20f
 
+    /**
+     * The text floor of the page [c] belongs to (null: none): texts built there take it at once, never drawn smaller
+     * then enlarged at the next layout (the Energy page's figures blinked at each refresh, 04/12).
+     */
+    fun floorOf(c: android.content.Context?): Float? {
+        var x = c
+        while (x is android.content.ContextWrapper) { if (x is PageActivity) return x.textFloor; x = x.baseContext }
+        return null
+    }
+
+    /** [sp], or the page's floor when larger. */
+    fun at(c: android.content.Context?, sp: Float): Float = floorOf(c)?.let { maxOf(it, sp) } ?: sp
+
     /** [root]'s texts kept at [sp] or more, now and at every layout. */
     fun keep(root: View, sp: Float = PAGE_SP) {
         apply(root, sp)

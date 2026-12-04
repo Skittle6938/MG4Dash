@@ -49,6 +49,8 @@ abstract class PageActivity : AppCompatActivity() {
 
     /** No text of the page under this size (sp), whatever builds it ([MinText]); null: no floor. */
     protected open val minTextSp: Float? = null
+    /** The page's text floor, for whatever builds its texts ([MinText.floorOf]). */
+    val textFloor: Float? get() = minTextSp
 
     abstract val pageTitle: String
     abstract val page: Dock.Page
