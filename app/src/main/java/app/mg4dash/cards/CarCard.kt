@@ -150,8 +150,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     internal val carBox: android.graphics.RectF get() = car.box
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        val u = w / MOCK_W
+        // The mock-up's units, the card fitted whole in its place: a medium place is shorter with the bottom bar (04/12)
+        val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
+        val u = if (h > 0) minOf(w / MOCK_W, h / MOCK_H) else w / MOCK_W
         if (u > 0f && u != unit) {
             unit = u
             column(u)
@@ -171,7 +172,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     }
 
     private fun place() {
-        val w = width.toFloat(); val u = unit
+        val u = unit
+        // The mock-up's frame centred in the place (wider than it with the bottom bar): its right edge
+        val ox = ((width - MOCK_W * u) / 2f).coerceAtLeast(0f)
+        val w = ox + MOCK_W * u
         if (w <= 0f || u <= 0f) return
         // A tall place: the medium card's content, centred
         val oy = ((height - MOCK_H * u) / 2f).coerceAtLeast(0f)
@@ -193,7 +197,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         // The battery block, bottom left
         val bh = battery.measuredHeight
         val bTop = oy + (MOCK_H - PAD_B) * u - bh
-        battery.layout((PAD_L * u).toInt(), bTop.toInt(), (PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
+        battery.layout((ox + PAD_L * u).toInt(), bTop.toInt(), (ox + PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
 
         val q = look.threeQuarter
         val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
@@ -214,7 +218,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val group = (maxOf(gF, gR) - top) * k + gap + labelH
         val room = bTop - (oy + PAD_T * u) - 8f * u
         val y0 = oy + PAD_T * u + ((room - group) / 2f).coerceAtLeast(0f)
-        val bx = cxU * u - (left + right) / 2f * k
+        val bx = ox + cxU * u - (left + right) / 2f * k
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k

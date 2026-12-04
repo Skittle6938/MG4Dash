@@ -64,6 +64,8 @@ class EnergyActivity : PageActivity() {
     private lateinit var setPeriod: (Int?) -> Unit
     private lateinit var consTotal: TextView
     private lateinit var legend: LinearLayout
+    /** The bar at the bottom: the page is shorter, the consumption panel tighter. */
+    private val bottomDock by lazy { !app.mg4dash.ui.Dock.vertical(this) }
     /** The legend's lines shown (names) and their figures, kept from one refresh to the next. */
     private var legendNames: List<String>? = null
     private val legendValues = ArrayList<TextView>()
@@ -366,12 +368,12 @@ class EnergyActivity : PageActivity() {
         legend = kit.column()
         c3.addView(kit.row().apply {
             gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(ring, kit.lp(kit.dp(104), kit.dp(104)))
+            addView(ring, kit.lp(kit.dp(if (bottomDock) 88 else 104), kit.dp(if (bottomDock) 88 else 104)))
             addView(legend, kit.lp(0, -2, 1f, l = 16))
         }, kit.lp(-1, -2, t = 8))
         regen = kit.text("", 22f, R.color.accent_energy).apply { setTextColor(app.mg4dash.ui.Themes.energy(context)) }
         recovered.addView(regen, kit.lp(-1, -2))
-        c3.addView(kit.title(getString(R.string.en_recent, app.mg4dash.system.Units.stackUnit(this))), kit.lp(-1, -2, t = 18))
+        c3.addView(kit.title(getString(R.string.en_recent, app.mg4dash.system.Units.stackUnit(this))), kit.lp(-1, -2, t = if (bottomDock) 8 else 18))
         chart = LineChart(this).apply {
             labelSp = app.mg4dash.ui.MinText.PAGE_SP
             // Long press on the curve: erase it (#44)
@@ -380,7 +382,9 @@ class EnergyActivity : PageActivity() {
         c3.addView(chart, kit.lp(-1, 0, 1f, t = 8))
         chartNote = kit.text("", 17f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 17f, 15f, lines = 2) }
         c3.addView(chartNote, kit.lp(-1, -2, t = 4))
-        consViews = (c3.indexOfChild(pGrid) + 1 until c3.childCount).map { c3.getChildAt(it) }
+        // With the bottom bar the panel is shorter (texts of 20 sp at least, 04/12): its footnote left out, the chart kept
+        if (bottomDock) chartNote.visibility = android.view.View.GONE
+        consViews = (c3.indexOfChild(pGrid) + 1 until c3.childCount).map { c3.getChildAt(it) }.filter { !(bottomDock && it === chartNote) }
         chargesBox = buildCharges()
         c3.addView(chargesBox, kit.lp(-1, 0, 1f, t = 12))
         // A charge in progress: the tab of the charges at once
@@ -633,9 +637,9 @@ class EnergyActivity : PageActivity() {
                 val r = kit.row()
                 r.addView(android.view.View(this).apply { setBackgroundColor(col) }, kit.lp(kit.dp(12), kit.dp(12)))
                 // A long name ("battery heating") on two lines rather than cut
-                r.addView(kit.text(l, 20f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }, kit.lp(0, -2, 1f, l = 10))
+                r.addView(kit.text(l, 20f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }, kit.lp(0, -2, 1f, l = 10, r = 10))
                 legendValues += kit.text("—", app.mg4dash.ui.MinText.PAGE_SP).also { r.addView(it) }
-                legend.addView(r, kit.lp(-1, -2, t = 6))
+                legend.addView(r, kit.lp(-1, -2, t = if (bottomDock) 2 else 6))
             }
         }
         rows.forEachIndexed { i, (_, v, _) ->
