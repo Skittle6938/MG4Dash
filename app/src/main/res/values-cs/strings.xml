@@ -832,6 +832,8 @@
     <string name="st_radio_bands_desc">Přejeďte po hudební kartě nebo použijte její nabídku zdrojů pro přepnutí mezi nimi.</string>
     <string name="st_radio_am">MG4Radio: pásmo AM</string>
     <string name="st_radio_am_desc">Zobrazí kartu AM v MG4Radio a přidá AM do přepínání pásem, pokud ho rádio vozu má. Málo testováno, ve výchozím stavu vypnuto.</string>
+    <string name="st_stock_radio_off">Vypnout původní rádio (test)</string>
+    <string name="st_stock_radio_off_desc">Tlačítka na volantu pak jdou jen do Radio Dash. V režimu údržby nebo bez Radio Dash se samo znovu zapne.</string>
     <string name="st_start_playback">Přehrávání při spuštění</string>
     <string name="st_play_resume">Jako při vypnutí vozu</string>
     <string name="st_play_pause">Vždy pozastaveno</string>

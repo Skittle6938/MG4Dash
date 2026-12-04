@@ -80,8 +80,8 @@ class CarCardTest {
         assertEquals((1..4).toList(), d.views.getValue(PaintShop.View.SIDE).face.indices.filter { d.views.getValue(PaintShop.View.SIDE).face[it] != null })
     }
 
-    /** The plug's whole film left of the buttons' column, both views, medium, tall and Grand affichage's half. */
-    @Test fun theFilmEndsBeforeTheColumn() {
+    /** The car at the mock-up's size, centred; its plug's film under the column, inside the card; both views and sizes. */
+    @Test fun carCentredFilmUnderTheColumn() {
         val look = app.mg4dash.showroom.CarLook(ctx)
         try {
             for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696, 659 to 516)) {
@@ -93,8 +93,12 @@ class CarCardTest {
                 val v = PlugData.get(ctx).views.getValue(view)
                 val k = card.carBox.width() / v.w
                 val u = w / CarCard.MOCK_W
+                // The film may go on behind the column (Marc, 04/12), drawn under it, never out of the card
                 val filmRight = card.carBox.left + v.box.right * k
-                assertTrue("$view $w×$h: film to $filmRight, column at ${w - (CarCard.PAD_R + 76f) * u}", filmRight <= w - (CarCard.PAD_R + 76f) * u)
+                assertTrue("$view $w×$h: film to $filmRight, card $w", filmRight <= w)
+                assertTrue("$view $w×$h: the column over the car and its film", card.indexOfChild(card.columnView!!) > card.indexOfChild(card.carView))
+                assertTrue("$view $w×$h: pressures left of the column", card.rearPressures.right <= card.columnView!!.left)
+                assertEquals("$view $w×$h: the mock-up's car width", CarCard.CAR_W * u, ((if (q) 1442f - 166f else 1782f - 61f)) * k, 1f)
                 assertTrue("$view $w×$h: car on the card", card.carBox.left + (if (q) 166f else 61f) * k >= 0f)
                 // Centred between the inner left edge and the column (Marc, 04/12)
                 val (vl, vr) = if (q) 166f to 1442f else 61f to 1782f

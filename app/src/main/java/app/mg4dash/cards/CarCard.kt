@@ -141,6 +141,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         gear.right - gear.width * gear.scaleX, gear.bottom - gear.height * gear.scaleY, gear.right.toFloat(), gear.bottom.toFloat())
     internal val columnBounds: android.graphics.RectF? get() = col?.let { android.graphics.RectF(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
 
+    /** The car's and the column's views (tests: the column drawn over the car's film). */
+    internal val carView: View get() = car
+    internal val columnView: View? get() = col
+    internal val rearPressures: View get() = rearPair
+
     /** The car render's frame in the card (tests). */
     internal val carBox: android.graphics.RectF get() = car.box
 
@@ -199,11 +204,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         // edge) ends before the buttons' column (484, the column at 498): smaller in three-quarter view (#171, 04/12).
         // Centred in height above the battery block, pressures included
         val (left, top, right) = if (q) Triple(166f, 79f, 1442f) else Triple(61f, 31f, 1782f)
-        val filmRight = PlugData.get(context).views.getValue(view).box.right
         // Centred in the free room (Marc, 04/12): from the card's inner left edge to the column, from the top to the
-        // bottom line; smaller when centred the plug's film would reach the column
+        // bottom line, at the mock-up's size; the plug's film may go on behind the column (drawn over it)
         val cxU = (PAD_L + (MOCK_W - PAD_R - 76f)) / 2f
-        val k = minOf(CAR_W / (right - left), (FILM_END - cxU) / ((right - left) / 2f + (filmRight - right))) * u
+        val k = CAR_W / (right - left) * u
         val gF = pt("front", "ground", 1); val gR = pt("rear", "ground", 1)
         val labelH = frontPair.measuredHeight.toFloat()
         val gap = 6f * u
@@ -222,7 +226,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
         car.show(look.config(view), (m.w * k).toInt())
         fun under(p: LinearLayout, wheel: String, ground: Float) {
-            val x = bx + pt(wheel, "c", 0) * k - p.measuredWidth / 2f
+            // Under its wheel, never under the column (the rear pair in three-quarter view)
+            val x = (bx + pt(wheel, "c", 0) * k - p.measuredWidth / 2f).coerceAtMost(w - (PAD_R + 76f + 6f) * u - p.measuredWidth)
             val y = by + ground * k + gap
             p.layout(x.toInt(), y.toInt(), x.toInt() + p.measuredWidth, y.toInt() + p.measuredHeight)
         }
@@ -388,9 +393,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val CAR_W = 470f
         /** The gear block's width in the mock-up (its telltale, its gap and four letters). */
         const val GEAR_W = 224f
-        /** The car's left and where the plug's film must end, before the buttons' column (mock-up units). */
-        const val CAR_LEFT = 14f
-        const val FILM_END = 484f
         const val TEXT_FADE_MS = 350f
         /** Debug builds: `am broadcast -a app.mg4dash.debug.PLUG --es mode charge|v2l|off --ef kw 11`. */
         const val DEBUG_PLUG = "app.mg4dash.debug.PLUG"

@@ -156,6 +156,7 @@ public class RescueService extends Service {
         if (!dashInstalled) {
             if (stockDisabled) restoreStock(pm, stock, "MG4Dash not installed");
             radioDashBack(pm);
+            stockRadioBack(pm);
             return;
         }
         // MG4Dash is not home (SAIC home or another launcher): nothing to do
@@ -474,6 +475,22 @@ public class RescueService extends Service {
             Log.i(TAG, "MG4Dash gone during its maintenance mode: Radio Dash switched on again");
         } catch (Exception e) { Log.w(TAG, "Radio Dash back: " + e.getMessage()); }
         putGlobal(KEY_RADIO_OFF, "0");
+    }
+
+    /** Set by MG4Dash while its trial keeps the car's own radio switched off (MG4Radio #6, older firmwares). */
+    static final String KEY_STOCK_RADIO_OFF = "mg4dash_stock_radio_off";
+    static final String STOCK_RADIO = "com.saicmotor.hmi.radio";
+
+    /** MG4Dash gone while it kept the car's own radio switched off: that radio switched on again. */
+    void stockRadioBack(PackageManager pm) {
+        String off = null;
+        try { off = android.provider.Settings.Global.getString(getContentResolver(), KEY_STOCK_RADIO_OFF); } catch (Exception ignored) {}
+        if (!"1".equals(off)) return;
+        try {
+            pm.setApplicationEnabledSetting(STOCK_RADIO, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0);
+            Log.i(TAG, "MG4Dash gone: the car's own radio switched on again");
+        } catch (Exception e) { Log.w(TAG, "stock radio back: " + e.getMessage()); }
+        putGlobal(KEY_STOCK_RADIO_OFF, "0");
     }
 
     private void restoreStock(PackageManager pm, ComponentName stock, String why) {
