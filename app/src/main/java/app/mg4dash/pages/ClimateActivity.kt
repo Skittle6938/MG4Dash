@@ -596,10 +596,11 @@ class ClimateActivity : PageActivity() {
         // face and feet at a medium speed
         val parts = partsOf(s.fanDirection) ?: if (s.fanDirection != null && (on || s.autoOn == true)) booleanArrayOf(true, true, false) else null
         // Orange heats (set point above the outside), blue cools, neutral when they are close or with nothing to cool (#34)
-        val tone = app.mg4dash.climate.AirTone.of(t, s.outsideTemp, s.acOn, airTone)
+        airTone = app.mg4dash.climate.AirTone.of(t, s.outsideTemp, s.acOn, airTone)
+        // The card's option: the colours always neutral (04/12)
+        val tone = app.mg4dash.climate.AirTone.shown(airTone!!, app.mg4dash.system.Prefs(this).airNeutral)
         val k = app.mg4dash.showroom.AirFlow.colour(tone, day)
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
-        airTone = tone
         paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
         rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE
         paintTag(rearTag, true)

@@ -1766,4 +1766,5 @@
     <string name="bg_none">Kein Bild auf dem USB-Stick: Legen Sie JPG-, PNG- oder WebP-Dateien in sein Hauptverzeichnis oder seinen Ordner MG4Dash.</string>
     <string name="bg_copying">Bild wird kopiert…</string>
     <string name="bg_failed">Dieses Bild kann nicht gelesen werden.</string>
+    <string name="st_air_neutral">Luftfarbe immer neutral</string>
 </resources>

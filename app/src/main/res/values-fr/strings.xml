@@ -1766,4 +1766,5 @@
     <string name="bg_none">Aucune image sur la clé USB : mettez des fichiers JPG, PNG ou WebP à sa racine ou dans son dossier MG4Dash.</string>
     <string name="bg_copying">Copie de l\'image…</string>
     <string name="bg_failed">Cette image ne peut pas être lue.</string>
+    <string name="st_air_neutral">Couleur de l\'air toujours neutre</string>
 </resources>

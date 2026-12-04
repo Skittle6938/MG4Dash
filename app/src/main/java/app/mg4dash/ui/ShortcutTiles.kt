@@ -374,7 +374,9 @@ object ShortcutTiles {
         lastTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, lastTone)
         if (mode == null || lastTone == app.mg4dash.climate.AirTone.NEUTRAL) return Shown(state, true, level = NEUTRAL, label = t(R.string.sc_ventilation))
         lastCooling = mode == 2
-        return Shown(state, true, level = mode, label = t(if (mode == 2) R.string.sc_cooling else R.string.sc_heating))
+        // The card's option (04/12): the colour neutral, the word as it is
+        val level = if (app.mg4dash.system.Prefs(context).airNeutral) NEUTRAL else mode
+        return Shown(state, true, level = level, label = t(if (mode == 2) R.string.sc_cooling else R.string.sc_heating))
     }
 
     /** Climate on, neither heating nor cooling (the blower, or no rule applies): the fan. */

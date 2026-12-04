@@ -34,5 +34,11 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
             // Below the outside with the A/C off: nothing cools the air
             return if (tone == COOL && ac == false) NEUTRAL else tone
         }
+
+        /**
+         * The tone the colours take: [tone], or always neutral with the climate card's option (04/12, Marc; off by
+         * default). The mode's word (heating, cooling, ventilation) keeps following [tone].
+         */
+        fun shown(tone: AirTone, alwaysNeutral: Boolean): AirTone = if (alwaysNeutral) NEUTRAL else tone
     }
 }
