@@ -24,7 +24,11 @@ object FitText {
         return min
     }
 
-    /** [text] holds in [width] px (and [height] px) at [paint]'s size on at most [lines] lines, no word cut. */
+    /**
+     * [text] holds in [width] px (and [height] px) at [paint]'s size on at most [lines] lines, no word cut. Lint wants
+     * LineBreaker's break strategy constant, which is API 29: the car runs API 28, and Layout's constant has the same value.
+     */
+    @android.annotation.SuppressLint("WrongConstant")
     fun holds(text: CharSequence, paint: TextPaint, width: Int, lines: Int, height: Int = Int.MAX_VALUE, pad: Boolean = false): Boolean {
         if (width <= 0 || text.isEmpty()) return true
         if (lines <= 1) return paint.measureText(text, 0, text.length) <= width && paint.fontSpacing <= height
