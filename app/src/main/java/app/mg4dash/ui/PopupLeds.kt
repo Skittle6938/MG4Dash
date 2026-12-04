@@ -191,7 +191,13 @@ object PopupLeds {
 
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
     fun starPressed(context: Context) {
-        if (listening || !HvacPopupOverlay.fits(context)) return
+        if (listening) {
+            burst()
+            // Safety net (04/12): whatever the fast path did, the pop-up open and nothing drawn yet: drawn now
+            main.removeCallbacks(safetyNet); main.postDelayed(safetyNet, SAFETY_MS)
+            return
+        }
+        if (!HvacPopupOverlay.fits(context)) return
         app = context.applicationContext
         main.post {
             fastUntil = android.os.SystemClock.uptimeMillis() + FAST_FOR_MS
@@ -299,9 +305,10 @@ object PopupLeds {
                     else -> null
                 }
             }
-            m.javaClass.getMethod("registerCallback", cls, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            val ok = m.javaClass.getMethod("registerCallback", cls, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
                 .invoke(m, cb, CarProps.SWC_FUNCTION, 0f)
             callback = cb
+            Log.i(TAG, "wheel function watch: registered ($ok)")
         } catch (e: Throwable) { Log.w(TAG, "wheel function watch: ${(e.cause ?: e).message}") }
     }
 
@@ -336,13 +343,61 @@ object PopupLeds {
         try { (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } catch (_: Throwable) {}
     }
 
+    /*
+     * The car may not report the wheel's function as events (seen 04/12: registered, no event): after each "*", the
+     * function is also read every [BURST_EVERY_MS] for [BURST_MS], then every [SHOWN_EVERY_MS] while the drawing shows.
+     */
+    private const val BURST_MS = 1_500L
+    private const val BURST_EVERY_MS = 25L
+    private const val SHOWN_EVERY_MS = 150L
+    internal const val SAFETY_MS = 600L
+    @Volatile private var burstUntil = 0L
+    /** The drawing is on the screen now (armed). */
+    @Volatile internal var drawingShown = false
+        private set
+
+    private val safetyNet = Runnable {
+        if (!listening || drawingShown || showPending) return@Runnable
+        Thread {
+            val v = CarProps.getInt(CarProps.SWC_FUNCTION)
+            main.post {
+                if (shownFor(v) && !drawingShown && !showPending) {
+                    Log.i(TAG, "climate pop-up: fast path missed it, drawing shown by the safety net")
+                    lastFunction = v; eventAt = android.os.SystemClock.uptimeMillis() - SAFETY_MS
+                    showReady.run()
+                }
+            }
+        }.start()
+    }
+    @Volatile private var lastFunction: Int? = null
+    private var showPending = false
+
+    private fun burst() {
+        val now = android.os.SystemClock.uptimeMillis()
+        val running = now < burstUntil
+        burstUntil = now + BURST_MS
+        if (running) return
+        Thread({
+            while (listening && (android.os.SystemClock.uptimeMillis() < burstUntil || drawingShown)) {
+                val v = CarProps.getInt(CarProps.SWC_FUNCTION)
+                if (v != lastFunction) { lastFunction = v; main.post { onFunction(v) } }
+                try { Thread.sleep(if (android.os.SystemClock.uptimeMillis() < burstUntil) BURST_EVERY_MS else SHOWN_EVERY_MS) } catch (_: InterruptedException) { break }
+            }
+        }, "popup-burst").start()
+    }
+
     /** The wheel's function changed: to the climate, the drawing comes with SystemUI's pop-up; away, it goes first. */
     private fun onFunction(v: Int?) {
         val r = ready ?: return
-        main.removeCallbacks(showReady)
-        if (shownFor(v)) { eventAt = android.os.SystemClock.uptimeMillis(); main.postDelayed(showReady, SHOW_DELAY_MS) }
+        lastFunction = v
+        if (shownFor(v) && (drawingShown || showPending)) return
+        main.removeCallbacks(showReady); showPending = false
+        if (shownFor(v)) {
+            showPending = true
+            eventAt = android.os.SystemClock.uptimeMillis(); main.postDelayed(showReady, SHOW_DELAY_MS)
+        }
         else if (r.visibility == View.VISIBLE) {
-            r.visibility = View.GONE
+            r.visibility = View.GONE; drawingShown = false
             readyJob?.cancel(); readyJob = null
             verifyUntil = 0L
             Log.i(TAG, "wheel off the climate: drawing hidden at once")
@@ -350,9 +405,10 @@ object PopupLeds {
     }
 
     private val showReady = Runnable {
+        showPending = false
         val r = ready ?: return@Runnable
         r.update(CarBridge.state.value)
-        r.visibility = View.VISIBLE
+        r.visibility = View.VISIBLE; drawingShown = true
         readyJob?.cancel()
         readyJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch { CarBridge.state.collect { s -> r.update(s) } }
         Log.i(TAG, "climate pop-up: drawing shown ${android.os.SystemClock.uptimeMillis() - eventAt} ms after the wheel's event")
