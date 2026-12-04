@@ -99,16 +99,18 @@ class EnergyActivity : PageActivity() {
     private fun LinearLayout.children() = (0 until childCount).map { getChildAt(it) }
 
     /** Smaller chips whose row is as tall as they are, plus room for the selected outline (26/11: cut at top and bottom). */
-    private fun fitChips(row: LinearLayout) {
+    private fun fitChips(row: LinearLayout, byText: Boolean = false) {
         row.setPadding(0, kit.dp(2), 0, kit.dp(2)); row.clipToPadding = false; row.clipChildren = false
         // Bigger (04/12, Marc), fitted to each chip in every language: two lines where a label is long (the tabs)
-        row.children().forEach { v -> (v as TextView); v.setPadding(kit.dp(6), 0, kit.dp(6), 0); app.mg4dash.ui.FitText.apply(v, 20f, 13f, lines = 2); v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(50) } }
+        row.children().forEach { v -> (v as TextView); v.setPadding(kit.dp(10), kit.dp(3), kit.dp(10), kit.dp(3)); app.mg4dash.ui.FitText.apply(v, 20f, 13f, lines = 2); v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(50) } }
         // Each chip as wide as its label needs on two lines (a long "since the last charge" next to "Charges"), never under
         // its longest word: the long languages are then not cut
+        if (!byText) return
         val p = android.text.TextPaint((row.getChildAt(0) as TextView).paint).apply { textSize = 18f * resources.displayMetrics.scaledDensity }
         row.children().forEach { v ->
             val t = (v as TextView).text.toString()
-            val need = app.mg4dash.ui.FitText.twoLineWidth(t, p) + kit.dp(14)
+            // The same inner margin as the other buttons (10 dp each side), the chosen one's outline included
+            val need = app.mg4dash.ui.FitText.twoLineWidth(t, p) + kit.dp(24)
             v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = need }
         }
     }
@@ -332,7 +334,7 @@ class EnergyActivity : PageActivity() {
         setPeriod = pSet
         period = prefs.consumptionPeriod.coerceIn(0, 2)
         pSet(period)
-        fitChips(pRow)
+        fitChips(pRow, byText = true)
         c3.addView(pRow, kit.lp(-1, -2, t = 10))
         // Total, and to its right what regeneration gave back
         consTotal = kit.text("—", 36f, light = true)

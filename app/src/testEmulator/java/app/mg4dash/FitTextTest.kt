@@ -34,6 +34,9 @@ class FitTextTest {
         assertTrue(FitText.holds("Freinage d'urgence automatique", p, w, 2))
         // A word wider than the room is never held, whatever the lines
         assertFalse(FitText.holds("Notbremsassistenzsystemeinstellung", p, w, 3))
+        // Two lines that hold in the width but not in a chip's height
+        assertTrue(FitText.holds("Freinage d'urgence automatique", p, w, 2))
+        assertFalse(FitText.holds("Freinage d'urgence automatique", p, w, 2, height = (p.fontSpacing * 1.5f).toInt()))
         // Two lines: the best split, "Od posledního" over "nabití"
         assertEquals(p.measureText("Od posledního"), FitText.twoLineWidth("Od posledního nabití", p), .01f)
     }
