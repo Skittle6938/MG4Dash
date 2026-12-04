@@ -60,7 +60,8 @@ object StarKey {
                 val code = code(i)
                 // The climate pop-up may come or go with a "*": its live lamps follow it (30/11)
                 if (code == KEY_LEFT_STAR || code == KEY_LEFT_STAR_ALT || code == KEY_RIGHT_STAR || code == KEY_RIGHT_STAR_ALT)
-                    PopupLeds.starPressed(c)
+                    PopupLeds.starPressed(c, code, i.getBooleanExtra("android.intent.extra.hardkey.down", false),
+                        i.getBooleanExtra("android.intent.extra.hardkey.longpress", false))
                 val side = WheelShortcuts.side(code, Firmware.gen)
                 if (side != null && (WheelShortcuts.testing || WheelKeyFilter.learningActive || WheelShortcuts.assigned(app, side))) return
                 val down = i.getBooleanExtra("android.intent.extra.hardkey.down", false)
