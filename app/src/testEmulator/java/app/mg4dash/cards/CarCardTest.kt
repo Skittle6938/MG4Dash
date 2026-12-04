@@ -84,7 +84,7 @@ class CarCardTest {
     @Test fun carCentredFilmUnderTheColumn() {
         val look = app.mg4dash.showroom.CarLook(ctx)
         try {
-            for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696, 659 to 516)) {
+            for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696, 659 to 516, 594 to 300)) {
                 look.threeQuarter = q
                 val card = CarCard(ctx)
                 card.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
@@ -92,7 +92,7 @@ class CarCardTest {
                 val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
                 val v = PlugData.get(ctx).views.getValue(view)
                 val k = card.carBox.width() / v.w
-                val u = w / CarCard.MOCK_W
+                val u = minOf(w / CarCard.MOCK_W, h / CarCard.MOCK_H); val ox = ((w - CarCard.MOCK_W * u) / 2f).coerceAtLeast(0f)
                 // The film may go on behind the column (Marc, 04/12), drawn under it, never out of the card
                 val filmRight = card.carBox.left + v.box.right * k
                 assertTrue("$view $w×$h: film to $filmRight, card $w", filmRight <= w)
@@ -103,7 +103,7 @@ class CarCardTest {
                 // Centred between the inner left edge and the column (Marc, 04/12)
                 val (vl, vr) = if (q) 166f to 1442f else 61f to 1782f
                 val mid = card.carBox.left + (vl + vr) / 2f * k
-                assertEquals("$view $w×$h: centred", (CarCard.PAD_L + CarCard.MOCK_W - CarCard.PAD_R - 76f) / 2f * u, mid, 1.5f)
+                assertEquals("$view $w×$h: centred", ox + (CarCard.PAD_L + CarCard.MOCK_W - CarCard.PAD_R - 76f) / 2f * u, mid, 1.5f)
             }
         } finally { look.threeQuarter = true }
     }
@@ -114,12 +114,12 @@ class CarCardTest {
         val prev = app.mg4dash.pages.VehicleActivity.MOCK_GEAR
         try {
             app.mg4dash.pages.VehicleActivity.MOCK_GEAR = 1
-            for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696)) {
+            for (q in listOf(true, false)) for ((w, h) in listOf(594 to 410, 595 to 696, 594 to 300)) {
                 look.threeQuarter = q
                 val card = CarCard(ctx)
                 card.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
                 card.layout(0, 0, w, h)
-                val u = w / CarCard.MOCK_W
+                val u = minOf(w / CarCard.MOCK_W, h / CarCard.MOCK_H); val ox = ((w - CarCard.MOCK_W * u) / 2f).coerceAtLeast(0f)
                 val oy = ((h - CarCard.MOCK_H * u) / 2f).coerceAtLeast(0f)
                 val col = card.columnBounds!!
                 assertEquals("$q $w×$h: bar to the bottom margin", oy + (CarCard.MOCK_H - CarCard.PAD_B) * u, col.bottom, 1.5f)

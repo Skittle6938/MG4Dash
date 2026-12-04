@@ -294,7 +294,7 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         }
         // Scale values above their line, on the curve
         // A short chart (bigger texts, 04/12): its middle value left out, the three would overlap
-        val crowded = bottom - top < label.textSize * 5
+        val crowded = bottom - top < label.textSize * 6
         scale.forEachIndexed { i, v ->
             if (crowded && i == 1) return@forEachIndexed
             val ty = if (i == scale.lastIndex) y(v) + label.textSize + 2 * d else y(v) - 4 * d
