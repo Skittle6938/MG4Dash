@@ -37,7 +37,32 @@ class PageTextShots {
         val bmp = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
         File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(out, name.replace(".png", ".txt")).writeText(sizes(root))
         a.finish()
+    }
+
+    /**
+     * Every visible text: its size (sp; px on the car, density 1), its width, its lines, and "CUT" when the text does
+     * not hold (ellipsis, or lines beyond the view's height).
+     */
+    private fun sizes(root: View): String {
+        val rows = ArrayList<Triple<Float, String, String>>()
+        fun walk(v: View) {
+            if (!v.isShown) return
+            if (v is android.widget.TextView && v.text.isNotBlank() && v.width > 0) {
+                val sp = v.textSize / v.resources.displayMetrics.scaledDensity
+                val l = v.layout
+                val cut = l != null && ((0 until l.lineCount).any { l.getEllipsisCount(it) > 0 } ||
+                    l.height > v.height - v.compoundPaddingTop - v.compoundPaddingBottom + 1 ||
+                    // A word broken over two lines
+                    (1 until l.lineCount).any { i -> val e = l.getLineEnd(i - 1); e in 1 until v.text.length && !v.text[e - 1].isWhitespace() && !v.text[e].isWhitespace() && v.text[e - 1] != '-' })
+                val xy = IntArray(2).also { v.getLocationInWindow(it) }
+                rows += Triple(sp, v.text.toString().replace('\n', ' '), String.format(java.util.Locale.US, "%.1f sp  w=%d  lines=%d  at %d,%d%s", sp, v.width, l?.lineCount ?: 0, xy[0], xy[1], if (cut) "  CUT" else ""))
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root)
+        return rows.sortedBy { it.first }.joinToString("\n") { "${it.third}  |  ${it.second}" } + "\n"
     }
 
     private fun run(lang: String, vertical: Boolean = true) {

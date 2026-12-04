@@ -168,7 +168,7 @@
     <string name="en_ac_current">COURANT DE CHARGE AC</string>
     <string name="en_max">Max</string>
     <string name="en_scheduled">CHARGE PROGRAMMÉE</string>
-    <string name="en_schedule">PROGRAMMATION</string>
+    <string name="en_schedule">PROGRAMMER</string>
     <string name="en_finish">FINIR JUSQU\'À LA LIMITE</string>
     <string name="en_start">Début</string>
     <string name="en_end">Fin</string>
@@ -231,9 +231,9 @@
     <string name="unit_mb">Mo</string>
     <string name="vh_adas">AIDES À LA CONDUITE</string>
     <string name="vh_lane">Maintien de voie</string>
-    <string name="vh_aeb">Freinage d\'urgence</string>
-    <string name="vh_tsr">Lecture des panneaux</string>
-    <string name="vh_udw">Alerte de somnolence</string>
+    <string name="vh_aeb">Frein d\'urgence</string>
+    <string name="vh_tsr">Panneaux</string>
+    <string name="vh_udw">Somnolence</string>
     <string name="vh_overspeed">Alerte de survitesse</string>
     <string name="vh_limit_beep">Bip limite de vitesse</string>
     <string name="vh_use_mg4control">Pour modifier ces réglages, utilisez MG4 Control.</string>
@@ -243,7 +243,7 @@
     <string name="vh_avg_cons">Conso moyenne</string>
     <string name="vh_odometer">Odomètre</string>
     <string name="vh_speed">Vitesse</string>
-    <string name="vh_outside">Température extérieure</string>
+    <string name="vh_outside">Temp. extérieure</string>
     <string name="vh_charge">Charge</string>
     <string name="vh_soh">Santé batterie (estimée)</string>
     <string name="vh_soh_detail">Estimée sur environ %1$s parcourus.</string>
@@ -1496,7 +1496,7 @@
     <string name="sr_touch_hint">Toucher la voiture : autre vue</string>
     <string name="sr_long_hint">Appui long : couleurs et style</string>
     <string name="sr_tap_change">Toucher pour changer</string>
-    <string name="sr_custom_only">Réglable en mode Perso</string>
+    <string name="sr_custom_only">En mode Perso</string>
     <string name="sr_gear">Rapport</string>
     <string name="sr_front_tyres">Pneus avant</string>
     <string name="sr_rear_tyres">Pneus arrière</string>

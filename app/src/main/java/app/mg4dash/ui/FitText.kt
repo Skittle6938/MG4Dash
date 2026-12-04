@@ -68,6 +68,14 @@ object FitText {
         })
     }
 
+    /** A fitted text never under [sp] ([MinText]): its sizes raised to it if lower; nothing for a text not fitted. */
+    fun floor(v: TextView, sp: Float) {
+        val f = v.getTag(app.mg4dash.R.id.fit_text) as? Fit ?: return
+        if (f.min >= sp && f.max >= sp && (f.wrapBelow == null || f.wrapBelow >= sp)) return
+        v.setTag(app.mg4dash.R.id.fit_text, Fit(maxOf(f.max, sp), maxOf(f.min, sp), f.lines, f.wrapBelow?.let { maxOf(it, sp) }))
+        later(v) { fit(v) }
+    }
+
     /** Fitted again now (its font changed, e.g. bold when chosen). */
     fun refit(v: TextView) { later(v) { fit(v) } }
 
@@ -79,8 +87,7 @@ object FitText {
      * without changing its transformation (capitals).
      */
     private fun lines(v: TextView, n: Int) {
-        if (v.maxLines == n) return
-        v.maxLines = n
+        if (v.maxLines != n) v.maxLines = n
         v.setHorizontallyScrolling(n == 1)
     }
 

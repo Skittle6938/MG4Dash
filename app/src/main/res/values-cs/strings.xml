@@ -178,7 +178,7 @@
     <string name="en_v2l_start">SPUSTIT V2L</string>
     <string name="en_v2l_stopbtn">ZASTAVIT V2L</string>
     <string name="en_consumption">SPOTŘEBA</string>
-    <string name="en_since_charge">Od posledního nabití</string>
+    <string name="en_since_charge">Od nabití</string>
     <string name="en_since_start">Od startu</string>
     <string name="en_recent">NEDÁVNÁ SPOTŘEBA (%1$s)</string>
     <string name="cc_curve_title">SPOTŘEBA (%1$s)</string>
@@ -230,10 +230,10 @@
     <string name="ps_note">≈ : nedávný průměr ze systému u aplikací, které nelze číst živě.</string>
     <string name="unit_mb">MB</string>
     <string name="vh_adas">ASISTENCE ŘIDIČE</string>
-    <string name="vh_lane">Udržování v pruhu</string>
+    <string name="vh_lane">Udržení v pruhu</string>
     <string name="vh_aeb">Nouzové brzdění</string>
-    <string name="vh_tsr">Rozpoznávání značek</string>
-    <string name="vh_udw">Upozornění na únavu</string>
+    <string name="vh_tsr">Dopravní značky</string>
+    <string name="vh_udw">Únava řidiče</string>
     <string name="vh_overspeed">Upozornění na rychlost</string>
     <string name="vh_limit_beep">Pípnutí při limitu</string>
     <string name="vh_use_mg4control">Tato nastavení změňte v MG4 Control.</string>
@@ -521,7 +521,7 @@
     <string name="cs_last_km">Poslední km</string>
     <string name="cs_car">SAIC</string>
     <string name="cd_cons_source">Spotřeba: %1$s, %2$s. Klepnutím přepnete na další</string>
-    <string name="en_last_year">Posledních 12 měsíců</string>
+    <string name="en_last_year">12 měsíců</string>
     <string name="en_months_note">%1$d měsíců, jeden bod za měsíc · průměr %2$s (čárkovaně)</string>
     <string name="en_months_wait">Křivka se plní měsíc po měsíci (alespoň 20 km za měsíc).</string>
     <string name="cons_avg_mi">mi/kWh prům.</string>
@@ -1496,7 +1496,7 @@
     <string name="sr_touch_hint">Klepnutí na auto: jiný pohled</string>
     <string name="sr_long_hint">Dlouhé podržení: barvy a styl</string>
     <string name="sr_tap_change">Klepnutím změníte</string>
-    <string name="sr_custom_only">Nastavitelné v režimu Vlastní</string>
+    <string name="sr_custom_only">Režim Vlastní</string>
     <string name="sr_gear">Převodovka</string>
     <string name="sr_front_tyres">Přední pneumatiky</string>
     <string name="sr_rear_tyres">Zadní pneumatiky</string>

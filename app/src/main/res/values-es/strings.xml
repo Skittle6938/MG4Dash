@@ -168,8 +168,8 @@
     <string name="en_ac_current">CORRIENTE DE CARGA AC</string>
     <string name="en_max">Máx</string>
     <string name="en_scheduled">CARGA PROGRAMADA</string>
-    <string name="en_schedule">PROGRAMACIÓN</string>
-    <string name="en_finish">TERMINAR HASTA EL LÍMITE</string>
+    <string name="en_schedule">PROGRAMAR</string>
+    <string name="en_finish">HASTA EL LÍMITE</string>
     <string name="en_start">Inicio</string>
     <string name="en_end">Fin</string>
     <string name="en_limit_word">límite</string>
@@ -231,9 +231,9 @@
     <string name="unit_mb">MB</string>
     <string name="vh_adas">ASISTENCIA A LA CONDUCCIÓN</string>
     <string name="vh_lane">Mantener carril</string>
-    <string name="vh_aeb">Frenado de emergencia</string>
-    <string name="vh_tsr">Lectura de señales</string>
-    <string name="vh_udw">Aviso de somnolencia</string>
+    <string name="vh_aeb">Freno de emerg.</string>
+    <string name="vh_tsr">Lectura señales</string>
+    <string name="vh_udw">Somnolencia</string>
     <string name="vh_overspeed">Alerta de exceso de velocidad</string>
     <string name="vh_limit_beep">Aviso de límite de velocidad</string>
     <string name="vh_use_mg4control">Use MG4 Control para cambiar estos ajustes.</string>
@@ -243,7 +243,7 @@
     <string name="vh_avg_cons">Consumo medio</string>
     <string name="vh_odometer">Odómetro</string>
     <string name="vh_speed">Velocidad</string>
-    <string name="vh_outside">Temperatura exterior</string>
+    <string name="vh_outside">Temp. exterior</string>
     <string name="vh_charge">Carga</string>
     <string name="vh_soh">Salud de la batería (estimada)</string>
     <string name="vh_soh_detail">Estimada sobre unos %1$s recorridos.</string>
@@ -1496,7 +1496,7 @@
     <string name="sr_touch_hint">Toca el coche: otra vista</string>
     <string name="sr_long_hint">Pulsación larga: colores y estilo</string>
     <string name="sr_tap_change">Toca para cambiar</string>
-    <string name="sr_custom_only">Ajustable en modo Personal</string>
+    <string name="sr_custom_only">Modo Personal</string>
     <string name="sr_gear">Marcha</string>
     <string name="sr_front_tyres">Neumáticos delanteros</string>
     <string name="sr_rear_tyres">Neumáticos traseros</string>

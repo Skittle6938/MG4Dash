@@ -64,6 +64,9 @@ class RingChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = app.mg4dash.ui.Themes.color(context, R.color.text_value); textSize = 17f * d; textAlign = Paint.Align.CENTER
     }
+    /** The centre's text size (sp); the Energy page's is bigger (04/12). */
+    var textSp = 17f
+        set(v) { field = v; text.textSize = v * d; invalidate() }
     private val box = RectF()
 
     fun show(values: List<Pair<Float, Int>>, label: String) {
@@ -290,7 +293,10 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
             label.textAlign = Paint.Align.LEFT
         }
         // Scale values above their line, on the curve
+        // A short chart (bigger texts, 04/12): its middle value left out, the three would overlap
+        val crowded = bottom - top < label.textSize * 5
         scale.forEachIndexed { i, v ->
+            if (crowded && i == 1) return@forEachIndexed
             val ty = if (i == scale.lastIndex) y(v) + label.textSize + 2 * d else y(v) - 4 * d
             canvas.drawText(String.format(Locale.getDefault(), "%.0f", v), 2 * d, ty, label)
         }

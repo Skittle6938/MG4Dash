@@ -136,7 +136,7 @@
     <string name="alert">Waarschuwing</string>
     <string name="assist">Assistentie</string>
     <string name="emergency">Noodgeval</string>
-    <string name="aeb_alert_brake">Waarschuwing + remmen</string>
+    <string name="aeb_alert_brake">Alarm + remmen</string>
     <string name="active">Actief</string>
     <string name="value_n">Waarde %1$d</string>
     <string name="cl_driver_temp">Temperatuur bestuurder</string>
@@ -230,10 +230,10 @@
     <string name="ps_note">≈ : recent gemiddelde van het systeem, voor apps die niet live gelezen kunnen worden.</string>
     <string name="unit_mb">MB</string>
     <string name="vh_adas">RIJHULPSYSTEMEN</string>
-    <string name="vh_lane">Rijstrookassistent</string>
+    <string name="vh_lane">Rijstrook</string>
     <string name="vh_aeb">Noodremming</string>
     <string name="vh_tsr">Verkeersborden</string>
-    <string name="vh_udw">Vermoeidheidsalarm</string>
+    <string name="vh_udw">Vermoeidheid</string>
     <string name="vh_overspeed">Snelheidswaarschuwing</string>
     <string name="vh_limit_beep">Pieptoon snelheidslimiet</string>
     <string name="vh_use_mg4control">Gebruik MG4 Control om deze instellingen te wijzigen.</string>
@@ -521,7 +521,7 @@
     <string name="cs_last_km">Laatste km</string>
     <string name="cs_car">SAIC</string>
     <string name="cd_cons_source">Verbruik: %1$s, %2$s. Tik voor het volgende</string>
-    <string name="en_last_year">Laatste 12 maanden</string>
+    <string name="en_last_year">12 maanden</string>
     <string name="en_months_note">%1$d maanden, één punt per maand · gemiddelde %2$s (gestippeld)</string>
     <string name="en_months_wait">De curve vult zich maand na maand (minstens 20 km per maand).</string>
     <string name="cons_avg_mi">mi/kWh gem.</string>
@@ -1496,7 +1496,7 @@
     <string name="sr_touch_hint">Tik op de auto: andere weergave</string>
     <string name="sr_long_hint">Lang drukken: kleuren en stijl</string>
     <string name="sr_tap_change">Tik om te wijzigen</string>
-    <string name="sr_custom_only">Instelbaar in modus Eigen</string>
+    <string name="sr_custom_only">In modus Eigen</string>
     <string name="sr_gear">Versnelling</string>
     <string name="sr_front_tyres">Voorbanden</string>
     <string name="sr_rear_tyres">Achterbanden</string>

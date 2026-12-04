@@ -136,7 +136,7 @@
     <string name="alert">Warnung</string>
     <string name="assist">Assistent</string>
     <string name="emergency">Notfall</string>
-    <string name="aeb_alert_brake">Warnung + Bremsen</string>
+    <string name="aeb_alert_brake">Alarm + Bremse</string>
     <string name="active">Aktiv</string>
     <string name="value_n">Wert %1$d</string>
     <string name="cl_driver_temp">Fahrertemperatur</string>
@@ -180,7 +180,7 @@
     <string name="en_consumption">VERBRAUCH</string>
     <string name="en_since_charge">Seit dem Laden</string>
     <string name="en_since_start">Seit dem Start</string>
-    <string name="en_recent">AKTUELLER VERBRAUCH (%1$s)</string>
+    <string name="en_recent">VERBRAUCH (%1$s)</string>
     <string name="cc_curve_title">VERBRAUCH (%1$s)</string>
     <string name="en_power">Leistung %1$s kW</string>
     <string name="en_ends_in">fertig in %1$d h %2$02d</string>
@@ -230,10 +230,10 @@
     <string name="ps_note">≈ : aktueller Durchschnitt des Systems, für Apps, die nicht live gelesen werden können.</string>
     <string name="unit_mb">MB</string>
     <string name="vh_adas">FAHRASSISTENZ</string>
-    <string name="vh_lane">Spurhalteassistent</string>
+    <string name="vh_lane">Spurhalten</string>
     <string name="vh_aeb">Notbremsung</string>
     <string name="vh_tsr">Verkehrszeichen</string>
-    <string name="vh_udw">Müdigkeitswarnung</string>
+    <string name="vh_udw">Müdigkeit</string>
     <string name="vh_overspeed">Geschwindigkeitswarnung</string>
     <string name="vh_limit_beep">Tempolimit-Signal</string>
     <string name="vh_use_mg4control">Diese Einstellungen in MG4 Control ändern.</string>
@@ -1496,7 +1496,7 @@
     <string name="sr_touch_hint">Auto antippen: andere Ansicht</string>
     <string name="sr_long_hint">Lange drücken: Farben und Stil</string>
     <string name="sr_tap_change">Antippen zum Ändern</string>
-    <string name="sr_custom_only">Im Modus Individuell einstellbar</string>
+    <string name="sr_custom_only">Nur Individuell</string>
     <string name="sr_gear">Gang</string>
     <string name="sr_front_tyres">Reifen vorne</string>
     <string name="sr_rear_tyres">Reifen hinten</string>
