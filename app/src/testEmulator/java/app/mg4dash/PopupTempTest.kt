@@ -1,0 +1,49 @@
+package app.mg4dash
+
+import android.graphics.Paint
+import app.mg4dash.car.VehicleState
+import app.mg4dash.ui.PopupLeds
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The calibrated set point drawn over the climate popup's (04/12): the same number as MG4Dash's, where SystemUI's is. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class PopupTempTest {
+    @Test fun sameNumberAsMg4Dash() {
+        assertEquals("21", PopupLeds.calibrated(22f, -1, 17.5f, 32.5f))
+        assertEquals("24", PopupLeds.calibrated(22f, 2, 17.5f, 32.5f))
+        val old = VehicleState.tempOffset
+        try {
+            VehicleState.tempOffset = -1
+            assertEquals(VehicleState.tempLabel(22f).removeSuffix("°"), PopupLeds.calibrated(22f, -1, 17.5f, 32.5f))
+        } finally { VehicleState.tempOffset = old }
+        assertEquals("SystemUI's number cuts", "22", PopupLeds.systemUiNumber(22.5f))
+    }
+
+    @Test fun nothingWithoutCalibrationNorOnLoHi() {
+        assertNull("calibration 0", PopupLeds.calibrated(22f, 0, 17.5f, 32.5f))
+        assertNull("LO", PopupLeds.calibrated(17.5f, -1, 17.5f, 32.5f))
+        assertNull("HI", PopupLeds.calibrated(32.5f, -1, 17.5f, 32.5f))
+        assertNull("LO, 16-30 cars", PopupLeds.calibrated(15.5f, 1, 15.5f, 30.5f))
+        assertEquals("16, 16-30 cars", "17", PopupLeds.calibrated(16f, 1, 15.5f, 30.5f))
+        assertNull("unknown (- -)", PopupLeds.calibrated(0f, 1, 17.5f, 32.5f))
+        assertNull(PopupLeds.calibrated(null, 1, 17.5f, 32.5f))
+    }
+
+    @Test fun whereSystemUiDrawsIt() {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = PopupLeds.TEMP_SP }
+        val (right, base) = PopupLeds.tempPlace("21", p)
+        val w = p.measureText("21")
+        // The number and the 60-px "°C" image centred on the column right of the cross
+        assertEquals(PopupLeds.COLUMN_CENTRE_X - (w + PopupLeds.DEGREE_W) / 2f + w, right, .01f)
+        assertTrue("right half of the panel: $right", right in 1050f..1200f)
+        // Centred in height with the fan row below: the baseline a little above the panel's middle
+        assertTrue("baseline $base", base in 180f..245f)
+    }
+}

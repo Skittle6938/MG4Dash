@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The climate popup's bottom line is drawn in the background (legend.py, one image per language): SystemUI's
+     own text emptied in every language it has (04/12) -->
+<resources>
+    <string name="stars_exit"></string>
+</resources>
