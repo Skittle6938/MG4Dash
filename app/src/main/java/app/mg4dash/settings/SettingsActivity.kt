@@ -250,7 +250,7 @@ class SettingsActivity : AppCompatActivity() {
         text(bgCol, getString(R.string.st_theme_bg), 18f, R.color.text_value)
         swatches(bgCol, app.mg4dash.ui.Themes.backgroundDots(this), prefs.themeBackground, getString(R.string.st_theme_bg)) { prefs.themeBackground = it; onThemeChanged() }
         text(accentCol, getString(R.string.st_theme_accent), 18f, R.color.text_value)
-        swatches(accentCol, app.mg4dash.ui.Themes.ACCENT_SWATCHES, prefs.themeAccent, getString(R.string.st_theme_accent)) { prefs.themeAccent = it; onThemeChanged() }
+        swatches(accentCol, app.mg4dash.ui.Themes.accentDots(this), prefs.themeAccent, getString(R.string.st_theme_accent)) { prefs.themeAccent = it; onThemeChanged() }
         picturesSetting(theme)
         text(theme, getString(R.string.st_theme_desc), 16f, R.color.text_title)
 
