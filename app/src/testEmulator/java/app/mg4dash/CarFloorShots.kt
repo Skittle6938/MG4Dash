@@ -115,4 +115,31 @@ class CarFloorShots {
             look.paint = before; look.threeQuarter = true; prefs.edit().remove("theme_mode").commit()
         }
     }
+
+    /** 05/12: the home card in profile with the Vehicle page's mirror on the floor, medium and tall, before and after. */
+    @Test fun cardProfile() {
+        val prefs = app.mg4dash.system.Prefs(ctx).raw
+        val look = CarLook(ctx)
+        val before = look.paint
+        try {
+            look.paint = CarPaint.byId("red"); look.threeQuarter = false
+            for (theme in listOf(1, 2)) {
+                prefs.edit().putInt("theme_mode", theme).commit()
+                val th = if (theme == 1) "sombre" else "clair"
+                for ((size, h) in listOf("moyenne" to 410, "haute" to 840)) {
+                    val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get().also { app.mg4dash.ui.Themes.apply(it) }
+                    val card = CarCard(act)
+                    val frame = FrameLayout(act).apply { setBackgroundResource(R.drawable.bg_panel); addView(card, FrameLayout.LayoutParams(-1, -1)) }
+                    act.setContentView(FrameLayout(act).apply { addView(frame, FrameLayout.LayoutParams(594, h)) })
+                    card.shown(true); idle(3_000)
+                    save(frame, 594, h, "carte_profil_${th}_${size}_apres.png")
+                    fun find(v: android.view.View): app.mg4dash.showroom.CarImage? = v as? app.mg4dash.showroom.CarImage
+                        ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+                    find(card)!!.apply { reflection = false; invalidate() }
+                    save(frame, 594, h, "carte_profil_${th}_${size}_avant.png")
+                    card.shown(false)
+                }
+            }
+        } finally { look.paint = before; look.threeQuarter = true; prefs.edit().remove("theme_mode").commit() }
+    }
 }
