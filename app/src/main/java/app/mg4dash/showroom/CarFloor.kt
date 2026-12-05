@@ -86,6 +86,9 @@ object CarFloor {
             val c = WHEELS.sumOf { (xr, yr) -> exp(-(((x - xr) / .20f).let { it * it } + ((y - yr) / .34f).let { it * it })).toDouble() }.toFloat()
             over(0x000000, .85f * min(1f, ao + .55f * c))
         }
+        // Nothing left at the texture's own edge (it is never seen as a line, even over the whole page)
+        val rim = 1 - smooth(HALF - .6f, HALF, max(Math.abs(x), Math.abs(y)))
+        a *= rim; r *= rim; g *= rim; b *= rim
         if (a <= 0f) return 0
         // Back to straight colours for the bitmap
         return (Math.round(a * 255) shl 24) or (Math.round(r / a).coerceIn(0, 255) shl 16) or
@@ -116,7 +119,7 @@ object CarFloor {
      * four edges faded out so it never stops on a hard line against the page's columns or the card's border. Made
      * once per size and place (the caller keeps it), drawn before the car. Null for a view with no floor.
      */
-    fun layer(view: PaintShop.View, box: RectF, w: Int, vw: Int, vh: Int, light: Boolean, paint: Int): Bitmap? {
+    fun layer(view: PaintShop.View, box: RectF, w: Int, vw: Int, vh: Int, light: Boolean, paint: Int, fade: Boolean = true): Bitmap? {
         if (vw <= 0 || vh <= 0) return null
         val corners = listOf(-HALF to -HALF, HALF to -HALF, HALF to HALF, -HALF to HALF)
         val k = box.width() / w
@@ -131,6 +134,7 @@ object CarFloor {
         val out = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.drawBitmap(texture(light, paint), m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        if (!fade) return out
         // The edges faded: across, then down (each multiplies what is there)
         val f = edge * minOf(vw, vh)
         val wf = (f / vw).coerceAtMost(.5f); val hf = (f / vh).coerceAtMost(.5f)

@@ -42,7 +42,11 @@ class CarImage(context: Context) : View(context) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val reflPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    private val light = app.mg4dash.ui.Themes.isLight(context)
+    internal val light = app.mg4dash.ui.Themes.isLight(context)
+    /** The car being shown (its view and paint), for a floor drawn elsewhere ([FloorOverlay]). */
+    val shown: PaintShop.Config? get() = config
+    /** Called when the car shown changes (another view, paint, place): a floor drawn elsewhere follows. */
+    var onShown: (() -> Unit)? = null
     /** The car's outline faded inwards over a few pixels, so it does not look cut out (both themes, Marc 05/12, #178). */
     var softEdge = true
     var onPainted: (() -> Unit)? = null
@@ -57,6 +61,7 @@ class CarImage(context: Context) : View(context) {
         // Another view (profile / three-quarter): the old picture goes at once, never drawn at the new size (26/11)
         if (config != null && cfg.view != config?.view) { image = null; previous = null; fadeIn = true }
         config = cfg; scale = sc
+        onShown?.invoke()
         // The floor's texture worked out away from the screen's thread, once per theme and paint
         scope?.launch(Dispatchers.Default) { CarFloor.texture(light, cfg.paint.hex) }
         val ready = PaintShop.cached(cfg, sc)
