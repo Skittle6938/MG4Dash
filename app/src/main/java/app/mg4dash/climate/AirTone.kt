@@ -50,9 +50,16 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
         fun shown(tone: AirTone, alwaysNeutral: Boolean): AirTone = if (alwaysNeutral) NEUTRAL else tone
 
         /**
-         * The Climate page's set-point bar (#34, 05/12): orange only while the air is shown heating, blue otherwise, as
-         * the card's bars; so with the neutral option it stays blue whatever the set point.
+         * The Climate page's set-point bar (#34, 05/12): orange while the air is shown heating, blue cooling; null when
+         * it is shown neutral (the option, or close to outside): then the neutral air's colour, like every bar (Marc).
          */
-        fun barColour(shown: AirTone): Int = if (shown == HEAT) app.mg4dash.R.color.accent_heat else app.mg4dash.R.color.accent_cold
+        fun barColour(shown: AirTone): Int? = when (shown) {
+            HEAT -> app.mg4dash.R.color.accent_heat
+            COOL -> app.mg4dash.R.color.accent_cold
+            NEUTRAL -> null
+        }
+
+        /** The fan bars (page and card): blue as ever, neutral when the air is shown neutral (05/12, Marc). */
+        fun fanBarNeutral(shown: AirTone?): Boolean = shown == NEUTRAL
     }
 }

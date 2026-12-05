@@ -384,11 +384,13 @@ class ClimateActivity : PageActivity() {
 
     /** Heating, cooling (also when unknown) or neutral: the airflow tags take the streams' colour (Marc, 29/11; #34). */
     private var airTone: app.mg4dash.climate.AirTone? = null
+    /** The tone shown (the card's always-neutral option included): the tags, the bars (05/12). */
+    private var shownTone: app.mg4dash.climate.AirTone? = null
 
     private fun paintTag(t: TextView, on: Boolean) {
         // On: the streams' colour, orange heating, blue cooling (29/11); off: white as before
         // The tags are dark pills in both looks: neutral in its light shade there, readable on them (#34)
-        val tone = airTone ?: app.mg4dash.climate.AirTone.COOL
+        val tone = shownTone ?: airTone ?: app.mg4dash.climate.AirTone.COOL
         val c = if (on) app.mg4dash.showroom.AirFlow.colour(tone, day && tone != app.mg4dash.climate.AirTone.NEUTRAL) else 0xFFD5DCE8.toInt()
         t.setTextColor(c)
         t.compoundDrawables[0]?.setTint(c)
@@ -589,7 +591,6 @@ class ClimateActivity : PageActivity() {
         fanValue.text = when { !on -> "0"; autoOn || s.fanSpeed != null && realFan == null -> "AUTO"; else -> realFan?.toString() ?: "—" }
         // AUTO in the same colour as the temperature (26/11)
         fanValue.setTextColor(if (!on) GLASS_OFF else GLASS_VALUE)
-        fanGauge.onColor = kit.color(if (autoOn) R.color.text_disabled else R.color.accent_cold)
         fanGauge.value = if (on && !autoOn) realFan ?: 0 else 0
         // In AUTO the car gives direction 7 (its own choice), fan 15, no real speed (seen on the car 26/11): shown as
         // face and feet at a medium speed
@@ -598,9 +599,17 @@ class ClimateActivity : PageActivity() {
         airTone = app.mg4dash.climate.AirTone.of(app.mg4dash.climate.AirTone.setPoint(t), s.outsideTemp, s.acOn, airTone)
         // The card's option: the colours always neutral (04/12)
         val tone = app.mg4dash.climate.AirTone.shown(airTone!!, app.mg4dash.system.Prefs(this).airNeutral)
+        shownTone = tone
         val k = app.mg4dash.showroom.AirFlow.colour(tone, day)
         // The set point's bar: orange only while the air is shown heating, else blue like the card's bars (#34, 05/12)
-        tempGauge.onColor = kit.color(app.mg4dash.climate.AirTone.barColour(tone))
+        // Neutral air: the bars in its colour too, not blue (05/12, Marc)
+        val neutralBar = app.mg4dash.showroom.AirFlow.colour(app.mg4dash.climate.AirTone.NEUTRAL, day)
+        tempGauge.onColor = app.mg4dash.climate.AirTone.barColour(tone)?.let { kit.color(it) } ?: neutralBar
+        fanGauge.onColor = when {
+            autoOn -> kit.color(R.color.text_disabled)
+            app.mg4dash.climate.AirTone.fanBarNeutral(tone) -> neutralBar
+            else -> kit.color(R.color.accent_cold)
+        }
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
         paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
         rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE

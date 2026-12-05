@@ -59,12 +59,16 @@ class AirToneTest {
         assertEquals("raw 22, 15 outside: heating", AirTone.HEAT, AirTone.of(22f, 15f, ac = false))
     }
 
-    /** The Climate page's set-point bar (#34, 05/12): orange only while heating is shown, blue with the neutral option. */
+    /** The bars (05/12, Marc): orange heating, blue cooling, the neutral air's colour when it is shown neutral. */
     @Test fun setPointBar() {
         val heat = app.mg4dash.R.color.accent_heat; val cold = app.mg4dash.R.color.accent_cold
         assertEquals(heat, AirTone.barColour(AirTone.shown(AirTone.HEAT, alwaysNeutral = false)))
-        assertEquals("neutral option: blue like the card's bars", cold, AirTone.barColour(AirTone.shown(AirTone.HEAT, alwaysNeutral = true)))
-        assertEquals(cold, AirTone.barColour(AirTone.NEUTRAL))
         assertEquals(cold, AirTone.barColour(AirTone.COOL))
+        assertEquals("neutral option: neutral, not blue", null, AirTone.barColour(AirTone.shown(AirTone.HEAT, alwaysNeutral = true)))
+        assertEquals(null, AirTone.barColour(AirTone.NEUTRAL))
+        org.junit.Assert.assertTrue(AirTone.fanBarNeutral(AirTone.shown(AirTone.COOL, alwaysNeutral = true)))
+        org.junit.Assert.assertFalse("outside neutral nothing changes", AirTone.fanBarNeutral(AirTone.COOL))
+        org.junit.Assert.assertFalse(AirTone.fanBarNeutral(AirTone.HEAT))
+        org.junit.Assert.assertFalse(AirTone.fanBarNeutral(null))
     }
 }
