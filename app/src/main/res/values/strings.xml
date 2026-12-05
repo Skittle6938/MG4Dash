@@ -1579,7 +1579,7 @@
     <string name="st_car_logs">Limit the car\'s own system logs</string>
     <string name="st_car_logs_desc">The car\'s own system (not MG4Dash) writes about 180 MB of logs an hour. MG4Dash keeps them to 150 MB.</string>
     <string name="st_saic_log">Switch off SAIC\'s debug log</string>
-    <string name="st_saic_log_desc">About 250 MB fewer writes an hour on the car\'s memory. SAIC\'s offline logs, used for faults, are no longer kept.</string>
+    <string name="st_saic_log_desc">130 to 230 MB fewer writes an hour on the car\'s memory. SAIC\'s offline logs, used for faults, are no longer kept.</string>
     <string name="vh_locked">Locked</string>
     <string name="vh_unlocked">Unlocked</string>
     <string name="vh_doors">Doors</string>

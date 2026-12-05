@@ -1579,7 +1579,7 @@
     <string name="st_car_logs">Limitare i registri del sistema originale</string>
     <string name="st_car_logs_desc">Il sistema dell\'auto (non MG4Dash) scrive circa 180 MB di registri all\'ora. MG4Dash li limita a 150 MB.</string>
     <string name="st_saic_log">Disattivare il registro di debug SAIC</string>
-    <string name="st_saic_log_desc">Circa 250 MB in meno di scritture all\'ora sulla memoria dell\'auto. I registri offline di SAIC, utili in caso di guasto, non vengono più conservati.</string>
+    <string name="st_saic_log_desc">Da 130 a 230 MB in meno di scritture all\'ora sulla memoria dell\'auto. I registri offline di SAIC, utili in caso di guasto, non vengono più conservati.</string>
     <string name="vh_locked">Bloccato</string>
     <string name="vh_unlocked">Sbloccato</string>
     <string name="vh_doors">Porte</string>
