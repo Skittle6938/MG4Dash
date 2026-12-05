@@ -90,57 +90,57 @@
     </style>
     <style name="MgAccentLight.Blue" parent="">
         <item name="mgAction">#FF1E63D6</item>
-        <item name="mgSelect">#FF1548A8</item>
+        <item name="mgSelect">#FF1E63D6</item>
         <item name="mgActionPressed">#FF154595</item>
         <item name="mgActionDeep">#FF0D2C60</item>
         <item name="mgActionDeeper">#FF091F44</item>
         <item name="mgActionBorder">#FF467FDD</item>
         <item name="mgActionTint">#261E63D6</item>
-        <item name="mgSelectTint">#261548A8</item>
+        <item name="mgSelectTint">#261E63D6</item>
         <item name="colorAccent">#FF1E63D6</item>
     </style>
     <style name="MgAccentLight.Grey" parent="">
         <item name="mgAction">#FF5E6878</item>
-        <item name="mgSelect">#FF46505E</item>
+        <item name="mgSelect">#FF5E6878</item>
         <item name="mgActionPressed">#FF414854</item>
         <item name="mgActionDeep">#FF2A2E36</item>
         <item name="mgActionDeeper">#FF1E2126</item>
         <item name="mgActionBorder">#FF7A8390</item>
         <item name="mgActionTint">#265E6878</item>
-        <item name="mgSelectTint">#2646505E</item>
+        <item name="mgSelectTint">#265E6878</item>
         <item name="colorAccent">#FF5E6878</item>
     </style>
     <style name="MgAccentLight.Red" parent="">
         <item name="mgAction">#FFD32F2F</item>
-        <item name="mgSelect">#FFB71C1C</item>
+        <item name="mgSelect">#FFD32F2F</item>
         <item name="mgActionPressed">#FF932020</item>
         <item name="mgActionDeep">#FF5E1515</item>
         <item name="mgActionDeeper">#FF430F0F</item>
         <item name="mgActionBorder">#FFDA5454</item>
         <item name="mgActionTint">#26D32F2F</item>
-        <item name="mgSelectTint">#26B71C1C</item>
+        <item name="mgSelectTint">#26D32F2F</item>
         <item name="colorAccent">#FFD32F2F</item>
     </style>
     <style name="MgAccentLight.Green" parent="">
         <item name="mgAction">#FF00A142</item>
-        <item name="mgSelect">#FF007F35</item>
+        <item name="mgSelect">#FF00A142</item>
         <item name="mgActionPressed">#FF00702E</item>
         <item name="mgActionDeep">#FF00481D</item>
         <item name="mgActionDeeper">#FF003315</item>
         <item name="mgActionBorder">#FF2DB164</item>
         <item name="mgActionTint">#2600A142</item>
-        <item name="mgSelectTint">#26007F35</item>
+        <item name="mgSelectTint">#2600A142</item>
         <item name="colorAccent">#FF00A142</item>
     </style>
     <style name="MgAccentLight.Orange" parent="">
         <item name="mgAction">#FFE67E00</item>
-        <item name="mgSelect">#FFB86200</item>
+        <item name="mgSelect">#FFE67E00</item>
         <item name="mgActionPressed">#FFA15800</item>
         <item name="mgActionDeep">#FF673800</item>
         <item name="mgActionDeeper">#FF492800</item>
         <item name="mgActionBorder">#FFEA952D</item>
         <item name="mgActionTint">#26E67E00</item>
-        <item name="mgSelectTint">#26B86200</item>
+        <item name="mgSelectTint">#26E67E00</item>
         <item name="colorAccent">#FFE67E00</item>
     </style>
 </resources>
