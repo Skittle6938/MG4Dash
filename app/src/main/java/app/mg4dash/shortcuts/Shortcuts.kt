@@ -454,7 +454,7 @@ object Shortcuts {
             override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
                 (super.getView(position, convertView, parent) as android.widget.TextView).apply {
                     minimumHeight = 0; minHeight = 0
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                     setPadding(kit.dp(8), kit.dp(7), kit.dp(8), kit.dp(7))
                 }
         }

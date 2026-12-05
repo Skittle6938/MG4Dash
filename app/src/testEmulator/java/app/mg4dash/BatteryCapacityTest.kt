@@ -1,7 +1,13 @@
 package app.mg4dash
 
 import android.content.Context
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import app.mg4dash.energy.BatteryCapacity
+import app.mg4dash.pages.EnergyActivity
+import app.mg4dash.system.DataFiles
 import app.mg4dash.system.Prefs
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,8 +20,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import java.util.concurrent.TimeUnit
 
 /**
  * Usable capacity measured while driving and battery health (SOH): the measurement across trips and restarts, the
@@ -79,6 +89,75 @@ class BatteryCapacityTest {
         assertEquals(6f, p.drop, 0.001f)
         assertEquals(30f, p.km, 0.001f)
         assertEquals(50f, p.provisional!!, 0.01f)
+    }
+
+    @Test fun resetClearsBothStoredAndPendingMeasurementsAndStartsFromZero() {
+        prefs.batteryModel = 64
+        prefs.batteryNewKwh = 62f
+        BatteryCapacity.accumulate(ctx, 8.7f, 15f, 90f)
+        assertEquals(58f, prefs.batteryKwh, 0.01f)
+        BatteryCapacity.accumulate(ctx, 3f, 6f, 30f)
+        BatteryCapacity.flush(ctx)
+        DataFiles.live(ctx).edit().putFloat("em_c_out", 12f).commit()
+        DataFiles.history(ctx).edit().putString("trip_log", "[]").commit()
+
+        BatteryCapacity.resetHealth(ctx)
+        assertNull(BatteryCapacity.health(ctx))
+        assertNull(BatteryCapacity.estimate(ctx))
+        assertEquals(BatteryCapacity.Progress(0f, null, 0f), BatteryCapacity.progress(ctx))
+        assertEquals(61f, prefs.batteryKwh, 0f)
+        assertEquals(64, prefs.batteryModel)
+        assertEquals(62f, BatteryCapacity.nominal(ctx), 0f)
+        assertEquals(12f, DataFiles.live(ctx).getFloat("em_c_out", 0f), 0f)
+        assertEquals("[]", DataFiles.history(ctx).getString("trip_log", null))
+
+        DataFiles.resetForTest()
+        freshMeasurement()
+        assertEquals(BatteryCapacity.Progress(0f, null, 0f), BatteryCapacity.progress(ctx))
+        BatteryCapacity.accumulate(ctx, 6f, 10f, 25f)
+        assertTrue(BatteryCapacity.samples(ctx).isEmpty())
+        BatteryCapacity.accumulate(ctx, 3f, 5f, 12f)
+        assertEquals(60f, BatteryCapacity.samples(ctx).single().kwh, 0.01f)
+        assertEquals(37f, BatteryCapacity.samples(ctx).single().km, 0.01f)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1920dp-h720dp-land-mdpi")
+    fun energyBatteryWindowConfirmsTheResetAndRefreshesTheEstimate() {
+        prefs.verticalDock = true
+        store(BatteryCapacity.Sample(System.currentTimeMillis(), 44f, 15, 50f))
+        val activity = Robolectric.buildActivity(EnergyActivity::class.java).setup().get()
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        fun texts(v: View): Sequence<TextView> = sequence {
+            if (v is TextView) yield(v)
+            else if (v is ViewGroup) for (i in 0 until v.childCount) yieldAll(texts(v.getChildAt(i)))
+        }
+        val battery = texts(activity.window.decorView).first { it.text.contains(activity.getString(R.string.en_battery_settings)) }
+        assertTrue(battery.text.contains("%"))
+        battery.performClick()
+        val options = ShadowDialog.getLatestDialog()
+        val label = activity.getString(R.string.vh_soh_reset)
+        val reset = texts(options.window!!.decorView).first { it.text == label && it.isClickable }
+        reset.performClick()
+        var confirmation = ShadowDialog.getLatestDialog()
+        texts(confirmation.window!!.decorView).first { it.text == activity.getString(R.string.cancel) && it.isClickable }.performClick()
+        assertNotNull(BatteryCapacity.health(ctx))
+        assertTrue(options.isShowing)
+
+        reset.performClick()
+        confirmation = ShadowDialog.getLatestDialog()
+        texts(confirmation.window!!.decorView).first { it.text == label && it.isClickable }.performClick()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (!battery.text.contains("—") && System.nanoTime() < deadline) {
+            Thread.sleep(10)
+            main.idle()
+        }
+        assertNull(BatteryCapacity.health(ctx))
+        assertTrue(battery.text.contains("—"))
+        assertTrue(options.isShowing)
+        assertTrue(texts(options.window!!.decorView).none { it.text.contains("44,0") || it.text.contains("44.0") })
+        options.dismiss()
     }
 
     // ── Smoothing ──

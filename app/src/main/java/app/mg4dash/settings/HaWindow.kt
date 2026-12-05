@@ -2,7 +2,6 @@ package app.mg4dash.settings
 
 import android.app.Activity
 import android.widget.LinearLayout
-import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
@@ -18,10 +17,8 @@ object HaWindow {
     fun show(a: Activity) {
         val prefs = Prefs(a)
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(TextView(a).apply {
-            text = a.getString(R.string.st_ha_desc); setTextColor(app.mg4dash.ui.Themes.color(a, R.color.text_sub))
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP)
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * a.resources.displayMetrics.density).toInt() })
+        val help = Rows.Help(a, a.getString(R.string.st_ha_settings), a.getString(R.string.st_ha_desc))
+        box.addView(help.caption(bottomDp = 8), LinearLayout.LayoutParams(-1, -2))
 
         // Connection: the address and the token, each typed by touching its row
         box.addView(Rows.header(a, a.getString(R.string.ha_connection)))
@@ -49,11 +46,11 @@ object HaWindow {
         // #63: keyboard without "paste" (SWI68): address and token read from a text file on the USB stick
         box.addView(Rows.header(a, a.getString(R.string.ha_usb)))
         val usb = Rows.group(a)
-        Rows.add(usb, Rows.row(a, a.getString(R.string.st_ha_import), a.getString(R.string.st_ha_import_desc),
+        Rows.add(usb, Rows.rowWithHelp(a, a.getString(R.string.st_ha_import), a.getString(R.string.st_ha_import_desc),
             Rows.actionButton(a, a.getString(R.string.opt_import)) { import(a) { refresh() } }, null))
         box.addView(usb)
 
-        Windows.show(a, a.getString(R.string.st_ha_settings), box, R.drawable.ic_ha, widthDp = 1100)
+        Windows.show(a, a.getString(R.string.st_ha_settings), box, R.drawable.ic_ha, widthDp = 1100, help = help)
     }
 
     /**

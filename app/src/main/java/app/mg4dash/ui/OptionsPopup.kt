@@ -42,7 +42,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
     fun toggle(title: String, sub: String?, get: () -> Boolean, set: (Boolean) -> Unit): OptionsPopup {
         val sw = SwitchView(a).apply { on = get() }
         repaints += { sw.on = get() }
-        target += Rows.row(a, title, sub, sw) { set(!get()); sw.on = get(); refresh() }
+        target += Rows.rowWithHelp(a, title, sub, sw) { set(!get()); sw.on = get(); refresh() }
         return this
     }
 
@@ -50,20 +50,23 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
     fun check(title: String, get: () -> Boolean, set: (Boolean) -> Unit): OptionsPopup {
         val box = CheckView(a).apply { on = get() }
         val row = LinearLayout(a).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = Rows.TAG_ROW; minimumHeight = dp(64)
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = Rows.TAG_ROW; minimumHeight = dp(Rows.CHOICE_ROW_DP)
             Rows.touchable(this); setOnClickListener { set(!get()); box.on = get() }
         }
         row.addView(box)
-        row.addView(TextView(a).apply { text = title; setTextColor(col(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f) },
+        row.addView(TextView(a).apply { text = title; setTextColor(col(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.TITLE_SP) },
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18) })
         target += row
         return this
     }
 
-    /** A button doing something at once ([button] on it): the window closes first. */
-    fun action(title: String, sub: String?, button: String, run: () -> Unit): OptionsPopup {
-        val b = Rows.actionButton(a, button) { closeNow(); run() }
-        target += Rows.row(a, title, sub, b, null)
+    /** A button doing something at once ([button] on it), optionally leaving the options open. */
+    fun action(title: String, sub: String?, button: String, dismiss: Boolean = true, run: () -> Unit): OptionsPopup {
+        val b = Rows.actionButton(a, button) {
+            if (dismiss) closeNow()
+            run()
+        }
+        target += Rows.rowWithHelp(a, title, sub, b, null)
         return this
     }
 
@@ -72,7 +75,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
      * under them; [label] writes the value, [set] is called when the finger lets go.
      */
     fun slider(title: String, max: Int, get: () -> Int, label: (Int) -> String, enabled: () -> Boolean = { true }, set: (Int) -> Unit): OptionsPopup {
-        val value = TextView(a).apply { setTextColor(Themes.select(a)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f) }
+        val value = TextView(a).apply { setTextColor(Themes.select(a)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP) }
         val bar = android.widget.SeekBar(a).apply {
             this.max = max; progress = get()
             progressTintList = android.content.res.ColorStateList.valueOf(Themes.select(a)); thumbTintList = progressTintList
@@ -82,7 +85,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
         val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         (0 until row.childCount).map { row.getChildAt(it) }.also { row.removeAllViews() }.forEach { head.addView(it, it.layoutParams) }
         row.addView(head, LinearLayout.LayoutParams(-1, -2))
-        row.addView(bar, LinearLayout.LayoutParams(-1, dp(48)))
+        row.addView(bar, LinearLayout.LayoutParams(-1, dp(Rows.CONTROL_DP)))
         fun paint() { value.text = label(bar.progress); val on = enabled(); bar.isEnabled = on; row.alpha = if (on) 1f else 0.45f }
         repaints += { paint() }
         bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
@@ -102,23 +105,40 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
 
     /** A number set exactly with − and + (and typed by touching it): a [Stepper] at the end of its row. */
     fun stepper(title: String, sub: String?, s: Stepper): OptionsPopup {
-        target += Rows.row(a, title, sub, s.view, null)
+        target += Rows.rowWithHelp(a, title, sub, s.view, null)
         repaints += { s.paint() }
         return this
     }
 
-    /** A short explanation, in grey, on its own line (between groups). */
+    private var titleHelp: Rows.Help? = null
+
+    /** An explanation of the window, or of a labelled section within it. */
     fun note(text: String): OptionsPopup {
-        target += TextView(a).apply {
-            this.text = text; setTextColor(col(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setPadding(dp(4), 0, dp(4), dp(14))
+        val help = Rows.Help(a, title, text)
+        titleHelp = help
+        target += help.caption(bottomDp = 14)
+        return this
+    }
+
+    fun note(heading: String, detail: String): OptionsPopup {
+        val help = Rows.Help(a, heading, detail)
+        target += LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(help.heading(Rows.header(a, heading)), LinearLayout.LayoutParams(-1, -2))
+            addView(help.caption(bottomDp = 14), LinearLayout.LayoutParams(-1, -2))
         }
+        return this
+    }
+
+    fun section(title: String): OptionsPopup {
+        target += Rows.header(a, title)
         return this
     }
 
     /** A short note whose value can be refreshed after background work. */
     fun note(text: () -> String): OptionsPopup {
         val view = TextView(a).apply {
-            this.text = text(); setTextColor(col(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setPadding(dp(4), 0, dp(4), dp(14))
+            this.text = text(); setTextColor(col(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); setPadding(dp(4), 0, dp(4), dp(14))
         }
         repaints += { view.text = text() }
         target += view
@@ -127,15 +147,20 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
 
     /** A choice in the same menu as the settings': the value in the theme's colour, the whole row opens the menu. */
     fun choice(title: String, sub: String?, labels: List<String>, current: () -> Int, onPick: (Int) -> Unit): OptionsPopup =
-        choice(title, { sub }, { labels }, current, onPick)
+        choice(title, { sub }, { labels }, current, detailIsHelp = true, onPick = onPick)
 
     /** A choice whose labels and subtitle follow a value changed elsewhere (a city found by a search). */
-    fun choice(title: String, sub: () -> String?, labels: () -> List<String>, current: () -> Int, onPick: (Int) -> Unit): OptionsPopup {
+    fun choice(title: String, sub: () -> String?, labels: () -> List<String>, current: () -> Int, onPick: (Int) -> Unit): OptionsPopup =
+        choice(title, sub, labels, current, detailIsHelp = false, onPick = onPick)
+
+    private fun choice(title: String, sub: () -> String?, labels: () -> List<String>, current: () -> Int,
+                       detailIsHelp: Boolean, onPick: (Int) -> Unit): OptionsPopup {
         val v = Rows.value(a, labels()[current().coerceIn(0, labels().lastIndex)])
-        val row = Rows.row(a, title, sub(), v) {
-            SourceMenu.choose(a, v, labels(), current()) { onPick(it); refresh() }
+        val pick = {
+            SourceMenu.choose(a, v, labels(), current(), title = title) { onPick(it); refresh() }
         }
-        val subView = ((row.getChildAt(0) as LinearLayout).let { if (it.childCount > 1) it.getChildAt(1) as TextView else null })
+        val row = if (detailIsHelp) Rows.rowWithHelp(a, title, sub(), v, pick) else Rows.row(a, title, sub(), v, pick)
+        val subView = if (detailIsHelp) null else (row.getChildAt(0) as LinearLayout).getChildAt(1) as? TextView
         repaints += { v.text = labels()[current().coerceIn(0, labels().lastIndex)] + "  ▾"; subView?.text = sub() }
         target += row
         return this
@@ -164,7 +189,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
         val body = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; background = Rows.windowBackground(a); setPadding(dp(32), 0, dp(32), dp(28))
         }
-        body.addView(Rows.titleBar(a, icon, title) { dialog.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        body.addView(Rows.titleBar(a, icon, title, help = titleHelp) { dialog.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
         // One column when it fits in the screen's height (title bar and the dialog's margins: 170 dp)
         val probe = build(all)
         probe.measure(View.MeasureSpec.makeMeasureSpec(dp(836), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)

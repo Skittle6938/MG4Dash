@@ -193,33 +193,29 @@ class SmartBrightnessTest {
         v.measure(android.view.View.MeasureSpec.makeMeasureSpec(800, android.view.View.MeasureSpec.EXACTLY),
             android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
         v.layout(0, 0, v.measuredWidth, v.measuredHeight)
-        val d = ctx.resources.displayMetrics.density
-        val left = 44 * d; val right = 800 - 10 * d; val top = 10 * d; val bottom = v.measuredHeight - 30 * d
-        fun x(level: Double) = (left + (right - left) * level / 5.0).toFloat()
-        fun y(value: Double) = (bottom - (bottom - top) * value).toFloat()
         fun touch(action: Int, px: Float, py: Float) {
             val e = android.view.MotionEvent.obtain(0, 0, action, px, py, 0)
             v.onTouchEvent(e); e.recycle()
         }
         // A touch on the curve at a light adds a point there, the slide sets it, lifting the finger saves it
-        touch(android.view.MotionEvent.ACTION_DOWN, x(2.0), y(BrightnessCurve.defaultAt(2.0)))
+        touch(android.view.MotionEvent.ACTION_DOWN, v.xForLevel(2.0), v.yForBrightness(BrightnessCurve.defaultAt(2.0)))
         assertFalse(selected)   // not yet: a long press would erase
-        touch(android.view.MotionEvent.ACTION_MOVE, x(2.0), y(0.9))
+        touch(android.view.MotionEvent.ACTION_MOVE, v.xForLevel(2.0), v.yForBrightness(0.9))
         assertTrue(selected)
-        touch(android.view.MotionEvent.ACTION_UP, x(2.0), y(0.9))
+        touch(android.view.MotionEvent.ACTION_UP, v.xForLevel(2.0), v.yForBrightness(0.9))
         assertEquals(1, saved!!.points.size)
         assertEquals(2.0, saved!!.points[0].level, 0.02)
         assertEquals(0.9, saved!!.points[0].value, 0.02)
         // A second point brighter in the light cannot go below the first one: the curve keeps rising
-        touch(android.view.MotionEvent.ACTION_DOWN, x(3.5), y(saved!!.valueAt(3.5)))
-        touch(android.view.MotionEvent.ACTION_MOVE, x(3.5), y(0.1))
-        touch(android.view.MotionEvent.ACTION_UP, x(3.5), y(0.1))
+        touch(android.view.MotionEvent.ACTION_DOWN, v.xForLevel(3.5), v.yForBrightness(saved!!.valueAt(3.5)))
+        touch(android.view.MotionEvent.ACTION_MOVE, v.xForLevel(3.5), v.yForBrightness(0.1))
+        touch(android.view.MotionEvent.ACTION_UP, v.xForLevel(3.5), v.yForBrightness(0.1))
         assertEquals(2, saved!!.points.size)
         assertEquals(0.9, saved!!.points.first { it.level > 3 }.value, 0.02)
         // The point grabbed again moves it, it does not add one; then deleted
-        touch(android.view.MotionEvent.ACTION_DOWN, x(2.0), y(0.9))
-        touch(android.view.MotionEvent.ACTION_MOVE, x(2.0), y(0.5))
-        touch(android.view.MotionEvent.ACTION_UP, x(2.0), y(0.5))
+        touch(android.view.MotionEvent.ACTION_DOWN, v.xForLevel(2.0), v.yForBrightness(0.9))
+        touch(android.view.MotionEvent.ACTION_MOVE, v.xForLevel(2.0), v.yForBrightness(0.5))
+        touch(android.view.MotionEvent.ACTION_UP, v.xForLevel(2.0), v.yForBrightness(0.5))
         assertEquals(2, saved!!.points.size)
         assertEquals(0.5, saved!!.points.first { it.level < 3 }.value, 0.02)
         v.deleteSelected()

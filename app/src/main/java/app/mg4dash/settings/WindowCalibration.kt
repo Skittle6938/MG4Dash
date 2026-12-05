@@ -52,9 +52,9 @@ object WindowCalibration {
         val main = Handler(Looper.getMainLooper())
 
         val stepTitle = TextView(a).apply { setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
-        val text = TextView(a).apply { setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f) }
+        val text = TextView(a).apply { setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f) }
         val timer = TextView(a).apply { setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 56f); gravity = Gravity.CENTER }
-        val error = TextView(a).apply { setTextColor(danger); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); gravity = Gravity.CENTER }
+        val error = TextView(a).apply { setTextColor(danger); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.CENTER }
         val big = TextView(a).apply {
             gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(0xFF0B0F17.toInt())

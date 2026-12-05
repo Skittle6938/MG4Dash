@@ -26,11 +26,12 @@ class Stepper(
     private val parse: (String) -> Int? = { it.trim().replace(',', '.').toFloatOrNull()?.toInt() },
     /** The value's least width: narrower where two steppers share a line (the windows' times, 30/11). */
     valueMinDp: Int = 120,
+    private val viewContext: android.content.Context = a,
     private val get: () -> Int, private val set: (Int) -> Unit,
 ) {
     private val d = a.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
-    private val value = TextView(a).apply {
+    private val value = TextView(viewContext).apply {
         gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP); setTextColor(Themes.select(a))
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         minWidth = dp(valueMinDp); setPadding(dp(8), 0, dp(8), 0); Rows.touchable(this)
@@ -70,7 +71,7 @@ class Stepper(
         parse(t)?.let { set(clamp(it)); paint() }
     }
 
-    private fun button(glyph: String, dir: Int) = TextView(a).apply {
+    private fun button(glyph: String, dir: Int) = TextView(viewContext).apply {
         text = glyph; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); setTextColor(Themes.color(a, R.color.text_value))
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Themes.color(a, R.color.button_idle)); setStroke(dp(1), Themes.color(a, R.color.panel_border)) }
         contentDescription = glyph

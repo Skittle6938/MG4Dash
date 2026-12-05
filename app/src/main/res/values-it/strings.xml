@@ -249,7 +249,10 @@
     <string name="vh_soh_detail">Stimata su circa %1$s percorsi.</string>
     <string name="vh_soh_progress">In misura: %1$s %% di 15 %%, finora %2$s.</string>
     <string name="vh_soh_disclaimer" formatted="false">Stima, non ufficiale. Riferimento: energia da 100 % a 0 % visualizzati.</string>
+    <string name="vh_soh_reset">Azzera la stima</string>
+    <string name="vh_soh_reset_confirm">Le misure salvate sullo stato della batteria verranno cancellate e inizierà una nuova stima. Il modello e la capacità di riferimento saranno mantenuti.</string>
     <string name="st_home">SCHERMATA HOME</string>
+    <string name="st_info_about">Altre informazioni su «%1$s»</string>
     <string name="st_home_desc">«Sostituisci home SAIC» rende MG4Dash la schermata iniziale. Niente viene disinstallato o eliminato: la home originale è solo disattivata come schermata iniziale e il resto dell\'auto funziona come prima (telecamera, radio, sorgenti audio, barra di sistema). La Modalità manutenzione la riattiva con un tocco, ad esempio prima di un tagliando.</string>
     <string name="st_replace">Sostituisci home SAIC</string>
     <string name="st_valet">Modalità manutenzione</string>
@@ -352,6 +355,7 @@
     <string name="st_ha_token_set">Token: impostato</string>
     <string name="st_ha_desc">Crea un token di accesso di lunga durata nel tuo profilo Home Assistant. Le scorciatoie potranno avviare script, automazioni, scene, pulsanti e coperture (cancello, porta del garage). Il pulsante in alto a destra della mappa mostra le scorciatoie.</string>
     <string name="st_ha_settings">Impostazioni Home Assistant</string>
+    <string name="st_ha_setup_hint">Inserisci l’indirizzo e il token di accesso.</string>
     <string name="st_ha_set_url">Indirizzo</string>
     <string name="st_ha_set_token">Token</string>
     <string name="st_ha_test">Prova</string>

@@ -249,7 +249,10 @@
     <string name="vh_soh_detail">Geschätzt über etwa %1$s Fahrt.</string>
     <string name="vh_soh_progress">Messung: %1$s %% von 15 %%, bisher %2$s.</string>
     <string name="vh_soh_disclaimer" formatted="false">Schätzung, nicht offiziell. Bezug: Energie von 100 % bis 0 % Anzeige.</string>
+    <string name="vh_soh_reset">Schätzung zurücksetzen</string>
+    <string name="vh_soh_reset_confirm">Die gespeicherten Messwerte zum Batteriezustand werden gelöscht und die Schätzung beginnt neu. Batteriemodell und Referenzkapazität bleiben erhalten.</string>
     <string name="st_home">STARTBILDSCHIRM</string>
+    <string name="st_info_about">Mehr über „%1$s“</string>
     <string name="st_home_desc">„SAIC-Startbildschirm ersetzen“ macht MG4Dash zum Startbildschirm. Nichts wird deinstalliert oder gelöscht: Der Original-Startbildschirm wird nur als Startbildschirm abgeschaltet, alles andere im Auto funktioniert wie bisher (Kamera, Radio, Audioquellen, Systemleiste). Der Wartungsmodus schaltet ihn mit einem Tippen wieder ein, z. B. vor einem Werkstattbesuch.</string>
     <string name="st_replace">SAIC-Startbildschirm ersetzen</string>
     <string name="st_valet">Wartungsmodus</string>
@@ -352,6 +355,7 @@
     <string name="st_ha_token_set">Token: festgelegt</string>
     <string name="st_ha_desc">Erstellen Sie in Ihrem Home-Assistant-Profil ein langlebiges Zugriffstoken. Verknüpfungen können dann Skripte, Automationen, Szenen, Tasten und Abdeckungen (Tor, Garagentor) auslösen. Die Taste oben rechts auf der Karte zeigt die Verknüpfungen.</string>
     <string name="st_ha_settings">Home-Assistant-Einstellungen</string>
+    <string name="st_ha_setup_hint">Serveradresse und Zugriffstoken eingeben.</string>
     <string name="st_ha_set_url">Adresse</string>
     <string name="st_ha_set_token">Token</string>
     <string name="st_ha_test">Testen</string>

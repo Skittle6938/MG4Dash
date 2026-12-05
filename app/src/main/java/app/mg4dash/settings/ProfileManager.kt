@@ -47,7 +47,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
     private fun label(id: Int) = a.getString(id)
     private fun scroll(box: View) = ScrollView(a).apply { addView(box); isFillViewport = false }
     private fun title(value: String) = TextView(a).apply {
-        text = value; textSize = 34f; setTextColor(Themes.color(a, R.color.text_value))
+        text = value; textSize = Rows.WINDOW_TITLE_SP; setTextColor(Themes.color(a, R.color.text_value))
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
@@ -101,7 +101,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
     private fun renderStart() {
         startRow.removeAllViews()
         val choice = Profiles.startChoice(a)
-        val row = Rows.row(a, label(R.string.pf_boot), null, Rows.value(a, startName(choice)), 20f) {
+        val row = Rows.row(a, label(R.string.pf_boot), null, Rows.value(a, startName(choice))) {
             val ids = listOf(Profiles.START_LAST, Profiles.START_NONE) + Profiles.list(a).map { it.id }
             Windows.pick(a, label(R.string.pf_boot), ids.map { startName(it) }, selected = ids.indexOf(choice),
                 sub = label(R.string.pf_boot_desc)) { i -> Profiles.setStartChoice(a, ids[i]); renderStart() }
@@ -119,7 +119,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
         val profile = list.find { it.id == selected } ?: active
         selected = profile.id
         list.forEach { p ->
-            val row = Rows.row(a, p.name, if (p.id == active.id) label(R.string.active) else null, null, 26f) {
+            val row = Rows.row(a, p.name, if (p.id == active.id) label(R.string.active) else null, null) {
                 select(p.id)
             }
             val accent = Themes.select(a)
@@ -131,7 +131,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
         }
         val name = title(profile.name).apply {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(56); compoundDrawablePadding = dp(12)
+            minHeight = dp(Rows.CONTROL_DP); compoundDrawablePadding = dp(12)
             val pencil = a.getDrawable(R.drawable.ic_rename)!!.mutate().apply { setTint(Themes.select(a)) }
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, pencil, null)
             contentDescription = a.getString(R.string.pf_rename, profile.name)
@@ -171,7 +171,6 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             if (!changed) Toasts.show(a, a.getString(R.string.pf_switched, profile.name))
         }.apply {
             val accent = Themes.select(a)
-            textSize = 22f
             background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(accent) }
             setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.18)
                 android.graphics.Color.BLACK else android.graphics.Color.WHITE)
@@ -190,11 +189,10 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             })
             addView(Rows.chevron(a), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(22) })
         }
-        val row = Rows.row(a, label(title), summary, controls, 26f, open)
+        val row = Rows.row(a, label(title), summary, controls, open)
         row.addView(ImageView(a).apply { setImageResource(icon); setColorFilter(Themes.color(a, R.color.text_title)) },
             0, LinearLayout.LayoutParams(dp(38), dp(38)).apply { rightMargin = dp(18) })
         row.background = Rows.groupBackground(a)
-        row.minimumHeight = dp(76)
         row.setPadding(dp(16), dp(5), dp(16), dp(5))
         right.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
     }
@@ -205,7 +203,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
         val field = EditText(a).apply {
             setSingleLine(); imeOptions = EditorInfo.IME_ACTION_DONE
             filters = arrayOf(InputFilter.LengthFilter(Profiles.NAME_MAX))
-            setTextSize(28f); setTextColor(Themes.color(a, R.color.text_value))
+            setTextSize(Rows.WINDOW_TITLE_SP); setTextColor(Themes.color(a, R.color.text_value))
             contentDescription = label(R.string.pf_name); setText(p.name); selectAll()
             showSoftInputOnFocus = !ownKeyboard
         }

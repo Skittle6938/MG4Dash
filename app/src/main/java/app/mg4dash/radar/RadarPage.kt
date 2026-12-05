@@ -68,17 +68,18 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
     // ── Building blocks ──
 
     private fun text(s: String, sp: Float, color: Int, face: Typeface = Typeface.DEFAULT) = TextView(a).apply {
-        text = s; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); setTextColor(col(color)); typeface = face
+        text = s; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp.coerceAtLeast(Rows.SUB_SP)); setTextColor(col(color)); typeface = face
     }
 
-    private fun section(parent: LinearLayout, title: String): LinearLayout {
-        parent.addView(Rows.header(a, title))
+    private fun section(parent: LinearLayout, title: String, help: Rows.Help? = null): LinearLayout {
+        val heading = Rows.header(a, title)
+        parent.addView(help?.heading(heading) ?: heading)
         return Rows.group(a).also { parent.addView(it, LinearLayout.LayoutParams(-1, -2)) }
     }
 
     private fun toggleRow(group: LinearLayout, title: String, sub: String?, get: () -> Boolean, set: (Boolean) -> Unit) {
         val sw = SwitchView(a).apply { on = get() }
-        Rows.add(group, Rows.row(a, title, sub, sw) { set(!get()); sw.on = get() })
+        Rows.add(group, Rows.rowWithHelp(a, title, sub, sw) { set(!get()); sw.on = get() })
     }
 
     /** A choice: the value in the theme's colour, the whole row opens the menu. */
@@ -91,7 +92,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
     }
 
     private fun infoRow(group: LinearLayout, title: String, sub: String?, value: TextView) {
-        value.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); setTextColor(col(R.color.text_value)); gravity = Gravity.END }
+        value.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(col(R.color.text_value)); gravity = Gravity.END }
         Rows.add(group, Rows.row(a, title, sub, value, null))
     }
 
@@ -107,7 +108,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         val th = section(column, a.getString(R.string.rp_thresholds))
         val seg = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; background = Rows.groupBackground(a).apply { setColor(col(R.color.button_idle)) }; setPadding(dp(4), dp(4), dp(4), dp(4)) }
         val segChips = listOf(unit, "%", a.getString(R.string.rp_mixed)).map { l ->
-            TextView(a).apply { text = l; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); setPadding(dp(16), 0, dp(16), 0) }
+            TextView(a).apply { text = l; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.BUTTON_SP); setPadding(dp(16), 0, dp(16), 0) }
         }
         val margins = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         fun paintSeg() = segChips.forEachIndexed { i, c ->
@@ -135,7 +136,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         }
         segChips.forEachIndexed { i, c ->
             c.setOnClickListener { prefs.radarThresholdMode = modes[i]; paintSeg(); showMargins() }
-            seg.addView(c, LinearLayout.LayoutParams(-2, dp(48)).apply { if (i > 0) leftMargin = dp(4) })
+            seg.addView(c, LinearLayout.LayoutParams(-2, dp(Rows.CONTROL_DP)).apply { if (i > 0) leftMargin = dp(4) })
         }
         paintSeg()
         Rows.add(th, Rows.row(a, a.getString(R.string.rp_threshold_unit), null, seg, null))
@@ -145,7 +146,9 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         toggleRow(show, a.getString(R.string.rp_visual), a.getString(R.string.rp_visual_sub), { prefs.radarVisual }) { prefs.radarVisual = it }
         toggleRow(show, a.getString(R.string.rp_banner), a.getString(R.string.rp_banner_sub), { prefs.radarBanner }) { prefs.radarBanner = it }
         // Each alert's sound: the sound on the row, its volume and repeat by touching the row
-        val snd = section(column, a.getString(R.string.rp_sounds))
+        val soundTitle = a.getString(R.string.rp_sounds)
+        val soundHelp = Rows.Help(a, soundTitle, a.getString(R.string.rp_sounds_note))
+        val snd = section(column, soundTitle, soundHelp)
         val sounds = RadarAlert.Sound.values().toList()
         val soundNames = sounds.map { a.getString(it.label) }
         listOf(
@@ -166,11 +169,11 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
             right.addView(soundValue)
             right.addView(vol, LinearLayout.LayoutParams(dp(150), -2).apply { leftMargin = dp(14) })
             right.addView(TextView(a).apply {
-                text = "▶"; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); setTextColor(sel)
+                text = "▶"; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(sel)
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), sel) }
                 contentDescription = a.getString(R.string.rp_play)
                 setOnClickListener { RadarAlert.play(a, k) }
-            }, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(14) })
+            }, LinearLayout.LayoutParams(dp(Rows.CONTROL_DP), dp(Rows.CONTROL_DP)).apply { leftMargin = dp(14) })
             val row = Rows.row(a, a.getString(names.first), a.getString(names.second), right) {
                 // Its volume (and how often it repeats), in a small window over this one
                 val w = OptionsPopup(a, a.getString(names.first))
@@ -189,7 +192,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
             paint()
             Rows.add(snd, row)
         }
-        column.addView(text(a.getString(R.string.rp_sounds_note), 15f, R.color.text_sub).apply { setPadding(dp(4), dp(10), dp(4), 0) })
+        column.addView(soundHelp.caption(topDp = 10))
         return column
     }
 

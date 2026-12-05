@@ -13,6 +13,7 @@ object Ask {
         val input = android.widget.EditText(a).apply {
             setText(initial); setSingleLine()
             setTextColor(Themes.color(a, R.color.text_value))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP)
             inputType = if (number) android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             else android.text.InputType.TYPE_CLASS_TEXT or
                 (if (secret) android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else android.text.InputType.TYPE_TEXT_VARIATION_URI)

@@ -737,12 +737,11 @@ class EnergyActivity : PageActivity() {
         val bc = app.mg4dash.energy.BatteryCapacity
         val f = { v: Float -> String.format(java.util.Locale.getDefault(), "%.1f", v) }
         val models = bc.MODELS.map { it.first }
-        val measured = bc.fromCar()?.let { getString(R.string.st_cap_car, f(it)) }
+        fun measured() = bc.fromCar()?.let { getString(R.string.st_cap_car, f(it)) }
             ?: bc.estimate(this)?.let { getString(R.string.st_cap_est, f(it.first), it.second) }
             ?: bc.progress(this).provisional?.let { getString(R.string.st_cap_est_current, f(it)) }
             ?: getString(R.string.st_cap_none)
-        lateinit var popup: app.mg4dash.ui.OptionsPopup
-        popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.vh_battery), R.drawable.ic_battery)
+        val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.vh_battery), R.drawable.ic_battery)
             .choice(getString(R.string.en_battery_model), getString(R.string.en_battery_model_desc),
                 models.map { "$it kWh" }, { models.indexOf(prefs.batteryModel).coerceAtLeast(0) }) { prefs.batteryModel = models[it] }
             .choice(getString(R.string.st_new_cap).trimEnd(' ', ':', '\u00a0', '\u202f'), getString(R.string.en_new_cap_desc),
@@ -754,7 +753,17 @@ class EnergyActivity : PageActivity() {
                     closed()
                 }
             }
-            .note(measured)
+            .note(::measured)
+        val reset = getString(R.string.vh_soh_reset)
+        popup.action(getString(R.string.vh_soh), null, reset, dismiss = false) {
+            app.mg4dash.ui.Windows.confirm(this, reset, getString(R.string.vh_soh_reset_confirm), reset) {
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) { bc.resetHealth(this@EnergyActivity) }
+                    popup.refresh()
+                    closed()
+                }
+            }
+        }
         popup.show { closed() }
     }
 

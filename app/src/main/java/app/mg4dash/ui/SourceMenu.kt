@@ -78,18 +78,20 @@ object SourceMenu {
             text = title; setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f); setTextColor(Themes.color(activity, R.color.text_value))
         })
         box.addView(TextView(activity).apply {
-            text = message; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Themes.color(activity, R.color.text_title))
+            text = message; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(Themes.color(activity, R.color.text_title))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (6 * d).toInt() })
         val row = LinearLayout(activity)
         (choices.map { it to true } + (activity.getString(R.string.cancel) to false)).forEachIndexed { i, (label, action) ->
             row.addView(TextView(activity).apply {
                 text = label
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 setTextColor(Themes.color(activity, R.color.text_value))
                 gravity = Gravity.CENTER
+                minimumHeight = (52 * d).toInt()
+                setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
                 setBackgroundResource(R.drawable.bg_chip)
                 setOnClickListener { popup.dismiss(); if (action) onPick(i) }
-            }, LinearLayout.LayoutParams(0, (52 * d).toInt(), 1f).apply { if (i > 0) marginStart = (10 * d).toInt() })
+            }, LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = (10 * d).toInt() })
         }
         box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * d).toInt() })
         popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))

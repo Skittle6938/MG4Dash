@@ -250,8 +250,8 @@ class DailyBars @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     private val dash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = s.d; pathEffect = android.graphics.DashPathEffect(floatArrayOf(4 * s.d, 4 * s.d), 0f)
     }
-    private val left get() = 64 * s.d
-    private val labelsH get() = 26 * s.d
+    private val left get() = 84 * s.sp
+    private val labelsH get() = 36 * s.sp
 
     private val gestures = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: android.view.MotionEvent) = true
@@ -279,26 +279,28 @@ class DailyBars @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         if (days.isEmpty()) return
         val d = s.d
         val bottom = height - labelsH
-        val top = 8 * d
+        val top = 16 * s.sp
         val values = days.map { it.of(net4g, netWifi) }
         val maxDay = values.maxOf { it.sum() }.coerceAtLeast(5_000_000L)
         val st = step(maxDay)
         val max = maxOf(maxDay, st * ((maxDay + st - 1) / st)).toFloat()
         fun y(v: Long) = bottom - (bottom - top) * (v / max)
         // Dashed lines and their amounts
-        s.text.textSize = 13 * s.sp; s.text.textAlign = Paint.Align.LEFT; s.text.typeface = android.graphics.Typeface.DEFAULT
+        s.text.textSize = Rows.VALUE_SP * s.sp; s.text.textAlign = Paint.Align.LEFT; s.text.typeface = android.graphics.Typeface.DEFAULT
         s.text.color = s.title
         dash.color = s.alpha(s.tick, 90)
         var v = 0L
         while (v <= max) {
             val yy = y(v)
             c.drawLine(left, yy, width.toFloat(), yy, dash)
-            c.drawText(app.mg4dash.system.DataUsage.formatRound(context, v).takeIf { v > 0 } ?: "0", 0f, yy - s.text.ascent() / 2f, s.text)
+            c.drawText(app.mg4dash.system.DataUsage.formatRound(context, v).takeIf { v > 0 } ?: "0", 0f,
+                yy - (s.text.ascent() + s.text.descent()) / 2f, s.text)
             v += st
         }
         // Bars
         val slot = (width - left) / days.size
         val gap = minOf(6 * d, slot * 0.25f)
+        var dateRight = 0f
         days.forEachIndexed { i, day ->
             val l = left + i * slot + gap / 2; val r = l + slot - gap
             var acc = 0L
@@ -320,9 +322,15 @@ class DailyBars @JvmOverloads constructor(context: Context, attrs: AttributeSet?
             // Day number every five days and on the 1st
             val date = day.date % 100
             if (date == 1 || date % 5 == 0) {
-                s.text.textAlign = Paint.Align.CENTER; s.text.textSize = 14 * s.sp
-                s.text.color = if (i == selected) s.value else s.title
-                c.drawText(date.toString(), (l + r) / 2f, bottom + 6 * d - s.text.ascent(), s.text)
+                val label = date.toString()
+                val half = s.text.measureText(label) / 2f
+                val x = minOf((l + r) / 2f, width - half)
+                if (x - half >= dateRight + 4 * d) {
+                    s.text.textAlign = Paint.Align.CENTER
+                    s.text.color = if (i == selected) s.value else s.title
+                    c.drawText(label, x, bottom + 6 * d - s.text.ascent(), s.text)
+                    dateRight = x + half
+                }
             }
         }
     }
