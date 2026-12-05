@@ -58,6 +58,8 @@ object StarKey {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 val code = code(i)
+                // #179: the climate key under the screen pressed: the driver's choice, the climate put back stops
+                if (code == KEY_HVAC) ClimateAtStop.userTouched("climate key")
                 // The climate pop-up may come or go with a "*": its live lamps follow it (30/11)
                 if (code == KEY_LEFT_STAR || code == KEY_LEFT_STAR_ALT || code == KEY_RIGHT_STAR || code == KEY_RIGHT_STAR_ALT)
                     PopupLeds.starPressed(c, code, i.getBooleanExtra("android.intent.extra.hardkey.down", false),
