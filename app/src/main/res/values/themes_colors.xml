@@ -134,13 +134,13 @@
     </style>
     <style name="MgAccentLight.Orange" parent="">
         <item name="mgAction">#FFE67E00</item>
-        <item name="mgSelect">#FFE67E00</item>
+        <item name="mgSelect">#FFDF7A00</item>
         <item name="mgActionPressed">#FFA15800</item>
         <item name="mgActionDeep">#FF673800</item>
         <item name="mgActionDeeper">#FF492800</item>
         <item name="mgActionBorder">#FFEA952D</item>
         <item name="mgActionTint">#26E67E00</item>
-        <item name="mgSelectTint">#26E67E00</item>
+        <item name="mgSelectTint">#26DF7A00</item>
         <item name="colorAccent">#FFE67E00</item>
     </style>
 </resources>

@@ -30,4 +30,23 @@ class AccentHueTest {
         }
         assertTrue("hue gaps: $bad", bad.isEmpty())
     }
+
+    /** Light look (05/12, Marc): switches and menus in the buttons' colour, readable on the white panel (3:1 at least). */
+    @Test fun lightSelectionReadableOnWhite() {
+        val bad = Themes.ACCENTS_LIGHT.mapNotNull { style ->
+            val c = androidx.core.graphics.ColorUtils.calculateContrast(colour(style, R.attr.mgSelect), 0xFFFFFFFF.toInt())
+            if (c < 3.0) "${RuntimeEnvironment.getApplication().resources.getResourceEntryName(style)}: $c" else null
+        }
+        assertTrue("under 3:1: $bad", bad.isEmpty())
+    }
+
+    /** The buttons' colour dots show each accent as it is in the current mode, not always the dark look's. */
+    @Test fun dotsFollowTheMode() {
+        val c = RuntimeEnvironment.getApplication()
+        val light = Themes.accentDots(c, light = true); val dark = Themes.accentDots(c, light = false)
+        org.junit.Assert.assertEquals(Themes.ACCENTS.size, dark.size)
+        org.junit.Assert.assertEquals(colour(Themes.ACCENTS_LIGHT[0], R.attr.mgAction), light[0])
+        org.junit.Assert.assertEquals(colour(Themes.ACCENTS[0], R.attr.mgAction), dark[0])
+        assertTrue("the light blue differs from the dark one", light[0] != dark[0])
+    }
 }

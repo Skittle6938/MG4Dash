@@ -111,6 +111,19 @@ object Themes {
         }
     }
 
+    /**
+     * The dots of the buttons' colour as they look in the current mode (05/12, Marc: the dot looked lighter than the
+     * switches and buttons in the light look): each accent's own button colour, dark or light.
+     */
+    fun accentDots(context: Context, light: Boolean = isLight(context)): IntArray {
+        val styles = if (light) ACCENTS_LIGHT else ACCENTS
+        return IntArray(styles.size) { i ->
+            val t = context.resources.newTheme().apply { applyStyle(styles[i], true) }
+            val a = t.obtainStyledAttributes(intArrayOf(R.attr.mgAction))
+            try { a.getColor(0, ACCENT_SWATCHES[i]) } finally { a.recycle() }
+        }
+    }
+
     /** How many of each are offered first (the rest in the grid). */
     const val FIRST_SWATCHES = 5
 
