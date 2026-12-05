@@ -93,7 +93,7 @@ class CarImage(context: Context) : View(context) {
         // The floor, then the car (05/12: one shadow in perspective, no more glow nor wheel spots)
         config?.let { cfg ->
             val m = PaintShop.meta(context)[cfg.view]
-            if (floor && m != null && !box.isEmpty) CarFloor.draw(canvas, cfg.view, box, m.w, light, cfg.paint.hex)
+            if (floor && m != null && !box.isEmpty) floorLayer(cfg.view, m.w, cfg.paint.hex)?.let { canvas.drawBitmap(it, 0f, 0f, null) }
         }
         val img = image ?: return
         val t = ((android.os.SystemClock.uptimeMillis() - fadeStart) / FADE_MS.toFloat()).coerceIn(0f, 1f)
@@ -150,6 +150,19 @@ class CarImage(context: Context) : View(context) {
     var groundY: Float? = null
 
     private val feathers = java.util.WeakHashMap<Bitmap, Bitmap>()
+
+    private var floorKey: List<Any>? = null
+    private var floorBitmap: Bitmap? = null
+
+    /** The floor at this view's size, kept until the size, the car's place, the view or the paint changes. */
+    private fun floorLayer(view: PaintShop.View, w: Int, paint: Int): Bitmap? {
+        val key = listOf(width, height, RectF(box), view, w, light, paint and 0xFFFFFF)
+        if (key != floorKey) {
+            floorKey = key
+            floorBitmap = CarFloor.layer(view, box, w, width, height, light, paint)
+        }
+        return floorBitmap
+    }
 
     /**
      * The picture with its outline faded inwards: its alpha blurred, then steepened so the inside stays opaque and only
