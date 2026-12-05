@@ -1579,7 +1579,7 @@
     <string name="st_car_logs">Protokolle des Originalsystems begrenzen</string>
     <string name="st_car_logs_desc">Das System des Autos (nicht MG4Dash) schreibt etwa 180 MB Protokolle pro Stunde. MG4Dash begrenzt sie auf 150 MB.</string>
     <string name="st_saic_log">SAIC-Debug-Protokoll abschalten</string>
-    <string name="st_saic_log_desc">Etwa 250 MB weniger Schreibvorgänge pro Stunde im Speicher des Autos. Die Offline-Protokolle von SAIC, nützlich bei Störungen, werden nicht mehr gespeichert.</string>
+    <string name="st_saic_log_desc">130 bis 230 MB weniger Schreibvorgänge pro Stunde im Speicher des Autos. Die Offline-Protokolle von SAIC, nützlich bei Störungen, werden nicht mehr gespeichert.</string>
     <string name="vh_locked">Verriegelt</string>
     <string name="vh_unlocked">Entriegelt</string>
     <string name="vh_doors">Türen</string>
