@@ -186,6 +186,8 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         car.reflection = !q
         car.floorY = if (q) gR + 65f * s else gF - 2f * s
         car.floorH = if (q) 170f * s else 120f * s
+        // Tinted by the car's paint, as on the home card (05/12)
+        car.floorColor = look.paint.hex and 0xFFFFFF
         car.show(look.config(view), cw.toInt())
         // Title: left in three-quarter view (the car's roof is on the right), centred in profile
         head.gravity = if (q) Gravity.START else Gravity.CENTER_HORIZONTAL

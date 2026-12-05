@@ -51,7 +51,7 @@ class CarImage(context: Context) : View(context) {
     var softEdge = true
     /** A soft light on the floor under the car, in this view's pixels (the home card's), drawn before the car. */
     var floorRect: RectF? = null
-    /** The floor light's colour (RGB): blue by default, the paint's own on the home card (Marc, 04/12). */
+    /** The floor lights' colour (RGB): blue by default, the paint's own wherever the car is shown (04/12, 05/12). */
     var floorColor = 0x406EBE
     var onPainted: (() -> Unit)? = null
     /** Drawn over the settled car (never during its fade): the canvas, the car's picture and its config. */
@@ -99,7 +99,7 @@ class CarImage(context: Context) : View(context) {
         // Light theme: no glow on the floor, only the wheels' contact shadow (Marc, 05/12, #178)
         if (floorH > 0f && !light) {
             val cx = width / 2f; val rx = width * .46f
-            floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x4D406EBE, 0x00406EBE), null, Shader.TileMode.CLAMP)
+            floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x4D000000 or floorColor, floorColor), null, Shader.TileMode.CLAMP)
             canvas.save(); canvas.translate(cx, floorY); canvas.scale(rx, floorH / 2)
             canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
         }

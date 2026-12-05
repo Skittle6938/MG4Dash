@@ -104,6 +104,7 @@ object StyleWindow {
         val ground = y + m.anchors.getJSONObject("front").getJSONArray("ground").getDouble(1).toFloat() * k
         car.groundY = ground; car.reflection = profile
         car.floorY = if (profile) 575f * s else 573f * s; car.floorH = if (profile) 150f * s else 190f * s
+        car.floorColor = look.paint.hex and 0xFFFFFF
         car.show(look.config(view), cw.toInt())
         car.invalidate()
     }
