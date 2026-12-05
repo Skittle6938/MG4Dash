@@ -401,7 +401,7 @@ object Profiles {
         val from = current(c)
         val to = list(c).firstOrNull { it.id == id } ?: return false
         // Neither the paired phone nor the start's profile is a choice by hand: a phone connecting still switches after
-        if (why != "phone" && why != START) manualThisStart = true
+        if (why != "phone" && why != START) { manualThisStart = true; ProfileAtReady.manualAt = android.os.SystemClock.elapsedRealtime() }
         val s = store(c)
         val owner = dashboardOwner(c).id
         val activateDashboard = enabled(c, id, ProfileCategory.DASHBOARD) &&
