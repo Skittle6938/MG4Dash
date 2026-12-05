@@ -41,6 +41,8 @@ import java.util.Locale
  * padlock and the windows' commands on the right. A charge or a V2L starting while it is shown plays the plug film
  * (the flap opens, the plug comes from the right, the current's dashes run). A touch opens the Vehicle page, or the
  * Energy page during a charge or a V2L. Laid out in the mock-up's units (a 594 × 410 card), medium or tall place.
+ * Its options (#178, long press, per profile, both off by default): the padlock and windows hidden, the car then larger
+ * and centred; the live power under the car, in READY only.
  */
 class CarCard(context: Context) : FrameLayout(context), HomeCard {
     override val card = HomeSlots.Card.CAR
@@ -48,8 +50,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     private val look = CarLook(context)
     private val light = Themes.isLight(context)
-    // A feathered edge and a light on the floor in both themes, so the car does not look stuck on the card (v9)
-    private val car = CarImage(context).apply { reflection = false; floorH = 0f; softEdge = true }
+    // A faded outline in both themes so the car does not look stuck on the card; in the dark theme a light on the floor
+    // in the paint's colour, in the light theme only the wheels' contact shadows (Marc, 05/12, #178)
+    private val car = CarImage(context).apply { reflection = false; floorH = 0f }
     private val lights = HeadLights(context).apply { dark = !light }
     private val plug by lazy { PlugLayer(context) }
     private val timeline by lazy { PlugData.get(context).let { PlugTimeline(it.rest, it.dock, it.frameTimes) } }
@@ -82,6 +85,74 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var windowsNow: List<Float?> = listOf(null, null, null, null)
     private var windowsShown = BuildConfig.MOCK
 
+    // ── #178: the card's options ──
+
+    private val opts = CardPrefs(context, HomeSlots.Card.CAR)
+    /** The padlock and windows' column hidden: the car larger and centred in its room. */
+    private var hideOpenings = opts.bool(HIDE_OPENINGS, false)
+    /** The live power bar under the car (in READY only). */
+    private var livePower = opts.bool(LIVE_POWER, false)
+    /** The power bar shown now: the option on, READY, and no charge or V2L. */
+    private var powerShown = false
+    private val bar by lazy {
+        app.mg4dash.ui.PowerBar(context).apply {
+            showScale = false
+            val p = app.mg4dash.system.Prefs(context)
+            configureFor(p.batteryModel, p.xpower)
+            maxDrawKw = maxOf(maxDrawKw, p.raw.getFloat("power_scale_kw", 0f))
+            visibility = View.GONE
+        }
+    }
+    private val barKw by lazy { tv(R.color.text_value, value = true).apply { visibility = View.GONE } }
+
+    override fun options(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup = popup
+        .toggle(context.getString(R.string.cc_opt_hide), context.getString(R.string.cc_opt_hide_desc), { hideOpenings }) {
+            opts.setBool(HIDE_OPENINGS, it); readOptions()
+        }
+        .toggle(context.getString(R.string.cc_opt_power), context.getString(R.string.cc_opt_power_desc), { livePower }) {
+            opts.setBool(LIVE_POWER, it); readOptions(); if (it) readLiveSoon()
+        }
+
+    /** The options as stored for the current profile (read again when the card is shown: a profile may have changed). */
+    private fun readOptions() {
+        hideOpenings = opts.bool(HIDE_OPENINGS, false)
+        livePower = opts.bool(LIVE_POWER, false)
+        col?.visibility = if (hideOpenings) View.GONE else View.VISIBLE
+        if (!livePower) showLivePower(false, null)
+        requestLayout()
+    }
+
+    private fun showLivePower(on: Boolean, kw: Float?) {
+        if (on) {
+            val v = kw?.takeIf { kotlin.math.abs(it) >= .05f } ?: 0f
+            bar.kw = v
+            barKw.text = (if (v < 0f) "−" else "") + power(kotlin.math.abs(v)) + " kW"
+            barKw.setTextColor(Themes.color(context, if (v < 0f) R.color.accent_energy else R.color.text_value))
+        }
+        if (on == powerShown) return
+        powerShown = on
+        bar.visibility = if (on) View.VISIBLE else View.GONE
+        barKw.visibility = bar.visibility
+        requestLayout()
+    }
+
+    private fun readLiveSoon() { if (live.running) kotlinx.coroutines.MainScope().launch { readLive() } }
+
+    /** The battery's power, signed (negative while regenerating), and READY: once a second while the option is on. */
+    private suspend fun readLive() {
+        if (!livePower) return
+        val (ready, kw) = withContext(Dispatchers.IO) {
+            if (BuildConfig.MOCK) true to debugLiveKw
+            else try {
+                val r = app.mg4dash.car.ReadyState.ready()
+                val v = CarProps.getFloat(CarProps.BMS_PACK_VOL)?.takeIf { it in 100f..900f }
+                val a = CarProps.getFloat(CarProps.BMS_PACK_CRNT)
+                r to (if (v != null && a != null) v * a / 1000f else null)
+            } catch (_: Exception) { null to null }
+        }
+        showLivePower(ready == true && mode == null, kw)
+    }
+
     private fun pair(a: TextView, b: TextView) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         addView(a); addView(b)
@@ -94,6 +165,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         addView(frontPair, LayoutParams(-2, -2)); addView(rearPair, LayoutParams(-2, -2))
         addView(battery, LayoutParams(-2, -2))
         addView(gear, LayoutParams(-2, -2))
+        addView(bar, LayoutParams(-1, -1)); addView(barKw, LayoutParams(-2, -2))
         // The whole card takes the touch (a swipe still changes card in its place); the column keeps its own touches
         isClickable = true
         setOnClickListener {
@@ -120,6 +192,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             compact = OpeningsColumn.Compact(px, w) { store -> memory(store) })
         c.locked = lockedNow; c.windows = windowsNow; c.windowsShown = windowsShown; c.moving = CarWindows.moving
         c.memorySet = WindowMemory.get(context) != null
+        c.visibility = if (hideOpenings) View.GONE else View.VISIBLE
         addView(c, LayoutParams(w, -2))
         col = c
     }
@@ -145,6 +218,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     internal val carView: View get() = car
     internal val columnView: View? get() = col
     internal val rearPressures: View get() = rearPair
+    /** The live power's value as shown, null when the row is hidden (tests). */
+    internal val powerRow: String? get() = if (powerShown) barKw.text.toString() else null
 
     /** The car render's frame in the card (tests). */
     internal val carBox: android.graphics.RectF get() = car.box
@@ -160,7 +235,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             fun px(v: TextView, size: Float) = v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u)
             tyres.forEach { px(it, 20f) }   // 6 % smaller, with the car
             tyres[1].setPadding((12 * u).toInt(), 0, 0, 0); tyres[3].setPadding((12 * u).toInt(), 0, 0, 0)
-            px(percent, 46f); px(plugText, 20f); px(range, 20f)
+            px(percent, 46f); px(plugText, 20f); px(range, 20f); px(barKw, 26f)
             plugText.setPadding((14 * u).toInt(), 0, 0, 0)
             (range.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (4 * u).toInt()
         }
@@ -177,8 +252,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f || u <= 0f) return
         // The padlock and windows' column against the right edge, its bar down to the bottom margin (v9); the column
-        // keeps room above the padlock for its halo
-        val colLeft = w - (PAD_R + 76f) * u
+        // keeps room above the padlock for its halo. Hidden (#178): the room goes to the car, the gear to the edge
+        val colLeft = if (hideOpenings) w - PAD_R * u else w - (PAD_R + 76f) * u
         col?.let { c ->
             val top = (PAD_T * u - 68f * u * 14f / OpeningsColumn.BUTTON_DP).toInt()
             val bottom = (h - PAD_B * u).toInt()
@@ -189,7 +264,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val gs = GEAR_W * u / gear.measuredWidth.coerceAtLeast(1)
         gear.pivotX = gear.measuredWidth.toFloat(); gear.pivotY = gear.measuredHeight.toFloat()
         gear.scaleX = gs; gear.scaleY = gs
-        val gr = (colLeft - 12f * u).toInt(); val gb = (h - PAD_B * u).toInt()
+        val gr = (colLeft - (if (hideOpenings) 0f else 12f) * u).toInt(); val gb = (h - PAD_B * u).toInt()
         gear.layout(gr - gear.measuredWidth, gb - gear.measuredHeight, gr, gb)
         // The battery block, bottom left
         val bh = battery.measuredHeight
@@ -197,7 +272,19 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         battery.layout((PAD_L * u).toInt(), bTop.toInt(), (PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
         // The free room: from the inner left edge to the column, from the top margin to the bottom line
         val lineTop = minOf(bTop, gb - gear.measuredHeight * gs)
-        val freeL = PAD_L * u; val freeR = colLeft; val freeT = PAD_T * u; val freeB = lineTop - 8f * u
+        val freeL = PAD_L * u; val freeR = colLeft; val freeT = PAD_T * u; var freeB = lineTop - 8f * u
+        // #178: the live power above the bottom line, the whole free width, its value on the right; the car above it
+        if (powerShown) {
+            val rowH = BAR_H * u
+            val rowB = lineTop - 10f * u; val rowT = rowB - rowH
+            barKw.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+            val tw = barKw.measuredWidth; val mid = rowT + rowH / 2f
+            barKw.layout((freeR - tw).toInt(), (mid - barKw.measuredHeight / 2f).toInt(), freeR.toInt(), (mid + barKw.measuredHeight / 2f).toInt())
+            val barR = (freeR - tw - 14f * u).toInt()
+            bar.measure(MeasureSpec.makeMeasureSpec(barR - freeL.toInt(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(rowH.toInt(), MeasureSpec.EXACTLY))
+            bar.layout(freeL.toInt(), rowT.toInt(), barR, rowB.toInt())
+            freeB = rowT - 6f * u
+        }
 
         val q = look.threeQuarter
         val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
@@ -210,7 +297,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val gap = 6f * u
         // The car at its size (CAR_W units wide), smaller only when the free room is too short or too narrow; the
         // car and its pressures centred in it; the plug's film may go on behind the column (drawn over it)
-        val kWide = minOf(CAR_W * u, freeR - freeL) / (right - left)
+        val kWide = minOf((if (hideOpenings) CAR_W_ALONE else CAR_W) * u, freeR - freeL) / (right - left)
         val kTall = (freeB - freeT - gap - labelH).coerceAtLeast(1f) / (maxOf(gF, gR) - top)
         val k = minOf(kWide, kTall)
         val group = (maxOf(gF, gR) - top) * k + gap + labelH
@@ -240,12 +327,14 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     override fun shown(on: Boolean) {
         if (!on) { live.set(false) {}; stopTicking(); return }
+        readOptions()
         timeline.reset()
         live.set(true) {
             launch { CarBridge.state.collect { render(it) } }
             launch { while (true) { readOpenings(); delay(1_000) } }
             launch { while (true) { readTyres(); delay(5_000) } }
             launch { while (true) { if (mode != null) readPower(); delay(3_000) } }
+            launch { while (true) { if (livePower) readLive(); delay(1_000) } }
         }
         requestLayout()
     }
@@ -392,6 +481,14 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val PAD_B = 18f
         const val PAD_L = 22f
         const val CAR_W = 440f   // the mock-up's 470, a little smaller (Marc, 04/12)
+        /** The car's width with the padlock and windows hidden (#178): 20 % larger. */
+        const val CAR_W_ALONE = CAR_W * 1.2f
+        /** The live power's row height (#178): the bar without its scale, the value beside it. */
+        const val BAR_H = 22f
+        const val HIDE_OPENINGS = "hide_openings"
+        const val LIVE_POWER = "live_power"
+        /** Mock builds (screens, tests): the live power shown. */
+        @JvmField var debugLiveKw: Float? = 0f
         /** The gear block's width in the mock-up (its telltale, its gap and four letters). */
         const val GEAR_W = 224f
         const val TEXT_FADE_MS = 350f

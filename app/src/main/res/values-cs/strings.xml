@@ -1771,4 +1771,8 @@
     <string name="bg_failed">Tento obrázek nelze přečíst.</string>
     <string name="st_air_neutral">Barva vzduchu vždy neutrální</string>
     <string name="st_media_hide_art">Skrýt obal alba</string>
+    <string name="cc_opt_hide">Skrýt zámek a okna</string>
+    <string name="cc_opt_hide_desc">Auto zaujme jejich místo, větší a uprostřed.</string>
+    <string name="cc_opt_power">Výkon živě pod autem</string>
+    <string name="cc_opt_power_desc">Odebíraný a rekuperovaný výkon, zobrazený jen v READY.</string>
 </resources>

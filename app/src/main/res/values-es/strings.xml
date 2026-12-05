@@ -1771,4 +1771,8 @@
     <string name="bg_failed">No se puede leer esta imagen.</string>
     <string name="st_air_neutral">Color del aire siempre neutro</string>
     <string name="st_media_hide_art">Ocultar la carátula</string>
+    <string name="cc_opt_hide">Ocultar el candado y las ventanillas</string>
+    <string name="cc_opt_hide_desc">El coche ocupa su lugar, más grande y centrado.</string>
+    <string name="cc_opt_power">Potencia en directo bajo el coche</string>
+    <string name="cc_opt_power_desc">Potencia consumida y recuperada, solo en READY.</string>
 </resources>

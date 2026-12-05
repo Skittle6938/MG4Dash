@@ -1,0 +1,71 @@
+package app.mg4dash
+
+import android.content.Context
+import android.os.Looper
+import android.view.View
+import android.widget.FrameLayout
+import app.mg4dash.cards.CarCard
+import app.mg4dash.cards.CardPrefs
+import app.mg4dash.system.Profiles
+import app.mg4dash.ui.HomeSlots
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
+
+/** #178: the car card's two options, off by default, per profile; the column hidden and the live power's row. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
+class CarCardOptionsTest {
+    private val ctx: Context get() = RuntimeEnvironment.getApplication()
+    private val opts get() = CardPrefs(ctx, HomeSlots.Card.CAR)
+
+    @Before fun clean() { ctx.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE).edit().clear().commit() }
+    @After fun reset() { CarCard.debugLiveKw = 0f }
+
+    private fun card(): CarCard {
+        val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val card = CarCard(act)
+        act.setContentView(FrameLayout(act).apply { addView(card, FrameLayout.LayoutParams(594, 410)) })
+        card.shown(true)
+        repeat(30) { shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS); Thread.sleep(10) }
+        return card
+    }
+
+    @Test fun offByDefault() {
+        assertFalse(opts.bool(CarCard.HIDE_OPENINGS, false))
+        val c = card()
+        assertEquals(View.VISIBLE, c.columnView?.visibility)
+    }
+
+    @Test fun perProfileAndInTheBackup() {
+        assertTrue(Profiles.isPersonal(opts.key(CarCard.HIDE_OPENINGS)))
+        assertTrue(Profiles.isPersonal(opts.key(CarCard.LIVE_POWER)))
+    }
+
+    @Test fun hiddenColumnGivesTheCarMoreRoom() {
+        val before = card().carBox.width()
+        opts.setBool(CarCard.HIDE_OPENINGS, true)
+        val c = card()
+        assertEquals(View.GONE, c.columnView?.visibility)
+        assertTrue("car ${c.carBox.width()} vs $before", c.carBox.width() > before * 1.1f)
+    }
+
+    @Test fun livePowerTakesARowUnderTheCar() {
+        val before = card().carBox.width()
+        opts.setBool(CarCard.LIVE_POWER, true)
+        CarCard.debugLiveKw = -18f
+        val c = card()
+        assertTrue(c.carBox.width() <= before)
+        assertTrue(c.powerRow != null)
+    }
+}
