@@ -24,7 +24,7 @@
     <color name="accent_heat">#FFFF9100</color>
     <!-- Battery heating (consumption breakdown) -->
     <color name="accent_battery">#FFB388FF</color>
-    <color name="accent_action">#FF2979FF</color>
+    <color name="accent_action">#FF40C4FF</color>
     <color name="accent_danger">#FFFF5252</color>
     <color name="gauge_off">#FF262D3D</color>
 </resources>

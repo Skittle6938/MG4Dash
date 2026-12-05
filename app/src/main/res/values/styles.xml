@@ -27,14 +27,14 @@
         <item name="mgTextSub">#FFA0AEC0</item>
         <item name="mgTextDisabled">#FF4A5366</item>
         <item name="mgValueFont">sans-serif-light</item>
-        <item name="mgAction">#FF2979FF</item>
-        <item name="mgSelect">#FF00D2FF</item>
-        <item name="mgActionPressed">#FF1C54B2</item>
-        <item name="mgActionDeep">#FF123672</item>
-        <item name="mgActionDeeper">#FF0D2651</item>
-        <item name="mgActionBorder">#FF4F91FF</item>
-        <item name="mgActionTint">#262979FF</item>
-        <item name="mgSelectTint">#2600D2FF</item>
+        <item name="mgAction">#FF40C4FF</item>
+        <item name="mgSelect">#FF96DFFF</item>
+        <item name="mgActionPressed">#FF2D89B2</item>
+        <item name="mgActionDeep">#FF1D5873</item>
+        <item name="mgActionDeeper">#FF143F52</item>
+        <item name="mgActionBorder">#FF62CFFF</item>
+        <item name="mgActionTint">#2640C4FF</item>
+        <item name="mgSelectTint">#2696DFFF</item>
     </style>
 
     <style name="MG4Dialog" parent="android:Theme.Material.Dialog.Alert">

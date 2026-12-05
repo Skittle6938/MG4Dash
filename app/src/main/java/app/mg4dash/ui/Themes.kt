@@ -124,6 +124,9 @@ object Themes {
         }
     }
 
+    /** The buttons' colour of a new install or a profile that never chose one: Sky (5/12, Marc, in place of royal blue, which stays offered first). */
+    const val DEFAULT_ACCENT = 23
+
     /** How many of each are offered first (the rest in the grid). */
     const val FIRST_SWATCHES = 5
 
@@ -149,7 +152,7 @@ object Themes {
         val accs = if (light) ACCENTS_LIGHT else ACCENTS
         return android.view.ContextThemeWrapper(BigDisplay.wrap(context.applicationContext, big), R.style.Theme_MG4Launcher).apply {
             theme.applyStyle(bgs.getOrElse(p.themeBackground) { bgs[0] }, true)
-            theme.applyStyle(accs.getOrElse(p.themeAccent) { accs[0] }, true)
+            theme.applyStyle(accs.getOrElse(p.themeAccent) { accs[DEFAULT_ACCENT] }, true)
             if (big) theme.applyStyle(if (light) R.style.MgBigLight else R.style.MgBigDark, true)
         }
     }
@@ -168,7 +171,7 @@ object Themes {
         val bgs = if (light) BACKGROUNDS_LIGHT else BACKGROUNDS
         val accs = if (light) ACCENTS_LIGHT else ACCENTS
         activity.theme.applyStyle(bgs.getOrElse(p.themeBackground) { bgs[0] }, true)
-        activity.theme.applyStyle(accs.getOrElse(p.themeAccent) { accs[0] }, true)
+        activity.theme.applyStyle(accs.getOrElse(p.themeAccent) { accs[DEFAULT_ACCENT] }, true)
         // Grand affichage: stronger contrast and regular big numbers, on the enlarged screens
         if (BigDisplay.factor(activity) > 1f) activity.theme.applyStyle(if (light) R.style.MgBigLight else R.style.MgBigDark, true)
         fitHeight(activity)
