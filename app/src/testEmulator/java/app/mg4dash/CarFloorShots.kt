@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** The floor's light in the dark theme: Vehicle page (before: always blue; now: the paint's) next to the home card. */
+/** The floor under the car (05/12): the Vehicle page and the home card, dark and light, both views, a few paints. */
 @org.junit.experimental.categories.Category(Screenshot::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,27 +44,30 @@ class CarFloorShots {
         val prefs = app.mg4dash.system.Prefs(ctx).raw
         val look = CarLook(ctx)
         val before = look.paint
-        prefs.edit().putInt("theme_mode", 1).commit()
         try {
-            for (id in listOf("galaxy", "white", "blue", "red", "black")) {
-                look.paint = CarPaint.byId(id)
-                for (q in listOf(true, false)) {
-                    look.threeQuarter = q
-                    val view = if (q) "q34" else "side"
-                    val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
-                    val stage = CarStage(act, Kit(act), CarLook(act)) {}
-                    val page = FrameLayout(act).apply { setBackgroundResource(R.drawable.bg_panel); addView(stage, FrameLayout.LayoutParams(-1, -1)) }
-                    act.setContentView(FrameLayout(act).apply { addView(page, FrameLayout.LayoutParams(1180, 690)) })
-                    stage.refresh(); idle(3_000)
-                    save(page, 1180, 690, "page_${id}_${view}_after.png")
-                    stage.car.floorColor = 0x406EBE; stage.car.invalidate()
-                    save(page, 1180, 690, "page_${id}_${view}_before.png")
-                    if (q) {
+            for (theme in listOf(1, 2)) {
+                prefs.edit().putInt("theme_mode", theme).commit()
+                val th = if (theme == 1) "sombre" else "clair"
+                for (id in listOf("galaxy", "white", "black", "red")) {
+                    look.paint = CarPaint.byId(id)
+                    for (q in listOf(true, false)) {
+                        look.threeQuarter = q
+                        val view = if (q) "q34" else "profil"
+                        val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get().also { app.mg4dash.ui.Themes.apply(it) }
+                        val stage = CarStage(act, Kit(act), CarLook(act)) {}
+                        val page = FrameLayout(act).apply { setBackgroundResource(R.drawable.bg_panel); addView(stage, FrameLayout.LayoutParams(-1, -1)) }
+                        act.setContentView(FrameLayout(act).apply { addView(page, FrameLayout.LayoutParams(1180, 690)) })
+                        stage.refresh(); idle(3_000)
+                        save(page, 1180, 690, "page_${th}_${id}_${view}.png")
+                        if (!q) {
+                            stage.car.reflection = false; stage.car.invalidate()
+                            save(page, 1180, 690, "page_${th}_${id}_${view}_sans_reflet.png")
+                        }
                         val card = CarCard(act)
                         val frame = FrameLayout(act).apply { setBackgroundResource(R.drawable.bg_panel); addView(card, FrameLayout.LayoutParams(-1, -1)) }
                         act.setContentView(FrameLayout(act).apply { addView(frame, FrameLayout.LayoutParams(594, 410)) })
                         card.shown(true); idle(3_000)
-                        save(frame, 594, 410, "card_${id}.png")
+                        save(frame, 594, 410, "carte_${th}_${id}_${view}.png")
                         card.shown(false)
                     }
                 }
