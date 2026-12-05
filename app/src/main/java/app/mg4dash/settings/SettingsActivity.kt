@@ -458,6 +458,12 @@ class SettingsActivity : AppCompatActivity() {
         toggle(diag, R.string.st_car_logs, R.string.st_car_logs_desc, { prefs.raw.getBoolean("clean_car_logs", true) }) {
             prefs.raw.edit().putBoolean("clean_car_logs", it).apply()
         }
+        // SAIC's offline debug log kept off (#111), off by default; only on firmwares that have it
+        if (app.mg4dash.system.SaicLog.available())
+            toggle(diag, R.string.st_saic_log, R.string.st_saic_log_desc, { prefs.saicLogOff }) {
+                prefs.saicLogOff = it
+                Thread { app.mg4dash.system.SaicLog.setOff(this, it, "settings") }.start()
+            }
         // ADB over the USB port at each start (as the adbutil app), off by default
         toggle(diag, R.string.st_adb_start, R.string.st_adb_start_desc, { prefs.adbAtStart }) {
             prefs.adbAtStart = it; if (it) app.mg4dash.system.AdbSwitch.enable(this, "setting turned on")
