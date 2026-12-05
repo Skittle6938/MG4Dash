@@ -187,6 +187,14 @@ object ProfileVehicle {
     @Volatile private var activation = 0L
     /** Tests: sees every write in order; false keeps it from the car (a refusal). */
     @androidx.annotation.VisibleForTesting internal var sendHook: ((PresetField, Int) -> Boolean)? = null
+    /** READY now (tests replace it). */
+    @androidx.annotation.VisibleForTesting internal var readyNow: () -> Boolean? = { app.mg4dash.car.ReadyState.ready() }
+    /**
+     * The car left READY while a profile was being applied: what it did not take is not its refusal (it puts its own
+     * values back out of READY and takes the aids only in READY), so it is not reported and the profile is sent again
+     * at the next READY, even after a short stop ([ProfileAtReady]).
+     */
+    @Volatile var resendAtReady: String? = null
 
     fun cancel() {
         ++activation
@@ -259,6 +267,7 @@ object ProfileVehicle {
         commands = commandJob
         fun current() = activation == epoch && !Prefs(c).valetMode && Profiles.current(c).id == id
         val started = SystemClock.uptimeMillis()
+        val readyAtStart = readyNow() == true
         var dashboardShown = false
         fun showDashboard() { if (!dashboardShown) { dashboardShown = true; dashboard?.invoke() } }
         if (targets.keys.none { it.category != ProfileCategory.COMFORT }) showDashboard()
@@ -310,11 +319,16 @@ object ProfileVehicle {
                 !unchecked(f, targets[f]) && appliesWith(c, f, targets, s) && f.read(s).let { it != null && it != targets[f] }
             }
             val ms = SystemClock.uptimeMillis() - started
-            if (refused.isNotEmpty()) {
+            if (refused.isNotEmpty() && readyAtStart && readyNow() == false) {
+                Log.i("Profiles", "profile $id: the car left READY during the application (${refused.joinToString { it.name }} " +
+                    "not taken), not reported, sent again at the next READY")
+                resendAtReady = id
+            } else if (refused.isNotEmpty()) {
                 val names = refused.joinToString(", ") { c.getString(it.title) }
                 Log.w("Profiles", "profile $id applied in $ms ms, refused by the car: $names")
                 Toasts.show(c, c.getString(R.string.pf_partial, names), long = true)
             } else Log.i("Profiles", "profile $id applied in $ms ms")
+            if (readyAtStart && readyNow() == true) resendAtReady = null
             commandJob.complete()
             pending = null
         }

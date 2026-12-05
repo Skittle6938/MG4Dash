@@ -41,7 +41,7 @@ class ClimateAtStopTest {
         ClimateAtStop.disarm()
     }
 
-    @After fun unhook() { ProfileVehicle.sendHook = null; ProfileVehicle.cancel(); ClimateAtStop.disarm() }
+    @After fun unhook() { ProfileVehicle.readyNow = { app.mg4dash.car.ReadyState.ready() }; ProfileVehicle.resendAtReady = null; ProfileVehicle.sendHook = null; ProfileVehicle.cancel(); ClimateAtStop.disarm() }
 
     @Test fun offByDefaultNothingSavedNorPutBack() {
         assertEquals(ClimateAtStop.NOTHING, Prefs(c).climateAtStart)
@@ -139,4 +139,31 @@ class ClimateAtStopTest {
     }
 
     @Test fun sharedByEveryProfile() = assertFalse(Profiles.isPersonal(ClimateAtStop.KEY))
+
+    /** 05/12: READY for 3 s then off while the profile was sent: no "not applied" message, sent again at the next READY. */
+    @Test fun leavingReadyDuringTheApplicationIsNotARefusal() {
+        Prefs(c).climateAtStart = ClimateAtStop.OFF
+        CarBridge.setHvac(true)
+        shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
+        var ready = true
+        ProfileVehicle.readyNow = { ready }
+        ProfileVehicle.sendHook = { f, v -> sent += f to v; ready = false; false }
+        val id = Profiles.current(c).id
+        ClimateAtStop.arm(c, id, "test")
+        val before = app.mg4dash.ui.Toasts.sent.size
+        ProfileVehicle.apply(c, id, null)
+        shadowOf(Looper.getMainLooper()).idleFor(10_000, TimeUnit.MILLISECONDS)
+        assertEquals(before, app.mg4dash.ui.Toasts.sent.size)
+        assertEquals(id, ProfileVehicle.resendAtReady)
+        // READY again after a short stop: sent again
+        sent.clear(); ready = true
+        val w = app.mg4dash.system.ProfileAtReady.Watch()
+        w.step(true, null, 0); w.step(false, false, 1_000)
+        val d = w.step(true, null, 30_000)
+        assertEquals(app.mg4dash.system.ProfileAtReady.Decision.SHORT_STOP, d)
+        ClimateAtStop.arm(c, id, "test")
+        app.mg4dash.system.ProfileAtReady.act(c, d, w)
+        shadowOf(Looper.getMainLooper()).idleFor(10_000, TimeUnit.MILLISECONDS)
+        assertTrue("sent $sent", PresetField.HVAC to 0 in sent)
+    }
 }
