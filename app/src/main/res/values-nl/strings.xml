@@ -1775,6 +1775,10 @@
     <string name="cc_opt_hide_desc">De auto neemt hun plaats in, groter en gecentreerd.</string>
     <string name="cc_opt_power">Live vermogen onder de auto</string>
     <string name="cc_opt_power_desc">Verbruikt en teruggewonnen vermogen, alleen in READY.</string>
-    <string name="st_clim_restore">Klimaat herstellen zoals bij het uitschakelen</string>
-    <string name="st_clim_restore_desc">Bij het starten krijgt het klimaat de stand terug die het had toen de auto uitging. Het startprofiel gaat voor als het het klimaat instelt.</string>
+    <string name="st_clim_start">Klimaat bij het starten</string>
+    <string name="st_clim_start_desc">Ingesteld zodra de auto klaar is. Het startprofiel gaat voor als het het klimaat instelt.</string>
+    <string name="st_clim_start_nothing">Niets doen</string>
+    <string name="st_clim_start_last">Zoals bij het uitschakelen</string>
+    <string name="st_clim_start_on">Altijd aan</string>
+    <string name="st_clim_start_off">Altijd uit</string>
 </resources>

@@ -1775,6 +1775,10 @@
     <string name="cc_opt_hide_desc">El coche ocupa su lugar, más grande y centrado.</string>
     <string name="cc_opt_power">Potencia en directo bajo el coche</string>
     <string name="cc_opt_power_desc">Potencia consumida y recuperada, solo en READY.</string>
-    <string name="st_clim_restore">Restaurar la climatización como al apagar</string>
-    <string name="st_clim_restore_desc">Al arrancar, la climatización recupera el estado que tenía cuando se apagó el coche. El perfil de inicio tiene prioridad si ajusta la climatización.</string>
+    <string name="st_clim_start">Climatización al arrancar</string>
+    <string name="st_clim_start_desc">Se ajusta cuando el coche está listo. El perfil de inicio tiene prioridad si ajusta la climatización.</string>
+    <string name="st_clim_start_nothing">No hacer nada</string>
+    <string name="st_clim_start_last">Como al apagar</string>
+    <string name="st_clim_start_on">Siempre encendida</string>
+    <string name="st_clim_start_off">Siempre apagada</string>
 </resources>

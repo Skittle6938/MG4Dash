@@ -44,14 +44,14 @@ class ClimateAtStopTest {
     @After fun unhook() { ProfileVehicle.sendHook = null; ProfileVehicle.cancel(); ClimateAtStop.disarm() }
 
     @Test fun offByDefaultNothingSavedNorPutBack() {
-        assertFalse(Prefs(c).climateRestore)
+        assertEquals(ClimateAtStop.NOTHING, Prefs(c).climateAtStart)
         ClimateAtStop.remember(c, on)
         assertNull(ClimateAtStop.saved(c))
         assertTrue(ClimateAtStop.arm(c, Profiles.current(c).id, "test").isEmpty())
     }
 
     @Test fun savedOnceWhenReadyEnds() {
-        Prefs(c).climateRestore = true
+        Prefs(c).climateAtStart = ClimateAtStop.LAST
         ClimateAtStop.remember(c, on)
         assertEquals(on, ClimateAtStop.saved(c))
         // The same climate at the next stop: nothing written
@@ -75,7 +75,7 @@ class ClimateAtStopTest {
     }
 
     @Test fun theStartProfileWinsWhenItSetsTheClimate() {
-        Prefs(c).climateRestore = true
+        Prefs(c).climateAtStart = ClimateAtStop.LAST
         ClimateAtStop.remember(c, off)
         val id = Profiles.create(c, "Hiver", false).first!!.id
         Profiles.enable(c, id, ProfileCategory.COMFORT, true)
@@ -87,7 +87,7 @@ class ClimateAtStopTest {
     }
 
     @Test fun armedForAMinuteThenDropped() {
-        Prefs(c).climateRestore = true
+        Prefs(c).climateAtStart = ClimateAtStop.LAST
         ClimateAtStop.remember(c, off)
         val id = Profiles.current(c).id
         ClimateAtStop.arm(c, id, "test", now = 1_000L)
@@ -96,7 +96,7 @@ class ClimateAtStopTest {
     }
 
     @Test fun theProfileApplicationSendsTheClimateBack() {
-        Prefs(c).climateRestore = true
+        Prefs(c).climateAtStart = ClimateAtStop.LAST
         ClimateAtStop.remember(c, off)
         CarBridge.setHvac(true)
         shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
@@ -109,13 +109,33 @@ class ClimateAtStopTest {
     }
 
     @Test fun aDriversChangeStopsItForThisStart() {
-        Prefs(c).climateRestore = true
+        Prefs(c).climateAtStart = ClimateAtStop.LAST
         ClimateAtStop.remember(c, off)
         val id = Profiles.current(c).id
         ClimateAtStop.arm(c, id, "test", now = 1_000L)
         ClimateAtStop.userTouched("climate key")
         assertTrue(ClimateAtStop.pending(c, id, now = 2_000L).isEmpty())
         assertFalse(ClimateAtStop.drifted(CarBridge.state.value, now = 16_000L))
+    }
+
+    @Test fun alwaysOnOrAlwaysOffWhateverTheStop() {
+        ClimateAtStop.remember(c, off)
+        val id = Profiles.current(c).id
+        Prefs(c).climateAtStart = ClimateAtStop.ON
+        assertEquals(mapOf(PresetField.HVAC to 1), ClimateAtStop.arm(c, id, "test"))
+        Prefs(c).climateAtStart = ClimateAtStop.OFF
+        assertEquals(mapOf(PresetField.HVAC to 0), ClimateAtStop.arm(c, id, "test"))
+        // Nothing saved at the stop outside "as it was left"
+        assertNull(ClimateAtStop.saved(c))
+        Prefs(c).climateAtStart = ClimateAtStop.NOTHING
+        assertTrue(ClimateAtStop.arm(c, id, "test").isEmpty())
+    }
+
+    @Test fun theOldSwitchOnBecomesAsAtTheStop() {
+        Prefs(c).raw.edit().putBoolean(ClimateAtStop.OLD_KEY, true).commit()
+        assertEquals(ClimateAtStop.LAST, Prefs(c).climateAtStart)
+        Prefs(c).climateAtStart = ClimateAtStop.OFF
+        assertEquals(ClimateAtStop.OFF, Prefs(c).climateAtStart)
     }
 
     @Test fun sharedByEveryProfile() = assertFalse(Profiles.isPersonal(ClimateAtStop.KEY))

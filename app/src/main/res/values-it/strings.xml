@@ -1775,6 +1775,10 @@
     <string name="cc_opt_hide_desc">L\'auto prende il loro posto, più grande e centrata.</string>
     <string name="cc_opt_power">Potenza in diretta sotto l\'auto</string>
     <string name="cc_opt_power_desc">Potenza consumata e recuperata, mostrata solo in READY.</string>
-    <string name="st_clim_restore">Ripristinare il clima come allo spegnimento</string>
-    <string name="st_clim_restore_desc">All\'avvio, il clima riprende lo stato che aveva quando l\'auto si è spenta. Il profilo di avvio ha la precedenza se imposta il clima.</string>
+    <string name="st_clim_start">Clima all\'avvio</string>
+    <string name="st_clim_start_desc">Impostato quando l\'auto è pronta. Il profilo di avvio ha la precedenza se imposta il clima.</string>
+    <string name="st_clim_start_nothing">Non fare nulla</string>
+    <string name="st_clim_start_last">Come allo spegnimento</string>
+    <string name="st_clim_start_on">Sempre acceso</string>
+    <string name="st_clim_start_off">Sempre spento</string>
 </resources>
