@@ -48,9 +48,22 @@ class SaicLogTest {
         assertTrue(SaicLog.available())
     }
 
-    @Test fun offByDefaultAndNothingTouched() {
+    @Test fun onByDefault() {
         val p = onCar(); SaicLog.props = p
-        assertFalse(Prefs(ctx).saicLogOff)
+        assertTrue(Prefs(ctx).saicLogOff)
+        assertTrue(SaicLog.check(ctx, "start +0 s"))
+        assertFalse(SaicLog.running())
+    }
+
+    @Test fun aChoiceMadeStays() {
+        val p = onCar(); SaicLog.props = p
+        Prefs(ctx).saicLogOff = false
+        assertFalse(SaicLog.check(ctx, "test"))
+        assertTrue(p.sets.isEmpty())
+    }
+
+    @Test fun nothingDoneWithoutTheProperties() {
+        val p = FakeProps(); SaicLog.props = p
         assertFalse(SaicLog.check(ctx, "test"))
         assertTrue(p.sets.isEmpty())
     }

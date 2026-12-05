@@ -667,9 +667,9 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("adb_at_start", false)
         set(v) = sp.edit().putBoolean("adb_at_start", v).apply()
 
-    /** SAIC's offline debug log kept off (SaicLog, #111); off by default. */
+    /** SAIC's offline debug log kept off (SaicLog, #111); on by default, a choice made stays. */
     var saicLogOff: Boolean
-        get() = sp.getBoolean(SaicLog.KEY, false)
+        get() = sp.getBoolean(SaicLog.KEY, true)
         set(v) = sp.edit().putBoolean(SaicLog.KEY, v).apply()
 
     val raw: SharedPreferences get() = sp
