@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.view.MotionEvent
 import android.view.View
 import app.mg4dash.R
+import app.mg4dash.ui.Rows
 import app.mg4dash.ui.Themes
 
 /**
@@ -23,7 +24,7 @@ class CurveView(context: Context, private var curve: BrightnessCurve, private va
     private val d = resources.displayMetrics.density
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 14 * resources.displayMetrics.scaledDensity }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Rows.VALUE_SP * resources.displayMetrics.scaledDensity }
     private val value = Themes.color(context, R.color.text_value)
     private val sub = Themes.color(context, R.color.text_sub)
     private val title = Themes.color(context, R.color.text_title)
@@ -41,12 +42,12 @@ class CurveView(context: Context, private var curve: BrightnessCurve, private va
     }
 
     // The plot: light (log10 lux 0 to 5) across, brightness (0 to 1) up, margins for the labels
-    private val left get() = 44 * d
+    private val left get() = text.measureText("100 %") + 12 * d
     private val right get() = width - 10 * d
-    private val top get() = 10 * d
-    private val bottom get() = height - 30 * d
-    private fun x(level: Double) = (left + (right - left) * level / BrightnessCurve.MAX_LEVEL).toFloat()
-    private fun y(v: Double) = (bottom - (bottom - top) * v).toFloat()
+    private val top get() = 18 * d
+    private val bottom get() = height - 36 * d
+    internal fun xForLevel(level: Double) = (left + (right - left) * level / BrightnessCurve.MAX_LEVEL).toFloat()
+    internal fun yForBrightness(brightness: Double) = (bottom - (bottom - top) * brightness).toFloat()
     private fun levelAt(px: Float) = ((px - left) / (right - left) * BrightnessCurve.MAX_LEVEL).toDouble().coerceIn(0.0, BrightnessCurve.MAX_LEVEL)
     private fun valueAt(py: Float) = ((bottom - py) / (bottom - top)).toDouble().coerceIn(0.0, 1.0)
 
@@ -58,12 +59,17 @@ class CurveView(context: Context, private var curve: BrightnessCurve, private va
     override fun onDraw(c: Canvas) {
         // Grid: 0, 50, 100 %, and the four lights of the default
         line.pathEffect = null; line.strokeWidth = 1 * d; line.color = grid
-        for (v in listOf(0.0, 0.5, 1.0)) c.drawLine(left, y(v), right, y(v), line)
+        for (v in listOf(0.0, 0.5, 1.0)) c.drawLine(left, yForBrightness(v), right, yForBrightness(v), line)
         text.color = title; text.textAlign = Paint.Align.RIGHT
-        for ((v, s) in listOf(0.0 to "0 %", 0.5 to "50 %", 1.0 to "100 %")) c.drawText(s, left - 6 * d, y(v) + 5 * d, text)
+        val baseline = -(text.ascent() + text.descent()) / 2f
+        for ((v, s) in listOf(0.0 to "0 %", 0.5 to "50 %", 1.0 to "100 %")) c.drawText(s, left - 6 * d, yForBrightness(v) + baseline, text)
         text.textAlign = Paint.Align.CENTER
         val names = listOf(R.string.br_night, R.string.br_dusk, R.string.br_overcast, R.string.br_sun)
-        BrightnessCurve.DEFAULT.forEachIndexed { i, (lux, _) -> c.drawText(context.getString(names[i]), x(Math.log10(lux)), height - 8 * d, text) }
+        BrightnessCurve.DEFAULT.forEachIndexed { i, (lux, _) ->
+            val label = context.getString(names[i])
+            val half = text.measureText(label) / 2f
+            c.drawText(label, minOf(xForLevel(Math.log10(lux)), width - half), height - 8 * d, text)
+        }
         // The default, dashed
         line.color = title; line.strokeWidth = 2 * d; line.pathEffect = DashPathEffect(floatArrayOf(7 * d, 6 * d), 0f)
         c.drawPath(path { BrightnessCurve.defaultAt(it) }, line)
@@ -73,24 +79,28 @@ class CurveView(context: Context, private var curve: BrightnessCurve, private va
         // The light now
         now()?.let { lv ->
             line.color = sub; line.strokeWidth = 1.5f * d; line.pathEffect = DashPathEffect(floatArrayOf(3 * d, 5 * d), 0f)
-            c.drawLine(x(lv), top, x(lv), bottom, line); line.pathEffect = null
-            fill.color = sub; c.drawCircle(x(lv), y(curve.valueAt(lv)), 5 * d, fill)
+            c.drawLine(xForLevel(lv), top, xForLevel(lv), bottom, line); line.pathEffect = null
+            fill.color = sub; c.drawCircle(xForLevel(lv), yForBrightness(curve.valueAt(lv)), 5 * d, fill)
         }
         // The points, the selected one ringed with its value
         for (p in curve.points) {
-            fill.color = value; c.drawCircle(x(p.level), y(p.value), 6 * d, fill)
+            fill.color = value; c.drawCircle(xForLevel(p.level), yForBrightness(p.value), 6 * d, fill)
             if (p == selected) {
-                line.color = value; line.strokeWidth = 2 * d; c.drawCircle(x(p.level), y(p.value), 12 * d, line)
+                line.color = value; line.strokeWidth = 2 * d; c.drawCircle(xForLevel(p.level), yForBrightness(p.value), 12 * d, line)
                 text.color = value; text.textAlign = Paint.Align.LEFT
-                c.drawText("${Math.round(p.value * 100)} %", x(p.level) + 16 * d, y(p.value) - 6 * d, text)
+                val label = "${Math.round(p.value * 100)} %"
+                val w = text.measureText(label)
+                val x = xForLevel(p.level)
+                val tx = if (x + 16 * d + w <= width) x + 16 * d else x - 16 * d - w
+                c.drawText(label, tx, maxOf(yForBrightness(p.value) - 6 * d, 2 * d - text.ascent()), text)
             }
         }
     }
 
     private fun path(f: (Double) -> Double) = Path().apply {
         var lv = 0.0
-        moveTo(x(lv), y(f(lv)))
-        while (lv < BrightnessCurve.MAX_LEVEL) { lv += 0.05; lineTo(x(lv), y(f(lv))) }
+        moveTo(xForLevel(lv), yForBrightness(f(lv)))
+        while (lv < BrightnessCurve.MAX_LEVEL) { lv += 0.05; lineTo(xForLevel(lv), yForBrightness(f(lv))) }
     }
 
     private var dragging: BrightnessCurve.Point? = null
@@ -121,8 +131,8 @@ class CurveView(context: Context, private var curve: BrightnessCurve, private va
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 parent?.requestDisallowInterceptTouchEvent(true)
-                val near = curve.points.minByOrNull { Math.hypot((x(it.level) - e.x).toDouble(), (y(it.value) - e.y).toDouble()) }
-                    ?.takeIf { Math.hypot((x(it.level) - e.x).toDouble(), (y(it.value) - e.y).toDouble()) < 28 * d }
+                val near = curve.points.minByOrNull { Math.hypot((xForLevel(it.level) - e.x).toDouble(), (yForBrightness(it.value) - e.y).toDouble()) }
+                    ?.takeIf { Math.hypot((xForLevel(it.level) - e.x).toDouble(), (yForBrightness(it.value) - e.y).toDouble()) < 28 * d }
                 if (near != null) { selected = near; dragging = near }
                 else { downX = e.x; downY = e.y; waiting = true; postDelayed(longPress, LONG_PRESS_MS) }
             }

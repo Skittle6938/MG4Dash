@@ -1,12 +1,18 @@
 package app.mg4dash
 
+import android.graphics.drawable.LayerDrawable
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import app.mg4dash.settings.SettingsActivity
+import app.mg4dash.system.AppLanguage
 import app.mg4dash.system.Prefs
+import app.mg4dash.ui.Rows
+import app.mg4dash.ui.SwitchView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -14,6 +20,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.util.concurrent.TimeUnit
 
 /**
@@ -67,15 +75,82 @@ class SettingsTabsTest {
         assertEquals("off again: hidden", false, volume.isShown)
     }
 
-    /** One set of sizes (24/11): no text in the old in-between sizes (16, 17, 18 sp) in any tab. */
-    @Test fun kitSizesOnly() {
-        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", 1).commit()
-        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
-        val sd = a.resources.displayMetrics.scaledDensity
-        fun views(v: View): List<TextView> = if (v is ViewGroup) (0 until v.childCount).flatMap { views(v.getChildAt(it)) } else listOfNotNull(v as? TextView)
-        val odd = views(a.window.decorView).filter { it.text.isNotBlank() }.map { it.text.toString().take(30) to it.textSize / sd }
-            .filter { (_, sp) -> sp in listOf(16f, 17f, 18f) }
-        assertEquals("texts off the kit: $odd", 0, odd.size)
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun allSettingsTabsAreReadableAtTwentySixSpInEveryLanguage() {
+        fun views(v: View): Sequence<View> = sequence {
+            if (v.visibility != View.VISIBLE) return@sequence
+            yield(v)
+            if (v is ViewGroup) for (i in 0 until v.childCount) yieldAll(views(v.getChildAt(i)))
+        }
+        val labels = listOf(R.string.st_tab_screen, R.string.st_tab_look, R.string.st_tab_general,
+            R.string.st_tab_system, R.string.st_tab_windows)
+        val problems = mutableListOf<String>()
+        for (language in AppLanguage.CODES) {
+            RuntimeEnvironment.setQualifiers("$language-w1920dp-h720dp-land-mdpi")
+            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("wide_bar", true).commit()
+            val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+            val a = controller.get()
+            idle()
+            val root = a.window.decorView
+            for (id in labels) {
+                val tab = views(root).filterIsInstance<TextView>().first { it.text == a.getString(id) && it.isClickable }
+                tab.performClick()
+                idle()
+                val banner = (tab.parent as View).parent as View
+                val page = views(root).filterIsInstance<ScrollView>().first()
+                for (switch in views(page).filterIsInstance<SwitchView>()) {
+                    val density = switch.resources.displayMetrics.density
+                    if (switch.width != (Rows.SWITCH_WIDTH_DP * density).toInt() ||
+                        switch.height != (Rows.CONTROL_DP * density).toInt()) {
+                        problems += "$language, ${a.getString(id)}: a switch has a different size"
+                    }
+                }
+                for (field in (views(banner) + views(page)).filterIsInstance<TextView>()) {
+                    if (field.text.isBlank()) continue
+                    val layout = field.layout
+                    val label = "$language, ${a.getString(id)}: « ${field.text.toString().take(45)} »"
+                    if (field.textSize < 26 * a.resources.displayMetrics.scaledDensity - .1f) problems += "$label below 26 sp"
+                    if (field.width == 0 || field.height == 0 || layout == null) {
+                        problems += "$label has no room"
+                    } else if (layout.height > field.height - field.compoundPaddingTop - field.compoundPaddingBottom + 1) {
+                        problems += "$label cut vertically"
+                    } else if (field.ellipsize == null && (0 until layout.lineCount).any {
+                            layout.getLineMax(it) > field.width - field.compoundPaddingStart - field.compoundPaddingEnd + 1
+                        }) {
+                        problems += "$label cut horizontally"
+                    }
+                }
+                val body = page.getChildAt(0)
+                page.scrollTo(0, body.bottom)
+                assertTrue("end of tab $language/${a.getString(id)} is reachable", page.scrollY + page.height >= body.bottom)
+                if (id == R.string.st_tab_system) {
+                    val title = a.getString(R.string.st_home)
+                    val info = views(page).filterIsInstance<TextView>().first {
+                        it.contentDescription == a.getString(R.string.st_info_about, title)
+                    }
+                    val density = a.resources.displayMetrics.density
+                    assertEquals(28.6f * density, info.textSize, .1f)
+                    val ring = (info.background as LayerDrawable).apply {
+                        setBounds(0, 0, info.width, info.height)
+                    }.getDrawable(0).bounds
+                    assertTrue("info ring is visible", ring.width() > 0)
+                    assertEquals("info ring is circular", ring.width(), ring.height())
+                    val label = (info.parent as ViewGroup).getChildAt(0) as TextView
+                    assertEquals("info stays on the label's baseline", label.top + label.baseline, info.top + info.baseline)
+                    assertEquals("info follows the label's color", label.currentTextColor, info.currentTextColor)
+                    info.performClick()
+                    val dialog = ShadowDialog.getLatestDialog()
+                    val detail = views(dialog.window!!.decorView).filterIsInstance<TextView>().first {
+                        it.text.startsWith(a.getString(R.string.st_home_desc))
+                    }
+                    assertEquals(24f * density, detail.textSize, .1f)
+                    dialog.dismiss()
+                }
+            }
+            controller.pause().stop().destroy()
+        }
+        assertTrue(problems.distinct().joinToString("\n"), problems.isEmpty())
     }
 
     /** A tab saved before the five tabs opens the same settings (Vehicle and 4G data: General, now the third tab). */

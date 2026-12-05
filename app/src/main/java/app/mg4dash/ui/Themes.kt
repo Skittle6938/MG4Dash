@@ -145,12 +145,16 @@ object Themes {
      * A context with MG4Dash's theme (background and buttons chosen), for windows outside the screens; enlarged in
      * Grand affichage unless [big] is false (what sits under MG's own buttons keeps its pixels).
      */
-    fun themed(context: Context, big: Boolean = BigDisplay.on(context)): Context {
+    fun themed(context: Context, big: Boolean = BigDisplay.on(context), fontScale: Float? = null): Context {
         val p = Prefs(context)
         val light = isLight(context)
         val bgs = if (light) BACKGROUNDS_LIGHT else BACKGROUNDS
         val accs = if (light) ACCENTS_LIGHT else ACCENTS
-        return android.view.ContextThemeWrapper(BigDisplay.wrap(context.applicationContext, big), R.style.Theme_MG4Launcher).apply {
+        val base = BigDisplay.wrap(context.applicationContext, big)
+        val display = fontScale?.let {
+            base.createConfigurationContext(android.content.res.Configuration(base.resources.configuration).apply { this.fontScale = it })
+        } ?: base
+        return android.view.ContextThemeWrapper(display, R.style.Theme_MG4Launcher).apply {
             theme.applyStyle(bgs.getOrElse(p.themeBackground) { bgs[0] }, true)
             theme.applyStyle(accs.getOrElse(p.themeAccent) { accs[DEFAULT_ACCENT] }, true)
             if (big) theme.applyStyle(if (light) R.style.MgBigLight else R.style.MgBigDark, true)

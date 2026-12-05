@@ -63,7 +63,7 @@ object UninstallWindow {
         val kit = Kit(a)
         val box = kit.column()
         box.addView(Windows.message(a, a.getString(R.string.un_dash_body)).apply { setTextColor(Themes.color(a, R.color.text_value)) })
-        box.addView(kit.text(a.getString(R.string.un_dash_note), 17f, R.color.text_sub).apply { setLineSpacing(0f, 1.1f) }, kit.lp(-1, -2, t = 10))
+        box.addView(Windows.message(a, a.getString(R.string.un_dash_note)), kit.lp(-1, -2, t = 10))
         lateinit var d: AlertDialog
         val cancel = Rows.ghostButton(a, a.getString(R.string.cancel)) { d.dismiss() }
         val hold = Rows.actionButton(a, a.getString(R.string.un_hold), danger = true) { Toasts.show(a, R.string.un_hold) }.apply {

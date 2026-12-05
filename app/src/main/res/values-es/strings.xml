@@ -249,7 +249,10 @@
     <string name="vh_soh_detail">Estimada sobre unos %1$s recorridos.</string>
     <string name="vh_soh_progress">Midiendo: %1$s %% de 15 %%, %2$s por ahora.</string>
     <string name="vh_soh_disclaimer" formatted="false">Estimación, no oficial. Referencia: energía de 100 % a 0 % mostrados.</string>
+    <string name="vh_soh_reset">Reiniciar la estimación</string>
+    <string name="vh_soh_reset_confirm">Se eliminan las mediciones de salud guardadas y comienza una nueva estimación. Se conservan el modelo y la capacidad de referencia.</string>
     <string name="st_home">PANTALLA DE INICIO</string>
+    <string name="st_info_about">Más sobre «%1$s»</string>
     <string name="st_home_desc">«Sustituir inicio SAIC» convierte MG4Dash en la pantalla de inicio. No se desinstala ni se borra nada: el inicio original solo se desactiva como pantalla de inicio y el resto del coche funciona como antes (cámara, radio, fuentes de audio, barra del sistema). El Modo mantenimiento lo reactiva con un toque, por ejemplo antes de una visita al concesionario.</string>
     <string name="st_replace">Sustituir inicio SAIC</string>
     <string name="st_valet">Modo mantenimiento</string>
@@ -352,6 +355,7 @@
     <string name="st_ha_token_set">Token: definido</string>
     <string name="st_ha_desc">Cree un token de acceso de larga duración en su perfil de Home Assistant. Los accesos podrán ejecutar scripts, automatizaciones, escenas, botones y cubiertas (portón, puerta de garaje). El botón arriba a la derecha del mapa muestra los accesos.</string>
     <string name="st_ha_settings">Ajustes de Home Assistant</string>
+    <string name="st_ha_setup_hint">Indica la dirección y el token de acceso.</string>
     <string name="st_ha_set_url">Dirección</string>
     <string name="st_ha_set_token">Token</string>
     <string name="st_ha_test">Probar</string>

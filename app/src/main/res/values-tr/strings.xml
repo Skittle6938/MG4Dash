@@ -249,7 +249,10 @@
     <string name="vh_soh_detail">Yaklaşık %1$s sürüşte tahmin edildi.</string>
     <string name="vh_soh_progress">Ölçülüyor: %%15\'in %%%1$s kadarı, şimdiye kadar %2$s.</string>
     <string name="vh_soh_disclaimer" formatted="false">Tahmini, resmi değil. Referans: gösterilen %100 ile %0 arası enerji.</string>
+    <string name="vh_soh_reset">Tahmini sıfırla</string>
+    <string name="vh_soh_reset_confirm">Kaydedilen batarya sağlığı ölçümleri silinir ve yeni bir tahmin başlar. Batarya modeli ve referans kapasite korunur.</string>
     <string name="st_home">ANA EKRAN</string>
+    <string name="st_info_about">%1$s hakkında daha fazla bilgi</string>
     <string name="st_home_desc">“SAIC ana ekranını değiştir” MG4Dash\'i ana ekran yapar. Hiçbir şey kaldırılmaz veya silinmez: orijinal ana ekran yalnızca ana ekran olarak kapatılır, aracın geri kalanı eskisi gibi çalışır (kamera, radyo, ses kaynakları, sistem çubuğu). Bakım modu onu tek dokunuşla yeniden açar, örneğin bayi ziyaretinden önce.</string>
     <string name="st_replace">SAIC ana ekranını değiştir</string>
     <string name="st_valet">Bakım modu</string>
@@ -352,6 +355,7 @@
     <string name="st_ha_token_set">Token: ayarlandı</string>
     <string name="st_ha_desc">Home Assistant profilinizde uzun ömürlü bir erişim tokenı oluşturun. Kısayollar daha sonra komut dosyalarını, otomasyonları, sahneleri, düğmeleri ve kapakları (bahçe kapısı, garaj kapısı) çalıştırabilir. Kısayolları göstermek için haritanın sağ üstündeki düğmeyi kullanın.</string>
     <string name="st_ha_settings">Home Assistant ayarları</string>
+    <string name="st_ha_setup_hint">Sunucu adresini ve erişim belirtecini girin.</string>
     <string name="st_ha_set_url">Adres</string>
     <string name="st_ha_set_token">Token</string>
     <string name="st_ha_test">Test et</string>

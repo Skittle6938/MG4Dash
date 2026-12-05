@@ -249,7 +249,10 @@
     <string name="vh_soh_detail">Odhad za přibližně %1$s jízdy.</string>
     <string name="vh_soh_progress">Měření: %1$s %% z 15 %%, zatím %2$s.</string>
     <string name="vh_soh_disclaimer" formatted="false">Odhad, nikoli oficiální údaj. Reference: energie zobrazená od 100 % do 0 %.</string>
+    <string name="vh_soh_reset">Resetovat odhad</string>
+    <string name="vh_soh_reset_confirm">Uložená měření stavu baterie se smažou a spustí se nový odhad. Model baterie a referenční kapacita zůstanou zachovány.</string>
     <string name="st_home">DOMOVSKÁ OBRAZOVKA</string>
+    <string name="st_info_about">Více o položce „%1$s“</string>
     <string name="st_home_desc">„Nahradit domovskou obrazovku SAIC“ nastaví MG4Dash jako domovskou obrazovku. Nic se neodinstaluje ani nesmaže: původní domovská obrazovka se pouze vypne jako domovská obrazovka a zbytek vozu funguje jako dřív (kamera, rádio, zdroje zvuku, systémová lišta). Režim údržby ji jedním dotykem znovu zapne, například před návštěvou servisu.</string>
     <string name="st_replace">Nahradit domovskou obrazovku SAIC</string>
     <string name="st_valet">Režim údržby</string>
@@ -352,6 +355,7 @@
     <string name="st_ha_token_set">Token: nastaven</string>
     <string name="st_ha_desc">Ve svém profilu Home Assistant vytvořte dlouhodobý přístupový token. Zkratky pak mohou spouštět skripty, automatizace, scény, tlačítka a clony (brána, garážová vrata). Zkratky zobrazíte tlačítkem vpravo nahoře na mapě.</string>
     <string name="st_ha_settings">Nastavení Home Assistant</string>
+    <string name="st_ha_setup_hint">Zadejte adresu serveru a přístupový token.</string>
     <string name="st_ha_set_url">Adresa</string>
     <string name="st_ha_set_token">Token</string>
     <string name="st_ha_test">Test</string>

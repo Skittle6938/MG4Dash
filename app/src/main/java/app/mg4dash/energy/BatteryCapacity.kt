@@ -116,6 +116,20 @@ object BatteryCapacity {
         app.mg4dash.system.DataFiles.live(context).edit().putFloat("soh_kwh", accKwh).putFloat("soh_drop", accDrop).putFloat("soh_km", accKm).apply()
     }
 
+    /** Start a new health estimate with the same model and reference capacity. */
+    @Synchronized
+    fun resetHealth(context: Context) {
+        accKwh = 0f
+        accDrop = 0f
+        accKm = 0f
+        app.mg4dash.system.DataFiles.live(context).edit()
+            .remove("soh_kwh").remove("soh_drop").remove("soh_km")
+            .remove("cap_current").remove("cap_current_drop").commit()
+        Prefs(context).raw.edit().remove("cap_samples").remove("battery_kwh").commit()
+        loaded = true
+        apply(context)
+    }
+
     /**
      * One observed second: [kwh] = energy out of the battery (negative when regenerating),
      * [drop] = % drop over the same second (negative if the % goes up), [km] = distance driven.
@@ -175,6 +189,7 @@ object BatteryCapacity {
      * Current capacity (wear included): the car's, otherwise MG4Dash's measurement. No more manual
      * setting: it froze by itself at the first measurement (the key existed) and the measurement was no longer followed.
      */
+    @Synchronized
     fun apply(context: Context) {
         val prefs = Prefs(context)
         val v = fromCar() ?: estimate(context)?.first ?: return

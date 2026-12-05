@@ -29,7 +29,7 @@ object TempCalibration {
         val steps = listOf(30, 60, 90, 120, 180, 240, 300, 420, 600, 900, 1200, 1800)
         fun mmss(sec: Int) = String.format(java.util.Locale.getDefault(), "%d:%02d", sec / 60, sec % 60)
         fun near(v: Int) = steps.indices.minBy { kotlin.math.abs(steps[it] - v) }
-        popup.note(activity.getString(R.string.ac_cycle_title))
+        popup.section(activity.getString(R.string.ac_cycle_title))
             .choice(activity.getString(R.string.ac_cycle_on), null, steps.map { mmss(it) }, { near(prefs.acCycleOnSec) }) { prefs.acCycleOnSec = steps[it] }
             .choice(activity.getString(R.string.ac_cycle_off), null, steps.map { mmss(it) }, { near(prefs.acCycleOffSec) }) { prefs.acCycleOffSec = steps[it] }
             .toggle(activity.getString(R.string.ac_cycle_resume), activity.getString(R.string.ac_cycle_resume_desc), { prefs.acCycleResume }) { prefs.acCycleResume = it }

@@ -736,8 +736,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
                 launchView { LyricsRepo.clear(); lyricsCacheInfo = LyricsRepo.info(); popup.refresh(); Toasts.show(activity, R.string.ly_cleared) }
             }
             .column()
-            .note(activity.getString(R.string.lyrics_mg4control_title))
-            .note(activity.getString(R.string.lyrics_mg4control_guide))
+            .note(activity.getString(R.string.lyrics_mg4control_title), activity.getString(R.string.lyrics_mg4control_guide))
             .action(activity.getString(R.string.lyrics_mg4control_copy), null, activity.getString(R.string.lyrics_mg4control_copy)) {
                 val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("MG4Dash overlay action", LyricsOverlayReceiver.ACTION_TOGGLE))

@@ -102,8 +102,8 @@ class BrightnessShots {
             val cv = all(root).filterIsInstance<CurveView>().single()
             assertTrue(cv.isShown)
             fun press(action: Int, px: Float, py: Float) { val e = MotionEvent.obtain(0, 0, action, px, py, 0); cv.onTouchEvent(e); e.recycle() }
-            press(MotionEvent.ACTION_DOWN, 44f + (cv.width - 54f) * 2.2f / 5f, (cv.height - 30f) - (cv.height - 40f) * 0.30f)
-            press(MotionEvent.ACTION_UP, 44f + (cv.width - 54f) * 2.2f / 5f, (cv.height - 30f) - (cv.height - 40f) * 0.30f)
+            press(MotionEvent.ACTION_DOWN, cv.xForLevel(2.2), cv.yForBrightness(0.30))
+            press(MotionEvent.ACTION_UP, cv.xForLevel(2.2), cv.yForBrightness(0.30))
             scrollTo(cv, 130)
             save(root, "brightness_v3_open_$tag.png")
             if (big) continue

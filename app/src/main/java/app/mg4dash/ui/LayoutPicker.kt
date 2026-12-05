@@ -74,7 +74,7 @@ object LayoutPicker {
         }
         box.addView(TextView(activity).apply {
             text = activity.getString(R.string.ly_title).uppercase(); letterSpacing = 0.12f
-            setTextColor(Themes.color(activity, R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextColor(Themes.color(activity, R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setPadding(dp(14), 0, 0, dp(6))
         })
         val all = HomeSlots.Layout.of(big)

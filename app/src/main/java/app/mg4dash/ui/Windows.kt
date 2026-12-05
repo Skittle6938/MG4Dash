@@ -34,12 +34,12 @@ object Windows {
 
     /** A window around [content]; [buttons] (optional) at the bottom right. */
     fun show(a: Activity, title: String, content: View?, icon: Int? = null, widthDp: Int = 900, sub: String? = null,
-             buttons: List<View> = emptyList(), onDismiss: () -> Unit = {}): AlertDialog {
+             buttons: List<View> = emptyList(), help: Rows.Help? = null, onDismiss: () -> Unit = {}): AlertDialog {
         lateinit var dialog: AlertDialog
         val body = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; background = Rows.windowBackground(a); setPadding(dp(a, 32), 0, dp(a, 32), dp(a, 28))
         }
-        body.addView(Rows.titleBar(a, icon, title, sub) { dialog.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 4) })
+        body.addView(Rows.titleBar(a, icon, title, sub, help) { dialog.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(a, 4) })
         // The content scrolls when taller than the screen allows (the title bar and the buttons stay in sight)
         val area = content?.let { Rows.scrolling(a, it, Rows.contentRoom(a, buttons.isNotEmpty())) }
         // Weighted: when the window gets less height than the guess (the car's bars, the dialog's own frame) the content
@@ -47,7 +47,7 @@ object Windows {
         area?.let { body.addView(it, LinearLayout.LayoutParams(-1, -2, 1f)) }
         if (buttons.isNotEmpty()) {
             val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-            buttons.forEachIndexed { i, b -> row.addView(b, LinearLayout.LayoutParams(-2, dp(a, 56)).apply { if (i > 0) leftMargin = dp(a, 14) }) }
+            buttons.forEachIndexed { i, b -> row.addView(b, LinearLayout.LayoutParams(-2, -2).apply { if (i > 0) marginStart = dp(a, 14) }) }
             body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(a, 24) })
         }
         dialog = AlertDialog.Builder(a).setView(body).create()
@@ -69,7 +69,7 @@ object Windows {
         val group = Rows.group(a)
         labels.forEachIndexed { i, label ->
             val row = LinearLayout(a).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = Rows.TAG_ROW; minimumHeight = dp(a, 72)
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = Rows.TAG_ROW; minimumHeight = dp(a, Rows.CHOICE_ROW_DP)
                 // A choice not offered now (#175): greyed, no touch
                 if (i in disabled) isEnabled = false else { Rows.touchable(this); setOnClickListener { d.dismiss(); onPick(i) } }
             }
@@ -78,7 +78,7 @@ object Windows {
                     LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)).apply { rightMargin = dp(a, 18) })
             }
             row.addView(TextView(a).apply {
-                text = label; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                text = label; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.TITLE_SP)
                 setTextColor(when { i in disabled -> Themes.color(a, R.color.text_disabled); i == selected -> Themes.select(a); else -> Themes.color(a, R.color.text_value) })
                 if (i == selected) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -102,7 +102,7 @@ object Windows {
 
     /** Grey text for a window's message. */
     fun message(a: Activity, text: CharSequence) = TextView(a).apply {
-        this.text = text; setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setLineSpacing(0f, 1.15f)
+        this.text = text; setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); setLineSpacing(0f, 1.15f)
     }
 
     /**

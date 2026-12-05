@@ -30,10 +30,10 @@ internal class WheelWindow(private val a: Activity) {
         columns.removeAllViews()
         WheelSide.values().forEach { side ->
             val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            box.addView(Rows.header(a, s(side.title)).apply { textSize = 23f; letterSpacing = 0.03f })
+            box.addView(Rows.header(a, s(side.title)))
             val group = Rows.group(a)
             WheelPress.values().forEach { press ->
-                Rows.add(group, Rows.row(a, s(press.title), WheelShortcuts.label(a, WheelShortcuts.action(a, side, press)), Rows.chevron(a), 23f) {
+                Rows.add(group, Rows.row(a, s(press.title), WheelShortcuts.label(a, WheelShortcuts.action(a, side, press)), Rows.chevron(a)) {
                     pick(side, press)
                 })
             }

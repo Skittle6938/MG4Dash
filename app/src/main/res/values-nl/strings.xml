@@ -249,7 +249,10 @@
     <string name="vh_soh_detail">Geschat over ongeveer %1$s gereden.</string>
     <string name="vh_soh_progress">Meting: %1$s %% van 15 %%, tot nu toe %2$s.</string>
     <string name="vh_soh_disclaimer" formatted="false">Schatting, niet officieel. Referentie: energie van 100 % tot 0 % getoond.</string>
+    <string name="vh_soh_reset">Schatting resetten</string>
+    <string name="vh_soh_reset_confirm">De opgeslagen metingen van de accuconditie worden gewist en er start een nieuwe schatting. Het accumodel en de referentiecapaciteit blijven behouden.</string>
     <string name="st_home">STARTSCHERM</string>
+    <string name="st_info_about">Meer over ‘%1$s’</string>
     <string name="st_home_desc">„SAIC-start vervangen” maakt MG4Dash het startscherm. Er wordt niets verwijderd of gewist: het originele startscherm wordt alleen uitgeschakeld als startscherm en de rest van de auto werkt zoals voorheen (camera, radio, audiobronnen, systeembalk). De Onderhoudsmodus zet het met één tik weer aan, bijvoorbeeld vóór een dealerbezoek.</string>
     <string name="st_replace">SAIC-start vervangen</string>
     <string name="st_valet">Onderhoudsmodus</string>
@@ -352,6 +355,7 @@
     <string name="st_ha_token_set">Token: ingesteld</string>
     <string name="st_ha_desc">Maak een langlevend toegangstoken aan in je Home Assistant-profiel. Snelkoppelingen kunnen dan scripts, automatiseringen, scènes, knoppen en afdekkingen (poort, garagedeur) starten. De knop rechtsboven op de kaart toont de snelkoppelingen.</string>
     <string name="st_ha_settings">Home Assistant-instellingen</string>
+    <string name="st_ha_setup_hint">Vul het serveradres en het toegangstoken in.</string>
     <string name="st_ha_set_url">Adres</string>
     <string name="st_ha_set_token">Token</string>
     <string name="st_ha_test">Testen</string>

@@ -1,6 +1,7 @@
 package app.mg4dash.settings
 
 import android.app.Activity
+import android.content.Context
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -9,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.system.Profiles
+import app.mg4dash.ui.Rows
 import app.mg4dash.ui.Themes
 
 /**
@@ -16,26 +18,23 @@ import app.mg4dash.ui.Themes
  */
 object ProfileWindow {
     /** The banner's button, its name following the current profile. */
-    fun button(activity: Activity, onSwitched: () -> Unit): TextView = TextView(activity).apply {
+    fun button(activity: Activity, viewContext: Context = activity, onSwitched: () -> Unit): TextView = TextView(viewContext).apply {
         val d = activity.resources.displayMetrics.density
         text = bannerText(activity)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.BUTTON_SP); gravity = Gravity.CENTER; maxLines = 2
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.BUTTON_SP); gravity = Gravity.CENTER; maxLines = 2
+        maxWidth = (440 * d).toInt(); minimumHeight = (Rows.CONTROL_DP * d).toInt()
+        ellipsize = android.text.TextUtils.TruncateAt.END
         setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity, R.color.chip_text))
-        setBackgroundResource(R.drawable.bg_chip); setPadding((20 * d).toInt(), 0, (20 * d).toInt(), 0)
+        setBackgroundResource(R.drawable.bg_chip); setPadding((20 * d).toInt(), (4 * d).toInt(), (20 * d).toInt(), (4 * d).toInt())
         setOnClickListener { menu(activity, it, onSwitched) }
     }
 
-    private fun bannerText(activity: Activity): CharSequence {
+    private fun bannerText(activity: Activity): String {
         val active = Profiles.current(activity)
         val owner = Profiles.dashboardOwner(activity)
         val name = activity.getString(R.string.pf_menu, active.name) + "  ▾"
         if (owner.id == active.id) return name
-        return android.text.SpannableStringBuilder(name).apply {
-            append("\n")
-            val start = length
-            append(activity.getString(R.string.pf_owner, owner.name))
-            setSpan(android.text.style.RelativeSizeSpan(0.7f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
+        return "$name\n" + activity.getString(R.string.pf_owner, owner.name)
     }
 
     /** Quick switch; the manager selects a draft independently from the active driver. */
@@ -62,23 +61,20 @@ object ProfileWindow {
              onSaved: (Profiles.Profile) -> Unit) {
         val d = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
-        fun label(res: Int) = TextView(activity).apply {
-            text = activity.getString(res).uppercase(); letterSpacing = 0.1f
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); setTextColor(Themes.color(activity, R.color.text_title)); setPadding(0, dp(16), 0, dp(8))
-        }
+        fun label(res: Int) = Rows.header(activity, activity.getString(res)).apply { setPadding(0, dp(16), 0, dp(8)) }
         fun chip(text: String, onClick: () -> Unit) = TextView(activity).apply {
-            this.text = text; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            this.text = text; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.BUTTON_SP)
             setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity, R.color.chip_text))
-            setBackgroundResource(R.drawable.bg_chip); setPadding(dp(18), dp(8), dp(18), dp(8)); minHeight = dp(56); setOnClickListener { onClick() }
+            setBackgroundResource(R.drawable.bg_chip); setPadding(dp(18), dp(8), dp(18), dp(8)); minHeight = dp(Rows.CONTROL_DP); setOnClickListener { onClick() }
         }
         val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(28), dp(4), dp(28), 0) }
         box.addView(label(R.string.pf_name))
         val name = EditText(activity).apply {
-            setSingleLine(); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setSingleLine(); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP)
             filters = arrayOf(android.text.InputFilter.LengthFilter(Profiles.NAME_MAX))
             setTextColor(Themes.color(activity, R.color.text_value))
         }
-        box.addView(name, LinearLayout.LayoutParams(-1, dp(60)))
+        box.addView(name, LinearLayout.LayoutParams(-1, dp(Rows.CONTROL_DP)))
         var fromCurrent = true
         if (duplicate == null) {
             box.addView(label(R.string.pf_start))
@@ -90,7 +86,7 @@ object ProfileWindow {
             row.addView(a, LinearLayout.LayoutParams(0, -1, 1f)); row.addView(b, LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = dp(10) })
             paint(); box.addView(row)
         }
-        val error = TextView(activity).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Themes.color(activity, R.color.accent_heat)); setPadding(0, dp(8), 0, 0) }
+        val error = TextView(activity).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); setTextColor(Themes.color(activity, R.color.accent_heat)); setPadding(0, dp(8), 0, 0) }
         box.addView(error)
         lateinit var dialog: android.app.AlertDialog
         fun save() {
