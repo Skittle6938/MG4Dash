@@ -1578,6 +1578,8 @@
     <string name="st_storage_clean">Limpiar ahora</string>
     <string name="st_car_logs">Limitar los registros del sistema original</string>
     <string name="st_car_logs_desc">El sistema del coche (no MG4Dash) escribe unos 180 MB de registros por hora. MG4Dash los limita a 150 MB.</string>
+    <string name="st_saic_log">Desactivar el registro de depuración de SAIC</string>
+    <string name="st_saic_log_desc">Unos 250 MB menos de escrituras por hora en la memoria del coche. Los registros sin conexión de SAIC, útiles en caso de avería, ya no se guardan.</string>
     <string name="vh_locked">Bloqueado</string>
     <string name="vh_unlocked">Desbloqueado</string>
     <string name="vh_doors">Puertas</string>
