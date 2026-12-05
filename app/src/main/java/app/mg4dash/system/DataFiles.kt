@@ -125,6 +125,19 @@ object DataFiles {
             }?.takeIf { it.isNotEmpty() }?.joinToString(" | ")
     } catch (_: Exception) { null }
 
+    /**
+     * What each ext4 partition was sent since it was formatted and since this boot (#111), in MB, read-only:
+     * lifetime_write_kbytes and session_write_kbytes. Null when the system refuses it (the adb shell is refused).
+     */
+    fun ext4Writes(): String? = try {
+        java.io.File("/sys/fs/ext4").listFiles { f -> f.name.startsWith("mmcblk") || f.name.startsWith("dm-") }?.sortedBy { it.name }
+            ?.mapNotNull { d ->
+                fun mb(n: String) = try { java.io.File(d, n).readText().trim().toLong() / 1024 } catch (_: Exception) { null }
+                val life = mb("lifetime_write_kbytes") ?: return@mapNotNull null
+                "${d.name} ${life} MB (boot ${mb("session_write_kbytes") ?: "?"} MB)"
+            }?.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    } catch (_: Exception) { null }
+
     /** Writes of each data file since the last call (the hourly log line). */
     fun writesSinceLast(): String = listOfNotNull(live, history).joinToString { "${it.name} ${it.takeWrites()}" }
 
