@@ -40,14 +40,26 @@ object PhoneProfile {
         check(app, "start")
     }
 
+    /** The profile the car's start just applied (05/12): the same phone's profile is not applied twice. */
+    @Volatile private var startApplied: String? = null
+
+    /** The start profile is applied: a phone already connected is looked at now (#169, 05/12). */
+    fun afterStart(context: Context, applied: String?) {
+        startApplied = applied
+        if (started) check(context.applicationContext, "after the start profile")
+    }
+
     /** A phone connected now: its profile, once per start. */
     fun check(context: Context, why: String) {
         if (decided) return
+        // The start profile still waits for the car link: the phone comes after it (afterStart), never during (05/12)
+        if (Profiles.startPending) { Log.i(TAG, "phone check ($why) after the start profile"); return }
         val list = Profiles.list(context)
         if (list.none { it.phoneEnabled } || !BtAudio.phoneConnected()) return
         val current = Profiles.current(context).id
         val id = choose(list, current, BtAudio.connectedPhoneAddresses(), Profiles.manualThisStart, decided, reapplyCurrent = true) ?: return
         decided = true
+        if (id == current && id == startApplied) { Log.i(TAG, "phone's profile already applied at the car's start ($why)"); return }
         if (id == current) {
             val hasPreset = ProfileCategory.values().any { it != ProfileCategory.DASHBOARD && Profiles.enabled(context, id, it) && Profiles.values(context, id, it).isNotEmpty() }
             if (!hasPreset) return

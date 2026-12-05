@@ -225,27 +225,61 @@ object Profiles {
         else -> profiles.firstOrNull { it.id == choice }?.id ?: current
     }
 
-    /** A new start of the car (not a restart of MG4Dash): the boot counter changed since the last time we looked. */
-    internal fun newBoot(c: Context, bootCount: Int?): Boolean {
-        val s = store(c)
-        val seen = s.getInt("start_boot", -1)
-        if (bootCount == null || bootCount == seen) return false
-        s.edit().putInt("start_boot", bootCount).apply()
-        return true
-    }
+    /**
+     * A new start of the car (not a restart of MG4Dash): the boot counter differs from the one whose start profile was
+     * applied. Nothing written here: [markBoot] once the profile is applied or given up, so that MG4Dash restarted
+     * while waiting tries again (05/12).
+     */
+    internal fun newBoot(c: Context, bootCount: Int?): Boolean = bootCount != null && bootCount != store(c).getInt("start_boot", -1)
+
+    internal fun markBoot(c: Context, bootCount: Int) { store(c).edit().putInt("start_boot", bootCount).commit() }
+
+    /** The longest wait for the car link at the start; then what can be applied is (05/12). */
+    internal const val START_WAIT_MS = 60_000L
+    private const val START_STEP_MS = 250L
+
+    /** The start profile waits for the car link: the paired phone's profile comes after it, never during (05/12). */
+    @Volatile var startPending = false
+        internal set
+
+    /** The car link is ready for a profile: connected, its driving mode read (05/12). */
+    internal fun linkReady(s: app.mg4dash.car.VehicleState): Boolean = s.connected && s.driveMode != null
 
     /**
      * At the car's start, before a paired phone is looked at: the chosen profile applied with its categories (driving
-     * mode, comfort…; one pedal as ever, strong first). A paired phone connecting after still switches.
+     * mode, comfort…; one pedal as ever, strong first) once the car link is ready, or after [START_WAIT_MS] anyway.
+     * Applied at once from MG4Dash's start, the car had read nothing yet and the settings were lost (05/12, Marc). A
+     * paired phone connecting after still switches.
      */
-    fun applyAtStart(c: Context) {
+    fun applyAtStart(c: Context, ready: () -> Boolean = { linkReady(app.mg4dash.car.CarBridge.state.value) },
+                     handler: android.os.Handler = android.os.Handler(android.os.Looper.getMainLooper())) {
         val boot = try { android.provider.Settings.Global.getInt(c.contentResolver, android.provider.Settings.Global.BOOT_COUNT) } catch (_: Exception) { null }
         if (!newBoot(c, boot)) return
         val choice = startChoice(c)
         val id = startTarget(choice, list(c), current(c).id)
-        if (id == null) { Log.i(TAG, "car start: no profile applied (option)"); return }
-        Log.i(TAG, "car start: profile ${list(c).firstOrNull { it.id == id }?.name} applied ($choice)")
-        switchTo(c, id, START)
+        if (id == null) { markBoot(c, boot!!); Log.i(TAG, "car start (boot $boot): no profile applied (option)"); return }
+        val name = list(c).firstOrNull { it.id == id }?.name
+        Log.i(TAG, "car start (boot $boot): profile $name ($choice), waiting for the car link")
+        startPending = true
+        val t0 = android.os.SystemClock.uptimeMillis()
+        handler.post(object : Runnable {
+            override fun run() {
+                val waited = android.os.SystemClock.uptimeMillis() - t0
+                val ok = try { ready() } catch (_: Exception) { false }
+                if (!ok && waited < START_WAIT_MS) { handler.postDelayed(this, START_STEP_MS); return }
+                if (ok) Log.i(TAG, "car start: car link ready in $waited ms, profile $name applied")
+                else Log.w(TAG, "car start: car link not ready after $waited ms, profile $name applied anyway")
+                try {
+                    // Chosen by hand meanwhile (a star, the menu): that choice stays
+                    if (manualThisStart) Log.i(TAG, "car start: a profile chosen by hand meanwhile, start profile skipped")
+                    else switchTo(c, id, START)
+                } finally {
+                    markBoot(c, boot!!)
+                    startPending = false
+                }
+                PhoneProfile.afterStart(c, if (manualThisStart) null else id)
+            }
+        })
     }
 
     /** [id] deleted: never the last; the current one hands over first (to the next in the list). */
