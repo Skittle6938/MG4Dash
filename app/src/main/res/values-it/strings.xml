@@ -1771,4 +1771,8 @@
     <string name="bg_failed">Impossibile leggere questa immagine.</string>
     <string name="st_air_neutral">Colore dell\'aria sempre neutro</string>
     <string name="st_media_hide_art">Nascondi la copertina</string>
+    <string name="cc_opt_hide">Nascondi il lucchetto e i finestrini</string>
+    <string name="cc_opt_hide_desc">L\'auto prende il loro posto, più grande e centrata.</string>
+    <string name="cc_opt_power">Potenza in diretta sotto l\'auto</string>
+    <string name="cc_opt_power_desc">Potenza consumata e recuperata, mostrata solo in READY.</string>
 </resources>

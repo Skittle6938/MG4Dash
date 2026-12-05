@@ -346,6 +346,8 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
 class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     /** Tick size (sp); larger in the "power" energy card (#29). */
     var labelSp = 12f
+    /** The scale's figures under the bar (−50, 0, +140); off on the car card (#178), the bar then centred in its height. */
+    var showScale = true
     var kw: Float = 0f
         set(v) {
             if (v == field) return   // same value at each home refresh: nothing to redraw
@@ -422,7 +424,7 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     /** Height of the bar's middle (view coordinates). */
     fun barCenterY(): Float {
         val h = height.toFloat()
-        val labels = h >= 26 * d
+        val labels = showScale && h >= 26 * d
         val barH = (if (labels) h * 0.42f else h * 0.6f).coerceAtMost(14 * d)
         return (if (labels) 4 * d else (h - barH) / 2f) + barH / 2f
     }
@@ -438,7 +440,7 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         if (now - peakAt > PEAK_HOLD_MS) peak = maxOf(kw.coerceAtLeast(0f), peak - DECAY_KW_PER_S * dt)
         if (now - peakRegenAt > PEAK_HOLD_MS) peakRegen = maxOf((-kw).coerceAtLeast(0f), peakRegen - DECAY_KW_PER_S * dt)
 
-        val labels = h >= 26 * d
+        val labels = showScale && h >= 26 * d
         val barH = (if (labels) h * 0.42f else h * 0.6f).coerceAtMost(14 * d)
         val top = if (labels) 4 * d else (h - barH) / 2f
         val bottom = top + barH
