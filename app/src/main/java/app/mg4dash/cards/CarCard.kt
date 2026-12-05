@@ -306,6 +306,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k
+        // The mirror on the floor in profile, as on the Vehicle page (05/12)
+        car.reflection = !q
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
         car.show(look.config(view), (m.w * k).toInt())
         fun under(p: LinearLayout, wheel: String, ground: Float) {
