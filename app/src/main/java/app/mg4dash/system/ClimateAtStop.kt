@@ -12,7 +12,8 @@ import app.mg4dash.car.VehicleState
  * - when the car is READY again after a real stop (as #176) or at the first READY after the head unit started, it is
  *   put back through the profile's own application (only what differs is sent, read back, sent once more), then
  *   checked again a little later in case the car turns the climate on after MG4Dash;
- * - never after a short stop, never while "Keep climate on" runs;
+ * - never after a short stop, never while "Keep climate on" runs; a change by the driver (the climate key under the
+ *   screen, MG4Dash's climate controls) stops it for this start;
  * - a start profile that sets the climate (Comfort ticked, climate on or off) wins: nothing is put back.
  */
 object ClimateAtStop {
@@ -93,6 +94,16 @@ object ClimateAtStop {
     }
 
     fun disarm() { armed = emptyMap(); armedUntil = 0L }
+
+    /**
+     * The driver changed the climate (a key, the card, the Climate page, the wheel's pop-up): nothing more is put back
+     * at this start, the checks after READY included. Profile writes are not the driver's (CarBridge tells them apart).
+     */
+    fun userTouched(how: String) {
+        if (armedUntil == 0L) return
+        Log.i(TAG, "climate changed by the driver ($how): not put back again at this start")
+        disarm()
+    }
 
     private fun keepOnRunning() = app.mg4dash.climate.ClimateHold.status.value.phase.let {
         it == app.mg4dash.climate.ClimateHold.Phase.ARMED || it == app.mg4dash.climate.ClimateHold.Phase.WAITING ||

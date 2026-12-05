@@ -717,7 +717,7 @@ object CarBridge {
 
     /** Climate command on old SDK firmwares (blocking, so off the main thread). */
     private fun legacy(label: String, action: () -> Boolean) {
-        ownCommandAt = android.os.SystemClock.elapsedRealtime()
+        ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             val front = ourFrontTask()
             val ok = try { action() } catch (e: Exception) { Log.w(TAG, "SET $label: ${e.message}"); false }
@@ -783,6 +783,12 @@ object CarBridge {
 
     /** Last climate command sent by MG4Dash (elapsedRealtime). */
     @Volatile private var ownCommandAt = 0L
+
+    /** A climate command leaves: noted; one that is not a profile's is the driver's (#179: the climate put back stops). */
+    private fun ownCommand() {
+        ownCommandAt = android.os.SystemClock.elapsedRealtime()
+        if (profileJob.get() == null) app.mg4dash.system.ClimateAtStop.userTouched("MG4Dash")
+    }
 
     /**
      * Diagnostic (#62): climate turned on by the car (button under the screen), not by MG4Dash. On some
@@ -915,7 +921,7 @@ object CarBridge {
 
     private fun command(label: String, action: (HvacService) -> Unit) {
         if (BuildConfig.MOCK) { MockCar.command(label, _state); return }
-        ownCommandAt = android.os.SystemClock.elapsedRealtime()
+        ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             val h = hvac ?: run { Log.w(TAG, "$label ignored: climate not connected"); return@launch }
             try {
@@ -1206,7 +1212,7 @@ object CarBridge {
         advance: (HvacService) -> Unit,
     ) {
         if (BuildConfig.MOCK) { MockCar.command(label, _state); return }
-        ownCommandAt = android.os.SystemClock.elapsedRealtime()
+        ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
                 val h = hvac ?: run { Log.w(TAG, "$label ignored: climate not connected"); return@launch }
@@ -1283,7 +1289,7 @@ object CarBridge {
         val rec = sp?.getInt("manual_recirc", -1)?.takeIf { it in 0..2 }
         Log.i(TAG, "leaving AUTO, back to fan $fan, direction $dir, recirc $rec")
         if (BuildConfig.MOCK) { _state.value = _state.value.copy(autoOn = false, fanSpeed = fan ?: _state.value.fanSpeed, fanDirection = dir ?: _state.value.fanDirection, recirc = rec ?: _state.value.recirc, hvacOn = if (thenOff) false else _state.value.hvacOn); return }
-        ownCommandAt = android.os.SystemClock.elapsedRealtime()
+        ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
                 if (useLegacy) {
@@ -1372,7 +1378,7 @@ object CarBridge {
         if (BuildConfig.MOCK) { _state.value = _state.value.copy(recirc = target); return }
         _state.value = _state.value.copy(recirc = target)
         if (recircRunning.getAndSet(true)) return   // the steps under way go on to this last mode
-        ownCommandAt = android.os.SystemClock.elapsedRealtime()
+        ownCommand()
         scope.launch {
             val front = if (useLegacy) ourFrontTask() else null
             try {

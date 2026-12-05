@@ -108,5 +108,15 @@ class ClimateAtStopTest {
         assertTrue("sent $sent", PresetField.HVAC to 0 in sent)
     }
 
+    @Test fun aDriversChangeStopsItForThisStart() {
+        Prefs(c).climateRestore = true
+        ClimateAtStop.remember(c, off)
+        val id = Profiles.current(c).id
+        ClimateAtStop.arm(c, id, "test", now = 1_000L)
+        ClimateAtStop.userTouched("climate key")
+        assertTrue(ClimateAtStop.pending(c, id, now = 2_000L).isEmpty())
+        assertFalse(ClimateAtStop.drifted(CarBridge.state.value, now = 16_000L))
+    }
+
     @Test fun sharedByEveryProfile() = assertFalse(Profiles.isPersonal(ClimateAtStop.KEY))
 }
