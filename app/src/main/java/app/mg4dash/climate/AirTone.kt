@@ -48,5 +48,11 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
          * default). The mode's word (heating, cooling, ventilation) keeps following [tone].
          */
         fun shown(tone: AirTone, alwaysNeutral: Boolean): AirTone = if (alwaysNeutral) NEUTRAL else tone
+
+        /**
+         * The Climate page's set-point bar (#34, 05/12): orange only while the air is shown heating, blue otherwise, as
+         * the card's bars; so with the neutral option it stays blue whatever the set point.
+         */
+        fun barColour(shown: AirTone): Int = if (shown == HEAT) app.mg4dash.R.color.accent_heat else app.mg4dash.R.color.accent_cold
     }
 }
