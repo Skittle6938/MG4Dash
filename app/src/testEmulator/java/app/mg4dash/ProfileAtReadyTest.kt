@@ -19,7 +19,8 @@ class ProfileAtReadyTest {
 
     @Test fun alreadyReadyWhenDashStartsNothingToCatchUp() {
         val w = ProfileAtReady.Watch()
-        assertEquals(Decision.NONE, w.step(true, null, 0))
+        assertEquals(Decision.READY_AT_START, w.step(true, null, 0))
+        assertEquals(Decision.NONE, w.step(true, null, 2_000))
         assertEquals(Decision.NONE, w.step(false, null, 10_000))
         assertEquals(Decision.SHORT_STOP, w.step(true, null, 70_000))
     }

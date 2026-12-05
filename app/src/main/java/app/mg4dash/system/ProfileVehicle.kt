@@ -247,9 +247,10 @@ object ProfileVehicle {
         cancel()
         val epoch = activation
         if (Prefs(c).valetMode) { dashboard?.invoke(); return }
-        val targets = order.filter { Profiles.enabled(c, id, it) }
+        val own = order.filter { Profiles.enabled(c, id, it) }
             .flatMap { Profiles.values(c, id, it).entries }.associate { it.toPair() }
-            .filterKeys { it.supported() }
+        // #179: the climate as it was left, while it is being put back (never over the profile's own settings)
+        val targets = (ClimateAtStop.pending(c, id).filterKeys { it !in own } + own).filterKeys { it.supported() }
         if (targets.isEmpty()) { dashboard?.invoke(); return }
         // What is sent and what the car says now (05/12: the start profile's settings lost before the car link was up)
         Log.i("Profiles", "profile $id: ${targets.size} setting(s) to apply, car link ${if (CarBridge.state.value.connected) "up" else "down"}: " +

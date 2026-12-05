@@ -1775,4 +1775,6 @@
     <string name="cc_opt_hide_desc">Das Auto nimmt ihren Platz ein, größer und mittig.</string>
     <string name="cc_opt_power">Leistung live unter dem Auto</string>
     <string name="cc_opt_power_desc">Verbrauchte und rekuperierte Leistung, nur in READY angezeigt.</string>
+    <string name="st_clim_restore">Klima wie beim Ausschalten wiederherstellen</string>
+    <string name="st_clim_restore_desc">Beim Start nimmt die Klima den Zustand an, den sie beim Ausschalten des Autos hatte. Das Startprofil hat Vorrang, wenn es die Klima einstellt.</string>
 </resources>

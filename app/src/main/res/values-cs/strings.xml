@@ -1775,4 +1775,6 @@
     <string name="cc_opt_hide_desc">Auto zaujme jejich místo, větší a uprostřed.</string>
     <string name="cc_opt_power">Výkon živě pod autem</string>
     <string name="cc_opt_power_desc">Odebíraný a rekuperovaný výkon, zobrazený jen v READY.</string>
+    <string name="st_clim_restore">Obnovit klimatizaci jako při vypnutí</string>
+    <string name="st_clim_restore_desc">Při startu se klimatizace vrátí do stavu, který měla při vypnutí vozu. Startovací profil má přednost, pokud klimatizaci nastavuje.</string>
 </resources>

@@ -1775,4 +1775,6 @@
     <string name="cc_opt_hide_desc">De auto neemt hun plaats in, groter en gecentreerd.</string>
     <string name="cc_opt_power">Live vermogen onder de auto</string>
     <string name="cc_opt_power_desc">Verbruikt en teruggewonnen vermogen, alleen in READY.</string>
+    <string name="st_clim_restore">Klimaat herstellen zoals bij het uitschakelen</string>
+    <string name="st_clim_restore_desc">Bij het starten krijgt het klimaat de stand terug die het had toen de auto uitging. Het startprofiel gaat voor als het het klimaat instelt.</string>
 </resources>

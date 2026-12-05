@@ -228,6 +228,11 @@ class Prefs(context: Context) {
         get() = sp.getString("weather_city", "Paris") ?: "Paris"
         set(v) = sp.edit().putString("weather_city", v).apply()
 
+    /** #179: the climate put back at start as it was left (on or off, set point, fan…). Off by default, shared. */
+    var climateRestore: Boolean
+        get() = sp.getBoolean(ClimateAtStop.KEY, false)
+        set(v) = sp.edit().putBoolean(ClimateAtStop.KEY, v).apply()
+
     /** Keep climate on (long press on the climate power button). Off by default. */
     var climateHoldEnabled: Boolean
         get() = sp.getBoolean("climhold_enabled", false)
