@@ -1579,7 +1579,7 @@
     <string name="st_car_logs">Logboeken van het originele systeem beperken</string>
     <string name="st_car_logs_desc">Het systeem van de auto (niet MG4Dash) schrijft ongeveer 180 MB logboeken per uur. MG4Dash beperkt ze tot 150 MB.</string>
     <string name="st_saic_log">Debuglogboek van SAIC uitschakelen</string>
-    <string name="st_saic_log_desc">130 tot 230 MB minder schrijfacties per uur op het geheugen van de auto. De offline logboeken van SAIC, nuttig bij storingen, worden niet meer bewaard.</string>
+    <string name="st_saic_log_desc">130 tot 230 MB minder schrijfacties per uur op het geheugen van de auto. De offline logboeken van SAIC, nuttig bij storingen, worden niet meer bewaard: zet het uit om ze terug te krijgen, bijvoorbeeld voor een bezoek aan de dealer.</string>
     <string name="vh_locked">Vergrendeld</string>
     <string name="vh_unlocked">Ontgrendeld</string>
     <string name="vh_doors">Portieren</string>
