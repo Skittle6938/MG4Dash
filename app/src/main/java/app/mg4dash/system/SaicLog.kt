@@ -26,8 +26,12 @@ object SaicLog {
     private const val LIST_DEFAULT = "1:app;1:kernel"
     private const val SERVICE = "bdlogd_start"
 
-    /** Checks after MG4Dash's start: SAIC's app may turn the log back on after it. Then every half hour. */
-    internal val CHECKS_MS = longArrayOf(0, 30_000, 60_000, 120_000, 300_000, 600_000)
+    /**
+     * Checks after MG4Dash's start: every 5 s for 2 min (SAIC's app turns the log back on about 20 s after MG4Dash's
+     * start, 3.5 MB written before the 30 s check on 5/12), then at 5 and 10 min, then every half hour. A check that
+     * finds the log off writes nothing, not even a log line.
+     */
+    internal val CHECKS_MS = LongArray(25) { it * 5_000L } + longArrayOf(300_000, 600_000)
     internal const val LATER_MS = 30 * 60_000L
 
     /** System properties, replaced in the tests. */
