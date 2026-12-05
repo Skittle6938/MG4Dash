@@ -86,5 +86,12 @@ class SaicLogTest {
         assertFalse(SaicLog.check(ctx, "test"))
     }
 
+    @Test fun checkedEvery5sForTwoMinutes() {
+        val early = SaicLog.CHECKS_MS.filter { it <= 120_000 }
+        assertEquals(0L, early.first()); assertEquals(120_000L, early.last())
+        assertTrue(early.zipWithNext().all { (a, b) -> b - a == 5_000L })
+        assertTrue(SaicLog.CHECKS_MS.last() < SaicLog.LATER_MS)
+    }
+
     @Test fun sharedByEveryProfile() = assertFalse(Profiles.isPersonal(SaicLog.KEY))
 }
