@@ -19,13 +19,13 @@
     </style>
     <style name="MgAccent.Blue" parent="">
         <item name="mgAction">#FF2979FF</item>
-        <item name="mgSelect">#FF00D2FF</item>
+        <item name="mgSelect">#FF8CB8FF</item>
         <item name="mgActionPressed">#FF1C54B2</item>
         <item name="mgActionDeep">#FF123672</item>
         <item name="mgActionDeeper">#FF0D2651</item>
         <item name="mgActionBorder">#FF4F91FF</item>
         <item name="mgActionTint">#262979FF</item>
-        <item name="mgSelectTint">#2600D2FF</item>
+        <item name="mgSelectTint">#268CB8FF</item>
         <item name="colorAccent">#FF2979FF</item>
     </style>
     <style name="MgAccent.Grey" parent="">
@@ -90,13 +90,13 @@
     </style>
     <style name="MgAccentLight.Blue" parent="">
         <item name="mgAction">#FF1E63D6</item>
-        <item name="mgSelect">#FF0088AD</item>
+        <item name="mgSelect">#FF1548A8</item>
         <item name="mgActionPressed">#FF154595</item>
         <item name="mgActionDeep">#FF0D2C60</item>
         <item name="mgActionDeeper">#FF091F44</item>
         <item name="mgActionBorder">#FF467FDD</item>
         <item name="mgActionTint">#261E63D6</item>
-        <item name="mgSelectTint">#260088AD</item>
+        <item name="mgSelectTint">#261548A8</item>
         <item name="colorAccent">#FF1E63D6</item>
     </style>
     <style name="MgAccentLight.Grey" parent="">

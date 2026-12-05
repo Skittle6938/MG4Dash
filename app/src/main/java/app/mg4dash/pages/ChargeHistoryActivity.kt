@@ -230,7 +230,7 @@ class ChargeHistoryActivity : PageActivity() {
                     val picked = day == at
                     cell.background = GradientDrawable().apply {
                         cornerRadius = kit.dp(8).toFloat(); setColor(kit.color(R.color.button_idle))
-                        if (picked) setStroke(kit.dp(2), kit.color(R.color.accent_cold))
+                        if (picked) setStroke(kit.dp(2), app.mg4dash.ui.Themes.select(this@ChargeHistoryActivity))
                     }
                     cell.addView(kit.text("$dayN", 14f, R.color.text_sub), FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { leftMargin = kit.dp(6); topMargin = kit.dp(3) })
                     val dots = kit.row().apply { gravity = Gravity.CENTER }
