@@ -1775,6 +1775,10 @@
     <string name="cc_opt_hide_desc">La voiture prend leur place, plus grande et centrée.</string>
     <string name="cc_opt_power">Puissance en direct sous la voiture</string>
     <string name="cc_opt_power_desc">Puissance consommée et récupérée, affichée en READY seulement.</string>
-    <string name="st_clim_restore">Remettre la clim comme à l\'arrêt</string>
-    <string name="st_clim_restore_desc">Au démarrage, la clim reprend l\'état qu\'elle avait quand la voiture s\'est éteinte. Le profil de démarrage passe avant s\'il règle la clim.</string>
+    <string name="st_clim_start">Clim au démarrage</string>
+    <string name="st_clim_start_desc">Réglée une fois la voiture prête. Le profil de démarrage passe avant s\'il règle la clim.</string>
+    <string name="st_clim_start_nothing">Ne rien faire</string>
+    <string name="st_clim_start_last">Comme à l\'arrêt</string>
+    <string name="st_clim_start_on">Toujours allumée</string>
+    <string name="st_clim_start_off">Toujours éteinte</string>
 </resources>

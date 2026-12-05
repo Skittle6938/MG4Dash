@@ -1775,6 +1775,10 @@
     <string name="cc_opt_hide_desc">The car takes their place, larger and centred.</string>
     <string name="cc_opt_power">Live power under the car</string>
     <string name="cc_opt_power_desc">Power drawn and regenerated, shown in READY only.</string>
-    <string name="st_clim_restore">Put the climate back as at the stop</string>
-    <string name="st_clim_restore_desc">At start, the climate goes back to the state it had when the car switched off. The start profile comes first if it sets the climate.</string>
+    <string name="st_clim_start">Climate at start</string>
+    <string name="st_clim_start_desc">Set once the car is ready. The start profile comes first if it sets the climate.</string>
+    <string name="st_clim_start_nothing">Do nothing</string>
+    <string name="st_clim_start_last">As at the stop</string>
+    <string name="st_clim_start_on">Always on</string>
+    <string name="st_clim_start_off">Always off</string>
 </resources>

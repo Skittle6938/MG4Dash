@@ -5,8 +5,8 @@ import android.os.SystemClock
 import app.mg4dash.car.VehicleState
 
 /**
- * The climate as it was left (#179, Marc 05/12, off by default). Some firmwares turn the climate on at every start
- * whatever its state when the car was switched off. With the option on:
+ * The climate at start (#179, Marc 05/12): nothing done (the default), as it was left, always on or always off. Some
+ * firmwares turn the climate on at every start whatever its state when the car was switched off. With "as it was left":
  * - the climate as it was while READY (on or off, auto, set point, A/C, fan, airflow, recirculation; not the defrosts)
  *   is saved when the car leaves READY, in the data file, once per stop and only if it changed;
  * - when the car is READY again after a real stop (as #176) or at the first READY after the head unit started, it is
@@ -15,10 +15,17 @@ import app.mg4dash.car.VehicleState
  * - never after a short stop, never while "Keep climate on" runs; a change by the driver (the climate key under the
  *   screen, MG4Dash's climate controls) stops it for this start;
  * - a start profile that sets the climate (Comfort ticked, climate on or off) wins: nothing is put back.
+ * "Always on" and "always off" put only the climate's on/off at the same moments, with the same rules.
  */
 object ClimateAtStop {
     private const val TAG = "ClimAtStop"
-    const val KEY = "climate_restore"
+    const val KEY = "climate_at_start"
+    /** The on/off switch it replaces (never in a beta): on means [LAST]. */
+    const val OLD_KEY = "climate_restore"
+    const val NOTHING = 0
+    const val LAST = 1
+    const val ON = 2
+    const val OFF = 3
     internal const val SAVED = "clim_at_stop"
 
     val FIELDS = listOf(PresetField.HVAC, PresetField.AUTO, PresetField.TEMPERATURE, PresetField.AC, PresetField.FAN,
@@ -28,7 +35,8 @@ object ClimateAtStop {
     /** Second looks after READY: the car may turn the climate on after MG4Dash put it back. */
     val RECHECK_MS = longArrayOf(15_000L, 45_000L)
 
-    fun wanted(c: Context) = Prefs(c).climateRestore
+    fun mode(c: Context) = Prefs(c).climateAtStart
+    fun wanted(c: Context) = mode(c) != NOTHING
 
     /** The climate now, null while its state is unknown. */
     fun snapshot(s: VehicleState): Map<PresetField, Int>? =
@@ -44,7 +52,7 @@ object ClimateAtStop {
 
     /** The car left READY: [last] (the climate while it was READY) saved, if the option is on and it changed. */
     fun remember(c: Context, last: Map<PresetField, Int>?) {
-        if (!wanted(c) || last == null || keepOnRunning()) return
+        if (mode(c) != LAST || last == null || keepOnRunning()) return
         val e = encode(last)
         val f = DataFiles.live(c)
         if (f.getString(SAVED, null) == e) return
@@ -71,13 +79,18 @@ object ClimateAtStop {
     /** READY after a real stop or after the head unit started: the climate to put back, armed for [WINDOW_MS]. */
     fun arm(c: Context, profileId: String, why: String, now: Long = SystemClock.elapsedRealtime()): Map<PresetField, Int> {
         armed = emptyMap(); armedUntil = 0L
-        if (!wanted(c)) return emptyMap()
+        val mode = mode(c)
+        if (mode == NOTHING) return emptyMap()
         if (keepOnRunning()) { Log.i(TAG, "READY ($why): Keep climate on runs, climate left as it is"); return emptyMap() }
         if (profileSetsClimate(c, profileId)) { Log.i(TAG, "READY ($why): the profile sets the climate, it wins"); return emptyMap() }
-        val t = targets(saved(c))
+        val t = when (mode) {
+            ON -> mapOf(PresetField.HVAC to 1)
+            OFF -> mapOf(PresetField.HVAC to 0)
+            else -> targets(saved(c))
+        }
         if (t.isEmpty()) { Log.i(TAG, "READY ($why): no climate saved yet"); return t }
         armed = t; armedUntil = now + WINDOW_MS
-        Log.i(TAG, "READY ($why): climate put back as at the stop: ${encode(t)}")
+        Log.i(TAG, "READY ($why): climate ${listOf("", "put back as at the stop", "always on", "always off")[mode]}: ${encode(t)}")
         return t
     }
 
