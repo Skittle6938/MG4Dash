@@ -474,8 +474,9 @@ class SimpleHome(private val a: AppCompatActivity) {
             mediaTitle.text = m.title.ifEmpty { m.source }
             mediaArtist.text = listOf(m.artist, m.album, m.radioText).filter { it.isNotBlank() }.joinToString(" · ")
         }
-        mediaArt.setImageBitmap(m.art)
-        mediaStyle?.update(m.art, m.packageName == "com.saicmotor.radio")
+        val art = m.art.takeUnless { prefs.mediaHideArt }   // the media card's option (#36)
+        mediaArt.setImageBitmap(art)
+        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio")
         mediaPlay.setImageResource(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play)
         mediaPlay.isEnabled = m.available
     }

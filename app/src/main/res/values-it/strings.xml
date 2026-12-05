@@ -1767,4 +1767,5 @@
     <string name="bg_copying">Copia dell\'immagine…</string>
     <string name="bg_failed">Impossibile leggere questa immagine.</string>
     <string name="st_air_neutral">Colore dell\'aria sempre neutro</string>
+    <string name="st_media_hide_art">Nascondi la copertina</string>
 </resources>

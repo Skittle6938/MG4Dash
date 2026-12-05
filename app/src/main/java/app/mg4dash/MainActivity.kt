@@ -1284,6 +1284,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         popup.choice(getString(R.string.st_start_playback), null,
             listOf(getString(R.string.st_play_resume), getString(R.string.st_play_pause), getString(R.string.st_play_play)), { prefs.startPlayback }) { prefs.startPlayback = it }
         popup.toggle(getString(R.string.st_pause_ready), getString(R.string.st_pause_ready_desc), { prefs.pauseOutOfReady }) { prefs.pauseOutOfReady = it }
+        popup.toggle(getString(R.string.st_media_hide_art), null, { prefs.mediaHideArt }) { prefs.mediaHideArt = it; renderMedia(MediaHub.now.value) }
         // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
         if (app.mg4dash.system.RadioDashUpdater.installed(this)) {
             popup.toggle(getString(R.string.st_radio_bands), getString(R.string.st_radio_bands_desc), { prefs.radioDashBands }) { prefs.radioDashBands = it }
@@ -1614,10 +1615,12 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             b.mediaArtist.put(m.artist)
             b.mediaAlbum.put(m.album)
         }
-        if (shownArt !== m.art) { shownArt = m.art; b.mediaArt.setImageBitmap(m.art) }
-        mediaStyle?.update(m.art, m.packageName == "com.saicmotor.radio")
+        // The card's option (#36, 05/12): no cover, the card see-through as without one, title and artist kept
+        val art = m.art.takeUnless { prefs.mediaHideArt }
+        if (shownArt !== art) { shownArt = art; b.mediaArt.setImageBitmap(art) }
+        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio")
         mediaStyle?.radioLines(m.analog, m.radioText)
-        b.mediaArtPlaceholder.visibility = if (m.art == null) View.VISIBLE else View.INVISIBLE
+        b.mediaArtPlaceholder.visibility = if (art == null) View.VISIBLE else View.INVISIBLE
         b.mediaPlay.putImage(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play)
         // Without a picture the texts are centred: the missing bar must not keep its place
         b.mediaProgress.visibility = if (m.durationMs > 0) View.VISIBLE else if (m.art == null) View.GONE else View.INVISIBLE
