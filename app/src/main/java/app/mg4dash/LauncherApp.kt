@@ -150,6 +150,7 @@ class LauncherApp : Application() {
         // Data out of the settings file (#111): moved once, then the files' sizes now and their writes every hour
         app.mg4dash.system.DataFiles.migrate(this)
         Log.i("DataFiles", "sizes: ${app.mg4dash.system.DataFiles.sizes(this)}")
+        Thread { app.mg4dash.system.DataFiles.emmcHealth()?.let { Log.i("DataFiles", "memory chip: $it") } }.start()
         writesLog.run()
         // Apps whose floating window can bring the SAIC bars back over home (#108)
         Thread { Log.i("Bars", "over other apps: ${app.mg4dash.ui.Fullscreen.overlayApps(this)}") }.start()
