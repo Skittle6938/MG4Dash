@@ -172,12 +172,19 @@ class SettingsActivity : AppCompatActivity() {
         paintStyle()
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
         val barP = panel(homeR, getString(R.string.st_bar_section))
-        dropdown(barP, getString(R.string.st_bar), listOf(R.string.st_bar_bottom, R.string.st_bar_auto, R.string.st_bar_left, R.string.st_bar_right).map { getString(it) },
-            { if (!prefs.verticalDock) 0 else 1 + prefs.barSide.coerceIn(0, 2) }) {
-            prefs.verticalDock = it > 0
-            if (it > 0) prefs.barSide = it - 1
-            app.mg4dash.ui.Themes.publish(this); recreate()
-        }
+        // Grand affichage (#175): the bar stays on the side, the bottom choice greyed; the saved choice comes back after
+        val big = app.mg4dash.ui.BigDisplay.on(this)
+        val barLabels = listOf(R.string.st_bar_bottom, R.string.st_bar_auto, R.string.st_bar_left, R.string.st_bar_right).map { getString(it) }
+        fun barShown() = if (!prefs.verticalDock && !big) 0 else 1 + prefs.barSide.coerceIn(0, 2)
+        val barDrop = app.mg4dash.ui.Rows.value(this, barLabels[barShown()])
+        app.mg4dash.ui.Rows.add(barP, app.mg4dash.ui.Rows.row(this, getString(R.string.st_bar), if (big) getString(R.string.st_bar_big) else null, barDrop) {
+            app.mg4dash.ui.SourceMenu.choose(this, barDrop, barLabels, barShown(), disabled = if (big) setOf(0) else emptySet(),
+                sub = if (big) getString(R.string.st_bar_big) else null) {
+                prefs.verticalDock = it > 0
+                if (it > 0) prefs.barSide = it - 1
+                app.mg4dash.ui.Themes.publish(this); recreate()
+            }
+        })
         toggle(barP, R.string.st_wide_bar, R.string.st_wide_bar_desc, { prefs.wideBar }) { prefs.wideBar = it; recreate() }
         // Shortcuts menu pulled down from the top; also hides MG's fog light button (gives its corner back)
         toggle(barP, R.string.st_shortcuts_menu, R.string.st_shortcuts_menu_desc, { prefs.shortcutsMenu }) {

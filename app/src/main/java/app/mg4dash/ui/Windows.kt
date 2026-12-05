@@ -64,13 +64,14 @@ object Windows {
      * picks it and closes the window. A long list scrolls within the screen's height.
      */
     fun pick(a: Activity, title: String, labels: List<CharSequence>, icons: List<android.graphics.drawable.Drawable?>? = null,
-                   selected: Int = -1, iconTint: List<Int?>? = null, sub: String? = null, onPick: (Int) -> Unit): AlertDialog {
+                   selected: Int = -1, iconTint: List<Int?>? = null, sub: String? = null, disabled: Set<Int> = emptySet(), onPick: (Int) -> Unit): AlertDialog {
         lateinit var d: AlertDialog
         val group = Rows.group(a)
         labels.forEachIndexed { i, label ->
             val row = LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = Rows.TAG_ROW; minimumHeight = dp(a, 72)
-                Rows.touchable(this); setOnClickListener { d.dismiss(); onPick(i) }
+                // A choice not offered now (#175): greyed, no touch
+                if (i in disabled) isEnabled = false else { Rows.touchable(this); setOnClickListener { d.dismiss(); onPick(i) } }
             }
             icons?.getOrNull(i)?.let { ic ->
                 row.addView(android.widget.ImageView(a).apply { setImageDrawable(ic); iconTint?.getOrNull(i)?.let { t -> setColorFilter(t) } },
@@ -78,7 +79,7 @@ object Windows {
             }
             row.addView(TextView(a).apply {
                 text = label; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                setTextColor(if (i == selected) Themes.select(a) else Themes.color(a, R.color.text_value))
+                setTextColor(when { i in disabled -> Themes.color(a, R.color.text_disabled); i == selected -> Themes.select(a); else -> Themes.color(a, R.color.text_value) })
                 if (i == selected) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }, LinearLayout.LayoutParams(0, -2, 1f))
             if (i == selected) row.addView(TextView(a).apply { text = "✓"; setTextColor(Themes.select(a)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f) })

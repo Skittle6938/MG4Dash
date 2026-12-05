@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Vertical, lado del conductor</string>
     <string name="st_bar_left">Vertical, izquierda</string>
     <string name="st_bar_right">Vertical, derecha</string>
+    <string name="st_bar_big">En Pantalla grande la barra se queda en el lateral: abajo quitaría demasiado espacio a los widgets.</string>
     <string name="st_map_titles_btn">Títulos</string>
     <string name="vh_tires">NEUMÁTICOS</string>
     <string name="vh_tire_fl">Delantero izq.</string>

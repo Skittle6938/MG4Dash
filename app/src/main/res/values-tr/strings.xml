@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Dikey, sürücü tarafı</string>
     <string name="st_bar_left">Dikey, sol</string>
     <string name="st_bar_right">Dikey, sağ</string>
+    <string name="st_bar_big">Büyük ekranda çubuk yanda kalır: altta widget\'lardan çok fazla yer alırdı.</string>
     <string name="st_map_titles_btn">Başlıklar</string>
     <string name="vh_tires">LASTİKLER</string>
     <string name="vh_tire_fl">Ön sol</string>

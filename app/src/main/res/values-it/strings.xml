@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Verticale, lato guida</string>
     <string name="st_bar_left">Verticale a sinistra</string>
     <string name="st_bar_right">Verticale a destra</string>
+    <string name="st_bar_big">In Visualizzazione grande la barra resta di lato: in basso toglierebbe troppo spazio ai widget.</string>
     <string name="st_map_titles_btn">Titoli</string>
     <string name="vh_tires">PNEUMATICI</string>
     <string name="vh_tire_fl">Anteriore sx</string>

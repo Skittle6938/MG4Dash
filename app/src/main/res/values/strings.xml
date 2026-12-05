@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Vertical, driver\'s side</string>
     <string name="st_bar_left">Vertical, left</string>
     <string name="st_bar_right">Vertical, right</string>
+    <string name="st_bar_big">In Large display the bar stays on the side: at the bottom it would take too much room from the widgets.</string>
     <string name="st_map_titles_btn">Titles</string>
     <string name="vh_tires">TIRES</string>
     <string name="vh_tire_fl">Front left</string>

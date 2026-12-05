@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Verticaal, bestuurderskant</string>
     <string name="st_bar_left">Verticaal, links</string>
     <string name="st_bar_right">Verticaal, rechts</string>
+    <string name="st_bar_big">In Groot scherm blijft de balk aan de zijkant: onderaan zou hij te veel ruimte van de widgets nemen.</string>
     <string name="st_map_titles_btn">Titels</string>
     <string name="vh_tires">BANDEN</string>
     <string name="vh_tire_fl">Linksvoor</string>
