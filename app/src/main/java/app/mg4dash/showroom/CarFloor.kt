@@ -76,7 +76,7 @@ object CarFloor {
         // b. The paint's hint, in front and on the visible side
         val dx = (x - .9f) / 1.7f; val dy = (y + 1f) / 2.6f
         val t = exp(-(dx * dx + dy * dy))
-        over(paint and 0xFFFFFF, (if (light) .16f else .20f) * t)
+        over(paint and 0xFFFFFF, (if (light) .16f else .20f) * t * tintGain)
         // c. The shadow
         val d = shadowDistance(x, y)
         val soft = if (light) .42f else .50f
@@ -93,6 +93,7 @@ object CarFloor {
     }
 
     private val textures = HashMap<Pair<Boolean, Int>, Bitmap>()
+    @androidx.annotation.VisibleForTesting @Synchronized internal fun forget() = textures.clear()
 
     /** The ground texture, [N]×[N], from (−[HALF], −[HALF]) at its top left to (+[HALF], +[HALF]); made once. */
     @Synchronized fun texture(light: Boolean, paint: Int): Bitmap = textures.getOrPut(light to (paint and 0xFFFFFF)) {
@@ -105,21 +106,40 @@ object CarFloor {
         Bitmap.createBitmap(px, N, N, Bitmap.Config.ARGB_8888)
     }
 
-    private val drawPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    /** The fade at the view's edges: this share of its smaller side (the floor never shows a cut, 05/12). */
+    @androidx.annotation.VisibleForTesting internal var edge = .10f
+    /** Renders only: the paint's hint opacity multiplied (a lighter hint for bright paints, not decided yet). */
+    @androidx.annotation.VisibleForTesting internal var tintGain = 1f
 
-    /** The floor drawn for a render laid at [box] (its whole frame, [w] its full-size width), before the car. */
-    fun draw(canvas: Canvas, view: PaintShop.View, box: RectF, w: Int, light: Boolean, paint: Int) {
+    /**
+     * The floor for a render laid at [box] (its whole frame, [w] its full-size width) in a view of [vw]×[vh], with its
+     * four edges faded out so it never stops on a hard line against the page's columns or the card's border. Made
+     * once per size and place (the caller keeps it), drawn before the car. Null for a view with no floor.
+     */
+    fun layer(view: PaintShop.View, box: RectF, w: Int, vw: Int, vh: Int, light: Boolean, paint: Int): Bitmap? {
+        if (vw <= 0 || vh <= 0) return null
         val corners = listOf(-HALF to -HALF, HALF to -HALF, HALF to HALF, -HALF to HALF)
         val k = box.width() / w
         val dst = FloatArray(8)
         corners.forEachIndexed { i, (x, y) ->
-            val (u, v) = project(view, x, y) ?: return
+            val (u, v) = project(view, x, y) ?: return null
             dst[2 * i] = box.left + u * k; dst[2 * i + 1] = box.top + v * k
         }
         val n = N.toFloat()
-        val src = floatArrayOf(0f, 0f, n, 0f, n, n, 0f, n)
         val m = Matrix()
-        if (!m.setPolyToPoly(src, 0, dst, 0, 4)) return
-        canvas.drawBitmap(texture(light, paint), m, drawPaint)
+        if (!m.setPolyToPoly(floatArrayOf(0f, 0f, n, 0f, n, n, 0f, n), 0, dst, 0, 4)) return null
+        val out = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawBitmap(texture(light, paint), m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        // The edges faded: across, then down (each multiplies what is there)
+        val f = edge * minOf(vw, vh)
+        val wf = (f / vw).coerceAtMost(.5f); val hf = (f / vh).coerceAtMost(.5f)
+        val mask = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+        val stops = intArrayOf(0, -0x1000000, -0x1000000, 0)
+        mask.shader = android.graphics.LinearGradient(0f, 0f, vw.toFloat(), 0f, stops, floatArrayOf(0f, wf, 1 - wf, 1f), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, vw.toFloat(), vh.toFloat(), mask)
+        mask.shader = android.graphics.LinearGradient(0f, 0f, 0f, vh.toFloat(), stops, floatArrayOf(0f, hf, 1 - hf, 1f), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, vw.toFloat(), vh.toFloat(), mask)
+        return out
     }
 }

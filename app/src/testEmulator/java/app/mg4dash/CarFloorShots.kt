@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.widget.FrameLayout
 import app.mg4dash.cards.CarCard
+import app.mg4dash.showroom.CarFloor
 import app.mg4dash.showroom.CarLook
 import app.mg4dash.showroom.CarPaint
 import app.mg4dash.showroom.CarStage
@@ -73,5 +74,45 @@ class CarFloorShots {
                 }
             }
         } finally { look.paint = before; look.threeQuarter = true; prefs.edit().remove("theme_mode").commit() }
+    }
+
+    /** 05/12: the floor against the page's column (before: a hard line; now: faded), and a lighter hint for bright paints. */
+    @Test fun edgeAndTint() {
+        val prefs = app.mg4dash.system.Prefs(ctx).raw
+        val look = CarLook(ctx)
+        val before = look.paint
+        fun shot(name: String, q: Boolean) {
+            look.threeQuarter = q
+            val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get().also { app.mg4dash.ui.Themes.apply(it) }
+            val stage = CarStage(act, Kit(act), CarLook(act)) {}
+            val root = FrameLayout(act).apply { setBackgroundResource(R.drawable.bg_root) }
+            root.addView(android.view.View(act).apply { setBackgroundResource(R.drawable.bg_panel) }, FrameLayout.LayoutParams(400, 640).apply { leftMargin = 10; topMargin = 30 })
+            root.addView(stage, FrameLayout.LayoutParams(950, 640).apply { leftMargin = 420; topMargin = 50 })
+            act.setContentView(FrameLayout(act).apply { addView(root, FrameLayout.LayoutParams(1380, 700)) })
+            stage.refresh(); idle(3_000)
+            save(root, 1380, 700, name)
+        }
+        try {
+            look.paint = CarPaint.byId("red")
+            for (theme in listOf(1, 2)) {
+                prefs.edit().putInt("theme_mode", theme).commit()
+                val th = if (theme == 1) "sombre" else "clair"
+                for (q in listOf(true, false)) {
+                    val v = if (q) "q34" else "profil"
+                    CarFloor.edge = 0f; shot("bord_${th}_${v}_avant.png", q)
+                    CarFloor.edge = .10f; shot("bord_${th}_${v}_apres.png", q)
+                }
+            }
+            prefs.edit().putInt("theme_mode", 1).commit()
+            // Hint × (1 − 0.5 × the paint's HSV saturation): Diamond Red (S 0.93) → about 0.53
+            val hsv = FloatArray(3); android.graphics.Color.colorToHSV(look.paint.hex or -0x1000000, hsv)
+            CarFloor.tintGain = 1 - .5f * hsv[1]; CarFloor.forget()
+            shot("teinte_reduite_red_q34.png", true)
+            CarFloor.tintGain = 1f; CarFloor.forget()
+            shot("teinte_actuelle_red_q34.png", true)
+        } finally {
+            CarFloor.edge = .10f; CarFloor.tintGain = 1f; CarFloor.forget()
+            look.paint = before; look.threeQuarter = true; prefs.edit().remove("theme_mode").commit()
+        }
     }
 }
