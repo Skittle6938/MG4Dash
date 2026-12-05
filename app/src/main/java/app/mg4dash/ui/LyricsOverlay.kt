@@ -16,7 +16,6 @@ import android.view.WindowManager
 import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import app.mg4dash.system.Maintenance
 import app.mg4dash.cards.LyricsCardPrefs
 import app.mg4dash.R
@@ -139,10 +138,10 @@ object LyricsOverlay {
                 false
             }
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, context.getString(R.string.ly_overlay_permission_error), Toast.LENGTH_SHORT).show()
+            Toasts.show(context, R.string.ly_overlay_permission_error)
             false
         } catch (_: Exception) {
-            Toast.makeText(context, context.getString(R.string.ly_overlay_permission_error), Toast.LENGTH_SHORT).show()
+            Toasts.show(context, R.string.ly_overlay_permission_error)
             false
         }
     }

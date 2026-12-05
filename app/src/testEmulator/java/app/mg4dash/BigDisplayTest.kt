@@ -21,7 +21,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 import java.util.concurrent.TimeUnit
 
 /** Grand affichage, step 1 (19/11): each enlarged screen has its own density, Android's own setting untouched. */
@@ -32,6 +31,8 @@ class BigDisplayTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
     private val prefs get() = Prefs(ctx)
     private val big = BigDisplay.DPI / 160f
+
+    @org.junit.After fun noWindowLeft() = app.mg4dash.ui.Toasts.clear()
 
     @Before fun setUp() {
         prefs.raw.edit().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", 1)
@@ -107,11 +108,11 @@ class BigDisplayTest {
 
     @Test fun toastsEnlarged() {
         app.mg4dash.ui.Toasts.show(ctx, "Grand affichage")
-        val tv = ShadowToast.getLatestToast().view as TextView
-        assertEquals(19f * big, tv.textSize, 0.5f)
+        val tv = app.mg4dash.ui.Toasts.sent.last()
+        assertEquals(26f * big, tv.textSize, 0.5f)
         prefs.homeStyle = 0
         app.mg4dash.ui.Toasts.show(ctx, "Normal")
-        assertEquals(19f, (ShadowToast.getLatestToast().view as TextView).textSize, 0.5f)
+        assertEquals(26f, app.mg4dash.ui.Toasts.sent.last().textSize, 0.5f)
     }
 
     @Test fun windowsOffTheScreens() {
