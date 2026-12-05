@@ -40,10 +40,11 @@ class ProfileOnePedalTest {
         c.getSharedPreferences(Profiles.FILE, Context.MODE_PRIVATE).edit().clear().commit()
         Prefs(c).raw.edit().clear().commit()
         Profiles.list(c)
+        app.mg4dash.ui.Toasts.clear()
         ProfileVehicle.sendHook = { f, v -> if (f == PresetField.REGEN) sent += v to SystemClock.uptimeMillis(); !(f == PresetField.REGEN && v in refuse) }
     }
 
-    @After fun unhook() { ProfileVehicle.sendHook = null; ProfileVehicle.cancel() }
+    @After fun unhook() { ProfileVehicle.sendHook = null; ProfileVehicle.cancel(); app.mg4dash.ui.Toasts.clear() }
 
     private fun startFrom(regen: Int, onePedal: Boolean = false, target: Int = DriveSettings.REGEN_ONE_PEDAL) {
         val id = Profiles.create(c, "Hiver", false).first!!.id
@@ -59,7 +60,7 @@ class ProfileOnePedalTest {
     private fun values() = sent.map { it.first }
 
     /** Toasts naming regeneration as refused by the car. */
-    private fun refusals() = shadowOf(RuntimeEnvironment.getApplication()).shownToasts.mapNotNull { (it.view as? android.widget.TextView)?.text?.toString() }
+    private fun refusals() = app.mg4dash.ui.Toasts.sent.map { it.text.toString() }
         .filter { it.contains(c.getString(R.string.dv_regen)) }
 
     private fun strongThenOnePedal(from: Int) {
