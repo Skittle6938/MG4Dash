@@ -1767,4 +1767,5 @@
     <string name="bg_copying">Resim kopyalanıyor…</string>
     <string name="bg_failed">Bu resim okunamıyor.</string>
     <string name="st_air_neutral">Hava rengi hep nötr</string>
+    <string name="st_media_hide_art">Albüm kapağını gizle</string>
 </resources>

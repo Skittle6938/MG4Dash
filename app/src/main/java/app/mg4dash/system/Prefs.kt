@@ -69,6 +69,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("card_climate_neutral_air", false)
         set(v) = sp.edit().putBoolean("card_climate_neutral_air", v).apply()
 
+    /** The media card without its cover (#36, 05/12), the home picture seen through it; a home card setting, so per profile. */
+    var mediaHideArt: Boolean
+        get() = sp.getBoolean("card_media_hide_art", false)
+        set(v) = sp.edit().putBoolean("card_media_hide_art", v).apply()
+
     /** Calibration of the displayed set point, in degrees (−5 to +5): display only, the car receives its value. */
     var tempOffset: Int
         get() = sp.getInt("temp_offset", 0).coerceIn(-5, 5)
