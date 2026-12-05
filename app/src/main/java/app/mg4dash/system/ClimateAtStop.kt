@@ -5,7 +5,7 @@ import android.os.SystemClock
 import app.mg4dash.car.VehicleState
 
 /**
- * The climate at start (#179, Marc 05/12): nothing done (the default), as it was left, always on or always off. Some
+ * The climate at start (#179, request of 05/12): nothing done (the default), as it was left, always on or always off. Some
  * firmwares turn the climate on at every start whatever its state when the car was switched off. With "as it was left":
  * - the climate as it was while READY (on or off, auto, set point, A/C, fan, airflow, recirculation; not the defrosts)
  *   is saved when the car leaves READY, in the data file, once per stop and only if it changed;

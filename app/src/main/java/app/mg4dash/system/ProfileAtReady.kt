@@ -7,7 +7,7 @@ import android.os.Looper
 import app.mg4dash.BuildConfig
 
 /**
- * The profile at READY (#176, #177, Marc 5/12: only after a real stop).
+ * The profile at READY (#176, #177, request of 5/12: only after a real stop).
  * - #176: back in the car within a few minutes the head unit did not restart, so no "car start" and no profile.
  *   After a real stop (doors locked meanwhile, or more than [REAL_STOP_MS] out of READY), going READY again applies
  *   the start profile as at a car start; after a short stop nothing is touched.
@@ -105,8 +105,16 @@ object ProfileAtReady {
                 ProfileVehicle.apply(c, cur.id, null)
                 recheckClimate(c)
             }
-            Decision.SHORT_STOP ->
+            Decision.SHORT_STOP -> {
+                // The car left READY while the profile was being sent: sent again now
+                if (ProfileVehicle.resendAtReady == cur.id) {
+                    Log.i(TAG, "READY after a short stop: profile ${cur.name} sent again (the car left READY while it was sent)")
+                    ProfileVehicle.resendAtReady = null
+                    ProfileVehicle.apply(c, cur.id, null)
+                    return
+                }
                 Log.i(TAG, "READY after a short stop (${w.lastStopMs / 1000} s, not locked): profile ${cur.name} kept as it is")
+            }
             Decision.REAL_STOP -> {
                 val why = if (w.lastStopLocked) "locked" else "${w.lastStopMs / 60_000} min"
                 if (manualAt > w.offAt) {
