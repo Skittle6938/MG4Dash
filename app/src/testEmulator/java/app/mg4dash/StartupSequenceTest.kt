@@ -195,6 +195,9 @@ class StartupSequenceTest {
         assertTrue("a pause after the last heartbeat too", StartupSequence.lastState(null, last = false, lastAt = 100_000, before = true, aliveAt = 98_000))
         assertFalse("a pause 10 s or more before: the driver's, kept however short", StartupSequence.lastState(null, last = false, lastAt = 100_000, before = true, aliveAt = 120_000))
         assertTrue(StartupSequence.lastState(null, last = true, lastAt = 100_000, before = false, aliveAt = 101_000))
+        // #111: the mark is only written when a pause outlives 10 s; never written, the pause was the shutdown's
+        assertTrue("no mark yet: shutdown pause", StartupSequence.lastState(null, last = false, lastAt = 100_000, before = true, aliveAt = 0))
+        assertFalse("mark from the pause itself, 10 s later", StartupSequence.lastState(null, last = false, lastAt = 100_000, before = true, aliveAt = 110_000))
     }
 
     /** #106: the car's welcome message (voicetts) at start is not a source: nothing is switched to it, nor played. */

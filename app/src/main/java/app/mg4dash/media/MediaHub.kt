@@ -732,7 +732,11 @@ object MediaHub {
 
     // ── The state at the last stop ("As at switch-off") ──
     private var lastReady: Boolean? = null
-    private var aliveWrittenAt = 0L
+    /** A pause still on [StartupSequence.SHUTDOWN_PAUSE_MS] later: written once as "alive after it" (no 5 s heartbeat, #111). */
+    private val pauseOutlived = Runnable {
+        val p = prefs() ?: return@Runnable
+        if (!p.lastPlaying && System.currentTimeMillis() - p.lastPlayingAt >= StartupSequence.SHUTDOWN_PAUSE_MS) p.aliveAt = System.currentTimeMillis()
+    }
     private val readyPause = ReadyPause()
 
     /** Every playback change recorded at once, with its time (the old "a pause counts after 30 s" rule is gone). */
@@ -743,17 +747,17 @@ object MediaHub {
         p.playingBefore = p.lastPlaying
         p.lastPlaying = playing
         p.lastPlayingAt = System.currentTimeMillis()
+        main.removeCallbacks(pauseOutlived)
+        if (!playing) main.postDelayed(pauseOutlived, StartupSequence.SHUTDOWN_PAUSE_MS)
     }
 
     /**
      * Every second (off the main thread): READY read as MG4Control does ([app.mg4dash.car.ReadyState]). The car
      * leaving READY in P freezes the playback state of that moment: the head unit's own pause when it switches off
-     * comes later and does not count. Back to READY: cleared. Without READY, the "alive" heartbeat every 5 s tells
-     * that pause apart at the next start ([StartupSequence.lastState]).
+     * comes later and does not count. Back to READY: cleared. Without READY, the "alive" mark written once when a pause
+     * outlives [StartupSequence.SHUTDOWN_PAUSE_MS] tells that pause apart at the next start ([StartupSequence.lastState]).
      */
     private fun watchStop(p: app.mg4dash.system.Prefs) {
-        val now = System.currentTimeMillis()
-        if (now - aliveWrittenAt >= 5_000) { aliveWrittenAt = now; p.aliveAt = now }
         val r = try { app.mg4dash.car.ReadyState.ready() } catch (_: Exception) { null } ?: return
         if (r && p.stopFrozen != -1) p.stopFrozen = -1
         if (lastReady == true && !r && app.mg4dash.car.ReadyState.inPark() != false) {
