@@ -111,6 +111,20 @@ object DataFiles {
         "$n ${java.io.File(c.applicationContext.dataDir, "shared_prefs/$n.xml").length() / 1024} kB"
     }
 
+    /**
+     * The memory chip's own wear report, read-only (#111): life_time ("0x01 0x01": 0 to 10 % of its life used, each
+     * step 10 %) and pre_eol_info (1 normal, 2 warning, 3 urgent). Null when the system refuses it.
+     */
+    fun emmcHealth(): String? = try {
+        java.io.File("/sys/class/mmc_host").listFiles()?.flatMap { h -> h.listFiles { f -> f.name.contains(':') }?.toList().orEmpty() }
+            ?.mapNotNull { d ->
+                val v = listOf("name", "manfid", "date", "life_time", "pre_eol_info").mapNotNull { n ->
+                    try { java.io.File(d, n).readText().trim().takeIf { it.isNotEmpty() }?.let { "$n=$it" } } catch (_: Exception) { null }
+                }
+                if (v.isEmpty()) null else "${d.name}: ${v.joinToString(" ")}"
+            }?.takeIf { it.isNotEmpty() }?.joinToString(" | ")
+    } catch (_: Exception) { null }
+
     /** Writes of each data file since the last call (the hourly log line). */
     fun writesSinceLast(): String = listOfNotNull(live, history).joinToString { "${it.name} ${it.takeWrites()}" }
 
