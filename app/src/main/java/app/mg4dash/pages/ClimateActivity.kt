@@ -577,7 +577,6 @@ class ClimateActivity : PageActivity() {
         temp.text = VehicleState.tempLabel(s.driverTemp)
         temp.setTextColor(if (on) GLASS_VALUE else GLASS_OFF)
         val t = s.driverTemp
-        tempGauge.onColor = kit.color(if (t != null && t >= 23f) R.color.accent_heat else R.color.accent_cold)
         tempGauge.value = when {
             t == null -> 0
             t < VehicleState.tempFirst - 0.25f -> 1
@@ -600,6 +599,8 @@ class ClimateActivity : PageActivity() {
         // The card's option: the colours always neutral (04/12)
         val tone = app.mg4dash.climate.AirTone.shown(airTone!!, app.mg4dash.system.Prefs(this).airNeutral)
         val k = app.mg4dash.showroom.AirFlow.colour(tone, day)
+        // The set point's bar: orange only while the air is shown heating, else blue like the card's bars (#34, 05/12)
+        tempGauge.onColor = kit.color(app.mg4dash.climate.AirTone.barColour(tone))
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
         paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
         rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE

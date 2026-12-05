@@ -58,4 +58,13 @@ class AirToneTest {
         assertEquals("17 shown, 15 outside: neutral", AirTone.NEUTRAL, AirTone.of(AirTone.setPoint(22f, -5, 17.5f, 32.5f), 15f, ac = false))
         assertEquals("raw 22, 15 outside: heating", AirTone.HEAT, AirTone.of(22f, 15f, ac = false))
     }
+
+    /** The Climate page's set-point bar (#34, 05/12): orange only while heating is shown, blue with the neutral option. */
+    @Test fun setPointBar() {
+        val heat = app.mg4dash.R.color.accent_heat; val cold = app.mg4dash.R.color.accent_cold
+        assertEquals(heat, AirTone.barColour(AirTone.shown(AirTone.HEAT, alwaysNeutral = false)))
+        assertEquals("neutral option: blue like the card's bars", cold, AirTone.barColour(AirTone.shown(AirTone.HEAT, alwaysNeutral = true)))
+        assertEquals(cold, AirTone.barColour(AirTone.NEUTRAL))
+        assertEquals(cold, AirTone.barColour(AirTone.COOL))
+    }
 }
