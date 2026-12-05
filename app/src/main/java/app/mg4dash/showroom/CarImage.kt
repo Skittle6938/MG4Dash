@@ -2,7 +2,9 @@ package app.mg4dash.showroom
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -45,8 +47,8 @@ class CarImage(context: Context) : View(context) {
     private val floorPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val light = app.mg4dash.ui.Themes.isLight(context)
-    /** The car's edge feathered (a faint, slightly larger copy under it): the light theme's, and the home card's in both. */
-    var softEdge = light
+    /** The car's outline faded inwards over a few pixels, so it does not look cut out (both themes, Marc 05/12, #178). */
+    var softEdge = true
     /** A soft light on the floor under the car, in this view's pixels (the home card's), drawn before the car. */
     var floorRect: RectF? = null
     /** The floor light's colour (RGB): blue by default, the paint's own on the home card (Marc, 04/12). */
@@ -94,13 +96,14 @@ class CarImage(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (floorH > 0f) {
+        // Light theme: no glow on the floor, only the wheels' contact shadow (Marc, 05/12, #178)
+        if (floorH > 0f && !light) {
             val cx = width / 2f; val rx = width * .46f
             floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x4D406EBE, 0x00406EBE), null, Shader.TileMode.CLAMP)
             canvas.save(); canvas.translate(cx, floorY); canvas.scale(rx, floorH / 2)
             canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
         }
-        floorRect?.let { f ->
+        if (!light) floorRect?.let { f ->
             floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x57000000 or floorColor, floorColor), null, Shader.TileMode.CLAMP)
             canvas.save(); canvas.translate(f.centerX(), f.centerY()); canvas.scale(f.width() / 2, f.height() / 2)
             canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
@@ -108,13 +111,9 @@ class CarImage(context: Context) : View(context) {
         val img = image ?: return
         val t = ((android.os.SystemClock.uptimeMillis() - fadeStart) / FADE_MS.toFloat()).coerceIn(0f, 1f)
         if (t >= 1f) fadeIn = false
-        // Light theme: a soft shadow under the car, so its edge does not look cut out on the light page (26/11)
-        if (light) {
-            val g = groundY ?: box.bottom
-            shadowPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x40000000, 0x00000000), null, Shader.TileMode.CLAMP)
-            canvas.save(); canvas.translate(box.centerX(), g - box.height() * .02f); canvas.scale(box.width() * .5f, box.height() * .09f)
-            canvas.drawCircle(0f, 0f, 1f, shadowPaint); canvas.restore()
-        }
+        // Light theme: a soft grey contact shadow under each visible wheel, nothing else on the floor (Marc, 05/12, #178:
+        // the large oval and the paint's glow did not look natural)
+        if (light) config?.let { wheelShadows(canvas, it.view) }
         previous?.let { if (t < 1f) drawCar(canvas, it, 1f - t) else previous = null }
         // The left windows going down in their doors, once the picture is settled
         val cfg = config
@@ -148,13 +147,7 @@ class CarImage(context: Context) : View(context) {
             canvas.restoreToCount(layer)
         }
         paint.alpha = (alpha * 255).toInt()
-        if (softEdge) {
-            // Feathered edge: the car drawn once slightly larger and faint under itself
-            halo.set(box.left - 1.5f, box.top - 1.5f, box.right + 1.5f, box.bottom + 1.5f)
-            paint.alpha = (alpha * 70).toInt(); canvas.drawBitmap(b, null, halo, paint)
-            paint.alpha = (alpha * 255).toInt()
-        }
-        canvas.drawBitmap(b, null, box, paint)
+        canvas.drawBitmap(if (softEdge) feathered(b) else b, null, box, paint)
     }
 
     private val glass by lazy { WindowGlass(context) }
@@ -172,7 +165,44 @@ class CarImage(context: Context) : View(context) {
     /** The ground line under the wheels, in view pixels. */
     var groundY: Float? = null
 
-    private val halo = RectF()
+    private val feathers = java.util.WeakHashMap<Bitmap, Bitmap>()
 
-    private companion object { const val FADE_MS = 280L }
+    /**
+     * The picture with its outline faded inwards: its alpha blurred, then steepened so the inside stays opaque and only
+     * the last few pixels of the edge fade (about 4 px on the home card); the colours, the inside and the rims untouched.
+     */
+    private fun feathered(b: Bitmap): Bitmap = feathers[b] ?: try {
+        val r = (b.width / FEATHER_DIV).coerceIn(1f, 6f)
+        val out = b.copy(Bitmap.Config.ARGB_8888, true)
+        val off = IntArray(2)
+        val a = b.extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(r, BlurMaskFilter.Blur.NORMAL) }, off)
+        val p = Paint().apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+            // alpha' = 2 alpha − 130: about 0.5 on the old edge, opaque again a little inside
+            colorFilter = ColorMatrixColorFilter(floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 2f, -130f))
+        }
+        Canvas(out).drawBitmap(a, off[0].toFloat(), off[1].toFloat(), p)
+        a.recycle()
+        out
+    } catch (e: Exception) { b }.also { feathers[b] = it }
+
+    /** The contact shadows: a dense soft spot under each visible wheel, where the render puts it (its anchors). */
+    private fun wheelShadows(canvas: Canvas, view: PaintShop.View) {
+        val m = PaintShop.meta(context)[view] ?: return
+        val k = box.width() / m.w
+        for (wheel in listOf("front", "rear")) {
+            val a = m.anchors.optJSONObject(wheel) ?: continue
+            val x = box.left + a.getJSONArray("c").getDouble(0).toFloat() * k
+            val y = box.top + a.getJSONArray("ground").getDouble(1).toFloat() * k
+            shadowPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0xA0000000.toInt(), 0), null, Shader.TileMode.CLAMP)
+            canvas.save(); canvas.translate(x, y); canvas.scale(box.width() * .09f, box.height() * .028f)
+            canvas.drawCircle(0f, 0f, 1f, shadowPaint); canvas.restore()
+        }
+    }
+
+    private companion object {
+        const val FADE_MS = 280L
+        /** The outline's fade: the picture's width over this, in its pixels (4 px for the home card's 600). */
+        const val FEATHER_DIV = 150f
+    }
 }
