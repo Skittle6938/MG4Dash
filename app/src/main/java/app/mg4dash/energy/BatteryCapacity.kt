@@ -103,7 +103,7 @@ object BatteryCapacity {
 
     private fun load(context: Context) {
         if (loaded) return
-        val sp = Prefs(context).raw
+        val sp = app.mg4dash.system.DataFiles.live(context)
         accKwh = sp.getFloat("soh_kwh", 0f); accDrop = sp.getFloat("soh_drop", 0f); accKm = sp.getFloat("soh_km", 0f)
         // Old keys (measurement from one charge to the next): no longer used
         if (sp.contains("cap_current")) sp.edit().remove("cap_current").remove("cap_current_drop").apply()
@@ -113,7 +113,7 @@ object BatteryCapacity {
     @Synchronized
     fun flush(context: Context) {
         if (!loaded) return
-        Prefs(context).raw.edit().putFloat("soh_kwh", accKwh).putFloat("soh_drop", accDrop).putFloat("soh_km", accKm).apply()
+        app.mg4dash.system.DataFiles.live(context).edit().putFloat("soh_kwh", accKwh).putFloat("soh_drop", accDrop).putFloat("soh_km", accKm).apply()
     }
 
     /**

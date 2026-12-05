@@ -95,6 +95,13 @@ class LauncherApp : Application() {
 
     @Volatile private var started = false
 
+    private val writesLog: Runnable = object : Runnable {
+        override fun run() {
+            app.mg4dash.system.DataFiles.writesSinceLast().takeIf { it.isNotEmpty() }?.let { Log.i("DataFiles", "writes in the last hour: $it") }
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this, 3_600_000L)
+        }
+    }
+
     private fun startAll() {
         if (started) return
         started = true
@@ -140,6 +147,10 @@ class LauncherApp : Application() {
         // ADB at start (setting, off by default)
         if (!BuildConfig.MOCK && app.mg4dash.system.Prefs(this).adbAtStart) app.mg4dash.system.AdbSwitch.enable(this, "setting at start")
         Log.i("App", "start ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})")
+        // Data out of the settings file (#111): moved once, then the files' sizes now and their writes every hour
+        app.mg4dash.system.DataFiles.migrate(this)
+        Log.i("DataFiles", "sizes: ${app.mg4dash.system.DataFiles.sizes(this)}")
+        writesLog.run()
         // Apps whose floating window can bring the SAIC bars back over home (#108)
         Thread { Log.i("Bars", "over other apps: ${app.mg4dash.ui.Fullscreen.overlayApps(this)}") }.start()
         // Separate safety net (MG4Dash Rescue): sign of life, and its installation if needed

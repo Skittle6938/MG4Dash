@@ -47,6 +47,8 @@ class SettingsBackupTest {
     /** What a head unit just reset has: nothing. */
     private fun reset() {
         listOf("mg4launcher", "mg4_profiles", "mg4_sound_triggers").forEach { sp(it).edit().clear().commit() }
+        // The data files too (#111)
+        listOf(app.mg4dash.system.DataFiles.live(c), app.mg4dash.system.DataFiles.history(c)).forEach { it.edit().clear().commit() }
         SoundTriggerSettings.soundDir(c).listFiles()?.forEach { it.delete() }
     }
 
@@ -84,7 +86,9 @@ class SettingsBackupTest {
         assertEquals("http://ha.local", settings.getString("ha_url", null))
         // The history, chosen
         assertEquals("[1,2]", settings.getString("trips_list", null))
-        assertEquals(61.5f, settings.getFloat("soh_kwh", 0f), 0.0001f)
+        // Back in its data file (#111), the backup's format unchanged
+        assertEquals(61.5f, app.mg4dash.system.DataFiles.live(c).getFloat("soh_kwh", 0f), 0.0001f)
+        assertFalse(settings.contains("soh_kwh"))
         // Not saved: the token (not chosen) and this install's state
         assertNull(settings.getString("ha_token", null))
         assertFalse(settings.contains("valet_mode")); assertFalse(settings.contains("upd_new_app")); assertFalse(settings.contains("last_playing"))

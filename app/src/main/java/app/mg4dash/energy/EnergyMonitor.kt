@@ -125,7 +125,9 @@ object EnergyMonitor {
 
     fun start(context: Context) {
         val prefs = Prefs(context)
-        val sp = prefs.raw
+        // Running values and history in their own files, written at most every 2 min and at stops (#111)
+        val sp = app.mg4dash.system.DataFiles.live(context)
+        val hist = app.mg4dash.system.DataFiles.history(context)
         if (BuildConfig.MOCK) {
             _sinceCharge.value = Totals(18.4f, 3.2f, 2.1f, 0.9f, 112, heatKwh = 1.2f)
             _sinceStart.value = Totals(3.6f, 0.7f, 0.5f, 0.2f, 21, heatKwh = 0.4f)
@@ -141,7 +143,7 @@ object EnergyMonitor {
         accessoriesW = sp.getFloat("em_base", 250f)
         // Months: "2026-10=out,rgn,clim,acc,km[,heat]" separated by ";" (12 at most)
         val months = java.util.TreeMap<String, Totals>()
-        sp.getString("em_months", "")!!.split(';').filter { it.contains('=') }.forEach { e ->
+        hist.getString("em_months", "")!!.split(';').filter { it.contains('=') }.forEach { e ->
             val (k, v) = e.split('=', limit = 2)
             val f = v.split(',').mapNotNull { it.toFloatOrNull() }
             // Months dated 2019 (head unit clock not yet reset at wake-up, before 1.1.8): discarded
@@ -152,7 +154,7 @@ object EnergyMonitor {
             _months.value = months.entries.map { it.key to it.value }
             _lastYear.value = sum(months.values)
         }
-        fun saveMonths() = sp.edit().putString("em_months",
+        fun saveMonths() = hist.edit().putString("em_months",
             months.entries.joinToString(";") { (k, t) -> "$k=${t.outKwh},${t.regenKwh},${t.climKwh},${t.accKwh},${t.km},${t.heatKwh}" }).apply()
         publishMonths()
 
@@ -186,10 +188,11 @@ object EnergyMonitor {
             val tripDist = Distance.Period()
             val window = SlidingKm()
             // Trips card (#102): the trips kept, and the one in progress saved every 10 s
-            TripLog.load(sp)
+            TripLog.load(hist)
             var tripTick = last
             var tripSoc: Int? = null
             var tripSave = 0
+            val stops = app.mg4dash.system.DataFiles.Stops()
             while (true) {
                 delay(1000)
                 val now = System.currentTimeMillis()
@@ -199,6 +202,10 @@ object EnergyMonitor {
                 val s = CarBridge.state.value
                 val km = s.odometerKm
                 val soc = s.batteryPercent
+                // The car stops (out of READY, into P, plugged in): the data kept in memory is written now (#111)
+                if (stops.step(try { app.mg4dash.car.ReadyState.ready() } catch (_: Exception) { null },
+                        try { app.mg4dash.car.ReadyState.inPark() } catch (_: Exception) { null }, VehicleState.isPlugged(s.chargeStatus)))
+                    app.mg4dash.system.DataFiles.flushAll("car stopping")
                 // Month's km: read at each pass (even when the power measurement is skipped)
                 if (km != null) {
                     if (monthKm >= 0 && km > monthKm) pendingKm += (km - monthKm).coerceAtMost(1000)
@@ -210,7 +217,7 @@ object EnergyMonitor {
                 // New start: long pause (car in standby) or first pass
                 if (dt > SLEEP_GAP_MS || startKm < 0) {
                     // The trip before it goes to the list (also after a restart of MG4Dash during it)
-                    TripLog.closeCurrent(sp)
+                    TripLog.closeCurrent(hist)
                     tripTick = tick; tripSoc = soc
                     if (km != null) startKm = km
                     tripDist.restart(); window.clear(); _lastKm.value = null
@@ -230,7 +237,7 @@ object EnergyMonitor {
                         if (km != null) chargeKm = km
                         chargeDist.restart()
                         sp.edit().putInt("em_c_km0", chargeKm).putInt("em_c_akm", -1)
-                            .putFloat("em_c_out", 0f).putFloat("em_c_rgn", 0f).putFloat("em_c_clim", 0f).putFloat("em_c_acc", 0f).putFloat("em_c_heat", 0f).apply()
+                            .putFloat("em_c_out", 0f).putFloat("em_c_rgn", 0f).putFloat("em_c_clim", 0f).putFloat("em_c_acc", 0f).putFloat("em_c_heat", 0f).commit()
                     }
                     1 -> { _sinceStart.value = Totals(); if (km != null) startKm = km; tripDist.restart(); window.clear(); _lastKm.value = null; tripStartedAt = now; tripStartedTick = tick }
                     2 -> { Log.i(TAG, "12-month totals cleared from the screen"); months.clear(); pendingKm = 0; publishMonths(); saveMonths() }
@@ -259,7 +266,7 @@ object EnergyMonitor {
                         // they were only saved at the next save (30 s, skipped with the car plugged in), and
                         // MG4Dash stopped in between reloaded the old kWh with the new km.
                         sp.edit().putInt("em_c_km0", chargeKm).putInt("em_c_akm", -1).putInt("em_c_soc0", soc).putInt("em_c_low", soc)
-                            .putFloat("em_c_out", 0f).putFloat("em_c_rgn", 0f).putFloat("em_c_clim", 0f).putFloat("em_c_acc", 0f).putFloat("em_c_heat", 0f).apply()
+                            .putFloat("em_c_out", 0f).putFloat("em_c_rgn", 0f).putFloat("em_c_clim", 0f).putFloat("em_c_acc", 0f).putFloat("em_c_heat", 0f).commit()
                     } else if (lowSoc < 0 || soc < lowSoc) {
                         lowSoc = soc; sp.edit().putInt("em_c_low", soc).apply()
                     }
@@ -361,8 +368,8 @@ object EnergyMonitor {
                     tripSave = 0
                     // Its start from the internal clock: the system time can be wrong just after a wake-up
                     val t = _sinceStart.value
-                    TripLog.saveCurrent(sp, TripLog.Trip(now - (tick - tripTick), now, startKm, km, t.distKm, t.netKwh, tripSoc, soc,
-                        sp.getFloat("kwh_price", 0f).takeIf { it > 0f }))
+                    TripLog.saveCurrent(hist, TripLog.Trip(now - (tick - tripTick), now, startKm, km, t.distKm, t.netKwh, tripSoc, soc,
+                        prefs.raw.getFloat("kwh_price", 0f).takeIf { it > 0f }))
                 }
                 val mk = monthKey(now)
                 val m = months[mk] ?: Totals()

@@ -68,6 +68,8 @@ object SettingsBackup {
     /** The backup's text. */
     fun build(c: Context, o: Options, version: String, now: Long = System.currentTimeMillis()): String {
         val settings = typed(prefs(c, SETTINGS)) { inScope(it, o) }
+        // The data files' keys (#111) in the same "settings" object: the format does not change
+        listOf(DataFiles.live(c), DataFiles.history(c)).forEach { f -> typed(f) { inScope(it, o) }.let { d -> d.keys().forEach { k -> settings.put(k, d.get(k)) } } }
         val profiles = typed(prefs(c, Profiles.FILE)) { profileKey(it) }
         // Each profile's own copy of its settings: the same scope (no token unless asked)
         profiles.keys().asSequence().toList().filter { it.startsWith("data_") }.forEach { k ->
@@ -145,7 +147,11 @@ object SettingsBackup {
                 try { n to android.util.Base64.decode(pics.getString(n), android.util.Base64.NO_WRAP) } catch (_: Exception) { null }
             }.toMap())
         }
-        val skipped = replace(prefs(c, SETTINGS), settings) { inScope(it, o) } +
+        // Each key back to its file: the data keys to the data files, also from backups made before #111
+        fun part(file: String?) = JSONObject().also { p -> settings.keys().forEach { k -> if (DataFiles.fileOf(k) == file) p.put(k, settings.get(k)) } }
+        val skipped = replace(prefs(c, SETTINGS), part(null)) { inScope(it, o) && DataFiles.fileOf(it) == null } +
+            replace(DataFiles.live(c), part(DataFiles.LIVE)) { inScope(it, o) && DataFiles.fileOf(it) == DataFiles.LIVE } +
+            replace(DataFiles.history(c), part(DataFiles.HISTORY)) { inScope(it, o) && DataFiles.fileOf(it) == DataFiles.HISTORY } +
             replace(prefs(c, Profiles.FILE), j.optJSONObject("profiles") ?: JSONObject()) { profileKey(it) } +
             replace(prefs(c, SOUND), j.optJSONObject("sound") ?: JSONObject()) { Profiles.isSoundSetting(it) }
         // The open screens rebuild with the restored theme (Profiles' signature)
