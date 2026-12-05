@@ -631,7 +631,7 @@ class Prefs(context: Context) {
         get() = sp.getInt("theme_mode", 0)
         set(v) = sp.edit().putInt("theme_mode", v).commit().let { }
     var themeAccent: Int
-        get() = sp.getInt("theme_accent", 0)
+        get() = sp.getInt("theme_accent", app.mg4dash.ui.Themes.DEFAULT_ACCENT)
         set(v) = sp.edit().putInt("theme_accent", v).commit().let { }
 
     /**
