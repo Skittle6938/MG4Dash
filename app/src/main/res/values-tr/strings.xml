@@ -1775,4 +1775,6 @@
     <string name="cc_opt_hide_desc">Araç onların yerini alır, daha büyük ve ortada.</string>
     <string name="cc_opt_power">Aracın altında anlık güç</string>
     <string name="cc_opt_power_desc">Harcanan ve geri kazanılan güç, yalnızca READY\'de gösterilir.</string>
+    <string name="st_clim_restore">Klimayı kapanıştaki gibi geri getir</string>
+    <string name="st_clim_restore_desc">Çalıştırmada klima, araç kapandığındaki durumuna döner. Klimayı ayarlıyorsa başlangıç profili önce gelir.</string>
 </resources>

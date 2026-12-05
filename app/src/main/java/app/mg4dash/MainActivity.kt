@@ -1310,6 +1310,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         popup.choice(getString(R.string.st_heated), null, listOf(getString(R.string.st_mode_auto_short), getString(R.string.yes), getString(R.string.no)),
             { prefs.heatedSeats }) { prefs.heatedSeats = it }
             .toggle(getString(R.string.st_climhold), getString(R.string.st_climhold_desc), { prefs.climateHoldEnabled }) { prefs.climateHoldEnabled = it }
+            .toggle(getString(R.string.st_clim_restore), getString(R.string.st_clim_restore_desc), { prefs.climateRestore }) { prefs.climateRestore = it }
             .toggle(getString(R.string.st_air_neutral), null, { prefs.airNeutral }) { prefs.airNeutral = it; renderClimate(CarBridge.state.value) }
         if (app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY)
             popup.toggle(getString(R.string.st_hide_saic_climate), getString(R.string.st_hide_saic_climate_desc), { prefs.hideSaicClimate }) { prefs.hideSaicClimate = it }
