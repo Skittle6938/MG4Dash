@@ -176,6 +176,8 @@ class LauncherApp : Application() {
         // The paired phone's profile: once the car link is up (its drive memory reads the car)
         // The profile chosen for the car's start (#169), then a paired phone as before
         if (!BuildConfig.MOCK) { app.mg4dash.system.Profiles.applyAtStart(this); app.mg4dash.system.PhoneProfile.start(this) }
+        // The profile again at READY: after a real stop (#176), and the aids the car takes only in READY (#177)
+        app.mg4dash.system.ProfileAtReady.start(this)
         app.mg4dash.phone.PhoneBookAuto.start(this)
         app.mg4dash.car.CarProps.start(this)
         // Power windows: positions and the automatic close on leaving the car (Settings › Windows)
