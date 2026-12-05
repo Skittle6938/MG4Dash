@@ -36,7 +36,7 @@ class TripsCard(context: Context) : LinearLayout(context), HomeCard {
     private val todayLabel = tv(21f, R.color.text_sub)
     private val todayValue = tv(21f, R.color.text_value)
     private val todayFrom = tv(17f, R.color.text_sub)
-    private val sp get() = app.mg4dash.system.Prefs(context).raw
+    private val sp get() = app.mg4dash.system.DataFiles.history(context)
     /**
      * Manual reading from the card (#102): "● Reading" to start one, "■ 83 km" while it runs (white outline), a touch
      * stops it; elsewhere a touch still opens the Trips page.

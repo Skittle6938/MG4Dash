@@ -22,7 +22,7 @@ class TripsActivity : PageActivity() {
     override val pageTitle get() = getString(R.string.title_trips)
     override val page = app.mg4dash.ui.Dock.Page.VEHICLE
 
-    private val sp get() = app.mg4dash.system.Prefs(this).raw
+    private val sp get() = app.mg4dash.system.DataFiles.history(this)
     private lateinit var todayKm: TextView
     private lateinit var todayDetail: TextView
     private lateinit var firstOdo: TextView

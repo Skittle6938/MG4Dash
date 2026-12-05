@@ -48,7 +48,7 @@ object ConsumptionEstimator {
 
     fun start(context: Context) {
         val prefs = Prefs(context)
-        val sp = prefs.raw
+        val sp = app.mg4dash.system.DataFiles.live(context)
         // One collector per process: the previous one stopped (a new app per test started one each)
         job?.cancel()
         job = scope.launch {
@@ -62,12 +62,12 @@ object ConsumptionEstimator {
                 var refSoc = sp.getInt("ref_soc", -1)
                 // Charge: the % goes up a few points above the lowest since the reference
                 // (even followed % by %, as MG4Dash can run in standby during charging)
-                val lowSoc = sp.getInt("ref_low", sp.getInt("last_soc", -1))
+                val lowSoc = sp.getInt("ref_low", prefs.raw.getInt("last_soc", -1))
                 if (refKm < 0 || refSoc < 0 || km < refKm || (lowSoc >= 0 && soc >= lowSoc + EnergyMonitor.RECHARGE_PCT) ||
                     soc >= refSoc + EnergyMonitor.RECHARGE_PCT) {
                     Log.i(TAG, "new reference: $km km, $soc %")
                     refKm = km; refSoc = soc
-                    sp.edit().putInt("ref_km", km).putInt("ref_soc", soc).putInt("ref_low", soc).apply()
+                    sp.edit().putInt("ref_km", km).putInt("ref_soc", soc).putInt("ref_low", soc).commit()
                 } else if (lowSoc < 0 || soc < lowSoc) {
                     sp.edit().putInt("ref_low", soc).apply()
                 }

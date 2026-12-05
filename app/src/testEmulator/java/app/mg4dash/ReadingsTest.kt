@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
 class ReadingsTest {
-    private val sp get() = RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", Context.MODE_PRIVATE)
+    private val sp get() = app.mg4dash.system.DataFiles.history(RuntimeEnvironment.getApplication())
     private val h = 3_600_000L
     private val t0 = 1_780_000_000_000L
 
@@ -46,7 +46,7 @@ class ReadingsTest {
 
     @Test fun fiftyKeptReadBack() {
         repeat(55) { i -> TripLog.startReading(sp, t0 + i * h, 1000 + i * 10); TripLog.stopReading(sp, t0 + i * h + h / 2, 1005 + i * 10) }
-        val back = TripLog.readings(RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", Context.MODE_PRIVATE))
+        val back = TripLog.readings(RuntimeEnvironment.getApplication().getSharedPreferences(app.mg4dash.system.DataFiles.HISTORY, Context.MODE_PRIVATE).also { sp.edit().commit() })
         assertEquals(TripLog.MAX, back.size)
         assertEquals("the latest first", 1000 + 54 * 10, back.first().startKm)
         assertEquals(1005 + 54 * 10, back.first().endKm)

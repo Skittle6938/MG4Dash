@@ -164,7 +164,9 @@ object ConsumptionCurve {
                 trip.mapIndexed(mock), charge.mapIndexed(mock), year.mapIndexed(mock))
             return
         }
-        val sp = context.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE)
+        // In the history file (#111): written with the trip, at most every 2 min and at stops
+        val sp = app.mg4dash.system.DataFiles.history(context)
+        val settings = context.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE)
         // Trips of the year: "timestamp:kWh/100" separated by ";"
         val trips = (sp.getString("cc_trips", "") ?: "").split(';').mapNotNull { e ->
             val p = e.split(':'); if (p.size == 2) p[0].toLongOrNull()?.let { t -> p[1].toFloatOrNull()?.let { t to it } } else null
@@ -275,7 +277,7 @@ object ConsumptionCurve {
                     }
                     // When stopped (car on, energy going out): one point every 2 minutes, counted as 1 km
                     // (setting: nothing when stopped, the curve then only reflects driving, #44)
-                    (speed ?: 0f) < 1f && tick - stillSince >= STILL_MS && net - lastNet > 0.001f && !sp.getBoolean("cc_stopped", true) -> {
+                    (speed ?: 0f) < 1f && tick - stillSince >= STILL_MS && net - lastNet > 0.001f && !settings.getBoolean("cc_stopped", true) -> {
                         lastNet = net; mixBase = start; stillSince = tick; null
                     }
                     (speed ?: 0f) < 1f && tick - stillSince >= STILL_MS && net - lastNet > 0.001f ->
