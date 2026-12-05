@@ -190,11 +190,12 @@ internal class StartupSequence(
         /**
          * The playback state at the last stop ("As at switch-off"). [frozen]: the state frozen when the car left
          * READY in P (null: READY unreadable at that stop). Otherwise the last recorded state; a pause less than
-         * 10 s before the last "alive" heartbeat is the head unit's own shutdown pause: the state before it counts.
+         * 10 s before the last "alive" mark (written once when a pause outlives 10 s, never if none did) is the head unit's
+         * own shutdown pause: the state before it counts.
          */
         fun lastState(frozen: Boolean?, last: Boolean, lastAt: Long, before: Boolean, aliveAt: Long): Boolean = when {
             frozen != null -> frozen
-            !last && aliveAt > 0 && lastAt > 0 && aliveAt - lastAt < SHUTDOWN_PAUSE_MS -> before
+            !last && lastAt > 0 && aliveAt - lastAt < SHUTDOWN_PAUSE_MS -> before
             else -> last
         }
 
