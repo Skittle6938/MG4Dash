@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Verticale côté conducteur</string>
     <string name="st_bar_left">Verticale à gauche</string>
     <string name="st_bar_right">Verticale à droite</string>
+    <string name="st_bar_big">En Grand affichage, la barre reste sur le côté : en bas, elle prendrait trop de place aux widgets.</string>
     <string name="st_map_titles_btn">Titres</string>
     <string name="vh_tires">PNEUS</string>
     <string name="vh_tire_fl">Avant gauche</string>

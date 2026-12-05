@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Senkrecht, Fahrerseite</string>
     <string name="st_bar_left">Senkrecht, links</string>
     <string name="st_bar_right">Senkrecht, rechts</string>
+    <string name="st_bar_big">In der großen Anzeige bleibt die Leiste seitlich: unten würde sie den Widgets zu viel Platz nehmen.</string>
     <string name="st_map_titles_btn">Titel</string>
     <string name="vh_tires">REIFEN</string>
     <string name="vh_tire_fl">Vorne links</string>

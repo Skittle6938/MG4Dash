@@ -110,8 +110,9 @@ object SourceMenu {
      * scrolling with its bar. [title] names it; by default the title of the row holding [anchor].
      */
     @Suppress("UNUSED_PARAMETER")
-    fun choose(activity: Activity, anchor: View, labels: List<String>, current: Int, centred: Boolean = false, title: String? = null, onPick: (Int) -> Unit) {
-        Windows.pick(activity, title ?: rowTitle(anchor) ?: "", labels, selected = current) { onPick(it) }
+    fun choose(activity: Activity, anchor: View, labels: List<String>, current: Int, centred: Boolean = false, title: String? = null,
+               disabled: Set<Int> = emptySet(), sub: String? = null, onPick: (Int) -> Unit) {
+        Windows.pick(activity, title ?: rowTitle(anchor) ?: "", labels, selected = current, sub = sub, disabled = disabled) { onPick(it) }
     }
 
     /** The first text of the settings row holding [v] (its title), if it is in one. */

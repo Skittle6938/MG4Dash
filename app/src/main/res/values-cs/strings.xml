@@ -484,6 +484,7 @@
     <string name="st_bar_auto">Svisle, na straně řidiče</string>
     <string name="st_bar_left">Svisle, vlevo</string>
     <string name="st_bar_right">Svisle, vpravo</string>
+    <string name="st_bar_big">Ve Velkém zobrazení zůstává lišta na boku: dole by zabírala widgetům příliš místa.</string>
     <string name="st_map_titles_btn">Názvy</string>
     <string name="vh_tires">PNEUMATIKY</string>
     <string name="vh_tire_fl">Přední levá</string>
