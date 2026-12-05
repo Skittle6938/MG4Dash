@@ -251,6 +251,9 @@ object ProfileVehicle {
             .flatMap { Profiles.values(c, id, it).entries }.associate { it.toPair() }
             .filterKeys { it.supported() }
         if (targets.isEmpty()) { dashboard?.invoke(); return }
+        // What is sent and what the car says now (05/12: the start profile's settings lost before the car link was up)
+        Log.i("Profiles", "profile $id: ${targets.size} setting(s) to apply, car link ${if (CarBridge.state.value.connected) "up" else "down"}: " +
+            targets.keys.joinToString { it.name })
         val commandJob = kotlinx.coroutines.Job()
         commands = commandJob
         fun current() = activation == epoch && !Prefs(c).valetMode && Profiles.current(c).id == id
