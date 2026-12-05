@@ -52,7 +52,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private val light = Themes.isLight(context)
     // A faded outline in both themes so the car does not look stuck on the card; in the dark theme a light on the floor
     // in the paint's colour, in the light theme only the wheels' contact shadows (Marc, 05/12, #178)
-    private val car = CarImage(context).apply { reflection = false; floorH = 0f }
+    private val car = CarImage(context).apply { reflection = false }
     private val lights = HeadLights(context).apply { dark = !light }
     private val plug by lazy { PlugLayer(context) }
     private val timeline by lazy { PlugData.get(context).let { PlugTimeline(it.rest, it.dock, it.frameTimes) } }
@@ -306,11 +306,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val by = y0 - top * k
         car.box.set(bx, by, bx + m.w * k, by + m.h * k)
         car.groundY = by + gF * k
-        // The floor's light: under the car, 6 % in from each end, its bottom 10 below the lower wheels (v9)
-        val vl = bx + left * k; val vr = bx + right * k; val gy = by + maxOf(gF, gR) * k
-        // Tinted by the car's paint (Marc, 04/12: "joli et ça intègre bien")
-        car.floorColor = look.paint.hex and 0xFFFFFF
-        car.floorRect = android.graphics.RectF(vl + (vr - vl) * .06f, gy + 10f * u - 34f * u, vr - (vr - vl) * .06f, gy + 10f * u)
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
         car.show(look.config(view), (m.w * k).toInt())
         fun under(p: LinearLayout, wheel: String, ground: Float) {

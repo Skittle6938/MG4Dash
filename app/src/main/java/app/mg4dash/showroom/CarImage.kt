@@ -10,7 +10,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
@@ -22,17 +21,16 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * The painted car (redesign, 26/11): drawn at [box] (view pixels, the render's whole frame), with its mirror image on
- * the floor in profile, and the floor's soft light under it. A new [config] keeps the last image until the new one
+ * The painted car (redesign, 26/11): drawn at [box] (view pixels, the render's whole frame), on its floor ([CarFloor]:
+ * a light sheet, a hint of the paint and one shadow, in the render's perspective), with its mirror image in profile. A new [config] keeps the last image until the new one
  * is painted, then fades to it.
  */
 class CarImage(context: Context) : View(context) {
     /** Where the render's frame goes, in this view's pixels (the car may go beyond the view: it is cut). */
     val box = RectF()
     var reflection = false
-    /** The floor's light: centre y and height, in view pixels (none if 0). */
-    var floorY = 0f
-    var floorH = 0f
+    /** The floor under the car ([CarFloor]); off for the small pictures. */
+    var floor = true
 
     private var config: PaintShop.Config? = null
     private var scale = .5f
@@ -44,15 +42,9 @@ class CarImage(context: Context) : View(context) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val reflPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    private val floorPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val light = app.mg4dash.ui.Themes.isLight(context)
     /** The car's outline faded inwards over a few pixels, so it does not look cut out (both themes, Marc 05/12, #178). */
     var softEdge = true
-    /** A soft light on the floor under the car, in this view's pixels (the home card's), drawn before the car. */
-    var floorRect: RectF? = null
-    /** The floor lights' colour (RGB): blue by default, the paint's own wherever the car is shown (04/12, 05/12). */
-    var floorColor = 0x406EBE
     var onPainted: (() -> Unit)? = null
     /** Drawn over the settled car (never during its fade): the canvas, the car's picture and its config. */
     var overlay: ((Canvas, Bitmap, PaintShop.Config) -> Unit)? = null
@@ -65,6 +57,8 @@ class CarImage(context: Context) : View(context) {
         // Another view (profile / three-quarter): the old picture goes at once, never drawn at the new size (26/11)
         if (config != null && cfg.view != config?.view) { image = null; previous = null; fadeIn = true }
         config = cfg; scale = sc
+        // The floor's texture worked out away from the screen's thread, once per theme and paint
+        scope?.launch(Dispatchers.Default) { CarFloor.texture(light, cfg.paint.hex) }
         val ready = PaintShop.cached(cfg, sc)
         if (ready != null) { set(ready, fade = image != null); return }
         job?.cancel()
@@ -96,24 +90,14 @@ class CarImage(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        // Light theme: no glow on the floor, only the wheels' contact shadow (Marc, 05/12, #178)
-        if (floorH > 0f && !light) {
-            val cx = width / 2f; val rx = width * .46f
-            floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x4D000000 or floorColor, floorColor), null, Shader.TileMode.CLAMP)
-            canvas.save(); canvas.translate(cx, floorY); canvas.scale(rx, floorH / 2)
-            canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
-        }
-        if (!light) floorRect?.let { f ->
-            floorPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0x57000000 or floorColor, floorColor), null, Shader.TileMode.CLAMP)
-            canvas.save(); canvas.translate(f.centerX(), f.centerY()); canvas.scale(f.width() / 2, f.height() / 2)
-            canvas.drawCircle(0f, 0f, 1f, floorPaint); canvas.restore()
+        // The floor, then the car (05/12: one shadow in perspective, no more glow nor wheel spots)
+        config?.let { cfg ->
+            val m = PaintShop.meta(context)[cfg.view]
+            if (floor && m != null && !box.isEmpty) CarFloor.draw(canvas, cfg.view, box, m.w, light, cfg.paint.hex)
         }
         val img = image ?: return
         val t = ((android.os.SystemClock.uptimeMillis() - fadeStart) / FADE_MS.toFloat()).coerceIn(0f, 1f)
         if (t >= 1f) fadeIn = false
-        // Light theme: a soft grey contact shadow under each visible wheel, nothing else on the floor (Marc, 05/12, #178:
-        // the large oval and the paint's glow did not look natural)
-        if (light) config?.let { wheelShadows(canvas, it.view) }
         previous?.let { if (t < 1f) drawCar(canvas, it, 1f - t) else previous = null }
         // The left windows going down in their doors, once the picture is settled
         val cfg = config
@@ -186,19 +170,6 @@ class CarImage(context: Context) : View(context) {
         out
     } catch (e: Exception) { b }.also { feathers[b] = it }
 
-    /** The contact shadows: a dense soft spot under each visible wheel, where the render puts it (its anchors). */
-    private fun wheelShadows(canvas: Canvas, view: PaintShop.View) {
-        val m = PaintShop.meta(context)[view] ?: return
-        val k = box.width() / m.w
-        for (wheel in listOf("front", "rear")) {
-            val a = m.anchors.optJSONObject(wheel) ?: continue
-            val x = box.left + a.getJSONArray("c").getDouble(0).toFloat() * k
-            val y = box.top + a.getJSONArray("ground").getDouble(1).toFloat() * k
-            shadowPaint.shader = RadialGradient(0f, 0f, 1f, intArrayOf(0xA0000000.toInt(), 0), null, Shader.TileMode.CLAMP)
-            canvas.save(); canvas.translate(x, y); canvas.scale(box.width() * .09f, box.height() * .028f)
-            canvas.drawCircle(0f, 0f, 1f, shadowPaint); canvas.restore()
-        }
-    }
 
     private companion object {
         const val FADE_MS = 280L

@@ -103,8 +103,6 @@ object StyleWindow {
         val k = cw / m.w
         val ground = y + m.anchors.getJSONObject("front").getJSONArray("ground").getDouble(1).toFloat() * k
         car.groundY = ground; car.reflection = profile
-        car.floorY = if (profile) 575f * s else 573f * s; car.floorH = if (profile) 150f * s else 190f * s
-        car.floorColor = look.paint.hex and 0xFFFFFF
         car.show(look.config(view), cw.toInt())
         car.invalidate()
     }
@@ -192,7 +190,7 @@ object StyleWindow {
                         setStroke(kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
                     }
                     setPadding(kit.dp(4), kit.dp(6), kit.dp(4), kit.dp(6))
-                    val thumb = CarImage(a)
+                    val thumb = CarImage(a).apply { floor = false }
                     val w = kit.dp(166); val h = w * 680 / 1840
                     thumb.box.set(0f, 0f, w.toFloat(), h.toFloat())
                     thumb.show(look.config(PaintShop.View.SIDE).copy(livery = l), w)
