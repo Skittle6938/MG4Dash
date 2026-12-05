@@ -1,0 +1,38 @@
+package app.mg4dash.showroom
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.RectF
+import android.view.View
+
+/**
+ * The car's floor over the whole Vehicle page (05/12): under the page's content, so it goes on under the driving
+ * tiles on the left (and the column on the right) and fades by itself, never cut at the car's stage. The headlights'
+ * pool is drawn over it, then the car, then the tiles. The page's [car] draws no floor of its own.
+ */
+class FloorOverlay(context: Context, private val car: CarImage) : View(context) {
+    private val at = IntArray(2); private val mine = IntArray(2)
+    private var key: List<Any>? = null
+    private var bitmap: Bitmap? = null
+
+    init {
+        isClickable = false; isFocusable = false; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        car.floor = false
+        car.onShown = { post { invalidate() } }
+    }
+
+    override fun onDraw(c: Canvas) {
+        val cfg = car.shown ?: return
+        val m = PaintShop.meta(context)[cfg.view] ?: return
+        if (car.box.isEmpty || width <= 0 || height <= 0) return
+        car.getLocationInWindow(at); getLocationInWindow(mine)
+        val box = RectF(car.box).apply { offset((at[0] - mine[0]).toFloat(), (at[1] - mine[1]).toFloat()) }
+        val k = listOf(width, height, box, cfg.view, car.light, cfg.paint.hex and 0xFFFFFF)
+        if (k != key) {
+            key = k
+            bitmap = CarFloor.layer(cfg.view, box, m.w, width, height, car.light, cfg.paint.hex, fade = false)
+        }
+        bitmap?.let { c.drawBitmap(it, 0f, 0f, null) }
+    }
+}

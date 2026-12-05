@@ -122,7 +122,10 @@ class VehicleActivity : PageActivity() {
         val pageRoot = content.getChildAt(0)
         content.background = pageRoot.background; pageRoot.background = null
         content.addView(beamOverlay, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
-        stage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> beamOverlay.post { beamOverlay.refresh() } }
+        // The car's floor over the whole page, under the headlights' pool (05/12): it goes on under the driving tiles
+        val floor = app.mg4dash.showroom.FloorOverlay(this, stage.car)
+        content.addView(floor, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
+        stage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> beamOverlay.post { beamOverlay.refresh(); floor.invalidate() } }
 
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
