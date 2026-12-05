@@ -1358,12 +1358,15 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // Neutral air shown (the option, or close to outside): the fan bar in its colour, not blue (05/12, Marc)
         val shownTone = homeAirTone?.let { app.mg4dash.climate.AirTone.shown(it, prefs.airNeutral) }
             ?: app.mg4dash.climate.AirTone.NEUTRAL.takeIf { prefs.airNeutral }
+        val neutralAir = app.mg4dash.climate.AirTone.fanBarNeutral(shownTone)
+        val neutralColour = app.mg4dash.showroom.AirFlow.colour(app.mg4dash.climate.AirTone.NEUTRAL, app.mg4dash.ui.Themes.isLight(this))
         b.fanGauge.onColor = when {
             auto -> color(R.color.text_disabled)
-            app.mg4dash.climate.AirTone.fanBarNeutral(shownTone) ->
-                app.mg4dash.showroom.AirFlow.colour(app.mg4dash.climate.AirTone.NEUTRAL, app.mg4dash.ui.Themes.isLight(this))
+            neutralAir -> neutralColour
             else -> color(R.color.accent_cold)
         }
+        // The spinning fan beside it too (05/12, Marc)
+        b.fanIcon.imageTintList = android.content.res.ColorStateList.valueOf(if (neutralAir) neutralColour else color(R.color.accent_cold))
         b.fanGauge.value = if (on && !auto) (s.fanSpeed ?: 0) else 0
         spinFan(on && (auto || (s.fanSpeed ?: 0) > 0))
         // In AUTO the gauge gives way to "AUTO · flow" centred between the fan and the + (#34): "AUTO"
