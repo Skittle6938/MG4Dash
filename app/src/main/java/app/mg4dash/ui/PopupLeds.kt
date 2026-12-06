@@ -357,8 +357,8 @@ object PopupLeds {
      * MG4Dash even hears the press). The wheel's function read at the press is already the new one or not yet, either
      * way: not used. Open or not is what MG4Dash knows: its drawing shown, or about to be.
      */
-    /** After the press: at once (04/12, Marc: "immédiat ou le plus vite possible"), SystemUI's pop-up follows within ~100 ms. */
-    internal const val FAST_DELAY_MS = 0L
+    /** After the press: 200 ms (06/12, Marc, tried on the car: at once, then 100 ms, still came before SystemUI's pop-up). */
+    internal const val FAST_DELAY_MS = 200L
     /** How long a fast drawing waits for the pop-up to be listed before the checks may take it away. */
     internal const val FAST_GRACE_MS = 1_000L
     /** A press this soon after the checks removed the drawing (SystemUI closed the pop-up first): a close, not an opening. */
