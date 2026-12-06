@@ -82,20 +82,27 @@ object NavRepo {
     /**
      * Each roundabout's raw values as MG4Link sends them, once per roundabout (18/11: its drawing did not show
      * the exit), with the heading drawn: nav_log.txt in the app's folder, 64 KB at most. No position, no road name.
+     * Only in the diagnostic mode, off the main thread (#111: it was written at every roundabout).
      */
     private fun logRoundabout(context: Context, n: Nav) {
+        if (!logged(context)) return
         val key = "type ${n.eventType}\tside ${n.side}\texit ${n.exitNumber}\tangle ${n.angle}"
         if (key == lastRoundabout) return
         lastRoundabout = key
-        try {
+        writer.post { try {
             val f = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "nav_log.txt")
             if (f.length() > 64 * 1024) f.delete()
             val heading = app.mg4dash.ui.NavArrowView.roundaboutHeading(n.side, n.exitNumber, n.angle,
                 java.util.Locale.getDefault().country.uppercase() in app.mg4dash.ui.NavArrowView.LEFT_TRAFFIC, n.roundaboutDirection)
             val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())
             f.appendText("$stamp\t$key\tdrawn ${heading}°\n")
-        } catch (_: Exception) {}
+        } catch (_: Exception) {} }
     }
+
+    /** The roundabouts' log is kept only in the diagnostic mode. */
+    internal fun logged(context: Context) = app.mg4dash.system.Prefs(context).raw.getBoolean("diag_mode", false)
+
+    private val writer by lazy { Handler(android.os.HandlerThread("nav-log").apply { start() }.looper) }
 
     /** For PC screenshots. */
     fun setForTest(n: Nav?) { _nav.value = n }
