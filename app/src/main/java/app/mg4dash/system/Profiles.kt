@@ -80,6 +80,8 @@ object Profiles {
         "climhold_enabled", "climhold_fan", "climhold_gap_min", "climhold_lock_sec", "climhold_max_min", "climhold_run_min", "climhold_runs",
         "climhold_scheduled", "climhold_screen_off", "climhold_start_min", "climhold_temp", "ac_cycle_active", "ac_cycle_off", "ac_cycle_on", "ac_cycle_resume",
         "hide_saic_climate",
+        // The joystick's long presses on the climate (one choice for the car)
+        "wheel_climate_long",
         // The state of the moment
         "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "tutorial_shortcuts_seen",
     )
