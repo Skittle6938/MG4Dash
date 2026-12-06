@@ -159,16 +159,17 @@ object WheelCentre {
         }
     }
 
-    /** A wheel button with the wheel away from the central screen (from [app.mg4dash.system.StarKey]). */
-    @Suppress("UNUSED_PARAMETER")
     /** MG4Dash acts on the climate's presses: the wheel on the climate, and the setting on (wheel shortcuts window). */
     internal fun active(context: Context, function: Int?) = function == CLIMATE && app.mg4dash.system.Prefs(context).wheelClimateLong
 
+    /** A wheel button with the wheel away from the central screen (from [app.mg4dash.system.StarKey]). */
+    @Suppress("UNUSED_PARAMETER")
     fun key(context: Context, function: Int?, code: Int, down: Boolean, long: Boolean) {
-        if (!active(context, function)) return
+        if (function != CLIMATE) return
         val tried = tried(family())
-        // Diagnostic on the firmwares never tried in a car: each press the wheel sends on the climate
+        // Diagnostic on the firmwares never tried in a car: each press the wheel sends on the climate, setting on or off
         if (!tried) Log.i(TAG, "${Firmware.gen} (untried): code $code ${if (down) "pressed" else "released"}${if (long) " (long)" else ""}")
+        if (!active(context, function)) return
         if (held(code) != null) { direction(code, down, long, tried); return }
         if (code != KEY_CENTRE) return
         if (down && !long) { wasAuto = autoSettled(autoSince, android.os.SystemClock.elapsedRealtime()); longSeen = false; return }

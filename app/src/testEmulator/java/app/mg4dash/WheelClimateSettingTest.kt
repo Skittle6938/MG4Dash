@@ -22,4 +22,18 @@ class WheelClimateSettingTest {
         assertFalse(WheelCentre.active(c, WheelCentre.CLIMATE))
         p.wheelClimateLong = true
     }
+
+    /** Setting off: the car's own popup (overlay off) and no lamps; on: MG4Dash's where it fits, never in maintenance. */
+    @Test fun popupAndLampsFollowTheSetting() {
+        val c = org.robolectric.RuntimeEnvironment.getApplication()
+        val p = app.mg4dash.system.Prefs(c)
+        try {
+            assertTrue(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = false, setting = true))
+            assertFalse(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = false, setting = false))
+            assertFalse(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = true, setting = true))
+            assertTrue(app.mg4dash.ui.PopupLeds.lampsWanted(c))
+            p.wheelClimateLong = false
+            assertFalse(app.mg4dash.ui.PopupLeds.lampsWanted(c))
+        } finally { p.wheelClimateLong = true }
+    }
 }

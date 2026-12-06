@@ -25,13 +25,14 @@ internal class WheelWindow(private val a: Activity) {
         val input = Rows.ghostButton(a, s(R.string.wh_input)) { configureInput() }
         // A "*" MG4Dash could not set: its line appears as soon as that is known
         WheelNative.onStatus = { paint() }
-        // The joystick's long presses on the climate (06/12 review): MG4Dash's own actions, can be turned off
+        // MG4Dash's joystick climate actions and redrawn popup (06/12 review): can be turned off, the car's own then
         val content = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         content.addView(columns)
         val group = Rows.group(a)
         val sw = SwitchView(a).apply { on = Prefs(a).wheelClimateLong }
         Rows.add(group, Rows.row(a, s(R.string.wh_climate_long), s(R.string.wh_climate_long_desc), sw) {
             Prefs(a).wheelClimateLong = !Prefs(a).wheelClimateLong; sw.on = Prefs(a).wheelClimateLong
+            app.mg4dash.system.HvacPopupOverlay.applyAsync(a)
         })
         content.addView(group, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * a.resources.displayMetrics.density).toInt() })
         Windows.show(a, s(R.string.wh_title), content, widthDp = 1300, sub = s(R.string.pf_all), buttons = listOf(input, test),

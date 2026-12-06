@@ -120,6 +120,9 @@ object PopupLeds {
         }
     }
 
+    /** The lamps are MG4Dash's joystick actions shown: drawn only with its setting on. */
+    internal fun lampsWanted(c: Context) = Prefs(c).wheelClimateLong
+
     /** The lamps lit for a climate state. */
     fun lit(s: VehicleState): Set<Lamp> = buildSet {
         if (s.hvacOn == true) {
@@ -560,7 +563,8 @@ object PopupLeds {
 
         fun update(s: VehicleState) {
             last = s
-            lamps = lit(s)
+            // The joystick setting off: the car's own popup, no lamps (the calibrated temperature still drawn)
+            lamps = if (lampsWanted(context)) lit(s) else emptySet()
             if (s.hvacOn == false) offAt = 0L
             val switchedOff = offAt > 0L && android.os.SystemClock.uptimeMillis() - offAt < OFF_FOR_MS
             val next = drawnOver(s, on = if (switchedOff) false else s.hvacOn)
