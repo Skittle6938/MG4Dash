@@ -78,6 +78,16 @@ class TileCacheTest {
         assertFalse(db.exists())
     }
 
+    /** 06/12: a tile downloaded stays valid 30 days, whatever the server's max-age (4 h to 2 days). */
+    @Test fun tilesValidThirtyDays() {
+        val conf = org.osmdroid.config.Configuration.getInstance()
+        TileCache.configure(conf, copying = false)
+        val now = 1_000_000_000L
+        val expires = org.osmdroid.tileprovider.tilesource.TileSourcePolicy().computeExpirationTime(null, "max-age=15447, stale-while-revalidate=604800", now)
+        assertEquals(now + 30L * 86_400_000L, expires)
+        assertEquals(TileCache.MAX, conf.tileFileSystemCacheMaxBytes)
+    }
+
     @Test fun underTheMaximumNothingHappens() {
         val dir = tmp.newFolder()
         TileCache.reset()
