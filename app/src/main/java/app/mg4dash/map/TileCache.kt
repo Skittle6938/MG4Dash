@@ -6,65 +6,101 @@ import java.io.File
 
 /**
  * The OSM card's tile cache on /data (#111): 200 MB at most (more would cost mobile data to fetch again), trimmed to
- * 170 MB by osmdroid, the tiles whose download expires first going first. osmdroid's own trim level (500 MB) was
- * above the old 200 MB maximum, so a cache could have grown past it: such a cache is trimmed once at the first start,
- * off the main thread, the oldest tiles first, then compacted (SQLite never gives the room of deleted rows back to the
- * disk by itself). Removed whole only when there is not room enough to compact it.
+ * 170 MB by osmdroid, the tiles whose download expires first going first.
+ *
+ * osmdroid's own trim level (500 MB) was above the old 200 MB maximum, so a cache may have grown past it. SQLite never
+ * gives the room of deleted rows back, and osmdroid trims by the file's size: trimming that file in place would empty
+ * it at every check. Such a cache is copied instead, its newest [TRIM] bytes of tiles into a new file, in the
+ * background while the map goes on with the old one (osmdroid's trim held off meanwhile); the copy replaces it at the
+ * next start, before the map opens it. A copy cut short (the screen off, the power cut) is thrown away and made again.
+ * Without room for the copy, the old file is removed at the next start instead.
  */
 object TileCache {
     const val MAX = 200L * 1024 * 1024
     const val TRIM = 170L * 1024 * 1024
     private const val TAG = "TileCache"
+    private const val DB = "cache.db"
+    private const val NEW = "cache.new.db"
+    private const val NEW_OK = "cache.new.ok"
+    private const val DROP = "cache.drop"
     @Volatile private var checked = false
+    @Volatile private var due = false
 
-    /** Trims [dir]'s tile database when it is over [MAX]: once a run, in the background. True if it was started. */
-    @Synchronized fun shrink(dir: File): Boolean {
-        if (checked) return false
+    /**
+     * Before osmdroid opens [dir]'s database, once a run: a finished copy put in its place (or the old file removed),
+     * then a copy started in the background when the file is over [MAX]. True while that copy is due: osmdroid must not
+     * trim the old file meanwhile.
+     */
+    @Synchronized fun prepare(dir: File): Boolean {
+        if (checked) return due
         checked = true
-        val db = File(dir, "cache.db")
+        swap(dir)
+        val db = File(dir, DB)
         if (db.length() <= MAX) return false
-        Thread({ try { trim(db) } catch (e: Throwable) { Log.w(TAG, "trim: ${e.message}") } }, "tile-cache-trim")
+        due = true
+        Thread({ try { copy(dir) } catch (e: Throwable) { Log.w(TAG, "copy: ${e.message}") } }, "tile-cache-copy")
             .apply { priority = Thread.MIN_PRIORITY }.start()
         return true
     }
 
-    /**
-     * Deletes the tiles of [db] whose expiry comes first until their bytes are under [trimTo], then compacts the file
-     * when [free] room allows it (a compaction writes a copy of what is left), else removes the file. Returns the
-     * file's size afterwards (0 when removed).
-     */
-    internal fun trim(db: File, trimTo: Long = TRIM, free: Long = db.parentFile?.usableSpace ?: 0L): Long {
-        val before = db.length()
-        var deleted = 0
-        // null: the database could not be read or was busy (the map's own writer): left as it is, tried again next start
-        val compacted: Boolean? = try {
-            SQLiteDatabase.openDatabase(db.path, null, SQLiteDatabase.OPEN_READWRITE).use { d ->
-                var total = d.rawQuery("SELECT SUM(LENGTH(tile)) FROM tiles", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-                if (total > trimTo) {
-                    val gone = ArrayList<Long>()
-                    d.rawQuery("SELECT rowid, LENGTH(tile) FROM tiles ORDER BY expires IS NULL, expires", null).use { c ->
-                        while (total > trimTo && c.moveToNext()) { gone += c.getLong(0); total -= c.getLong(1) }
-                    }
-                    d.beginTransaction()
-                    try {
-                        gone.chunked(500).forEach { ids -> d.execSQL("DELETE FROM tiles WHERE rowid IN (${ids.joinToString(",")})") }
-                        d.setTransactionSuccessful()
-                    } finally { d.endTransaction() }
-                    deleted = gone.size
-                }
-                // What is left, written again: needs about that much room
-                if (free > total + 20L * 1024 * 1024) { d.execSQL("VACUUM"); true } else false
+    private fun files(dir: File, name: String) = listOf("", "-journal", "-wal", "-shm").map { File(dir, name + it) }
+
+    /** What the last run left: the finished copy in place of the old file, or the old file removed. */
+    internal fun swap(dir: File) {
+        val ok = File(dir, NEW_OK)
+        when {
+            ok.exists() && File(dir, NEW).exists() -> {
+                val before = File(dir, DB).length()
+                files(dir, DB).forEach { it.delete() }
+                val moved = File(dir, NEW).renameTo(File(dir, DB))
+                Log.i(TAG, "tile cache copied in: ${before / 1_048_576} → ${File(dir, DB).length() / 1_048_576} MB ($moved)")
             }
-        } catch (e: Exception) { Log.w(TAG, "tile cache not trimmed: ${e.message}"); null }
-        if (compacted == null) return db.length()
-        if (!compacted) {
-            val gone = listOf("", "-journal", "-wal", "-shm").map { File(db.path + it) }.filter { it.exists() }.all { it.delete() }
-            Log.i(TAG, "tile cache of ${before / 1_048_576} MB removed (no room to compact it): $gone")
-            return if (db.exists()) db.length() else 0L
+            File(dir, DROP).exists() -> {
+                Log.i(TAG, "tile cache of ${File(dir, DB).length() / 1_048_576} MB removed (no room to copy it)")
+                files(dir, DB).forEach { it.delete() }
+            }
         }
-        Log.i(TAG, "tile cache trimmed: $deleted tiles, ${before / 1_048_576} → ${db.length() / 1_048_576} MB")
-        return db.length()
+        // A copy cut short, or what is left of the above
+        files(dir, NEW).forEach { it.delete() }
+        ok.delete(); File(dir, DROP).delete()
     }
 
-    @androidx.annotation.VisibleForTesting internal fun reset() { checked = false }
+    /**
+     * The newest tiles of [dir]'s database, [keep] bytes at most, copied into a new file marked finished; when [free]
+     * room does not allow the copy, the old file is marked to be removed instead. Returns the bytes copied, or -1.
+     */
+    internal fun copy(dir: File, keep: Long = TRIM, free: Long = dir.usableSpace): Long {
+        val db = File(dir, DB)
+        val out = File(dir, NEW)
+        files(dir, NEW).forEach { it.delete() }
+        if (free < keep + 50L * 1024 * 1024) {
+            File(dir, DROP).createNewFile()
+            Log.w(TAG, "no room to copy the tile cache (${free / 1_048_576} MB free): removed at the next start")
+            return -1
+        }
+        var copied = 0L
+        SQLiteDatabase.openOrCreateDatabase(out, null).use { n ->
+            // osmdroid's own table (SqlTileWriter); it makes its index itself
+            n.execSQL("CREATE TABLE IF NOT EXISTS tiles (key INTEGER , provider TEXT, tile BLOB, expires INTEGER, PRIMARY KEY (key, provider));")
+            n.execSQL("ATTACH DATABASE ? AS old", arrayOf(db.path))
+            // The expiry from which the newest tiles fit in [keep]
+            var total = 0L
+            var cutoff = Long.MIN_VALUE
+            n.rawQuery("SELECT expires, LENGTH(tile) FROM old.tiles WHERE expires IS NOT NULL ORDER BY expires DESC", null).use { c ->
+                while (c.moveToNext()) {
+                    val len = c.getLong(1)
+                    if (total + len > keep) break
+                    total += len; cutoff = c.getLong(0)
+                }
+            }
+            if (total > 0) n.execSQL("INSERT INTO tiles SELECT key, provider, tile, expires FROM old.tiles WHERE expires >= ?", arrayOf<Any>(cutoff))
+            copied = total
+            n.execSQL("DETACH DATABASE old")
+        }
+        File(dir, NEW_OK).createNewFile()
+        Log.i(TAG, "tile cache of ${db.length() / 1_048_576} MB copied down to ${out.length() / 1_048_576} MB, in place at the next start")
+        return copied
+    }
+
+    @androidx.annotation.VisibleForTesting internal fun reset() { checked = false; due = false }
 }

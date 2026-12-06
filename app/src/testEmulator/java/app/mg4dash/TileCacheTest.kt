@@ -14,17 +14,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** #111: the OSM tile cache at 200 MB at most; a bigger one trimmed once, oldest tiles first, then compacted. */
+/** #111: the OSM tile cache at 200 MB at most; a bigger one copied down to its newest tiles, swapped in at the next start. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class TileCacheTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** osmdroid's table: [n] tiles of [bytes] bytes, the first ones expiring first. */
-    private fun cache(n: Int, bytes: Int): File {
-        val f = File(tmp.newFolder(), "cache.db")
+    /** osmdroid's table in [dir]: [n] tiles of [bytes] bytes, the first ones expiring first. */
+    private fun cache(dir: File, n: Int, bytes: Int): File {
+        val f = File(dir, "cache.db")
         SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
-            d.execSQL("CREATE TABLE tiles (key INTEGER, provider TEXT, tile BLOB, expires INTEGER, PRIMARY KEY (key, provider))")
+            d.execSQL("CREATE TABLE IF NOT EXISTS tiles (key INTEGER , provider TEXT, tile BLOB, expires INTEGER, PRIMARY KEY (key, provider));")
             d.beginTransaction()
             for (i in 0 until n) d.insert("tiles", null, ContentValues().apply {
                 put("key", i); put("provider", "Mapnik"); put("tile", ByteArray(bytes) { (it * 31 + i).toByte() }); put("expires", 1_000L + i)
@@ -43,28 +43,45 @@ class TileCacheTest {
         assertTrue(TileCache.TRIM < TileCache.MAX)
     }
 
-    @Test fun trimmedOldestFirstThenCompacted() {
-        val f = cache(200, 10_000)
-        val before = f.length()
-        val after = TileCache.trim(f, trimTo = 1_000_000, free = Long.MAX_VALUE)
-        val left = keys(f)
-        // The tiles expiring first are gone, the newest 100 stay
+    @Test fun copiedDownToTheNewestThenSwappedInAtTheNextStart() {
+        val dir = tmp.newFolder()
+        val db = cache(dir, 200, 10_000)
+        val before = db.length()
+        assertEquals(1_000_000L, TileCache.copy(dir, keep = 1_000_000, free = Long.MAX_VALUE))
+        // The map goes on with the old file meanwhile
+        assertEquals(200, keys(db).size)
+        TileCache.swap(dir)
+        val left = keys(db)
+        // The tiles expiring last stay: the newest 100
         assertEquals(100, left.size)
         assertEquals(100L, left.first())
-        // The file itself got smaller (no data to download again for what stays)
-        assertTrue("$before → $after", after < before * 0.6)
+        assertTrue("${db.length()} < $before", db.length() < before * 0.6)
+        assertFalse(File(dir, "cache.new.db").exists())
     }
 
-    @Test fun removedOnlyWithoutRoomToCompact() {
-        val f = cache(50, 10_000)
-        assertEquals(0L, TileCache.trim(f, trimTo = 100_000, free = 0L))
-        assertFalse(f.exists())
+    @Test fun aCopyCutShortIsThrownAway() {
+        val dir = tmp.newFolder()
+        val db = cache(dir, 20, 10_000)
+        // The screen cut during the copy: a new file without its mark
+        File(dir, "cache.new.db").writeBytes(ByteArray(1000))
+        TileCache.swap(dir)
+        assertEquals(20, keys(db).size)
+        assertFalse(File(dir, "cache.new.db").exists())
+    }
+
+    @Test fun withoutRoomTheOldFileGoesAtTheNextStart() {
+        val dir = tmp.newFolder()
+        val db = cache(dir, 20, 10_000)
+        assertEquals(-1L, TileCache.copy(dir, keep = 100_000, free = 0L))
+        assertTrue(db.exists())
+        TileCache.swap(dir)
+        assertFalse(db.exists())
     }
 
     @Test fun underTheMaximumNothingHappens() {
         val dir = tmp.newFolder()
         TileCache.reset()
         java.io.RandomAccessFile(File(dir, "cache.db"), "rw").use { it.setLength(150L * 1024 * 1024) }
-        assertFalse(TileCache.shrink(dir))
+        assertFalse(TileCache.prepare(dir))
     }
 }
