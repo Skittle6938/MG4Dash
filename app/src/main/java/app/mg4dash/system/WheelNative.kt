@@ -70,11 +70,23 @@ internal object WheelNative {
         }
     }
 
+    /**
+     * The originals kept before 30/11 ("original_<gen>_<side>") removed, once. The same file holds the keys the
+     * accessibility service learnt ("input_<gen>_<side>", [WheelKeyFilter]): those always stay (06/12 review).
+     */
+    internal fun forgetOriginals(sp: android.content.SharedPreferences) {
+        if (sp.getBoolean(ORIGINALS_GONE, false)) return
+        val e = sp.edit()
+        sp.all.keys.filter { it.startsWith("original_") }.forEach { e.remove(it) }
+        e.putBoolean(ORIGINALS_GONE, true).apply()
+    }
+    private const val ORIGINALS_GONE = "originals_forgotten"
+
     fun sync(context: Context, side: WheelSide, attempt: Int = 0) {
         if (BuildConfig.MOCK) return
         val c = context.applicationContext
         // The originals kept by the earlier versions (before 30/11) are forgotten, nothing is written for them
-        if (attempt == 0) c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE).let { if (it.all.isNotEmpty()) it.edit().clear().apply() }
+        if (attempt == 0) forgetOriginals(c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE))
         val want = desired(WheelShortcuts.action(c, side, WheelPress.SHORT), Prefs(c).valetMode)
         if (want == null) { mark(side, Car.UNKNOWN); return }
         io.execute {
