@@ -44,4 +44,15 @@ class HomeSwitcherMaintenanceTest {
         assertEquals(true, openedFirst)
         app.mg4dash.system.Prefs(a).valetMode = false
     }
+
+    /** SAIC home put back by the rescue app: maintenance entered in full, then MG4Dash restarted light (06/12 review). */
+    @Test fun rescueStockEntersMaintenanceAndRestartsLight() {
+        val a = RuntimeEnvironment.getApplication()
+        val ran = ArrayList<String>()
+        app.mg4dash.system.Rescue.stockByRescue(a, steps = listOf("undo" to { ran += "undo" }), restart = { ran += "restart" })
+        assertEquals(listOf("undo", "restart"), ran)
+        assertEquals(true, app.mg4dash.system.Prefs(a).valetMode)
+        assertEquals(false, app.mg4dash.system.Prefs(a).valetAuto)
+        app.mg4dash.system.Prefs(a).valetMode = false
+    }
 }

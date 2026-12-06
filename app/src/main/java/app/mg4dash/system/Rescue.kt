@@ -63,10 +63,23 @@ object Rescue {
         if (BuildConfig.MOCK) return
         when (takeRescued(context)) {
             // SAIC home put back by the rescue: a service mode of its own (not to be retried at each start)
-            "stock" -> { Prefs(context).valetMode = true; Prefs(context).valetAuto = false; notice = app.mg4dash.R.string.rescue_stock }
+            "stock" -> { notice = app.mg4dash.R.string.rescue_stock; stockByRescue(context) }
             "recompiled" -> { notice = app.mg4dash.R.string.rescue_recompiled; HomeSwitcher.backAfterRescue(context) }
         }
         Thread { Thread.sleep(30_000); ensureInstalled(context) }.start()
+    }
+
+    /**
+     * SAIC home put back by the rescue app, found in the middle of a full start (06/12 review): maintenance mode entered
+     * as from the settings (what MG4Dash changed undone), then MG4Dash restarted in its light form, so nothing else of
+     * the full start keeps running.
+     */
+    internal fun stockByRescue(context: Context, steps: List<Pair<String, () -> Unit>>? = null,
+                               restart: (Context) -> Unit = { Maintenance.restartLight(it) }) {
+        Prefs(context).valetMode = true
+        Prefs(context).valetAuto = false
+        if (steps == null) HomeSwitcher.afterStockHome(context, false) else HomeSwitcher.afterStockHome(context, false, steps)
+        restart(context)
     }
 
     /** Rescue app intervention since the last launch: "recompiled" or "stock", then erased. */
