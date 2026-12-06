@@ -25,6 +25,8 @@
     <string name="pf_seat_right">Sitzheizung rechts</string>
     <string name="wh_hvac_popup">Klima-Pop-up</string>
     <string name="wh_set_in_car">Diese Sterntaste in den Fahrzeugeinstellungen auf Klima stellen.</string>
+    <string name="wh_climate_long">Langes Drücken des Joysticks am Klima</string>
+    <string name="wh_climate_long_desc">Lenkrad auf Klima: Mitte gehalten, Klima aus; oben oder unten gehalten, Entfrostung; links, Umluft; rechts, A/C.</string>
     <string name="wh_title">Sterntasten am Lenkrad</string>
     <string name="wh_left">★ Linke Sterntaste</string>
     <string name="wh_right">☆ Rechte Sterntaste</string>

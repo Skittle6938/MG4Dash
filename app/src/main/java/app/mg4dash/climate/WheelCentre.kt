@@ -161,8 +161,11 @@ object WheelCentre {
 
     /** A wheel button with the wheel away from the central screen (from [app.mg4dash.system.StarKey]). */
     @Suppress("UNUSED_PARAMETER")
+    /** MG4Dash acts on the climate's presses: the wheel on the climate, and the setting on (wheel shortcuts window). */
+    internal fun active(context: Context, function: Int?) = function == CLIMATE && app.mg4dash.system.Prefs(context).wheelClimateLong
+
     fun key(context: Context, function: Int?, code: Int, down: Boolean, long: Boolean) {
-        if (function != CLIMATE) return
+        if (!active(context, function)) return
         val tried = tried(family())
         // Diagnostic on the firmwares never tried in a car: each press the wheel sends on the climate
         if (!tried) Log.i(TAG, "${Firmware.gen} (untried): code $code ${if (down) "pressed" else "released"}${if (long) " (long)" else ""}")
