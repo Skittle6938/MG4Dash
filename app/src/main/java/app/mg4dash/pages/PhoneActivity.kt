@@ -70,6 +70,8 @@ class PhoneActivity : PageActivity() {
         }
 
         /** Name of the phone connected hands-free (HFP), or null. */
+        // System app: the runtime permissions are granted at install (privileged, platform-signed)
+        @android.annotation.SuppressLint("MissingPermission")
         fun connectedPhone(): String? {
             if (BuildConfig.MOCK) return "Pixel 8"
             return try {
@@ -80,6 +82,8 @@ class PhoneActivity : PageActivity() {
         }
 
         /** Call through the Bluetooth hands-free account (HFP), like the SAIC app. */
+        // System app: the runtime permissions are granted at install (privileged, platform-signed)
+        @android.annotation.SuppressLint("MissingPermission")
         fun placeCall(ctx: Context, number: String) {
             val n = number.trim()
             if (n.isEmpty()) return

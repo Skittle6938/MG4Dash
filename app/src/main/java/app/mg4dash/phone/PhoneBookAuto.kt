@@ -24,6 +24,8 @@ object PhoneBookAuto {
     private const val HEADSET_CLIENT = 16
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     fun start(context: Context) {
         if (app.mg4dash.system.Maintenance.blocks(context, "PhoneBookAuto")) return
         if (BuildConfig.MOCK) return

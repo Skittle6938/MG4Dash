@@ -31,6 +31,8 @@ internal class AdtsRecorder(private val file: File, private val rate: Int, priva
     val maxAmplitude: Int get() = peak.also { peak = 0 }
 
     /** Opens the microphone and the encoder; throws when either refuses. */
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     fun start() {
         val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(min > 0) { "microphone: $rate Hz refused ($min)" }

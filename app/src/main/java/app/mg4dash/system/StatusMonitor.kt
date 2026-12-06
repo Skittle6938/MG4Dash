@@ -14,6 +14,8 @@ object StatusMonitor {
     // Car side profiles ("sink" role): A2DP_SINK = 11, HEADSET_CLIENT = 16 (hidden constants).
     private val PROFILES = intArrayOf(11, 16, BluetoothProfile.A2DP, BluetoothProfile.HEADSET)
 
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     fun read(context: Context): Status {
         val bt = try { BluetoothAdapter.getDefaultAdapter() } catch (_: Exception) { null }
         val btOn = bt?.isEnabled == true
@@ -96,6 +98,8 @@ object StatusMonitor {
     }
 
     /** Call off the main thread: T-box service and storage. */
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     fun connections(context: Context): Connections {
         val s = read(context)
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
