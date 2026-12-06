@@ -234,7 +234,8 @@ object CarBridge {
     /** Binder of the car state service (queryClient 0xb: gear, READY), for [ReadyState]. Off the main thread. */
     internal fun carStateBinder(): IBinder? = query(0xb)
 
-    internal fun ipkStar(): IpkStarService? = if (Firmware.gen == Firmware.Gen.SWI69)
+    /** The "*" functions (same service and codes on SWI69 and SWI173, the whole A9 family). */
+    internal fun ipkStar(): IpkStarService? = if (Firmware.family == Firmware.Family.A9)
         query(5)?.takeIf { it.interfaceDescriptor == "com.saicmotor.carapi.ipk.ICarIpkService" }?.let(::IpkStarService) else null
 
     private fun query(code: Int): IBinder? = try {

@@ -24,6 +24,7 @@
     <string name="pf_seat_left">Siège chauffant gauche</string>
     <string name="pf_seat_right">Siège chauffant droit</string>
     <string name="wh_hvac_popup">Pop-Up Climatisation</string>
+    <string name="wh_set_in_car">Régler cette étoile sur Clim dans les réglages de la voiture.</string>
     <string name="wh_title">Touches étoile</string>
     <string name="wh_left">★ Étoile gauche</string>
     <string name="wh_right">☆ Étoile droite</string>

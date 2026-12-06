@@ -109,10 +109,10 @@ class WheelShortcutsTest {
         assertFalse("unreadable", WheelNative.same(null, -1))
         assertEquals("nothing on the short press", null, WheelNative.desired(null, valet = false))
         assertEquals("valet mode", null, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = true))
-        assertTrue(WheelShortcuts.popupOffered(WheelPress.SHORT, Firmware.Gen.SWI69))
-        assertFalse("long press", WheelShortcuts.popupOffered(WheelPress.LONG, Firmware.Gen.SWI69))
-        assertFalse("double press", WheelShortcuts.popupOffered(WheelPress.DOUBLE, Firmware.Gen.SWI69))
-        assertFalse("another firmware", WheelShortcuts.popupOffered(WheelPress.SHORT, Firmware.Gen.SWI173))
+        assertTrue("every firmware: the same setting", WheelShortcuts.popupOffered(WheelPress.SHORT))
+        assertFalse("long press", WheelShortcuts.popupOffered(WheelPress.LONG))
+        assertFalse("double press", WheelShortcuts.popupOffered(WheelPress.DOUBLE))
+        assertFalse("nothing known yet: no line to set it by hand", WheelNative.manual(WheelSide.LEFT))
     }
 
     /** The pop-up runs nothing in MG4Dash; while it is shown, pages are ignored, profiles and commands still run. */

@@ -24,6 +24,7 @@
     <string name="pf_seat_left">Heated left seat</string>
     <string name="pf_seat_right">Heated right seat</string>
     <string name="wh_hvac_popup">Climate pop-up</string>
+    <string name="wh_set_in_car">Set this star to Climate in the car\'s settings.</string>
     <string name="wh_title">Steering wheel stars</string>
     <string name="wh_left">★ Left star</string>
     <string name="wh_right">☆ Right star</string>

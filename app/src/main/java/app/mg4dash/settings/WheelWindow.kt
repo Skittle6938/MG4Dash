@@ -23,7 +23,10 @@ internal class WheelWindow(private val a: Activity) {
             Windows.show(a, s(R.string.wh_test), message, onDismiss = { WheelShortcuts.test(null) })
         }
         val input = Rows.ghostButton(a, s(R.string.wh_input)) { configureInput() }
-        Windows.show(a, s(R.string.wh_title), columns, widthDp = 1300, sub = s(R.string.pf_all), buttons = listOf(input, test))
+        // A "*" MG4Dash could not set: its line appears as soon as that is known
+        WheelNative.onStatus = { paint() }
+        Windows.show(a, s(R.string.wh_title), columns, widthDp = 1300, sub = s(R.string.pf_all), buttons = listOf(input, test),
+            onDismiss = { WheelNative.onStatus = null })
     }
 
     private fun paint() {
@@ -38,6 +41,14 @@ internal class WheelWindow(private val a: Activity) {
                 })
             }
             box.addView(group)
+            // Climate pop-up chosen where MG4Dash cannot set the car's "*" (or the car did not read it back)
+            if (WheelShortcuts.action(a, side, WheelPress.SHORT) == WheelShortcuts.HVAC_POPUP && WheelNative.manual(side))
+                box.addView(android.widget.TextView(a).apply {
+                    text = s(R.string.wh_set_in_car)
+                    setTextColor(Themes.color(a, R.color.text_sub))
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
+                    val p = (12 * a.resources.displayMetrics.density).toInt(); setPadding(p, p, p, 0)
+                })
             columns.addView(box, LinearLayout.LayoutParams(0, -2, 1f).apply {
                 if (side == WheelSide.RIGHT) leftMargin = (16 * a.resources.displayMetrics.density).toInt()
             })
