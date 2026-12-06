@@ -1527,11 +1527,13 @@ class SettingsActivity : AppCompatActivity() {
         /** The install's end: done, or its real reason on the line (#180). */
         fun installed(why: app.mg4dash.system.WebEngine.Failure?) {
             if (why == null) { finished(true); return }
-            busy = false
+            // No answer yet: the install may still end, so no second one is started meanwhile
+            busy = why == app.mg4dash.system.WebEngine.Failure.NoAnswer
             state.text = when (why) {
                 is app.mg4dash.system.WebEngine.Failure.Space -> getString(R.string.st_web_engine_space, why.needMb, why.freeMb)
                 is app.mg4dash.system.WebEngine.Failure.Refused -> getString(R.string.st_web_engine_refused, why.message)
                 app.mg4dash.system.WebEngine.Failure.Download -> getString(R.string.st_update_error)
+                app.mg4dash.system.WebEngine.Failure.NoAnswer -> getString(R.string.st_web_engine_no_answer)
             }
         }
         b.setOnClickListener {

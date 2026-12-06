@@ -985,6 +985,7 @@
     <string name="st_web_engine_done">Tamam: web uygulaması kartı yeni motoru kullanıyor.</string>
     <string name="st_web_engine_space">Yeterli boş alan yok: %1$d MB gerekli, %2$d MB boş.</string>
     <string name="st_web_engine_refused">Kurulum araç tarafından reddedildi: %1$s</string>
+    <string name="st_web_engine_no_answer">15 dakika sonra araçtan yanıt yok: kurulum yine de tamamlanabilir, satır o zaman gösterecek.</string>
     <string name="st_aa_none">yüklü değil</string>
     <string name="st_aa_busy">bir güncelleme zaten sürüyor</string>
     <string name="st_aa_available">MG4Link %1$s mevcut</string>

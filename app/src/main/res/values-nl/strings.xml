@@ -985,6 +985,7 @@
     <string name="st_web_engine_done">Klaar: de web-app-kaart gebruikt de nieuwe engine.</string>
     <string name="st_web_engine_space">Niet genoeg vrije ruimte: %1$d MB nodig, %2$d MB vrij.</string>
     <string name="st_web_engine_refused">Installatie geweigerd door de auto: %1$s</string>
+    <string name="st_web_engine_no_answer">Geen antwoord van de auto na 15 minuten: de installatie kan nog voltooien, de regel toont het dan.</string>
     <string name="st_aa_none">niet geïnstalleerd</string>
     <string name="st_aa_busy">er loopt al een update</string>
     <string name="st_aa_available">MG4Link %1$s beschikbaar</string>

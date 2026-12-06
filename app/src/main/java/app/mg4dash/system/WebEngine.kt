@@ -70,6 +70,8 @@ object WebEngine {
         data class Refused(val message: String) : Failure()
         /** The download, or its check, did not complete. */
         object Download : Failure()
+        /** No answer from the installer after [ANSWER_MS]; its answer, if it comes later, is still shown. */
+        object NoAnswer : Failure()
     }
 
     /**
@@ -78,8 +80,11 @@ object WebEngine {
      */
     const val NEEDED = 2 * SIZE + 150_000_000L
 
-    /** The installer's answer waited for this long; a confirmation window shown meanwhile counts in it. */
-    const val ANSWER_MS = 5 * 60_000L
+    /**
+     * The installer's answer waited for this long before saying it did not come (Marc's car, 07/11: 3 s from the
+     * commit to INSTALL_SUCCEEDED); a confirmation window shown meanwhile counts in it. A later answer still shows.
+     */
+    const val ANSWER_MS = 15 * 60_000L
 
     /** The installer's refusal as shown: its code and its own words ("-4 INSTALL_FAILED_INSUFFICIENT_STORAGE: …"). */
     internal fun refusal(status: Int, message: String?) = if (message.isNullOrBlank()) "status $status" else "$status $message"
@@ -108,8 +113,9 @@ object WebEngine {
                 return@Thread
             }
             var installing = false
-            // One end only: the installer's answer, an error, or no answer after [ANSWER_MS] (never "Installing" for ever)
-            val ended = java.util.concurrent.atomic.AtomicBoolean(false)
+            // The installer's answer ends it; without one after [ANSWER_MS] the line says so (never "Installing" for ever),
+            // and an answer coming even later is still shown
+            val answered = java.util.concurrent.atomic.AtomicBoolean(false)
             try {
                 Updater.download(app, Updater.Release(VERSION, URL, SIZE, ""), signed.name) { progress(Step.DOWNLOAD, it) }
                 val sum = MessageDigest.getInstance("SHA-256").let { md ->
@@ -131,13 +137,12 @@ object WebEngine {
                 val id = pi.createSession(params)
                 lateinit var receiver: BroadcastReceiver
                 val noAnswer = Runnable {
-                    if (!ended.compareAndSet(false, true)) return@Runnable
-                    try { app.unregisterReceiver(receiver) } catch (_: Exception) {}
+                    if (answered.get()) return@Runnable
                     Log.w(TAG, "no answer from the installer after ${ANSWER_MS / 1000} s")
-                    clean(); done(Failure.Refused("no answer from the installer"))
+                    done(Failure.NoAnswer)
                 }
                 receiver = result(app) { status, message ->
-                    if (!ended.compareAndSet(false, true)) return@result
+                    if (!answered.compareAndSet(false, true)) return@result
                     main.removeCallbacks(noAnswer)
                     clean()
                     done(if (status == PackageInstaller.STATUS_SUCCESS) null else Failure.Refused(refusal(status, message)))
@@ -152,7 +157,7 @@ object WebEngine {
             } catch (e: Throwable) {
                 Log.w(TAG, "${if (installing) "install" else "download"} failed: ${e.message}")
                 clean()
-                if (ended.compareAndSet(false, true)) main.post { done(if (installing) Failure.Refused(e.message ?: e.javaClass.simpleName) else Failure.Download) }
+                if (answered.compareAndSet(false, true)) main.post { done(if (installing) Failure.Refused(e.message ?: e.javaClass.simpleName) else Failure.Download) }
             }
         }.start()
     }

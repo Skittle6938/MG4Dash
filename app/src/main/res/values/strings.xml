@@ -985,6 +985,7 @@
     <string name="st_web_engine_done">Done: the web app card uses the new engine.</string>
     <string name="st_web_engine_space">Not enough free space: %1$d MB needed, %2$d MB free.</string>
     <string name="st_web_engine_refused">Installation refused by the car: %1$s</string>
+    <string name="st_web_engine_no_answer">No answer from the car after 15 minutes: the installation may still end, the line will then show it.</string>
     <string name="st_aa_none">not installed</string>
     <string name="st_aa_busy">an update is already running</string>
     <string name="st_aa_available">MG4Link %1$s available</string>

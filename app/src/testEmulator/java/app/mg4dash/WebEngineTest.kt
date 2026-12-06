@@ -26,4 +26,9 @@ class WebEngineTest {
         assertEquals("status 1", WebEngine.refusal(1, null))
         assertEquals("status 1", WebEngine.refusal(1, " "))
     }
+
+    @Test fun theInstallerIsGivenAWideMargin() {
+        // 3 s on the car for #98: 15 minutes never cut an install still running
+        assertEquals(15 * 60_000L, WebEngine.ANSWER_MS)
+    }
 }
