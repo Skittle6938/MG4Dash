@@ -12,7 +12,7 @@ Betas (`1.9.1-beta1`) and official versions (`1.9.1`) go through the same steps 
 
 ## 2. Dry run
 
-Run **Publish beta** with the version, the notes, the exact commit of main (`git rev-parse origin/main`) and
+Run **Publish beta** with the version, the notes, the exact commit of main (*commit*: `git rev-parse origin/main`) and
 *dry run* ticked (the default). It runs everything a publication does (tests, lint, R8 smoke test, signature) and
 keeps the signed APK as the `release` artifact of the run, without any draft, push or publication.
 

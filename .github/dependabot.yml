@@ -1,4 +1,4 @@
-# One grouped update proposal per ecosystem and month, instead of one per library. Alerts for
+# One grouped update proposal per group and month, instead of one per library. Alerts for
 # known-vulnerable dependencies come from the dependency graph submitted by
 # .github/workflows/security.yml (release runtime only).
 version: 2
@@ -14,7 +14,18 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     groups:
-      gradle:
+      # The Android Gradle Plugin, Kotlin and Gradle move together: each needs the others' versions.
+      build-tools:
+        patterns:
+          - "com.android.tools.build:*"
+          - "com.android.application"
+          - "com.android.library"
+          - "org.jetbrains.kotlin*"
+          - "gradle-wrapper"
+      libraries:
         patterns: ["*"]
+        exclude-patterns:
+          - "com.android.tools.build:*"
+          - "org.jetbrains.kotlin*"
