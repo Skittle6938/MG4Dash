@@ -60,6 +60,7 @@ object LauncherLink {
     }
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "LauncherLink")) return
         if (Firmware.gen != Firmware.Gen.SWI173) return
         appContext = context.applicationContext
         handler = Handler(HandlerThread("launcher-link").apply { start() }.looper)

@@ -47,6 +47,7 @@ object ConsumptionEstimator {
     private var lastShown: Boolean? = null
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "ConsumptionEstimator")) return
         val prefs = Prefs(context)
         val sp = app.mg4dash.system.DataFiles.live(context)
         // One collector per process: the previous one stopped (a new app per test started one each)

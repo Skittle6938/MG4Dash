@@ -70,6 +70,7 @@ object NavRepo {
     private val expire = Runnable { if (_nav.value != null) { _nav.value = null; Log.i(TAG, "guidance ended") } }
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "NavRepo")) return
         if (BuildConfig.MOCK) return
         try {
             context.applicationContext.registerReceiver(receiver, IntentFilter(ACTION))

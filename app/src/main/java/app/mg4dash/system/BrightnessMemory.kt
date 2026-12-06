@@ -71,6 +71,7 @@ object BrightnessMemory {
 
     /** MG4Dash start: put back now, then watch the settings (car resetting them, or a change to remember). */
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "BrightnessMemory")) return
         if (started) return
         started = true
         val ctx = context.applicationContext

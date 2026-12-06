@@ -191,6 +191,7 @@ object BatteryCapacity {
      */
     @Synchronized
     fun apply(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "BatteryCapacity")) return
         val prefs = Prefs(context)
         val v = fromCar() ?: estimate(context)?.first ?: return
         if (Math.abs(v - prefs.batteryKwh) >= 0.1f) {

@@ -134,6 +134,7 @@ object DataUsage {
 
     /** Reads the counters now, then every 10 minutes. */
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "DataUsage")) return
         if (worker != null) return
         val app = context.applicationContext
         val t = HandlerThread("data-usage").apply { start() }

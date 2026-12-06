@@ -45,6 +45,7 @@ object AcCycle {
 
     /** MG4Dash startup: resumes the cycle left active on the previous trip (#61). */
     fun resume(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "AcCycle")) return
         val prefs = Prefs(context.applicationContext)
         if (!prefs.acCycleOn || _active.value) return
         if (prefs.acCycleResume) run(prefs, "resumed from the last trip")

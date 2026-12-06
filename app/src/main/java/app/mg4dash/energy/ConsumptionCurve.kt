@@ -149,6 +149,7 @@ object ConsumptionCurve {
     private fun join(l: List<Float>) = l.joinToString(",") { String.format(java.util.Locale.US, "%.1f", it) }
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "ConsumptionCurve")) return
         if (BuildConfig.MOCK) {
             val trip = List(36) { i -> 15.5f + 2.2f * kotlin.math.sin(i / 6f) + (if (i % 9 == 4) 1.2f else 0f) }
             val now = System.currentTimeMillis()

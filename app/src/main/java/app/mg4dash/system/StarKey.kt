@@ -54,6 +54,7 @@ object StarKey {
         i.getIntExtra("keycode", i.getIntExtra("keyCode", -1)))
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "StarKey")) return
         val app = context.applicationContext
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {

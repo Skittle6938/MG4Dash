@@ -26,6 +26,7 @@ object LocationRepo {
     private var appContext: Context? = null
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "LocationRepo")) return
         appContext = context.applicationContext
         if (BuildConfig.MOCK) {
             _location.value = Location("mock").apply {

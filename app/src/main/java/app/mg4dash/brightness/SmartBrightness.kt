@@ -59,6 +59,14 @@ object SmartBrightness {
         else try { Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 1) } catch (_: Exception) {}
     }
 
+    /** Maintenance mode: the car's automatic brightness given back if MG4Dash had taken it (the setting kept). */
+    fun releaseForMaintenance(c: Context) {
+        rampToken = Any()
+        if (!enabled(c)) return
+        try { Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 1); Log.i(TAG, "maintenance mode: Android's automatic brightness back") }
+        catch (e: Exception) { Log.w(TAG, "maintenance: ${e.message}") }
+    }
+
     /** The curve of the current look (light or dark) of the current profile. */
     fun curveKey(c: Context): String = curveKey(app.mg4dash.ui.Themes.isLight(c))
     fun curve(c: Context): BrightnessCurve = BrightnessCurve.decode(Prefs(c).raw.getString(curveKey(c), null))
@@ -150,6 +158,7 @@ object SmartBrightness {
     @Volatile private var userUntil = 0L
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "SmartBrightness")) return
         ctx = context.applicationContext
         if (started) return
         started = true
