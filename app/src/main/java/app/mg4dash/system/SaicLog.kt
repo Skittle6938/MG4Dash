@@ -87,6 +87,12 @@ object SaicLog {
         }
     }
 
+    /** [maintenance] off the calling thread: setprop and getprop can take up to [SETPROP_WAIT_S] s each. */
+    fun maintenanceAsync(context: Context, on: Boolean) {
+        val app = context.applicationContext
+        Thread({ try { maintenance(app, on) } catch (e: Exception) { Log.w(TAG, "maintenance: ${e.message}") } }, "saic-log").start()
+    }
+
     /** Before MG4Dash's uninstall: the log back on, whatever the setting (it stays saved but nothing reads it any more). */
     fun restoreForUninstall() {
         handler?.removeCallbacksAndMessages(null)

@@ -131,7 +131,10 @@ object Uninstaller {
         }
 
         override fun clearSettings() {
-            for (k in SETTINGS_KEYS) try { android.provider.Settings.Global.putString(context.contentResolver, k, null) } catch (_: Exception) {}
+            // Its claims key only once policy_control holds nothing of MG4Dash (06/12 review)
+            val keep = if (app.mg4dash.ui.EmbeddedApp.releasedAll(context)) emptySet()
+                else setOf(ImmersivePolicy.OWNER_KEYS.getValue(ImmersivePolicy.MG4DASH)).also { Log.w(TAG, "policy_control not released: its key kept") }
+            for (k in SETTINGS_KEYS - keep) try { android.provider.Settings.Global.putString(context.contentResolver, k, null) } catch (_: Exception) {}
         }
     }
 
