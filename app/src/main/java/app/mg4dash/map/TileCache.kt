@@ -11,18 +11,21 @@ import java.io.File
  * - The day each tile was last shown goes in a small table of its own ([SEEN], beside osmdroid's), from the tiles the
  *   map draws: kept in memory, written at most every 10 minutes and when the car stops, at most once a day per tile.
  *   A tile never noted (a cache from before) counts from its estimated download day, so after any tile shown since.
- * - The size is the tiles' own bytes, checked once a day: over [MAX], the least recently shown are deleted in place
- *   down to [TRIM]. SQLite keeps the file's size and reuses the room freed, so the file stays about [MAX].
- * - osmdroid's own trim is off for good: it trims by the file's size, which never goes down, and would empty the cache
- *   bit by bit at each check.
- * - A file far over the limit (the old setting let it grow to 500 MB) is copied down, its most recently shown [TRIM]
- *   bytes into a new file, in the background; the copy replaces it at the next start, before the map opens it. A copy
- *   cut short is thrown away and made again; without room for it, the old file is removed at the next start.
+ * - The size is the pages in use, (page_count − freelist_count) × page_size, right whether the file gives its free
+ *   pages back (auto-vacuum) or keeps them for reuse. Checked a minute after the start, then every 10 minutes and when
+ *   the car stops if the map showed tiles meanwhile: over [MAX], the least recently shown deleted by small batches with
+ *   pauses on a background thread, down to [TRIM], without zeroing the freed pages (secure_delete off: map images).
+ * - Android's SQLite makes its databases in auto_vacuum FULL, which moves pages to the file's end at each commit that
+ *   frees some (about 4 times the bytes deleted written again, measured). The cache is switched once to INCREMENTAL
+ *   (a header change, no copy): the freed pages are reused by the next tiles, the file stays about [MAX]. A file over
+ *   [FILE_MAX] gives its free pages back by an incremental vacuum; in mode 0 (no auto-vacuum) only a copy can, made
+ *   in the background and put in place at the next start (an old cache grown to 600 MB by the former setting).
+ * - osmdroid's own trim is off for good: it measures the file and goes by the expiry date, not by use.
  */
 object TileCache {
     const val MAX = 200L * 1024 * 1024
     const val TRIM = 170L * 1024 * 1024
-    /** A file this big gives its room back by a copy at the start (the tiles under [MAX], the rest free pages). */
+    /** A file this big gives its free pages back (incremental vacuum, or a copy in mode 0). */
     const val FILE_MAX = MAX + 50L * 1024 * 1024
     /**
      * A tile downloaded stays valid this long, whatever the server says (06/12, Marc: 30 days fixed; OSM's server
@@ -47,6 +50,11 @@ object TileCache {
 
     @Volatile private var checked = false
     @Volatile private var dir: File? = null
+    /** Tiles shown since the last size check: the map was open, osmdroid may have saved some. */
+    @Volatile private var showedSince = true
+    /** The pause between two batches of deletions, for osmdroid's own writes and the rest of the system. */
+    private const val BATCH = 100
+    private const val PAUSE_MS = 200L
 
     /** osmdroid's cache settings: its own trim off for good (see above), and the tiles' validity. */
     fun configure(conf: org.osmdroid.config.IConfigurationProvider) {
@@ -57,14 +65,13 @@ object TileCache {
 
     /**
      * Before osmdroid opens [dir]'s database, once a run: a finished copy put in its place (or the old file removed),
-     * a copy started in the background when the file is over [FILE_MAX], then the last-shown days and the daily check.
+     * then the last-shown days and the size checks, the first one a minute later.
      */
     @Synchronized fun prepare(dir: File) {
         if (checked) return
         checked = true
         this.dir = dir
         swap(dir)
-        if (File(dir, DB).length() > FILE_MAX) worker.post { try { copy(dir) } catch (e: Throwable) { Log.w(TAG, "copy: ${e.message}") } }
         worker.postDelayed(tick, 60_000L)
     }
 
@@ -76,7 +83,6 @@ object TileCache {
     /** Tiles shown today (none written again today), and those not written yet. */
     private val shownToday = HashSet<Long>()
     private val pending = HashSet<Long>()
-    private var checkedDay = -1L
 
     /** A tile drawn on the map (main thread, each frame): nothing but a set when it is already noted today. */
     fun shown(index: Long, now: Long = System.currentTimeMillis()) {
@@ -85,18 +91,21 @@ object TileCache {
             if (d != today) { today = d; shownToday.clear() }
             if (shownToday.add(index)) pending += index
         }
+        showedSince = true
     }
+
+    private var logged = false
 
     private val tick = object : Runnable {
         override fun run() {
             flushNow()
-            dailyCheck()
+            sizeCheck()
             worker.postDelayed(this, FLUSH_MS)
         }
     }
 
-    /** The car stopping, MG4Dash going away: the days noted written now (off the caller's thread). */
-    fun flush() { if (dir != null) worker.post { flushNow() } }
+    /** The car stopping, MG4Dash going away: the days noted written and the size checked now (off the caller's thread). */
+    fun flush() { if (dir != null) worker.post { flushNow(); sizeCheck() } }
 
     private fun open(): SQLiteDatabase? {
         val f = dir?.let { File(it, DB) }?.takeIf { it.exists() } ?: return null
@@ -131,38 +140,102 @@ object TileCache {
         return changed
     }
 
-    /** Once a day: the tiles' bytes over [MAX], the least recently shown deleted down to [TRIM]. */
-    private fun dailyCheck() {
-        val day = System.currentTimeMillis() / DAY_MS
-        if (day == checkedDay) return
-        checkedDay = day
-        open()?.use { d -> try { trim(d) } catch (e: Exception) { Log.w(TAG, "trim: ${e.message}") } }
+    /** The file's state, logged once a run (#111: the car's auto-vacuum mode, checked on its own log). */
+    internal data class Pages(val autoVacuum: Long, val pageSize: Long, val pageCount: Long, val freelist: Long) {
+        /** The bytes of the pages in use, whatever the mode. */
+        val used get() = (pageCount - freelist) * pageSize
+    }
+
+    private fun pragma(d: SQLiteDatabase, q: String) = d.rawQuery("PRAGMA $q", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+
+    internal fun pages(d: SQLiteDatabase) = Pages(pragma(d, "auto_vacuum"), pragma(d, "page_size"), pragma(d, "page_count"), pragma(d, "freelist_count"))
+
+    /** Over [MAX] in use: trimmed; FULL auto-vacuum switched to INCREMENTAL; a file over [FILE_MAX] given back. */
+    private fun sizeCheck() {
+        if (!showedSince) return
+        showedSince = false
+        val db = dir?.let { File(it, DB) } ?: return
+        open()?.use { d ->
+            try {
+                if (!logged) { logged = true; pages(d).let { p -> Log.i(TAG, "cache.db: auto_vacuum ${p.autoVacuum}, page_size ${p.pageSize}, page_count ${p.pageCount}, freelist ${p.freelist}, in use ${p.used / 1_048_576} MB, file ${db.length() / 1_048_576} MB") } }
+                incremental(d)
+                trim(d)
+                if (giveBack(d, db) && pages(d).autoVacuum == 0L) worker.post { try { copy(db.parentFile!!) } catch (e: Throwable) { Log.w(TAG, "copy: ${e.message}") } }
+            } catch (e: Exception) { Log.w(TAG, "size: ${e.message}"); showedSince = true }
+        }
+    }
+
+    /**
+     * FULL auto-vacuum (Android's default) switched to INCREMENTAL: no pages moved at each commit any more, the freed
+     * ones reused. Allowed without a VACUUM between these two modes; the header alone is written. Returns true if done.
+     */
+    internal fun incremental(d: SQLiteDatabase): Boolean {
+        if (pragma(d, "auto_vacuum") != 1L) return false
+        d.execSQL("PRAGMA auto_vacuum = INCREMENTAL")
+        // The mode is stored by the next write transaction
+        d.execSQL("CREATE TABLE IF NOT EXISTS $SEEN (key INTEGER, provider TEXT, day INTEGER, PRIMARY KEY (key, provider))")
+        d.execSQL("PRAGMA user_version = ${pragma(d, "user_version")}")
+        val now = pragma(d, "auto_vacuum")
+        Log.i(TAG, "auto_vacuum FULL → $now")
+        return now == 2L
     }
 
     private fun hasSeen(d: SQLiteDatabase, schema: String = "main") =
         d.rawQuery("SELECT 1 FROM $schema.sqlite_master WHERE type = 'table' AND name = '$SEEN'", null).use { it.moveToFirst() }
 
-    /** The tiles of [d] over [max] bytes: the least recently used deleted down to [trimTo]. Returns the bytes deleted. */
-    internal fun trim(d: SQLiteDatabase, max: Long = MAX, trimTo: Long = TRIM): Long {
-        var total = d.rawQuery("SELECT SUM(LENGTH(tile)) FROM tiles", null).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-        if (total <= max) return 0L
-        val before = total
+    /**
+     * The pages in use of [d] over [max] bytes: the least recently used tiles deleted by batches of [batch], [pause] ms
+     * apart, until [trimTo]. Returns the bytes of pages freed.
+     */
+    internal fun trim(d: SQLiteDatabase, max: Long = MAX, trimTo: Long = TRIM, pause: Long = PAUSE_MS, batch: Int = BATCH): Long {
+        val before = pages(d).used
+        if (before <= max) return 0L
         if (!hasSeen(d)) d.execSQL("CREATE TABLE IF NOT EXISTS $SEEN (key INTEGER, provider TEXT, day INTEGER, PRIMARY KEY (key, provider))")
-        val gone = ArrayList<Long>()
-        d.rawQuery("SELECT t.rowid, LENGTH(t.tile) FROM tiles t LEFT JOIN $SEEN s ON s.key = t.key AND s.provider = t.provider ORDER BY $LAST_USE", null).use { c ->
-            while (total > trimTo && c.moveToNext()) { gone += c.getLong(0); total -= c.getLong(1) }
+        // Map images only: the freed pages need not be written over with zeros (Android's SQLite does it by default)
+        d.rawQuery("PRAGMA secure_delete = OFF", null).use { it.moveToFirst() }
+        val order = ArrayList<Long>()
+        d.rawQuery("SELECT t.rowid FROM tiles t LEFT JOIN $SEEN s ON s.key = t.key AND s.provider = t.provider ORDER BY $LAST_USE", null).use { c ->
+            while (c.moveToNext()) order += c.getLong(0)
         }
-        d.beginTransaction()
-        try {
-            gone.chunked(500).forEach { ids -> d.execSQL("DELETE FROM tiles WHERE rowid IN (${ids.joinToString(",")})") }
-            d.execSQL("DELETE FROM $SEEN WHERE NOT EXISTS (SELECT 1 FROM tiles t WHERE t.key = $SEEN.key AND t.provider = $SEEN.provider)")
-            d.setTransactionSuccessful()
-        } finally { d.endTransaction() }
-        Log.i(TAG, "tiles over ${max / 1_048_576} MB: ${gone.size} least recently shown deleted, ${before / 1_048_576} → ${total / 1_048_576} MB")
-        return before - total
+        var used = before
+        var gone = 0
+        for (ids in order.chunked(batch)) {
+            if (used <= trimTo) break
+            val list = ids.joinToString(",")
+            d.beginTransaction()
+            try {
+                d.execSQL("DELETE FROM $SEEN WHERE EXISTS (SELECT 1 FROM tiles t WHERE t.rowid IN ($list) AND t.key = $SEEN.key AND t.provider = $SEEN.provider)")
+                d.execSQL("DELETE FROM tiles WHERE rowid IN ($list)")
+                d.setTransactionSuccessful()
+            } finally { d.endTransaction() }
+            gone += ids.size
+            used = pages(d).used
+            if (pause > 0 && used > trimTo) Thread.sleep(pause)
+        }
+        Log.i(TAG, "tiles over ${max / 1_048_576} MB: $gone least recently shown deleted, ${before / 1_048_576} → ${used / 1_048_576} MB in use")
+        return before - used
     }
 
-    // ── A file far over the limit, copied down ──
+    /**
+     * A file over [FILE_MAX] (an old cache) gives its free pages back down to [MAX]: by an incremental vacuum, by
+     * batches; returns true when only a copy can (auto_vacuum 0).
+     */
+    internal fun giveBack(d: SQLiteDatabase, db: File, fileMax: Long = FILE_MAX, keep: Long = MAX, pause: Long = PAUSE_MS): Boolean {
+        val p = pages(d)
+        if (p.pageCount * p.pageSize <= fileMax || p.freelist == 0L) return false
+        if (p.autoVacuum != 2L) return p.autoVacuum == 0L
+        var left = minOf(p.freelist, (p.pageCount * p.pageSize - keep) / p.pageSize)
+        while (left > 0) {
+            val n = minOf(left, 2_560L)   // 10 MB at a time
+            d.rawQuery("PRAGMA incremental_vacuum($n)", null).use { while (it.moveToNext()) {} }
+            left -= n
+            if (pause > 0 && left > 0) Thread.sleep(pause)
+        }
+        Log.i(TAG, "free pages given back: file ${p.pageCount * p.pageSize / 1_048_576} → ${db.length() / 1_048_576} MB")
+        return false
+    }
+
+    // ── A file far over the limit in mode 0, copied down ──
 
     private fun files(dir: File, name: String) = listOf("", "-journal", "-wal", "-shm").map { File(dir, name + it) }
 
@@ -202,6 +275,8 @@ object TileCache {
         }
         var copied = 0L
         SQLiteDatabase.openOrCreateDatabase(out, null).use { n ->
+            // Freed pages reused, never moved (see above): set before the first table
+            n.execSQL("PRAGMA auto_vacuum = INCREMENTAL")
             // osmdroid's own table (SqlTileWriter); it makes its index itself
             n.execSQL("CREATE TABLE IF NOT EXISTS tiles (key INTEGER , provider TEXT, tile BLOB, expires INTEGER, PRIMARY KEY (key, provider));")
             n.execSQL("CREATE TABLE IF NOT EXISTS $SEEN (key INTEGER, provider TEXT, day INTEGER, PRIMARY KEY (key, provider))")
@@ -231,6 +306,6 @@ object TileCache {
         return copied
     }
 
-    @androidx.annotation.VisibleForTesting internal fun reset() { checked = false; dir = null; synchronized(lock) { today = -1; shownToday.clear(); pending.clear() } }
+    @androidx.annotation.VisibleForTesting internal fun reset() { checked = false; dir = null; showedSince = true; logged = false; synchronized(lock) { today = -1; shownToday.clear(); pending.clear() } }
     @androidx.annotation.VisibleForTesting internal fun pendingCount() = synchronized(lock) { pending.size }
 }
