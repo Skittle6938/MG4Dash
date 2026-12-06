@@ -14,6 +14,9 @@ android {
         targetSdk = 28
         versionCode = 339
         versionName = "1.9.0"
+        // A build made outside GitHub's runners is told apart: 1.9.0-dev, which the updater places just below
+        // 1.9.0, so that 1.9.0 itself and every later version are still offered to it (docs/RELEASE.md)
+        if (System.getenv("CI") == null) versionNameSuffix = "-dev"
         // Safety net trials only (never published): -PcrashTest=once|always builds a MG4Dash whose code "does not load"
         // at start (once: until MG4Dash Rescue has recompiled this install; always: every time). Empty otherwise.
         buildConfigField("String", "CRASH_TEST", "\"${project.findProperty("crashTest") ?: ""}\"")

@@ -1,6 +1,6 @@
 ﻿# Builds the car version and signs it with the AOSP platform key (test-keys),
 # the same as the SAIC apps of the MG4 (serial b3998086d056cffa).
-# Result: dist\MG4Launcher-car-<version>.apk
+# Result: dist\MG4Dash-<version>-dev.apk (a local build is named apart from the published ones, docs/RELEASE.md)
 param([string]$BuildType = "Release")
 
 $ErrorActionPreference = "Stop"
@@ -18,7 +18,7 @@ try {
     $src = Get-ChildItem "app\build\outputs\apk\car\$lower" -Filter *.apk | Select-Object -First 1
     $version = (Select-String -Path app\build.gradle.kts -Pattern 'versionName = "([^"]+)"').Matches[0].Groups[1].Value
     New-Item -ItemType Directory -Force dist | Out-Null
-    $out = "dist\MG4Dash-$version.apk"
+    $out = "dist\MG4Dash-$version-dev.apk"
     & $apksigner sign --key keys\platform.pk8 --cert keys\platform.x509.pem `
         --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false `
         --out $out $src.FullName

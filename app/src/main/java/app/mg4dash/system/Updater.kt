@@ -140,8 +140,11 @@ object Updater {
      * true if [remote] is newer than the installed version (numeric comparison 0.8.2 < 0.8.10).
      * With equal numbers, the final version wins over the beta (1.4.1-beta3 < 1.4.1), and betas
      * follow by their number (1.4.1-beta0 < 1.4.1-beta1; "-beta" with no number counts as 0).
+     * A local build ([local] ending in "-dev", docs/RELEASE.md) sits just below its version: 1.9.0-dev is offered
+     * 1.9.0 and everything after it, never the betas before 1.9.0.
      */
     fun isNewer(remote: String, local: String = BuildConfig.VERSION_NAME): Boolean {
+        if (local.endsWith(DEV)) { val base = local.removeSuffix(DEV); return remote == base || isNewer(remote, base) }
         fun core(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
         fun pre(v: String): Int? = if (!v.contains('-')) null else v.substringAfter('-').filter { it.isDigit() }.toIntOrNull() ?: 0
         val a = core(remote); val b = core(local)
@@ -156,6 +159,8 @@ object Updater {
             else -> pa > pb
         }
     }
+
+    private const val DEV = "-dev"
 
     /** Warning shown at the top of update windows: download size, advised connection. */
     fun dataWarning(context: Context, r: Release): String = context.getString(app.mg4dash.R.string.upd_data_warning,
