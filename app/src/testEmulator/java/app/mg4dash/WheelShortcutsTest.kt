@@ -151,4 +151,12 @@ class WheelShortcutsTest {
         assertEquals(b.id, Profiles.current(c).id)
         val k = keys(true); tap(k); k.reset(); advance(800); assertTrue(seen.isEmpty())
     }
+
+    /** Maintenance mode (06/12, Marc: "leave it silent"): no star written at all; leaving it, the driver's choice again. */
+    @Test fun noStarWrittenInMaintenance() {
+        for (target in listOf(WheelShortcuts.HVAC_POPUP, "page/CLIMATE", "profile/p2", null))
+            assertEquals("maintenance: $target", null, WheelNative.desired(target, valet = true))
+        assertEquals(0, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false))
+        assertEquals(-1, WheelNative.desired("page/CLIMATE", valet = false))
+    }
 }
