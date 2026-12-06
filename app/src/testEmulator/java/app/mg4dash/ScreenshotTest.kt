@@ -1221,6 +1221,8 @@ class ScreenshotTest {
     @Test fun boostLightning() = boost(2, "lightning")
     @Test fun boostHyperspace() = boost(5, "hyperspace")
     @Test fun boostHyperspaceLight() = boost(5, "hyperspace_light", theme = 2)
+    @Test fun boostFlamesLight() = boost(3, "flames_light", theme = 2)
+    @Test fun boostLightningLight() = boost(2, "lightning_light", theme = 2)
 
     private fun boost(style: Int, name: String, theme: Int = 1) {
         val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
@@ -1231,7 +1233,10 @@ class ScreenshotTest {
         fun run(ms: Long) { var t = 0L; while (t < ms) { looper.idleFor(32, TimeUnit.MILLISECONDS); Thread.sleep(1); t += 32; act.window.decorView.draw(Canvas(scratch)) } }
         run(1500)
         app.mg4dash.car.CarProps.setInt(app.mg4dash.car.CarProps.BMS_PACK_CRNT, 330, "test")
-        run(2600)
+        // During the start (the strike, the jump, the first flames), then settled
+        run(1100)
+        save(act.window.decorView, "boost_${name}_start.png")
+        run(1500)
         save(act.window.decorView, "boost_${name}_on.png")
         app.mg4dash.car.CarProps.setInt(app.mg4dash.car.CarProps.BMS_PACK_CRNT, 20, "test")
         run(13000)

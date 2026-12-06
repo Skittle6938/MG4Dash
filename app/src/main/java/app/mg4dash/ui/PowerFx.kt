@@ -65,13 +65,16 @@ class PowerFx(private val context: Context) : Drawable() {
     }
 
     var style = FLAMES
-    /** Peak badge allowed: only when the driver shows the Power widget themselves. */
-    var badgeAllowed = true
-        set(v) { if (v != field) { field = v; if (active) stop() } }
     /** Called when the peak badge appears (true) or disappears (false): the host hides its text underneath. */
     var onBadge: ((Boolean) -> Unit)? = null
     /** Edge rounding: that of the cards, 0 when the animation covers the whole screen. */
     var corner = 20 * context.resources.displayMetrics.density
+    /**
+     * The peak badge at the top centre of the whole screen, twice its former size, under the animation, in the
+     * animation's colour with a light effect of its own (06/12, Marc); false: under the widget, as before (the
+     * settings' small preview).
+     */
+    var topBadge = true
     /** View shaken at the jump to light speed (the screen's content; the animation itself stays stable). */
     var shake: View? = null
 
@@ -137,7 +140,11 @@ class PowerFx(private val context: Context) : Drawable() {
         barX0 = bx + bar.xAt(-bar.maxRegenKw); barZero = bx + bar.xAt(0f); barX1 = bx + bar.xAt(bar.maxDrawKw)
         barMax = bar.maxDrawKw; barY = by + bar.barCenterY()
         badgeArea.set((u[0] - c[0]).toFloat(), (u[1] - c[1]).toFloat(), (u[0] - c[0] + under.width).toFloat(), (u[1] - c[1] + under.height).toFloat())
+        topInset = if (card.rootView === card) (card.rootWindowInsets?.systemWindowInsetTop ?: 0).toFloat() else 0f
     }
+
+    /** Height of a system bar drawn over the top of the window (the top badge goes under it). */
+    private var topInset = 0f
 
     /** Sound of the animation (whoosh, crackle or fire, see [FxSound]; off in the settings preview). */
     var sound = true
@@ -211,8 +218,15 @@ class PowerFx(private val context: Context) : Drawable() {
 
     // ── Peak badge ────────────────────────────────────────────────────────
 
-    private fun peakText() = context.getString(R.string.fx_peak,
-        String.format(Locale.getDefault(), "%.0f", shown), hp(shown).toString())
+    private var peakKw = -1
+    private var peakStr = ""
+    /** The peak's text, rebuilt only when its whole kW change (not at each frame). */
+    private fun peakText(): String {
+        val kw = Math.round(shown)
+        if (kw != peakKw) { peakKw = kw; peakStr = context.getString(R.string.fx_peak,
+            String.format(Locale.getDefault(), "%d", kw), hp(kw.toFloat()).toString()) }
+        return peakStr
+    }
 
     /** Dark peak chip; [revealX]: text visible up to this x position (the rocket writes it). */
     private fun drawBadge(c: Canvas, x: Float, cy: Float, w: Float, h: Float, accent: Int, text: String, textX: Float, revealX: Float = Float.MAX_VALUE) {
@@ -232,6 +246,111 @@ class PowerFx(private val context: Context) : Drawable() {
     private fun badgeSize(text: String, icon: Float): Pair<Float, Float> {
         val h = textPaint.textSize * 1.75f
         return Pair(textPaint.measureText(text) + icon + h * 0.9f, h)
+    }
+
+    // ── The peak badge at the top of the screen (06/12, Marc) ──
+
+    /** Where the top badge is (for the lightning's aftershock, which ends on it). */
+    private val top = RectF()
+    private val outline = Path()
+    private val measure = android.graphics.PathMeasure()
+    private val seg = Path()
+    /** The top badge's chip stays dark in both themes: orange, blue and white read on it (06/12, Marc). */
+    private val cNight = 0xFF0E1420.toInt()
+    private val sheenShader = LinearGradient(-1f, 0f, 1f, 0f, intArrayOf(0x00FFFFFF, 0x55FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+    private val sheenMatrix = android.graphics.Matrix()
+
+    /**
+     * The peak at the top centre of the screen, its text twice the former size, drawn first: the animation passes over
+     * it. Orange for the flames, blue for the lightning, white for the light, each with a light effect of its own.
+     */
+    private fun drawTopBadge(c: Canvas, now: Long, st: Int) {
+        val b = bounds
+        textPaint.textSize = 2f * (if (badgeArea.height() > 0f) (badgeArea.height() * 0.5f).coerceIn(18 * sp, 26 * sp) else 22 * sp)
+        val text = peakText()
+        // Never wider than 80 % of the screen (narrow window, large font), never under 20 sp
+        val fit = b.width() * 0.8f / (textPaint.measureText(text) * 1.6f + textPaint.textSize * 1.7f)
+        if (fit < 1f) textPaint.textSize = (textPaint.textSize * fit).coerceAtLeast(20 * sp)
+        val icon = textPaint.textSize * 0.9f
+        // A little room between the symbol and the text, at this size
+        val bh = textPaint.textSize * 1.75f
+        val bw = textPaint.measureText(text) + icon * 1.25f + bh * 0.9f
+        // Under the system bar when the window draws behind it
+        val x = b.exactCenterX() - bw / 2f; val y = b.top + topInset + 14 * d
+        top.set(x, y, x + bw, y + bh)
+        val cy = top.centerY(); val rad = bh / 2f
+        val accent = when (st) { FLAMES -> cHeat; LIGHTNING -> cCold; else -> 0xFFFFFFFF.toInt() }
+        // Under it, a soft glow in its colour
+        val glow = 0.75f + 0.25f * sin(now / 260.0).toFloat()
+        stroke.shader = null; stroke.color = accent
+        stroke.alpha = (if (st == HYPERSPACE) 70 else 55 * glow).toInt(); stroke.strokeWidth = 14 * d
+        c.drawRoundRect(top, rad, rad, stroke)
+        // The chip: dark in both themes
+        paint.shader = null; paint.style = Paint.Style.FILL
+        paint.color = cNight; paint.alpha = 235
+        c.drawRoundRect(top, rad, rad, paint)
+        stroke.color = accent; stroke.alpha = 220; stroke.strokeWidth = 2.5f * d
+        c.drawRoundRect(top, rad, rad, stroke)
+        when (st) {
+            FLAMES -> embers(c, now, accent)
+            LIGHTNING -> arc(c, now)
+            else -> sheen(c, now)
+        }
+        textPaint.color = accent; textPaint.alpha = 255
+        val tx = x + bh * 0.45f + icon * 1.25f
+        c.drawText(text, tx, cy - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
+        when (st) {
+            FLAMES -> iconFlame(c, x + bh * 0.45f, cy, icon)
+            LIGHTNING -> iconBolt(c, x + bh * 0.45f, cy, icon, accent)
+            else -> iconStar(c, x + bh * 0.45f, cy, icon, accent)
+        }
+    }
+
+    /** Flames: the edge flickers like embers and a few sparks rise from the top of the chip. */
+    private fun embers(c: Canvas, now: Long, accent: Int) {
+        val rad = top.height() / 2f
+        stroke.color = 0xFFFFE082.toInt(); stroke.alpha = 90 + rnd.nextInt(90); stroke.strokeWidth = 1.2f * d
+        r.set(top); r.inset(3 * d, 3 * d); c.drawRoundRect(r, rad, rad, stroke)
+        paint.shader = null
+        for (i in 0 until 7) {
+            val k = ((now / 1400f) + i / 7f) % 1f
+            val fx = top.left + top.width() * (0.12f + 0.76f * ((i * 0.618f) % 1f)) + sin(now / 300.0 + i).toFloat() * 5 * d
+            val fy = top.top - k * top.height() * 0.9f
+            paint.color = if (i % 2 == 0) 0xFFFFE082.toInt() else accent; paint.alpha = ((1f - k) * 210).toInt()
+            c.drawCircle(fx, fy, (2.6f - k * 1.4f) * d, paint)
+        }
+    }
+
+    /** Lightning: a thin bright arc runs round the chip's edge. */
+    private fun arc(c: Canvas, now: Long) {
+        val rad = top.height() / 2f
+        outline.reset(); outline.addRoundRect(top, rad, rad, Path.Direction.CW)
+        measure.setPath(outline, true)
+        val len = measure.length
+        if (len <= 0f) return
+        val at = (now % 1100L) / 1100f * len
+        val l = len * 0.16f
+        seg.reset()
+        if (at + l <= len) measure.getSegment(at, at + l, seg, true)
+        else { measure.getSegment(at, len, seg, true); measure.getSegment(0f, at + l - len, seg, true) }
+        stroke.shader = null
+        stroke.color = cCold; stroke.alpha = 150; stroke.strokeWidth = 7 * d; c.drawPath(seg, stroke)
+        stroke.color = 0xFFFFFFFF.toInt(); stroke.alpha = 255; stroke.strokeWidth = 2 * d; c.drawPath(seg, stroke)
+    }
+
+    /** Light: a white streak sweeps across the chip now and then. */
+    private fun sheen(c: Canvas, now: Long) {
+        val k = (now % 1800L) / 1800f
+        if (k > 0.55f) return
+        val rad = top.height() / 2f
+        c.save()
+        outline.reset(); outline.addRoundRect(top, rad, rad, Path.Direction.CW); c.clipPath(outline)
+        val x = top.left - top.height() + (top.width() + 2 * top.height()) * (k / 0.55f)
+        sheenMatrix.setScale(top.height(), 1f); sheenMatrix.postTranslate(x, 0f)
+        sheenShader.setLocalMatrix(sheenMatrix); paint.shader = sheenShader
+        c.drawRect(x - top.height(), top.top, x + top.height(), top.bottom, paint)
+        paint.shader = null
+        c.restore()
     }
 
     // ── Lightning: crosses the whole card through the peak on the bar, flash, then crackles ──
@@ -293,6 +412,7 @@ class PowerFx(private val context: Context) : Drawable() {
     private fun drawLightningScene(c: Canvas, now: Long, dt: Float) {
         val b = bounds
         val t = now - eventAt
+        if (topBadge) drawTopBadge(c, now, LIGHTNING)
         // Lightning strike: 3 bursts in STRIKE_MS, new shape at each burst, flash of the whole card
         if (t < STRIKE_MS) {
             val burst = STRIKE_MS / 3
@@ -310,10 +430,17 @@ class PowerFx(private val context: Context) : Drawable() {
                 if (crackles.isEmpty() || crackles.last().until < nextAftershock) {
                     val pts = ArrayList<Float>(); val px = barX(record)
                     pts.add(px); pts.add(barY)
-                    jagged(px, barY, badgeArea.centerX() + (rnd.nextFloat() - 0.5f) * badgeArea.width() * 0.3f, badgeArea.centerY(), badgeArea.height(), 4, pts)
+                    val tx = if (topBadge) top.centerX() else badgeArea.centerX(); val ty = if (topBadge) top.bottom else badgeArea.centerY()
+                    val tw = if (topBadge) top.width() else badgeArea.width(); val th = if (topBadge) top.height() else badgeArea.height()
+                    jagged(px, barY, tx + (rnd.nextFloat() - 0.5f) * tw * 0.3f, ty, th, 4, pts)
                     crackles.add(Crackle(pts.toFloatArray(), nextAftershock + 220))
                 }
             } else nextAftershock = now + 2500 + rnd.nextInt(1500)
+        }
+        if (topBadge) {
+            crackles.removeAll { it.until < now }
+            for (k in crackles) { drawPoly(c, k.pts, cCold, 130, 7 * d); drawPoly(c, k.pts, 0xFFFFFFFF.toInt(), 255, 2f * d) }
+            return
         }
         sizeText()
         val text = peakText()
@@ -332,11 +459,14 @@ class PowerFx(private val context: Context) : Drawable() {
         drawBadge(c, bx, cy, bw, bh, cCold, text, bx + bh * 0.45f + icon)
         for (k in crackles) { drawPoly(c, k.pts, cCold, 130, 7 * d); drawPoly(c, k.pts, 0xFFFFFFFF.toInt(), 255, 2f * d) }
         // Small bolt in front of the text
-        val ix = bx + bh * 0.45f; val s = icon
+        iconBolt(c, bx + bh * 0.45f, cy, icon, cCold)
+    }
+
+    private fun iconBolt(c: Canvas, ix: Float, cy: Float, s: Float, color: Int) {
         path.reset()
         path.moveTo(ix + s * 0.55f, cy - s * 0.6f); path.lineTo(ix + s * 0.1f, cy + s * 0.08f); path.lineTo(ix + s * 0.42f, cy + s * 0.08f)
         path.lineTo(ix + s * 0.25f, cy + s * 0.6f); path.lineTo(ix + s * 0.78f, cy - s * 0.12f); path.lineTo(ix + s * 0.45f, cy - s * 0.12f); path.close()
-        paint.shader = null; paint.color = cCold; paint.alpha = 255; c.drawPath(path, paint)
+        paint.shader = null; paint.color = color; paint.alpha = 255; c.drawPath(path, paint)
     }
 
     // ── Flames: fire across the widget's full width, higher when pushing, embers and glowing edge ──
@@ -358,6 +488,7 @@ class PowerFx(private val context: Context) : Drawable() {
 
     private fun drawFlameScene(c: Canvas, now: Long, dt: Float) {
         val b = bounds
+        if (topBadge) drawTopBadge(c, now, FLAMES)
         val burst = ((900 - (now - eventAt)) / 900f).coerceIn(0f, 1f)   // burst at the start and at each record
         val power = (heat + burst * 0.6f).coerceAtMost(1.4f)
         // Bottom glow and glowing edge
@@ -402,14 +533,19 @@ class PowerFx(private val context: Context) : Drawable() {
                 c.drawBitmap(sprite, src, r, add)
             }
         }
+        if (topBadge) return
         sizeText()
         val text = peakText()
         val icon = textPaint.textSize * 0.9f
         val (bw, bh) = badgeSize(text, icon)
         val bx = badgeArea.centerX() - bw / 2f; val cy = badgeArea.centerY()
         drawBadge(c, bx, cy, bw, bh, cHeat, text, bx + bh * 0.45f + icon)
+        iconFlame(c, bx + bh * 0.45f, cy, icon)
+    }
+
+    private fun iconFlame(c: Canvas, x: Float, cy: Float, icon: Float) {
         // Small flame in front of the text
-        val ix = bx + bh * 0.45f + icon * 0.42f; val s = icon * 0.5f
+        val ix = x + icon * 0.42f; val s = icon * 0.5f
         val fk = 0.92f + rnd.nextFloat() * 0.12f
         path.reset()
         path.moveTo(ix, cy - s * 1.1f * fk)
@@ -467,6 +603,11 @@ class PowerFx(private val context: Context) : Drawable() {
         if (veil < 0.01f && !pushing) veil = 0f
         // The peak badge behind the whole animation (14/11 and 15/11): drawn first, under the dark veil and the
         // stars, so it only shows clearly once the jump is over and the veil goes
+        if (topBadge) drawTopBadge(c, now, HYPERSPACE) else drawHyperBadge(c)
+        drawHyperRest(c, now, dt, b, w, h, cx, cy, aspect, sinceStart)
+    }
+
+    private fun drawHyperBadge(c: Canvas) {
         sizeText()
         val text = peakText()
         val icon = textPaint.textSize * 0.9f
@@ -487,6 +628,24 @@ class PowerFx(private val context: Context) : Drawable() {
         path.lineTo(px + r4 * 0.4f, by + r4 * 0.4f); path.lineTo(px, by + r4 * 1.6f); path.lineTo(px - r4 * 0.4f, by + r4 * 0.4f)
         path.lineTo(px - r4 * 1.6f, by); path.lineTo(px - r4 * 0.4f, by - r4 * 0.4f); path.close()
         paint.shader = null; paint.color = 0xFFFFFFFF.toInt(); paint.alpha = 255; c.drawPath(path, paint)
+    }
+
+    private fun iconStar(c: Canvas, ix: Float, by: Float, s: Float, color: Int) {
+        stroke.shader = null; stroke.color = color; stroke.strokeWidth = s * 0.09f
+        for (j in 0..2) {
+            stroke.alpha = 255 - j * 70
+            val yy = by + (j - 1) * s * 0.22f
+            c.drawLine(ix + s * (0.05f + j * 0.12f), yy, ix + s * 0.62f, yy, stroke)
+        }
+        val px = ix + s * 0.72f; val r4 = s * 0.2f
+        path.reset()
+        path.moveTo(px, by - r4 * 1.6f); path.lineTo(px + r4 * 0.4f, by - r4 * 0.4f); path.lineTo(px + r4 * 1.6f, by)
+        path.lineTo(px + r4 * 0.4f, by + r4 * 0.4f); path.lineTo(px, by + r4 * 1.6f); path.lineTo(px - r4 * 0.4f, by + r4 * 0.4f)
+        path.lineTo(px - r4 * 1.6f, by); path.lineTo(px - r4 * 0.4f, by - r4 * 0.4f); path.close()
+        paint.shader = null; paint.color = color; paint.alpha = 255; c.drawPath(path, paint)
+    }
+
+    private fun drawHyperRest(c: Canvas, now: Long, dt: Float, b: Rect, w: Float, h: Float, cx: Float, cy: Float, aspect: Float, sinceStart: Long) {
         if (veil > 0f) {
             paint.shader = null; paint.style = Paint.Style.FILL
             // Lighter than before (21/11): the road's screen still shows through, the stars stay bright on it
@@ -575,7 +734,7 @@ class PowerFxPreview(context: Context) : android.widget.LinearLayout(context) {
     private val under = android.widget.TextView(context).apply {
         setTextColor(Themes.color(context, R.color.text_sub)); textSize = 20f; gravity = android.view.Gravity.CENTER
     }
-    val fx = PowerFx(context).apply { sound = false }
+    val fx = PowerFx(context).apply { sound = false; topBadge = false }
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var start = 0L
 
