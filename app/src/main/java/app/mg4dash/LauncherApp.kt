@@ -131,6 +131,8 @@ class LauncherApp : Application() {
             addAction(android.content.Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
         })
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.on(this)) { startMaintenance(); return }
+        // Android's own records (crashes, freezes, restarts) copied into the log, out of maintenance mode only
+        Log.collectDropBox(this)
         // A profile switch cut by the car switching off: finished before anything reads the settings
         app.mg4dash.system.Profiles.resume(this)
         // Storage kept from filling up (26/11): once a day, a while after the start
