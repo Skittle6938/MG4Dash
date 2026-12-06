@@ -60,10 +60,9 @@ class MapCard(private val context: Context, holder: ViewGroup) {
             conf.userAgentValue = "MG4Launcher/${context.packageName}"
             conf.osmdroidBasePath = File(context.filesDir, "osmdroid")
             conf.osmdroidTileCache = File(context.cacheDir, "osmdroid-tiles")
-            // 200 MB at most, trimmed to 170 (#111): osmdroid's own trim level (500 MB) was above the maximum, so
-            // nothing was trimmed before 500 MB. A bigger cache from before is copied down in the background: osmdroid
-            // trims by the file's size, which SQLite never shrinks, so it must not trim that file meanwhile
-            TileCache.configure(conf, copying = TileCache.prepare(conf.osmdroidTileCache))
+            // 200 MB of tiles at most, the least recently shown going first (#111, 06/12): see TileCache
+            TileCache.prepare(conf.osmdroidTileCache)
+            TileCache.configure(conf)
             // Tiles counted in the 4G data counter (map)
             val m = MapView(context, TaggedTileProvider(context.applicationContext)).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
