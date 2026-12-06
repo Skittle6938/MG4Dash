@@ -25,8 +25,8 @@
     <string name="pf_seat_right">Sedile riscaldato destro</string>
     <string name="wh_hvac_popup">Pop-up clima</string>
     <string name="wh_set_in_car">Impostare questa stella su Clima nelle impostazioni dell’auto.</string>
-    <string name="wh_climate_long">Pressioni lunghe del joystick sul clima</string>
-    <string name="wh_climate_long_desc">Volante sul clima: centro tenuto, clima spento; su o giù tenuto, sbrinamento; sinistra, ricircolo; destra, A/C.</string>
+    <string name="wh_climate_long">Joystick e popup clima di MG4Dash</string>
+    <string name="wh_climate_long_desc">Volante sul clima: centro premuto di nuovo in AUTO, manuale; centro tenuto, clima spento; su o giù tenuto, sbrinamento; sinistra, ricircolo; destra, A/C; spie sul popup. Spento: joystick e popup originali.</string>
     <string name="wh_title">Tasti stella al volante</string>
     <string name="wh_left">★ Stella sinistra</string>
     <string name="wh_right">☆ Stella destra</string>

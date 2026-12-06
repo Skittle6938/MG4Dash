@@ -55,15 +55,18 @@ class Prefs(context: Context) {
     var acCycleOffSec: Int
         get() = sp.getInt("ac_cycle_off", 300)
         set(v) = sp.edit().putInt("ac_cycle_off", v.coerceIn(30, 1800)).apply()
-    /** Intermittent A/C turned on by the driver: stays active from one trip to the next until stopped (#61). */
-    /** Intermittent A/C taken up on the next trip (#61, default); off: it ends with the trip (#34, 01/12). */
-    /** The joystick's long presses on the climate (MG4Dash's own actions, [app.mg4dash.climate.WheelCentre]); on by default. */
+    /**
+     * MG4Dash's climate actions on the joystick (re-press in AUTO, long presses, [app.mg4dash.climate.WheelCentre]) and its
+     * redrawn climate popup; on by default. Off: the car's own joystick and popup.
+     */
     var wheelClimateLong: Boolean
         get() = sp.getBoolean("wheel_climate_long", true)
         set(v) = sp.edit().putBoolean("wheel_climate_long", v).apply()
+    /** Intermittent A/C taken up on the next trip (#61, default); off: it ends with the trip (#34, 01/12). */
     var acCycleResume: Boolean
         get() = sp.getBoolean("ac_cycle_resume", true)
         set(v) = sp.edit().putBoolean("ac_cycle_resume", v).apply()
+    /** Intermittent A/C turned on by the driver: stays active from one trip to the next until stopped (#61). */
     var acCycleOn: Boolean
         get() = sp.getBoolean("ac_cycle_active", false)
         set(v) = sp.edit().putBoolean("ac_cycle_active", v).apply()

@@ -25,8 +25,8 @@
     <string name="pf_seat_right">Asiento calefactable derecho</string>
     <string name="wh_hvac_popup">Ventana de climatización</string>
     <string name="wh_set_in_car">Ajustar esta estrella en Climatización en los ajustes del vehículo.</string>
-    <string name="wh_climate_long">Pulsaciones largas del joystick en el clima</string>
-    <string name="wh_climate_long_desc">Volante en el clima: centro mantenido, clima apagado; arriba o abajo mantenido, desempañado; izquierda, recirculación; derecha, A/C.</string>
+    <string name="wh_climate_long">Joystick y ventana del clima de MG4Dash</string>
+    <string name="wh_climate_long_desc">Volante en el clima: centro pulsado de nuevo en AUTO, manual; centro mantenido, clima apagado; arriba o abajo mantenido, desempañado; izquierda, recirculación; derecha, A/C; indicadores en la ventana. Desactivado: joystick y ventana originales.</string>
     <string name="wh_title">Teclas de estrella del volante</string>
     <string name="wh_left">★ Estrella izquierda</string>
     <string name="wh_right">☆ Estrella derecha</string>
