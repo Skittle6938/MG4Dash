@@ -82,7 +82,7 @@ class LauncherApp : Application() {
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
         "popup overlay off" -> app.mg4dash.system.HvacPopupOverlay.start(this)
         "bars released" -> app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
-        "saic log on" -> app.mg4dash.system.SaicLog.maintenance(this, true)
+        "saic log on" -> app.mg4dash.system.SaicLog.maintenanceAsync(this, true)
         // Nothing recorded from here on, its own log included (errors only)
         "log quiet" -> { Log.i("App", "maintenance mode: nothing recorded from now on, errors only"); Log.quiet = true }
         else -> Log.w("App", "maintenance start: unknown step $step")

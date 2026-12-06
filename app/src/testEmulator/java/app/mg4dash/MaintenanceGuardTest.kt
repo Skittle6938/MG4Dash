@@ -30,7 +30,7 @@ class MaintenanceGuardTest {
     private fun maintenance(on: Boolean) { Prefs(ctx).valetMode = on }
 
     @Before fun clean() { ctx.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE).edit().clear().commit() }
-    @After fun reset() { Log.quiet = false; maintenance(false) }
+    @After fun reset() { Log.quiet = false; maintenance(false); SmartBrightness.resumeForTest() }
 
     @Test fun theGuardFollowsMaintenanceMode() {
         assertFalse(Maintenance.blocks(ctx, "test"))
@@ -80,6 +80,24 @@ class MaintenanceGuardTest {
         Settings.System.putInt(cr, "screen_brightness_mode", 0)
         SmartBrightness.releaseForMaintenance(ctx)
         assertEquals(0, Settings.System.getInt(cr, "screen_brightness_mode"))
+    }
+
+    @Test fun smartBrightnessWritesNothingOnceInMaintenance() {
+        val cr = ctx.contentResolver
+        Settings.System.putInt(cr, "screen_brightness_mode", 1)
+        Settings.System.putInt(cr, "screen_brightness", 100)
+        SmartBrightness.releaseForMaintenance(ctx)
+        // A ramp asked after the release (a late tick): neither the mode nor the level touched
+        SmartBrightness.ramp(ctx, 100, 200, 300)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        Thread.sleep(600)
+        assertEquals(1, Settings.System.getInt(cr, "screen_brightness_mode"))
+        assertEquals(100, Settings.System.getInt(cr, "screen_brightness"))
+        // Maintenance flag alone (no release yet) stops it too
+        SmartBrightness.resumeForTest()
+        maintenance(true)
+        SmartBrightness.ramp(ctx, 100, 200, 300)
+        assertEquals(1, Settings.System.getInt(cr, "screen_brightness_mode"))
     }
 
     @Test fun nothingButErrorsLoggedInMaintenance() {

@@ -61,7 +61,10 @@ object SmartBrightness {
 
     /** Maintenance mode: the car's automatic brightness given back if MG4Dash had taken it (the setting kept). */
     fun releaseForMaintenance(c: Context) {
+        // Nothing more written from now on, whatever was queued (a late tick could set manual brightness again)
+        halted = true
         rampToken = Any()
+        worker.removeCallbacksAndMessages(null)
         if (!enabled(c)) return
         try { Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 1); Log.i(TAG, "maintenance mode: Android's automatic brightness back") }
         catch (e: Exception) { Log.w(TAG, "maintenance: ${e.message}") }
@@ -173,9 +176,15 @@ object SmartBrightness {
 
     private fun tick() = retarget(RAMP_MS)
 
+    /** Maintenance mode: the brightness is the car's, MG4Dash writes nothing. */
+    @Volatile private var halted = false
+    internal fun stopped(c: Context): Boolean = halted || app.mg4dash.system.Maintenance.on(c)
+    /** Tests only: leaving maintenance restarts the process, which clears [halted]. */
+    internal fun resumeForTest() { halted = false }
+
     private fun lightsTick() {
         val c = ctx ?: return
-        if (!enabled(c)) return
+        if (!enabled(c) || stopped(c)) return
         val l = readLights()
         if (l == lightsRead) lightsCount++ else { lightsRead = l; lightsCount = 1 }
         if (lightsCount == 2 && l != lights) {
@@ -189,7 +198,7 @@ object SmartBrightness {
     /** The target computed again and reached over [rampMs]. */
     private fun retarget(rampMs: Long) {
         val c = ctx ?: return
-        if (!enabled(c) || SystemClock.uptimeMillis() < userUntil) return
+        if (!enabled(c) || stopped(c) || SystemClock.uptimeMillis() < userUntil) return
         val now = System.currentTimeMillis()
         val lux = lightNow(now, app.mg4dash.system.SunTimes.position(c), lights ?: readLights(), SkyForecast.at(now))
         val to = target(curve(c), lux)
@@ -204,11 +213,12 @@ object SmartBrightness {
 
     /** From [from] to [to] over [ms], in [STEP_MS] steps: no jump, no flicker. */
     internal fun ramp(c: Context, from: Int, to: Int, ms: Long) {
+        if (stopped(c)) return
         val token = Any().also { rampToken = it }
         val steps = (ms / STEP_MS).toInt().coerceAtLeast(1)
         try { if (Settings.System.getInt(c.contentResolver, "screen_brightness_mode", 0) != 0) Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 0) } catch (_: Exception) {}
         for (k in 1..steps) worker.postDelayed({
-            if (rampToken !== token || SystemClock.uptimeMillis() < userUntil) return@postDelayed
+            if (rampToken !== token || stopped(c) || SystemClock.uptimeMillis() < userUntil) return@postDelayed
             val v = from + Math.round((to - from) * k / steps.toFloat())
             write(c, v)
         }, k * STEP_MS)

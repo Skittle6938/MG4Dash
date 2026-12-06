@@ -162,6 +162,24 @@ class UninstallAndClimateTest {
         assertFalse("MG4Dash released: $after", after.contains(app.mg4dash.system.ImmersivePolicy.MG4DASH))
     }
 
+    /** Once the uninstall started, a return to home claims nothing again; its claims key cleared once released. */
+    @Test fun nothingClaimedAgainDuringTheUninstall() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val cr = ctx.contentResolver
+        val key = app.mg4dash.system.ImmersivePolicy.OWNER_KEYS.getValue(app.mg4dash.system.ImmersivePolicy.MG4DASH)
+        try {
+            app.mg4dash.ui.EmbeddedApp.immersive(ctx, "com.maps")
+            assertFalse(android.provider.Settings.Global.getString(cr, key).isNullOrEmpty())
+            assertTrue(app.mg4dash.ui.EmbeddedApp.releasedAll(ctx))
+            app.mg4dash.ui.EmbeddedApp.refreshImmersive(ctx)
+            app.mg4dash.ui.EmbeddedApp.immersive(ctx, "com.maps")
+            val after = android.provider.Settings.Global.getString(cr, "policy_control") ?: ""
+            assertFalse("nothing claimed again: $after", after.contains("com.maps"))
+            Uninstaller.CarOps(ctx).clearSettings()
+            assertTrue(android.provider.Settings.Global.getString(cr, key).isNullOrEmpty())
+        } finally { app.mg4dash.ui.EmbeddedApp.resetReleaseForTest() }
+    }
+
     @Test fun uninstallClearsMg4DashOwnKeysOnly() {
         for (k in listOf("mg4dash_immersive", "mg4dash_rescue_colors", "mg4dash_shortcuts_strip", "mg4dash_radio_off"))
             assertTrue(k, k in Uninstaller.SETTINGS_KEYS)

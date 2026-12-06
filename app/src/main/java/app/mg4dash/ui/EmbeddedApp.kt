@@ -177,16 +177,35 @@ object EmbeddedApp {
      */
     /** Before MG4Dash's uninstall: every entry of MG4Dash taken out of policy_control (06/12 review). */
     fun releaseAll(context: Context): Boolean {
+        // From now on no pass claims anything again (a return to home during the uninstall)
+        releasing = true
         main.removeCallbacks(reread)
         return pass(context.applicationContext, null, "uninstall", release = true)
     }
+
+    /** Set by [releaseAll]: the uninstall has started, nothing is claimed any more. */
+    @Volatile private var releasing = false
+
+    /**
+     * Before the uninstall clears MG4Dash's claims key: released once more, then true only when policy_control holds
+     * nothing of MG4Dash any more (its key emptied by the pass). A refused write keeps the key, so that MG4Control can
+     * still tell which entries were MG4Dash's.
+     */
+    fun releasedAll(context: Context): Boolean {
+        releaseAll(context)
+        val key = try { android.provider.Settings.Global.getString(context.contentResolver, ImmersivePolicy.OWNER_KEYS.getValue(ImmersivePolicy.MG4DASH)) } catch (_: Exception) { "?" }
+        return key.isNullOrEmpty()
+    }
+
+    /** Tests only. */
+    internal fun resetReleaseForTest() { releasing = false }
 
     private fun pass(context: Context, pkg: String?, why: String, release: Boolean = false): Boolean = try {
         // The car's package even on the emulator build (app.mg4dash.emu): the key of the common rule
         val self = ImmersivePolicy.MG4DASH
         val prefs = app.mg4dash.system.Prefs(context)
         // Nothing claimed in maintenance mode: MG4Dash's own entries taken out of policy_control (06/12, Marc)
-        val wanted = claimsNow(release || prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
+        val wanted = claimsNow(release || releasing || prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }
         // A refused write stops the pass, the tracking keys as they are: the re-read takes over
