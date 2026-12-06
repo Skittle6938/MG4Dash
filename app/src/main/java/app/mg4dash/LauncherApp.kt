@@ -115,6 +115,8 @@ class LauncherApp : Application() {
     private fun startAll() {
         if (started) return
         started = true
+        // The log's setting, readable once unlocked: official releases write errors only unless it is on (06/12)
+        Log.diskErrorsOnly = !app.mg4dash.system.Prefs(this).logFull
         // MG4Dash's own language when one is chosen (29/11): services, toasts and cards drawn with this context
         app.mg4dash.system.AppLanguage.applyToApp(this)
         installCrashGuard()

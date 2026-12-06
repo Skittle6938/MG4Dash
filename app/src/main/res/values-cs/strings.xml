@@ -1592,6 +1592,8 @@
     <string name="st_car_logs_desc">Systém vozu (ne MG4Dash) zapisuje asi 180 MB záznamů za hodinu. MG4Dash je omezí na 150 MB.</string>
     <string name="st_saic_log">Vypnout ladicí záznam SAIC</string>
     <string name="st_saic_log_desc">O 130 až 230 MB méně zápisů za hodinu do paměti vozu. Offline záznamy SAIC, užitečné při poruše, se už neuchovávají: pro jejich obnovení vypněte, například před návštěvou servisu.</string>
+    <string name="st_log_full">Úplný záznam MG4Dash</string>
+    <string name="st_log_full_desc">Zapisuje každý řádek záznamu do paměti vozu, aby šlo zopakovat problém k nahlášení. Vypnuto: jen chyby.</string>
     <string name="vh_locked">Zamčeno</string>
     <string name="vh_unlocked">Odemčeno</string>
     <string name="vh_doors">Dveře</string>

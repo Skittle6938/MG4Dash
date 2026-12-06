@@ -1592,6 +1592,8 @@
     <string name="st_car_logs_desc">Le système de la voiture (pas MG4Dash) écrit environ 180 Mo de journaux par heure. MG4Dash les limite à 150 Mo.</string>
     <string name="st_saic_log">Couper le journal de débogage SAIC</string>
     <string name="st_saic_log_desc">130 à 230 Mo d\'écritures en moins par heure sur la mémoire de la voiture. Les journaux hors ligne de SAIC, utiles en cas de panne, ne sont plus gardés : éteindre pour les retrouver, par exemple avant un passage en concession.</string>
+    <string name="st_log_full">Journal complet de MG4Dash</string>
+    <string name="st_log_full_desc">Écrit chaque ligne du journal dans la mémoire de la voiture, pour reproduire un problème à signaler. Éteint : seulement les erreurs.</string>
     <string name="vh_locked">Verrouillé</string>
     <string name="vh_unlocked">Déverrouillé</string>
     <string name="vh_doors">Portes</string>
