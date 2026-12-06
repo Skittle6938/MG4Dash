@@ -2348,10 +2348,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun ensurePowerFx() {
         if (cardPower || powerFx != null) return
         powerFx = app.mg4dash.ui.PowerFx(this).also { fx ->
-            fx.onBadge = { on ->
-                powerExtra?.animate()?.alpha(if (on) 0f else 1f)?.setDuration(250)?.start()
-                if (!on) b.root.post { endBoost() }   // not while the animation is drawing
-            }
+            // The peak is at the top of the screen, the widget's own line stays (06/12); at the end, back to the
+            // card shown before (not while the animation is drawing)
+            fx.onBadge = { on -> if (!on) b.root.post { endBoost() } }
         }
     }
 
@@ -2433,9 +2432,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         val va = prefs.powerVa
         if (!va) { powerExtra?.visibility = View.INVISIBLE; powerValue?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f); powerAvg?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f) }
         else row.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or_, _ -> if (r - l != or_ - ol && r > l) v.post { fixVaSize(r - l) } }
-        powerFx = app.mg4dash.ui.PowerFx(this).also { fx ->
-            fx.onBadge = { on -> if (va) powerExtra?.animate()?.alpha(if (on) 0f else 1f)?.setDuration(250)?.start() }
-        }
+        powerFx = app.mg4dash.ui.PowerFx(this)
         // Bottom bar (Full layout): shorter card, everything tightened (#43)
         if (!mapLayout && !Dock.vertical(this)) {
             b.battery.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
@@ -2695,8 +2692,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (bar != null && under != null) powerFx?.let { fx ->
             // Random: new draw as long as nothing plays, kept during the animation
             if (!fx.isActive) fx.style = app.mg4dash.ui.PowerFx.pick(prefs.powerFxSet)
-            // Peak badge: only if the driver shows the Power widget themselves
-            fx.badgeAllowed = cardPower || !fxBoost && isShown(Card.POWER)
             // Across the screen: the rocket arrives from the left edge, lightning and flames cover the home screen
             val wide = fx.style != app.mg4dash.ui.PowerFx.NONE
             val host: View = if (wide) window.decorView else if (cardPower) b.energyCard else panels[Card.POWER] ?: b.root
