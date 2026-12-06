@@ -25,6 +25,7 @@
     <string name="pf_seat_right">Siège chauffant droit</string>
     <string name="wh_hvac_popup">Pop-Up Climatisation</string>
     <string name="wh_set_in_car">Régler cette étoile sur Clim dans les réglages de la voiture.</string>
+    <string name="wh_set_none_in_car">Régler cette étoile sur aucune fonction dans les réglages de la voiture.</string>
     <string name="wh_climate_long">Joystick et popup clim MG4Dash</string>
     <string name="wh_climate_long_desc">Volant sur la clim : centre appuyé à nouveau en AUTO, manuel ; centre maintenu, clim coupée ; haut ou bas maintenu, désembuage ; gauche, recyclage ; droite, A/C ; voyants sur le popup. Coupé : joystick et popup d\'origine.</string>
     <string name="wh_title">Touches étoile</string>

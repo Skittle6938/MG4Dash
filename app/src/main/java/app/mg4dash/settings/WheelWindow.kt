@@ -51,10 +51,17 @@ internal class WheelWindow(private val a: Activity) {
                 })
             }
             box.addView(group)
-            // Climate pop-up chosen where MG4Dash cannot set the car's "*" (or the car did not read it back)
-            if (WheelShortcuts.action(a, side, WheelPress.SHORT) == WheelShortcuts.HVAC_POPUP && WheelNative.manual(side))
+            // Climate pop-up or "None" chosen where MG4Dash cannot set the car's "*" (or the car did not read it back)
+            val short = WheelShortcuts.action(a, side, WheelPress.SHORT)
+            val byHand = when {
+                !WheelNative.manual(side) -> null
+                short == WheelShortcuts.HVAC_POPUP -> R.string.wh_set_in_car
+                short == null -> R.string.wh_set_none_in_car
+                else -> null
+            }
+            if (byHand != null)
                 box.addView(android.widget.TextView(a).apply {
-                    text = s(R.string.wh_set_in_car)
+                    text = s(byHand)
                     setTextColor(Themes.color(a, R.color.text_sub))
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
                     val p = (12 * a.resources.displayMetrics.density).toInt(); setPadding(p, p, p, 0)

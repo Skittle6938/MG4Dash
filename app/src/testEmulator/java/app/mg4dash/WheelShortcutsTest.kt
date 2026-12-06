@@ -98,6 +98,29 @@ class WheelShortcutsTest {
         assertFalse(key("wheel/240/31", true))
     }
 
+    /** "None" picked on the short press: -1 asked once, then nothing at the starts; never set or maintenance: nothing. */
+    @Test fun noneWrittenOnceWhenPicked() {
+        val asked = mutableListOf<Pair<WheelSide, Int>>()
+        WheelNative.writtenOnce = { s, v -> asked += s to v }
+        try {
+            WheelShortcuts.set(c, WheelSide.LEFT, WheelPress.SHORT, null)
+            assertEquals(listOf(WheelSide.LEFT to -1), asked)
+            // The next start: the short press reads null, nothing written
+            assertEquals(null, WheelNative.desired(WheelShortcuts.action(c, WheelSide.LEFT, WheelPress.SHORT), valet = false))
+            // Long and double presses: nothing asked
+            WheelShortcuts.set(c, WheelSide.LEFT, WheelPress.LONG, null)
+            WheelShortcuts.set(c, WheelSide.RIGHT, WheelPress.DOUBLE, null)
+            assertEquals(1, asked.size)
+            // Not an action: nothing run, nothing caught
+            assertFalse(WheelShortcuts.assigned(c, WheelSide.LEFT))
+            assertFalse(WheelShortcuts.runs(null, false))
+            // Maintenance: silent
+            app.mg4dash.system.Prefs(c).valetMode = true
+            WheelShortcuts.set(c, WheelSide.RIGHT, WheelPress.SHORT, null)
+            assertEquals(1, asked.size)
+        } finally { WheelNative.writtenOnce = null; app.mg4dash.system.Prefs(c).valetMode = false }
+    }
+
     /** The car's "*" function follows the short press only (30/11): pop-up 0, another action -1, nothing: left alone. */
     @Test fun carFunctionFollowsTheShortPress() {
         assertEquals(0, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false))

@@ -25,6 +25,7 @@
     <string name="pf_seat_right">Stoelverwarming rechts</string>
     <string name="wh_hvac_popup">Klimaat-pop-up</string>
     <string name="wh_set_in_car">Deze sterknop in de auto-instellingen op Klimaat zetten.</string>
+    <string name="wh_set_none_in_car">Deze sterknop in de auto-instellingen op geen functie zetten.</string>
     <string name="wh_climate_long">MG4Dash-joystick en klimaatpop-up</string>
     <string name="wh_climate_long_desc">Stuur op klimaat: midden opnieuw ingedrukt in AUTO, handmatig; midden vasthouden, klimaat uit; omhoog of omlaag vasthouden, ontwasemen; links, recirculatie; rechts, A/C; lampjes op de pop-up. Uit: originele joystick en pop-up.</string>
     <string name="wh_title">Sterknoppen op het stuur</string>
