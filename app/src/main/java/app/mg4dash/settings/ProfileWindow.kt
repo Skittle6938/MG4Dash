@@ -52,6 +52,8 @@ object ProfileWindow {
     }
 
     /** Phones paired with the head unit: (address, name). */
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     internal fun pairedPhones(): List<Pair<String, String>> = try {
         android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.map { it.address to (it.name ?: it.address) }?.sortedBy { it.second } ?: emptyList()
     } catch (_: Throwable) { emptyList() }

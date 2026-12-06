@@ -193,6 +193,8 @@ object MediaHub {
     /** Phone connected over Bluetooth audio (A2DP); false: its player is no longer offered (#36). */
     @Volatile private var btLive: Boolean? = null
 
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     private fun btConnected(): Boolean? = try {
         android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.getProfileConnectionState(11) == android.bluetooth.BluetoothAdapter.STATE_CONNECTED
     } catch (_: Exception) { null }

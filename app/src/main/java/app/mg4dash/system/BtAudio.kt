@@ -15,6 +15,8 @@ object BtAudio {
     private const val A2DP_SINK = 11
     private const val HEADSET_CLIENT = 16
 
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     private fun state(profile: Int) = try {
         BluetoothAdapter.getDefaultAdapter()?.getProfileConnectionState(profile) == BluetoothAdapter.STATE_CONNECTED
     } catch (_: Exception) { false }
@@ -24,6 +26,8 @@ object BtAudio {
     fun phoneConnected() = state(HEADSET_CLIENT) || musicConnected()
 
     /** Prefer phones handling calls, then other connected devices. A paused association can be skipped. */
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     fun connectedPhoneAddresses(): List<String> {
         val calls = try { hfpProxy?.connectedDevices.orEmpty().map { it.address } } catch (_: Exception) { emptyList() }
         val connected = try {

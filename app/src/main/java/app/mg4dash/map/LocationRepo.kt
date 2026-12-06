@@ -25,6 +25,8 @@ object LocationRepo {
     @SuppressLint("MissingPermission")
     private var appContext: Context? = null
 
+    // System app: the runtime permissions are granted at install (privileged, platform-signed)
+    @android.annotation.SuppressLint("MissingPermission")
     fun start(context: Context) {
         if (app.mg4dash.system.Maintenance.blocks(context, "LocationRepo")) return
         appContext = context.applicationContext
