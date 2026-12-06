@@ -86,6 +86,39 @@ object PopupLeds {
     /** The lamps are shown while the pop-up is, the wheel on the climate. */
     fun shownFor(function: Int?): Boolean = function == WheelCentre.CLIMATE
 
+    /**
+     * The drawing to take away now: the wheel no longer on the climate (SystemUI closed its pop-up: its timeout, the
+     * climate key) once a fast drawing had its time for the pop-up to come ([FAST_GRACE_MS]: the wheel's function
+     * follows the press a little later).
+     */
+    fun closeNow(function: Int?, sinceShownMs: Long): Boolean = !shownFor(function) && sinceShownMs >= FAST_GRACE_MS
+
+    /** While drawn, how often the wheel's function is read (a property, cheap) to take the drawing away at once. */
+    internal const val CLOSE_WATCH_MS = 40L
+    private val closeReader = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /**
+     * 06/12, Marc: away "as fast as possible" when the pop-up goes. The window list ([check], every [WATCH_MS], a
+     * dumpsys of 100 ms or more) left the drawing up to 0.6 s after the pop-up had gone; the wheel's function, read
+     * every [CLOSE_WATCH_MS] while drawn, says it within one read.
+     */
+    private val closeWatch = object : Runnable {
+        override fun run() {
+            if (view == null) return
+            closeReader.execute {
+                val fn = CarProps.getInt(CarProps.SWC_FUNCTION)
+                main.post {
+                    if (view == null) return@post
+                    if (closeNow(fn, android.os.SystemClock.uptimeMillis() - fastShownAt)) {
+                        checkHiddenAt = android.os.SystemClock.uptimeMillis()
+                        hide()
+                        Log.i(TAG, "wheel off the climate ($fn): drawing removed at once")
+                    } else main.postDelayed(this, CLOSE_WATCH_MS)
+                }
+            }
+        }
+    }
+
     /** The lamps lit for a climate state. */
     fun lit(s: VehicleState): Set<Lamp> = buildSet {
         if (s.hvacOn == true) {
@@ -455,6 +488,7 @@ object PopupLeds {
             v.firstFrame = true
             v.onScreen = true
             v.logTemp()
+            main.removeCallbacks(closeWatch); main.postDelayed(closeWatch, CLOSE_WATCH_MS)
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
                 // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
                 // the next regular poll (1 to 5 s)
