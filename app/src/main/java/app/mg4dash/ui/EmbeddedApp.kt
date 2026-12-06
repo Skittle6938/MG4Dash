@@ -175,12 +175,18 @@ object EmbeddedApp {
      * re-read 5 s later tries again). Nothing done when MG4Dash has no stake in the value (nothing to
      * add or remove): it may belong to another app, not even "tidied".
      */
-    private fun pass(context: Context, pkg: String?, why: String): Boolean = try {
+    /** Before MG4Dash's uninstall: every entry of MG4Dash taken out of policy_control (06/12 review). */
+    fun releaseAll(context: Context): Boolean {
+        main.removeCallbacks(reread)
+        return pass(context.applicationContext, null, "uninstall", release = true)
+    }
+
+    private fun pass(context: Context, pkg: String?, why: String, release: Boolean = false): Boolean = try {
         // The car's package even on the emulator build (app.mg4dash.emu): the key of the common rule
         val self = ImmersivePolicy.MG4DASH
         val prefs = app.mg4dash.system.Prefs(context)
         // Nothing claimed in maintenance mode: MG4Dash's own entries taken out of policy_control (06/12, Marc)
-        val wanted = claimsNow(prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
+        val wanted = claimsNow(release || prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }
         // A refused write stops the pass, the tracking keys as they are: the re-read takes over

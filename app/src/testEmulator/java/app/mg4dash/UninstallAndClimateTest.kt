@@ -148,4 +148,25 @@ class UninstallAndClimateTest {
         assertTrue(app.mg4dash.system.Prefs(ctx).climateHoldTemp > 0f)
         assertTrue(app.mg4dash.system.Prefs(ctx).climateHoldFan in VehicleState.FAN_MIN..VehicleState.FAN_MAX)
     }
+
+    /** Before the uninstall, MG4Dash's entries leave policy_control: the SAIC bars back over the map app and calls (06/12 review). */
+    @Test fun barsGivenBackBeforeTheUninstall() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val cr = ctx.contentResolver
+        app.mg4dash.ui.EmbeddedApp.immersive(ctx, "com.maps")
+        val before = android.provider.Settings.Global.getString(cr, "policy_control") ?: ""
+        assertTrue("claimed first: $before", before.contains("com.maps"))
+        app.mg4dash.ui.EmbeddedApp.releaseAll(ctx)
+        val after = android.provider.Settings.Global.getString(cr, "policy_control") ?: ""
+        assertFalse("map app released: $after", after.contains("com.maps"))
+        assertFalse("MG4Dash released: $after", after.contains(app.mg4dash.system.ImmersivePolicy.MG4DASH))
+    }
+
+    @Test fun uninstallClearsMg4DashOwnKeysOnly() {
+        for (k in listOf("mg4dash_immersive", "mg4dash_rescue_colors", "mg4dash_shortcuts_strip", "mg4dash_radio_off"))
+            assertTrue(k, k in Uninstaller.SETTINGS_KEYS)
+        // Read by the other apps once MG4Dash is gone, or shared with MG4Control
+        for (k in listOf("mg4dash_theme", "mg4dash_updates_wifi_only", "immersive_managed"))
+            assertFalse(k, k in Uninstaller.SETTINGS_KEYS)
+    }
 }
