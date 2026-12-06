@@ -179,15 +179,9 @@ object HomeSwitcher {
      */
     fun switchToStock(context: Context, auto: Boolean = false): Boolean {
         Prefs(context).valetMode = true
-        ProfileVehicle.cancel()
-        Profiles.resume(context)
-        WheelSide.values().forEach { WheelNative.sync(context, it) }
         Prefs(context).valetAuto = auto
-        Maintenance.hideLyricsOverlay()
-        // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
-        if (!auto) RadioDashGuard.maintenanceOn(context)
-        // The car keeps its own radio in maintenance mode (the trial's switch undone, MG4Radio #6)
-        StockRadioSwitch.apply(context, "maintenance")
+        // SAIC home first: the crash guard comes here when MG4Dash keeps crashing at start, maybe in the profile code
+        // below, which must then never keep the car without a home
         val ok = try {
             context.packageManager.setComponentEnabledSetting(
                 STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP,
@@ -199,6 +193,7 @@ object HomeSwitcher {
             false
         }
         Log.i(TAG, "SAIC home re-enabled → $ok")
+        afterStockHome(context, auto)
         tellRescue(context, if (auto) "auto" else "0")
         if (ok) {
             try {
@@ -210,6 +205,25 @@ object HomeSwitcher {
         }
         return ok
     }
+
+    /**
+     * What maintenance mode undoes once SAIC home is back, each step on its own: one failing (a damaged profile, a car
+     * service missing) never stops the others.
+     */
+    internal fun afterStockHome(context: Context, auto: Boolean, steps: List<Pair<String, () -> Unit>> = maintenanceSteps(context, auto)) {
+        for ((name, step) in steps) try { step() } catch (e: Throwable) { Log.w(TAG, "maintenance, $name: ${e.message}") }
+    }
+
+    private fun maintenanceSteps(context: Context, auto: Boolean): List<Pair<String, () -> Unit>> = listOf(
+        "profile vehicle" to { ProfileVehicle.cancel() },
+        "profiles" to { Profiles.resume(context) },
+        "wheel stars" to { WheelSide.values().forEach { WheelNative.sync(context, it) } },
+        "lyrics" to { Maintenance.hideLyricsOverlay() },
+        // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
+        "radio dash" to { if (!auto) RadioDashGuard.maintenanceOn(context) },
+        // The car keeps its own radio in maintenance mode (the trial's switch undone, MG4Radio #6)
+        "stock radio" to { StockRadioSwitch.apply(context, "maintenance") },
+    )
 
     /**
      * Before MG4Dash uninstalls itself: SAIC home enabled again and the preferred HOME, without opening it nor any
