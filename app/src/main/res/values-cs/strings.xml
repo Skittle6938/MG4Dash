@@ -25,6 +25,7 @@
     <string name="pf_seat_right">Vyhřívání pravého sedadla</string>
     <string name="wh_hvac_popup">Okno klimatizace</string>
     <string name="wh_set_in_car">Tuto hvězdičku nastavte v nastavení vozu na Klimatizaci.</string>
+    <string name="wh_set_none_in_car">Tuto hvězdičku nastavte v nastavení vozu na žádnou funkci.</string>
     <string name="wh_climate_long">Joystick a okno klimatizace MG4Dash</string>
     <string name="wh_climate_long_desc">Volant na klimatizaci: střed znovu stisknut v AUTO, ručně; střed podržet, klimatizace vypnuta; nahoru nebo dolů podržet, odmlžení; vlevo, recirkulace; vpravo, A/C; kontrolky v okně. Vypnuto: původní joystick a okno.</string>
     <string name="wh_title">Hvězdičky na volantu</string>

@@ -13,7 +13,9 @@ import java.util.concurrent.Executors
  * - "Climate pop-up": the car's Climate function (0), so the car puts the wheel on the climate and SystemUI opens
  *   its popup natively;
  * - another MG4Dash action: no function (-1, read back as 255), so the car no longer acts on the press;
- * - nothing on the short press: the car's value is left as it is (set in the car's own settings).
+ * - "None" picked on the short press: no function (-1) written once, when picked, so the car really does nothing
+ *   (06/12, Marc); never written again at the starts;
+ * - nothing on the short press otherwise (never set): the car's value is left as it is (set in the car's own settings).
  * No original value is kept nor put back any more (the "Restore" buttons are gone).
  *
  * Written where the car's own settings write it (06/12, every firmware): ICarIpkService on the A9 family (SWI69 tried,
@@ -82,18 +84,28 @@ internal object WheelNative {
     }
     private const val ORIGINALS_GONE = "originals_forgotten"
 
-    fun sync(context: Context, side: WheelSide, attempt: Int = 0) {
+    /** "None" just picked on the short press: -1 written once, with the same read back, tries and line ([sync]). */
+    fun noneChosen(context: Context, side: WheelSide) {
+        if (Prefs(context).valetMode) return
+        writtenOnce?.invoke(side, NONE)
+        sync(context, side, once = NONE)
+    }
+    /** Tests only: told of each one-time write asked. */
+    @Volatile internal var writtenOnce: ((WheelSide, Int) -> Unit)? = null
+
+    /** [once]: a function written this time only (the "None" choice), whatever the short press now says. */
+    fun sync(context: Context, side: WheelSide, attempt: Int = 0, once: Int? = null) {
         if (BuildConfig.MOCK) return
         val c = context.applicationContext
         // The originals kept by the earlier versions (before 30/11) are forgotten, nothing is written for them
         if (attempt == 0) forgetOriginals(c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE))
-        val want = desired(WheelShortcuts.action(c, side, WheelPress.SHORT), Prefs(c).valetMode)
+        val want = once ?: desired(WheelShortcuts.action(c, side, WheelPress.SHORT), Prefs(c).valetMode)
         if (want == null) { mark(side, Car.UNKNOWN); return }
         io.execute {
             val ok = try { reconcile(side, want, attempt) } catch (e: Exception) { Log.w("StarKey", "factory button: ${e.message}"); false }
             when {
                 ok -> mark(side, Car.CONFIRMED)
-                attempt + 1 < TRIES -> main.postDelayed({ sync(c, side, attempt + 1) }, 1_500L * (attempt + 1))
+                attempt + 1 < TRIES -> main.postDelayed({ sync(c, side, attempt + 1, once) }, 1_500L * (attempt + 1))
                 else -> {
                     // Given up: nothing more written; the climate pop-up choice tells to set it in the car
                     Log.i("StarKey", "${side.name.lowercase()} star on ${Firmware.gen}: function $want not set and read back by MG4Dash, to set in the car's settings")

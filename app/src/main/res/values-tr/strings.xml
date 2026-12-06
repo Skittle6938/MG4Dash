@@ -25,6 +25,7 @@
     <string name="pf_seat_right">Sağ koltuk ısıtması</string>
     <string name="wh_hvac_popup">Klima açılır penceresi</string>
     <string name="wh_set_in_car">Bu yıldızı aracın ayarlarında Klima olarak ayarlayın.</string>
+    <string name="wh_set_none_in_car">Bu yıldızı aracın ayarlarında işlev yok olarak ayarlayın.</string>
     <string name="wh_climate_long">MG4Dash joystick ve klima penceresi</string>
     <string name="wh_climate_long_desc">Direksiyon klimadayken: AUTO\'da ortaya tekrar basılırsa manuel; orta basılı, klima kapalı; yukarı veya aşağı basılı, buğu çözme; sol, iç hava; sağ, A/C; pencerede göstergeler. Kapalı: aracın kendi joystick\'i ve penceresi.</string>
     <string name="wh_title">Direksiyondaki yıldız tuşları</string>

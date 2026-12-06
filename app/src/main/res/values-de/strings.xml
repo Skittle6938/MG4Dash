@@ -25,6 +25,7 @@
     <string name="pf_seat_right">Sitzheizung rechts</string>
     <string name="wh_hvac_popup">Klima-Pop-up</string>
     <string name="wh_set_in_car">Diese Sterntaste in den Fahrzeugeinstellungen auf Klima stellen.</string>
+    <string name="wh_set_none_in_car">Diese Sterntaste in den Fahrzeugeinstellungen auf keine Funktion stellen.</string>
     <string name="wh_climate_long">MG4Dash-Joystick und Klima-Popup</string>
     <string name="wh_climate_long_desc">Lenkrad auf Klima: Mitte in AUTO erneut gedrückt, manuell; Mitte gehalten, Klima aus; oben oder unten gehalten, Entfrostung; links, Umluft; rechts, A/C; Anzeigen im Popup. Aus: Joystick und Popup des Autos.</string>
     <string name="wh_title">Sterntasten am Lenkrad</string>

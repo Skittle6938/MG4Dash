@@ -112,7 +112,8 @@ object WheelShortcuts {
         gestures.remove(s)?.reset()
         prefs(c).edit().putString(key(s, p), value).apply()
         if (!assigned(c, s)) WheelKeyFilter.forget(c, s)
-        WheelNative.sync(c, s)
+        // "None" on the short press: the car told once to do nothing; otherwise the usual sync
+        if (p == WheelPress.SHORT && value == null) WheelNative.noneChosen(c, s) else WheelNative.sync(c, s)
         app.mg4dash.ui.PopupLeds.prepare(c)
     }
     fun clear(c: Context, s: WheelSide) {
