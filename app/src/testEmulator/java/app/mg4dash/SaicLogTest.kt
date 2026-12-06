@@ -107,4 +107,46 @@ class SaicLogTest {
     }
 
     @Test fun sharedByEveryProfile() = assertFalse(Profiles.isPersonal(SaicLog.KEY))
+    @Test fun maintenanceTurnsItBackOnAndNeverOff() {
+        val p = FakeProps("persist.sys.bdlogd" to "0", "persist.sys.bdklogd" to "0", "persist.sys.bdlogd.list" to "1:app;1:kernel")
+        SaicLog.props = p
+        Prefs(ctx).valetMode = true
+        SaicLog.maintenance(ctx, true)
+        assertTrue(SaicLog.running())
+        assertTrue(Prefs(ctx).saicLogOff)
+        // SAIC's checks after a start in maintenance mode switch nothing off
+        assertFalse(SaicLog.check(ctx, "start +5 s"))
+        assertTrue(SaicLog.running())
+    }
+
+    @Test fun leavingMaintenanceTurnsItOffAgain() {
+        val p = onCar(); SaicLog.props = p
+        Prefs(ctx).valetMode = false
+        SaicLog.maintenance(ctx, false)
+        assertFalse(SaicLog.running())
+    }
+
+    @Test fun leavingMaintenanceKeepsItOnWhenTheSettingIsOff() {
+        val p = onCar(); SaicLog.props = p
+        Prefs(ctx).saicLogOff = false
+        SaicLog.maintenance(ctx, false)
+        assertTrue(SaicLog.running())
+    }
+
+    @Test fun maintenanceWithTheSettingOffChangesNothing() {
+        val p = FakeProps("persist.sys.bdlogd" to "0", "persist.sys.bdklogd" to "0")
+        SaicLog.props = p
+        Prefs(ctx).saicLogOff = false
+        Prefs(ctx).valetMode = true
+        SaicLog.maintenance(ctx, true)
+        assertTrue(p.sets.isEmpty())
+    }
+
+    @Test fun uninstallTurnsItBackOn() {
+        val p = FakeProps("persist.sys.bdlogd" to "0", "persist.sys.bdklogd" to "0")
+        SaicLog.props = p
+        SaicLog.restoreForUninstall()
+        assertTrue(SaicLog.running())
+        assertTrue(Prefs(ctx).saicLogOff)
+    }
 }
