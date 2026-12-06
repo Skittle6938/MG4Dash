@@ -1669,7 +1669,7 @@ class ScreenshotTest {
             repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
             save(act.window.decorView, "final/edit_bottom_${if (mode == 1) "dark" else "light"}.png")
             app.mg4dash.ui.LayoutPicker.show(act, act.window.decorView, HL.MAP) {}
-            val pop = org.robolectric.shadows.ShadowApplication.getInstance().latestPopupWindow
+            val pop = org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).latestPopupWindow
             saveOver(act.window.decorView, pop.contentView, (1920 - 880) / 2, 150, 880, "final/edit_bottom_menu_${if (mode == 1) "dark" else "light"}.png")
             pop.dismiss()
         }
@@ -1714,7 +1714,7 @@ class ScreenshotTest {
             repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
             save(act.window.decorView, "accent/edit_$tag.png")
             app.mg4dash.ui.LayoutPicker.show(act, act.window.decorView, HL.FULL) {}
-            val pop = org.robolectric.shadows.ShadowApplication.getInstance().latestPopupWindow
+            val pop = org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).latestPopupWindow
             saveOver(act.window.decorView, pop.contentView, (1920 - 880) / 2, 150, 880, "accent/menu_$tag.png")
             pop.dismiss()
         }
@@ -1731,7 +1731,7 @@ class ScreenshotTest {
             save(act.window.decorView, "final/settings_${if (mode == 1) "dark" else "light"}.png")
             val anchor = act.window.decorView
             app.mg4dash.ui.LayoutPicker.show(act, anchor, app.mg4dash.ui.HomeSlots.Layout.MAP_CENTER) {}
-            val pop = org.robolectric.shadows.ShadowApplication.getInstance().latestPopupWindow
+            val pop = org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).latestPopupWindow
             saveOver(act.window.decorView, pop.contentView, 470, 238, 880, "final/settings_menu_${if (mode == 1) "dark" else "light"}.png")
             pop.dismiss()
         }

@@ -22,7 +22,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowApplication
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -113,7 +112,7 @@ class BrightnessShots {
             save(root, "brightness_v3_other_$tag.png")
             // The long press: the erase window
             press(MotionEvent.ACTION_DOWN, cv.width * 0.75f, cv.height * 0.15f); idle(1_100)
-            val popup = ShadowApplication.getInstance().latestPopupWindow
+            val popup = org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).latestPopupWindow
             assertNotNull(popup); assertTrue(popup!!.isShowing)
             press(MotionEvent.ACTION_UP, cv.width * 0.75f, cv.height * 0.15f)
             save(root, "brightness_v3_erase_$tag.png", popup, cv)

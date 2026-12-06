@@ -53,7 +53,7 @@ class MemoTest {
 
     @Test
     fun anotherFileOfTheSameNameIsNotOverwritten() {
-        val dir = createTempDir()
+        val dir = kotlin.io.path.createTempDirectory().toFile()
         File(dir, "a.m4a").writeBytes(ByteArray(10))
         // Same size: the same memo already copied, written over (nothing lost)
         assertEquals("a.m4a", MemoUsb.target(dir, "a.m4a", 10).name)
