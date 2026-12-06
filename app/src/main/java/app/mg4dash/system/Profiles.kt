@@ -155,7 +155,10 @@ object Profiles {
 
     fun current(c: Context): Profile = list(c).let { l -> l.firstOrNull { it.id == store(c).getString("current", null) } ?: l.first() }
 
-    /** Changes at each switch: in the theme's signature, so that the open screens rebuild even with the same theme. */
+    /**
+     * Changes at each dashboard loaded (a switch with the dashboard, an edit of another one): in the theme's signature,
+     * so that the open screens rebuild even with the same theme. A switch without the dashboard leaves it as it is.
+     */
     fun generation(c: Context): Int = store(c).getInt("generation", 0)
 
     /** Why [name] is refused for a profile ([except]: the one being renamed), or null. */
@@ -446,7 +449,10 @@ object Profiles {
         }
         val e = s.edit().putString("current", to).remove("switching")
         if (!load) e.putString("dashboard_owner", owner)
-        e.putInt("generation", generation(c) + 1).commit()
+        // The screens rebuild only for a dashboard loaded: without it nothing they draw from the settings changed (06/12,
+        // Marc: a black flash at each switch); what shows the driver is refreshed in place ([onSwitch])
+        if (load) e.putInt("generation", generation(c) + 1)
+        e.commit()
     }
 
     /** Replay only the dashboard transaction after process death. A vehicle command belongs to an explicit activation. */

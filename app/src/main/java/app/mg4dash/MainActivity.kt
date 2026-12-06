@@ -993,6 +993,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (!BuildConfig.MOCK && !isFinishing && !isDestroyed && hasWindowFocus() && app.mg4dash.ui.Themes.signature(this) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this)) {
                 // Straight to the new layout, no fade (28/11, Marc: faster)
                 app.mg4dash.ui.Themes.publish(this); recreate()
+            } else if (!isFinishing && !isDestroyed && app.mg4dash.ui.Themes.signature(this) == themeSig) {
+                // Same dashboard (06/12): no rebuild, what shows the driver refreshed in place (the profile tile, the
+                // trips of the driver)
+                if (isShown(Card.SHORTCUTS)) renderShortcuts()
+                homeCards.forEach { (c, h) -> if (isShown(c)) h.shown(true) }
             }
         }
     }
