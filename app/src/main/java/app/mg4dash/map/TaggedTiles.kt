@@ -16,6 +16,12 @@ import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
  * whose connections get the map's tag here.
  */
 class TaggedTileProvider(context: Context) : MapTileProviderBasic(context) {
+    /** Each tile drawn noted as shown today: the cache keeps the most recently shown ones (06/12). */
+    override fun getMapTile(pMapTileIndex: Long): Drawable? {
+        TileCache.shown(pMapTileIndex)
+        return super.getMapTile(pMapTileIndex)
+    }
+
     override fun createDownloaderProvider(check: INetworkAvailablityCheck?, source: ITileSource?): MapTileDownloader =
         super.createDownloaderProvider(check, source).also { it.setTileDownloader(TaggedDownloader()) }
 
