@@ -1,0 +1,76 @@
+# Keeps the repository tidy:
+# - only the newest betas stay published (KEEP_BETAS); older prereleases are deleted, their git
+#   tags are kept;
+# - branches whose every commit is already on main are deleted; other branches untouched for
+#   STALE_DAYS are listed in the run summary for a decision.
+# Runs after each beta or release, every Monday, and on demand (dry run available).
+name: Housekeeping
+on:
+  workflow_run:
+    workflows: [Publish beta]
+    types: [completed]
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List what would be deleted without deleting it
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: housekeeping
+env:
+  KEEP_BETAS: 5
+  STALE_DAYS: 30
+  # Never deleted, even when merged.
+  KEEP_BRANCHES: main
+  DRY_RUN: ${{ inputs.dry_run == true }}
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+jobs:
+  housekeeping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete older betas
+        run: |
+          set -euo pipefail
+          echo "## Betas (keeping the newest $KEEP_BETAS)" >> "$GITHUB_STEP_SUMMARY"
+          gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq '.[] | select(.prerelease and (.draft | not)) | [.published_at, .tag_name] | @tsv' \
+            | sort -r | tail -n +$((KEEP_BETAS + 1)) | cut -f2 > old-betas.txt
+          if [ ! -s old-betas.txt ]; then echo "Nothing to delete." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          while read -r tag; do
+            if [ "$DRY_RUN" = true ]; then
+              echo "- would delete $tag" >> "$GITHUB_STEP_SUMMARY"
+            else
+              gh release delete "$tag" -R "$REPO" --yes
+              echo "- deleted $tag (tag kept)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done < old-betas.txt
+      - name: Delete merged branches, list stale ones
+        run: |
+          set -euo pipefail
+          echo "## Branches" >> "$GITHUB_STEP_SUMMARY"
+          default=$(gh api "repos/$REPO" --jq .default_branch)
+          cutoff=$(date -u -d "$STALE_DAYS days ago" +%s)
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[] | select(.protected | not) | .name' > branches.txt
+          while read -r branch; do
+            case " $default $KEEP_BRANCHES " in *" $branch "*) continue ;; esac
+            enc=$(jq -rn --arg b "$branch" '$b | @uri')
+            ahead=$(gh api "repos/$REPO/compare/$default...$enc" --jq .ahead_by)
+            if [ "$ahead" = 0 ]; then
+              if [ "$DRY_RUN" = true ]; then
+                echo "- would delete \`$branch\` (all its commits are on $default)" >> "$GITHUB_STEP_SUMMARY"
+              else
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$enc"
+                echo "- deleted \`$branch\` (all its commits are on $default)" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              continue
+            fi
+            last=$(gh api "repos/$REPO/commits/$enc" --jq .commit.committer.date)
+            if [ "$(date -u -d "$last" +%s)" -lt "$cutoff" ]; then
+              echo "- \`$branch\`: $ahead commit(s) not on $default, untouched since ${last%T*}" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done < branches.txt
