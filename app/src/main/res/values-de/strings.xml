@@ -1191,7 +1191,7 @@
     <string name="rp_repeat_sub">Solange die Warnung dauert; 0: einmal</string>
     <string name="rp_storage">Speicher</string>
     <string name="rp_space">Belegter Speicher</string>
-    <string name="rp_space_sub">Gebiete 30 Tage gespeichert</string>
+    <string name="rp_space_sub">Vorbereitete Gebiete bleiben · andere bis 100 MB</string>
     <string name="rp_space_val">%1$s · %2$d Gebiete</string>
     <string name="rp_month">Daten diesen Monat</string>
     <string name="rp_month_sub">Auch auf der 4G-Datenseite</string>

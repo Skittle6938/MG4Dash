@@ -1191,7 +1191,7 @@
     <string name="rp_repeat_sub">Uyarı sürdükçe; 0: bir kez</string>
     <string name="rp_storage">Depolama</string>
     <string name="rp_space">Kullanılan alan</string>
-    <string name="rp_space_sub">Bölgeler 30 gün saklanır</string>
+    <string name="rp_space_sub">Hazırlanan bölgeler hep saklanır · diğerleri 100 MB\'a kadar</string>
     <string name="rp_space_val">%1$s · %2$d bölge</string>
     <string name="rp_month">Bu ay veri</string>
     <string name="rp_month_sub">4G veri sayfasında da</string>

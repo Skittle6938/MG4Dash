@@ -138,6 +138,8 @@ object RadarRepo {
 
     // Worker thread state
     private val tiles = HashMap<RadarData.Key, RadarData.Tile>()
+    /** The day each area was last noted as used (its file's date), so that it is written once a day at most. */
+    private val usedOn = HashMap<RadarData.Key, Long>()
     private val fetching = HashSet<RadarData.Key>()
     /** Tiles being downloaded around the car now (live), for the card's download mark. */
     private val _live = MutableStateFlow(0)
@@ -178,6 +180,8 @@ object RadarRepo {
         ctx = context.applicationContext
         Log.i(TAG, "alerter on")
         cacheSize(ctx!!)   // counted once in the background, ready for its window
+        // The areas already there listed once, before anything new comes in (#111: kept by the daily cleaning)
+        try { RadarData.baseline(ctx!!.filesDir) } catch (e: Exception) { Log.w(TAG, "baseline: ${e.message}") }
         resumePrepare(ctx!!)
         job = scope.launch {
             LocationRepo.location.collect { loc -> if (loc != null) worker.post { onLocation(loc) } }
@@ -362,6 +366,9 @@ object RadarRepo {
         for (k in keys) {
             if (k !in tiles) RadarData.read(c.filesDir, k)?.let { tiles[k] = it; changed = true }
         }
+        // Their last use, for the daily cleaning: once a day per area at most
+        val day = now / 86_400_000L
+        for (k in keys) if (usedOn[k] != day && k in tiles) { usedOn[k] = day; RadarData.used(c.filesDir, k, now) }
         // Far tiles out of memory (kept on disk); those ahead stay
         val keep = RadarData.keysAround(lat, lon, HALF_LAT * 3, HALF_LON * 3).toSet() + keys
         if (tiles.keys.retainAll(keep)) changed = true
@@ -671,7 +678,7 @@ object RadarRepo {
     }
 
     /** Where an unfinished preparation was centred ("lat,lon"): taken up again at the next start (an update, a restart). */
-    internal const val PREP_RESUME_KEY = "radar_prep_resume"
+    private const val PREP_RESUME_KEY = "radar_prep_resume"
 
     /**
      * A preparation cut by the app stopping (an update, the car switched off) goes on at the next start, around the
@@ -688,6 +695,9 @@ object RadarRepo {
         val c = context.applicationContext
         val resume = Prefs(c).raw
         resume.edit().putString(PREP_RESUME_KEY, "$lat,$lon").apply()
+        // The place listed as it starts (kept by the daily cleaning, at this radius): a place within 5 km replaced
+        try { RadarData.addPlace(c.filesDir, RadarData.Place(lat, lon, prepareRadius(Prefs(c).radarPrepareKm), System.currentTimeMillis())) }
+        catch (e: Exception) { Log.w(TAG, "place: ${e.message}") }
         // The complete data, all the streets, as around the car while driving (17/11)
         val level = RadarData.Level.FULL
         val boxes = prepareBoxes(lat, lon, prepareRadius(Prefs(c).radarPrepareKm))
@@ -782,7 +792,7 @@ object RadarRepo {
             prepThread = null
             Log.i(TAG, "preparing trips done: ${done - failed} / $total tiles, $failed failed")
             // When it was done (24/11): the window says so after a restart, from what is stored
-            resume.edit().remove(PREP_RESUME_KEY).putLong(PREPARED_AT_KEY, System.currentTimeMillis()).putString(PREP_CENTER_KEY, "$lat,$lon").apply()
+            resume.edit().remove(PREP_RESUME_KEY).putLong(PREPARED_AT_KEY, System.currentTimeMillis()).apply()
             show(PrepPhase.DONE)
         }
         return true
@@ -804,7 +814,7 @@ object RadarRepo {
 
     fun clearCache(context: Context) {
         val c = context.applicationContext
-        worker.post { tiles.clear(); rebuild(); RadarData.clear(c.filesDir); sizeAt = 0L; Log.i(TAG, "cache cleared") }
+        worker.post { tiles.clear(); usedOn.clear(); rebuild(); RadarData.clear(c.filesDir); sizeAt = 0L; Log.i(TAG, "cache cleared") }
     }
 
     /**
@@ -823,22 +833,23 @@ object RadarRepo {
     @Volatile private var size: Pair<Int, Long> = 0 to 0L
     @Volatile private var sizeAt = 0L
 
-    /** Where the last preparation done to the end was centred ("lat,lon"; unknown before 06/12). */
-    const val PREP_CENTER_KEY = "radar_prep_center"
-
     /**
-     * The tiles the daily cleaning keeps whatever their size (#111): the last preparation's area and an unfinished
-     * one's, at the radius now chosen. Null when a preparation was made but its place is not known (before 06/12) or
-     * one is running: nothing is trimmed then.
+     * The areas the daily cleaning keeps whatever their size or last use (#111, Marc 06/12): each place prepared at the
+     * radius chosen then (what its preparation downloads), the areas there before this rule, those around the car now.
+     * Null while a preparation runs: nothing is trimmed then.
      */
     fun keptArea(context: Context): Set<RadarData.Key>? {
         if (_prepare.value?.running == true) return null
-        val raw = Prefs(context).raw
-        fun at(key: String) = raw.getString(key, null)?.split(',')?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }
-        val centres = listOfNotNull(at(PREP_CENTER_KEY), at(PREP_RESUME_KEY))
-        if (centres.isEmpty() && preparedAt(context) > 0L) return null
-        val km = prepareRadius(Prefs(context).radarPrepareKm)
-        return centres.flatMap { (la, lo) -> prepareBoxes(la, lo, km).flatMap { boxTiles(it) } }.toSet()
+        val car = LocationRepo.location.value
+        return keptArea(context.applicationContext.filesDir, car?.latitude, car?.longitude)
+    }
+
+    /** [keptArea] for the folder [base], the car at [lat], [lon] when known. */
+    internal fun keptArea(base: java.io.File, lat: Double?, lon: Double?): Set<RadarData.Key> {
+        val kept = HashSet<RadarData.Key>(RadarData.baseline(base))
+        for (p in RadarData.places(base)) prepareBoxes(p.lat, p.lon, p.km).forEach { kept += boxTiles(it) }
+        if (lat != null && lon != null) kept += RadarData.keysAround(lat, lon, HALF_LAT * 3, HALF_LON * 3)
+        return kept
     }
 
     /** When the usual trips were last prepared to the end (0: not known, before 24/11 or never). */

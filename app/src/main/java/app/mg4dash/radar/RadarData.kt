@@ -214,24 +214,72 @@ object RadarData {
         java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
     }
 
-    fun clear(base: File) { dir(base).listFiles()?.forEach { it.delete() } }
+    /** Everything gone, the lists of prepared places and of the areas from before too (the settings' clearing button). */
+    fun clear(base: File) {
+        dir(base).listFiles()?.forEach { it.delete() }
+        // The areas from before: none now (never listed again from what comes later)
+        File(dir(base), BASELINE).writeText("")
+    }
 
-    /** The tiles outside the prepared area kept to this much, the oldest written going first (#111). */
+    // ── What the daily cleaning keeps (#111, Marc 06/12) ──
+
+    /** The areas that are not protected kept to this much; over it, the least recently used go down to [OTHER_TRIM_BYTES]. */
     const val OTHER_KEEP_BYTES = 100L * 1024 * 1024
+    const val OTHER_TRIM_BYTES = 80L * 1024 * 1024
+    /** A new preparation this close to a place already listed replaces it (its radius counts, even smaller). */
+    const val SAME_PLACE_M = 5_000.0
+    private const val PLACES = "places.lst"
+    private const val BASELINE = "baseline.lst"
+
+    /** A place prepared: its centre, the radius chosen then, when it started. */
+    data class Place(val lat: Double, val lon: Double, val km: Int, val at: Long)
+
+    fun places(base: File): List<Place> = File(dir(base), PLACES).takeIf { it.isFile }?.readLines()?.mapNotNull { l ->
+        l.split(',').takeIf { it.size == 4 }?.let { p ->
+            val la = p[0].toDoubleOrNull(); val lo = p[1].toDoubleOrNull(); val km = p[2].toIntOrNull(); val at = p[3].toLongOrNull()
+            if (la != null && lo != null && km != null && at != null) Place(la, lo, km, at) else null
+        }
+    }.orEmpty()
+
+    /** [p] listed at the start of its preparation: one line per place, a place within [SAME_PLACE_M] replaced. */
+    fun addPlace(base: File, p: Place) {
+        val kept = places(base).filter { Geo.dist(it.lat, it.lon, p.lat, p.lon) >= SAME_PLACE_M }
+        val f = File(dir(base), PLACES)
+        val tmp = File(f.path + ".tmp")
+        tmp.writeText((kept + p).joinToString("\n", postfix = "\n") { "${it.lat},${it.lon},${it.km},${it.at}" })
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+    }
 
     /**
-     * The tiles outside [kept] (the prepared area, whatever its size: the driver chose it) trimmed to [maxOther] bytes,
-     * the oldest written first; however old, a tile stays in use offline until a new one is in, so age alone never
-     * removes one. Returns the bytes freed.
+     * The areas already on disk at the first start with this rule, listed once: where the preparations before it were
+     * made is not known, so they are all kept.
      */
-    fun trim(base: File, kept: Set<Key>, maxOther: Long = OTHER_KEEP_BYTES): Long {
-        val others = dir(base).listFiles()?.filter { f ->
-            f.isFile && f.name.endsWith(".txt") && Key.parse(f.name.removeSuffix(".txt")).let { it == null || it !in kept }
-        } ?: return 0L
+    fun baseline(base: File): Set<Key> {
+        val f = File(dir(base), BASELINE)
+        if (!f.exists()) {
+            val keys = tileFiles(base).mapNotNull { Key.parse(it.name.removeSuffix(".txt")) }
+            f.writeText(keys.joinToString("\n"))
+            return keys.toSet()
+        }
+        return f.readLines().mapNotNull { Key.parse(it.trim()) }.toSet()
+    }
+
+    private fun tileFiles(base: File) = dir(base).listFiles()?.filter { it.isFile && it.name.endsWith(".txt") }.orEmpty()
+
+    /** An area just used for the car's position: its file's date is its last use (its download date is in its content). */
+    fun used(base: File, key: Key, now: Long) { File(dir(base), "$key.txt").takeIf { it.isFile }?.setLastModified(now) }
+
+    /**
+     * The areas outside [kept] over [max] bytes in all: the least recently used deleted down to [trimTo]. However old,
+     * an area stays in use offline until a new one is in, so age alone never removes one. Returns the bytes freed.
+     */
+    fun trim(base: File, kept: Set<Key>, max: Long = OTHER_KEEP_BYTES, trimTo: Long = OTHER_TRIM_BYTES): Long {
+        val others = tileFiles(base).filter { f -> Key.parse(f.name.removeSuffix(".txt")).let { it == null || it !in kept } }
         var total = others.sumOf { it.length() }
+        if (total <= max) return 0L
         var freed = 0L
         for (f in others.sortedBy { it.lastModified() }) {
-            if (total <= maxOther) break
+            if (total <= trimTo) break
             val n = f.length()
             if (f.delete()) { total -= n; freed += n }
         }

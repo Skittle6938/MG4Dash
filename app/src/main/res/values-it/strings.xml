@@ -1191,7 +1191,7 @@
     <string name="rp_repeat_sub">Finché dura l\'avviso; 0: una volta</string>
     <string name="rp_storage">Memoria</string>
     <string name="rp_space">Spazio occupato</string>
-    <string name="rp_space_sub">Zone salvate 30 giorni</string>
+    <string name="rp_space_sub">Zone preparate sempre salvate · altre fino a 100 MB</string>
     <string name="rp_space_val">%1$s · %2$d zone</string>
     <string name="rp_month">Dati questo mese</string>
     <string name="rp_month_sub">Anche nella pagina Dati 4G</string>

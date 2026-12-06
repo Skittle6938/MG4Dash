@@ -1189,7 +1189,7 @@ unit_day_short|d|j|T|d|g|d|g|d
 rp_repeat_sub|While the alert lasts; 0: once|Tant que l'alerte dure ; 0 : une seule fois|Solange die Warnung dauert; 0: einmal|Mientras dure la alerta; 0: una vez|Finché dura l'avviso; 0: una volta|Zolang de waarschuwing duurt; 0: één keer|Uyarı sürdükçe; 0: bir kez|Dokud upozornění trvá; 0: jednou
 rp_storage|Storage|Stockage|Speicher|Almacenamiento|Memoria|Opslag|Depolama|Úložiště
 rp_space|Space used|Espace occupé|Belegter Speicher|Espacio ocupado|Spazio occupato|Gebruikte ruimte|Kullanılan alan|Obsazené místo
-rp_space_sub|Areas kept 30 days|Zones gardées 30 jours|Gebiete 30 Tage gespeichert|Zonas guardadas 30 días|Zone salvate 30 giorni|Gebieden 30 dagen bewaard|Bölgeler 30 gün saklanır|Oblasti uloženy 30 dní
+rp_space_sub|Prepared areas always kept · others up to 100 MB|Zones préparées toujours gardées · autres jusqu'à 100 Mo|Vorbereitete Gebiete bleiben · andere bis 100 MB|Zonas preparadas siempre guardadas · otras hasta 100 MB|Zone preparate sempre salvate · altre fino a 100 MB|Voorbereide gebieden altijd bewaard · andere tot 100 MB|Hazırlanan bölgeler hep saklanır · diğerleri 100 MB'a kadar|Připravené oblasti vždy uloženy · ostatní do 100 MB
 rp_space_val|%1$s · %2$d areas|%1$s · %2$d zones|%1$s · %2$d Gebiete|%1$s · %2$d zonas|%1$s · %2$d zone|%1$s · %2$d gebieden|%1$s · %2$d bölge|%1$s · %2$d oblastí
 rp_month|Data this month|Données ce mois|Daten diesen Monat|Datos este mes|Dati questo mese|Gegevens deze maand|Bu ay veri|Data tento měsíc
 rp_month_sub|Also in the 4G data page|Aussi dans la page Données 4G|Auch auf der 4G-Datenseite|También en la página Datos 4G|Anche nella pagina Dati 4G|Ook op de pagina 4G-data|4G veri sayfasında da|Také na stránce Data 4G

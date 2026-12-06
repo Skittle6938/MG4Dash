@@ -1191,7 +1191,7 @@
     <string name="rp_repeat_sub">Tant que l\'alerte dure ; 0 : une seule fois</string>
     <string name="rp_storage">Stockage</string>
     <string name="rp_space">Espace occupé</string>
-    <string name="rp_space_sub">Zones gardées 30 jours</string>
+    <string name="rp_space_sub">Zones préparées toujours gardées · autres jusqu\'à 100 Mo</string>
     <string name="rp_space_val">%1$s · %2$d zones</string>
     <string name="rp_month">Données ce mois</string>
     <string name="rp_month_sub">Aussi dans la page Données 4G</string>

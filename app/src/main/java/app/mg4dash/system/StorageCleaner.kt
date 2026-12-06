@@ -74,7 +74,8 @@ object StorageCleaner {
         context.cacheDir.listFiles()?.filter { it.name != "osmdroid-tiles" }?.forEach { f ->
             if (now - f.lastModified() > CACHE_AGE_MS) freed += deleteTree(f)
         }
-        // The speed cameras' tiles: the prepared area always kept (the driver chose its radius), the rest to 100 MB
+        // The speed cameras' areas: the places prepared, those from before and those around the car always kept; the
+        // others to 100 MB, the least recently used first
         freed += try {
             app.mg4dash.radar.RadarRepo.keptArea(context)?.let { app.mg4dash.radar.RadarData.trim(context.filesDir, it) } ?: 0L
         } catch (e: Exception) { Log.w(TAG, "radar: ${e.message}"); 0L }
