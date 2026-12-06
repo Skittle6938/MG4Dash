@@ -122,6 +122,21 @@ object PopupLeds {
         return systemUiNumber(t) to ours
     }
 
+    /**
+     * Why MG4Dash's number is not drawn over SystemUI's for [s] (null: it is), for the log (06/12: the calibrated set
+     * point missing now and then, back later, cause not seen).
+     */
+    fun notDrawnWhy(s: VehicleState, offset: Int = VehicleState.tempOffset, on: Boolean? = s.hvacOn): String? {
+        val t = s.driverTemp
+        return when {
+            offset == 0 -> "no calibration"
+            on != true -> "climate ${if (s.hvacOn == true) "just switched off" else "on = ${s.hvacOn}"}"
+            t == null || t.isNaN() || t <= 0f -> "set point unknown ($t)"
+            t <= VehicleState.tempLo || t >= VehicleState.tempHi -> "set point $t at LO / HI (${VehicleState.tempLo}..${VehicleState.tempHi})"
+            else -> null
+        }
+    }
+
     /** SystemUI's number for [t]: the whole degrees, cut. */
     fun systemUiNumber(t: Float): String = t.toInt().toString()
 
@@ -438,6 +453,8 @@ object PopupLeds {
             view = v
             viewFrame = f
             v.firstFrame = true
+            v.onScreen = true
+            v.logTemp()
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
                 // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
                 // the next regular poll (1 to 5 s)
@@ -451,6 +468,7 @@ object PopupLeds {
     private fun hide() {
         val v = view ?: return
         view = null; viewFrame = null
+        v.onScreen = false; v.forgetLog()
         stateJob?.cancel(); stateJob = null
         val plp = parkedLp
         try {
@@ -467,6 +485,22 @@ object PopupLeds {
             set(v) { if (v != field) { field = v; invalidate() } }
         /** SystemUI's number and ours (null: nothing drawn over the set point). */
         private var temp: Pair<String, String>? = null
+        /** On the screen over the pop-up (not parked): the set point's changes are logged. */
+        var onScreen = false
+        private var loggedWhy: String? = "-"
+
+        fun forgetLog() { loggedWhy = "-" }
+
+        /** The set point drawn or why not, logged when it changes while on the screen. */
+        fun logTemp() {
+            val s = last ?: return
+            val switchedOff = offAt > 0L && android.os.SystemClock.uptimeMillis() - offAt < OFF_FOR_MS
+            val why = notDrawnWhy(s, on = if (switchedOff) false else s.hvacOn)
+            if (why == loggedWhy) return
+            loggedWhy = why
+            Log.i(TAG, if (why == null) "set point ${temp?.second} drawn over SystemUI's ${temp?.first} (calibration ${VehicleState.tempOffset})"
+                else "set point not drawn: $why, SystemUI's own number shown")
+        }
         private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = TEMP_COLOUR; typeface = android.graphics.Typeface.DEFAULT
             textSize = TEMP_SP * c.resources.displayMetrics.scaledDensity
@@ -495,6 +529,7 @@ object PopupLeds {
             val switchedOff = offAt > 0L && android.os.SystemClock.uptimeMillis() - offAt < OFF_FOR_MS
             val next = drawnOver(s, on = if (switchedOff) false else s.hvacOn)
             if (next != temp) { temp = next; invalidate() }
+            if (onScreen) logTemp()
         }
 
         /** Set when shown: the first frame really drawn is logged against the star's press. */

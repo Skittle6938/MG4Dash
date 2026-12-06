@@ -57,4 +57,17 @@ class PopupTempTest {
         // Switched off by MG4Dash (centre held), before the car reports it: gone at once
         assertNull(PopupLeds.drawnOver(on, -5, on = false))
     }
+
+    /** The log says why the calibrated number is not drawn, matching [PopupLeds.drawnOver] (06/12). */
+    @Test fun whyNotDrawn() {
+        val on = VehicleState(hvacOn = true, driverTemp = 26f)
+        assertNull(PopupLeds.notDrawnWhy(on, -5))
+        assertEquals("no calibration", PopupLeds.notDrawnWhy(on, 0))
+        assertEquals("climate on = null", PopupLeds.notDrawnWhy(on.copy(hvacOn = null), -5))
+        assertEquals("climate just switched off", PopupLeds.notDrawnWhy(on, -5, on = false))
+        assertTrue(PopupLeds.notDrawnWhy(on.copy(driverTemp = null), -5)!!.startsWith("set point unknown"))
+        assertTrue(PopupLeds.notDrawnWhy(on.copy(driverTemp = VehicleState.tempHi), -5)!!.contains("LO / HI"))
+        for (s in listOf(on, on.copy(hvacOn = false), on.copy(driverTemp = null), on.copy(driverTemp = 40f)))
+            for (o in listOf(0, -5, 2)) assertEquals((PopupLeds.drawnOver(s, o) == null), PopupLeds.notDrawnWhy(s, o) != null)
+    }
 }
