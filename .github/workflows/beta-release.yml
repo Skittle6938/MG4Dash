@@ -1,27 +1,36 @@
 name: Publish beta
-run-name: Publish MG4Dash ${{ inputs.version }}
+run-name: Publish MG4Dash ${{ inputs.version }} (${{ inputs.dry_run && 'dry run' || 'publish' }})
+# Two jobs (docs/RELEASE.md). "build" checks that main is still at the commit given, builds, tests, signs and
+# prepares the version commit (CHANGELOG, README, versionCode) without pushing it; a real run then puts the
+# release up as a draft. "publish" waits for Marc's approval on GitHub ("publish" environment), then pushes the
+# version commit and makes the release visible: nothing is pushed or tagged before that, so a failure leaves at
+# most a draft, invisible to the cars' updater, which the next run replaces.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, for example 1.7.4-beta15, or 1.8.0 for an official release (versionCode increases automatically)'
+        description: 'Version, for example 1.9.1-beta1, or 1.9.1 for an official release (versionCode increases automatically)'
+        required: true
+        type: string
+      sha:
+        description: 'Exact commit of main to publish (git rev-parse origin/main): refused if main has moved'
         required: true
         type: string
       notes:
-        description: 'Release notes (Markdown)'
+        description: 'Release notes (Markdown; translations in <details> blocks stay out of CHANGELOG.md)'
         required: true
         type: string
       dry_run:
-        description: 'Build and verify the signed APK without pushing or publishing'
+        description: 'Build and verify the signed APK without any draft, push or publication'
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 concurrency:
   group: beta-release
   cancel-in-progress: false
 jobs:
-  release:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -29,12 +38,19 @@ jobs:
       contents: write
     env:
       VERSION: ${{ inputs.version }}
+      SHA: ${{ inputs.sha }}
       NOTES: ${{ inputs.notes }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.sha }}
           fetch-depth: 0
+      - name: Check that main is at the commit given
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'sha: the full 40-character commit is required'; exit 1; }
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$SHA" || { echo "main is no longer at $SHA: nothing done, run again with the current main"; exit 1; }
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -43,7 +59,7 @@ jobs:
         with:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Prepare beta version
+      - name: Prepare the version commit (not pushed)
         run: |
           python scripts/ci_version.py --prepare-beta "$VERSION"
           python i18n/gen.py --check
@@ -70,6 +86,13 @@ jobs:
               raise SystemExit('Release notes are required')
           Path(os.environ['RUNNER_TEMP'], 'release-notes.md').write_text(notes + '\n', encoding='utf-8')
           PY
+          python scripts/release_prep.py "$VERSION" "$RUNNER_TEMP/release-notes.md"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/build.gradle.kts CHANGELOG.md README.md README.fr.md
+          git commit -m "Release $VERSION"
+          git branch -f release-commit HEAD
+          git bundle create "$RUNNER_TEMP/release.bundle" "$SHA..release-commit"
       - name: Build, test and lint
         run: |
           chmod +x gradlew
@@ -131,32 +154,25 @@ jobs:
             --out "$apk" app/build/outputs/apk/car/release/app-car-release-unsigned.apk
           python scripts/verify_apk.py "$apk" --build-tools "$tools"
           (cd dist && sha256sum "MG4Dash-$VERSION.apk" > SHA256SUMS)
-      - name: Commit version and publish beta
+          cp "$RUNNER_TEMP/release-notes.md" "$RUNNER_TEMP/release.bundle" dist/
+      - name: Upload the signed APK and the version commit
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/*
+          retention-days: 14
+      - name: Put the release up as a draft
         if: ${{ !inputs.dry_run }}
         run: |
-          # A version without -beta is an official release: not a pre-release, and the latest one
-          case "$VERSION" in *-beta*) KIND='--prerelease --latest=false' ;; *) KIND='--prerelease=false --latest' ;; esac
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git diff --quiet -- app/build.gradle.kts; then
-            git add app/build.gradle.kts
-            git commit -m "Release $VERSION"
-          fi
-          # A concurrent main push must not be overwritten or receive an outdated release.
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo 'main changed; rerun on the latest main'; exit 1; }
-          git push origin HEAD:main
-          sha="$(git rev-parse HEAD)"
-          # Assemble a draft before making it visible to the updater. A retry may resume its own draft.
+          case "$VERSION" in *-beta*) KIND='--prerelease' ;; *) KIND='--prerelease=false' ;; esac
+          # A draft has no tag yet and the updater does not see it: an earlier run's draft is replaced
           if gh release view "v$VERSION" --json isDraft --jq .isDraft > "$RUNNER_TEMP/is-draft" 2>/dev/null; then
             test "$(cat "$RUNNER_TEMP/is-draft")" = true || { echo 'Version already published'; exit 1; }
-            tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --jq .object.sha)"
-            test "$tag_sha" = "$sha" || { echo 'Draft tag points at a different commit'; exit 1; }
-          else
-            gh release create "v$VERSION" --target "$sha" --draft $KIND \
-              --title "MG4Dash $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+            gh release delete "v$VERSION" --yes
           fi
-          gh release upload "v$VERSION" "dist/MG4Dash-$VERSION.apk" dist/SHA256SUMS --clobber
+          gh release create "v$VERSION" --target "$SHA" --draft $KIND \
+            --title "MG4Dash $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "dist/MG4Dash-$VERSION.apk" dist/SHA256SUMS
           python - <<'PY'
           import hashlib, json, os, subprocess
           from pathlib import Path
@@ -164,17 +180,58 @@ jobs:
           release = json.loads(subprocess.check_output(['gh', 'release', 'view', 'v' + version, '--json', 'assets']))
           apk = Path('dist', 'MG4Dash-' + version + '.apk')
           expected = 'sha256:' + hashlib.sha256(apk.read_bytes()).hexdigest()
-          matches = [a for a in release['assets'] if a['name'] == apk.name and a['digest'] == expected]
-          if len(matches) != 1:
-              raise SystemExit('Uploaded APK digest verification failed; release remains a draft')
+          if len([a for a in release['assets'] if a['name'] == apk.name and a['digest'] == expected]) != 1:
+              raise SystemExit('Uploaded APK digest verification failed; the release stays a draft')
           PY
-          gh release edit "v$VERSION" --draft=false $KIND \
-            --notes-file "$RUNNER_TEMP/release-notes.md"
-          echo "## Published MG4Dash $VERSION" >> "$GITHUB_STEP_SUMMARY"
-          gh release view "v$VERSION" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload signed APK
-        uses: actions/upload-artifact@v7
+          echo "## Draft MG4Dash $VERSION ready: approve the publish job to publish it" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    # Waits for Marc's approval on GitHub ("publish" environment, required reviewer)
+    environment: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA: ${{ inputs.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
         with:
-          name: beta-apk
-          path: dist/*
-          retention-days: 14
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: dist
+      - name: Push the version commit and publish
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          git fetch dist/release.bundle release-commit:refs/heads/release-commit
+          NEW="$(git rev-parse release-commit)"
+          test "$(git rev-parse "$NEW^")" = "$SHA" || { echo 'The version commit is not on the commit given'; exit 1; }
+          git fetch origin main
+          MAIN="$(git rev-parse origin/main)"
+          if [ "$MAIN" = "$SHA" ]; then
+            git push origin "$NEW:refs/heads/main"
+          elif [ "$MAIN" != "$NEW" ]; then
+            # main moved during the approval: nothing pushed, the draft stays invisible
+            echo "main moved to $MAIN: nothing published, run again with the current main"; exit 1
+          fi
+          case "$VERSION" in *-beta*) KIND='--prerelease --latest=false' ;; *) KIND='--prerelease=false --latest' ;; esac
+          gh release edit "v$VERSION" --target "$NEW" --draft=false $KIND
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --jq .object.sha)" = "$NEW" || { echo 'Tag does not point at the version commit'; exit 1; }
+          URL="$(gh release view "v$VERSION" --json url --jq .url)"
+          echo "## Published MG4Dash $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+          # An official version: each open issue waiting in a beta is told; Marc closes them himself
+          case "$VERSION" in *-beta*) ;; *)
+            for n in $(gh issue list --label in-beta --state open --limit 200 --json number --jq '.[].number'); do
+              gh issue comment "$n" --body "Fixed in $VERSION: $URL"
+              echo "- #$n told" >> "$GITHUB_STEP_SUMMARY"
+            done ;;
+          esac
