@@ -6,6 +6,7 @@ import app.mg4dash.energy.ConsumptionEstimator
 import app.mg4dash.media.MediaHub
 import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
+import app.mg4dash.system.Prefs
 import app.mg4dash.weather.WeatherRepo
 
 class LauncherApp : Application() {
@@ -286,7 +287,8 @@ class LauncherApp : Application() {
                     .filter { now - it < CRASH_WINDOW_MS } + now
                 sp.edit().putString("times", recent.joinToString(",")).commit()
                 Log.e("Crash", "crash #${recent.size} in the window", error)
-                if (recent.size >= CRASH_LIMIT) {
+                val prefs = Prefs(app)
+                if (fallsBack(recent.size, prefs.valetMode, prefs.valetAuto)) {
                     sp.edit().putString("times", "").putBoolean("fell_back", true).commit()
                     HomeSwitcher.switchToStock(app, auto = true)
                 }
@@ -298,6 +300,13 @@ class LauncherApp : Application() {
     }
 
     companion object {
+        /**
+         * The crash guard falls back to SAIC home after [CRASH_LIMIT] crashes, except in the driver's own maintenance
+         * mode (SAIC home already, and the guard's own "auto" maintenance would end it at the next start; 06/12 review).
+         */
+        internal fun fallsBack(crashes: Int, maintenance: Boolean, auto: Boolean): Boolean =
+            crashes >= CRASH_LIMIT && !(maintenance && !auto)
+
         // The process-wide handlers and listener: installed once, pointing at the latest app
         @Volatile private var rescueBase: android.content.Context? = null
         @Volatile private var rescueInstalled = false

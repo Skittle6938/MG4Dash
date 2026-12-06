@@ -21,4 +21,27 @@ class HomeSwitcherMaintenanceTest {
         ))
         assertEquals(listOf("a", "c"), ran)
     }
+
+    /** The crash guard leaves the driver's own maintenance mode alone (06/12 review). */
+    @Test fun crashGuardKeepsTheDriversMaintenance() {
+        assertEquals(true, LauncherApp.fallsBack(3, maintenance = false, auto = false))
+        assertEquals(false, LauncherApp.fallsBack(2, maintenance = false, auto = false))
+        assertEquals("the driver's maintenance", false, LauncherApp.fallsBack(3, maintenance = true, auto = false))
+        assertEquals("the guard's own maintenance", true, LauncherApp.fallsBack(3, maintenance = true, auto = true))
+    }
+
+    /** SAIC home opened before the maintenance steps, which may block or throw (06/12 review). */
+    @Test fun saicHomeOpenedBeforeTheSteps() {
+        val a = RuntimeEnvironment.getApplication()
+        val shadow = org.robolectric.Shadows.shadowOf(a)
+        shadow.clearNextStartedActivities()
+        var openedFirst: Boolean? = null
+        val ok = HomeSwitcher.switchToStock(a, auto = true, steps = listOf(
+            "first" to { openedFirst = shadow.peekNextStartedActivity()?.hasCategory(android.content.Intent.CATEGORY_HOME) == true },
+            "profiles" to { throw IllegalStateException("damaged profile") },
+        ))
+        assertEquals(true, ok)
+        assertEquals(true, openedFirst)
+        app.mg4dash.system.Prefs(a).valetMode = false
+    }
 }
