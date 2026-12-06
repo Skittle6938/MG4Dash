@@ -62,17 +62,54 @@ object WebEngine {
     /** What [install] is doing, for the settings' line. */
     enum class Step { DOWNLOAD, INSTALL }
 
+    /** Why an install did not end with the new engine, for the settings' line (#180). */
+    sealed class Failure {
+        /** Not enough room on the head unit's storage: [needMb] needed, [freeMb] free. */
+        data class Space(val needMb: Long, val freeMb: Long) : Failure()
+        /** The car's installer refused it, in its own words. */
+        data class Refused(val message: String) : Failure()
+        /** The download, or its check, did not complete. */
+        object Download : Failure()
+    }
+
+    /**
+     * Room the install takes on /data: the download, the installer's own copy of it and a margin (#180: about
+     * 0.64 GB of a 4.9 GB partition, never checked before).
+     */
+    const val NEEDED = 2 * SIZE + 150_000_000L
+
+    /** The installer's answer waited for this long; a confirmation window shown meanwhile counts in it. */
+    const val ANSWER_MS = 5 * 60_000L
+
+    /** The installer's refusal as shown: its code and its own words ("-4 INSTALL_FAILED_INSUFFICIENT_STORAGE: …"). */
+    internal fun refusal(status: Int, message: String?) = if (message.isNullOrBlank()) "status $status" else "$status $message"
+
+    /** Whether [free] bytes (plus a download already there, [partial]) leave room for the install. */
+    internal fun roomFor(free: Long, partial: Long = 0L) = free + partial >= NEEDED
+
     /**
      * Downloads, checks and installs it (off the main thread): [progress] gets the step and 0..100 while it
-     * downloads; [done] on the main thread.
+     * downloads; [done] on the main thread, null once installed, otherwise why not.
      */
-    fun install(context: Context, progress: (Step, Int) -> Unit, done: (Boolean) -> Unit) {
+    fun install(context: Context, progress: (Step, Int) -> Unit, done: (Failure?) -> Unit) {
         val app = context.applicationContext
         val main = Handler(Looper.getMainLooper())
         Thread {
             val dir = app.getExternalFilesDir(null) ?: app.filesDir
             val signed = File(dir, "webview.apk")
             fun clean() { signed.delete() }
+            // Both the download's folder and the apps' are /data on the car: the smaller free room counts
+            val free = minOf(dir.usableSpace, android.os.Environment.getDataDirectory().usableSpace)
+            val partial = if (signed.exists()) signed.length() else 0L
+            if (!roomFor(free, partial)) {
+                Log.w(TAG, "not enough room: ${free / 1_000_000} MB free (+${partial / 1_000_000} MB downloaded), ${NEEDED / 1_000_000} MB needed")
+                clean()
+                main.post { done(Failure.Space(NEEDED / 1_000_000, (free + partial) / 1_000_000)) }
+                return@Thread
+            }
+            var installing = false
+            // One end only: the installer's answer, an error, or no answer after [ANSWER_MS] (never "Installing" for ever)
+            val ended = java.util.concurrent.atomic.AtomicBoolean(false)
             try {
                 Updater.download(app, Updater.Release(VERSION, URL, SIZE, ""), signed.name) { progress(Step.DOWNLOAD, it) }
                 val sum = MessageDigest.getInstance("SHA-256").let { md ->
@@ -80,6 +117,7 @@ object WebEngine {
                     hex(md.digest())
                 }
                 if (sum != SHA256) throw IllegalStateException("checksum $sum")
+                installing = true
                 progress(Step.INSTALL, 0)
                 val pi = app.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
@@ -91,16 +129,30 @@ object WebEngine {
                     } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
                 }
                 val id = pi.createSession(params)
-                app.registerReceiver(result(app) { ok -> clean(); done(ok) }, IntentFilter(ACTION_RESULT), null, main)
+                lateinit var receiver: BroadcastReceiver
+                val noAnswer = Runnable {
+                    if (!ended.compareAndSet(false, true)) return@Runnable
+                    try { app.unregisterReceiver(receiver) } catch (_: Exception) {}
+                    Log.w(TAG, "no answer from the installer after ${ANSWER_MS / 1000} s")
+                    clean(); done(Failure.Refused("no answer from the installer"))
+                }
+                receiver = result(app) { status, message ->
+                    if (!ended.compareAndSet(false, true)) return@result
+                    main.removeCallbacks(noAnswer)
+                    clean()
+                    done(if (status == PackageInstaller.STATUS_SUCCESS) null else Failure.Refused(refusal(status, message)))
+                }
+                app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
+                main.postDelayed(noAnswer, ANSWER_MS)
                 pi.openSession(id).use { s ->
                     signed.inputStream().use { input -> s.openWrite("base.apk", 0, signed.length()).use { o -> input.copyTo(o, 1 shl 16); s.fsync(o) } }
                     s.commit(sender(app, id))
                 }
-                Log.i(TAG, "installing WebView $VERSION (in use: ${current(app)})")
+                Log.i(TAG, "installing WebView $VERSION (in use: ${current(app)}, ${free / 1_000_000} MB free)")
             } catch (e: Throwable) {
-                Log.w(TAG, "install failed: ${e.message}")
+                Log.w(TAG, "${if (installing) "install" else "download"} failed: ${e.message}")
                 clean()
-                main.post { done(false) }
+                if (ended.compareAndSet(false, true)) main.post { done(if (installing) Failure.Refused(e.message ?: e.javaClass.simpleName) else Failure.Download) }
             }
         }.start()
     }
@@ -109,7 +161,8 @@ object WebEngine {
     fun revert(context: Context, done: (Boolean) -> Unit) {
         val app = context.applicationContext
         try {
-            app.registerReceiver(result(app, done), IntentFilter(ACTION_RESULT), null, Handler(Looper.getMainLooper()))
+            app.registerReceiver(result(app) { status, _ -> done(status == PackageInstaller.STATUS_SUCCESS) },
+                IntentFilter(ACTION_RESULT), null, Handler(Looper.getMainLooper()))
             app.packageManager.packageInstaller.uninstall(PKG, sender(app, 0))
             Log.i(TAG, "WebView update removed")
         } catch (e: Exception) { Log.w(TAG, "revert failed: ${e.message}"); done(false) }
@@ -118,18 +171,30 @@ object WebEngine {
     private fun sender(app: Context, id: Int) = android.app.PendingIntent.getBroadcast(app, id,
         Intent(ACTION_RESULT).setPackage(app.packageName), android.app.PendingIntent.FLAG_UPDATE_CURRENT).intentSender
 
-    private fun result(app: Context, done: (Boolean) -> Unit) = object : BroadcastReceiver() {
+    private fun result(app: Context, done: (Int, String?) -> Unit) = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
-            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) return
+            val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+            // The system wants the driver's OK: its window rather than a line stuck on "Installing" (#180); the
+            // final status comes back to this receiver afterwards
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Log.i(TAG, "the installer asks for a confirmation")
+                @Suppress("DEPRECATION")
+                val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                try { app.startActivity(ask!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+                catch (e: Exception) { Log.w(TAG, "confirmation: ${e.message}") }
+                try { app.unregisterReceiver(this) } catch (_: Exception) {}
+                done(PackageInstaller.STATUS_FAILURE, "no confirmation window")
+                return
+            }
             try { app.unregisterReceiver(this) } catch (_: Exception) {}
-            Log.i(TAG, "result: $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+            Log.i(TAG, "result: $status $message")
             // MG4Dash Web starts again on the engine now in use
             if (status == PackageInstaller.STATUS_SUCCESS) try {
                 val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
                 am.javaClass.getMethod("forceStopPackage", String::class.java).invoke(am, WebViewer.PKG)
             } catch (_: Throwable) {}
-            done(status == PackageInstaller.STATUS_SUCCESS)
+            done(status, message)
         }
     }
 }

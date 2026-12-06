@@ -983,6 +983,8 @@
     <string name="st_web_engine_revert_confirm">Vrátit původní webový engine vozu (Chromium 66)? Aktuální weby se již v kartě webové aplikace neotevřou.</string>
     <string name="st_web_engine_revert_ok">Vrátit</string>
     <string name="st_web_engine_done">Hotovo: karta webové aplikace používá nový engine.</string>
+    <string name="st_web_engine_space">Nedostatek volného místa: potřeba %1$d MB, volných %2$d MB.</string>
+    <string name="st_web_engine_refused">Instalace odmítnuta vozem: %1$s</string>
     <string name="st_aa_none">nenainstalováno</string>
     <string name="st_aa_busy">aktualizace již probíhá</string>
     <string name="st_aa_available">K dispozici MG4Link %1$s</string>

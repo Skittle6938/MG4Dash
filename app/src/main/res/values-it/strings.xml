@@ -983,6 +983,8 @@
     <string name="st_web_engine_revert_confirm">Tornare al motore web originale (Chromium 66)? I siti recenti non si apriranno più nella scheda Web app.</string>
     <string name="st_web_engine_revert_ok">Ripristina</string>
     <string name="st_web_engine_done">Fatto: la scheda Web app usa il nuovo motore.</string>
+    <string name="st_web_engine_space">Spazio libero insufficiente: %1$d MB necessari, %2$d MB liberi.</string>
+    <string name="st_web_engine_refused">Installazione rifiutata dall\'auto: %1$s</string>
     <string name="st_aa_none">non installato</string>
     <string name="st_aa_busy">un aggiornamento è già in corso</string>
     <string name="st_aa_available">MG4Link %1$s disponibile</string>

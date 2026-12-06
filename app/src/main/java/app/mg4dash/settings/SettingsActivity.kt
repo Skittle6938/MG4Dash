@@ -1524,6 +1524,16 @@ class SettingsActivity : AppCompatActivity() {
             // Installed: says so; taken off: the line shows the car's own engine again
             webEngineRows(box, if (we.installed(this)) getString(R.string.st_web_engine_done) else null)
         }
+        /** The install's end: done, or its real reason on the line (#180). */
+        fun installed(why: app.mg4dash.system.WebEngine.Failure?) {
+            if (why == null) { finished(true); return }
+            busy = false
+            state.text = when (why) {
+                is app.mg4dash.system.WebEngine.Failure.Space -> getString(R.string.st_web_engine_space, why.needMb, why.freeMb)
+                is app.mg4dash.system.WebEngine.Failure.Refused -> getString(R.string.st_web_engine_refused, why.message)
+                app.mg4dash.system.WebEngine.Failure.Download -> getString(R.string.st_update_error)
+            }
+        }
         b.setOnClickListener {
             if (busy) return@setOnClickListener
             if (on) {
@@ -1542,7 +1552,7 @@ class SettingsActivity : AppCompatActivity() {
                                 app.mg4dash.system.WebEngine.Step.INSTALL -> getString(R.string.st_update_installing)
                             }
                         }
-                    }) { finished(it) }
+                    }) { installed(it) }
                 }
         }
     }

@@ -134,10 +134,27 @@ object WebViewer {
                     } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
                 }
                 val id = pi.createSession(params)
-                val receiver = object : BroadcastReceiver() {
+                // One end only: the installer's answer or none after a while, never a wait for ever (#180)
+                val ended = java.util.concurrent.atomic.AtomicBoolean(false)
+                lateinit var receiver: BroadcastReceiver
+                val noAnswer = Runnable {
+                    if (!ended.compareAndSet(false, true)) return@Runnable
+                    try { app.unregisterReceiver(receiver) } catch (_: Exception) {}
+                    Log.w(TAG, "no answer from the installer")
+                    apk.delete(); done(false)
+                }
+                receiver = object : BroadcastReceiver() {
                     override fun onReceive(c: Context, intent: Intent) {
                         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
-                        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) return
+                        // The system wants the driver's OK: its window, the final status comes here afterwards
+                        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                            @Suppress("DEPRECATION")
+                            val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                            try { app.startActivity(ask!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+                            catch (e: Exception) { Log.w(TAG, "confirmation: ${e.message}") }
+                        }
+                        if (!ended.compareAndSet(false, true)) return
+                        main.removeCallbacks(noAnswer)
                         try { app.unregisterReceiver(this) } catch (_: Exception) {}
                         Log.i(TAG, "install result: $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
                         apk.delete()
@@ -145,6 +162,7 @@ object WebViewer {
                     }
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
+                main.postDelayed(noAnswer, WebEngine.ANSWER_MS)
                 pi.openSession(id).use { s ->
                     apk.inputStream().use { input -> s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) } }
                     val sender = android.app.PendingIntent.getBroadcast(app, id, Intent(ACTION_RESULT).setPackage(app.packageName),

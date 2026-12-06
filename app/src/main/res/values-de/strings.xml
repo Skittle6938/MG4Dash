@@ -983,6 +983,8 @@
     <string name="st_web_engine_revert_confirm">Ursprüngliche Web-Engine (Chromium 66) zurückholen? Neuere Seiten öffnen sich dann nicht mehr in der Web-App-Karte.</string>
     <string name="st_web_engine_revert_ok">Zurück</string>
     <string name="st_web_engine_done">Fertig: Die Web-App-Karte nutzt die neue Engine.</string>
+    <string name="st_web_engine_space">Nicht genug freier Speicher: %1$d MB nötig, %2$d MB frei.</string>
+    <string name="st_web_engine_refused">Installation vom Auto abgelehnt: %1$s</string>
     <string name="st_aa_none">nicht installiert</string>
     <string name="st_aa_busy">ein Update läuft bereits</string>
     <string name="st_aa_available">MG4Link %1$s verfügbar</string>
