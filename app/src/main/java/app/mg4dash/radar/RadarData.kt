@@ -216,5 +216,27 @@ object RadarData {
 
     fun clear(base: File) { dir(base).listFiles()?.forEach { it.delete() } }
 
+    /** The tiles outside the prepared area kept to this much, the oldest written going first (#111). */
+    const val OTHER_KEEP_BYTES = 100L * 1024 * 1024
+
+    /**
+     * The tiles outside [kept] (the prepared area, whatever its size: the driver chose it) trimmed to [maxOther] bytes,
+     * the oldest written first; however old, a tile stays in use offline until a new one is in, so age alone never
+     * removes one. Returns the bytes freed.
+     */
+    fun trim(base: File, kept: Set<Key>, maxOther: Long = OTHER_KEEP_BYTES): Long {
+        val others = dir(base).listFiles()?.filter { f ->
+            f.isFile && f.name.endsWith(".txt") && Key.parse(f.name.removeSuffix(".txt")).let { it == null || it !in kept }
+        } ?: return 0L
+        var total = others.sumOf { it.length() }
+        var freed = 0L
+        for (f in others.sortedBy { it.lastModified() }) {
+            if (total <= maxOther) break
+            val n = f.length()
+            if (f.delete()) { total -= n; freed += n }
+        }
+        return freed
+    }
+
     fun size(base: File): Pair<Int, Long> = dir(base).listFiles()?.filter { it.name.endsWith(".txt") }?.let { fs -> fs.size to fs.sumOf { it.length() } } ?: (0 to 0L)
 }
