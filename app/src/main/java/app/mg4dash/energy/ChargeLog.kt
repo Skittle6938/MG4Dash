@@ -24,8 +24,18 @@ import java.io.File
  */
 object ChargeLog {
     private const val TAG = "ChargeLog"
-    /** The session in progress written every minute (and at each event), for a restart of MG4Dash. */
-    private const val SAVE_EVERY_MS = 60_000L
+    /**
+     * The session in progress written for a restart of MG4Dash: at each event, when the power starts or stops flowing,
+     * otherwise every 3 minutes at most and only when it changed (#111: it was every minute, also plugged in once done).
+     */
+    internal const val SAVE_EVERY_MS = 180_000L
+
+    /** What of a session counts as a change worth writing: not its end time or what follows the clock alone. */
+    internal fun saveKey(s: ChargeSession) = s.copy(end = 0L, activeMs = 0L, outsideTemp = null, rangeEnd = null)
+
+    /** Whether the session in progress goes to disk now. */
+    internal fun saveDue(tick: Long, savedAt: Long, key: ChargeSession, savedKey: ChargeSession?, flowing: Boolean, wasFlowing: Boolean?): Boolean =
+        (wasFlowing != null && flowing != wasFlowing) || (key != savedKey && tick - savedAt >= SAVE_EVERY_MS)
     /** The car's clock is back in 2019 for a moment at each wake-up: nothing is timed before it is set again. */
     private const val CLOCK_SANE = 1_704_067_200_000L   // 1 Jan 2024
     private const val SLOW_READ_MS = 10_000L
@@ -76,6 +86,11 @@ object ChargeLog {
                 rec.resume(s)
             }
             var savedAt = 0L
+            var savedKey: ChargeSession? = null
+            var wasFlowing: Boolean? = null
+            fun saved(c: ChargeSession?, tick: Long) { st.saveCurrent(c); savedAt = tick; savedKey = c?.let { saveKey(it) } }
+            // A session taken back is on disk already
+            savedKey = rec.current?.let { saveKey(it) }
             var slowAt = -SLOW_READ_MS
             var slow = Slow()
             var lookupAt = 0L
@@ -85,7 +100,7 @@ object ChargeLog {
                 val now = System.currentTimeMillis()
                 if (now < CLOCK_SANE) continue
                 if (!prefs.chargeHistory) {
-                    if (rec.current != null || _live.value != null) { st.saveCurrent(null); _live.value = null }
+                    if (_live.value != null || savedKey != null) { st.saveCurrent(null); _live.value = null; savedKey = null }
                     continue
                 }
                 val s = CarBridge.state.value
@@ -106,24 +121,26 @@ object ChargeLog {
                         Log.i(TAG, "session started: ${e.session.kind.code}, state ${s.chargeStatus}, ${e.session.socStart} %")
                         lookups = 0; lookupAt = 0L
                         _live.value = withDefaults(e.session, null)
-                        st.saveCurrent(_live.value); savedAt = tick
+                        saved(_live.value, tick); wasFlowing = null
                     }
                     is ChargeRecorder.Event.Ended -> {
                         val done = withDefaults(e.session, _live.value)
                         Log.i(TAG, "session ended: ${done.kind.code}, ${"%.2f".format(java.util.Locale.US, done.kwh)} kWh, ${done.socStart} → ${done.socEnd} %")
-                        st.save(done); st.saveCurrent(null)
-                        _live.value = null
+                        st.save(done); saved(null, tick)
+                        _live.value = null; wasFlowing = null
                         _history.value = st.list()
                         if (done.placeName == null && done.lat != null) scope.launch { nameLater(appCtx, done.id) }
                     }
                     is ChargeRecorder.Event.Dropped -> {
                         Log.i(TAG, "session dropped: ${"%.2f".format(java.util.Locale.US, e.session.kwh)} kWh")
-                        st.saveCurrent(null); _live.value = null
+                        saved(null, tick); _live.value = null; wasFlowing = null
                     }
                     null -> rec.current?.let { c ->
                         val shown = withDefaults(c, _live.value)
                         _live.value = shown
-                        if (tick - savedAt >= SAVE_EVERY_MS) { savedAt = tick; st.saveCurrent(shown) }
+                        val flow = flowing(shown, s)
+                        if (saveDue(tick, savedAt, saveKey(shown), savedKey, flow, wasFlowing)) saved(shown, tick)
+                        wasFlowing = flow
                     }
                 }
                 // The place: once there is a position, then again every 2 min without network (5 tries)
