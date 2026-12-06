@@ -29,8 +29,8 @@ object Log {
     const val KEEP_BYTES = 20L * 1024 * 1024
     /** A day's file bigger than this: the next lines go to a new one (so that [prune] can drop the old part). */
     const val FILE_BYTES = 4L * 1024 * 1024
-    /** Lines written at least this often; a warning or an error at once (#111: every 3 s before). */
-    const val FLUSH_MS = 20_000L
+    /** Lines written at least this often; a warning or an error at once (the lines before a sudden power cut are kept). */
+    const val FLUSH_MS = 3_000L
     /** One crash record (the stack, an entry of Android's DropBox) at most this size. */
     const val RECORD_BYTES = 64 * 1024
     /** Lines waiting for the folder (before [init]): the last ones. */
