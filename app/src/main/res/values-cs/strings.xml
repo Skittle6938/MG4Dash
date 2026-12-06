@@ -1191,7 +1191,7 @@
     <string name="rp_repeat_sub">Dokud upozornění trvá; 0: jednou</string>
     <string name="rp_storage">Úložiště</string>
     <string name="rp_space">Obsazené místo</string>
-    <string name="rp_space_sub">Oblasti uloženy 30 dní</string>
+    <string name="rp_space_sub">Připravené oblasti vždy uloženy · ostatní do 100 MB</string>
     <string name="rp_space_val">%1$s · %2$d oblastí</string>
     <string name="rp_month">Data tento měsíc</string>
     <string name="rp_month_sub">Také na stránce Data 4G</string>

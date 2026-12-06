@@ -88,6 +88,7 @@ class RadarShotTest {
     @Test fun settingsPageLight() = settingsWindow("radar_settings_light.png", theme = 2)
     /** Scrolled to its end: the sounds and the storage. */
     @Test fun settingsPageScrolled() = settingsWindow("radar_settings_scrolled.png", scrolled = true)
+    @Test @Config(qualifiers = "de-w1920dp-h720dp-land-mdpi") fun settingsPageScrolledDe() = settingsWindow("radar_settings_scrolled_de.png", scrolled = true)
 
     /** The whole alerter in the card's options window (24/11): a long press on the card, home behind. */
     private fun settingsWindow(name: String, theme: Int = 1, scrolled: Boolean = false) {

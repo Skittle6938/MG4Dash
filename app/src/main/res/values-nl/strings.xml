@@ -1191,7 +1191,7 @@
     <string name="rp_repeat_sub">Zolang de waarschuwing duurt; 0: één keer</string>
     <string name="rp_storage">Opslag</string>
     <string name="rp_space">Gebruikte ruimte</string>
-    <string name="rp_space_sub">Gebieden 30 dagen bewaard</string>
+    <string name="rp_space_sub">Voorbereide gebieden altijd bewaard · andere tot 100 MB</string>
     <string name="rp_space_val">%1$s · %2$d gebieden</string>
     <string name="rp_month">Gegevens deze maand</string>
     <string name="rp_month_sub">Ook op de pagina 4G-data</string>
