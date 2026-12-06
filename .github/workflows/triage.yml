@@ -25,12 +25,15 @@ jobs:
               return;
             }
             const body = issue.body || '';
-            const field = (name) => {
-              const m = body.match(new RegExp('### ' + name + '\s*\n+([^\n]+)'));
-              return m ? m[1].trim() : '';
+            // A form answer: the first non-empty line under its "### Question" heading.
+            const field = (question) => {
+              const lines = body.split(/\r?\n/);
+              const at = lines.findIndex(l => l.trim() === '### ' + question);
+              if (at < 0) return '';
+              return (lines.slice(at + 1).find(l => l.trim() !== '') || '').trim();
             };
             const add = [];
-            const severity = field('How bad is it\?');
+            const severity = field('How bad is it?');
             if (!labels.some(l => /^P[123]$/.test(l))) {
               if (severity.startsWith('Blocking')) add.push('P1');
               else if (severity.startsWith('Annoying')) add.push('P2');
@@ -38,7 +41,7 @@ jobs:
             }
             const areas = { 'Home screen': 'home', 'Climate': 'climate', 'Energy / consumption': 'energy', 'Media / radio': 'media',
                             'Map': 'map', 'Weather': 'weather', 'Phone': 'phone', 'Update': 'update' };
-            const area = areas[field('Where\?')];
+            const area = areas[field('Where?')];
             if (area && !labels.some(l => l.startsWith('area:'))) add.push('area:' + area);
             if (/^Compatibility/i.test(issue.title) && !labels.includes('compatibility')) add.push('compatibility');
             if (add.length) await github.rest.issues.addLabels({ ...context.repo, issue_number: issue.number, labels: add });
