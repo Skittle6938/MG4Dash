@@ -43,6 +43,8 @@ object SaicLog {
         fun set(key: String, value: String): Boolean
     }
 
+    private const val SETPROP_WAIT_S = 2L
+
     private object SystemProps : Props {
         override fun get(key: String): String = try {
             Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, key) as? String ?: ""
@@ -50,8 +52,11 @@ object SaicLog {
 
         override fun set(key: String, value: String): Boolean = try {
             val p = Runtime.getRuntime().exec(arrayOf("setprop", key, value))
-            val exit = p.waitFor()
-            if (exit != 0) Log.w(TAG, "setprop $key $value: exit $exit ${p.errorStream.bufferedReader().readText().trim()}")
+            // Bounded: maintenance mode is also entered from the crash guard, which must reach SAIC home (06/12 review)
+            val done = p.waitFor(SETPROP_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)
+            if (!done) { p.destroy(); Log.w(TAG, "setprop $key $value: no answer") }
+            val exit = if (done) p.exitValue() else -1
+            if (done && exit != 0) Log.w(TAG, "setprop $key $value: exit $exit ${p.errorStream.bufferedReader().readText().trim()}")
             exit == 0
         } catch (e: Exception) { Log.w(TAG, "setprop $key $value: ${e.message}"); false }
     }

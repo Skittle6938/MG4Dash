@@ -79,7 +79,8 @@ object HomeSwitcher {
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.apply(context, "maintenance left")
-        try { SaicLog.maintenance(context, false) } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
+        // Off the main thread: setprop waits for its process (06/12 review)
+        Thread({ try { SaicLog.maintenance(context, false) } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") } }, "saic-log").start()
         setPreferred(context, ours(context))
         return try {
             context.packageManager.setComponentEnabledSetting(
@@ -104,7 +105,8 @@ object HomeSwitcher {
         Prefs(context).valetAuto = false
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.apply(context, "maintenance left")
-        try { SaicLog.maintenance(context, false) } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
+        // Off the main thread: setprop waits for its process (06/12 review)
+        Thread({ try { SaicLog.maintenance(context, false) } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") } }, "saic-log").start()
         noteHome(context)
         Log.i(TAG, "maintenance mode left, SAIC home kept: MG4Dash used as an app")
     }
@@ -179,7 +181,7 @@ object HomeSwitcher {
      * Service mode: re-enables SAIC home, makes it preferred, then opens it. [auto]: put by MG4Dash's crash guard, not by
      * the driver (MG4Dash Rescue then brings MG4Dash back once its code is repaired).
      */
-    fun switchToStock(context: Context, auto: Boolean = false): Boolean {
+    fun switchToStock(context: Context, auto: Boolean = false, steps: List<Pair<String, () -> Unit>>? = null): Boolean {
         Prefs(context).valetMode = true
         Prefs(context).valetAuto = auto
         // SAIC home first: the crash guard comes here when MG4Dash keeps crashing at start, maybe in the profile code
@@ -195,8 +197,7 @@ object HomeSwitcher {
             false
         }
         Log.i(TAG, "SAIC home re-enabled → $ok")
-        afterStockHome(context, auto)
-        tellRescue(context, if (auto) "auto" else "0")
+        // Opened at once, before anything that could block or fail (06/12 review: from the crash guard too)
         if (ok) {
             try {
                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -205,6 +206,8 @@ object HomeSwitcher {
                 Log.w(TAG, "opening SAIC launcher: ${e.message}")
             }
         }
+        try { tellRescue(context, if (auto) "auto" else "0") } catch (e: Exception) { Log.w(TAG, "rescue: ${e.message}") }
+        if (steps == null) afterStockHome(context, auto) else afterStockHome(context, auto, steps)
         return ok
     }
 
