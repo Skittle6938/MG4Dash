@@ -12,7 +12,7 @@ on:
         description: 'Version, for example 1.9.1-beta1, or 1.9.1 for an official release (versionCode increases automatically)'
         required: true
         type: string
-      sha:
+      commit:
         description: 'Exact commit of main to publish (git rev-parse origin/main): refused if main has moved'
         required: true
         type: string
@@ -38,17 +38,17 @@ jobs:
       contents: write
     env:
       VERSION: ${{ inputs.version }}
-      SHA: ${{ inputs.sha }}
+      SHA: ${{ inputs.commit }}
       NOTES: ${{ inputs.notes }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha }}
+          ref: ${{ inputs.commit }}
           fetch-depth: 0
       - name: Check that main is at the commit given
         run: |
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'sha: the full 40-character commit is required'; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'commit: the full 40-character commit is required'; exit 1; }
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$SHA" || { echo "main is no longer at $SHA: nothing done, run again with the current main"; exit 1; }
       - uses: actions/setup-java@v6
@@ -197,7 +197,7 @@ jobs:
       issues: write
     env:
       VERSION: ${{ inputs.version }}
-      SHA: ${{ inputs.sha }}
+      SHA: ${{ inputs.commit }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
