@@ -49,12 +49,22 @@ object Log {
      */
     @Volatile var quiet = false
 
+    /**
+     * Official releases (06/12, Marc): only errors reach the file by default, every line still in memory (the log
+     * window) and in logcat. Betas and -dev builds keep the whole log; the setting log_full brings it back.
+     */
+    @Volatile var diskErrorsOnly = false
+
+    /** The whole log on disk by default: betas and local -dev builds; an official release (no '-') errors only. */
+    fun fullByDefault(version: String): Boolean = version.contains('-')
+
     @Synchronized
     private fun add(level: String, tag: String, msg: String, t: Throwable?) {
         if (quiet && level != "E") return
         if (buffer.size >= MAX) buffer.removeFirst()
         val now = System.currentTimeMillis()
         buffer.addLast(Line(now, "${line(now, level, tag)}  $msg"))
+        if (diskErrorsOnly && level != "E") return
         val full = "${stamp(now)} $level/$tag  $msg" + (t?.let { "\n" + stack(it).trimEnd() } ?: "")
         queue.offer(full)
         if (level != "I") urgent.set(true)
@@ -95,6 +105,8 @@ object Log {
      * the writer, the crash record, then what Android recorded since the last time ([DropBox]).
      */
     fun init(context: Context, version: String) {
+        // Before the unlock the setting is not readable: the build's default until LauncherApp applies it
+        diskErrorsOnly = !fullByDefault(version)
         val d = folder(context)
         synchronized(fileLock) {
             if (dir != d) { closeFile(); dir = d.apply { mkdirs() } }

@@ -1592,6 +1592,8 @@
     <string name="st_car_logs_desc">Aracın kendi sistemi (MG4Dash değil) saatte yaklaşık 180 MB kayıt yazar. MG4Dash bunları 150 MB ile sınırlar.</string>
     <string name="st_saic_log">SAIC hata ayıklama kaydını kapat</string>
     <string name="st_saic_log_desc">Aracın belleğine saatte 130 ila 230 MB daha az yazma. Arızalarda işe yarayan SAIC çevrimdışı kayıtları artık saklanmaz: geri almak için kapatın, örneğin servise gitmeden önce.</string>
+    <string name="st_log_full">Tam MG4Dash kaydı</string>
+    <string name="st_log_full_desc">Bir sorunu bildirmek üzere yeniden oluşturmak için kaydın her satırını aracın belleğine yazar. Kapalı: yalnızca hatalar.</string>
     <string name="vh_locked">Kilitli</string>
     <string name="vh_unlocked">Kilit açık</string>
     <string name="vh_doors">Kapılar</string>

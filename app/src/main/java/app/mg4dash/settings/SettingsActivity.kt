@@ -453,6 +453,11 @@ class SettingsActivity : AppCompatActivity() {
             button(getString(R.string.st_compat_run)) { Thread { app.mg4dash.car.CarProps.dumpAll() }.start(); Compat.show(this) },
             button(getString(R.string.st_log)) { showLogDialog() },
         )
+        // Official releases write errors only (06/12, Marc): the whole log back on to reproduce a problem
+        toggle(diag, R.string.st_log_full, R.string.st_log_full_desc, { prefs.logFull }) {
+            prefs.logFull = it; Log.diskErrorsOnly = !it
+            Log.i("Settings", "whole log on disk ${if (it) "on" else "off"}")
+        }
         // Storage (26/11: the head unit was full): free space, a warning under 500 MB, cleaning now
         val store = text(diag, "", R.color.text_value)
         val storeLow = text(diag, getString(R.string.st_storage_low), R.color.accent_heat)

@@ -685,5 +685,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(SaicLog.KEY, true)
         set(v) = sp.edit().putBoolean(SaicLog.KEY, v).apply()
 
+    /** MG4Dash's whole log written to disk (Log.diskErrorsOnly); by default on in betas, off in official releases. */
+    var logFull: Boolean
+        get() = sp.getBoolean("log_full", Log.fullByDefault(app.mg4dash.BuildConfig.VERSION_NAME))
+        set(v) = sp.edit().putBoolean("log_full", v).apply()
+
     val raw: SharedPreferences get() = sp
 }

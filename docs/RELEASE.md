@@ -3,6 +3,11 @@
 Betas (`1.9.1-beta1`) and official versions (`1.9.1`) go through the same steps and the same workflow,
 **Publish beta** (`.github/workflows/beta-release.yml`). Nothing reaches the cars before Marc approves it on GitHub.
 
+What differs: an official version (no `-` in its name) writes only errors to MG4Dash's log on the car's memory by
+default; betas and local `-dev` builds keep the whole log. *Settings → System → Whole MG4Dash log* brings the whole
+log back on an official version, to reproduce a problem for a ticket (the user's choice is kept). SAIC's own debug log
+is a separate setting.
+
 ## 1. Review
 
 - An independent review of the whole diff since the last release (`git diff v<last>..main`), by someone (or a
