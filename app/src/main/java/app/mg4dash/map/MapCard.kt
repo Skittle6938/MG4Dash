@@ -60,7 +60,11 @@ class MapCard(private val context: Context, holder: ViewGroup) {
             conf.userAgentValue = "MG4Launcher/${context.packageName}"
             conf.osmdroidBasePath = File(context.filesDir, "osmdroid")
             conf.osmdroidTileCache = File(context.cacheDir, "osmdroid-tiles")
-            conf.tileFileSystemCacheMaxBytes = 200L * 1024 * 1024
+            // 100 MB at most, trimmed to 80 (#111): osmdroid's own trim level (500 MB) was above the maximum, so
+            // nothing was trimmed before 500 MB
+            conf.tileFileSystemCacheMaxBytes = TileCache.MAX
+            conf.tileFileSystemCacheTrimBytes = TileCache.TRIM
+            TileCache.shrink(conf.osmdroidTileCache)
             // Tiles counted in the 4G data counter (map)
             val m = MapView(context, TaggedTileProvider(context.applicationContext)).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
@@ -156,7 +160,8 @@ class MapCard(private val context: Context, holder: ViewGroup) {
 
     val available: Boolean get() = map != null || preview != null
 
-    private val tileCache by lazy { try { org.osmdroid.tileprovider.modules.SqlTileWriter() } catch (_: Throwable) { null } }
+    /** The map's own tile cache: one database writer only (#111: a second one was opened here). */
+    private val tileCache get() = (map?.tileProvider as? org.osmdroid.tileprovider.MapTileProviderBasic)?.tileWriter
 
     private var tilesCheckedAt = 0L
     private var tilesCached = false
