@@ -23,7 +23,20 @@ object TileCache {
     private const val NEW = "cache.new.db"
     private const val NEW_OK = "cache.new.ok"
     private const val DROP = "cache.drop"
+    /**
+     * A tile downloaded stays valid this long, whatever the server says (06/12, Marc: 30 days fixed; OSM's server
+     * gives 4 h to 2 days, so a daily trip downloaded its tiles again almost every day). Tiles already in the cache keep
+     * the expiry they were saved with.
+     */
+    const val VALID_MS = 30L * 86_400_000L
     @Volatile private var checked = false
+
+    /** osmdroid's cache settings: the size limits (held off while a copy is due) and the tiles' validity. */
+    fun configure(conf: org.osmdroid.config.IConfigurationProvider, copying: Boolean) {
+        conf.tileFileSystemCacheMaxBytes = if (copying) Long.MAX_VALUE / 4 else MAX
+        conf.tileFileSystemCacheTrimBytes = if (copying) Long.MAX_VALUE / 4 else TRIM
+        conf.expirationOverrideDuration = VALID_MS
+    }
     @Volatile private var due = false
 
     /**
