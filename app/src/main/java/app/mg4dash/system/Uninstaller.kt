@@ -71,14 +71,18 @@ object Uninstaller {
 
     /** The global settings MG4Dash and its rescue app keep. */
     val SETTINGS_KEYS = listOf("mg4dash_alive", "mg4dash_home", "mg4dash_rescued", "mg4dash_rescue_ok", "mg4dash_rescue_busy",
-        "mg4dash_rescue_disabled", "mg4dash_rescue_recompiled")
+        "mg4dash_rescue_disabled", "mg4dash_rescue_recompiled", StockRadioSwitch.KEY, app.mg4dash.ui.PopupLeds.DELAY_KEY)
+
+    /** The resource overlays MG4Dash installs. */
+    val OVERLAYS = listOf(FogOverlay.PKG, HvacPopupOverlay.PKG)
 
     /** MG4Dash's own uninstall, in its safe order. */
     fun uninstallDash(ops: Ops, self: String): Result {
         val done = ArrayList<Step>()
         fun step(s: Step, ok: Boolean): Boolean { if (ok) done += s else Log.w(TAG, "stopped at $s"); return ok }
         if (!step(Step.HOME, ops.stockHomeBack())) return Result(done, Step.HOME)
-        if (ops.installed(FogOverlay.PKG) && !step(Step.OVERLAY, ops.remove(FogOverlay.PKG))) return Result(done, Step.OVERLAY)
+        // Its SystemUI overlays: the fog light one, and the climate popup's (its bottom line tells presses nothing handles any more)
+        for (pkg in OVERLAYS) if (ops.installed(pkg) && !step(Step.OVERLAY, ops.remove(pkg))) return Result(done, Step.OVERLAY)
         if (ops.installed(WebViewer.PKG) && !step(Step.WEB, ops.remove(WebViewer.PKG))) return Result(done, Step.WEB)
         ops.clearSettings(); done += Step.SETTINGS
         if (ops.installed(Rescue.PKG) && !step(Step.RESCUE, ops.remove(Rescue.PKG))) return Result(done, Step.RESCUE)
