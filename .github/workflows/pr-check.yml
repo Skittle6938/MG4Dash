@@ -24,7 +24,7 @@ jobs:
       # Garde en cache la distribution Gradle du wrapper et les dépendances : plus de téléchargement
       # de services.gradle.org à chaque passage (échec « timeout (10000ms) » du 9 novembre)
       - uses: gradle/actions/setup-gradle@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Check translations
