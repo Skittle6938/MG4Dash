@@ -20,6 +20,10 @@ import kotlinx.coroutines.launch
  * The four directions held (30/11, Marc): up the windscreen defrost, down the rear defrost, left the recirculation,
  * right the A/C, each toggled. The car takes a held direction as one short press, applied at the press (about 150 ms
  * after it; the key's repeats add nothing): the state from the press (exact temperature, fan, AUTO) is put back first.
+ *
+ * On every firmware (06/12, Marc), with the same guards (wheel read on the climate, climate on, codes 297 to 301). Only
+ * the A9 family was tried in a car: elsewhere the car's step is put back only once seen in its state, the centre held
+ * just switches the climate off, and each press is written to the log for a first diagnosis.
  */
 object WheelCentre {
     private const val TAG = "WheelCentre"
@@ -73,6 +77,38 @@ object WheelCentre {
     }
 
     /**
+     * On a firmware never tried in a car: what the car's own step visibly changed since the press, to put back; NONE
+     * when no step of the expected kind is seen (one temperature step up to 1 °C from a whole degree, one fan level, AUTO left), so a wrong
+     * temperature or fan is never put back.
+     */
+    fun undoSeen(code: Int, before: Before, now: Before): Undo = when (code) {
+        KEY_UP, KEY_DOWN -> {
+            val b = before.temp; val n = now.temp
+            // A whole degree only: the older firmwares' command takes whole degrees, a half would come back rounded
+            if (b != null && n != null && n != b && kotlin.math.abs(n - b) <= 1f && b % 1f == 0f) Undo.TEMP else Undo.NONE
+        }
+        KEY_LEFT, KEY_RIGHT -> {
+            val b = before.fan; val n = now.fan
+            when {
+                before.auto == true && now.auto == false -> Undo.AUTO
+                b != null && n != null && kotlin.math.abs(n - b) == 1 -> Undo.FAN
+                else -> Undo.NONE
+            }
+        }
+        else -> Undo.NONE
+    }
+
+    /**
+     * Firmwares where the car's step on a press was seen in a car (the A9 family, Marc's SWI69): put back at once,
+     * blindly (the car's state reads it back later). Elsewhere (06/12, Marc: on every MG4) only a step seen is put back.
+     */
+    internal fun tried(family: Firmware.Family) = family == Firmware.Family.A9
+
+    /** How long after a held direction an untried firmware's step is looked for once more (its readback may lag). */
+    private const val SEEN_AGAIN_MS = 700L
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    /**
      * One direction's press: the state noted at its first report (a held key's repeats come as presses too), its
      * function fired once when it becomes long, everything forgotten at the release (so the next press in a row starts
      * afresh).
@@ -111,11 +147,10 @@ object WheelCentre {
     /** AUTO on and settled at the press. */
     fun autoSettled(autoSince: Long, now: Long): Boolean = autoSince > 0 && now - autoSince >= AUTO_SETTLED_MS
 
-    private fun supported() = (familyOverride ?: Firmware.family) == Firmware.Family.A9
+    private fun family() = familyOverride ?: Firmware.family
 
     /** MG4Dash's start: notes when AUTO comes on. */
     fun start() {
-        if (!supported()) return
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             CarBridge.state.collect { s ->
                 val on = s.autoOn == true && s.hvacOn == true
@@ -127,36 +162,51 @@ object WheelCentre {
     /** A wheel button with the wheel away from the central screen (from [app.mg4dash.system.StarKey]). */
     @Suppress("UNUSED_PARAMETER")
     fun key(context: Context, function: Int?, code: Int, down: Boolean, long: Boolean) {
-        if (function != CLIMATE || !supported()) return
-        if (held(code) != null) { direction(code, down, long); return }
+        if (function != CLIMATE) return
+        val tried = tried(family())
+        // Diagnostic on the firmwares never tried in a car: each press the wheel sends on the climate
+        if (!tried) Log.i(TAG, "${Firmware.gen} (untried): code $code ${if (down) "pressed" else "released"}${if (long) " (long)" else ""}")
+        if (held(code) != null) { direction(code, down, long, tried); return }
         if (code != KEY_CENTRE) return
         if (down && !long) { wasAuto = autoSettled(autoSince, android.os.SystemClock.elapsedRealtime()); longSeen = false; return }
         when (action(function, code, down, long, wasAuto, longSeen, CarBridge.state.value.hvacOn)) {
             Action.CLIMATE_OFF -> {
                 longSeen = true
                 app.mg4dash.ui.PopupLeds.climateOffNow()
-                if (offFromManual(wasAuto)) { Log.i(TAG, "centre held from manual: the car's AUTO undone, then off"); CarBridge.manualThenOff() }
-                else { Log.i(TAG, "centre held in AUTO: climate off"); CarBridge.setHvac(false) }
+                // Untried firmware: whether the car's press put AUTO on is not known, only the climate is switched off
+                if (tried && offFromManual(wasAuto)) { Log.i(TAG, "centre held from manual: the car's AUTO undone, then off"); CarBridge.manualThenOff() }
+                else { Log.i(TAG, "centre held: climate off"); CarBridge.setHvac(false) }
             }
-            Action.MANUAL -> { Log.i(TAG, "centre pressed again in AUTO: manual, previous settings back"); autoSince = 0L; CarBridge.toggleAuto() }
+            Action.MANUAL -> {
+                // Untried firmware: only if the car itself left AUTO as it was (it may toggle it on its own)
+                if (!tried && CarBridge.state.value.autoOn != true) { Log.i(TAG, "centre pressed again in AUTO: the car left AUTO itself, nothing added"); return }
+                Log.i(TAG, "centre pressed again in AUTO: manual, previous settings back"); autoSince = 0L; CarBridge.toggleAuto()
+            }
             Action.NONE -> if (down && long) longSeen = true
         }
     }
 
     /** A direction: the state noted at its press; held, the car's step undone, then its function toggled once. */
-    private fun direction(code: Int, down: Boolean, long: Boolean) {
+    private fun direction(code: Int, down: Boolean, long: Boolean, tried: Boolean) {
         val s = CarBridge.state.value
         val before = press.report(code, down, long, Before(s.driverTemp, s.fanSpeed, s.autoOn)) ?: return
         if (s.hvacOn != true) return
         val what = held(code) ?: return
-        Log.i(TAG, "direction $code held: $what, the car's step undone (${undo(code, before)})")
-        // Sent whatever the state shown: the car's step is not read back yet at this point (30/11: the 2nd held press
-        // in a row put nothing back, the shown temperature, fan or AUTO still equal to the noted one)
-        when (undo(code, before)) {
-            Undo.TEMP -> CarBridge.restoreTemp(before.temp!!)
-            Undo.AUTO -> CarBridge.restoreAuto()
-            Undo.FAN -> CarBridge.restoreFan(before.fan!!)
-            Undo.NONE -> Unit
+        if (tried) {
+            Log.i(TAG, "direction $code held: $what, the car's step undone (${undo(code, before)})")
+            // Sent whatever the state shown: the car's step is not read back yet at this point (30/11: the 2nd held
+            // press in a row put nothing back, the shown temperature, fan or AUTO still equal to the noted one)
+            putBack(undo(code, before), before)
+        } else {
+            // Only a step seen in the car's state, now or a little later; nothing seen, nothing put back
+            val seen = undoSeen(code, before, now())
+            Log.i(TAG, "direction $code held: $what, the car's step ${if (seen == Undo.NONE) "not seen yet" else "seen: $seen undone"}")
+            if (seen != Undo.NONE) putBack(seen, before)
+            else main.postDelayed({
+                val later = undoSeen(code, before, now())
+                Log.i(TAG, "direction $code: the car's step ${if (later == Undo.NONE) "never seen, nothing put back" else "seen late: $later undone"}")
+                putBack(later, before)
+            }, SEEN_AGAIN_MS)
         }
         when (what) {
             Held.DEFROST_FRONT -> CarBridge.toggleDefrostFront()
@@ -164,6 +214,17 @@ object WheelCentre {
             // Recirculated air and back to automatic, never forced outside air (Marc, 30/11); the card's button keeps its three states
             Held.RECIRC -> CarBridge.setRecirc(recircHeld(s.recirc))
             Held.AC -> CarBridge.toggleAc()
+        }
+    }
+
+    private fun now(): Before = CarBridge.state.value.let { Before(it.driverTemp, it.fanSpeed, it.autoOn) }
+
+    private fun putBack(u: Undo, before: Before) {
+        when (u) {
+            Undo.TEMP -> CarBridge.restoreTemp(before.temp!!)
+            Undo.AUTO -> CarBridge.restoreAuto()
+            Undo.FAN -> CarBridge.restoreFan(before.fan!!)
+            Undo.NONE -> Unit
         }
     }
 }

@@ -131,6 +131,22 @@ class WheelCentreTest {
         assertEquals("AUTO before: AUTO back, whatever the fan", WheelCentre.Undo.AUTO, WheelCentre.undo(299, WheelCentre.Before(22f, 15, true)))
     }
 
+    @Test fun untriedFirmwaresOnlyPutBackAStepSeen() {
+        val b = WheelCentre.Before(22f, 4, false)
+        assertTrue("A9: the car's step put back at once", WheelCentre.tried(Firmware.Family.A9))
+        assertFalse("older firmwares: only what is seen", WheelCentre.tried(Firmware.Family.LEGACY))
+        assertFalse(WheelCentre.tried(Firmware.Family.UNKNOWN))
+        assertEquals("nothing moved yet: nothing put back", WheelCentre.Undo.NONE, WheelCentre.undoSeen(297, b, b))
+        assertEquals("one temperature step seen", WheelCentre.Undo.TEMP, WheelCentre.undoSeen(297, b, b.copy(temp = 22.5f)))
+        assertEquals("a jump bigger than a step is not the car's step", WheelCentre.Undo.NONE, WheelCentre.undoSeen(298, b, b.copy(temp = 18f)))
+        assertEquals("from a half degree: would come back rounded, nothing", WheelCentre.Undo.NONE, WheelCentre.undoSeen(297, b.copy(temp = 21.5f), b))
+        assertEquals("temperature unknown: nothing", WheelCentre.Undo.NONE, WheelCentre.undoSeen(297, b.copy(temp = null), b.copy(temp = 23f)))
+        assertEquals("one fan level seen", WheelCentre.Undo.FAN, WheelCentre.undoSeen(299, b, b.copy(fan = 3)))
+        assertEquals("fan jump of two levels: nothing", WheelCentre.Undo.NONE, WheelCentre.undoSeen(300, b, b.copy(fan = 6)))
+        assertEquals("AUTO left by the car's step", WheelCentre.Undo.AUTO, WheelCentre.undoSeen(299, b.copy(auto = true), b.copy(auto = false, fan = 5)))
+        assertEquals("the centre has no step to put back", WheelCentre.Undo.NONE, WheelCentre.undoSeen(301, b, b.copy(temp = 22.5f)))
+    }
+
     @Test fun lampsShownWithThePopupOnly() {
         assertTrue(app.mg4dash.ui.PopupLeds.shownFor(2))
         assertFalse(app.mg4dash.ui.PopupLeds.shownFor(0))
