@@ -80,6 +80,7 @@ object MediaHub {
     @Volatile private var artPending = false
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "MediaHub")) return
         appContext = context.applicationContext
         // A wheel mute left by a crash (#98): undone once the car service is there
         if (!BuildConfig.MOCK) context.applicationContext.let { c -> main.postDelayed({ Thread { app.mg4dash.car.CarMediaMute.restoreAtStart(c) }.start() }, 8_000) }

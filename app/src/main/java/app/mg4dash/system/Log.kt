@@ -43,8 +43,15 @@ object Log {
         add("E", tag, if (t != null) "$msg : ${t.javaClass.simpleName} ${t.message}" else msg, t)
     }
 
+    /**
+     * Maintenance mode (06/12, Marc): MG4Dash records nothing, its log included. Only errors still reach the file;
+     * the other lines stay in memory and in logcat.
+     */
+    @Volatile var quiet = false
+
     @Synchronized
     private fun add(level: String, tag: String, msg: String, t: Throwable?) {
+        if (quiet && level != "E") return
         if (buffer.size >= MAX) buffer.removeFirst()
         val now = System.currentTimeMillis()
         buffer.addLast(Line(now, "${line(now, level, tag)}  $msg"))

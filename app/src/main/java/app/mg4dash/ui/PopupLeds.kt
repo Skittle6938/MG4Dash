@@ -17,6 +17,7 @@ import app.mg4dash.car.CarProps
 import app.mg4dash.car.VehicleState
 import app.mg4dash.climate.WheelCentre
 import app.mg4dash.system.HvacPopupOverlay
+import app.mg4dash.system.Maintenance
 import app.mg4dash.system.Firmware
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
@@ -463,6 +464,7 @@ object PopupLeds {
 
     /** Ready ahead when a star opens the pop-up from MG4Dash (at MG4Dash's start and after a star setting changes). */
     fun prepare(c: Context) {
+        if (Maintenance.blocks(c, "PopupLeds")) return
         val app = c.applicationContext
         main.post { if (armed(app) && HvacPopupOverlay.fits(app)) park(app) else unpark() }
     }

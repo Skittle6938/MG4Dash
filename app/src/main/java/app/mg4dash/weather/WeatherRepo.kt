@@ -80,6 +80,7 @@ object WeatherRepo {
     private const val STALE_MS = 30 * 60_000L   // slightly old weather is better than nothing (owner's choice, #18)
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "WeatherRepo")) return
         val app = context.applicationContext
         if (BuildConfig.MOCK) {
             if (Prefs(app).raw.getBoolean("mock_offline", false)) return

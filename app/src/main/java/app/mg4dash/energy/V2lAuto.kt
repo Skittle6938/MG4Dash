@@ -25,6 +25,7 @@ object V2lAuto {
     private operator fun IntRange.contains(v: Int?) = v != null && v >= first && v <= last
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "V2lAuto")) return
         val prefs = Prefs(context.applicationContext)
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             var previous: Int? = null

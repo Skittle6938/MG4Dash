@@ -25,6 +25,7 @@ object PhoneBookAuto {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "PhoneBookAuto")) return
         if (BuildConfig.MOCK) return
         val app = context.applicationContext
         scope.launch {

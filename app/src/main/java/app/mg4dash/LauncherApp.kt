@@ -76,6 +76,15 @@ class LauncherApp : Application() {
         app.mg4dash.system.Rescue.alive(this)
         // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
         if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this)
+        // What MG4Dash changed in the car stays undone (06/12, Marc): the car's own climate popup, bars and brightness,
+        // SAIC's debug log back on
+        app.mg4dash.system.HvacPopupOverlay.start(this)
+        app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
+        app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(this)
+        app.mg4dash.system.SaicLog.maintenance(this, true)
+        // Nothing recorded from here on, its own log included (errors only)
+        Log.i("App", "maintenance mode: nothing recorded from now on, errors only")
+        Log.quiet = true
     }
 
     /**
@@ -105,14 +114,9 @@ class LauncherApp : Application() {
     private fun startAll() {
         if (started) return
         started = true
-        // A profile switch cut by the car switching off: finished before anything reads the settings
-        app.mg4dash.system.Profiles.resume(this)
         // MG4Dash's own language when one is chosen (29/11): services, toasts and cards drawn with this context
         app.mg4dash.system.AppLanguage.applyToApp(this)
         installCrashGuard()
-        // Storage kept from filling up (26/11): once a day, a while after the start
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.system.StorageCleaner.runIfDue(this, "start") }, 120_000)
-        app.mg4dash.system.StorageCleaner.watchCarLogs(this)
         // The stock radio switched off or on again as it should be (trial, MG4Radio #6), in maintenance mode too; and
         // again whenever Radio Dash is installed, removed, switched on or off
         Thread({ app.mg4dash.system.StockRadioSwitch.apply(this, "start") }, "stock-radio").start()
@@ -126,6 +130,11 @@ class LauncherApp : Application() {
             addAction(android.content.Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
         })
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.on(this)) { startMaintenance(); return }
+        // A profile switch cut by the car switching off: finished before anything reads the settings
+        app.mg4dash.system.Profiles.resume(this)
+        // Storage kept from filling up (26/11): once a day, a while after the start
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.system.StorageCleaner.runIfDue(this, "start") }, 120_000)
+        app.mg4dash.system.StorageCleaner.watchCarLogs(this)
         // Profiles, not in maintenance mode (no switch there: it would set the drive and the brightness)
         // One listener per process: the latest app's (a new app per test would pile them up)
         switchListener?.let { app.mg4dash.system.Profiles.offSwitch(it) }

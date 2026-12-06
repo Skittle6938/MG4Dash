@@ -33,6 +33,7 @@ object StorageCleaner {
 
     /** Once a day at most (or [force]): off the main thread. */
     fun runIfDue(context: Context, reason: String, force: Boolean = false) {
+        if (!force && app.mg4dash.system.Maintenance.blocks(context, "StorageCleaner")) return
         val app = context.applicationContext
         val sp = Prefs(app).raw
         val now = System.currentTimeMillis()
@@ -46,6 +47,7 @@ object StorageCleaner {
      * let a long drive fill the storage), unless turned off.
      */
     fun watchCarLogs(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "StorageCleaner")) return
         val app = context.applicationContext
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         val tick = object : Runnable {

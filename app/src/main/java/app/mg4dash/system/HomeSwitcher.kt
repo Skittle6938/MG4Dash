@@ -79,6 +79,7 @@ object HomeSwitcher {
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.apply(context, "maintenance left")
+        try { SaicLog.maintenance(context, false) } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
         setPreferred(context, ours(context))
         return try {
             context.packageManager.setComponentEnabledSetting(
@@ -103,6 +104,7 @@ object HomeSwitcher {
         Prefs(context).valetAuto = false
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.apply(context, "maintenance left")
+        try { SaicLog.maintenance(context, false) } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
         noteHome(context)
         Log.i(TAG, "maintenance mode left, SAIC home kept: MG4Dash used as an app")
     }
@@ -214,7 +216,7 @@ object HomeSwitcher {
         for ((name, step) in steps) try { step() } catch (e: Throwable) { Log.w(TAG, "maintenance, $name: ${e.message}") }
     }
 
-    private fun maintenanceSteps(context: Context, auto: Boolean): List<Pair<String, () -> Unit>> = listOf(
+    internal fun maintenanceSteps(context: Context, auto: Boolean): List<Pair<String, () -> Unit>> = listOf(
         "profile vehicle" to { ProfileVehicle.cancel() },
         "profiles" to { Profiles.resume(context) },
         "wheel stars" to { WheelSide.values().forEach { WheelNative.sync(context, it) } },
@@ -223,6 +225,12 @@ object HomeSwitcher {
         "radio dash" to { if (!auto) RadioDashGuard.maintenanceOn(context) },
         // The car keeps its own radio in maintenance mode (the trial's switch undone, MG4Radio #6)
         "stock radio" to { StockRadioSwitch.apply(context, "maintenance") },
+        // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
+        "saic log" to { SaicLog.maintenance(context, true) },
+        // The car's own climate popup, bars and brightness back (06/12, Marc: in maintenance MG4Dash acts on nothing)
+        "climate popup overlay" to { Thread { try { HvacPopupOverlay.apply(context) } catch (e: Exception) { Log.w(TAG, "popup overlay: ${e.message}") } }.start() },
+        "bars" to { app.mg4dash.ui.EmbeddedApp.refreshImmersive(context) },
+        "brightness" to { app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(context) },
     )
 
     /**
@@ -232,6 +240,7 @@ object HomeSwitcher {
     fun stockHomeBack(context: Context): Boolean = try {
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.restore(context, "before MG4Dash's uninstall")
+        try { SaicLog.restoreForUninstall() } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
         context.packageManager.setComponentEnabledSetting(STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
         setPreferred(context, STOCK)
         (currentHome(context) == STOCK).also { Log.i(TAG, "SAIC home back before the uninstall → $it") }

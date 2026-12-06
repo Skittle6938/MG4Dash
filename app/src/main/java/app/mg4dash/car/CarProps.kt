@@ -59,6 +59,7 @@ object CarProps {
     private val mock = mutableMapOf<Int, Number>()
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "CarProps")) return
         appContext = context.applicationContext
         if (BuildConfig.MOCK) { seedMock(); return }
         connect()

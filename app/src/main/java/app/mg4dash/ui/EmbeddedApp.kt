@@ -159,6 +159,10 @@ object EmbeddedApp {
      * brought the top bar back; PolicyControl takes that flag off), only where MG4Dash's pop-up overlay is for this
      * SystemUI. Nothing out of full screen.
      */
+    /** [claims], or nothing in maintenance mode. */
+    internal fun claimsNow(maintenance: Boolean, self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, popupOverlay: Boolean) =
+        if (maintenance) emptyMap() else claims(self, fullscreen, mapPkg, callBarHidden, popupOverlay)
+
     internal fun claims(self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, popupOverlay: Boolean): Map<String, Set<ImmersiveMode>> = buildMap {
         if (!fullscreen) return@buildMap
         if (mapPkg != null) { put(self, setOf(ImmersiveMode.FULL)); put(mapPkg, setOf(ImmersiveMode.FULL)) }
@@ -175,7 +179,8 @@ object EmbeddedApp {
         // The car's package even on the emulator build (app.mg4dash.emu): the key of the common rule
         val self = ImmersivePolicy.MG4DASH
         val prefs = app.mg4dash.system.Prefs(context)
-        val wanted = claims(self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
+        // Nothing claimed in maintenance mode: MG4Dash's own entries taken out of policy_control (06/12, Marc)
+        val wanted = claimsNow(prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }
         // A refused write stops the pass, the tracking keys as they are: the re-read takes over

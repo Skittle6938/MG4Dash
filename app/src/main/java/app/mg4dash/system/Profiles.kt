@@ -256,6 +256,7 @@ object Profiles {
      */
     fun applyAtStart(c: Context, ready: () -> Boolean = { linkReady(app.mg4dash.car.CarBridge.state.value) },
                      handler: android.os.Handler = android.os.Handler(android.os.Looper.getMainLooper())) {
+        if (Maintenance.blocks(c, "profile at start")) return
         val boot = try { android.provider.Settings.Global.getInt(c.contentResolver, android.provider.Settings.Global.BOOT_COUNT) } catch (_: Exception) { null }
         if (!newBoot(c, boot)) return
         val choice = startChoice(c)

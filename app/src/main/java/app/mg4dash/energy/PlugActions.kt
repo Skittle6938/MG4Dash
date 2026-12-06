@@ -45,6 +45,7 @@ object PlugActions {
     private var powerOff: Job? = null
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "PlugActions")) return
         val app = context.applicationContext
         val prefs = Prefs(app)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -40,6 +40,7 @@ object WifiFirst {
     private val recheck = Runnable { evaluate("every ${RECHECK_MS / 60_000} min") }
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "WifiFirst")) return
         if (cm != null) return
         val c = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         cm = c

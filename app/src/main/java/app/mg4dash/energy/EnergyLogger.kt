@@ -77,6 +77,7 @@ object EnergyLogger {
     private val jobs = mutableListOf<kotlinx.coroutines.Job>()
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "EnergyLogger")) return
         val prefs = Prefs(context)
         val dir = context.getExternalFilesDir(null) ?: context.filesDir
         val file = File(dir, "energy_log.csv")

@@ -64,6 +64,7 @@ object ProfileAtReady {
     private var thread: HandlerThread? = null
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "ProfileAtReady")) return
         if (BuildConfig.MOCK || thread != null) return
         val c = context.applicationContext
         val t = HandlerThread("profile-ready").apply { start() }

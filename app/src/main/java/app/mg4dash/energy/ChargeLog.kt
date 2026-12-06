@@ -73,6 +73,7 @@ object ChargeLog {
     fun placeTitle(s: ChargeSession): String? = s.name?.takeIf { it.isNotBlank() } ?: s.placeName
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "ChargeLog")) return
         val appCtx = context.applicationContext
         val st = store(appCtx)
         scope.launch { _history.value = st.list() }

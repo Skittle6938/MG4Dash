@@ -23,6 +23,7 @@ object PhoneProfile {
     }
 
     fun start(context: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(context, "PhoneProfile")) return
         if (started) return
         started = true
         val app = context.applicationContext

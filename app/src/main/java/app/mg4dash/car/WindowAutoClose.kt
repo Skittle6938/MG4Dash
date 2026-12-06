@@ -87,6 +87,7 @@ object WindowAutoClose {
 
     /** At start and after each change of the settings: watches or stops watching. */
     fun apply(c: Context) {
+        if (app.mg4dash.system.Maintenance.blocks(c, "WindowAutoClose")) return
         appContext = c.applicationContext
         val s = settings(c)
         worker.post {

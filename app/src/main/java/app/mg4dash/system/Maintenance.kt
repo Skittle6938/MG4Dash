@@ -21,6 +21,13 @@ object Maintenance {
 
     fun on(context: Context): Boolean = Prefs(context).valetMode
 
+    /**
+     * The one guard of each automatic action (06/12, Marc): in maintenance mode MG4Dash acts on nothing (car, system,
+     * SAIC settings) and records nothing (trips, charges, data, map, its own log); only its rescue app and the way out
+     * stay. True when [what] must not start; leaving maintenance restarts MG4Dash in full, which starts it again.
+     */
+    fun blocks(context: Context, what: String): Boolean = try { on(context) } catch (_: Exception) { false }
+
     /** The floating lyrics pill closed as maintenance mode starts: nothing of MG4Dash stays on screen. */
     fun hideLyricsOverlay() {
         val main = Handler(Looper.getMainLooper())

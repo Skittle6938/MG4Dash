@@ -52,11 +52,17 @@ object HvacPopupOverlay {
     /** At launch (off the main thread): installs the overlay if needed, then enables it where it fits. */
     fun start(context: Context) {
         if (BuildConfig.MOCK) return
-        Thread { try { if (!fits(context) || ensureInstalled(context)) apply(context) } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") } }.start()
+        // In maintenance mode: only switched off, never installed
+        Thread { try { if (!wanted(context) || ensureInstalled(context)) apply(context) } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") } }.start()
     }
 
-    private fun apply(context: Context) {
-        val on = fits(context)
+    /** Enabled where it fits, never in maintenance mode (the car's own popup then, 06/12, Marc). */
+    internal fun wanted(fits: Boolean, maintenance: Boolean) = fits && !maintenance
+    private fun wanted(context: Context) = wanted(fits(context), Maintenance.on(context))
+
+    /** Enabled or disabled as [wanted] says (maintenance mode entered or left). Off the main thread. */
+    fun apply(context: Context) {
+        val on = wanted(context)
         val om = manager() ?: return
         try {
             val cur = enabled(om)
