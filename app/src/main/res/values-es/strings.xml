@@ -985,6 +985,7 @@
     <string name="st_web_engine_done">Hecho: la tarjeta Web app usa el nuevo motor.</string>
     <string name="st_web_engine_space">No hay suficiente espacio libre: %1$d MB necesarios, %2$d MB libres.</string>
     <string name="st_web_engine_refused">Instalación rechazada por el coche: %1$s</string>
+    <string name="st_web_engine_no_answer">Sin respuesta del coche tras 15 minutos: la instalación aún puede terminar y la línea lo indicará.</string>
     <string name="st_aa_none">no instalado</string>
     <string name="st_aa_busy">ya hay una actualización en curso</string>
     <string name="st_aa_available">MG4Link %1$s disponible</string>

@@ -137,11 +137,11 @@ object WebViewer {
                 // One end only: the installer's answer or none after a while, never a wait for ever (#180)
                 val ended = java.util.concurrent.atomic.AtomicBoolean(false)
                 lateinit var receiver: BroadcastReceiver
+                // No answer after a long while: said once, the installer's later answer still counts
                 val noAnswer = Runnable {
-                    if (!ended.compareAndSet(false, true)) return@Runnable
-                    try { app.unregisterReceiver(receiver) } catch (_: Exception) {}
+                    if (ended.get()) return@Runnable
                     Log.w(TAG, "no answer from the installer")
-                    apk.delete(); done(false)
+                    done(false)
                 }
                 receiver = object : BroadcastReceiver() {
                     override fun onReceive(c: Context, intent: Intent) {

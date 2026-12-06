@@ -985,6 +985,7 @@
     <string name="st_web_engine_done">Fertig: Die Web-App-Karte nutzt die neue Engine.</string>
     <string name="st_web_engine_space">Nicht genug freier Speicher: %1$d MB nötig, %2$d MB frei.</string>
     <string name="st_web_engine_refused">Installation vom Auto abgelehnt: %1$s</string>
+    <string name="st_web_engine_no_answer">Keine Antwort vom Auto nach 15 Minuten: Die Installation kann noch abschließen, die Zeile zeigt es dann an.</string>
     <string name="st_aa_none">nicht installiert</string>
     <string name="st_aa_busy">ein Update läuft bereits</string>
     <string name="st_aa_available">MG4Link %1$s verfügbar</string>
