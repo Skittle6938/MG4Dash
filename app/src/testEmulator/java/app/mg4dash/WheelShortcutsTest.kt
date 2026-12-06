@@ -159,4 +159,18 @@ class WheelShortcutsTest {
         assertEquals(0, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false))
         assertEquals(-1, WheelNative.desired("page/CLIMATE", valet = false))
     }
+
+    /** The keys the accessibility service learnt survive the stars' sync and a restart; only the old originals go (06/12). */
+    @Test fun learntKeysSurviveTheSync() {
+        val sp = c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE)
+        sp.edit().clear().putString("input_SWI69_RIGHT", "300").putInt("original_SWI69_RIGHT", 2).commit()
+        WheelNative.forgetOriginals(sp)
+        assertEquals("300", sp.getString("input_SWI69_RIGHT", null))
+        assertFalse(sp.contains("original_SWI69_RIGHT"))
+        // Later passes (each sync, each start) never touch the file again
+        sp.edit().putString("input_SWI69_LEFT", "299").commit()
+        WheelNative.forgetOriginals(sp)
+        assertEquals("299", sp.getString("input_SWI69_LEFT", null))
+        assertEquals("300", sp.getString("input_SWI69_RIGHT", null))
+    }
 }
