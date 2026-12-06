@@ -45,8 +45,8 @@ class LogOfficialTest {
     @Test fun settingBringsItBack() {
         Log.init(app, "1.9.0")
         val p = Prefs(app)
-        // The default follows the build (a local test build is -dev: whole log)
-        assertTrue(p.logFull)
+        // The default follows the build (-dev locally, official on GitHub's runners), then the user's choice stays
+        assertTrue(p.logFull == Log.fullByDefault(BuildConfig.VERSION_NAME))
         p.logFull = false; assertFalse(Prefs(app).logFull)
         // On again as the setting does: the whole log on disk in an official release
         p.logFull = true; Log.diskErrorsOnly = !p.logFull
