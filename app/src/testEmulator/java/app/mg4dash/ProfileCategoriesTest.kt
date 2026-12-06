@@ -53,6 +53,23 @@ class ProfileCategoriesTest {
         assertEquals(d, Profiles.dashboardOwner(c).id)
     }
 
+    @Test fun aSwitchWithoutTheDashboardRebuildsNothing() {
+        val b = create("B"); val d = create("C")
+        Profiles.enable(c, b, dash, false)
+        val before = Profiles.generation(c)
+        go(b)
+        assertEquals("B without its dashboard: the screens stay", before, Profiles.generation(c))
+        assertEquals(b, Profiles.current(c).id)
+        go(d)
+        assertEquals("C with its dashboard: rebuilt as before", before + 1, Profiles.generation(c))
+        go("p1")
+        assertEquals(before + 2, Profiles.generation(c))
+        go("p1")
+        assertEquals("the same profile again: nothing", before + 2, Profiles.generation(c))
+        Profiles.displayDashboard(c, d)
+        assertEquals("another dashboard opened for editing: rebuilt", before + 3, Profiles.generation(c))
+    }
+
     @Test fun copyIntoVisibleOwnerIsStagedAndSurvivesFurtherSwitches() {
         val b = create("B"); val d = create("C")
         go(b); theme(6); go("p1"); theme(2)
