@@ -29,6 +29,8 @@ jobs:
           python-version: '3.12'
       - name: Check translations
         run: python i18n/gen.py --check
+      - name: Check the release scripts
+        run: python -m unittest discover -s scripts -p 'test_*.py'
       - name: Check version progression
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
