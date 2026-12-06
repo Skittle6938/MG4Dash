@@ -74,7 +74,7 @@ object WheelShortcuts {
     const val OPEN = "windows/open"
     const val CLOSE = "windows/close"
     const val STOP = "windows/stop"
-    /** Short press only: the car's Climate function, SystemUI's climate pop-up (30/11, SWI69, [WheelNative]). */
+    /** Short press only: the car's Climate function, SystemUI's climate pop-up (30/11; every firmware 06/12, [WheelNative]). */
     const val HVAC_POPUP = "native/hvac_popup"
     /** Heated seats and steering wheel (#162): commands, for equipped cars only ([app.mg4dash.car.CarBridge.heatingShown]). */
     const val SEAT_HEAT_L = "heat/seat_l"
@@ -84,8 +84,11 @@ object WheelShortcuts {
         SEAT_HEAT_L -> R.string.pf_seat_left; SEAT_HEAT_R -> R.string.pf_seat_right; WHEEL_HEAT -> R.string.sc_wheel_heat
         else -> null
     }
-    /** The pop-up is offered where MG4Dash can set the car's "*" function. */
-    fun popupOffered(press: WheelPress, gen: Firmware.Gen = Firmware.gen) = press == WheelPress.SHORT && gen == Firmware.Gen.SWI69
+    /**
+     * The pop-up, on every firmware (06/12, Marc: the same "*" setting on all of them); where MG4Dash cannot set the
+     * car's function and read it back, the choice says to set it in the car's settings ([WheelNative.manual]).
+     */
+    fun popupOffered(press: WheelPress) = press == WheelPress.SHORT
 
     /**
      * What a press runs: nothing for the pop-up (the car opens it), and no page while the pop-up is shown (wheel on the

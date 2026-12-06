@@ -24,6 +24,7 @@
     <string name="pf_seat_left">Sedile riscaldato sinistro</string>
     <string name="pf_seat_right">Sedile riscaldato destro</string>
     <string name="wh_hvac_popup">Pop-up clima</string>
+    <string name="wh_set_in_car">Impostare questa stella su Clima nelle impostazioni dell’auto.</string>
     <string name="wh_title">Tasti stella al volante</string>
     <string name="wh_left">★ Stella sinistra</string>
     <string name="wh_right">☆ Stella destra</string>

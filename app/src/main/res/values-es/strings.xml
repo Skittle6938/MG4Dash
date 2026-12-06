@@ -24,6 +24,7 @@
     <string name="pf_seat_left">Asiento calefactable izquierdo</string>
     <string name="pf_seat_right">Asiento calefactable derecho</string>
     <string name="wh_hvac_popup">Ventana de climatización</string>
+    <string name="wh_set_in_car">Ajustar esta estrella en Climatización en los ajustes del vehículo.</string>
     <string name="wh_title">Teclas de estrella del volante</string>
     <string name="wh_left">★ Estrella izquierda</string>
     <string name="wh_right">☆ Estrella derecha</string>

@@ -24,6 +24,7 @@
     <string name="pf_seat_left">Vyhřívání levého sedadla</string>
     <string name="pf_seat_right">Vyhřívání pravého sedadla</string>
     <string name="wh_hvac_popup">Okno klimatizace</string>
+    <string name="wh_set_in_car">Tuto hvězdičku nastavte v nastavení vozu na Klimatizaci.</string>
     <string name="wh_title">Hvězdičky na volantu</string>
     <string name="wh_left">★ Levá hvězdička</string>
     <string name="wh_right">☆ Pravá hvězdička</string>

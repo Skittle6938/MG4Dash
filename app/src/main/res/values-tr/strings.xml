@@ -24,6 +24,7 @@
     <string name="pf_seat_left">Sol koltuk ısıtması</string>
     <string name="pf_seat_right">Sağ koltuk ısıtması</string>
     <string name="wh_hvac_popup">Klima açılır penceresi</string>
+    <string name="wh_set_in_car">Bu yıldızı aracın ayarlarında Klima olarak ayarlayın.</string>
     <string name="wh_title">Direksiyondaki yıldız tuşları</string>
     <string name="wh_left">★ Sol yıldız</string>
     <string name="wh_right">☆ Sağ yıldız</string>

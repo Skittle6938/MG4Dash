@@ -8,21 +8,42 @@ import app.mg4dash.car.CarBridge
 import java.util.concurrent.Executors
 
 /**
- * The car's own function of each "*" (SWI69, ICarIpkService: hvacCustomSwitch on the right, leftCustomSwitch on
- * the left), set from the short press chosen in MG4Dash's wheel shortcuts (30/11, Marc), the only press the car acts on:
+ * The car's own function of each "*", set from the short press chosen in MG4Dash's wheel shortcuts (30/11, Marc), the
+ * only press the car acts on:
  * - "Climate pop-up": the car's Climate function (0), so the car puts the wheel on the climate and SystemUI opens
  *   its popup natively;
  * - another MG4Dash action: no function (-1, read back as 255), so the car no longer acts on the press;
  * - nothing on the short press: the car's value is left as it is (set in the car's own settings).
  * No original value is kept nor put back any more (the "Restore" buttons are gone).
+ *
+ * Written where the car's own settings write it (06/12, every firmware): ICarIpkService on the A9 family (SWI69 tried,
+ * SWI173 same service and codes), VehicleSettingManager on the older firmwares (right "*" only). A value counts only
+ * once read back; where it cannot be written or is not read back, nothing more is written and the choice says to set
+ * the "*" in the car's settings ([manual]).
  */
 internal object WheelNative {
     /** The car's Climate function: the wheel on the climate and SystemUI's popup. */
     const val CLIMATE_POPUP = 0
     /** No function: the car does nothing on the press (Marc's value; tried on the left, SWI69 R45, 30/11). The car keeps one byte: it reads back 255. */
     const val NONE = -1
+    /** Write tries before giving up (the car's services may connect late after a start). */
+    private const val TRIES = 5
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+
+    /** Where each "*" stands: its function confirmed by the car, or to be set by hand in the car's settings. */
+    enum class Car { UNKNOWN, CONFIRMED, MANUAL }
+    private val status = java.util.EnumMap<WheelSide, Car>(WheelSide::class.java)
+    /** Called on the main thread when a "*" status changes (the wheel shortcuts window repaints). */
+    @Volatile var onStatus: (() -> Unit)? = null
+
+    /** The "*" must be set by hand in the car's settings (Climate pop-up chosen but not set by MG4Dash). */
+    fun manual(side: WheelSide): Boolean = synchronized(status) { status[side] == Car.MANUAL }
+
+    private fun mark(side: WheelSide, car: Car) {
+        val changed = synchronized(status) { (status.put(side, car) ?: Car.UNKNOWN) != car }
+        if (changed) main.post { onStatus?.invoke() }
+    }
 
     /** The car function wanted for this short press target; null: left as it is. */
     internal fun desired(shortTarget: String?, valet: Boolean): Int? = when {
@@ -31,29 +52,57 @@ internal object WheelNative {
         else -> NONE
     }
 
+    /** Reads and writes one "*" function on this firmware; null where the car's settings path is not there. */
+    internal interface Switch { fun read(): Int?; fun write(v: Int) }
+
+    private fun switchFor(side: WheelSide): Switch? {
+        val right = side == WheelSide.RIGHT
+        return when (Firmware.family) {
+            Firmware.Family.A9 -> CarBridge.ipkStar()?.let { ipk -> object : Switch {
+                override fun read() = if (right) ipk.hvacCustomSwitch() else ipk.leftCustomSwitch()
+                override fun write(v: Int) { if (right) ipk.setHvacCustomSwitch(v) else ipk.setLeftCustomSwitch(v) }
+            } }
+            Firmware.Family.LEGACY -> if (!right) null else object : Switch {
+                override fun read() = app.mg4dash.car.LegacyCar.rightStarFunction()
+                override fun write(v: Int) { app.mg4dash.car.LegacyCar.setRightStarFunction(v) }
+            }
+            else -> null
+        }
+    }
+
     fun sync(context: Context, side: WheelSide, attempt: Int = 0) {
-        if (BuildConfig.MOCK || Firmware.gen != Firmware.Gen.SWI69) return
+        if (BuildConfig.MOCK) return
         val c = context.applicationContext
         // The originals kept by the earlier versions (before 30/11) are forgotten, nothing is written for them
-        c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE).let { if (it.all.isNotEmpty()) it.edit().clear().apply() }
-        val want = desired(WheelShortcuts.action(c, side, WheelPress.SHORT), Prefs(c).valetMode) ?: return
+        if (attempt == 0) c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE).let { if (it.all.isNotEmpty()) it.edit().clear().apply() }
+        val want = desired(WheelShortcuts.action(c, side, WheelPress.SHORT), Prefs(c).valetMode)
+        if (want == null) { mark(side, Car.UNKNOWN); return }
         io.execute {
-            val ok = try { reconcile(side, want) } catch (e: Exception) { Log.w("StarKey", "factory button: ${e.message}"); false }
-            if (!ok && attempt < 5) main.postDelayed({ sync(c, side, attempt + 1) }, 1_500L * (attempt + 1))
+            val ok = try { reconcile(side, want, attempt) } catch (e: Exception) { Log.w("StarKey", "factory button: ${e.message}"); false }
+            when {
+                ok -> mark(side, Car.CONFIRMED)
+                attempt + 1 < TRIES -> main.postDelayed({ sync(c, side, attempt + 1) }, 1_500L * (attempt + 1))
+                else -> {
+                    // Given up: nothing more written; the climate pop-up choice tells to set it in the car
+                    Log.i("StarKey", "${side.name.lowercase()} star on ${Firmware.gen}: function $want not set and read back by MG4Dash, to set in the car's settings")
+                    mark(side, Car.MANUAL)
+                }
+            }
         }
     }
 
     /** The car keeps the function in one byte: -1 reads back as 255. */
     internal fun same(current: Int?, want: Int) = current != null && (current and 0xFF) == (want and 0xFF)
 
-    /** True once the car has [want]; otherwise writes it, the next pass reads it back. */
-    private fun reconcile(side: WheelSide, want: Int): Boolean {
-        val ipk = CarBridge.ipkStar() ?: return false
-        val right = side == WheelSide.RIGHT
-        val current = if (right) ipk.hvacCustomSwitch() else ipk.leftCustomSwitch()
+    /** True once the car has [want] (read back); otherwise writes it, the next pass reads it back. */
+    private fun reconcile(side: WheelSide, want: Int, attempt: Int): Boolean {
+        val sw = switchFor(side) ?: return false
+        val current = sw.read()
         if (same(current, want)) return true
-        Log.i("StarKey", "${side.name.lowercase()} star: car function $current → $want")
-        if (right) ipk.setHvacCustomSwitch(want) else ipk.setLeftCustomSwitch(want)
+        // Untried firmwares: each write in the log, to follow a first try
+        val untried = Firmware.gen != Firmware.Gen.SWI69
+        Log.i("StarKey", "${side.name.lowercase()} star: car function $current → $want${if (untried) " (${Firmware.gen}, untried, attempt ${attempt + 1})" else ""}")
+        sw.write(want)
         return false
     }
 }

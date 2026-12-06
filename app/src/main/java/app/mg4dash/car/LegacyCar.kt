@@ -267,6 +267,16 @@ object LegacyCar {
         return try { c.javaClass.getMethod(name).invoke(c) as? Int } catch (_: Exception) { null }
     }
 
+    /**
+     * The right "*" function (0x21407b15), as the car's own settings write it on these firmwares
+     * (VehicleSettingManager get/setHvacCustomSwitch, SWI68 R67); the left one has no setter there.
+     */
+    fun rightStarFunction(): Int? = vsInt("getHvacCustomSwitch")
+    fun setRightStarFunction(v: Int): Boolean {
+        val c = settingManager() ?: return false
+        return try { c.javaClass.getMethod("setHvacCustomSwitch", Int::class.javaPrimitiveType).invoke(c, v); true } catch (_: Exception) { false }
+    }
+
     /** Range+ (the driving settings themselves are read by [DriveSettings]). */
     fun readDriving(s: VehicleState): VehicleState =
         s.copy(enduranceMode = vsInt("getLongerEndurance")?.takeIf { it in 0..1 })
