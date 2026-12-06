@@ -15,8 +15,9 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * #111, 06/12: the OSM tile cache at 200 MB of tiles, the least recently shown going first; the last-shown days written
- * at most once a day per tile; a file far over the limit copied down to the most recently used tiles.
+ * #111, 06/12: the OSM tile cache at 200 MB of pages in use, the least recently shown going first; the last-shown days
+ * written at most once a day per tile; FULL auto-vacuum (Android's default) switched to INCREMENTAL, a file far over
+ * the limit giving its free pages back, by a copy in mode 0. The PC's SQLite makes mode 0 files: FULL set explicitly.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -26,9 +27,11 @@ class TileCacheTest {
     private val today = 20_000L
 
     /** osmdroid's table in [dir]: [n] tiles of [bytes] bytes, tile i downloaded on day [today] - [n] + i (30-day validity). */
-    private fun cache(dir: File, n: Int, bytes: Int): File {
+    private fun cache(dir: File, n: Int, bytes: Int, autoVacuum: Int = 0): File {
         val f = File(dir, "cache.db")
-        SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
+        // Without the locale table Android adds at the opening: the mode can be set before the first table
+        SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { d ->
+            d.execSQL("PRAGMA auto_vacuum = $autoVacuum")
             d.execSQL("CREATE TABLE IF NOT EXISTS tiles (key INTEGER , provider TEXT, tile BLOB, expires INTEGER, PRIMARY KEY (key, provider));")
             d.beginTransaction()
             for (i in 0 until n) d.insert("tiles", null, ContentValues().apply {
@@ -61,14 +64,63 @@ class TileCacheTest {
         db(f).use { d ->
             // The 10 oldest downloads were shown today, the others never since the update
             TileCache.writeShown(d, (0L until 10L).toList(), today)
-            TileCache.trim(d, max = 500_000, trimTo = 400_000)
+            TileCache.trim(d, max = 500_000, trimTo = 400_000, pause = 0, batch = 1)
+            assertTrue(TileCache.pages(d).used <= 400_000)
         }
         val left = keys(f)
-        assertEquals(40, left.size)
+        assertTrue("${left.size}", left.size in 20..40)
         // Shown today: kept, although downloaded first
         assertTrue(left.containsAll((0L until 10L).toList()))
         // Then the most recently downloaded of the others
-        assertEquals((70L until 100L).toList(), left.filter { it >= 10 })
+        val others = left.filter { it >= 10 }
+        assertEquals(((100L - others.size) until 100L).toList(), others)
+    }
+
+    /**
+     * Both modes: the size is the pages in use; FULL becomes INCREMENTAL, its free pages reused, the file kept. The
+     * FULL case runs only where the tests' SQLite takes the pragma (Robolectric's 3.8.7 ignores it: skipped there).
+     */
+    private fun pagesInUse(mode: Int) {
+        val f = cache(tmp.newFolder(), 300, 10_000, autoVacuum = mode)
+        db(f).use { d ->
+            org.junit.Assume.assumeTrue("auto_vacuum $mode not taken by this SQLite", TileCache.pages(d).autoVacuum == mode.toLong())
+            assertEquals(mode == 1, TileCache.incremental(d))
+            assertEquals(if (mode == 1) 2L else 0L, TileCache.pages(d).autoVacuum)
+            val fileBefore = f.length()
+            val freed = TileCache.trim(d, max = 2_000_000, trimTo = 1_500_000, pause = 0, batch = 10)
+            assertTrue("mode $mode: $freed", freed > 1_000_000)
+            val p = TileCache.pages(d)
+            assertTrue(p.used <= 1_500_000)
+            // The freed pages kept for the next tiles in both modes now: no page moved
+            assertTrue(p.freelist > 0)
+            // (the table of last-shown days added, a few pages)
+            assertTrue("mode $mode: $fileBefore → ${f.length()}", f.length() <= fileBefore + 4 * 4096)
+        }
+    }
+
+    @Test fun theSizeIsThePagesInUseWithoutAutoVacuum() = pagesInUse(0)
+    @Test fun theSizeIsThePagesInUseWithFullAutoVacuum() = pagesInUse(1)
+
+    @Test fun aFileFarOverGivesItsFreePagesBackByIncrementalVacuum() {
+        val f = cache(tmp.newFolder(), 300, 10_000, autoVacuum = 1)
+        db(f).use { d ->
+            org.junit.Assume.assumeTrue(TileCache.pages(d).autoVacuum == 1L)
+            TileCache.incremental(d)
+            TileCache.trim(d, max = 1_000_000, trimTo = 800_000, pause = 0, batch = 10)
+            assertFalse(TileCache.giveBack(d, f, fileMax = 2_000_000, keep = 1_200_000, pause = 0))
+            assertTrue("${f.length()}", f.length() <= 1_300_000)
+            assertTrue(keys(f).isNotEmpty())
+        }
+    }
+
+    @Test fun withoutAutoVacuumOnlyACopyGivesTheRoomBack() {
+        val g = cache(tmp.newFolder(), 300, 10_000)
+        db(g).use { d ->
+            TileCache.trim(d, max = 1_000_000, trimTo = 800_000, pause = 0, batch = 10)
+            assertTrue(TileCache.giveBack(d, g, fileMax = 2_000_000, keep = 1_200_000, pause = 0))
+            // Under the file limit: nothing to do
+            assertFalse(TileCache.giveBack(d, g, fileMax = 100_000_000, keep = 1_200_000, pause = 0))
+        }
     }
 
     @Test fun nothingWrittenForATileAlreadyNotedToday() {
@@ -87,7 +139,7 @@ class TileCacheTest {
 
     @Test fun underTheLimitNothingDeleted() {
         val f = cache(tmp.newFolder(), 10, 10_000)
-        db(f).use { d -> assertEquals(0L, TileCache.trim(d, max = 200_000, trimTo = 50_000)) }
+        db(f).use { d -> assertEquals(0L, TileCache.trim(d, max = 200_000, trimTo = 50_000, pause = 0)) }
         assertEquals(10, keys(f).size)
     }
 
