@@ -983,6 +983,8 @@
     <string name="st_web_engine_revert_confirm">Remettre le moteur web d\'origine (Chromium 66) ? Les sites récents ne s\'ouvriront plus dans la carte Web app.</string>
     <string name="st_web_engine_revert_ok">Remettre</string>
     <string name="st_web_engine_done">Terminé : la carte Web app utilise le nouveau moteur.</string>
+    <string name="st_web_engine_space">Pas assez de place libre : %1$d Mo nécessaires, %2$d Mo libres.</string>
+    <string name="st_web_engine_refused">Installation refusée par la voiture : %1$s</string>
     <string name="st_aa_none">non installé</string>
     <string name="st_aa_busy">une mise à jour est déjà en cours</string>
     <string name="st_aa_available">MG4Link %1$s disponible</string>
