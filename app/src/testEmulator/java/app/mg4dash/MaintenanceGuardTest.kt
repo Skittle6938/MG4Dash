@@ -108,4 +108,14 @@ class MaintenanceGuardTest {
         assertTrue(HomeSwitcher.switchToStock(ctx, auto = true))
         assertTrue(Maintenance.on(ctx))
     }
+
+    /** A start in maintenance mode: the way out, the rescue app and the undoing only; nothing that acts or records. */
+    @Test fun maintenanceStartRunsTheStrictMinimum() {
+        val steps = LauncherApp.MAINTENANCE_START
+        assertEquals(listOf("home", "fog overlay off", "gesture", "rescue", "radio dash off", "popup overlay off",
+            "bars released", "saic log on", "log quiet"), steps)
+        // The brightness is given back once, on entering, never at each start in maintenance
+        assertFalse(steps.any { "bright" in it })
+        assertEquals("the log goes quiet last", "log quiet", steps.last())
+    }
 }

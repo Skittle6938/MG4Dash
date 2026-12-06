@@ -76,8 +76,11 @@ object Rescue {
      */
     internal fun stockByRescue(context: Context, steps: List<Pair<String, () -> Unit>>? = null,
                                restart: (Context) -> Unit = { Maintenance.restartLight(it) }) {
+        val already = Prefs(context).valetMode
         Prefs(context).valetMode = true
         Prefs(context).valetAuto = false
+        // Already light (found by the maintenance start itself): nothing more to restart
+        if (already) return
         if (steps == null) HomeSwitcher.afterStockHome(context, false) else HomeSwitcher.afterStockHome(context, false, steps)
         restart(context)
     }

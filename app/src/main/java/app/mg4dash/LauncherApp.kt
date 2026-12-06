@@ -68,25 +68,25 @@ class LauncherApp : Application() {
      */
     private fun startMaintenance() {
         Log.i("App", "start ${BuildConfig.VERSION_NAME} in maintenance mode: the three-finger gesture only")
-        app.mg4dash.system.HomeSwitcher.init(this)
-        app.mg4dash.system.HomeSwitcher.ensureHome(this, "start, maintenance")
-        app.mg4dash.system.FogOverlay.start(this)
-        app.mg4dash.ui.ShortcutsPanel.init(this)
-        app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
-        app.mg4dash.system.Rescue.start(this)
-        app.mg4dash.system.Rescue.alive(this)
-        // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
-        if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this)
-        // What MG4Dash changed in the car stays undone (06/12, Marc): the car's own climate popup, bars and brightness,
-        // SAIC's debug log back on
-        app.mg4dash.system.HvacPopupOverlay.start(this)
-        app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
-        app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(this)
-        app.mg4dash.system.SaicLog.maintenance(this, true)
-        // Nothing recorded from here on, its own log included (errors only)
-        Log.i("App", "maintenance mode: nothing recorded from now on, errors only")
-        Log.quiet = true
+        for (step in MAINTENANCE_START) try { maintenanceStep(step) } catch (e: Throwable) { Log.e("App", "maintenance start, $step", e) }
     }
+
+    private fun maintenanceStep(step: String) { when (step) {
+        "home" -> { app.mg4dash.system.HomeSwitcher.init(this); app.mg4dash.system.HomeSwitcher.ensureHome(this, "start, maintenance") }
+        "fog overlay off" -> app.mg4dash.system.FogOverlay.start(this)
+        "gesture" -> { app.mg4dash.ui.ShortcutsPanel.init(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this) }
+        "rescue" -> { app.mg4dash.system.Rescue.start(this); app.mg4dash.system.Rescue.alive(this) }
+        // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
+        "radio dash off" -> { if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }
+        // What MG4Dash changed stays undone (06/12, Marc): these only take back MG4Dash's own changes, if any are left.
+        // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
+        "popup overlay off" -> app.mg4dash.system.HvacPopupOverlay.start(this)
+        "bars released" -> app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
+        "saic log on" -> app.mg4dash.system.SaicLog.maintenance(this, true)
+        // Nothing recorded from here on, its own log included (errors only)
+        "log quiet" -> { Log.i("App", "maintenance mode: nothing recorded from now on, errors only"); Log.quiet = true }
+        else -> Log.w("App", "maintenance start: unknown step $step")
+    } }
 
     /**
      * Safety net trials (build with -PcrashTest, never published): the crash of code that does not load, as on 19/11;
@@ -300,6 +300,13 @@ class LauncherApp : Application() {
     }
 
     companion object {
+        /**
+         * All a start in maintenance mode runs (06/12, Marc: MG4Dash acts on nothing and records nothing there): the way
+         * out (SAIC home known, the three-finger gesture), the rescue app, and what takes back MG4Dash's own changes.
+         */
+        internal val MAINTENANCE_START = listOf("home", "fog overlay off", "gesture", "rescue", "radio dash off",
+            "popup overlay off", "bars released", "saic log on", "log quiet")
+
         /**
          * The crash guard falls back to SAIC home after [CRASH_LIMIT] crashes, except in the driver's own maintenance
          * mode (SAIC home already, and the guard's own "auto" maintenance would end it at the next start; 06/12 review).
