@@ -156,6 +156,8 @@ object RadarRepo {
     private var zoneLimit: Int? = null
     /** The speed shown and checked: the car's, set right on the GPS (worker thread). */
     private var speedCalib = RadarSpeed()
+    /** What of the factor is on disk, and when it goes there (worker thread). */
+    private var speedSaves = RadarSpeed.Saves(1f, 0, 0L)
     /** Thresholds for the published fix, guarded by speedLock with the state. */
     private var thresholds: Thresholds? = null
     /** Counts speed readings even when the value hasn't changed. Guarded by speedLock. */
@@ -183,6 +185,7 @@ object RadarRepo {
         val sp = ctx!!.getSharedPreferences(SPEED_PREFS, Context.MODE_PRIVATE)
         worker.post {
             synchronized(speedLock) { speedCalib = RadarSpeed(sp.getFloat("k", 1f), sp.getInt("windows", 0)) }
+            speedSaves = RadarSpeed.Saves(speedCalib.k, speedCalib.windows, android.os.SystemClock.elapsedRealtime())
             movedAt = android.os.SystemClock.elapsedRealtime()
             speedWorker.removeCallbacks(speedTick); speedWorker.post(speedTick)
         }
@@ -194,6 +197,8 @@ object RadarRepo {
         job?.cancel(); job = null
         RadarAlert.stop()
         speedWorker.removeCallbacks(speedTick)
+        val c = ctx
+        worker.post { if (c != null) saveSpeed(c, final = true) }
         worker.post { speedWorker.removeCallbacks(speedTick); tiles.clear(); roads = emptyList(); cameras = emptyList(); graph = Ahead.Graph(emptyList()); loadedKeys = emptySet(); matcher.reset(); zoneCam = null }
         synchronized(speedLock) { thresholds = null; _state.value = State() }
         Log.i(TAG, "alerter off")
@@ -246,10 +251,7 @@ object RadarRepo {
         val gps = loc.takeIf { it.hasSpeed() }?.speed?.times(3.6f)
         if (synchronized(speedLock) { speedCalib.gps(loc.elapsedRealtimeNanos / 1_000_000L, car, gps, loc.takeIf { it.hasAccuracy() }?.accuracy,
                 loc.takeIf { android.os.Build.VERSION.SDK_INT >= 26 && it.hasSpeedAccuracy() }?.speedAccuracyMetersPerSecond,
-                loc.takeIf { it.hasBearing() }?.bearing) }) {
-            Log.i(TAG, "speed factor ${"%.3f".format(java.util.Locale.US, speedCalib.k)} (${speedCalib.windows} stretches)")
-            c.getSharedPreferences(SPEED_PREFS, Context.MODE_PRIVATE).edit().putFloat("k", speedCalib.k).putInt("windows", speedCalib.windows).apply()
-        }
+                loc.takeIf { it.hasBearing() }?.bearing) }) saveSpeed(c)
         val speed = synchronized(speedLock) { speedCalib.shown(car, gps) }
         last?.let { p -> val d = Geo.dist(p.latitude, p.longitude, loc.latitude, loc.longitude); if (d < 300) odo += d }
         last = loc
@@ -307,8 +309,28 @@ object RadarRepo {
                 _state.value = cur.withSpeed(speed, thresholds, cur)
             }
         }
-        return if (now - movedAt > RadarSpeed.PARKED_MS) RadarSpeed.PARKED_TICK_MS else RadarSpeed.TICK_MS
+        val parked = now - movedAt > RadarSpeed.PARKED_MS
+        // Just parked: the factor learnt on this drive goes to disk
+        if (parked && !wasParked) ctx?.let { c -> worker.post { saveSpeed(c, final = true) } }
+        wasParked = parked
+        return if (parked) RadarSpeed.PARKED_TICK_MS else RadarSpeed.TICK_MS
     }
+    @Volatile private var wasParked = false
+
+    /** The speed factor written when [RadarSpeed.Saves] says so (worker thread); the log says it only then. */
+    private fun saveSpeed(c: Context, final: Boolean = false) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val (k, w) = synchronized(speedLock) {
+            if (!speedSaves.due(speedCalib, now, final)) return
+            speedSaves.saved(speedCalib, now)
+            speedCalib.k to speedCalib.windows
+        }
+        speedWrites++
+        Log.i(TAG, "speed factor ${"%.3f".format(java.util.Locale.US, k)} ($w stretches)")
+        c.getSharedPreferences(SPEED_PREFS, Context.MODE_PRIVATE).edit().putFloat("k", k).putInt("windows", w).apply()
+    }
+    /** Writes of the speed factor since the start (tests, #111). */
+    @Volatile internal var speedWrites = 0
 
     private fun activeZone(): InZone? {
         val cam = zoneCam ?: return null

@@ -146,4 +146,37 @@ class RadarSpeedTest {
             RadarRepo.carSpeed = before
         }
     }
+
+    /** #111: an hour on a motorway, a stretch folded every ~5 s, writes the factor a handful of times, not 720. */
+    @Test fun anHourOfMotorwayWritesTheFactorRarely() {
+        val s = RadarSpeed()
+        val saves = RadarSpeed.Saves(s.k, s.windows, 0L)
+        var writes = 0; var folded = 0
+        val rnd = java.util.Random(7)
+        for (i in 0..3600) {
+            val t = i * 1000L
+            // The GPS 96 % of the car, with a little noise
+            if (s.gps(t, 110f, 110f * (0.96f + (rnd.nextFloat() - .5f) * .004f), 5f, 0.3f, 90f)) {
+                folded++
+                if (saves.due(s, t)) { saves.saved(s, t); writes++ }
+            }
+        }
+        println("radar factor: $writes writes for $folded stretches in an hour")
+        assertTrue("stretches $folded", folded > 500)
+        // The first three while it is learnt, then the settling, then at most one every 5 minutes
+        assertTrue("writes $writes", writes <= 3 + 10 + 12)
+        assertEquals(0.96f, s.k, 0.003f)
+        // Parked: what changed since is written once, nothing when nothing changed
+        val changed = saves.due(s, 3_601_000L, final = true)
+        if (changed) saves.saved(s, 3_601_000L)
+        assertFalse(saves.due(s, 3_700_000L, final = true))
+    }
+
+    @Test fun theFactorIsSavedWhileItIsLearnt() {
+        val s = RadarSpeed()
+        val saves = RadarSpeed.Saves(s.k, s.windows, 0L)
+        var writes = 0
+        for (n in 0 until 3) { s.cruise(n * 10_000L, 5, 100f, 96f); if (saves.due(s, n * 10_000L + 5_000)) { saves.saved(s, 0); writes++ } }
+        assertEquals(3, writes)
+    }
 }

@@ -82,4 +82,29 @@ class RadarSpeed(k: Float = 1f, windows: Int = 0) {
         const val PARKED_MS = 60_000L
         const val PARKED_TICK_MS = 1_000L
     }
+
+    /**
+     * When the factor goes to disk (#111): it settles within minutes and then moves by tiny steps at every steady
+     * stretch (each 5 s on a motorway, 720 writes an hour). Saved while it is still being learnt ([MIN_WINDOWS]
+     * stretches), when it moved by [MIN_STEP] at least, else at most every [EVERY_MS], and when the car stops or the
+     * alerter does ([final]). Pure logic: the caller writes when [due] says so, then calls [saved].
+     */
+    class Saves(k: Float, windows: Int, now: Long) {
+        private var k = k
+        private var windows = windows
+        private var at = now
+
+        fun due(c: RadarSpeed, now: Long, final: Boolean = false): Boolean {
+            if (c.k == k && c.windows == windows) return false
+            if (final || windows < MIN_WINDOWS) return true
+            return Math.abs(c.k - k) >= MIN_STEP || now - at >= EVERY_MS
+        }
+
+        fun saved(c: RadarSpeed, now: Long) { k = c.k; windows = c.windows; at = now }
+
+        companion object {
+            const val MIN_STEP = 0.002f
+            const val EVERY_MS = 5 * 60_000L
+        }
+    }
 }
