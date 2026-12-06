@@ -244,6 +244,8 @@ object HomeSwitcher {
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.restore(context, "before MG4Dash's uninstall")
         try { SaicLog.restoreForUninstall() } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
+        // The SAIC bars as the car has them: MG4Dash's entries out of policy_control (MG4Control's kept)
+        try { app.mg4dash.ui.EmbeddedApp.releaseAll(context) } catch (e: Exception) { Log.w(TAG, "bars: ${e.message}") }
         context.packageManager.setComponentEnabledSetting(STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
         setPreferred(context, STOCK)
         (currentHome(context) == STOCK).also { Log.i(TAG, "SAIC home back before the uninstall → $it") }

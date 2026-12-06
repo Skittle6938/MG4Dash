@@ -71,7 +71,12 @@ object Uninstaller {
 
     /** The global settings MG4Dash and its rescue app keep. */
     val SETTINGS_KEYS = listOf("mg4dash_alive", "mg4dash_home", "mg4dash_rescued", "mg4dash_rescue_ok", "mg4dash_rescue_busy",
-        "mg4dash_rescue_disabled", "mg4dash_rescue_recompiled", StockRadioSwitch.KEY, app.mg4dash.ui.PopupLeds.DELAY_KEY)
+        "mg4dash_rescue_disabled", "mg4dash_rescue_recompiled", StockRadioSwitch.KEY, app.mg4dash.ui.PopupLeds.DELAY_KEY,
+        // Its policy_control claims (emptied just before), the rescue's colours, the shortcuts strip, Radio Dash off for
+        // maintenance. Kept: mg4dash_theme (MG4Radio's colours and AM band), mg4dash_updates_wifi_only (MG4Link's
+        // updates), immersive_managed (shared with MG4Control)
+        ImmersivePolicy.OWNER_KEYS.getValue(ImmersivePolicy.MG4DASH), "mg4dash_rescue_colors", "mg4dash_shortcuts_strip",
+        RadioDashGuard.KEY)
 
     /** The resource overlays MG4Dash installs. */
     val OVERLAYS = listOf(FogOverlay.PKG, HvacPopupOverlay.PKG)
