@@ -1,6 +1,5 @@
 ﻿plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
@@ -57,9 +56,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -67,7 +63,7 @@ android {
         unitTests.all {
             it.maxHeapSize = "2g"
             // The suite keeps memory from test to test: 2 GB filled up around the S/T classes and the GC thrashed (29/11)
-            it.setForkEvery(80)
+            it.forkEvery = 80L
             // Screens rendered to images (category Screenshot): apart, slow (-Pscreenshots: them only; -PallTests: everything)
             it.useJUnit {
                 when {
@@ -96,7 +92,7 @@ dependencies {
     implementation("org.conscrypt:conscrypt-android:2.10.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18")
     testImplementation("androidx.test:core:1.6.1")
 }
 
@@ -108,3 +104,9 @@ tasks.configureEach {
 }
 
 apply(from = rootProject.file("gradle/robolectric-offline.gradle.kts"))
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}

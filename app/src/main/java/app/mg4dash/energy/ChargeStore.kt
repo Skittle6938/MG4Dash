@@ -100,7 +100,7 @@ class ChargeStore(private val dir: File) {
 
     // ── The session in progress ──
 
-    fun saveCurrent(s: ChargeSession?) = synchronized(lock) {
+    fun saveCurrent(s: ChargeSession?): Unit = synchronized(lock) {
         val f = File(dir, CURRENT)
         if (s == null) { f.delete(); return }
         dir.mkdirs()
