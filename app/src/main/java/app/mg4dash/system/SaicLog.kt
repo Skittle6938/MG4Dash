@@ -16,6 +16,9 @@ import app.mg4dash.BuildConfig
  * That app turns the log back on at each BOOT_COMPLETED, and the head unit boots at each start of the car, so with
  * the setting on MG4Dash checks again a few times after its start and turns it off each time it finds it on.
  * Logs already written are left alone (the "Limit the car's own system logs" setting trims them).
+ *
+ * In maintenance mode (the driver's or the crash guard's) the log is SAIC's again: switched back on, never off, until
+ * MG4Dash is home again. MG4Dash's uninstall switches it back on too. The setting itself is never changed by these.
  */
 object SaicLog {
     private const val TAG = "SaicLog"
@@ -64,9 +67,30 @@ object SaicLog {
 
     fun wanted(context: Context): Boolean = Prefs(context).saicLogOff
 
+    /** MG4Dash may switch the log off: the setting on, and not in maintenance mode. */
+    private fun mayStop(context: Context): Boolean = wanted(context) && !Prefs(context).valetMode
+
+    /** Maintenance mode entered ([on]) or left: the log back on while it lasts, off again after it if the setting is on. */
+    fun maintenance(context: Context, on: Boolean) {
+        if (on) {
+            handler?.removeCallbacksAndMessages(null)
+            if (wanted(context) && available() && !running()) turnOn("maintenance mode")
+            else Log.i(TAG, "maintenance mode: SAIC log left as it is")
+        } else {
+            Log.i(TAG, "maintenance mode left: checks ${if (wanted(context)) "started again" else "not needed"}")
+            check(context, "maintenance left"); start(context)
+        }
+    }
+
+    /** Before MG4Dash's uninstall: the log back on, whatever the setting (it stays saved but nothing reads it any more). */
+    fun restoreForUninstall() {
+        handler?.removeCallbacksAndMessages(null)
+        if (available() && !running()) turnOn("before MG4Dash's uninstall")
+    }
+
     /** At MG4Dash's start: with the setting on, the checks after start, then every half hour. */
     fun start(context: Context) {
-        if (BuildConfig.MOCK || !wanted(context) || !available()) return
+        if (BuildConfig.MOCK || !mayStop(context) || !available()) return
         val app = context.applicationContext
         val h = handler ?: HandlerThread("saic-log").apply { start() }.let { Handler(it.looper) }.also { handler = it }
         h.removeCallbacksAndMessages(null)
@@ -90,7 +114,7 @@ object SaicLog {
 
     /** With the setting on, turns SAIC's log off if it is on; true when it had to. */
     internal fun check(context: Context, why: String): Boolean {
-        if (!wanted(context) || !available() || !running()) return false
+        if (!mayStop(context) || !available() || !running()) return false
         Log.i(TAG, "SAIC log on ($why): turning it off")
         props.set(KERNEL, "0")
         props.set(APP, "0")
