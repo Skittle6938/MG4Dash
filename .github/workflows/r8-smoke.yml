@@ -20,7 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build the shrunk emulator APK
         run: chmod +x gradlew && ./gradlew --no-daemon -q :app:assembleEmulatorRelease
       - name: Enable KVM
