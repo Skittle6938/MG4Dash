@@ -62,6 +62,16 @@ class LogKeptTest {
         assertTrue("other files left alone", file(logs, "dropbox_seen", 5, 0).let { Log.prune(logs, now, current); it.exists() })
     }
 
+    /** #111: a new file (the last one full) trims the old ones at once, not only at the next start. */
+    @Test fun trimmedAtEachNewFile() {
+        val logs = Log.folder(app)
+        val old = file(logs, "mg4dash_20200101_000000.log", 10, System.currentTimeMillis() - 8 * day)
+        val line = "y".repeat(1024)
+        repeat((Log.FILE_BYTES / 1024 + 10).toInt()) { Log.i("Test", line); if (it % 500 == 0) Log.flush() }
+        Log.flush()
+        assertFalse("older than 7 days, gone at the new file", old.exists())
+    }
+
     /** The app started: lines on disk with the full date, the session line, the crash's whole stack written at once. */
     @Test fun linesAndTheCrashOnDisk() {
         // LauncherApp.onCreate called Log.init: the folder of the storage readable before unlock

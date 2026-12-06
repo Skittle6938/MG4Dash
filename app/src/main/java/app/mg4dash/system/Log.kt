@@ -29,8 +29,8 @@ object Log {
     const val KEEP_BYTES = 20L * 1024 * 1024
     /** A day's file bigger than this: the next lines go to a new one (so that [prune] can drop the old part). */
     const val FILE_BYTES = 4L * 1024 * 1024
-    /** Lines written at least this often; a warning or an error at once. */
-    const val FLUSH_MS = 3_000L
+    /** Lines written at least this often; a warning or an error at once (#111: every 3 s before). */
+    const val FLUSH_MS = 20_000L
     /** One crash record (the stack, an entry of Android's DropBox) at most this size. */
     const val RECORD_BYTES = 64 * 1024
     /** Lines waiting for the folder (before [init]): the last ones. */
@@ -140,6 +140,9 @@ object Log {
             val nf = File(d, fileName(now))
             outFile = nf
             out = java.io.BufferedWriter(java.io.OutputStreamWriter(java.io.FileOutputStream(nf, true), Charsets.UTF_8), 16 * 1024)
+            // A new file (a new day, or the last one full): the old ones trimmed now, not only at the next start, which
+            // can be weeks away on a car that sleeps instead of switching off (#111)
+            if (f != null) try { prune(d, now, nf) } catch (_: Throwable) {}
         }
         out!!.write(text); out!!.write("\n")
     }
