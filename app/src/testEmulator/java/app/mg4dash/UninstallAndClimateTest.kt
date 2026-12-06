@@ -27,14 +27,14 @@ class UninstallAndClimateTest {
         override fun remove(pkg: String): Boolean { log += "remove $pkg"; return pkg !in failing }
         override fun clearSettings() { log += "settings" }
     }
-    private val all = setOf("app.mg4dash.overlay.nofog", "app.mg4dash.web", "app.mg4dash.rescue", "app.mg4dash")
+    private val all = setOf("app.mg4dash.overlay.nofog", "app.mg4dash.overlay.hvacpopup", "app.mg4dash.web", "app.mg4dash.rescue", "app.mg4dash")
 
     @Test fun dashRemovesItselfLastAfterSaicHome() {
         val f = Fake(installed = all)
         val r = Uninstaller.uninstallDash(f, "app.mg4dash")
         assertNull(r.failed)
-        assertEquals(listOf("home", "remove app.mg4dash.overlay.nofog", "remove app.mg4dash.web", "settings", "remove app.mg4dash.rescue", "remove app.mg4dash"), f.log)
-        assertEquals(listOf(Step.HOME, Step.OVERLAY, Step.WEB, Step.SETTINGS, Step.RESCUE, Step.DASH), r.done)
+        assertEquals(listOf("home", "remove app.mg4dash.overlay.nofog", "remove app.mg4dash.overlay.hvacpopup", "remove app.mg4dash.web", "settings", "remove app.mg4dash.rescue", "remove app.mg4dash"), f.log)
+        assertEquals(listOf(Step.HOME, Step.OVERLAY, Step.OVERLAY, Step.WEB, Step.SETTINGS, Step.RESCUE, Step.DASH), r.done)
     }
 
     @Test fun nothingRemovedWithoutSaicHome() {
@@ -56,6 +56,17 @@ class UninstallAndClimateTest {
         val f = Fake(installed = all, failing = setOf("app.mg4dash.overlay.nofog"))
         assertEquals(Step.OVERLAY, Uninstaller.uninstallDash(f, "app.mg4dash").failed)
         assertFalse(f.log.any { it == "remove app.mg4dash" || it == "remove app.mg4dash.rescue" })
+    }
+
+    @Test fun climatePopupOverlayFailingStopsBeforeDash() {
+        val f = Fake(installed = all, failing = setOf("app.mg4dash.overlay.hvacpopup"))
+        assertEquals(Step.OVERLAY, Uninstaller.uninstallDash(f, "app.mg4dash").failed)
+        assertFalse(f.log.any { it == "remove app.mg4dash" || it == "remove app.mg4dash.rescue" })
+    }
+
+    @Test fun settingsClearedIncludeTheTrialsAndThePopupDelay() {
+        assertTrue("mg4dash_stock_radio_off" in Uninstaller.SETTINGS_KEYS)
+        assertTrue("mg4dash_popup_delay_ms" in Uninstaller.SETTINGS_KEYS)
     }
 
     @Test fun missingAddOnsSkipped() {
