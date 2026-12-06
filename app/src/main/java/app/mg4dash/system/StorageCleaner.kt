@@ -74,6 +74,10 @@ object StorageCleaner {
         context.cacheDir.listFiles()?.filter { it.name != "osmdroid-tiles" }?.forEach { f ->
             if (now - f.lastModified() > CACHE_AGE_MS) freed += deleteTree(f)
         }
+        // The speed cameras' tiles: the prepared area always kept (the driver chose its radius), the rest to 100 MB
+        freed += try {
+            app.mg4dash.radar.RadarRepo.keptArea(context)?.let { app.mg4dash.radar.RadarData.trim(context.filesDir, it) } ?: 0L
+        } catch (e: Exception) { Log.w(TAG, "radar: ${e.message}"); 0L }
         // The car's diagnostic logs, if allowed in Settings
         if (Prefs(context).raw.getBoolean("clean_car_logs", true)) freed += trimCarLogs(CAR_LOGS, CAR_LOGS_KEEP)
         Log.i(TAG, "cleaned ($reason): ${freed / 1024 / 1024} MB freed, free ${before / 1024 / 1024} → ${space().first / 1024 / 1024} MB")

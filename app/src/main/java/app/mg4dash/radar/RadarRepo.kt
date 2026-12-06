@@ -671,7 +671,7 @@ object RadarRepo {
     }
 
     /** Where an unfinished preparation was centred ("lat,lon"): taken up again at the next start (an update, a restart). */
-    private const val PREP_RESUME_KEY = "radar_prep_resume"
+    internal const val PREP_RESUME_KEY = "radar_prep_resume"
 
     /**
      * A preparation cut by the app stopping (an update, the car switched off) goes on at the next start, around the
@@ -782,7 +782,7 @@ object RadarRepo {
             prepThread = null
             Log.i(TAG, "preparing trips done: ${done - failed} / $total tiles, $failed failed")
             // When it was done (24/11): the window says so after a restart, from what is stored
-            resume.edit().remove(PREP_RESUME_KEY).putLong(PREPARED_AT_KEY, System.currentTimeMillis()).apply()
+            resume.edit().remove(PREP_RESUME_KEY).putLong(PREPARED_AT_KEY, System.currentTimeMillis()).putString(PREP_CENTER_KEY, "$lat,$lon").apply()
             show(PrepPhase.DONE)
         }
         return true
@@ -822,6 +822,24 @@ object RadarRepo {
     }
     @Volatile private var size: Pair<Int, Long> = 0 to 0L
     @Volatile private var sizeAt = 0L
+
+    /** Where the last preparation done to the end was centred ("lat,lon"; unknown before 06/12). */
+    const val PREP_CENTER_KEY = "radar_prep_center"
+
+    /**
+     * The tiles the daily cleaning keeps whatever their size (#111): the last preparation's area and an unfinished
+     * one's, at the radius now chosen. Null when a preparation was made but its place is not known (before 06/12) or
+     * one is running: nothing is trimmed then.
+     */
+    fun keptArea(context: Context): Set<RadarData.Key>? {
+        if (_prepare.value?.running == true) return null
+        val raw = Prefs(context).raw
+        fun at(key: String) = raw.getString(key, null)?.split(',')?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }
+        val centres = listOfNotNull(at(PREP_CENTER_KEY), at(PREP_RESUME_KEY))
+        if (centres.isEmpty() && preparedAt(context) > 0L) return null
+        val km = prepareRadius(Prefs(context).radarPrepareKm)
+        return centres.flatMap { (la, lo) -> prepareBoxes(la, lo, km).flatMap { boxTiles(it) } }.toSet()
+    }
 
     /** When the usual trips were last prepared to the end (0: not known, before 24/11 or never). */
     const val PREPARED_AT_KEY = "radar_prepared_at"
