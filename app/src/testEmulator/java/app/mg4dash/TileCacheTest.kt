@@ -116,6 +116,8 @@ class TileCacheTest {
     @Test fun withoutAutoVacuumOnlyACopyGivesTheRoomBack() {
         val g = cache(tmp.newFolder(), 300, 10_000)
         db(g).use { d ->
+            // Where the tests' SQLite makes every file in FULL whatever the pragma (Linux runner): skipped there
+            org.junit.Assume.assumeTrue("auto_vacuum 0 not taken by this SQLite", TileCache.pages(d).autoVacuum == 0L)
             TileCache.trim(d, max = 1_000_000, trimTo = 800_000, pause = 0, batch = 10)
             assertTrue(TileCache.giveBack(d, g, fileMax = 2_000_000, keep = 1_200_000, pause = 0))
             // Under the file limit: nothing to do
