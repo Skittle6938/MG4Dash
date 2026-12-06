@@ -27,6 +27,8 @@ class LogKeptTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val day = 24 * 3600_000L
 
+    @org.junit.After fun back() { Log.diskErrorsOnly = false }
+
     private fun file(dir: File, name: String, bytes: Int, at: Long) = File(dir, name).apply {
         parentFile!!.mkdirs(); writeBytes(ByteArray(bytes) { 'x'.code.toByte() }); setLastModified(at)
     }
@@ -64,6 +66,8 @@ class LogKeptTest {
 
     /** #111: a new file (the last one full) trims the old ones at once, not only at the next start. */
     @Test fun trimmedAtEachNewFile() {
+        // The whole log on disk, whatever the build (an official one writes errors only)
+        Log.diskErrorsOnly = false
         val logs = Log.folder(app)
         val old = file(logs, "mg4dash_20200101_000000.log", 10, System.currentTimeMillis() - 8 * day)
         val line = "y".repeat(1024)
@@ -74,13 +78,15 @@ class LogKeptTest {
 
     /** The app started: lines on disk with the full date, the session line, the crash's whole stack written at once. */
     @Test fun linesAndTheCrashOnDisk() {
-        // LauncherApp.onCreate called Log.init: the folder of the storage readable before unlock
+        // As LauncherApp.onCreate does, in the whole log's mode (a beta): not the build's own, which CI makes official
+        val version = "1.9.0-beta1"
+        Log.init(app, version)
         val logs = Log.folder(app)
         Log.i("Test", "a kept line")
         Log.flush()
         val text = Log.kept(logs).filter { it.name.endsWith(".log") }.joinToString("") { it.readText() }
         assertTrue(text, Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} I/Test {2}a kept line""").containsMatchIn(text))
-        assertTrue(text.contains("──── MG4Dash ${BuildConfig.VERSION_NAME} started ────"))
+        assertTrue(text.contains("──── MG4Dash $version started ────"))
         val error = IllegalStateException("boom", RuntimeException("deep cause"))
         val f = Log.recordCrash(Thread.currentThread(), error, System.currentTimeMillis())!!
         // Already on disk, without waiting for the writer: the process dies right after
