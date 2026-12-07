@@ -106,8 +106,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var livePower = opts.bool(LIVE_POWER, false)
     /** The tyres' temperatures under their pressures (Marc 19:17: an option, on by default). */
     private var tyreTemps = opts.bool(TYRE_TEMPS, true)
-    /** #182: the indicators and the wheels animated (Marc 19:06: an option, off by default). */
-    private var animations = opts.bool(ANIMATIONS, false)
+    /** #182: the indicators and the wheels animated (an option, on by default since Marc 19:59). */
+    private var animations = opts.bool(ANIMATIONS, true)
     /** The power bar shown now: the option on, READY, and no charge or V2L. */
     private var powerShown = false
     private val bar by lazy {
@@ -144,7 +144,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private fun readOptions() {
         hideOpenings = opts.bool(HIDE_OPENINGS, false)
         livePower = opts.bool(LIVE_POWER, false)
-        animations = opts.bool(ANIMATIONS, false)
+        animations = opts.bool(ANIMATIONS, true)
         val tempsWere = tyreTemps
         tyreTemps = opts.bool(TYRE_TEMPS, true)
         if (!tyreTemps) showTemps(listOf(null, null, null, null)) else if (!tempsWere) showTemps(tempsNow)
@@ -562,7 +562,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val BAR_H = 22f
         const val HIDE_OPENINGS = "hide_openings"
         const val LIVE_POWER = "live_power"
-        /** #182's option: the indicators and wheels animated; off by default. */
+        /** #182's option: the indicators and wheels animated; on by default (Marc 19:59). */
         const val ANIMATIONS = "animations"
         /** The tyres' temperatures under their pressures; on by default. */
         const val TYRE_TEMPS = "tyre_temps"

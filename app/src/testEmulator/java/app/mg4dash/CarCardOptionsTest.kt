@@ -55,15 +55,16 @@ class CarCardOptionsTest {
     }
 
     /** #182 (Marc 19:06): the animations are an option, off by default; off, nothing is read nor drawn. */
-    @Test fun animationsOffByDefault() {
+    /** Marc 19:59: the animations are on by default; switched off, nothing is read. */
+    @Test fun animationsOnByDefault() {
         CarCard.debugTurn = 1
         val c = card()
-        assertFalse(c.animated)
-        assertEquals("off: the indicator is not even read", app.mg4dash.showroom.CarMotion.Signal.NONE, c.motionSignal)
-        opts.setBool(CarCard.ANIMATIONS, true)
-        val on = card()
-        assertTrue(on.animated)
-        assertEquals(app.mg4dash.showroom.CarMotion.Signal.LEFT, on.motionSignal)
+        assertTrue(c.animated)
+        assertEquals(app.mg4dash.showroom.CarMotion.Signal.LEFT, c.motionSignal)
+        opts.setBool(CarCard.ANIMATIONS, false)
+        val off = card()
+        assertFalse(off.animated)
+        assertEquals("off: the indicator is not even read", app.mg4dash.showroom.CarMotion.Signal.NONE, off.motionSignal)
     }
 
     @Test fun hiddenColumnGivesTheCarMoreRoom() {

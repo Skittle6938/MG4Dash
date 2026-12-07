@@ -12,7 +12,7 @@ import android.os.SystemClock
 import android.view.View
 
 /**
- * The car card's car alive (#182, Marc 07/12, an option off by default): the indicators blink on the drawn car (a short
+ * The car card's car alive (#182, Marc 07/12, an option on by default): the indicators blink on the drawn car (a short
  * orange stroke with a little glow where Marc marked them: the black slot under the headlight, the mirror's seam and the
  * rear lamp's outer corner; 0.4 s on, 0.4 s off), and the wheels turn with the car's speed, backwards in R. Drawn over [CarImage] in its picture's pixels, as
  * [HeadLights]: only this light layer is redrawn, at each blink's edge and, while the wheels turn, 30 times a second;
