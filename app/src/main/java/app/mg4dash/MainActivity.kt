@@ -67,6 +67,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
+        // #193 trials (-PcrashTest, never published): home's main thread blocked before its first frame, or a minute after it
+        if (BuildConfig.CRASH_TEST == "freezestart") { app.mg4dash.system.Log.e("CrashTest", "freeze before the first frame"); while (true) Thread.sleep(60_000) }
+        if (BuildConfig.CRASH_TEST == "freeze") handler.postDelayed({ app.mg4dash.system.Log.e("CrashTest", "freeze"); while (true) Thread.sleep(60_000) }, 60_000)
         // MG4Dash Rescue's sign of life: once this screen is drawn, the code really loads
         app.mg4dash.system.Rescue.aliveAtFirstFrame(this)
         prefs = Prefs(this)

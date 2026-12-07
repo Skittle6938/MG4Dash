@@ -18,7 +18,9 @@ android {
         // 1.9.0, so that 1.9.0 itself and every later version are still offered to it (docs/RELEASE.md)
         if (System.getenv("CI") == null) versionNameSuffix = "-dev"
         // Safety net trials only (never published): -PcrashTest=once|always builds a MG4Dash whose code "does not load"
-        // at start (once: until MG4Dash Rescue has recompiled this install; always: every time). Empty otherwise.
+        // at start (once: until MG4Dash Rescue has recompiled this install; always: every time); native: a native crash
+        // at each start; freezestart: home's main thread blocked before its first frame; freeze: blocked a minute after
+        // it (#193). Empty otherwise.
         buildConfigField("String", "CRASH_TEST", "\"${project.findProperty("crashTest") ?: ""}\"")
     }
 

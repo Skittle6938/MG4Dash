@@ -60,14 +60,13 @@ class BootSplashActivity : Activity() {
         done = true
         handler.removeCallbacks(poll)
         val main = ComponentName(this, "app.mg4dash.MainActivity")
+        // Only a refusal counts (absent, disabled, not allowed), never a delay: a slow start or unlock is a healthy car.
+        // Anything else (nothing shown, a freeze, a loop) is MG4Dash Rescue's alone, the one that puts SAIC home back
         val opened = try {
-            if (packageManager.getComponentEnabledSetting(main) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED) false
-            else {
-                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(main)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-                true
-            }
+            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(main)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            true
         } catch (e: Throwable) { app.mg4dash.system.Log.w("BootSplash", "MG4Dash home not opened: ${e.message}"); false }
         val maintenance = try { app.mg4dash.system.Maintenance.on(this) } catch (_: Throwable) { false }
         if (fallsBackToStock(opened, maintenance)) {

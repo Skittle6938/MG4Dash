@@ -255,6 +255,27 @@ object Rescue {
         } catch (e: Throwable) { Log.w(TAG, "recompile $pkg: ${(e.cause ?: e).message}"); false }
     }
 
+    /**
+     * #193: the safety net in place before MG4Dash becomes the home: the rescue of this version installed and its code
+     * seen running (its answer to INIT, "versionCode:time", from this version or later). Right after a first install it
+     * is not yet (installed 30 s after the start): "Replace SAIC home" then waits for it.
+     */
+    fun ready(context: Context): Boolean {
+        if (BuildConfig.MOCK) return true
+        val ok = try { Settings.Global.getString(context.contentResolver, KEY_OK) } catch (_: Exception) { null }
+        return ready(installedVersion(context), ok, BUNDLED_VERSION)
+    }
+
+    internal fun ready(installed: Long, ok: String?, bundled: Long): Boolean =
+        installed >= bundled && (ok?.substringBefore(':')?.toLongOrNull() ?: -1L) >= bundled
+
+    /** The rescue installed or woken now, off the main thread (the driver is waiting for it). */
+    fun prepare(context: Context) {
+        if (BuildConfig.MOCK) return
+        val app = context.applicationContext
+        Thread { ensureInstalled(app) }.start()
+    }
+
     /** The rescue's answer to INIT after [since] (wall clock), as "versionCode:time". */
     internal fun answered(context: Context, since: Long): Boolean = try {
         Settings.Global.getString(context.contentResolver, KEY_OK)?.substringAfter(':')?.toLongOrNull()?.let { it >= since } == true

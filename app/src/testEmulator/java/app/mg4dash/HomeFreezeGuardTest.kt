@@ -56,4 +56,44 @@ class HomeFreezeGuardTest {
         assertEquals(null, Rescue.noticeText(null))
         assertEquals(null, Rescue.noticeText("recompiled"))
     }
+
+    // ── Replace SAIC home only with the safety net in place (#193 review, case 10) ──
+
+    @Test fun replaceWaitsForTheRescueOfThisVersion() {
+        val v = Rescue.BUNDLED_VERSION
+        assertTrue(Rescue.ready(v, "$v:1700000000000", v))
+        assertTrue("a later rescue", Rescue.ready(v + 1, "${v + 1}:1", v))
+        assertFalse("not installed yet (first install, 30 s after the start)", Rescue.ready(-1, null, v))
+        assertFalse("older rescue installed", Rescue.ready(v - 1, "${v - 1}:1", v))
+        assertFalse("installed, never answered", Rescue.ready(v, null, v))
+        assertFalse("installed, only the old one answered", Rescue.ready(v, "${v - 1}:1", v))
+        assertFalse("damaged answer", Rescue.ready(v, "garbage", v))
+    }
+
+    @Test fun theReplaceButtonAsksTheRescueFirst() {
+        val src = listOf(File("src/main/java/app/mg4dash/settings/SettingsActivity.kt"), File("app/src/main/java/app/mg4dash/settings/SettingsActivity.kt"))
+            .first { it.exists() }.readText()
+        val confirm = src.substringAfter("private fun confirmReplace()").substringBefore("private fun confirmValet()")
+        assertTrue(confirm.indexOf("Rescue.ready(this)") in 0 until confirm.indexOf("HomeSwitcher.replaceStock"))
+    }
+
+    // ── The main thread's stack written once per stall (case 16) ──
+
+    @Test fun aStallIsWrittenOnceThenNothing() {
+        assertEquals(app.mg4dash.system.MainWatch.Report.NONE, app.mg4dash.system.MainWatch.report(5_000, false))
+        assertEquals(app.mg4dash.system.MainWatch.Report.NONE, app.mg4dash.system.MainWatch.report(10_000, false))
+        assertEquals(app.mg4dash.system.MainWatch.Report.WRITE, app.mg4dash.system.MainWatch.report(10_001, false))
+        assertEquals("once", app.mg4dash.system.MainWatch.Report.NONE, app.mg4dash.system.MainWatch.report(60_000, true))
+        assertEquals(app.mg4dash.system.MainWatch.Report.RESET, app.mg4dash.system.MainWatch.report(2_000, true))
+    }
+
+    // ── Package changes of "Replace SAIC home" off the main thread (case 15) ──
+
+    @Test fun replaceSwitchesTheRadiosOffTheMainThread() {
+        val src = listOf(File("src/main/java/app/mg4dash/system/HomeSwitcher.kt"), File("app/src/main/java/app/mg4dash/system/HomeSwitcher.kt"))
+            .first { it.exists() }.readText()
+        val replace = src.substringAfter("fun replaceStock(").substringBefore("private fun radiosBack")
+        assertFalse(replace.contains("RadioDashGuard.maintenanceOff(context)"))
+        assertTrue(replace.contains("radiosBack(context)"))
+    }
 }
