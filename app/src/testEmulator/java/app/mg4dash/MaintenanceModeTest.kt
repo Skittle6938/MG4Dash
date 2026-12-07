@@ -84,4 +84,18 @@ class MaintenanceModeTest {
         p.valetMode = true
         assertFalse(app.mg4dash.system.FogOverlay.hides(ctx))
     }
+
+    /** 07/12: leaving maintenance, whatever the way, the overlay is asked for again at once (not at MG4Dash's next start). */
+    @Test fun fogButtonOverlayBackOnLeavingMaintenance() {
+        val p = Prefs(ctx)
+        p.shortcutsMenu = true
+        p.valetMode = true; p.valetAuto = true
+        app.mg4dash.system.HomeSwitcher.leaveMaintenanceKeepStock(ctx)
+        assertTrue("hidden again from the way out", app.mg4dash.system.FogOverlay.hides(ctx))
+        val src = java.io.File("src/main/java/app/mg4dash/system/HomeSwitcher.kt").readText()
+        for (f in listOf("fun replaceStock", "fun leaveMaintenanceKeepStock", "fun backAfterRescue")) {
+            val body = src.substringAfter(f).substringBefore("\n    fun ").substringBefore("\n    /**")
+            assertTrue("$f re-applies the fog overlay", body.contains("FogOverlay.maintenanceLeft("))
+        }
+    }
 }
