@@ -67,6 +67,45 @@ public class RescueService extends Service {
     static final long PING_WAIT_MS = 20_000;
     /** Between the two tries before MG4Dash counts as frozen. */
     static final long PING_GAP_MS = 30_000;
+    /** #193 review: the whole head unit restarting again and again with MG4Dash as the home. */
+    static final String MODE_LOOP = "loop";
+    static final int LOOP_BOOTS = 3;
+    static final long LOOP_WINDOW_MS = 10 * 60_000L;
+    static final String PREF_BOOTS = "boots";
+
+    /**
+     * Wall times of the boots in a row where MG4Dash never drew its home, this one added: one write per boot. A boot
+     * before this one where MG4Dash gave its sign of life (short trips: the car switched off before the boot's check)
+     * starts the count again, as does a check finding MG4Dash fine. Returns whether [LOOP_BOOTS] came within
+     * [LOOP_WINDOW_MS].
+     */
+    static boolean bootLoop(Context c, long now) {
+        android.content.SharedPreferences sp = c.getSharedPreferences("rescue", MODE_PRIVATE);
+        List<Long> times = new ArrayList<>();
+        if (!previousBootAlive(c))
+            for (String t : sp.getString(PREF_BOOTS, "").split(",")) try { long v = Long.parseLong(t); if (now - v < LOOP_WINDOW_MS && v <= now) times.add(v); } catch (NumberFormatException ignored) { }
+        times.add(now);
+        StringBuilder b = new StringBuilder();
+        for (Long t : times) { if (b.length() > 0) b.append(','); b.append(t); }
+        sp.edit().putString(PREF_BOOTS, b.toString()).commit();
+        return times.size() >= LOOP_BOOTS;
+    }
+
+    /** MG4Dash gave its sign of life (home drawn) during the boot before this one, or already during this one. */
+    static boolean previousBootAlive(Context c) {
+        try {
+            String v = Settings.Global.getString(c.getContentResolver(), KEY_ALIVE);
+            int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+            return v != null && Integer.parseInt(v.split(":")[0]) >= boot - 1;
+        } catch (Exception e) { return false; }
+    }
+
+    /** A check found MG4Dash fine: the boots counted so far were not a loop. Written only when there is something to clear. */
+    void bootsFine() {
+        android.content.SharedPreferences sp = getSharedPreferences("rescue", MODE_PRIVATE);
+        if (!sp.getString(PREF_BOOTS, "").isEmpty()) sp.edit().putString(PREF_BOOTS, "").commit();
+    }
+
     /** A USB key mounted (its path in the "volume" extra), or at boot the keys already in (no extra). */
     static final String MODE_USB = "usb";
     /** #193: this file at a USB key's root puts SAIC home back, with neither the touch screen nor ADB. */
@@ -196,12 +235,18 @@ public class RescueService extends Service {
 
         // In its crash guard's service mode, MG4Dash may well run (not as the home): it is brought back as the home once
         boolean auto = "auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME));
+        if (MODE_LOOP.equals(mode)) {
+            // The head unit restarting before any check could find MG4Dash fine: SAIC home at once
+            if (auto) return;
+            restoreStock(pm, stock, LOOP_BOOTS + " boots in " + LOOP_WINDOW_MS / 60_000 + " min without MG4Dash found fine");
+            return;
+        }
         if (MODE_WATCH.equals(mode)) {
             // #193: frozen while in use (right after a tap), long after the boot's check
             if (auto || !frozen()) { Log.i(TAG, "watch: MG4Dash answers"); return; }
             Log.w(TAG, "watch: MG4Dash's main thread no longer answers");
         } else {
-            if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); return; }
+            if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); bootsFine(); return; }
             if (auto) Log.w(TAG, "MG4Dash's crash guard put SAIC home: repairing and bringing it back");
         }
 

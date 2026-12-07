@@ -95,6 +95,9 @@ class LauncherApp : Application() {
     private fun crashTest() {
         val mode = BuildConfig.CRASH_TEST
         if (mode.isEmpty()) return
+        // #193 trials: "native" a native crash at each start (SIGSEGV); "freeze" and "freezestart" are home's (MainActivity)
+        if (mode == "native") { Log.e("CrashTest", "native crash"); android.os.Process.sendSignal(android.os.Process.myPid(), 11) }
+        if (mode == "freeze" || mode == "freezestart") return
         if (mode == "once") {
             val updated = try { packageManager.getPackageInfo(packageName, 0).lastUpdateTime } catch (_: Exception) { 0L }
             val done = try { android.provider.Settings.Global.getString(contentResolver, "mg4dash_rescue_recompiled") } catch (_: Exception) { null }
@@ -177,6 +180,8 @@ class LauncherApp : Application() {
         Thread { Log.i("Bars", "over other apps: ${app.mg4dash.ui.Fullscreen.overlayApps(this)}") }.start()
         // Separate safety net (MG4Dash Rescue): sign of life, and its installation if needed
         app.mg4dash.system.Rescue.start(this)
+        // A blocked main thread writes its stack once (#193 review: the next freeze tells its cause)
+        app.mg4dash.system.MainWatch.start()
         // Consumption map removed (1/11): file and accelerometer settings deleted
         java.io.File(filesDir, "consumption_map.json").takeIf { it.exists() }?.let { it.delete(); Log.i("App", "old consumption map deleted") }
         java.io.File(applicationInfo.dataDir, "shared_prefs/accel_cal.xml").takeIf { it.exists() }?.delete()

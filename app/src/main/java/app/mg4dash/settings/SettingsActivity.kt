@@ -1189,6 +1189,13 @@ class SettingsActivity : AppCompatActivity() {
 
     /** Full power animation of the live Power widget: drop-down list, preview on a mini map. */
     private fun confirmReplace() {
+        // #193: never the home without its safety net: the rescue of this version installed and answering first
+        if (!app.mg4dash.system.Rescue.ready(this)) {
+            Log.w("Valet", "replacing SAIC home refused: MG4Dash Rescue ${app.mg4dash.system.Rescue.installedVersion(this)} not ready")
+            app.mg4dash.system.Rescue.prepare(this)
+            app.mg4dash.ui.Toasts.show(this, getString(R.string.st_replace_wait_rescue), long = true)
+            return
+        }
         app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_replace), getString(R.string.st_replace_msg), getString(R.string.st_replace_btn), danger = false) {
             val ok = HomeSwitcher.replaceStock(this)
             Log.i("Valet", "replacing SAIC home → $ok")

@@ -524,6 +524,104 @@ public class RescueServiceTest {
         assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
     }
 
+    @Test public void nativeCrashLoopFoundByTheScan() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "1");
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < RescueService.CRASH_LIMIT; i++)
+            shadowOf(c.getSystemService(DropBoxManager.class)).addData("system_app_native_crash", now - 1000 - i,
+                    ("Process: " + DASH + "\nSignal 11\n").getBytes(StandardCharsets.UTF_8));
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
+        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertNotNull(i);
+        assertEquals(RescueService.MODE_CRASH, i.getStringExtra("mode"));
+    }
+
+    @Test public void nativeCrashesInMaintenanceStartNothing() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "0");
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 5; i++)
+            shadowOf(c.getSystemService(DropBoxManager.class)).addData("system_app_native_crash", now - 1000 - i,
+                    ("Process: " + DASH + "\nSignal 11\n").getBytes(StandardCharsets.UTF_8));
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+    }
+
+    // ── The whole head unit restarting in a loop (case 11) ──
+
+    @Test public void threeBootsWithoutHomeIn10MinPutSaicHomeBack() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        long t = 1_800_000_000_000L;
+        assertFalse(RescueService.bootLoop(service, t));
+        assertFalse(RescueService.bootLoop(service, t + 3 * 60_000));
+        assertTrue(RescueService.bootLoop(service, t + 6 * 60_000));
+        service.run(0, RescueService.MODE_LOOP, -1);
+        assertTrue(rescued(), rescued().startsWith("stock:"));
+        assertTrue(saicHomeEnabled());
+    }
+
+    @Test public void shortTripsAreNotALoop() {
+        // Car switched off before the boot's check each time, but MG4Dash drew its home during each boot
+        long t = 1_800_000_000_000L;
+        for (int i = 0; i < 5; i++) {
+            Settings.Global.putInt(cr, Settings.Global.BOOT_COUNT, BOOT + i);
+            Settings.Global.putString(cr, "mg4dash_alive", (BOOT + i - 1) + ":30000");
+            assertFalse("boot " + i, RescueService.bootLoop(service, t + i * 60_000));
+        }
+    }
+
+    @Test public void homeDrawnBeforeTheBootIsToldIsNotALoop() {
+        // MG4Dash drew its home during this very boot, before BOOT_COMPLETED reached the rescue
+        long t = 1_800_000_000_000L;
+        for (int i = 0; i < 5; i++) {
+            Settings.Global.putInt(cr, Settings.Global.BOOT_COUNT, BOOT + i);
+            Settings.Global.putString(cr, "mg4dash_alive", (BOOT + i) + ":20000");
+            assertFalse("boot " + i, RescueService.bootLoop(service, t + i * 60_000));
+        }
+    }
+
+    @Test public void bootsSpreadOverMoreThan10MinAreNotALoop() {
+        long t = 1_800_000_000_000L;
+        for (int i = 0; i < 5; i++) assertFalse(RescueService.bootLoop(service, t + i * 6 * 60_000L));
+    }
+
+    @Test public void aHealthyCheckStartsTheCountAgain() throws Exception {
+        dashIsHome();
+        long t = 1_800_000_000_000L;
+        RescueService.bootLoop(service, t);
+        RescueService.bootLoop(service, t + 60_000);
+        alive(BOOT);
+        service.run(0);
+        assertNull(rescued());
+        assertFalse(RescueService.bootLoop(service, t + 120_000));
+    }
+
+    @Test public void noLoopRestoreInMaintenanceNorAfterTheCrashGuard() throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        for (String home : new String[] { "0", "auto" }) {
+            Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, home);
+            for (int i = 0; i < 3; i++) new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+            Intent i;
+            while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+                assertFalse(home, RescueService.MODE_LOOP.equals(i.getStringExtra("mode")));
+        }
+    }
+
+    @Test public void theThirdQuickBootStartsTheLoopRestore() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "1");
+        boolean loop = false;
+        for (int n = 0; n < 3; n++) {
+            new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+            Intent i;
+            while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+                if (RescueService.MODE_LOOP.equals(i.getStringExtra("mode"))) loop = true;
+        }
+        assertTrue(loop);
+    }
+
     @Test public void saicHomeOfTheFirmware() {
         home(new ComponentName("com.example.launcher", "com.example.Home"));
         home(new ComponentName("com.saicmotor.setupwizard", "com.saicmotor.setupwizard.Wizard"));

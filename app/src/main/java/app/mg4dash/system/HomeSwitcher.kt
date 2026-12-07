@@ -76,9 +76,9 @@ object HomeSwitcher {
     fun replaceStock(context: Context): Boolean {
         Prefs(context).valetMode = false
         Prefs(context).valetAuto = false
-        // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it
-        RadioDashGuard.maintenanceOff(context)
-        StockRadioSwitch.apply(context, "maintenance left")
+        // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it (#193 review: the
+        // package changes off the main thread, the button's own)
+        radiosBack(context)
         FogOverlay.maintenanceLeft(context, "maintenance left, MG4Dash home")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)
@@ -97,6 +97,15 @@ object HomeSwitcher {
         }
     }
 
+    /** Radio Dash and the stock radio as outside maintenance mode: package changes only, on their own thread. */
+    private fun radiosBack(context: Context) {
+        val app = context.applicationContext
+        Thread({
+            try { RadioDashGuard.maintenanceOff(app) } catch (e: Exception) { Log.w(TAG, "Radio Dash back: ${e.message}") }
+            try { StockRadioSwitch.apply(app, "maintenance left") } catch (e: Exception) { Log.w(TAG, "stock radio: ${e.message}") }
+        }, "radios-back").start()
+    }
+
     /**
      * Out of maintenance mode with the SAIC home kept as the home (Discussion #111: MG4Dash used as an app, opened from
      * MG4Swipe): nothing disabled, Radio Dash back if it was switched off for maintenance, the rescue told.
@@ -104,8 +113,7 @@ object HomeSwitcher {
     fun leaveMaintenanceKeepStock(context: Context) {
         Prefs(context).valetMode = false
         Prefs(context).valetAuto = false
-        RadioDashGuard.maintenanceOff(context)
-        StockRadioSwitch.apply(context, "maintenance left")
+        radiosBack(context)
         FogOverlay.maintenanceLeft(context, "maintenance left, SAIC home kept")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)

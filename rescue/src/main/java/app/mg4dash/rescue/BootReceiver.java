@@ -58,6 +58,12 @@ public class BootReceiver extends BroadcastReceiver {
                     return;
                 case Intent.ACTION_BOOT_COMPLETED:
                     armScan(context);
+                    // #193 review: the whole head unit restarting in a loop with MG4Dash as the home
+                    if (RescueService.bootLoop(context, System.currentTimeMillis()) && homeChosen(context)) {
+                        Log.w(RescueService.TAG, "boot loop: SAIC home back");
+                        start(context, RescueService.MODE_LOOP, 0);
+                        return;
+                    }
                     // fall through: the boot's check, as always
                 case ACTION_CHECK: {
                     // CHECK: same check on demand (trial through ADB), with a delay in the "delay_ms" extra
@@ -122,7 +128,24 @@ public class BootReceiver extends BroadcastReceiver {
                 if (RescueService.isLoadCrash(text)) found = true;
             }
         }
+        // Native crashes over and over (#193 review): MG4Dash's own crash guard only sees Java ones
+        int natives = 0;
+        for (String tag : new String[] { "system_app_native_crash", "data_app_native_crash" }) {
+            long t = since;
+            DropBoxManager.Entry e;
+            while ((e = db.getNextEntry(tag, t)) != null) {
+                t = e.getTimeMillis();
+                String text = e.getText(512);
+                e.close();
+                if (text != null && text.contains("Process: app.mg4dash\n")) natives++;
+            }
+        }
         sp.edit().putLong(PREF_SCANNED, now).apply();
+        if (!found && natives >= RescueService.CRASH_LIMIT && homeChosen(context)) {
+            Log.w(RescueService.TAG, "crash log: " + natives + " native crashes of MG4Dash: check");
+            start(context, RescueService.MODE_CRASH, 0);
+            return;
+        }
         if (!found) {
             // #193: MG4Dash, the home, running: its main thread asked whether it still answers (frozen while in use)
             if (watched(context)) start(context, RescueService.MODE_WATCH, 0);
@@ -132,11 +155,16 @@ public class BootReceiver extends BroadcastReceiver {
         start(context, RescueService.MODE_CRASH, 0);
     }
 
-    /** MG4Dash is the home the driver chose ("1", never in maintenance) and its process runs: worth asking. */
-    static boolean watched(Context context) {
+    /** MG4Dash is the home the driver chose ("1"): never in maintenance mode nor after its crash guard. */
+    static boolean homeChosen(Context context) {
         String home = null;
         try { home = android.provider.Settings.Global.getString(context.getContentResolver(), RescueService.KEY_HOME); } catch (Exception ignored) { }
-        if (!"1".equals(home)) return false;
+        return "1".equals(home);
+    }
+
+    /** MG4Dash is the home the driver chose and its process runs: worth asking. */
+    static boolean watched(Context context) {
+        if (!homeChosen(context)) return false;
         try {
             java.util.List<android.app.ActivityManager.RunningAppProcessInfo> list =
                     context.getSystemService(android.app.ActivityManager.class).getRunningAppProcesses();
