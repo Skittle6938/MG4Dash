@@ -48,13 +48,14 @@ class IceAlertTest {
         assertTrue(a.min() >= 0.29f && a.max() <= 1f && a.max() - a.min() > 0.5f)
     }
 
-    @Test fun numberInIceBlueWithItsSnowflake() {
+    @Test fun snowflakeOnlyTheNumberKeepsItsColour() {
         val t = IceAlert.decorate(ctx, "Extérieur 1°", "1°", 1f)
         assertTrue(t is Spanned)
         val s = t as Spanned
         assertEquals("a snowflake right after the number", "Extérieur 1° ", s.toString())
-        val color = s.getSpans(0, s.length, ForegroundColorSpan::class.java).single()
-        assertEquals("1°", s.subSequence(s.getSpanStart(color), s.getSpanEnd(color)).toString())
+        // Marc, 18:27: the number keeps its own colour, only the snowflake is ice blue
+        assertEquals(0, s.getSpans(0, s.length, ForegroundColorSpan::class.java).size)
+        assertEquals(1, s.getSpans(0, s.length, android.text.style.ReplacementSpan::class.java).size)
         // Warm again: the text as it is
         assertEquals("Extérieur 6°", IceAlert.decorate(ctx, "Extérieur 6°", "6°", 6f).toString())
     }

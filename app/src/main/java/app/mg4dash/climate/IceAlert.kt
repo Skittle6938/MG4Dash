@@ -8,7 +8,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.text.style.ReplacementSpan
 import android.widget.TextView
 import app.mg4dash.R
@@ -18,7 +17,7 @@ import kotlin.math.cos
 
 /**
  * Risk of ice (07/12, Marc, version A): only on the Weather widget and the Vehicle page's outside temperature tile,
- * the number in ice blue and a small snowflake after it, from the car's own sensor. On at 3 °C or below, off again at 5 °C (no flicker around 3 °C).
+ * a small ice blue snowflake after the number, which keeps its own colour (Marc, 18:27), from the car's own sensor. On at 3 °C or below, off again at 5 °C (no flicker around 3 °C).
  * No sound, no window, nothing in maintenance mode. In the first 3 minutes after MG4Dash's start the snowflake blinks
  * softly, then stays still.
  */
@@ -61,8 +60,8 @@ object IceAlert {
     }
 
     /**
-     * [text] with the warning on [number] (the temperature as written in it, "1°" or "1 °C") when it is on: the number in
-     * ice blue and a snowflake after it. [text] as it is otherwise.
+     * [text] with the warning on [number] (the temperature as written in it, "1°" or "1 °C") when it is on: a snowflake
+     * after it, the number in its own colour. [text] as it is otherwise.
      */
     fun decorate(context: Context, text: CharSequence, number: String, outside: Float?): CharSequence {
         if (!shown(context, outside)) return text
@@ -71,7 +70,6 @@ object IceAlert {
         val end = i + number.length
         val color = app.mg4dash.ui.Themes.ice(context)
         return SpannableStringBuilder(text).apply {
-            setSpan(ForegroundColorSpan(color), i, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             insert(end, " ")
             setSpan(Snow(context, color), end, end + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
