@@ -1788,6 +1788,8 @@
     <string name="cc_opt_hide_desc">La voiture prend leur place, plus grande et centrée.</string>
     <string name="cc_opt_power">Puissance en direct sous la voiture</string>
     <string name="cc_opt_power_desc">Puissance consommée et récupérée, affichée en READY seulement.</string>
+    <string name="cc_opt_motion">Animations (clignotants et roues)</string>
+    <string name="cc_opt_motion_desc">Les clignotants clignotent sur la voiture, les roues tournent avec la vitesse.</string>
     <string name="st_clim_start">Clim au démarrage</string>
     <string name="st_clim_start_desc">Réglée une fois la voiture prête. Le profil de démarrage passe avant s\'il règle la clim.</string>
     <string name="st_clim_start_nothing">Ne rien faire</string>
