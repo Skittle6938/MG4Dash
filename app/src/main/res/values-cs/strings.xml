@@ -419,6 +419,7 @@
     <string name="upd_data_warning">Tato aktualizace stáhne %1$s MB dat: lépe přes Wi-Fi z hotspotu telefonu, nebo pokud možno přes USB.</string>
     <string name="rescue_stock">MG4Dash se nespustil: byla obnovena domovská obrazovka SAIC. Pro opětovné použití MG4Dash: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
     <string name="rescue_recompiled">MG4Dash se nespustil a byl automaticky opraven.</string>
+    <string name="rescue_usb">Domovská obrazovka SAIC obnovena záchranným souborem na USB disku (mg4dash_rescue.txt). Pro opětovné použití MG4Dash: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
     <string name="st_update_available">K dispozici verze %2$s (nainstalováno: %1$s)</string>
     <string name="st_update_install">Instalovat</string>
     <string name="st_update_confirm">Stáhnout a nainstalovat MG4Dash %1$s? Obrazovka se restartuje.</string>

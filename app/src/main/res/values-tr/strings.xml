@@ -419,6 +419,7 @@
     <string name="upd_data_warning">Bu güncelleme %1$s MB veri indirir: tercihen bir erişim noktasından Wi-Fi ile veya mümkünse USB ile.</string>
     <string name="rescue_stock">MG4Dash başlamadı: SAIC ana ekranı geri getirildi. MG4Dash\'e dönmek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
     <string name="rescue_recompiled">MG4Dash başlamadı ve otomatik olarak onarıldı.</string>
+    <string name="rescue_usb">SAIC ana ekranı bir USB bellekteki kurtarma dosyasıyla geri getirildi (mg4dash_rescue.txt). MG4Dash\'e dönmek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
     <string name="st_update_available">%2$s sürümü mevcut (yüklü: %1$s)</string>
     <string name="st_update_install">Yükle</string>
     <string name="st_update_confirm">MG4Dash %1$s indirilip yüklensin mi? Ekran yeniden başlayacak.</string>

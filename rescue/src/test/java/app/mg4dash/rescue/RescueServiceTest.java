@@ -48,6 +48,13 @@ public class RescueServiceTest {
     public static class Checked extends RescueService {
         Runnable onRelaunch = () -> {};
         final List<Long> pauses = new ArrayList<>();
+        /** MG4Dash's process running, and its answers to the pings in order (then always [answersAfter]). */
+        boolean running = false;
+        final java.util.ArrayDeque<Boolean> answers = new java.util.ArrayDeque<>();
+        boolean answersAfter = true;
+        int pings = 0;
+        @Override boolean dashRunning() { return running; }
+        @Override boolean responds() { pings++; return answers.isEmpty() ? answersAfter : answers.poll(); }
         @Override void pause(long ms) {
             pauses.add(ms);
             if (ms == RETRY_WAIT_MS) {
@@ -377,6 +384,144 @@ public class RescueServiceTest {
         assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\n"));
         assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash.rescue\nForeground: Yes\n"));
         assertFalse(RescueService.isForegroundAnr(null));
+    }
+
+    // ── #193 review: every way MG4Dash, the home, can fail ──
+
+    @Test public void drawnThenFrozenAtBootIsRescued() throws Exception {
+        // Sign of life given (first frame), then the main thread froze before anybody touched the screen: no ANR yet
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(false);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0);
+        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+        assertTrue("asked twice, 30 s apart", service.pauses.contains(RescueService.PING_GAP_MS));
+    }
+
+    @Test public void oneMissedAnswerIsNotAFreeze() throws Exception {
+        // A long start or a short stall: answers the second time
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(true);
+        service.run(0);
+        assertNull(rescued());
+        assertEquals(2, service.pings);
+    }
+
+    @Test public void notRunningIsNotAskedTheSignOfLifeDecides() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = false;
+        service.answersAfter = false;
+        service.run(0);
+        assertNull(rescued());
+        assertEquals(0, service.pings);
+    }
+
+    @Test public void frozenWhileInUseIsFoundByTheWatch() throws Exception {
+        // #193 itself: froze right after a tap, long after the boot's check
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(false);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+        assertEquals(DASH_HOME, preferredHome());
+    }
+
+    @Test public void frozenAgainInTheSameBootBringsSaicHomeBack() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(false);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued().startsWith("recompiled:"));
+        // Frozen again later in the same boot
+        service.answers.add(false); service.answers.add(false);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued().startsWith("stock:"));
+        assertTrue(saicHomeEnabled());
+        assertEquals("0", Settings.Global.getString(cr, RescueService.KEY_HOME));
+    }
+
+    @Test public void stillFrozenAfterTheRelaunchBringsSaicHomeBackAtOnce() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answersAfter = false;
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued().startsWith("stock:"));
+    }
+
+    @Test public void theWatchLeavesAnAnsweringDashAlone() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        // Crashes earlier in the boot do not matter to the watch: only whether it answers now
+        for (int i = 0; i < RescueService.CRASH_LIMIT; i++) crash(DASH);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertNull(rescued());
+        assertNull(opened());
+    }
+
+    @Test public void noWatchInMaintenanceNorAfterTheCrashGuard() throws Exception {
+        home(SAIC_HOME);
+        home(DASH_HOME);
+        service.running = true;
+        service.answersAfter = false;
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "0");
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertNull(rescued());
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "auto");
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertNull(rescued());
+        assertEquals(0, service.pings);
+    }
+
+    @Test public void nativeCrashesCount() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        for (int i = 0; i < RescueService.CRASH_LIMIT; i++)
+            shadowOf(service.getSystemService(DropBoxManager.class)).addData("system_app_native_crash",
+                    System.currentTimeMillis() - 5000 - i, ("Process: " + DASH + "\nSignal 11 (SIGSEGV)\n").getBytes(StandardCharsets.UTF_8));
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0);
+        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void theScanWatchesOnlyTheRunningHome() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+        android.app.ActivityManager.RunningAppProcessInfo dash = new android.app.ActivityManager.RunningAppProcessInfo();
+        dash.processName = DASH;
+        shadowOf(am).setProcesses(java.util.Collections.singletonList(dash));
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "1");
+        assertTrue(BootReceiver.watched(c));
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "0");
+        assertFalse("maintenance", BootReceiver.watched(c));
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "auto");
+        assertFalse("crash guard's SAIC home", BootReceiver.watched(c));
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "1");
+        shadowOf(am).setProcesses(java.util.Collections.emptyList());
+        assertFalse("not running: nothing to ask, and asking would start it", BootReceiver.watched(c));
+    }
+
+    @Test public void theScanStartsTheWatch() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        android.app.ActivityManager.RunningAppProcessInfo dash = new android.app.ActivityManager.RunningAppProcessInfo();
+        dash.processName = DASH;
+        shadowOf(c.getSystemService(android.app.ActivityManager.class)).setProcesses(java.util.Collections.singletonList(dash));
+        Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "1");
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
+        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertNotNull(i);
+        assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
     }
 
     @Test public void saicHomeOfTheFirmware() {

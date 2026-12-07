@@ -45,6 +45,17 @@ public class BootReceiver extends BroadcastReceiver {
                 case ACTION_SCAN:
                     scan(context);
                     return;
+                case Intent.ACTION_MEDIA_MOUNTED:
+                    // #193: a USB key with the rescue file puts SAIC home back
+                    context.startForegroundService(new Intent(context, RescueService.class)
+                            .putExtra("mode", RescueService.MODE_USB).putExtra("volume", volumeOf(intent)));
+                    return;
+                case Intent.ACTION_MEDIA_UNMOUNTED:
+                case Intent.ACTION_MEDIA_EJECT:
+                case Intent.ACTION_MEDIA_REMOVED:
+                case Intent.ACTION_MEDIA_BAD_REMOVAL:
+                    RescueService.usbRemoved(context, volumeOf(intent));
+                    return;
                 case Intent.ACTION_BOOT_COMPLETED:
                     armScan(context);
                     // fall through: the boot's check, as always
@@ -53,6 +64,12 @@ public class BootReceiver extends BroadcastReceiver {
                     Intent i = new Intent(context, RescueService.class);
                     if (intent.hasExtra("delay_ms")) i.putExtra("delay_ms", intent.getLongExtra("delay_ms", 90_000));
                     context.startForegroundService(i);
+                    // The USB keys already in at boot (their MEDIA_MOUNTED may come before the rescue listens)
+                    if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+                        try {
+                            context.startForegroundService(new Intent(context, RescueService.class).putExtra("mode", RescueService.MODE_USB));
+                        } catch (Exception e) { Log.w(RescueService.TAG, "usb at boot: " + e.getMessage()); }
+                    }
                     return;
                 }
                 case ACTION_UPDATED:
@@ -66,6 +83,11 @@ public class BootReceiver extends BroadcastReceiver {
         } catch (Exception e) {
             Log.w(RescueService.TAG, "start failed: " + e.getMessage());
         }
+    }
+
+    /** The mounted volume's path (file:///storage/<id>), or null. */
+    static String volumeOf(Intent intent) {
+        return intent.getData() != null ? intent.getData().getPath() : null;
     }
 
     /**
@@ -101,9 +123,26 @@ public class BootReceiver extends BroadcastReceiver {
             }
         }
         sp.edit().putLong(PREF_SCANNED, now).apply();
-        if (!found) return;
+        if (!found) {
+            // #193: MG4Dash, the home, running: its main thread asked whether it still answers (frozen while in use)
+            if (watched(context)) start(context, RescueService.MODE_WATCH, 0);
+            return;
+        }
         Log.w(RescueService.TAG, "crash log: MG4Dash's code does not load: check");
         start(context, RescueService.MODE_CRASH, 0);
+    }
+
+    /** MG4Dash is the home the driver chose ("1", never in maintenance) and its process runs: worth asking. */
+    static boolean watched(Context context) {
+        String home = null;
+        try { home = android.provider.Settings.Global.getString(context.getContentResolver(), RescueService.KEY_HOME); } catch (Exception ignored) { }
+        if (!"1".equals(home)) return false;
+        try {
+            java.util.List<android.app.ActivityManager.RunningAppProcessInfo> list =
+                    context.getSystemService(android.app.ActivityManager.class).getRunningAppProcesses();
+            if (list != null) for (android.app.ActivityManager.RunningAppProcessInfo p : list) if ("app.mg4dash".equals(p.processName)) return true;
+        } catch (Exception ignored) { }
+        return false;
     }
 
     private static Intent service(Context context, String mode, long delay) {
