@@ -410,7 +410,7 @@ class VehicleActivity : PageActivity() {
         cons.text = ConsumptionEstimator.average.value?.let { "${Units.consText(this, it)} ${Units.consUnit(this)}" } ?: "—"
         odo.value.text = s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(this, it.toFloat())), Units.distUnit(this)) } ?: "—"
         speed.value.text = s.speedKmh?.let { Units.speedText(this, it) } ?: "—"
-        outside.value.text = s.outsideTemp?.let { "${Math.round(it)} °C" } ?: "—"
+        s.outsideTemp.let { t -> if (t == null) outside.value.text = "—" else app.mg4dash.climate.IceAlert.put(outside.value, "${Math.round(t)} °C", "${Math.round(t)} °C", t) }
         charge.value.text = VehicleState.chargeStatusLabel(s.chargeStatus)
     }
 }
