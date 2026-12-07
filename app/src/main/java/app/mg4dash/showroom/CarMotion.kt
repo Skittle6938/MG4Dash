@@ -34,6 +34,9 @@ class CarMotion(context: Context) : View(context) {
     /** The indicator shown now (tests). */
     internal val shownSignal: Signal get() = signal
     private var signalSince = 0L
+    /** The stop lights: lit, steady, while the brake pedal is pressed (Marc 22:13). */
+    private var brake = false
+    internal val shownBrake: Boolean get() = brake
     /** The wheels' turning speed now, and the one it goes to (a new speed read changes the turning speed, never the angle). */
     private var degPerSec = 0f
     private var target = 0f
@@ -55,6 +58,13 @@ class CarMotion(context: Context) : View(context) {
         invalidate()
     }
 
+    /** The brake pedal pressed or not: the stop lights lit steady, off at once. */
+    fun setBrake(on: Boolean) {
+        if (on == brake) return
+        brake = on
+        invalidate()
+    }
+
     /** The speed (km/h, null unknown) and R engaged: the wheels' turning speed. */
     fun setMotion(speedKmh: Float?, reverse: Boolean) {
         val d = degreesPerSecond(speedKmh, reverse)
@@ -66,7 +76,7 @@ class CarMotion(context: Context) : View(context) {
 
     /** The card hidden: everything stops at once. */
     fun stop() {
-        signal = Signal.NONE; degPerSec = 0f; target = 0f; lastFrame = 0L
+        signal = Signal.NONE; brake = false; degPerSec = 0f; target = 0f; lastFrame = 0L
         removeCallbacks(frame)
         invalidate()
     }
@@ -98,6 +108,8 @@ class CarMotion(context: Context) : View(context) {
         val now = SystemClock.uptimeMillis()
         advance(now)
         drawWheels(c)
+        // The stop lights under the indicators: an indicator on the same side stays orange over the red
+        if (brake) drawStrokes(c, brakeStrokes(threeQuarter), BRAKE)
         if (signal != Signal.NONE && blinkOn(now - signalSince)) drawHalos(c)
     }
 
@@ -211,11 +223,16 @@ class CarMotion(context: Context) : View(context) {
     private val core = RadialGradient(0f, 0f, 1f, intArrayOf(0xFFFFC870.toInt(), AMBER, AMBER and 0x00FFFFFF),
         floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
 
-    private fun drawHalos(c: Canvas) {
+    private fun scale(): Float {
         val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
-        val k = box.width() / PaintShop.meta(context).getValue(view).w
-        // The strokes: a short glow (two wider, faint passes) then the stroke itself, no blur (drawn by the GPU)
-        for (st in strokes(threeQuarter, signal)) {
+        return box.width() / PaintShop.meta(context).getValue(view).w
+    }
+
+    /** [list] in [color]: a short glow (two wider, faint passes) then the stroke itself, no blur (drawn by the GPU). */
+    private fun drawStrokes(c: Canvas, list: List<Stroke>, color: Int) {
+        val k = scale()
+        strokePaint.color = color
+        for (st in list) {
             for ((wide, a) in GLOW_PASSES) {
                 strokePaint.strokeWidth = st.w * k * wide; strokePaint.alpha = (a * 255).toInt()
                 c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
@@ -223,6 +240,11 @@ class CarMotion(context: Context) : View(context) {
             strokePaint.strokeWidth = st.w * k; strokePaint.alpha = (STROKE_ALPHA * 255).toInt()
             c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
         }
+    }
+
+    private fun drawHalos(c: Canvas) {
+        val k = scale()
+        drawStrokes(c, strokes(threeQuarter, signal), STROKE)
         haloPaint.shader = gradient; corePaint.shader = core
         for (h in halos(threeQuarter, signal)) {
             c.save()
@@ -251,10 +273,26 @@ class CarMotion(context: Context) : View(context) {
         /** The far side's faint halos: the spread and the light itself, both well under full (Marc 19:06: not too intense). */
         private const val GLOW = .45f
         private const val CORE = .75f
-        /** The near side's strokes, "the middle ground" (Marc 19:21): a clear orange at 85 %, a short glow about 35 %. */
+        /**
+         * The near side's strokes, "the middle ground" (Marc 19:21): a clear orange at 85 %, a short glow around it. Marc
+         * 22:14, "a little more halo, but not too much": the glow 1.5 times wider and about 45 % (35 % before).
+         */
         const val STROKE = 0xFFFF9F1C.toInt()
         const val STROKE_ALPHA = .85f
-        private val GLOW_PASSES = listOf(3.4f to .17f, 2.2f to .2f)
+        internal val GLOW_PASSES = listOf(5.1f to .22f, 3.3f to .27f)
+        /** The stop lights (Marc 22:13): a clear red, not pinkish, drawn as the indicators (same stroke, same glow). */
+        const val BRAKE = 0xFFFF1A0E.toInt()
+        /** The brake pedal's pressure (0x2140159d, seen 4425 to 4500 pressed, 0 released): pressed above, released under. */
+        const val BRAKE_ON = 300
+        const val BRAKE_OFF = 100
+
+        /** The stop lights from the pedal's pressure, with [was] their state before: between the two thresholds, unchanged. */
+        fun brakeOf(pressure: Int?, was: Boolean): Boolean = when {
+            pressure == null -> false
+            pressure > BRAKE_ON -> true
+            pressure < BRAKE_OFF -> false
+            else -> was
+        }
         /** How fast the wheels' turning speed follows a new speed read, °/s² (0 → 30 km/h in about half a second). */
         const val ACCEL = 720f
         /** The disc on the rim's lip: the whole rim turns, never the tyre nor the arch around it. */
@@ -335,6 +373,19 @@ class CarMotion(context: Context) : View(context) {
             Stroke(825.3f, 249f, 909.6f, 249f, 6f),
             Stroke(1427.3f, 241.2f, 1447.8f, 208f, 6f),
         )
+        // The stop lights: the red of the near rear lamp, measured on the renders (07/12): in profile its diagonal bar and its
+        // upper bar to the tip, in three-quarter its vertical bar and its top. The third stop light does not show on them.
+        private val SIDE_BRAKE = listOf(
+            Stroke(1668f, 295f, 1711f, 223f, 10f),
+            Stroke(1702f, 212f, 1775f, 201f, 7f),
+        )
+        private val Q34_BRAKE = listOf(
+            Stroke(1416f, 274f, 1428f, 211f, 8f),
+            Stroke(1405f, 215f, 1427f, 209f, 6f),
+        )
+        private fun brakeStrokes(q: Boolean) = if (q) Q34_BRAKE else SIDE_BRAKE
+        internal fun brakeCount(q: Boolean) = brakeStrokes(q).size
+
         // The far side, unchanged since 19:06: x, y, radii, rotation, strength
         private val SIDE_RIGHT = listOf(
             Halo(58f, 430f, 6f, 30f, 0f, .4f),        // beyond the nose

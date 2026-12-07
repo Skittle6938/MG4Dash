@@ -125,6 +125,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     internal val animated: Boolean get() = animations
     /** The indicator the car shows now (tests). */
     internal val motionSignal get() = motion.shownSignal
+    internal val motionBrake get() = motion.shownBrake
 
     override fun options(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup = popup
         .toggle(context.getString(R.string.cc_opt_hide), context.getString(R.string.cc_opt_hide_desc), { hideOpenings }) {
@@ -471,19 +472,24 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var lastLook: PaintShop.Config? = null
 
     private var turnSeen: Int? = null
+    private var braking = false
 
     /**
      * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326: 1 left, 2 right)
-     * and the speed, four times a second; the gear (R) comes with the openings, once a second. The hazard lights cannot be
+     * the brake pedal's pressure (the stop lights) and the speed, four times a second; the gear (R) comes with the openings, once a second. The hazard lights cannot be
      * shown on the MG4 (07/12): no property of its firmware follows them (0x11400e03 is not declared, 0x21209324/25 are the
      * turn lamps' validity flags), so nothing else is read.
      */
     private suspend fun readMotion() {
-        if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setMotion(0f, false); return }
-        val (turn, speed) = withContext(Dispatchers.IO) {
-            if (BuildConfig.MOCK) debugTurn to (debugSpeed ?: CarBridge.state.value.speedKmh)
-            else try { CarProps.getInt(TURN) to CarBridge.readSpeed() } catch (_: Exception) { null to null }
+        if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setBrake(false); braking = false; motion.setMotion(0f, false); return }
+        val (turn, speed, pedal) = withContext(Dispatchers.IO) {
+            // The brake pedal's pressure (Marc 22:13: the stop lights); a property the car does not list is dropped at its first failed read
+            val pedal = try { CarProps.getInt(BRAKE_PRESSURE) } catch (_: Exception) { null }
+            if (BuildConfig.MOCK) Triple(debugTurn, debugSpeed ?: CarBridge.state.value.speedKmh, pedal)
+            else try { Triple(CarProps.getInt(TURN), CarBridge.readSpeed(), pedal) } catch (_: Exception) { Triple(null, null, pedal) }
         }
+        braking = app.mg4dash.showroom.CarMotion.brakeOf(pedal, braking)
+        motion.setBrake(braking)
         // The raw value logged at each change
         if (turnSeen != turn) {
             turnSeen = turn
@@ -582,6 +588,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         /** #182: the indicators' and the speed's reading period while the card is shown. */
         const val MOTION_MS = 250L
         const val TURN = 0x21409326
+        /** SENSOR_BRAKE_PEDAL_DRIVER_APPLIED_PRESSURE (its validity flag 0x214015a3 stays 0 pressed or not, 07/12: not used). */
+        const val BRAKE_PRESSURE = 0x2140159d
         /** GearView's R. */
         const val GEAR_R = 2
         /** Mock builds (screens, tests): the indicators and the speed. */

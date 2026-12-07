@@ -119,4 +119,31 @@ class CarCardOptionsTest {
         try { assertEquals(listOf("21°", "", "21°", "22°"), card().tempTexts) }
         finally { app.mg4dash.car.CarProps.setInt(0x2140155b + 1, 22, "test") }
     }
+
+    /** Marc 22:13: the stop lights from the brake pedal's pressure, pressed above 300, released under 100. */
+    @Test fun stopLightsFollowThePedal() {
+        val m = app.mg4dash.showroom.CarMotion
+        assertTrue(m.brakeOf(4425, false)); assertTrue(m.brakeOf(301, false))
+        assertFalse(m.brakeOf(0, true)); assertFalse(m.brakeOf(99, true))
+        assertTrue("between the two, unchanged", m.brakeOf(200, true)); assertFalse(m.brakeOf(200, false))
+        assertFalse("unreadable", m.brakeOf(null, true))
+        try {
+            app.mg4dash.car.CarProps.setInt(CarCard.BRAKE_PRESSURE, 4500, "test")
+            assertTrue(card().motionBrake)
+            opts.setBool(CarCard.ANIMATIONS, false)
+            assertFalse("animations off: not read", card().motionBrake)
+        } finally { app.mg4dash.car.CarProps.setInt(CarCard.BRAKE_PRESSURE, 0, "test") }
+    }
+
+    /** The stop lights hidden with the card: nothing read nor drawn once it is hidden. */
+    @Test fun stopLightsOffWhenHidden() {
+        try {
+            app.mg4dash.car.CarProps.setInt(CarCard.BRAKE_PRESSURE, 4500, "test")
+            val c = card()
+            assertTrue(c.motionBrake)
+            c.shown(false)
+            repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS) }
+            assertFalse(c.motionBrake)
+        } finally { app.mg4dash.car.CarProps.setInt(CarCard.BRAKE_PRESSURE, 0, "test") }
+    }
 }
