@@ -35,6 +35,7 @@ object CarProbe {
     @Synchronized fun poll(context: android.content.Context) {
         if (!ON) return
         val now = System.currentTimeMillis()
+        shownAt = android.os.SystemClock.uptimeMillis()
         val t = clock.format(java.util.Date(now))
         val lines = ArrayList<String>()
         val read = IDS.associateWith { CarProps.probeRead(it) }
@@ -71,6 +72,49 @@ object CarProbe {
     // ── The wide probe: every listed integer, boolean and integer-array property, by one listener ──
 
     private var wideStarted = false
+    /**
+     * When the car card last called [poll] (uptime): it does so four times a second only while shown, with its Animations
+     * option on and never in maintenance. The polling below runs only within [SHOWN_MS] of it.
+     */
+    @Volatile private var shownAt = Long.MIN_VALUE / 2
+    const val SHOWN_MS = 2_000L
+    /** The polling's tick, and the ticks a whole round of the refused properties is spread over (≤ 2 s). */
+    const val TICK_MS = 250L
+    const val ROUND_TICKS = 7
+    const val WATCH_MS = 30_000L
+
+    /**
+     * Watched every 30 s (coordinator 21:29, Marc 21:13): BAT_VOL on both areas, each noted apart with its status or
+     * exception; the 12 V battery's charge, status and load shedding; the motor's coolant and intake temperatures; two
+     * fault flags. An id with no area here is read on the areas the car declares for it.
+     */
+    val WATCH: Map<Int, IntArray?> = linkedMapOf(
+        CarProps.BAT_VOL to intArrayOf(0x1000000, 0),
+        0x2160F45B to null, 0x2140F45A to null, 0x2140F41E to null,
+        0x214015B3 to null, 0x214015B4 to null, 0x11600301 to null,
+        0x2140A156 to null, 0x2140A157 to null,
+    )
+
+    /** The batch read at each tick so that [total] properties take [ROUND_TICKS] ticks. */
+    internal fun batchSize(total: Int) = if (total <= 0) 0 else (total + ROUND_TICKS - 1) / ROUND_TICKS
+
+    /**
+     * Before the 30 s lines: for each watched property, whether the car's list ([declared], id → areas; null when unknown)
+     * holds it, with its declared type and areas; one it lacks is noted "absent" once and never read. Returns those lines
+     * and the (id, area) pairs to read.
+     */
+    internal fun watchPlan(declared: Map<Int, IntArray>?, t: String): Pair<List<String>, List<Pair<Int, Int>>> {
+        val lines = ArrayList<String>(); val reads = ArrayList<Pair<Int, Int>>()
+        for ((id, areas) in WATCH) {
+            val h = "0x${Integer.toHexString(id)}"
+            val listed = declared?.get(id)
+            if (declared != null && listed == null) { lines += "$t watch $h absent from the car's list: never read"; continue }
+            lines += "$t watch $h ${typeOf(id)}, " + (listed?.let { l -> "listed, areas " + l.joinToString(",") { "0x${Integer.toHexString(it)}" } } ?: "list unknown")
+            for (a in areas ?: listed ?: intArrayOf(0)) reads += id to a
+        }
+        return lines to reads
+    }
+
     /** A property changing more than this often in [BUSY_WINDOW_MS], once [BUSY_AFTER_MS] have passed, is set aside. */
     const val BUSY_CHANGES = 20
     const val BUSY_WINDOW_MS = 10_000L
@@ -78,7 +122,6 @@ object CarProbe {
     /** The wide probe stops by itself after this. */
     const val WIDE_MS = 2 * 3600_000L
     const val SNAPSHOT_MS = 5 * 60_000L
-    const val VOLTS_MS = 30_000L
 
     /** What the wide probe keeps of each property: its last value per area, its recent changes, set aside or not. */
     internal class Wide(val startedAt: Long) {
@@ -103,7 +146,7 @@ object CarProbe {
         }
     }
 
-    internal fun typeOf(id: Int) = when (id and 0x00FF0000) { 0x00200000 -> "bool"; 0x00400000 -> "int"; 0x00410000 -> "int[]"; else -> "?" }
+    internal fun typeOf(id: Int) = when (id and 0x00FF0000) { 0x00200000 -> "bool"; 0x00400000 -> "int"; 0x00410000 -> "int[]"; 0x00600000 -> "float"; else -> "?" }
 
     internal fun text(v: Any?): String = when (v) {
         is IntArray -> v.contentToString()
@@ -129,40 +172,60 @@ object CarProbe {
         }, { id, why -> synchronized(refused) { refused += "0x${Integer.toHexString(id)} $why"; if (id != 0) polled += id } })
         val t0 = clock.format(java.util.Date(startedAt))
         write(context, listOf(if (stop == null) "$t0 wide probe: not started (no service or list)"
-            else "$t0 wide probe started: every listed int, bool and int[] property (listened to, or read every second when the car refuses), changes only, for 2 h"))
+            else "$t0 wide probe started: every listed int, bool and int[] property (listened to, or read in rounds of ≤ 2 s while the card is shown when the car refuses), changes only, for 2 h"))
         if (stop == null) return
         // Written once a second, from a background thread; stopped after 2 h. Floats (not listened to): all read at the
         // start and every 5 min, and the 12 V candidates (BAT_VOL and any float between 10 and 16) every 30 s
         Thread({
-            var snapAt = 0L; var voltsAt = 0L
-            var volts: List<Pair<Int, Int>> = emptyList()
+            var snapAt = 0L; var watchAt = 0L; var flushAt = 0L
+            val declared = CarProps.declaredAreas()
+            val (planLines, watch) = watchPlan(declared, clock.format(java.util.Date()))
+            write(context, planLines)
+            // The refused properties' polling: a round spread over [ROUND_TICKS] ticks, only while the card is shown
+            var round = ArrayDeque<Pair<Int, Int>>(); var roundAt = 0L; var roundSize = 0
+            var lastRound = ""
             try {
                 while (System.currentTimeMillis() - startedAt < WIDE_MS) {
                     val now = System.currentTimeMillis()
+                    val shown = android.os.SystemClock.uptimeMillis() - shownAt <= SHOWN_MS
                     if (now - snapAt >= SNAPSHOT_MS) {
-                        snapAt = now; voltsAt = now
+                        snapAt = now
                         val snap = CarProps.floatSnapshot()
                         val t = clock.format(java.util.Date(now))
                         write(context, listOf("$t floats: ${snap.size} values") + snap.map { (id, area, v) -> "$t   float 0x${Integer.toHexString(id)} area=0x${Integer.toHexString(area)} = $v" })
-                        volts = snap.filter { (id, _, v) -> id == CarProps.BAT_VOL || v in 10f..16f }.map { (id, area, _) -> id to area }
-                            .ifEmpty { listOf(CarProps.BAT_VOL to 0x1000000) }
-                    } else if (now - voltsAt >= VOLTS_MS) {
-                        voltsAt = now
-                        write(context, listOf("${clock.format(java.util.Date(now))} 12 V candidates: " + volts.joinToString(" | ") { (id, area) ->
-                            "0x${Integer.toHexString(id)}/0x${Integer.toHexString(area)} ${CarProps.readFloatArea(id, area)}" }))
                     }
-                    val ids = synchronized(refused) { polled.toList() }
-                    for (id in ids) {
-                        val v = CarProps.readAny(id)
-                        if (v.isEmpty()) continue
-                        val at = System.currentTimeMillis()
-                        synchronized(pending) { wide.event(id, 0, v, at, clock.format(java.util.Date(at)))?.let { pending += "$it (read)" } }
+                    if (now - watchAt >= WATCH_MS) {
+                        watchAt = now
+                        val t = clock.format(java.util.Date(now))
+                        write(context, listOf("$t watch: " + watch.joinToString(" | ") { (id, area) -> "0x${Integer.toHexString(id)} ${CarProps.probeArea(id, area)}" }
+                            + (if (lastRound.isNotEmpty()) " || polling: $lastRound" else "")))
                     }
-                    Thread.sleep(1_000)
-                    val out = ArrayList<String>()
-                    synchronized(refused) { if (refused.isNotEmpty()) { out += "${clock.format(java.util.Date())} not registered: " + refused.joinToString(", "); refused.clear() } }
-                    synchronized(pending) { out += pending; pending.clear() }
-                    if (out.isNotEmpty()) write(context, out)
+                    if (!shown) { round.clear(); roundAt = 0L }
+                    else {
+                        if (round.isEmpty()) {
+                            val t1 = System.currentTimeMillis()
+                            if (roundAt != 0L) lastRound = "$roundSize properties, last round ${t1 - roundAt} ms"
+                            val ids = synchronized(refused) { polled.toList() }
+                            round = ArrayDeque(ids.flatMap { id -> (declared?.get(id) ?: intArrayOf(0)).map { id to it } })
+                            roundSize = round.size; roundAt = if (round.isEmpty()) 0L else t1
+                        }
+                        repeat(batchSize(roundSize)) {
+                            val (id, area) = round.removeFirstOrNull() ?: return@repeat
+                            val v = CarProps.readAt(id, area)
+                            if (v.isNotEmpty()) {
+                                val at = System.currentTimeMillis()
+                                synchronized(pending) { wide.event(id, area, v, at, clock.format(java.util.Date(at)))?.let { pending += "$it (read)" } }
+                            }
+                        }
+                    }
+                    Thread.sleep(TICK_MS)
+                    if (System.currentTimeMillis() - flushAt >= 1_000) {
+                        flushAt = System.currentTimeMillis()
+                        val out = ArrayList<String>()
+                        synchronized(refused) { if (refused.isNotEmpty()) { out += "${clock.format(java.util.Date())} not registered (polled instead while the card is shown): " + refused.joinToString(", "); refused.clear() } }
+                        synchronized(pending) { out += pending; pending.clear() }
+                        if (out.isNotEmpty()) write(context, out)
+                    }
                 }
             } catch (_: InterruptedException) { }
             stop?.invoke()

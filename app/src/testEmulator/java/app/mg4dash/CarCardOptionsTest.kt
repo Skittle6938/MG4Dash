@@ -41,22 +41,24 @@ class CarCardOptionsTest {
         return card
     }
 
-    /** 07/12: the hazard lights guessed from both turn lamps, with no indicator chosen; left and right from 0x21409326. */
-    @Test fun hazardGuessedFromBothLamps() {
-        assertTrue(CarCard.hazardFromLamps(0, 1_000, 1_100, 2_000))
-        assertFalse("a lamp seen too long ago", CarCard.hazardFromLamps(0, 500, 1_900, 2_000))
-        assertFalse("never seen", CarCard.hazardFromLamps(0, Long.MIN_VALUE / 2, 1_900, 2_000))
-        assertFalse("an indicator chosen", CarCard.hazardFromLamps(1, 1_900, 1_900, 2_000))
-        assertFalse("unknown", CarCard.hazardFromLamps(null, 1_900, 1_900, 2_000))
+    /**
+     * 07/12: 0x21209324/25 are the turn lamps' validity flags, not their state: no hazard lights guessed from them. Left
+     * and right come from 0x21409326 (1, 2), the hazard lights from its 3 only.
+     */
+    @Test fun noHazardGuessedFromTheValidityFlags() {
         try {
-            app.mg4dash.car.CarProps.setInt(CarCard.LAMP_LEFT, 1, "test"); app.mg4dash.car.CarProps.setInt(CarCard.LAMP_RIGHT, 1, "test")
+            app.mg4dash.car.CarProps.setInt(0x21209324, 1, "test"); app.mg4dash.car.CarProps.setInt(0x21209325, 1, "test")
             CarCard.debugTurn = 0
-            assertEquals(app.mg4dash.showroom.CarMotion.Signal.HAZARD, card().motionSignal)
+            assertEquals(app.mg4dash.showroom.CarMotion.Signal.NONE, card().motionSignal)
             CarCard.debugTurn = 1
-            assertEquals("the left indicator wins", app.mg4dash.showroom.CarMotion.Signal.LEFT, card().motionSignal)
+            assertEquals(app.mg4dash.showroom.CarMotion.Signal.LEFT, card().motionSignal)
+            CarCard.debugTurn = 3
+            assertEquals(app.mg4dash.showroom.CarMotion.Signal.HAZARD, card().motionSignal)
         } finally {
-            app.mg4dash.car.CarProps.setInt(CarCard.LAMP_LEFT, 0, "test"); app.mg4dash.car.CarProps.setInt(CarCard.LAMP_RIGHT, 0, "test")
+            app.mg4dash.car.CarProps.setInt(0x21209324, 0, "test"); app.mg4dash.car.CarProps.setInt(0x21209325, 0, "test")
         }
+        val src = java.io.File("src/main/java/app/mg4dash/cards/CarCard.kt").readText()
+        assertFalse(src.contains("LAMP_LEFT") || src.contains("hazardFromLamps") || src.contains("lampOf("))
     }
 
     @Test fun probeOnlyInTestBuilds() {

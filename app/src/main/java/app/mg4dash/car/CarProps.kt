@@ -265,20 +265,68 @@ object CarProps {
         }
         val errors = ArrayList<String>()
         for (area in intArrayOf(0, 0x1000000)) {
-            try {
-                val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                    .invoke(m, cls, id, area)
-                if (pv == null) { errors += "area=0x${Integer.toHexString(area)} null"; continue }
-                val status = try { pv.javaClass.getMethod("getStatus").invoke(pv) } catch (_: Throwable) { "?" }
-                val a = try { pv.javaClass.getMethod("getAreaId").invoke(pv) as Int } catch (_: Throwable) { area }
-                val v = pv.javaClass.getMethod("getValue").invoke(pv)
-                return "$type area=0x${Integer.toHexString(a)} status=$status value=$v"
-            } catch (e: Throwable) {
-                val c = e.cause ?: e
-                errors += "area=0x${Integer.toHexString(area)} ${c.javaClass.simpleName}: ${c.message}"
-            }
+            val r = probeAt(m, id, area, cls)
+            if (r.contains(" status=")) return "$type $r"
+            errors += r
         }
         return "$type " + errors.joinToString("; ")
+    }
+
+    private fun classOf(id: Int): Class<*> = when (id and 0x00FF0000) {
+        0x00200000 -> java.lang.Boolean::class.java
+        0x00600000 -> java.lang.Float::class.java
+        0x00400000 -> java.lang.Integer::class.java
+        0x00410000 -> Array<Int>::class.java
+        else -> Any::class.java
+    }
+
+    /** [id] read whole on [area]: "area=… status=… value=…", or "area=… Exception: message" (or "null"). */
+    private fun probeAt(m: Any, id: Int, area: Int, cls: Class<*> = classOf(id)): String = try {
+        val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(m, cls, id, area)
+        if (pv == null) "area=0x${Integer.toHexString(area)} null"
+        else {
+            val status = try { pv.javaClass.getMethod("getStatus").invoke(pv) } catch (_: Throwable) { "?" }
+            val a = try { pv.javaClass.getMethod("getAreaId").invoke(pv) as Int } catch (_: Throwable) { area }
+            val v = pv.javaClass.getMethod("getValue").invoke(pv)
+            "area=0x${Integer.toHexString(a)} status=$status value=${if (v is Array<*>) v.contentToString() else v}"
+        }
+    } catch (e: Throwable) {
+        val c = e.cause ?: e
+        "area=0x${Integer.toHexString(area)} ${c.javaClass.simpleName}: ${c.message}"
+    }
+
+    /** The probe's watched property (test builds): [id] on [area], with its status or the exception met. */
+    fun probeArea(id: Int, area: Int): String {
+        if (BuildConfig.MOCK) return mock[id]?.let { "area=0x${Integer.toHexString(area)} status=0 value=$it" } ?: "-"
+        val m = cpm ?: return "no service"
+        return probeAt(m, id, area)
+    }
+
+    /** Each property of the car's list with the areas it declares (none: the global area), or null if unreadable. */
+    fun declaredAreas(): Map<Int, IntArray>? {
+        if (BuildConfig.MOCK) return testDeclared?.associateWith { intArrayOf(0) }
+        val m = cpm ?: return null
+        return try {
+            @Suppress("UNCHECKED_CAST")
+            (m.javaClass.getMethod("getPropertyList").invoke(m) as List<Any>).associate { cfg ->
+                (cfg.javaClass.getMethod("getPropertyId").invoke(cfg) as Int) to
+                    ((cfg.javaClass.getMethod("getAreaIds").invoke(cfg) as? IntArray)?.takeIf { it.isNotEmpty() } ?: intArrayOf(0))
+            }
+        } catch (_: Throwable) { null }
+    }
+
+    /** The probe's polling (test builds): [id]'s value on [area] as text, "" when it cannot be read. */
+    fun readAt(id: Int, area: Int): String {
+        if (BuildConfig.MOCK) return mock[id]?.toString() ?: ""
+        val m = cpm ?: return ""
+        return try {
+            val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                .invoke(m, classOf(id), id, area) ?: return ""
+            val status = try { pv.javaClass.getMethod("getStatus").invoke(pv) as Int } catch (_: Throwable) { 0 }
+            val v = pv.javaClass.getMethod("getValue").invoke(pv)
+            (if (v is Array<*>) v.contentToString() else v.toString()) + if (status != 0) " (status $status)" else ""
+        } catch (_: Throwable) { "" }
     }
 
     /**
