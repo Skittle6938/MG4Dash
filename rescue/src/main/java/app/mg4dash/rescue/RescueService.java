@@ -58,6 +58,19 @@ public class RescueService extends Service {
 
     /** Why a check runs: the head unit's boot (or on demand), MG4Dash updated by itself, installed, or crashed. */
     static final String MODE_BOOT = "boot", MODE_UPDATED = "updated", MODE_CRASH = "crash";
+    /** #193: MG4Dash, the home, running: does its main thread still answer? (the rescue's own 5 min alarm) */
+    static final String MODE_WATCH = "watch";
+    /** Answered by MG4Dash's PingReceiver, on its main thread. */
+    static final String ACTION_PING = "app.mg4dash.PING";
+    static final ComponentName PING_RECEIVER = new ComponentName(DASH, "app.mg4dash.system.PingReceiver");
+    /** Longest wait for an answer (Android gives up on a frozen receiver after 10 s and answers for it). */
+    static final long PING_WAIT_MS = 20_000;
+    /** Between the two tries before MG4Dash counts as frozen. */
+    static final long PING_GAP_MS = 30_000;
+    /** A USB key mounted (its path in the "volume" extra), or at boot the keys already in (no extra). */
+    static final String MODE_USB = "usb";
+    /** #193: this file at a USB key's root puts SAIC home back, with neither the touch screen nor ADB. */
+    static final String USB_RESCUE_FILE = "mg4dash_rescue.txt";
 
     private boolean running;
     /** An update told while a check was running: its delay, -1 if none. Done right after the check. */
@@ -102,6 +115,15 @@ public class RescueService extends Service {
         String m = intent != null ? intent.getStringExtra("mode") : null;
         String mode = m != null ? m : MODE_BOOT;
         long since = intent != null ? intent.getLongExtra("since_elapsed", -1) : -1;
+        // A USB key: on its own thread, never queued behind a check that waits (the boot's 90 s)
+        if (MODE_USB.equals(mode)) {
+            String volume = intent.getStringExtra("volume");
+            new Thread(() -> {
+                try { usb(volume); } catch (Throwable t) { Log.e(TAG, "usb key failed", t); }
+                finally { stopSelf(startId); }
+            }, "rescue-usb").start();
+            return START_NOT_STICKY;
+        }
         if (!request(mode, delay)) return START_NOT_STICKY;
         new Thread(() -> {
             try {
@@ -174,8 +196,14 @@ public class RescueService extends Service {
 
         // In its crash guard's service mode, MG4Dash may well run (not as the home): it is brought back as the home once
         boolean auto = "auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME));
-        if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); return; }
-        if (auto) Log.w(TAG, "MG4Dash's crash guard put SAIC home: repairing and bringing it back");
+        if (MODE_WATCH.equals(mode)) {
+            // #193: frozen while in use (right after a tap), long after the boot's check
+            if (auto || !frozen()) { Log.i(TAG, "watch: MG4Dash answers"); return; }
+            Log.w(TAG, "watch: MG4Dash's main thread no longer answers");
+        } else {
+            if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); return; }
+            if (auto) Log.w(TAG, "MG4Dash's crash guard put SAIC home: repairing and bringing it back");
+        }
 
         // 2) Stop, recompile, relaunch: once per install and boot, then SAIC home
         if (alreadyRecompiled(pm)) { restoreStock(pm, stock, "MG4Dash still not starting after its recompilation"); return; }
@@ -372,7 +400,7 @@ public class RescueService extends Service {
      * MG4Dash healthy: sign of life during this boot (after [afterElapsed] if ≥ 0), fewer than [CRASH_LIMIT] crashes
      * since [sinceWall] (0: since the head unit booted), and no crash of code that does not load since its sign of life.
      */
-    boolean healthy(long afterElapsed, long sinceWall) {
+    boolean healthy(long afterElapsed, long sinceWall) throws InterruptedException {
         boolean alive = false;
         long aliveWall = -1;
         String v = Settings.Global.getString(getContentResolver(), KEY_ALIVE);
@@ -390,7 +418,47 @@ public class RescueService extends Service {
         boolean notLoading = alive && loadCrashAfter(Math.max(since, aliveWall));
         Log.i(TAG, "MG4Dash alive " + alive + " (" + v + ", boot " + boot + "), crashes " + crashes + ", frozen in front " + anrs
                 + (notLoading ? ", code not loading since" : ""));
-        return alive && crashes < CRASH_LIMIT && anrs < ANR_LIMIT && !notLoading;
+        if (!(alive && crashes < CRASH_LIMIT && anrs < ANR_LIMIT && !notLoading)) return false;
+        // #193: drawn once then frozen (its sign of life already given, nobody touching the screen yet)
+        if (frozen()) { Log.w(TAG, "MG4Dash gave its sign of life but its main thread no longer answers"); return false; }
+        return true;
+    }
+
+    /**
+     * MG4Dash running but its main thread not answering, twice [PING_GAP_MS] apart (a long start or a short stall is
+     * not a freeze). Not running: nothing to ask (its sign of life and crashes decide).
+     */
+    boolean frozen() throws InterruptedException {
+        if (!dashRunning()) return false;
+        if (responds()) return false;
+        Log.w(TAG, "MG4Dash did not answer: asked again in " + PING_GAP_MS / 1000 + " s");
+        pause(PING_GAP_MS);
+        if (!dashRunning()) return false;
+        return !responds();
+    }
+
+    /** MG4Dash's process is running; replaced in the tests. */
+    boolean dashRunning() { return running(DASH); }
+
+    /**
+     * MG4Dash's main thread answers: an ordered broadcast to its PingReceiver, which sets the result on that thread.
+     * A frozen one never does (Android then gives up on it and the result stays 0). Replaced in the tests.
+     */
+    boolean responds() throws InterruptedException {
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        int[] code = { 0 };
+        try {
+            sendOrderedBroadcast(new Intent(ACTION_PING).setComponent(PING_RECEIVER).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+                    null, new android.content.BroadcastReceiver() {
+                        @Override public void onReceive(Context c, Intent i) { code[0] = getResultCode(); done.countDown(); }
+                    }, null, 0, null, null);
+        } catch (Exception e) {
+            Log.w(TAG, "ping: " + e.getMessage());
+            return true;
+        }
+        boolean back = done.await(PING_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+        Log.i(TAG, "ping: " + (back ? "answer " + code[0] : "no answer in " + PING_WAIT_MS / 1000 + " s"));
+        return back && code[0] == 1;
     }
 
     /**
@@ -428,7 +496,8 @@ public class RescueService extends Service {
         int n = 0;
         try {
             DropBoxManager db = getSystemService(DropBoxManager.class);
-            for (String tag : new String[] { "system_app_crash", "data_app_crash" }) {
+            // Native crashes too (#193 review: a crash in native code was never counted)
+            for (String tag : new String[] { "system_app_crash", "data_app_crash", "system_app_native_crash", "data_app_native_crash" }) {
                 long t = since;
                 DropBoxManager.Entry e;
                 while ((e = db.getNextEntry(tag, t)) != null) {
@@ -468,6 +537,76 @@ public class RescueService extends Service {
             Log.w(TAG, "crash log: " + e.getMessage());
         }
         return false;
+    }
+
+    // ── #193: the way out with a USB key ──
+
+    /**
+     * A USB key with [USB_RESCUE_FILE] at its root: SAIC home back (re-enabled, preferred, opened; mg4dash_home 0), as
+     * maintenance mode does, nothing uninstalled, the file neither changed nor erased. Once per insertion (a new boot
+     * counts as one). Only when MG4Dash is home: SAIC home already in use is left as it is. [volume]: the key just
+     * mounted; null: the keys already in (boot).
+     */
+    void usb(String volume) {
+        List<java.io.File> roots = new ArrayList<>();
+        if (volume != null) roots.addAll(usbRoots(volume));
+        else roots.addAll(mountedRoots());
+        for (java.io.File root : roots) {
+            java.io.File f = new java.io.File(root, USB_RESCUE_FILE);
+            if (!f.isFile()) continue;
+            String id = root.getName();
+            if (!firstForThisInsertion(id)) { Log.i(TAG, "USB key " + root + ": rescue file already handled for this insertion"); return; }
+            PackageManager pm = getPackageManager();
+            if (!installed(pm, DASH)) { Log.i(TAG, "USB key " + root + ": rescue file, MG4Dash absent"); return; }
+            ComponentName stock = findStock(pm);
+            boolean stockDisabled = stock != null && pm.getComponentEnabledSetting(stock) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            if (!dashIsHome(pm, stockDisabled)) { Log.i(TAG, "USB key " + root + ": rescue file, SAIC home already in use"); return; }
+            restoreStock(pm, stock, "rescue file " + f, "usb");
+            return;
+        }
+        Log.i(TAG, "USB key " + (volume != null ? volume : "(at boot)") + ": no rescue file");
+    }
+
+    /** Where a mounted key [volume] (/storage/<id>) can be read: its own path, then vold's view of it. */
+    static List<java.io.File> usbRoots(String volume) {
+        List<java.io.File> out = new ArrayList<>();
+        java.io.File v = new java.io.File(volume);
+        out.add(v);
+        out.add(new java.io.File("/mnt/media_rw", v.getName()));
+        return out;
+    }
+
+    /** The removable volumes mounted now: /storage's own, internal storage excluded. */
+    static List<java.io.File> mountedRoots() {
+        List<java.io.File> out = new ArrayList<>();
+        java.io.File[] list = new java.io.File("/storage").listFiles();
+        if (list != null) for (java.io.File d : list) {
+            if (d.getName().equals("emulated") || d.getName().equals("self")) continue;
+            out.addAll(usbRoots(d.getPath()));
+        }
+        return out;
+    }
+
+    static final String PREF_USB_DONE = "usb_done";
+
+    /** True the first time for the key [id] since it was inserted (or since the boot); marked then. */
+    boolean firstForThisInsertion(String id) {
+        android.content.SharedPreferences sp = getSharedPreferences("rescue", MODE_PRIVATE);
+        String mark = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1) + ":" + id;
+        java.util.Set<String> done = new java.util.HashSet<>(sp.getStringSet(PREF_USB_DONE, new java.util.HashSet<>()));
+        if (done.contains(mark)) return false;
+        done.add(mark);
+        sp.edit().putStringSet(PREF_USB_DONE, done).commit();
+        return true;
+    }
+
+    /** The key [volume] taken out: its next insertion counts again. */
+    static void usbRemoved(Context c, String volume) {
+        if (volume == null) return;
+        String id = new java.io.File(volume).getName();
+        android.content.SharedPreferences sp = c.getSharedPreferences("rescue", MODE_PRIVATE);
+        java.util.Set<String> done = new java.util.HashSet<>(sp.getStringSet(PREF_USB_DONE, new java.util.HashSet<>()));
+        if (done.removeIf(m -> m.endsWith(":" + id))) sp.edit().putStringSet(PREF_USB_DONE, done).commit();
     }
 
     /** Action of MG4Dash's WakeReceiver. */
@@ -527,7 +666,10 @@ public class RescueService extends Service {
         putGlobal(KEY_STOCK_RADIO_OFF, "0");
     }
 
-    private void restoreStock(PackageManager pm, ComponentName stock, String why) {
+    private void restoreStock(PackageManager pm, ComponentName stock, String why) { restoreStock(pm, stock, why, "stock"); }
+
+    /** SAIC home back; [mark] tells MG4Dash why at its next start ("stock", "usb"). */
+    private void restoreStock(PackageManager pm, ComponentName stock, String why, String mark) {
         Log.w(TAG, why + ": restoring SAIC home " + stock);
         // SAIC home from now on, not tried again at each boot (only a new install of MG4Dash gets checked again)
         putGlobal(KEY_HOME, "0");
@@ -535,7 +677,7 @@ public class RescueService extends Service {
         if (stock == null) { Log.e(TAG, "no SAIC home found"); return; }
         pm.setComponentEnabledSetting(stock, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
         setPreferred(pm, stock);
-        mark("stock");
+        mark(mark);
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .setComponent(stock).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

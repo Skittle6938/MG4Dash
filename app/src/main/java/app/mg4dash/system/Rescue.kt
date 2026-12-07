@@ -103,9 +103,12 @@ object Rescue {
     /** At launch: possible rescue app intervention, its installation. The sign of life comes with the first frame. */
     fun start(context: Context) {
         if (BuildConfig.MOCK) return
+        showPendingNotice(context)
         when (takeRescued(context)) {
             // SAIC home put back by the rescue: a service mode of its own (not to be retried at each start)
             "stock" -> { notice = app.mg4dash.R.string.rescue_stock; stockByRescue(context) }
+            // #193: put back by the rescue file of a USB key; told once MG4Dash runs in its light form (home closes there)
+            "usb" -> { keepNotice(context, "usb"); stockByRescue(context) }
             "recompiled" -> { notice = app.mg4dash.R.string.rescue_recompiled; HomeSwitcher.backAfterRescue(context) }
         }
         Thread { Thread.sleep(30_000); ensureInstalled(context) }.start()
@@ -127,7 +130,32 @@ object Rescue {
         restart(context)
     }
 
-    /** Rescue app intervention since the last launch: "recompiled" or "stock", then erased. */
+    private const val PREF_NOTICE = "rescue_notice"
+
+    /** A message kept for the next start, the light one after a restart included. */
+    internal fun keepNotice(context: Context, what: String) {
+        try { Prefs(context).raw.edit().putString(PREF_NOTICE, what).commit() } catch (e: Exception) { Log.w(TAG, "notice: ${e.message}") }
+    }
+
+    /** The message of [what], or null. */
+    internal fun noticeText(what: String?): Int? = when (what) {
+        "usb" -> app.mg4dash.R.string.rescue_usb
+        else -> null
+    }
+
+    /** The message kept by an earlier start, shown once (over SAIC home too), then forgotten. */
+    private fun showPendingNotice(context: Context) {
+        val text = try {
+            val raw = Prefs(context).raw
+            noticeText(raw.getString(PREF_NOTICE, null)).also { if (raw.contains(PREF_NOTICE)) raw.edit().remove(PREF_NOTICE).apply() }
+        } catch (_: Exception) { null } ?: return
+        val ctx = context.applicationContext
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try { app.mg4dash.ui.Toasts.show(ctx, text, long = true) } catch (e: Exception) { Log.w(TAG, "notice: ${e.message}") }
+        }, 8_000)
+    }
+
+    /** Rescue app intervention since the last launch: "recompiled", "stock" or "usb", then erased. */
     fun takeRescued(context: Context): String? = try {
         Settings.Global.getString(context.contentResolver, "mg4dash_rescued")?.substringBefore(':')?.also {
             Settings.Global.putString(context.contentResolver, "mg4dash_rescued", null)

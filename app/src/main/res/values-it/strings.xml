@@ -419,6 +419,7 @@
     <string name="upd_data_warning">Questo aggiornamento scarica %1$s MB di dati: meglio in Wi-Fi da un hotspot o via USB se possibile.</string>
     <string name="rescue_stock">MG4Dash non si era avviato: è stata ripristinata la schermata iniziale SAIC. Impostazioni › Sistema › Sostituisci home SAIC per tornare a MG4Dash.</string>
     <string name="rescue_recompiled">MG4Dash non si era avviato ed è stato riparato automaticamente.</string>
+    <string name="rescue_usb">Schermata iniziale SAIC ripristinata dal file di soccorso di una chiavetta USB (mg4dash_rescue.txt). Impostazioni › Sistema › Sostituisci home SAIC per tornare a MG4Dash.</string>
     <string name="st_update_available">Versione %2$s disponibile (installata: %1$s)</string>
     <string name="st_update_install">Installa</string>
     <string name="st_update_confirm">Scaricare e installare MG4Dash %1$s? Lo schermo si riavvierà.</string>

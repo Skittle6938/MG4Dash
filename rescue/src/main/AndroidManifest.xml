@@ -33,6 +33,16 @@
                 <!-- The rescue's own alarm: the crash log read every 5 min -->
                 <action android:name="app.mg4dash.rescue.SCAN" />
             </intent-filter>
+            <!-- #193: a USB key with mg4dash_rescue.txt at its root puts SAIC home back (no touch screen, no ADB needed).
+                 Exempt from Android 8's limits on implicit broadcasts: delivered to a manifest receiver -->
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_MOUNTED" />
+                <action android:name="android.intent.action.MEDIA_UNMOUNTED" />
+                <action android:name="android.intent.action.MEDIA_EJECT" />
+                <action android:name="android.intent.action.MEDIA_REMOVED" />
+                <action android:name="android.intent.action.MEDIA_BAD_REMOVAL" />
+                <data android:scheme="file" />
+            </intent-filter>
         </receiver>
 
         <service android:name=".RescueService" android:exported="false" />

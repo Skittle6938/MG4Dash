@@ -419,6 +419,7 @@
     <string name="upd_data_warning">This update downloads %1$s MB of data: better on Wi-Fi from a phone hotspot, or over USB if possible.</string>
     <string name="rescue_stock">MG4Dash did not start: the SAIC home screen was put back. Settings › System › Replace SAIC home to use MG4Dash again.</string>
     <string name="rescue_recompiled">MG4Dash did not start and was repaired automatically.</string>
+    <string name="rescue_usb">SAIC home screen put back by the rescue file of a USB key (mg4dash_rescue.txt). Settings › System › Replace SAIC home to use MG4Dash again.</string>
     <string name="st_update_available">Version %2$s available (installed: %1$s)</string>
     <string name="st_update_install">Install</string>
     <string name="st_update_confirm">Download and install MG4Dash %1$s? The screen will restart.</string>

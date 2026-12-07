@@ -49,4 +49,11 @@ class HomeFreezeGuardTest {
         assertFalse(BootSplashActivity.fallsBackToStock(opened = true, maintenance = false))
         assertFalse(BootSplashActivity.fallsBackToStock(opened = false, maintenance = true))
     }
+
+    /** The rescue file of a USB key: its own message, kept for MG4Dash's light start (home closes in maintenance). */
+    @Test fun usbRescueHasItsMessage() {
+        assertEquals(R.string.rescue_usb, Rescue.noticeText("usb"))
+        assertEquals(null, Rescue.noticeText(null))
+        assertEquals(null, Rescue.noticeText("recompiled"))
+    }
 }
