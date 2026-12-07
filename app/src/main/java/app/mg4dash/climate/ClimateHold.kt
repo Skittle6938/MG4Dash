@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -50,6 +52,16 @@ object ClimateHold {
         val finished get() = phase == Phase.DONE || phase == Phase.BATTERY
         val scheduled get() = runs.isNotEmpty()
     }
+
+    /**
+     * MG4Link's contract (MG4Link #98): 1 while the driver is away under this mode, from the doors locked by it
+     * until it stops (doors unlocked, the car moving) or ends; 0 otherwise, and at each start of MG4Dash, so a 1
+     * left by a crash never holds. MG4Link then ends wireless Android Auto and does not call the phone back.
+     */
+    const val GLOBAL_CLIMATE_HOLD = "mg4dash_climate_hold"
+
+    /** The driver is away: the doors were locked by the mode, which still runs (waiting for a cycle or on). */
+    internal fun driverAway(phase: Phase) = phase == Phase.WAITING || phase == Phase.ON
 
     private val _status = MutableStateFlow(Status())
     val status: StateFlow<Status> = _status
@@ -186,6 +198,25 @@ object ClimateHold {
         delay(5 * 60_000L)
         if (_status.value.phase == phase) { _status.value = Status(); release() }
         job = null
+    }
+
+    private var publisher: Job? = null
+
+    /** Tests only. */
+    internal fun statusForTest(st: Status) { _status.value = st }
+
+    /** From MG4Dash's start: [GLOBAL_CLIMATE_HOLD] follows the mode, 0 at once (the mode never outlives MG4Dash). */
+    @Synchronized fun publish(context: Context) {
+        val cr = context.applicationContext.contentResolver
+        publisher?.cancel()
+        publisher = scope.launch {
+            status.map { driverAway(it.phase) }.distinctUntilChanged().collect { away ->
+                try {
+                    android.provider.Settings.Global.putInt(cr, GLOBAL_CLIMATE_HOLD, if (away) 1 else 0)
+                    Log.i(TAG, "$GLOBAL_CLIMATE_HOLD = ${if (away) 1 else 0}")
+                } catch (e: Exception) { Log.w(TAG, "$GLOBAL_CLIMATE_HOLD: ${e.message}") }
+            }
+        }
     }
 
     fun show(context: Context) {
