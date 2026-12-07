@@ -41,6 +41,30 @@ class CarCardOptionsTest {
         return card
     }
 
+    /** 07/12: the hazard lights guessed from both turn lamps, with no indicator chosen; left and right from 0x21409326. */
+    @Test fun hazardGuessedFromBothLamps() {
+        assertTrue(CarCard.hazardFromLamps(0, 1_000, 1_100, 2_000))
+        assertFalse("a lamp seen too long ago", CarCard.hazardFromLamps(0, 500, 1_900, 2_000))
+        assertFalse("never seen", CarCard.hazardFromLamps(0, Long.MIN_VALUE / 2, 1_900, 2_000))
+        assertFalse("an indicator chosen", CarCard.hazardFromLamps(1, 1_900, 1_900, 2_000))
+        assertFalse("unknown", CarCard.hazardFromLamps(null, 1_900, 1_900, 2_000))
+        try {
+            app.mg4dash.car.CarProps.setInt(CarCard.LAMP_LEFT, 1, "test"); app.mg4dash.car.CarProps.setInt(CarCard.LAMP_RIGHT, 1, "test")
+            CarCard.debugTurn = 0
+            assertEquals(app.mg4dash.showroom.CarMotion.Signal.HAZARD, card().motionSignal)
+            CarCard.debugTurn = 1
+            assertEquals("the left indicator wins", app.mg4dash.showroom.CarMotion.Signal.LEFT, card().motionSignal)
+        } finally {
+            app.mg4dash.car.CarProps.setInt(CarCard.LAMP_LEFT, 0, "test"); app.mg4dash.car.CarProps.setInt(CarCard.LAMP_RIGHT, 0, "test")
+        }
+    }
+
+    @Test fun probeOnlyInTestBuilds() {
+        assertEquals(app.mg4dash.BuildConfig.VERSION_NAME.endsWith("-dev"), app.mg4dash.car.CarProbe.ON)
+        val src = java.io.File("src/main/java/app/mg4dash/car/CarProbe.kt").readText()
+        assertTrue("nothing in a release", src.contains("if (!ON) return"))
+    }
+
     @Test fun offByDefault() {
         assertFalse(opts.bool(CarCard.HIDE_OPENINGS, false))
         val c = card()
