@@ -20,7 +20,7 @@ object Rescue {
     private const val TAG = "Rescue"
     const val PKG = "app.mg4dash.rescue"
     /** Version of the embedded rescue app (versionCode of rescue/build.gradle.kts). */
-    const val BUNDLED_VERSION = 12L
+    const val BUNDLED_VERSION = 13L
     /** The first rescue that takes over after MG4Dash's update (UPDATED). */
     const val HANDS_OVER_FROM = 4L
     private const val ASSET = "rescue.apk"
@@ -39,6 +39,10 @@ object Rescue {
         } catch (e: Exception) { Log.w(TAG, "alive: ${e.message}") }
     }
 
+    /** Home's first frame drawn in this process: the sign of life already given. */
+    @Volatile var firstFrameDrawn = false
+        private set
+
     /** The sign of life given once [activity]'s first frame is drawn (not before: the code has to load first). */
     fun aliveAtFirstFrame(activity: android.app.Activity) {
         val decor = activity.window.decorView
@@ -47,6 +51,7 @@ object Rescue {
             override fun onDraw() {
                 if (done) return
                 done = true
+                firstFrameDrawn = true
                 alive(activity.applicationContext)
                 // (removing a draw listener while drawing is refused: done after)
                 decor.post { try { decor.viewTreeObserver.removeOnDrawListener(this) } catch (_: Exception) {} }
@@ -54,6 +59,43 @@ object Rescue {
         }
         decor.viewTreeObserver.addOnDrawListener(listener)
     }
+
+    /** Wait before a start hidden behind another app gives its sign of life (#193). */
+    internal const val HIDDEN_START_WAIT_MS = 20_000L
+
+    /**
+     * #193: the sign of life for a start hidden behind another app (an app opened at boot in front of home), where home's
+     * first frame never comes. Given [HIDDEN_START_WAIT_MS] after the start, from the main thread (a frozen main thread
+     * never gives it), only when home has not drawn and another app, not a home screen, is in front. Written at the end
+     * of the start before, it told the rescue all was well while home never showed or froze.
+     */
+    fun aliveIfHidden(context: Context) {
+        if (BuildConfig.MOCK) return
+        val app = context.applicationContext
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                if (firstFrameDrawn) return@postDelayed
+                @Suppress("DEPRECATION")
+                val top = (app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+                    .getRunningTasks(1).firstOrNull()?.topActivity?.packageName
+                val homes = app.packageManager.queryIntentActivities(
+                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                    android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS,
+                ).map { it.activityInfo.packageName }.toSet()
+                if (hiddenStart(firstFrameDrawn, top, app.packageName, homes)) {
+                    Log.i(TAG, "start hidden behind $top: sign of life given")
+                    alive(app)
+                } else Log.w(TAG, "no home frame ${HIDDEN_START_WAIT_MS / 1000} s after the start, in front: $top; no sign of life")
+            } catch (e: Exception) { Log.w(TAG, "hidden start: ${e.message}") }
+        }, HIDDEN_START_WAIT_MS)
+    }
+
+    /**
+     * A start hidden behind another app: home not drawn, and in front an app that is neither MG4Dash nor a home screen
+     * (SAIC home, Android's waiting home, MG4Dash's own boot screen). Unknown front: not hidden.
+     */
+    internal fun hiddenStart(drawn: Boolean, top: String?, own: String, homes: Set<String>): Boolean =
+        !drawn && top != null && top != own && top !in homes
 
     /** Message to show once on home (text already translated), or null. */
     @Volatile var notice: Int? = null

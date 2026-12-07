@@ -300,6 +300,85 @@ public class RescueServiceTest {
 
     // ── SAIC home of each firmware ──
 
+    // ── #193: MG4Dash frozen in front ──
+
+    private long lastAnr = Long.MAX_VALUE;
+
+    /** A "not responding" of [process] in Android's log, in front or not, before the check. */
+    private void anr(String process, boolean foreground) {
+        long at = lastAnr = Math.min(System.currentTimeMillis() - 1000, lastAnr - 1);
+        String text = "Process: " + process + "\nPID: 1234\nFlags: 0x0\nPackage: " + process + " v1 (1.0)\n"
+                + "Foreground: " + (foreground ? "Yes" : "No") + "\nSubject: Input dispatching timed out\n";
+        shadowOf(service.getSystemService(DropBoxManager.class)).addData("system_app_anr", at, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test public void frozenInFrontIsRescuedEvenWithASignOfLife() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        for (int i = 0; i < RescueService.ANR_LIMIT; i++) anr(DASH, true);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0);
+        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void stillFrozenAfterTheRelaunchBringsSaicHomeBackOnce() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        for (int i = 0; i < RescueService.ANR_LIMIT; i++) anr(DASH, true);
+        // Relaunched, it draws again then freezes again (each ANR after the relaunch)
+        service.onRelaunch = () -> {
+            alive(BOOT);
+            for (int i = 0; i < RescueService.ANR_LIMIT; i++)
+                shadowOf(service.getSystemService(DropBoxManager.class)).addData("data_app_anr", System.currentTimeMillis() + 1 + i,
+                        ("Process: " + DASH + "\nForeground: Yes\n").getBytes(StandardCharsets.UTF_8));
+        };
+        service.run(0);
+        assertTrue(rescued(), rescued().startsWith("stock:"));
+        assertTrue(saicHomeEnabled());
+        assertEquals("0", Settings.Global.getString(cr, RescueService.KEY_HOME));
+        // A second check of the same boot does nothing more: one restoration
+        while (opened() != null) { }
+        Settings.Global.putString(cr, "mg4dash_rescued", null);
+        service.run(0);
+        assertNull(rescued());
+        assertNull(opened());
+    }
+
+    @Test public void oneFreezeIsStillFine() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        for (int i = 0; i < RescueService.ANR_LIMIT - 1; i++) anr(DASH, true);
+        service.run(0);
+        assertNull(rescued());
+    }
+
+    @Test public void freezesInTheBackgroundOrOfOtherAppsDoNotCount() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        for (int i = 0; i < 4; i++) { anr(DASH, false); anr("com.saicmotor.launcher", true); anr(DASH + ".rescue", true); }
+        service.run(0);
+        assertNull(rescued());
+    }
+
+    @Test public void noWatchInMaintenanceMode() throws Exception {
+        // Maintenance: SAIC home enabled and MG4Dash said it is not home; no sign of life, frozen: left alone
+        home(SAIC_HOME);
+        home(DASH_HOME);
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "0");
+        for (int i = 0; i < RescueService.ANR_LIMIT; i++) anr(DASH, true);
+        service.run(0);
+        assertNull(rescued());
+        assertNull(opened());
+    }
+
+    @Test public void foregroundAnrHeader() {
+        assertTrue(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\nForeground: Yes\n"));
+        assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\nForeground: No\n"));
+        assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\n"));
+        assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash.rescue\nForeground: Yes\n"));
+        assertFalse(RescueService.isForegroundAnr(null));
+    }
+
     @Test public void saicHomeOfTheFirmware() {
         home(new ComponentName("com.example.launcher", "com.example.Home"));
         home(new ComponentName("com.saicmotor.setupwizard", "com.saicmotor.setupwizard.Wizard"));

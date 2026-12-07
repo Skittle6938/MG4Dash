@@ -226,9 +226,9 @@ class LauncherApp : Application() {
         app.mg4dash.ui.Themes.publish(this)
         app.mg4dash.system.DataUsage.publishWifiOnly(this)
         startThemeWatch()
-        // MG4Dash Rescue's sign of life: everything started, its code loads (home's first frame gives it too, for a
-        // start hidden behind another app it is this one)
-        app.mg4dash.system.Rescue.alive(this)
+        // MG4Dash Rescue's sign of life: home's first frame gives it; a start hidden behind another app gives it a little
+        // later (#193: given here, at the end of the start, a home that never showed or froze looked fine to the rescue)
+        app.mg4dash.system.Rescue.aliveIfHidden(this)
     }
 
     /**

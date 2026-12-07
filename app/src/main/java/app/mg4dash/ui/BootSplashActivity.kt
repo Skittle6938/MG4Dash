@@ -59,13 +59,28 @@ class BootSplashActivity : Activity() {
         if (done) return
         done = true
         handler.removeCallbacks(poll)
-        try {
-            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                .setComponent(ComponentName(this, "app.mg4dash.MainActivity"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        } catch (_: Throwable) {}
+        val main = ComponentName(this, "app.mg4dash.MainActivity")
+        val opened = try {
+            if (packageManager.getComponentEnabledSetting(main) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED) false
+            else {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(main)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                true
+            }
+        } catch (e: Throwable) { app.mg4dash.system.Log.w("BootSplash", "MG4Dash home not opened: ${e.message}"); false }
+        val maintenance = try { app.mg4dash.system.Maintenance.on(this) } catch (_: Throwable) { false }
+        if (fallsBackToStock(opened, maintenance)) {
+            // #193: this black screen was left as the home; SAIC home instead, as the crash guard does
+            app.mg4dash.system.Log.w("BootSplash", "MG4Dash home could not open: SAIC home back")
+            try { app.mg4dash.system.HomeSwitcher.switchToStock(applicationContext, auto = true) } catch (_: Throwable) {}
+        }
         finish()
+    }
+
+    companion object {
+        /** SAIC home put back when MG4Dash home could not be opened, never in maintenance mode (SAIC home already). */
+        internal fun fallsBackToStock(opened: Boolean, maintenance: Boolean): Boolean = !opened && !maintenance
     }
 
     override fun onDestroy() {
