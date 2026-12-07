@@ -97,6 +97,12 @@ class VehicleAnimTest {
                 val beamNow = stage.lights.beam()
                 if (stage.car.appear() == 0f) assertTrue("no beam", beamNow == null)
                 assertEquals("tyre labels", 0f, stage.front.view.alpha); assertEquals(0f, stage.rear.view.alpha)
+                assertEquals("title", 0f, stage.head.alpha)
+            }
+            // The title's two lines: both laid out at their place and shown whenever the title shows (07/12)
+            if (stage.head.alpha > 0f) for (t in listOf(stage.title, stage.name)) {
+                assertTrue("title line laid out", t.width > 0 && t.text.isNotEmpty() && !t.isLayoutRequested)
+                assertTrue("title line inside its column", t.left >= 0 && t.right <= stage.head.width)
             }
             // A frame of the screen, as on the car
             root.draw(Canvas(frame))
