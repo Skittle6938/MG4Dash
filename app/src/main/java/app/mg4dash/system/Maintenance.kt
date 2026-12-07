@@ -52,8 +52,12 @@ object Maintenance {
                 backToDash(activity, ready = true)
                 return true
             }
-            // #193: not without the rescue ready; maintenance kept meanwhile (refused and told by backToDash)
-            backToDash(activity, ready = false)
+            // #193: not without the rescue ready; maintenance kept meanwhile, and the choice undone (else HOME still
+            // opens MG4Dash, refused again: a loop)
+            refuseChosenHome(activity)
+            activity.finish()
+            activity.overridePendingTransition(0, 0)
+            return true
         }
         // Opened from an app list (another launcher, MG4Swipe): maintenance left, the SAIC home kept, MG4Dash opened
         // as a normal app (Discussion #111: used as an app, not as the home). Back as the home: the three-finger
@@ -68,6 +72,21 @@ object Maintenance {
         activity.finish()
         activity.overridePendingTransition(0, 0)
         return true
+    }
+
+    @Volatile private var refusedAt = 0L
+
+    /**
+     * MG4Dash chosen as the home while the rescue is not ready: SAIC home the preferred HOME again, the rescue
+     * prepared, the driver told once (not again within a minute) to choose MG4Dash again shortly.
+     */
+    internal fun refuseChosenHome(context: Context, now: Long = android.os.SystemClock.elapsedRealtime()) {
+        Log.w(TAG, "MG4Dash chosen as the home, MG4Dash Rescue ${Rescue.installedVersion(context)} not ready: choice undone")
+        HomeSwitcher.undoHomeChoice(context)
+        Rescue.prepare(context)
+        if (refusedAt != 0L && now - refusedAt < 60_000) return
+        refusedAt = now
+        app.mg4dash.ui.Toasts.show(context, context.getString(app.mg4dash.R.string.st_home_choice_wait_rescue), long = true)
     }
 
     /** MG4Dash's own entry of an app list (a launcher's app drawer): MAIN with the LAUNCHER category. */

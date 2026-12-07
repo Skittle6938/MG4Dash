@@ -262,6 +262,15 @@ object HomeSwitcher {
         (currentHome(context) == STOCK).also { Log.i(TAG, "SAIC home back before the uninstall → $it") }
     } catch (e: Exception) { Log.e(TAG, "SAIC home back: ${e.message}"); false }
 
+    /**
+     * #193 review: MG4Dash chosen as the home in Android's settings while maintenance cannot be left yet (the rescue not
+     * ready): that choice undone, SAIC home the preferred HOME again, so Android does not open MG4Dash over and over.
+     */
+    fun undoHomeChoice(context: Context): Boolean = try {
+        setPreferred(context, STOCK)
+        (currentHome(context) == STOCK).also { Log.i(TAG, "MG4Dash's choice as the home undone, SAIC home back → $it") }
+    } catch (e: Exception) { Log.w(TAG, "undo home choice: ${e.message}"); false }
+
     @Suppress("DEPRECATION")
     private fun setPreferred(context: Context, target: ComponentName) {
         val pm = context.packageManager
