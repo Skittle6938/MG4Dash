@@ -152,6 +152,8 @@ class LauncherApp : Application() {
         app.mg4dash.system.FogOverlay.start(this)
         // The steering wheel's climate popup on black, its bottom line about the centre button (30/11)
         app.mg4dash.system.HvacPopupOverlay.start(this)
+        // MG4Link told while the driver is away under Keep climate on (MG4Link #98)
+        app.mg4dash.climate.ClimateHold.publish(this)
         app.mg4dash.ui.ShortcutsPanel.init(this)
         app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
         // Brightness (automatic and its shift) put back as it was: the car resets it at each start (15/11)
