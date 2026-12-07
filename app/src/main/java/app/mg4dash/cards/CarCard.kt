@@ -471,38 +471,26 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var lastLook: PaintShop.Config? = null
 
     private var turnSeen: Pair<Int?, Int?>? = null
-    private var bothSeen = false
-    @Volatile private var leftLitAt = Long.MIN_VALUE / 2
-    @Volatile private var rightLitAt = Long.MIN_VALUE / 2
-
-    /** A turn lamp's output: a boolean property (type 0x00200000), on the global area or 0x1000000 as the car publishes its lights. */
-    private fun lampOf(id: Int): Int? = try {
-        (CarProps.getBool(id) ?: CarProps.getBool(id, 0x1000000))?.let { if (it) 1 else 0 }
-    } catch (_: Exception) { null }
 
     /**
      * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326: 1 left, 2 right,
      * 3 hazard) and the speed, four times a second; the gear (R) comes with the openings, once a second. 0x11400e03 is no
-     * longer read: the car does not declare it (07/12), the hazard lights are guessed from the two turn lamps ([hazardFromLamps]).
+     * longer read: the car does not declare it (07/12). The hazard lights' own property is still to be found ([app.mg4dash.car.CarProbe]);
+     * 0x21209324/25 are the turn lamps' validity flags, not their state, so nothing is guessed from them.
      */
     private suspend fun readMotion() {
         if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setMotion(0f, false); return }
         val (turn, hazard, speed) = withContext(Dispatchers.IO) {
             app.mg4dash.car.CarProbe.poll(context)
-            // The two lamps' outputs (left, right): both lit lately with no indicator chosen, the hazard lights
-            val now = android.os.SystemClock.uptimeMillis()
-            if ((lampOf(LAMP_LEFT) ?: 0) != 0) leftLitAt = now
-            if ((lampOf(LAMP_RIGHT) ?: 0) != 0) rightLitAt = now
             if (BuildConfig.MOCK) Triple(debugTurn, debugHazard, debugSpeed ?: CarBridge.state.value.speedKmh)
             else try { Triple(CarProps.getInt(TURN), null, CarBridge.readSpeed()) } catch (_: Exception) { Triple(null, null, null) }
         }
-        val both = hazardFromLamps(turn, leftLitAt, rightLitAt, android.os.SystemClock.uptimeMillis())
-        // The raw values logged at each change
-        if (turnSeen != (turn to hazard) || bothSeen != both) {
-            turnSeen = turn to hazard; bothSeen = both
-            app.mg4dash.system.Log.i("CarCard", "indicators: 0x21409326 = $turn, both lamps lately = $both")
+        // The raw value logged at each change
+        if (turnSeen != (turn to hazard)) {
+            turnSeen = turn to hazard
+            app.mg4dash.system.Log.i("CarCard", "indicators: 0x21409326 = $turn")
         }
-        motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn, if (both) 1 else hazard))
+        motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn, hazard))
         motion.setMotion(speed, gearNow == GEAR_R)
     }
 
@@ -595,18 +583,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         /** #182: the indicators' and the speed's reading period while the card is shown. */
         const val MOTION_MS = 250L
         const val TURN = 0x21409326
-        /** The left and right turn lamps' outputs (declared by the car, 07/12; to be confirmed with [app.mg4dash.car.CarProbe]). */
-        const val LAMP_LEFT = 0x21209324
-        const val LAMP_RIGHT = 0x21209325
-        /** How long a lamp seen lit still counts: more than a blink's off half (0.4 s) and two reads. */
-        const val LAMP_HOLD_MS = 1_200L
-
-        /**
-         * The hazard lights guessed (#182, 07/12): no indicator chosen on 0x21409326 (0), but both turn lamps seen lit in the
-         * last [LAMP_HOLD_MS]. Left and right stay read from 0x21409326.
-         */
-        fun hazardFromLamps(turn: Int?, leftLitAt: Long, rightLitAt: Long, now: Long): Boolean =
-            turn == 0 && now - leftLitAt <= LAMP_HOLD_MS && now - rightLitAt <= LAMP_HOLD_MS
         /** GearView's R. */
         const val GEAR_R = 2
         /** Mock builds (screens, tests): the indicators and the speed. */
