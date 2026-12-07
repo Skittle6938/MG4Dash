@@ -1790,6 +1790,8 @@
     <string name="cc_opt_power_desc">Verbruikt en teruggewonnen vermogen, alleen in READY.</string>
     <string name="cc_opt_motion">Animaties (knipperlichten en wielen)</string>
     <string name="cc_opt_motion_desc">De knipperlichten knipperen op de auto, de wielen draaien mee met de snelheid.</string>
+    <string name="cc_opt_temps">Bandentemperaturen</string>
+    <string name="cc_opt_temps_desc">Onder de druk van elke band.</string>
     <string name="st_clim_start">Klimaat bij het starten</string>
     <string name="st_clim_start_desc">Ingesteld zodra de auto klaar is. Het startprofiel gaat voor als het het klimaat instelt.</string>
     <string name="st_clim_start_nothing">Niets doen</string>

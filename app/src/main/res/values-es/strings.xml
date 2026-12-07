@@ -1790,6 +1790,8 @@
     <string name="cc_opt_power_desc">Potencia consumida y recuperada, solo en READY.</string>
     <string name="cc_opt_motion">Animaciones (intermitentes y ruedas)</string>
     <string name="cc_opt_motion_desc">Los intermitentes parpadean en el coche, las ruedas giran con la velocidad.</string>
+    <string name="cc_opt_temps">Temperaturas de los neumáticos</string>
+    <string name="cc_opt_temps_desc">Bajo la presión de cada neumático.</string>
     <string name="st_clim_start">Climatización al arrancar</string>
     <string name="st_clim_start_desc">Se ajusta cuando el coche está listo. El perfil de inicio tiene prioridad si ajusta la climatización.</string>
     <string name="st_clim_start_nothing">No hacer nada</string>

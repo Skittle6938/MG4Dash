@@ -51,6 +51,7 @@ class CarCardOptionsTest {
         assertTrue(Profiles.isPersonal(opts.key(CarCard.HIDE_OPENINGS)))
         assertTrue(Profiles.isPersonal(opts.key(CarCard.LIVE_POWER)))
         assertTrue(Profiles.isPersonal(opts.key(CarCard.ANIMATIONS)))
+        assertTrue(Profiles.isPersonal(opts.key(CarCard.TYRE_TEMPS)))
     }
 
     /** #182 (Marc 19:06): the animations are an option, off by default; off, nothing is read nor drawn. */
@@ -80,5 +81,21 @@ class CarCardOptionsTest {
         val c = card()
         assertTrue(c.carBox.width() <= before)
         assertTrue(c.powerRow != null)
+    }
+
+    /** Marc 19:17: each tyre's temperature under its pressure, "21°", an option on by default. */
+    @Test fun tyreTemperaturesOnByDefault() {
+        val c = card()
+        assertEquals(listOf("21°", "22°", "21°", "22°"), c.tempTexts)
+    }
+
+    @Test fun tyreTemperaturesHiddenWhenOffOrUnknown() {
+        opts.setBool(CarCard.TYRE_TEMPS, false)
+        assertEquals(listOf("", "", "", ""), card().tempTexts)
+        opts.setBool(CarCard.TYRE_TEMPS, true)
+        // One sensor unreadable: its place stays empty, the others shown
+        app.mg4dash.car.CarProps.setInt(0x2140155b + 1, 999, "test")
+        try { assertEquals(listOf("21°", "", "21°", "22°"), card().tempTexts) }
+        finally { app.mg4dash.car.CarProps.setInt(0x2140155b + 1, 22, "test") }
     }
 }

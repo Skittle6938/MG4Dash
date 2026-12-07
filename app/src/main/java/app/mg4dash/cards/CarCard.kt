@@ -70,8 +70,16 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     /** The gear engaged (P R N D, the parking telltale in P), hidden when unreadable, or plugged in (the line is the charge's). */
     private val gear = app.mg4dash.showroom.GearView(context, app.mg4dash.ui.Kit(context)).apply { visibility = View.GONE }
     private val tyres = List(4) { tv(R.color.text_value, value = true) }
-    private val frontPair = pair(tyres[0], tyres[1])
-    private val rearPair = pair(tyres[2], tyres[3])
+    /** Each tyre's temperature under its pressure (Marc 19:17), "28°"; an option, on by default. */
+    private val temps = List(4) { tv(R.color.text_sub, value = true).apply { visibility = View.GONE } }
+    private val cells = List(4) { i ->
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            addView(tyres[i]); addView(temps[i])
+        }
+    }
+    private val frontPair = pair(cells[0], cells[1])
+    private val rearPair = pair(cells[2], cells[3])
     private val percent = tv(R.color.text_value, value = true)
     private val plugText = tv(R.color.text_value).apply { alpha = 0f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val range = tv(R.color.text_sub)
@@ -96,6 +104,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var hideOpenings = opts.bool(HIDE_OPENINGS, false)
     /** The live power bar under the car (in READY only). */
     private var livePower = opts.bool(LIVE_POWER, false)
+    /** The tyres' temperatures under their pressures (Marc 19:17: an option, on by default). */
+    private var tyreTemps = opts.bool(TYRE_TEMPS, true)
     /** #182: the indicators and the wheels animated (Marc 19:06: an option, off by default). */
     private var animations = opts.bool(ANIMATIONS, false)
     /** The power bar shown now: the option on, READY, and no charge or V2L. */
@@ -123,6 +133,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         .toggle(context.getString(R.string.cc_opt_power), context.getString(R.string.cc_opt_power_desc), { livePower }) {
             opts.setBool(LIVE_POWER, it); readOptions(); if (it) readLiveSoon()
         }
+        .toggle(context.getString(R.string.cc_opt_temps), context.getString(R.string.cc_opt_temps_desc), { tyreTemps }) {
+            opts.setBool(TYRE_TEMPS, it); readOptions(); if (it) readTyresSoon()
+        }
         .toggle(context.getString(R.string.cc_opt_motion), context.getString(R.string.cc_opt_motion_desc), { animations }) {
             opts.setBool(ANIMATIONS, it); readOptions()
         }
@@ -132,6 +145,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         hideOpenings = opts.bool(HIDE_OPENINGS, false)
         livePower = opts.bool(LIVE_POWER, false)
         animations = opts.bool(ANIMATIONS, false)
+        val tempsWere = tyreTemps
+        tyreTemps = opts.bool(TYRE_TEMPS, true)
+        if (!tyreTemps) showTemps(listOf(null, null, null, null)) else if (!tempsWere) showTemps(tempsNow)
         if (!animations) motion.stop()
         col?.visibility = if (hideOpenings) View.GONE else View.VISIBLE
         if (!livePower) showLivePower(false, null)
@@ -169,7 +185,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         showLivePower(ready == true && mode == null, kw)
     }
 
-    private fun pair(a: TextView, b: TextView) = LinearLayout(context).apply {
+    private fun pair(a: View, b: View) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         addView(a); addView(b)
     }
@@ -251,7 +267,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             column(u)
             fun px(v: TextView, size: Float) = v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u)
             tyres.forEach { px(it, 20f) }   // 6 % smaller, with the car
-            tyres[1].setPadding((12 * u).toInt(), 0, 0, 0); tyres[3].setPadding((12 * u).toInt(), 0, 0, 0)
+            temps.forEach { px(it, 20f) }   // 20 at least, as the pressures
+            cells[1].setPadding((12 * u).toInt(), 0, 0, 0); cells[3].setPadding((12 * u).toInt(), 0, 0, 0)
             px(percent, 46f); px(plugText, 20f); px(range, 20f); px(barKw, 26f)
             plugText.setPadding((14 * u).toInt(), 0, 0, 0)
             (range.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (4 * u).toInt()
@@ -471,12 +488,36 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         motion.setMotion(speed, gearNow == GEAR_R)
     }
 
-    /** Pressure (kPa) and sensor state: FL, FR, RL, RR. */
+    private fun readTyresSoon() { if (live.running) kotlinx.coroutines.MainScope().launch { readTyres() } }
+
+    /** The temperatures last read (°C, null unknown): FL, FR, RL, RR. */
+    private var tempsNow: List<Int?> = listOf(null, null, null, null)
+
+    /**
+     * The temperatures under the pressures, "28°" (Marc 19:17): none with the option off or none known; one unknown
+     * leaves its place empty so the others stay under their pressures.
+     */
+    private fun showTemps(t: List<Int?>) {
+        val any = tyreTemps && t.any { it != null }
+        temps.forEachIndexed { i, v ->
+            val c = t.getOrNull(i)
+            v.text = c?.let { tempText(it) } ?: ""
+            v.visibility = when { !any -> View.GONE; c == null -> View.INVISIBLE; else -> View.VISIBLE }
+        }
+        frontPair.requestLayout(); rearPair.requestLayout(); requestLayout()
+    }
+
+    /** The tyres' temperatures as shown (tests): "" when hidden. */
+    internal val tempTexts: List<String> get() = temps.map { if (it.visibility == View.VISIBLE) it.text.toString() else "" }
+
+    /** Pressure (kPa), temperature (°C) and sensor state: FL, FR, RL, RR. */
     private suspend fun readTyres() {
         val data = withContext(Dispatchers.IO) {
-            (0..3).map { i -> CarProps.getInt(0x21401553 + i) to CarProps.getInt(0x21401557 + i) }
+            (0..3).map { i -> Triple(CarProps.getInt(0x21401553 + i), CarProps.getInt(0x21401557 + i), if (tyreTemps) CarProps.getInt(0x2140155b + i) else null) }
         }
-        data.forEachIndexed { i, (kpa, state) ->
+        tempsNow = data.map { (_, _, t) -> t?.takeIf { it in -40..150 } }
+        showTemps(tempsNow)
+        data.forEachIndexed { i, (kpa, state, _) ->
             val p = kpa?.takeIf { it in 50..600 }
             tyres[i].text = pressure(p)
             tyres[i].setTextColor(TyreStatus.color(TyreStatus.from(p, state), light, Themes.color(context, R.color.text_value), Themes.color(context, R.color.accent_danger)))
@@ -523,6 +564,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val LIVE_POWER = "live_power"
         /** #182's option: the indicators and wheels animated; off by default. */
         const val ANIMATIONS = "animations"
+        /** The tyres' temperatures under their pressures; on by default. */
+        const val TYRE_TEMPS = "tyre_temps"
+
+        /** A tyre's temperature as the card shows it, as its pressure: the number alone, "28°". */
+        fun tempText(c: Int) = "$c°"
         /** Mock builds (screens, tests): the live power shown. */
         @JvmField var debugLiveKw: Float? = 0f
         /** The gear block's width in the mock-up (its telltale, its gap and four letters). */
