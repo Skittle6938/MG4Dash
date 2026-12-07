@@ -53,6 +53,8 @@ public class RescueService extends Service {
     private static final long FIRST_CHECK_MS = 90_000;
     static final long RETRY_WAIT_MS = 60_000;
     static final int CRASH_LIMIT = 3;
+    /** MG4Dash frozen in front (#193): this many "not responding" since the boot or the relaunch make it unhealthy. */
+    static final int ANR_LIMIT = 2;
 
     /** Why a check runs: the head unit's boot (or on demand), MG4Dash updated by itself, installed, or crashed. */
     static final String MODE_BOOT = "boot", MODE_UPDATED = "updated", MODE_CRASH = "crash";
@@ -384,9 +386,41 @@ public class RescueService extends Service {
         }
         long since = sinceWall > 0 ? sinceWall : System.currentTimeMillis() - SystemClock.elapsedRealtime();
         int crashes = crashes(since);
+        int anrs = foregroundAnrs(since);
         boolean notLoading = alive && loadCrashAfter(Math.max(since, aliveWall));
-        Log.i(TAG, "MG4Dash alive " + alive + " (" + v + ", boot " + boot + "), crashes " + crashes + (notLoading ? ", code not loading since" : ""));
-        return alive && crashes < CRASH_LIMIT && !notLoading;
+        Log.i(TAG, "MG4Dash alive " + alive + " (" + v + ", boot " + boot + "), crashes " + crashes + ", frozen in front " + anrs
+                + (notLoading ? ", code not loading since" : ""));
+        return alive && crashes < CRASH_LIMIT && anrs < ANR_LIMIT && !notLoading;
+    }
+
+    /**
+     * MG4Dash's "not responding" while in front since [since] (wall clock), from Android's log (#193: a frozen home was
+     * never counted, its sign of life given before it froze). Only MG4Dash's own and in front: one in the background
+     * leaves the screen usable.
+     */
+    private int foregroundAnrs(long since) {
+        int n = 0;
+        try {
+            DropBoxManager db = getSystemService(DropBoxManager.class);
+            for (String tag : new String[] { "system_app_anr", "data_app_anr" }) {
+                long t = since;
+                DropBoxManager.Entry e;
+                while ((e = db.getNextEntry(tag, t)) != null) {
+                    t = e.getTimeMillis();
+                    String text = e.getText(1024);
+                    e.close();
+                    if (isForegroundAnr(text)) n++;
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "anr log: " + e.getMessage());
+        }
+        return n;
+    }
+
+    /** Header of an ANR entry of MG4Dash while it was in front (Android writes "Foreground: Yes" in it). */
+    static boolean isForegroundAnr(String text) {
+        return text != null && text.contains("Process: " + DASH + "\n") && text.contains("\nForeground: Yes\n");
     }
 
     /** MG4Dash crashes since [since] (wall clock), from Android's crash log. */
