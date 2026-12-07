@@ -92,6 +92,66 @@ object CarProps {
         }
     }
 
+    // ── #193: no car read may block the main thread ──
+    //
+    // Every read is a synchronous binder call into the car service (CarPropertyManager → CarService → VHAL) with no
+    // time limit. Should the car service stall on one property, a read on the main thread would freeze the whole home
+    // (drawn, no touch, the system bars left shown), at every boot. On the main thread a read is therefore done on a
+    // worker and waited for [mainWaitMs] at most: past that, null (as for a property the car does not give), the
+    // property left aside until its stuck read returns, and never more than [MAX_STUCK] reads stuck at once.
+
+    /** Longest wait of the main thread for one read. */
+    @Volatile internal var mainWaitMs = 300L
+    /** Reads stuck at once past which the main thread asks nothing more until one returns. */
+    internal const val MAX_STUCK = 4
+    /** Key of the car's property list in [hung]. */
+    private const val LIST_READ = Int.MIN_VALUE
+
+    private val hung: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val stuck = java.util.concurrent.atomic.AtomicInteger()
+    private val reads = java.util.concurrent.Executors.newCachedThreadPool { r ->
+        Thread(r, "car-read").apply { isDaemon = true }
+    }
+
+    /** Whether a read of [id] is stuck in the car service (tests, diagnostics). */
+    internal fun stuckOn(id: Int): Boolean = id in hung
+
+    private fun onMain(): Boolean = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+
+    /** [read] at once off the main thread; on it, bounded as described above. */
+    internal fun <T> bounded(id: Int, read: () -> T?): T? {
+        if (!onMain()) return read()
+        if (id in hung || stuck.get() >= MAX_STUCK) return null
+        // 0 running, 1 returned in time, 2 given up on by the main thread
+        val state = java.util.concurrent.atomic.AtomicInteger(0)
+        val task = reads.submit(java.util.concurrent.Callable {
+            try { read() } finally {
+                if (!state.compareAndSet(0, 1)) {
+                    hung.remove(id)
+                    stuck.decrementAndGet()
+                    Log.i(TAG, "${name(id)} answered at last")
+                }
+            }
+        })
+        return try {
+            task.get(mainWaitMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (_: java.util.concurrent.TimeoutException) {
+            hung.add(id)
+            stuck.incrementAndGet()
+            if (state.compareAndSet(0, 2)) {
+                Log.w(TAG, "${name(id)}: no answer from the car service in $mainWaitMs ms, left aside until it answers")
+                null
+            } else {
+                // Returned between the timeout and now
+                hung.remove(id)
+                stuck.decrementAndGet()
+                runCatching { task.get() }.getOrNull()
+            }
+        } catch (_: Throwable) { null }
+    }
+
+    private fun name(id: Int) = if (id == LIST_READ) "property list" else "0x" + Integer.toHexString(id)
+
     /** Return the CarAudioManager from the existing Car connection. */
     fun carAudioManager(): Any? = car?.let { c ->
         runCatching { c.javaClass.getMethod("getCarManager", String::class.java).invoke(c, "audio") }.getOrNull()
@@ -136,7 +196,7 @@ object CarProps {
     fun declares(id: Int): Boolean = id !in absent
 
     /** Whether the car's list holds [id]: null while that list is unknown or unreadable. */
-    fun listed(id: Int): Boolean? = carList()?.contains(id)
+    fun listed(id: Int): Boolean? = bounded(LIST_READ) { carList() }?.contains(id)
 
     private fun carList(): Set<Int>? {
         testDeclared?.let { return it }
@@ -169,9 +229,11 @@ object CarProps {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return noted(id, mock[id]?.toInt())
         val m = cpm ?: return null
-        return try {
-            noted(id, m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Int)
-        } catch (_: Throwable) { failed(id); null }
+        return bounded(id) {
+            try {
+                noted(id, m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Int)
+            } catch (_: Throwable) { failed(id); null }
+        }
     }
 
     /** Boolean property on [area] (e.g. DIPD_BEAM_LGHT on 0x1000000, as the car publishes the lights), null if unreadable. */
@@ -179,19 +241,23 @@ object CarProps {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return mock[id]?.let { it.toInt() != 0 }
         val m = cpm ?: return null
-        return try {
-            m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Boolean
-        } catch (_: Throwable) { null }
+        return bounded(id) {
+            try {
+                m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Boolean
+            } catch (_: Throwable) { null }
+        }
     }
 
     fun getFloat(id: Int): Float? {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return mock[id]?.toFloat()
         val m = cpm ?: return null
-        return try {
-            (m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Float)
-                ?.takeIf { !it.isNaN() }
-        } catch (_: Throwable) { null }
+        return bounded(id) {
+            try {
+                (m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Float)
+                    ?.takeIf { !it.isNaN() }
+            } catch (_: Throwable) { null }
+        }
     }
 
     /**
@@ -203,9 +269,11 @@ object CarProps {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
-        return try {
-            m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Int
-        } catch (_: Throwable) { null }
+        return bounded(id) {
+            try {
+                m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Int
+            } catch (_: Throwable) { null }
+        }
     }
 
     /** Float read on a specific area (e.g. 0x1000000, global area of battery measurements). */
@@ -220,9 +288,11 @@ object CarProps {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
-        return try {
-            m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Float
-        } catch (_: Throwable) { null }
+        return bounded(id) {
+            try {
+                m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Float
+            } catch (_: Throwable) { null }
+        }
     }
 
     private val areaCache =java.util.concurrent.ConcurrentHashMap<Int, Int>()
@@ -232,14 +302,18 @@ object CarProps {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
-        for (area in intArrayOf(0, 0x1000000)) {
-            try {
-                val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                    .invoke(m, ByteArray::class.java, id, area) ?: continue
-                (pv.javaClass.getMethod("getValue").invoke(pv) as? ByteArray)?.let { return it }
-            } catch (_: Throwable) { }
+        return bounded(id) {
+            var out: ByteArray? = null
+            for (area in intArrayOf(0, 0x1000000)) {
+                try {
+                    val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(m, ByteArray::class.java, id, area) ?: continue
+                    out = pv.javaClass.getMethod("getValue").invoke(pv) as? ByteArray
+                    if (out != null) break
+                } catch (_: Throwable) { }
+            }
+            out
         }
-        return null
     }
 
     /**
@@ -255,17 +329,20 @@ object CarProps {
         val m = cpm ?: return ""
         val type = id and 0x00FF0000
         val areas = areaCache[id]?.let { intArrayOf(it) } ?: intArrayOf(0, 1, 4, 0x10, 0x40, 0x100, 117, 0x1000000)
-        for (area in areas) {
-            try {
-                val v = when (type) {
-                    0x00200000 -> m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
-                    0x00600000 -> m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
-                    else -> m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
-                }
-                if (v != null) { areaCache[id] = area; return v.toString() }
-            } catch (_: Throwable) { }
-        }
-        return ""
+        return bounded(id) {
+            var out: String? = null
+            for (area in areas) {
+                try {
+                    val v = when (type) {
+                        0x00200000 -> m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
+                        0x00600000 -> m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
+                        else -> m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
+                    }
+                    if (v != null) { areaCache[id] = area; out = v.toString(); break }
+                } catch (_: Throwable) { }
+            }
+            out
+        } ?: ""
     }
 
     /** Integer write on a specific area (e.g. 0x1000000 for ESC, like the MG menu). */

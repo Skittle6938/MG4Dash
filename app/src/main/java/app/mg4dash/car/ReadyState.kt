@@ -36,17 +36,26 @@ object ReadyState {
     /** The lever in P (true), elsewhere (false), or null if unreadable. */
     fun inPark(): Boolean? = gearRaw()?.let { it == GEAR_PARK }
 
-    fun readyRaw(): Int? = when (DriveSettings.route) {
-        DriveSettings.Route.VPM_133 -> DriveSettings.vpmInt(PROP_EPTRDY_VPM).takeIf { it >= 0 }
-        DriveSettings.Route.A9 -> call(a9(), "getSensorEptrdyState")
-        DriveSettings.Route.VSM_68 -> call(LegacyCar.conditionManager(), "getEngineState")
+    /** #193: on the main thread, bounded as every car read ([CarProps.bounded]): null when the car service is stuck. */
+    fun readyRaw(): Int? = CarProps.bounded(READY_READ) {
+        when (DriveSettings.route) {
+            DriveSettings.Route.VPM_133 -> DriveSettings.vpmInt(PROP_EPTRDY_VPM).takeIf { it >= 0 }
+            DriveSettings.Route.A9 -> call(a9(), "getSensorEptrdyState")
+            DriveSettings.Route.VSM_68 -> call(LegacyCar.conditionManager(), "getEngineState")
+        }
     }
 
-    fun gearRaw(): Int? = when (DriveSettings.route) {
-        DriveSettings.Route.VPM_133 -> DriveSettings.vpmInt(PROP_GEAR_VPM).takeIf { it >= 0 }
-        DriveSettings.Route.A9 -> call(a9(), "getGearState")
-        DriveSettings.Route.VSM_68 -> call(LegacyCar.conditionManager(), "getCarGear")
+    fun gearRaw(): Int? = CarProps.bounded(GEAR_READ) {
+        when (DriveSettings.route) {
+            DriveSettings.Route.VPM_133 -> DriveSettings.vpmInt(PROP_GEAR_VPM).takeIf { it >= 0 }
+            DriveSettings.Route.A9 -> call(a9(), "getGearState")
+            DriveSettings.Route.VSM_68 -> call(LegacyCar.conditionManager(), "getCarGear")
+        }
     }?.takeIf { it >= 0 }
+
+    /** Keys of these two reads in [CarProps.bounded] (no car property has them). */
+    internal const val READY_READ = Int.MIN_VALUE + 1
+    internal const val GEAR_READ = Int.MIN_VALUE + 2
 
     private fun call(target: Any?, name: String): Int? {
         val t = target ?: return null
