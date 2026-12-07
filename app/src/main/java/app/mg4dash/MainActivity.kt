@@ -1096,7 +1096,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) b.root.post { editCards() }
     }
 
+    // The home never closes: back does nothing on purpose, so super (which would finish it) is not called
     @Deprecated("Accueil : retour sans effet")
+    @android.annotation.SuppressLint("MissingSuperCall")
     override fun onBackPressed() { /* l'accueil ne se ferme pas */ }
 
     // ── Carte ────────────────────────────────────────────────────────────────
