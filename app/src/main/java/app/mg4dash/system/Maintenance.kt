@@ -120,7 +120,7 @@ object Maintenance {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             val pi = PendingIntent.getActivity(app, 7, home, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, System.currentTimeMillis() + 800, pi)
-            if (!MOCK) android.os.Process.killProcess(android.os.Process.myPid())
+            stopProcess()
         } catch (e: Exception) { Log.w(TAG, "restart: ${e.message}") }
         return true
     }
@@ -137,7 +137,7 @@ object Maintenance {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             val pi = PendingIntent.getActivity(app, 9, main, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, System.currentTimeMillis() + 800, pi)
-            if (!MOCK) android.os.Process.killProcess(android.os.Process.myPid())
+            stopProcess()
         } catch (e: Exception) { Log.w(TAG, "restart as an app: ${e.message}") }
     }
 
@@ -153,7 +153,19 @@ object Maintenance {
             val pi = PendingIntent.getBroadcast(app, 8, wake, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, System.currentTimeMillis() + 1500, pi)
             Log.i(TAG, "maintenance mode: restarting with the gesture only")
-            if (!MOCK) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 600)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ stopProcess() }, 600)
         } catch (e: Exception) { Log.w(TAG, "restart: ${e.message}") }
+    }
+
+    /** Stops MG4Dash's process; replaced in the tests. */
+    @Volatile internal var kill: () -> Unit = { if (!MOCK) android.os.Process.killProcess(android.os.Process.myPid()) }
+
+    /**
+     * #193 review: the process stopped on purpose (restarted in full or light), the radios' package changes asked just
+     * before done first (5 s at most), or Radio Dash could stay off out of maintenance mode.
+     */
+    internal fun stopProcess() {
+        HomeSwitcher.awaitRadios(5_000)
+        kill()
     }
 }

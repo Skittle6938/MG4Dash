@@ -85,8 +85,18 @@ object CarBridge {
     }
 
     /** Charge and V2L start / stop available (EV service of the A9 route). */
-    val chargeControl: Boolean get() = BuildConfig.MOCK || ev != null || LegacyCar.chargingReady ||
-        CarProps.readIntArea(CHRG_CTRL, 0x1000000) != null   // fallback: CHRG_CTRL property (tested on SWI69)
+    val chargeControl: Boolean get() = BuildConfig.MOCK || ev != null || LegacyCar.chargingReady || chargeProperty()
+
+    /** Fallback: the CHRG_CTRL property (tested on SWI69). No answer in time (#193 review): the last answer kept. */
+    @Volatile private var chargePropertySeen = false
+    internal fun chargeProperty(): Boolean {
+        val v = CarProps.readIntArea(CHRG_CTRL, 0x1000000)
+        if (v == null && CarProps.unanswered(CHRG_CTRL)) return chargePropertySeen
+        return (v != null).also { chargePropertySeen = it }
+    }
+
+    /** The ESC reads went unanswered in time (#193 review): its state unknown, not "on". */
+    fun escUnanswered(): Boolean = CarProps.unanswered(VEHICLE_ESP) || CarProps.unanswered(TCS_OPNG_MD)
 
     private const val CHRG_CTRL = 0x2140f412          // 1 = start, 2 = stop charging (tested on 2026-10-18)
     private const val ELEC_CLCK_CTRL = 0x2140f413     // gun: 1 = locked, 2 = free

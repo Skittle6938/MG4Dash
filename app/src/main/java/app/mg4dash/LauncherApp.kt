@@ -301,7 +301,7 @@ class LauncherApp : Application() {
                 val prefs = Prefs(app)
                 if (fallsBack(recent.size, prefs.valetMode, prefs.valetAuto)) {
                     sp.edit().putString("times", "").putBoolean("fell_back", true).commit()
-                    HomeSwitcher.switchToStock(app, auto = true)
+                    fallBack(app)
                 }
             } catch (_: Throwable) {
                 // Never hide the original crash.
@@ -311,6 +311,15 @@ class LauncherApp : Application() {
     }
 
     companion object {
+        /**
+         * The crash guard's way out: SAIC home, then the radio changes it asked done before the process dies of its
+         * crash (#193 review: 5 s at most).
+         */
+        internal fun fallBack(app: android.content.Context) {
+            HomeSwitcher.switchToStock(app, auto = true)
+            HomeSwitcher.awaitRadios(5_000)
+        }
+
         /**
          * All a start in maintenance mode runs (06/12, Marc: MG4Dash acts on nothing and records nothing there): the way
          * out (SAIC home known, the three-finger gesture), the rescue app, and what takes back MG4Dash's own changes.

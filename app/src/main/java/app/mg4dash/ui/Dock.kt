@@ -344,7 +344,10 @@ object Dock {
     /** Vehicle icon: red, skidding, while ESC is off. */
     private fun tintVehicle(activity: Activity, icon: ImageView, selected: Boolean) {
         fun color(r: Int) = app.mg4dash.ui.Themes.color(activity, r)
-        val escOff = app.mg4dash.car.CarBridge.escActive() == false
+        val esc = app.mg4dash.car.CarBridge.escActive()
+        // #193 review: no answer in time: unknown, the icon kept as it is
+        if (esc == null && icon.tag != null && app.mg4dash.car.CarBridge.escUnanswered()) return
+        val escOff = esc == false
         icon.setColorFilter(color(when { escOff -> R.color.accent_danger; selected -> R.color.accent_action; else -> R.color.text_sub }))
         val res = if (escOff) R.drawable.ic_car_drift else R.drawable.ic_car
         if (icon.tag != res) { icon.setImageResource(res); icon.tag = res }
