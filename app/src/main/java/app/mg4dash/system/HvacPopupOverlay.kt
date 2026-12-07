@@ -15,7 +15,8 @@ import java.io.File
  *
  * It replaces resources by their names only (the panel's background image, the stars_exit text), no layout: their
  * numbers do not matter, unlike the fog light overlay's layouts (#113). It is enabled on A9 firmwares whose SystemUI
- * has both resources, disabled elsewhere.
+ * has the background, disabled elsewhere. SWI131's popup is the same panel without the bottom line (no stars_exit, #192):
+ * the overlay's empty stars_exit then targets nothing and is ignored, its own line drawn in the background still shows.
  */
 object HvacPopupOverlay {
     private const val TAG = "HvacPopup"
@@ -28,9 +29,8 @@ object HvacPopupOverlay {
     private const val BACKGROUND = "icon_bg_eh32_dialog_not_tai"
     private const val BOTTOM_LINE = "stars_exit"
 
-    /** The overlay is for this SystemUI: an A9 firmware with the popup's background and bottom line. */
-    internal fun fits(family: Firmware.Family, hasBackground: Boolean, hasLine: Boolean) =
-        family == Firmware.Family.A9 && hasBackground && hasLine
+    /** The overlay is for this SystemUI: an A9 firmware with the popup's background, with or without its bottom line (#192). */
+    internal fun fits(family: Firmware.Family, hasBackground: Boolean) = family == Firmware.Family.A9 && hasBackground
 
     @Volatile private var fits: Boolean? = null
 
@@ -41,7 +41,7 @@ object HvacPopupOverlay {
             val res = context.packageManager.getResourcesForApplication(SYSTEMUI)
             val bg = res.getIdentifier(BACKGROUND, "mipmap", SYSTEMUI) != 0
             val line = res.getIdentifier(BOTTOM_LINE, "string", SYSTEMUI) != 0
-            fits(Firmware.family, bg, line).also {
+            fits(Firmware.family, bg).also {
                 Log.i(TAG, "SystemUI climate popup: background ${if (bg) "yes" else "no"}, bottom line ${if (line) "yes" else "no"} → overlay ${if (it) "fits" else "not for this SystemUI"}")
             }
         } catch (e: Exception) { Log.w(TAG, "SystemUI unreadable: ${e.message}"); false }
