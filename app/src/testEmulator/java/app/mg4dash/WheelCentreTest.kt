@@ -50,10 +50,9 @@ class WheelCentreTest {
     }
 
     @Test fun popupOverlayOnlyWhereItFits() {
-        assertTrue(HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = true, hasLine = true))
-        assertFalse("old firmwares", HvacPopupOverlay.fits(Firmware.Family.LEGACY, hasBackground = true, hasLine = true))
-        assertFalse("no such background", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = false, hasLine = true))
-        assertFalse("no such line", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = true, hasLine = false))
+        assertTrue(HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = true))
+        assertFalse("old firmwares", HvacPopupOverlay.fits(Firmware.Family.LEGACY, hasBackground = true))
+        assertFalse("no such background", HvacPopupOverlay.fits(Firmware.Family.A9, hasBackground = false))
     }
 
     /** The four directions held (30/11): their functions, and what is put back of the car's own step. */
