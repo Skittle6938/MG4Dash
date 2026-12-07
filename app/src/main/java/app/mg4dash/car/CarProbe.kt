@@ -54,6 +54,11 @@ object CarProbe {
             lines += "$t summary: " + read.entries.joinToString(" | ") { (id, r) -> "${Integer.toHexString(id)} ${r.substringAfter("value=", r)}" }
         }
         if (lines.isEmpty()) return
+        write(context, lines)
+        if (!wideStarted) { wideStarted = true; startWide(context.applicationContext) }
+    }
+
+    @Synchronized private fun write(context: android.content.Context, lines: List<String>) {
         lines.forEach { Log.i("CarProbe", it) }
         try {
             val dir = context.getExternalFilesDir(null) ?: return
@@ -61,5 +66,79 @@ object CarProbe {
             if (f.length() > FILE_BYTES) { java.io.File(dir, "probe.1.txt").delete(); f.renameTo(java.io.File(dir, "probe.1.txt")) }
             java.io.File(dir, "probe.txt").appendText(lines.joinToString(NL, postfix = NL))
         } catch (_: Exception) { }
+    }
+
+    // ── The wide probe: every listed integer, boolean and integer-array property, by one listener ──
+
+    private var wideStarted = false
+    /** A property changing more than this often in [BUSY_WINDOW_MS], once [BUSY_AFTER_MS] have passed, is set aside. */
+    const val BUSY_CHANGES = 20
+    const val BUSY_WINDOW_MS = 10_000L
+    const val BUSY_AFTER_MS = 10_000L
+    /** The wide probe stops by itself after this. */
+    const val WIDE_MS = 2 * 3600_000L
+
+    /** What the wide probe keeps of each property: its last value per area, its recent changes, set aside or not. */
+    internal class Wide(val startedAt: Long) {
+        val lastValue = HashMap<Long, String>()
+        val recent = HashMap<Int, ArrayDeque<Long>>()
+        val busy = HashSet<Int>()
+
+        /** The line to write for an event, or null (first value seen, unchanged, or set aside); "busy" once when set aside. */
+        fun event(id: Int, area: Int, value: String, now: Long, t: String): String? {
+            if (id in busy) return null
+            val key = (id.toLong() shl 32) or (area.toLong() and 0xFFFFFFFFL)
+            val before = lastValue.put(key, value)
+            if (before == null || before == value) return null
+            val q = recent.getOrPut(id) { ArrayDeque() }
+            q.addLast(now)
+            while (q.isNotEmpty() && now - q.first() > BUSY_WINDOW_MS) q.removeFirst()
+            if (now - startedAt >= BUSY_AFTER_MS && q.size > BUSY_CHANGES) {
+                busy += id
+                return "$t 0x${Integer.toHexString(id)} set aside: more than 2 changes a second"
+            }
+            return "$t 0x${Integer.toHexString(id)} ${typeOf(id)} area=0x${Integer.toHexString(area)} = $value"
+        }
+    }
+
+    internal fun typeOf(id: Int) = when (id and 0x00FF0000) { 0x00200000 -> "bool"; 0x00400000 -> "int"; 0x00410000 -> "int[]"; else -> "?" }
+
+    internal fun text(v: Any?): String = when (v) {
+        is IntArray -> v.contentToString()
+        is Array<*> -> v.contentToString()
+        null -> "null"
+        else -> v.toString()
+    }
+
+    private fun startWide(context: android.content.Context) {
+        val startedAt = System.currentTimeMillis()
+        val wide = Wide(startedAt)
+        val pending = ArrayList<String>()
+        val refused = ArrayList<String>()
+        var stop: (() -> Unit)? = null
+        stop = CarProps.listenAll({ id, area, value ->
+            val now = System.currentTimeMillis()
+            synchronized(pending) {
+                wide.event(id, area, text(value), now, clock.format(java.util.Date(now)))?.let { pending += it }
+            }
+        }, { id, why -> synchronized(refused) { refused += "0x${Integer.toHexString(id)} $why" } })
+        val t0 = clock.format(java.util.Date(startedAt))
+        write(context, listOf(if (stop == null) "$t0 wide probe: not started (no service or list)"
+            else "$t0 wide probe started: every listed int, bool and int[] property, changes only, for 2 h"))
+        if (stop == null) return
+        // Written once a second, from a background thread; stopped after 2 h
+        Thread({
+            try {
+                while (System.currentTimeMillis() - startedAt < WIDE_MS) {
+                    Thread.sleep(1_000)
+                    val out = ArrayList<String>()
+                    synchronized(refused) { if (refused.isNotEmpty()) { out += "${clock.format(java.util.Date())} not registered: " + refused.joinToString(", "); refused.clear() } }
+                    synchronized(pending) { out += pending; pending.clear() }
+                    if (out.isNotEmpty()) write(context, out)
+                }
+            } catch (_: InterruptedException) { }
+            stop?.invoke()
+            write(context, listOf("${clock.format(java.util.Date())} wide probe stopped after 2 h"))
+        }, "CarProbeWide").apply { isDaemon = true }.start()
     }
 }
