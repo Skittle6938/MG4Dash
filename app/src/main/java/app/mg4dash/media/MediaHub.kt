@@ -2293,17 +2293,20 @@ object MediaHub {
         }
         val b = aaService
         if (b == null) { bindAndroidAuto(); mediaKey(c, fallbackKey); return }
-        val data = android.os.Parcel.obtain(); val reply = android.os.Parcel.obtain()
-        try {
-            data.writeInterfaceToken(AA_DESCRIPTOR)
-            data.writeInt(code)
-            b.transact(AA_TX_MEDIA_CONTROL, data, reply, 0)
-            reply.readException()
-            Log.i(TAG, "Android Auto command $code → ${reply.readInt()}")
-        } catch (e: Exception) {
-            Log.w(TAG, "Android Auto command $code: ${e.message}")
-            mediaKey(c, fallbackKey)
-        } finally { data.recycle(); reply.recycle() }
+        // #193: a synchronous call into another app, never on the main thread (a stuck service would freeze the home)
+        Thread({
+            val data = android.os.Parcel.obtain(); val reply = android.os.Parcel.obtain()
+            try {
+                data.writeInterfaceToken(AA_DESCRIPTOR)
+                data.writeInt(code)
+                b.transact(AA_TX_MEDIA_CONTROL, data, reply, 0)
+                reply.readException()
+                Log.i(TAG, "Android Auto command $code → ${reply.readInt()}")
+            } catch (e: Exception) {
+                Log.w(TAG, "Android Auto command $code: ${e.message}")
+                try { mediaKey(c, fallbackKey) } catch (_: Exception) { }
+            } finally { data.recycle(); reply.recycle() }
+        }, "aa-control").start()
     }
 
     /** Press + release of a media key, sent to the player's session. */
