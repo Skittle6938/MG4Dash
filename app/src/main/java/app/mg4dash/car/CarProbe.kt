@@ -181,6 +181,16 @@ object CarProbe {
             val declared = CarProps.declaredAreas()
             val (planLines, watch) = watchPlan(declared, clock.format(java.util.Date()))
             write(context, planLines)
+            // Marc 21:39: at the start, every readable int, bool and int[] property, one line each (id, area, value)
+            declared?.let { d ->
+                val t = clock.format(java.util.Date())
+                val lines = ArrayList<String>()
+                for ((id, areas) in d) if (typeOf(id) != "?" && typeOf(id) != "float") for (a in areas) {
+                    val v = CarProps.readAt(id, a)
+                    if (v.isNotEmpty()) lines += "$t   ${typeOf(id)} 0x${Integer.toHexString(id)} area=0x${Integer.toHexString(a)} = $v"
+                }
+                write(context, listOf("$t values: ${lines.size} int, bool and int[] read") + lines)
+            }
             // The refused properties' polling: a round spread over [ROUND_TICKS] ticks, only while the card is shown
             var round = ArrayDeque<Pair<Int, Int>>(); var roundAt = 0L; var roundSize = 0
             var lastRound = ""
