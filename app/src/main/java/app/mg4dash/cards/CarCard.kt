@@ -473,17 +473,18 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var turnSeen: Pair<Int?, Int?>? = null
 
     /**
-     * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326, 0x11400e03 for the hazard
-     * lights) and the speed, four times a second; the gear (R) comes with the openings, once a second.
+     * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326: 1 left, 2 right,
+     * 3 hazard) and the speed, four times a second; the gear (R) comes with the openings, once a second. 0x11400e03 is no
+     * longer read: the car does not declare it (07/12), and the hazard lights' own property is still to be found.
      */
     private suspend fun readMotion() {
         if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setMotion(0f, false); return }
         val (turn, hazard, speed) = withContext(Dispatchers.IO) {
             if (BuildConfig.MOCK) Triple(debugTurn, debugHazard, debugSpeed ?: CarBridge.state.value.speedKmh)
-            else try { Triple(CarProps.getInt(TURN), CarProps.getInt(HAZARD), CarBridge.readSpeed()) } catch (_: Exception) { Triple(null, null, null) }
+            else try { Triple(CarProps.getInt(TURN), null, CarBridge.readSpeed()) } catch (_: Exception) { Triple(null, null, null) }
         }
         // The raw values logged at each change: the hazard property is still to be confirmed on the car
-        if (turnSeen != (turn to hazard)) { turnSeen = turn to hazard; app.mg4dash.system.Log.i("CarCard", "indicators: 0x21409326 = $turn, 0x11400e03 = $hazard") }
+        if (turnSeen != (turn to hazard)) { turnSeen = turn to hazard; app.mg4dash.system.Log.i("CarCard", "indicators: 0x21409326 = $turn") }
         motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn, hazard))
         motion.setMotion(speed, gearNow == GEAR_R)
     }
@@ -577,7 +578,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         /** #182: the indicators' and the speed's reading period while the card is shown. */
         const val MOTION_MS = 250L
         const val TURN = 0x21409326
-        const val HAZARD = 0x11400e03
         /** GearView's R. */
         const val GEAR_R = 2
         /** Mock builds (screens, tests): the indicators and the speed. */
