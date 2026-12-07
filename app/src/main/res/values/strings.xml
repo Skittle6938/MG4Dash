@@ -1788,6 +1788,8 @@
     <string name="cc_opt_hide_desc">The car takes their place, larger and centred.</string>
     <string name="cc_opt_power">Live power under the car</string>
     <string name="cc_opt_power_desc">Power drawn and regenerated, shown in READY only.</string>
+    <string name="cc_opt_motion">Animations (indicators and wheels)</string>
+    <string name="cc_opt_motion_desc">The indicators blink on the car, the wheels turn with the speed.</string>
     <string name="st_clim_start">Climate at start</string>
     <string name="st_clim_start_desc">Set once the car is ready. The start profile comes first if it sets the climate.</string>
     <string name="st_clim_start_nothing">Do nothing</string>

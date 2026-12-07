@@ -30,7 +30,7 @@ class CarCardOptionsTest {
     private val opts get() = CardPrefs(ctx, HomeSlots.Card.CAR)
 
     @Before fun clean() { ctx.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE).edit().clear().commit() }
-    @After fun reset() { CarCard.debugLiveKw = 0f }
+    @After fun reset() { CarCard.debugLiveKw = 0f; CarCard.debugTurn = null }
 
     private fun card(): CarCard {
         val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
@@ -50,6 +50,19 @@ class CarCardOptionsTest {
     @Test fun perProfileAndInTheBackup() {
         assertTrue(Profiles.isPersonal(opts.key(CarCard.HIDE_OPENINGS)))
         assertTrue(Profiles.isPersonal(opts.key(CarCard.LIVE_POWER)))
+        assertTrue(Profiles.isPersonal(opts.key(CarCard.ANIMATIONS)))
+    }
+
+    /** #182 (Marc 19:06): the animations are an option, off by default; off, nothing is read nor drawn. */
+    @Test fun animationsOffByDefault() {
+        CarCard.debugTurn = 1
+        val c = card()
+        assertFalse(c.animated)
+        assertEquals("off: the indicator is not even read", app.mg4dash.showroom.CarMotion.Signal.NONE, c.motionSignal)
+        opts.setBool(CarCard.ANIMATIONS, true)
+        val on = card()
+        assertTrue(on.animated)
+        assertEquals(app.mg4dash.showroom.CarMotion.Signal.LEFT, on.motionSignal)
     }
 
     @Test fun hiddenColumnGivesTheCarMoreRoom() {

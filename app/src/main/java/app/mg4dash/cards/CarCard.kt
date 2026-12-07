@@ -96,6 +96,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var hideOpenings = opts.bool(HIDE_OPENINGS, false)
     /** The live power bar under the car (in READY only). */
     private var livePower = opts.bool(LIVE_POWER, false)
+    /** #182: the indicators and the wheels animated (Marc 19:06: an option, off by default). */
+    private var animations = opts.bool(ANIMATIONS, false)
     /** The power bar shown now: the option on, READY, and no charge or V2L. */
     private var powerShown = false
     private val bar by lazy {
@@ -109,6 +111,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     }
     private val barKw by lazy { tv(R.color.text_value, value = true).apply { visibility = View.GONE } }
 
+    /** The animations' option as read for the current profile (tests). */
+    internal val animated: Boolean get() = animations
+    /** The indicator the car shows now (tests). */
+    internal val motionSignal get() = motion.shownSignal
+
     override fun options(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup = popup
         .toggle(context.getString(R.string.cc_opt_hide), context.getString(R.string.cc_opt_hide_desc), { hideOpenings }) {
             opts.setBool(HIDE_OPENINGS, it); readOptions()
@@ -116,11 +123,16 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         .toggle(context.getString(R.string.cc_opt_power), context.getString(R.string.cc_opt_power_desc), { livePower }) {
             opts.setBool(LIVE_POWER, it); readOptions(); if (it) readLiveSoon()
         }
+        .toggle(context.getString(R.string.cc_opt_motion), context.getString(R.string.cc_opt_motion_desc), { animations }) {
+            opts.setBool(ANIMATIONS, it); readOptions()
+        }
 
     /** The options as stored for the current profile (read again when the card is shown: a profile may have changed). */
     private fun readOptions() {
         hideOpenings = opts.bool(HIDE_OPENINGS, false)
         livePower = opts.bool(LIVE_POWER, false)
+        animations = opts.bool(ANIMATIONS, false)
+        if (!animations) motion.stop()
         col?.visibility = if (hideOpenings) View.GONE else View.VISIBLE
         if (!livePower) showLivePower(false, null)
         requestLayout()
@@ -338,7 +350,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             launch { while (true) { readTyres(); delay(5_000) } }
             launch { while (true) { if (mode != null) readPower(); delay(3_000) } }
             launch { while (true) { if (livePower) readLive(); delay(1_000) } }
-            launch { while (true) { readMotion(); delay(MOTION_MS) } }
+            launch { while (true) { if (animations) readMotion(); delay(MOTION_MS) } }
         }
         requestLayout()
     }
@@ -444,7 +456,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var turnSeen: Pair<Int?, Int?>? = null
 
     /**
-     * #182, while the card is shown, never in maintenance: the indicators (0x21409326, 0x11400e03 for the hazard
+     * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326, 0x11400e03 for the hazard
      * lights) and the speed, four times a second; the gear (R) comes with the openings, once a second.
      */
     private suspend fun readMotion() {
@@ -509,6 +521,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val BAR_H = 22f
         const val HIDE_OPENINGS = "hide_openings"
         const val LIVE_POWER = "live_power"
+        /** #182's option: the indicators and wheels animated; off by default. */
+        const val ANIMATIONS = "animations"
         /** Mock builds (screens, tests): the live power shown. */
         @JvmField var debugLiveKw: Float? = 0f
         /** The gear block's width in the mock-up (its telltale, its gap and four letters). */

@@ -1788,6 +1788,8 @@
     <string name="cc_opt_hide_desc">Auto zaujme jejich místo, větší a uprostřed.</string>
     <string name="cc_opt_power">Výkon živě pod autem</string>
     <string name="cc_opt_power_desc">Odebíraný a rekuperovaný výkon, zobrazený jen v READY.</string>
+    <string name="cc_opt_motion">Animace (blinkry a kola)</string>
+    <string name="cc_opt_motion_desc">Blinkry blikají na autě, kola se točí podle rychlosti.</string>
     <string name="st_clim_start">Klimatizace při startu</string>
     <string name="st_clim_start_desc">Nastaví se, jakmile je vůz připraven. Startovací profil má přednost, pokud klimatizaci nastavuje.</string>
     <string name="st_clim_start_nothing">Nic nedělat</string>

@@ -1788,6 +1788,8 @@
     <string name="cc_opt_hide_desc">L\'auto prende il loro posto, più grande e centrata.</string>
     <string name="cc_opt_power">Potenza in diretta sotto l\'auto</string>
     <string name="cc_opt_power_desc">Potenza consumata e recuperata, mostrata solo in READY.</string>
+    <string name="cc_opt_motion">Animazioni (frecce e ruote)</string>
+    <string name="cc_opt_motion_desc">Le frecce lampeggiano sull\'auto, le ruote girano con la velocità.</string>
     <string name="st_clim_start">Clima all\'avvio</string>
     <string name="st_clim_start_desc">Impostato quando l\'auto è pronta. Il profilo di avvio ha la precedenza se imposta il clima.</string>
     <string name="st_clim_start_nothing">Non fare nulla</string>

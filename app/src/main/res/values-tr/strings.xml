@@ -1788,6 +1788,8 @@
     <string name="cc_opt_hide_desc">Araç onların yerini alır, daha büyük ve ortada.</string>
     <string name="cc_opt_power">Aracın altında anlık güç</string>
     <string name="cc_opt_power_desc">Harcanan ve geri kazanılan güç, yalnızca READY\'de gösterilir.</string>
+    <string name="cc_opt_motion">Animasyonlar (sinyaller ve tekerlekler)</string>
+    <string name="cc_opt_motion_desc">Sinyaller araçta yanıp söner, tekerlekler hızla döner.</string>
     <string name="st_clim_start">Çalıştırmada klima</string>
     <string name="st_clim_start_desc">Araç hazır olduğunda ayarlanır. Klimayı ayarlıyorsa başlangıç profili önce gelir.</string>
     <string name="st_clim_start_nothing">Hiçbir şey yapma</string>

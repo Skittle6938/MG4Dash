@@ -57,4 +57,18 @@ class CarMotionTest {
             assertEquals(0, CarMotion.haloCount(q, Signal.NONE))
         }
     }
+
+    /**
+     * The direction, frozen (Marc 19:06): the cars are drawn nose to the left; going forward, the top of a wheel moves
+     * towards the nose (left on the screen, anticlockwise), in R towards the tail (clockwise). The canvas's rotation, y
+     * down: x' = x cos θ − y sin θ.
+     */
+    @Test fun topOfTheWheelGoesTowardsTheNoseForward() {
+        fun topAfter(degPerSec: Float): Double {
+            val th = Math.toRadians(degPerSec * CarMotion.FRAME_MS / 1000.0)
+            return 0.0 * Math.cos(th) - (-1.0) * Math.sin(th)   // the top point (0, -1), one frame later
+        }
+        assertTrue("forward: towards the nose, on the left", topAfter(CarMotion.degreesPerSecond(30f, false)) < 0)
+        assertTrue("R: towards the tail, on the right", topAfter(CarMotion.degreesPerSecond(5f, true)) > 0)
+    }
 }
