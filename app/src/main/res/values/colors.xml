@@ -21,8 +21,6 @@
     <color name="accent_energy">#FF00E676</color>
     <!-- Energy green for texts and curves in light mode: the vivid green lacks contrast on white -->
     <color name="accent_energy_light">#FF00A04A</color>
-    <!-- The ice warning's blue in light mode: accent_cold darkened to stay readable on white (07/12) -->
-    <color name="accent_cold_light">#FF0086A8</color>
     <color name="accent_heat">#FFFF9100</color>
     <!-- Battery heating (consumption breakdown) -->
     <color name="accent_battery">#FFB388FF</color>

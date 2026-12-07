@@ -374,10 +374,6 @@ object Themes {
     fun energy(context: Context): Int =
         if (isLight(context)) ContextCompat.getColor(context, R.color.accent_energy_light) else color(context, R.color.accent_energy)
 
-    /** Ice blue (the ice warning): darker in light mode, to stay readable on white. */
-    fun ice(context: Context): Int =
-        if (isLight(context)) ContextCompat.getColor(context, R.color.accent_cold_light) else color(context, R.color.accent_cold)
-
     /** Text over [bg]: black on a light colour, white on a dark one. */
     fun on(bg: Int): Int = if (androidx.core.graphics.ColorUtils.calculateLuminance(bg) > 0.45) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
 
