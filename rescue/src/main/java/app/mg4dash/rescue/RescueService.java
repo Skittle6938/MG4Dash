@@ -157,26 +157,66 @@ public class RescueService extends Service {
         // A USB key: on its own thread, never queued behind a check that waits (the boot's 90 s)
         if (MODE_USB.equals(mode)) {
             String volume = intent.getStringExtra("volume");
-            new Thread(() -> {
+            taskStarted(startId);
+            spawn(() -> {
                 try { usb(volume); } catch (Throwable t) { Log.e(TAG, "usb key failed", t); }
-                finally { stopSelf(startId); }
-            }, "rescue-usb").start();
+                finally { taskDone(); }
+            }, "rescue-usb");
             return START_NOT_STICKY;
         }
-        if (!request(mode, delay)) return START_NOT_STICKY;
-        new Thread(() -> {
+        if (!request(mode, delay)) { noTask(startId); return START_NOT_STICKY; }
+        taskStarted(startId);
+        spawn(() -> {
             try {
                 runAll(delay, mode, since);
             } catch (Throwable t) {
                 Log.e(TAG, "check failed", t);
             } finally {
                 synchronized (this) { running = false; pendingUpdate = -1; }
-                stopForeground(true);
-                stopSelf();
+                taskDone();
             }
-        }, "rescue").start();
+        }, "rescue");
         return START_NOT_STICKY;
     }
+
+    // ── #193 review: the service stops only once its last task ends (a USB key during a check never cuts the check) ──
+
+    private final Object tasksLock = new Object();
+    private int tasks = 0;
+    private int lastStartId = 0;
+
+    /** A task for the start [startId] begins. */
+    void taskStarted(int startId) {
+        synchronized (tasksLock) { tasks++; lastStartId = Math.max(lastStartId, startId); }
+    }
+
+    /** A start that added no task (told to the check running): the service stops if nothing runs at all. */
+    void noTask(int startId) {
+        synchronized (tasksLock) {
+            lastStartId = Math.max(lastStartId, startId);
+            if (tasks == 0) stop();
+        }
+    }
+
+    /**
+     * A task ended: the last one stops the service, by the latest start's id (a start Android delivers meanwhile keeps
+     * it running: stopSelf(id) does nothing when a newer start came).
+     */
+    void taskDone() {
+        synchronized (tasksLock) {
+            if (--tasks > 0) return;
+            tasks = 0;
+            stop();
+        }
+    }
+
+    private void stop() {
+        stopForeground(true);
+        stopSelf(lastStartId);
+    }
+
+    /** Runs [task] on a thread of its own; replaced in the tests. */
+    void spawn(Runnable task, String name) { new Thread(task, name).start(); }
 
     private void foreground() {
         NotificationManager nm = getSystemService(NotificationManager.class);
@@ -243,8 +283,13 @@ public class RescueService extends Service {
         }
         if (MODE_WATCH.equals(mode)) {
             // #193: frozen while in use (right after a tap), long after the boot's check
-            if (auto || !frozen()) { Log.i(TAG, "watch: MG4Dash answers"); return; }
-            Log.w(TAG, "watch: MG4Dash's main thread no longer answers");
+            if (auto) { Log.i(TAG, "watch: MG4Dash not the home (its crash guard)"); return; }
+            // #193 review: frozen again and again in front since the boot or the rescue's last relaunch, though it
+            // answers now (Android killing a frozen home relaunches it: a ping can fall on a fresh, not yet frozen one)
+            int anrs = foregroundAnrs(watchSince());
+            if (anrs >= ANR_LIMIT) Log.w(TAG, "watch: MG4Dash froze in front " + anrs + " times since " + watchSince());
+            else if (!frozen()) { Log.i(TAG, "watch: MG4Dash answers"); return; }
+            else Log.w(TAG, "watch: MG4Dash's main thread no longer answers");
         } else {
             if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); bootsFine(); return; }
             if (auto) Log.w(TAG, "MG4Dash's crash guard put SAIC home: repairing and bringing it back");
@@ -259,6 +304,7 @@ public class RescueService extends Service {
         forceStop(DASH);
         long t0 = SystemClock.elapsedRealtime();
         long wall0 = System.currentTimeMillis();
+        relaunched(wall0);
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -308,6 +354,7 @@ public class RescueService extends Service {
         forceStop(DASH);
         long t0 = SystemClock.elapsedRealtime();
         long wall0 = System.currentTimeMillis();
+        relaunched(wall0);
         try {
             Intent i = new Intent(Intent.ACTION_MAIN).setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (home) i.addCategory(Intent.CATEGORY_HOME);
@@ -511,15 +558,40 @@ public class RescueService extends Service {
      */
     boolean frozen() throws InterruptedException {
         if (!dashRunning()) return false;
+        int pid = dashPid();
         if (responds()) return false;
         Log.w(TAG, "MG4Dash did not answer: asked again in " + PING_GAP_MS / 1000 + " s");
         pause(PING_GAP_MS);
-        if (!dashRunning()) return false;
+        // #193 review: Android killed it meanwhile for not answering (no ANR dialog in the car), and the home a new
+        // process at once, not frozen yet: that was a freeze, the new one's answer says nothing about it
+        int now = dashRunning() ? dashPid() : -1;
+        if (pid > 0 && now != pid) { Log.w(TAG, "MG4Dash's process changed after an unanswered ping (" + pid + " → " + now + "): killed for not answering"); return true; }
+        if (now < 0) return false;
         return !responds();
     }
 
     /** MG4Dash's process is running; replaced in the tests. */
     boolean dashRunning() { return running(DASH); }
+
+    /** Wall time of the rescue's last relaunch of MG4Dash (its "not responding" before it are repaired ones). */
+    static final String PREF_RELAUNCHED = "relaunched_wall";
+
+    void relaunched(long wall) { getSharedPreferences("rescue", MODE_PRIVATE).edit().putLong(PREF_RELAUNCHED, wall).commit(); }
+
+    /** What the watch counts from: the head unit's boot, or the rescue's last relaunch of MG4Dash if later. */
+    long watchSince() {
+        long boot = System.currentTimeMillis() - SystemClock.elapsedRealtime();
+        return Math.max(boot, getSharedPreferences("rescue", MODE_PRIVATE).getLong(PREF_RELAUNCHED, 0));
+    }
+
+    /** MG4Dash's process id, -1 when not running; replaced in the tests. */
+    int dashPid() {
+        try {
+            List<ActivityManager.RunningAppProcessInfo> list = getSystemService(ActivityManager.class).getRunningAppProcesses();
+            if (list != null) for (ActivityManager.RunningAppProcessInfo p : list) if (DASH.equals(p.processName)) return p.pid;
+        } catch (Exception e) { Log.w(TAG, "pid: " + e.getMessage()); }
+        return -1;
+    }
 
     /**
      * MG4Dash's main thread answers: an ordered broadcast to its PingReceiver, which sets the result on that thread.
@@ -547,7 +619,7 @@ public class RescueService extends Service {
      * never counted, its sign of life given before it froze). Only MG4Dash's own and in front: one in the background
      * leaves the screen usable.
      */
-    private int foregroundAnrs(long since) {
+    int foregroundAnrs(long since) {
         int n = 0;
         try {
             DropBoxManager db = getSystemService(DropBoxManager.class);

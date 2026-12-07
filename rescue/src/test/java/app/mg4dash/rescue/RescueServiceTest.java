@@ -61,6 +61,14 @@ public class RescueServiceTest {
             super.startActivity(intent);
         }
         @Override boolean dashRunning() { return running; }
+        /** MG4Dash's process ids, in order (then always [pidAfter]). */
+        final java.util.ArrayDeque<Integer> pids = new java.util.ArrayDeque<>();
+        int pidAfter = 100;
+        @Override int dashPid() { return pids.isEmpty() ? pidAfter : pids.poll(); }
+        /** The threads it would start, run by the test itself. */
+        final List<Runnable> spawned = new ArrayList<>();
+        boolean holdThreads = false;
+        @Override void spawn(Runnable task, String name) { if (holdThreads) spawned.add(task); else super.spawn(task, name); }
         @Override boolean responds() { pings++; return answers.isEmpty() ? answersAfter : answers.poll(); }
         @Override void pause(long ms) {
             pauses.add(ms);
@@ -855,5 +863,104 @@ public class RescueServiceTest {
         // MG4Dash's INIT only takes the app out of the "stopped" state
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent("app.mg4dash.rescue.INIT"));
         assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+    }
+
+    // ── #193 review 3: the ping on a frozen MG4Dash that Android kills and relaunches ──
+
+    @Test public void aNewProcessAfterAnUnansweredPingIsAFreeze() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        // Unanswered, then Android killed it (10 s without an answer) and the home is a fresh process that answers
+        service.answers.add(false); service.answers.add(true);
+        service.pids.add(100); service.pids.add(200);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued() != null && rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void theSameProcessAnsweringTheSecondTimeIsNoFreeze() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(true);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertNull(rescued());
+    }
+
+    @Test public void theWatchCountsFreezesInFrontSinceTheBoot() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        // Answers now: each freeze ended with Android killing it, and the ping fell on a fresh one
+        service.answersAfter = true;
+        for (int i = 0; i < RescueService.ANR_LIMIT; i++) anr(DASH, true);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued() != null && rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void freezesBeforeTheRescuesRelaunchAreNotCountedAgain() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        for (int i = 0; i < RescueService.ANR_LIMIT; i++) anr(DASH, true);
+        service.relaunched(System.currentTimeMillis());
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertNull(rescued());
+    }
+
+    @Test public void freezesInTheBackgroundAreNotCountedByTheWatch() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        for (int i = 0; i < RescueService.ANR_LIMIT + 1; i++) anr(DASH, false);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertNull(rescued());
+    }
+
+    // ── #193 review 4: the service stops only when its last task ends ──
+
+    @Test public void aUsbKeyDuringAPingNeverStopsTheCheck() {
+        service.holdThreads = true;
+        org.robolectric.shadows.ShadowService ss = shadowOf(service);
+        service.onStartCommand(new Intent().putExtra("mode", RescueService.MODE_WATCH).putExtra("delay_ms", 0L), 0, 1);
+        service.onStartCommand(new Intent().putExtra("mode", RescueService.MODE_USB).putExtra("volume", "/storage/none"), 0, 2);
+        assertEquals(2, service.spawned.size());
+        // The key's thread ends first: the check still runs, the service kept
+        service.spawned.get(1).run();
+        assertFalse("not stopped while the check runs", ss.isStoppedBySelf());
+        // The check ends: stopped now, by the latest start
+        service.spawned.get(0).run();
+        assertTrue(ss.isStoppedBySelf());
+        assertEquals(2, ss.getStopSelfId());
+    }
+
+    @Test public void aStartToldToTheRunningCheckKeepsItGoing() {
+        service.holdThreads = true;
+        org.robolectric.shadows.ShadowService ss = shadowOf(service);
+        service.onStartCommand(new Intent().putExtra("mode", RescueService.MODE_WATCH).putExtra("delay_ms", 0L), 0, 1);
+        service.onStartCommand(new Intent().putExtra("mode", RescueService.MODE_UPDATED).putExtra("delay_ms", 0L), 0, 2);
+        assertEquals("told to the running check, no task of its own", 1, service.spawned.size());
+        assertFalse(ss.isStoppedBySelf());
+        service.spawned.get(0).run();
+        assertTrue(ss.isStoppedBySelf());
+        assertEquals(2, ss.getStopSelfId());
+    }
+
+    // ── #193 review 6: the crash log's mark written only when there was something to read ──
+
+    @Test public void theScanWritesNothingWhenTheLogHasNothingNew() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences sp = c.getSharedPreferences("rescue", android.content.Context.MODE_PRIVATE);
+        sp.edit().remove(BootReceiver.PREF_SCANNED).commit();
+        BootReceiver.scan(c);
+        BootReceiver.scan(c);
+        assertFalse("no write for nothing", sp.contains(BootReceiver.PREF_SCANNED));
+        long at = System.currentTimeMillis() - 2000;
+        shadowOf(c.getSystemService(DropBoxManager.class)).addData("data_app_crash", at,
+                "Process: com.other\n\njava.lang.NullPointerException\n".getBytes(StandardCharsets.UTF_8));
+        BootReceiver.scan(c);
+        assertEquals("the latest entry read", at, sp.getLong(BootReceiver.PREF_SCANNED, 0));
     }
 }
