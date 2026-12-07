@@ -117,16 +117,19 @@ object CarProbe {
         val wide = Wide(startedAt)
         val pending = ArrayList<String>()
         val refused = ArrayList<String>()
+        // The ones the car would not register (07/12: most of SAIC's own, a NullPointerException in its registerListener)
+        // are read instead, once a second
+        val polled = ArrayList<Int>()
         var stop: (() -> Unit)? = null
         stop = CarProps.listenAll({ id, area, value ->
             val now = System.currentTimeMillis()
             synchronized(pending) {
                 wide.event(id, area, text(value), now, clock.format(java.util.Date(now)))?.let { pending += it }
             }
-        }, { id, why -> synchronized(refused) { refused += "0x${Integer.toHexString(id)} $why" } })
+        }, { id, why -> synchronized(refused) { refused += "0x${Integer.toHexString(id)} $why"; if (id != 0) polled += id } })
         val t0 = clock.format(java.util.Date(startedAt))
         write(context, listOf(if (stop == null) "$t0 wide probe: not started (no service or list)"
-            else "$t0 wide probe started: every listed int, bool and int[] property, changes only, for 2 h"))
+            else "$t0 wide probe started: every listed int, bool and int[] property (listened to, or read every second when the car refuses), changes only, for 2 h"))
         if (stop == null) return
         // Written once a second, from a background thread; stopped after 2 h. Floats (not listened to): all read at the
         // start and every 5 min, and the 12 V candidates (BAT_VOL and any float between 10 and 16) every 30 s
@@ -147,6 +150,13 @@ object CarProbe {
                         voltsAt = now
                         write(context, listOf("${clock.format(java.util.Date(now))} 12 V candidates: " + volts.joinToString(" | ") { (id, area) ->
                             "0x${Integer.toHexString(id)}/0x${Integer.toHexString(area)} ${CarProps.readFloatArea(id, area)}" }))
+                    }
+                    val ids = synchronized(refused) { polled.toList() }
+                    for (id in ids) {
+                        val v = CarProps.readAny(id)
+                        if (v.isEmpty()) continue
+                        val at = System.currentTimeMillis()
+                        synchronized(pending) { wide.event(id, 0, v, at, clock.format(java.util.Date(at)))?.let { pending += "$it (read)" } }
                     }
                     Thread.sleep(1_000)
                     val out = ArrayList<String>()
