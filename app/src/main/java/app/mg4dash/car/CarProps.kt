@@ -281,6 +281,44 @@ object CarProps {
         return "$type " + errors.joinToString("; ")
     }
 
+    /**
+     * #182's wide probe (test builds): one listener on every listed integer, boolean and integer-array property. [onEvent]
+     * gets (id, area, value) for each event; [onRefused] each property the car would not register (once). Returns a stop
+     * action (unregisters), or null when the service or its list is not there.
+     */
+    fun listenAll(onEvent: (Int, Int, Any?) -> Unit, onRefused: (Int, String) -> Unit): (() -> Unit)? {
+        if (BuildConfig.MOCK) return null
+        val m = cpm ?: return null
+        return try {
+            val iface = Class.forName("android.car.hardware.property.CarPropertyManager\$CarPropertyEventListener", true, m.javaClass.classLoader)
+            val listener = java.lang.reflect.Proxy.newProxyInstance(iface.classLoader, arrayOf(iface)) { proxy, method, args ->
+                when (method.name) {
+                    "onChangeEvent" -> try {
+                        val pv = args!![0]
+                        onEvent(pv.javaClass.getMethod("getPropertyId").invoke(pv) as Int,
+                            pv.javaClass.getMethod("getAreaId").invoke(pv) as Int,
+                            pv.javaClass.getMethod("getValue").invoke(pv))
+                    } catch (_: Throwable) { }
+                    "hashCode" -> System.identityHashCode(proxy)
+                    "equals" -> proxy === args?.get(0)
+                    "toString" -> "CarProbeListener"
+                }
+                null
+            }
+            @Suppress("UNCHECKED_CAST")
+            val list = m.javaClass.getMethod("getPropertyList").invoke(m) as List<Any>
+            val register = m.javaClass.getMethod("registerListener", iface, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            for (cfg in list) {
+                val id = cfg.javaClass.getMethod("getPropertyId").invoke(cfg) as Int
+                if ((id and 0x00FF0000) !in intArrayOf(0x00200000, 0x00400000, 0x00410000)) continue
+                try {
+                    if (register.invoke(m, listener, id, 0f) == false) onRefused(id, "refused")
+                } catch (e: Throwable) { onRefused(id, (e.cause ?: e).let { "${it.javaClass.simpleName}: ${it.message}" }) }
+            }
+            ({ try { m.javaClass.getMethod("unregisterListener", iface).invoke(m, listener) } catch (_: Throwable) { } })
+        } catch (e: Throwable) { onRefused(0, "listener: ${(e.cause ?: e).message}"); null }
+    }
+
     fun readAny(id: Int): String {
         if (!declares(id)) return ""
         if (BuildConfig.MOCK) return mock[id]?.toString() ?: ""
