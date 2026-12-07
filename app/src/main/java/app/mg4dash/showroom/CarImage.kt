@@ -52,6 +52,8 @@ class CarImage(context: Context) : View(context) {
     var onPainted: (() -> Unit)? = null
     /** Drawn over the settled car (never during its fade): the canvas, the car's picture and its config. */
     var overlay: ((Canvas, Bitmap, PaintShop.Config) -> Unit)? = null
+    /** The car's picture as painted (its wheels turned over it, [CarMotion]). */
+    val picture: Bitmap? get() = image
     /** The car's picture is shown, settled (no fade running). */
     val settled: Boolean get() = image != null && previous == null && !fadeIn
 

@@ -1,0 +1,60 @@
+package app.mg4dash
+
+import app.mg4dash.showroom.CarMotion
+import app.mg4dash.showroom.CarMotion.Signal
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** #182 (Marc, 07/12): the car card's indicators and wheels, from the values the car gives. */
+class CarMotionTest {
+    @Test fun indicatorValues() {
+        assertEquals(Signal.NONE, CarMotion.signalOf(0, 0))
+        assertEquals(Signal.LEFT, CarMotion.signalOf(1, 0))
+        assertEquals(Signal.RIGHT, CarMotion.signalOf(2, 0))
+        assertEquals(Signal.HAZARD, CarMotion.signalOf(3, 0))
+        assertEquals("hazard lights over an indicator", Signal.HAZARD, CarMotion.signalOf(1, 1))
+        assertEquals(Signal.HAZARD, CarMotion.signalOf(null, 1))
+        assertEquals("unreadable", Signal.NONE, CarMotion.signalOf(null, null))
+        assertEquals("unknown value", Signal.NONE, CarMotion.signalOf(7, 0))
+    }
+
+    @Test fun blinksFourTenthsOnFourTenthsOff() {
+        assertTrue("lit at once", CarMotion.blinkOn(0))
+        assertTrue(CarMotion.blinkOn(399))
+        assertFalse(CarMotion.blinkOn(400)); assertFalse(CarMotion.blinkOn(799))
+        assertTrue(CarMotion.blinkOn(800))
+    }
+
+    @Test fun wheelsTurnForwardAnticlockwiseBackwardInR() {
+        val fwd = CarMotion.degreesPerSecond(20f, reverse = false)
+        val rev = CarMotion.degreesPerSecond(5f, reverse = true)
+        assertTrue("forward: anticlockwise (the car drawn nose to the left)", fwd < 0f)
+        assertTrue("R: clockwise", rev > 0f)
+        assertEquals("proportional", 2f, CarMotion.degreesPerSecond(20f, false) / CarMotion.degreesPerSecond(10f, false), 1e-4f)
+    }
+
+    @Test fun cappedAgainstStrobing() {
+        assertEquals(CarMotion.MAX_DEG_S, -CarMotion.degreesPerSecond(130f, false), 0f)
+        assertEquals(CarMotion.MAX_DEG_S, -CarMotion.degreesPerSecond(50f, false), 0f)
+        // At 30 frames a second, never more than a quarter of a five-spoke wheel's gap a frame
+        assertTrue(CarMotion.MAX_DEG_S * CarMotion.FRAME_MS / 1000f <= 72f / 4f)
+    }
+
+    @Test fun stopsAtOnceStandingOrUnknown() {
+        assertEquals(0f, CarMotion.degreesPerSecond(0f, false), 0f)
+        assertEquals(0f, CarMotion.degreesPerSecond(.3f, true), 0f)
+        assertEquals(0f, CarMotion.degreesPerSecond(null, false), 0f)
+        assertEquals(0f, CarMotion.degreesPerSecond(Float.NaN, false), 0f)
+    }
+
+    @Test fun halosInEachView() {
+        for (q in listOf(false, true)) {
+            assertEquals("headlight, mirror, rear lamp", 3, CarMotion.haloCount(q, Signal.LEFT))
+            assertTrue("the right side, seen from the left", CarMotion.haloCount(q, Signal.RIGHT) >= 1)
+            assertEquals(CarMotion.haloCount(q, Signal.LEFT) + CarMotion.haloCount(q, Signal.RIGHT), CarMotion.haloCount(q, Signal.HAZARD))
+            assertEquals(0, CarMotion.haloCount(q, Signal.NONE))
+        }
+    }
+}

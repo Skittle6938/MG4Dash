@@ -54,6 +54,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     // in the paint's colour, in the light theme only the wheels' contact shadows (Marc, 05/12, #178)
     private val car = CarImage(context).apply { reflection = false }
     private val lights = HeadLights(context).apply { dark = !light }
+    /** #182: the indicators blinking on the car, its wheels turning with its speed. */
+    private val motion = app.mg4dash.showroom.CarMotion(context).apply {
+        picture = { car.picture }; settled = { car.settled }; config = { car.shown }
+    }
     private val plug by lazy { PlugLayer(context) }
     private val timeline by lazy { PlugData.get(context).let { PlugTimeline(it.rest, it.dock, it.frameTimes) } }
     private val live = CardScope()
@@ -162,6 +166,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         clipChildren = true
         addView(car, LayoutParams(-1, -1))
         addView(lights, LayoutParams(-1, -1))
+        addView(motion, LayoutParams(-1, -1))
         addView(frontPair, LayoutParams(-2, -2)); addView(rearPair, LayoutParams(-2, -2))
         addView(battery, LayoutParams(-2, -2))
         addView(gear, LayoutParams(-2, -2))
@@ -173,7 +178,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             context.startActivity(Intent(context, page).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         }
         car.overlay = { canvas, bmp, cfg -> mode?.let { m -> plug.draw(canvas, car.box, bmp, cfg.view, cfg.paint, m, timeline.phase(now())) } }
-        car.onPainted = { car.invalidate() }
+        car.onPainted = { car.invalidate(); motion.pictureChanged() }
         tyres.forEach { it.text = "—" }
     }
 
@@ -309,6 +314,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         // The mirror on the floor in profile, as on the Vehicle page (05/12)
         car.reflection = !q
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
+        motion.box.set(car.box); motion.threeQuarter = q; motion.invalidate()
         car.show(look.config(view), (m.w * k).toInt())
         fun under(p: LinearLayout, wheel: String, ground: Float) {
             // Under its wheel, never under the column (the rear pair in three-quarter view)
@@ -323,7 +329,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     // ── Life ──
 
     override fun shown(on: Boolean) {
-        if (!on) { live.set(false) {}; stopTicking(); return }
+        if (!on) { live.set(false) {}; stopTicking(); motion.stop(); return }
         readOptions()
         timeline.reset()
         live.set(true) {
@@ -332,6 +338,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             launch { while (true) { readTyres(); delay(5_000) } }
             launch { while (true) { if (mode != null) readPower(); delay(3_000) } }
             launch { while (true) { if (livePower) readLive(); delay(1_000) } }
+            launch { while (true) { readMotion(); delay(MOTION_MS) } }
         }
         requestLayout()
     }
@@ -434,6 +441,24 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     private var lastLook: PaintShop.Config? = null
 
+    private var turnSeen: Pair<Int?, Int?>? = null
+
+    /**
+     * #182, while the card is shown, never in maintenance: the indicators (0x21409326, 0x11400e03 for the hazard
+     * lights) and the speed, four times a second; the gear (R) comes with the openings, once a second.
+     */
+    private suspend fun readMotion() {
+        if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setMotion(0f, false); return }
+        val (turn, hazard, speed) = withContext(Dispatchers.IO) {
+            if (BuildConfig.MOCK) Triple(debugTurn, debugHazard, debugSpeed ?: CarBridge.state.value.speedKmh)
+            else try { Triple(CarProps.getInt(TURN), CarProps.getInt(HAZARD), CarBridge.readSpeed()) } catch (_: Exception) { Triple(null, null, null) }
+        }
+        // The raw values logged at each change: the hazard property is still to be confirmed on the car
+        if (turnSeen != (turn to hazard)) { turnSeen = turn to hazard; app.mg4dash.system.Log.i("CarCard", "indicators: 0x21409326 = $turn, 0x11400e03 = $hazard") }
+        motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn, hazard))
+        motion.setMotion(speed, gearNow == GEAR_R)
+    }
+
     /** Pressure (kPa) and sensor state: FL, FR, RL, RR. */
     private suspend fun readTyres() {
         val data = withContext(Dispatchers.IO) {
@@ -489,6 +514,16 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         /** The gear block's width in the mock-up (its telltale, its gap and four letters). */
         const val GEAR_W = 224f
         const val TEXT_FADE_MS = 350f
+        /** #182: the indicators' and the speed's reading period while the card is shown. */
+        const val MOTION_MS = 250L
+        const val TURN = 0x21409326
+        const val HAZARD = 0x11400e03
+        /** GearView's R. */
+        const val GEAR_R = 2
+        /** Mock builds (screens, tests): the indicators and the speed. */
+        @JvmField var debugTurn: Int? = null
+        @JvmField var debugHazard: Int? = null
+        @JvmField var debugSpeed: Float? = null
         /** Debug builds: `am broadcast -a app.mg4dash.debug.PLUG --es mode charge|v2l|off --ef kw 11`. */
         const val DEBUG_PLUG = "app.mg4dash.debug.PLUG"
         @JvmField var debugMode: PlugMode? = null
