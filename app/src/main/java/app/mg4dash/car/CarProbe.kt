@@ -19,15 +19,47 @@ object CarProbe {
     )
 
     private val last = HashMap<Int, String>()
-    private val clock = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+    private val clock = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+    private const val NL = "\n"
+    private const val SUMMARY_MS = 30_000L
+    /** Two files of this size in turn: only the last megabyte is kept. */
+    private const val FILE_BYTES = 512L * 1024
+    private var started = false
+    private var summaryAt = 0L
 
-    /** One round of reads (from the car card's IO thread), a line for each value changed since the last. */
-    @Synchronized fun poll() {
+    /**
+     * One round of reads (from the car card's IO thread, while it is shown): a line for each candidate whose reading
+     * changed (type, area, status, value or the exception met), and every 30 s a summary of all. Written to probe.txt in
+     * the app's external files folder (adb pull; probe.1.txt the one before: the last megabyte kept), and to the log.
+     */
+    @Synchronized fun poll(context: android.content.Context) {
         if (!ON) return
-        val t = clock.format(java.util.Date())
-        for (id in IDS) {
-            val v = CarProps.readAny(id)
-            if (last.put(id, v) != v) Log.i("CarProbe", "$t 0x${Integer.toHexString(id)} = ${v.ifEmpty { "-" }}")
+        val now = System.currentTimeMillis()
+        val t = clock.format(java.util.Date(now))
+        val lines = ArrayList<String>()
+        val read = IDS.associateWith { CarProps.probeRead(it) }
+        if (!started) {
+            started = true
+            lines += "$t start (${BuildConfig.VERSION_NAME}), ${IDS.size} candidates:"
+            for (id in IDS) lines += "$t   0x${Integer.toHexString(id)} " + when {
+                !CarProps.declares(id) -> "dropped (unreadable, not in the car's list)"
+                CarProps.listed(id) == false -> "kept, not in the app's list"
+                CarProps.listed(id) == null -> "kept, list unknown"
+                else -> "kept, listed"
+            } + " | " + read.getValue(id)
         }
+        for ((id, r) in read) if (last.put(id, r) != r && summaryAt != 0L) lines += "$t 0x${Integer.toHexString(id)} $r"
+        if (now - summaryAt >= SUMMARY_MS) {
+            summaryAt = now
+            lines += "$t summary: " + read.entries.joinToString(" | ") { (id, r) -> "${Integer.toHexString(id)} ${r.substringAfter("value=", r)}" }
+        }
+        if (lines.isEmpty()) return
+        lines.forEach { Log.i("CarProbe", it) }
+        try {
+            val dir = context.getExternalFilesDir(null) ?: return
+            val f = java.io.File(dir, "probe.txt")
+            if (f.length() > FILE_BYTES) { java.io.File(dir, "probe.1.txt").delete(); f.renameTo(java.io.File(dir, "probe.1.txt")) }
+            java.io.File(dir, "probe.txt").appendText(lines.joinToString(NL, postfix = NL))
+        } catch (_: Exception) { }
     }
 }
