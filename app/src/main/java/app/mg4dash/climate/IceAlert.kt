@@ -17,7 +17,7 @@ import kotlin.math.cos
 
 /**
  * Risk of ice (07/12, Marc, version A): only on the Weather widget and the Vehicle page's outside temperature tile,
- * a small ice blue snowflake after the number, which keeps its own colour (Marc, 18:27), from the car's own sensor. On at 3 °C or below, off again at 5 °C (no flicker around 3 °C).
+ * a small snowflake after the number, in the number's own colour (Marc, 19:06), from the car's own sensor. On at 3 °C or below, off again at 5 °C (no flicker around 3 °C).
  * No sound, no window, nothing in maintenance mode. In the first 3 minutes after MG4Dash's start the snowflake blinks
  * softly, then stays still.
  */
@@ -68,10 +68,9 @@ object IceAlert {
         val i = text.toString().indexOf(number)
         if (i < 0) return text
         val end = i + number.length
-        val color = app.mg4dash.ui.Themes.ice(context)
         return SpannableStringBuilder(text).apply {
             insert(end, " ")
-            setSpan(Snow(context, color), end, end + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(Snow(context), end, end + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -106,7 +105,7 @@ object IceAlert {
     }
 
     /** The snowflake, as tall as the text's capitals (half of it for the large numbers), with the blinking's opacity. */
-    private class Snow(context: Context, private val color: Int) : ReplacementSpan() {
+    private class Snow(context: Context) : ReplacementSpan() {
         private val d = context.getDrawable(R.drawable.ic_snow)!!.mutate()
         private val large = 40f * context.resources.displayMetrics.scaledDensity
         private fun scale(p: Paint) = if (p.textSize > large) 0.5f else 0.85f
@@ -120,7 +119,7 @@ object IceAlert {
             val cy = y + (m.ascent + m.descent) / 2f
             val l = x + p.textSize * scale(p) * 0.15f
             d.setBounds(l.toInt(), (cy - size / 2).toInt(), (l + size).toInt(), (cy + size / 2).toInt())
-            d.setTint(color)
+            d.setTint(p.color)   // the text's own colour
             d.alpha = (alpha(sinceStart()) * 255).toInt()
             d.draw(c)
         }

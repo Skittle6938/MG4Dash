@@ -53,7 +53,7 @@ class IceAlertTest {
         assertTrue(t is Spanned)
         val s = t as Spanned
         assertEquals("a snowflake right after the number", "Extérieur 1° ", s.toString())
-        // Marc, 18:27: the number keeps its own colour, only the snowflake is ice blue
+        // Marc, 18:27 and 19:06: the number keeps its own colour, the snowflake takes the same one
         assertEquals(0, s.getSpans(0, s.length, ForegroundColorSpan::class.java).size)
         assertEquals(1, s.getSpans(0, s.length, android.text.style.ReplacementSpan::class.java).size)
         // Warm again: the text as it is
