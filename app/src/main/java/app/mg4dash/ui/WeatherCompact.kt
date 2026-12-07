@@ -99,7 +99,7 @@ class WeatherCompact(context: Context) : LinearLayout(context) {
             icon.visibility = GONE
             // Without an icon, more margin: the temperature aligns left with "Outside" (#18)
             setTempMargin(0)
-            temp.put(outside?.let { "${Math.round(it)}°" } ?: "—")
+            if (outside == null) temp.put("—") else app.mg4dash.climate.IceAlert.put(temp, "${Math.round(outside)}°", "${Math.round(outside)}°", outside)
             temp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72f)
             time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72f)
             sub.put(context.getString(R.string.weather_outside_short))
@@ -124,7 +124,8 @@ class WeatherCompact(context: Context) : LinearLayout(context) {
         right.setPadding(0, 0, 0, 0)
         icon.setImageResource(WeatherRepo.icon(w.code))
         icon.setColorFilter(c(WeatherRepo.iconColor(w.code)))
-        temp.text = "${w.tempC}°"
+        // The ice warning follows the car's sensor, the number shown being the forecast's (07/12)
+        app.mg4dash.climate.IceAlert.put(temp, "${w.tempC}°", "${w.tempC}°", outside)
         sub.text = listOfNotNull(
             if (w.todayMin != null && w.todayMax != null) "${w.todayMin}~${w.todayMax}°" else null,
             WeatherRepo.label(w.code),
