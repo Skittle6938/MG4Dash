@@ -79,6 +79,7 @@ object HomeSwitcher {
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.apply(context, "maintenance left")
+        FogOverlay.maintenanceLeft(context, "maintenance left, MG4Dash home")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)
         setPreferred(context, ours(context))
@@ -105,6 +106,7 @@ object HomeSwitcher {
         Prefs(context).valetAuto = false
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.apply(context, "maintenance left")
+        FogOverlay.maintenanceLeft(context, "maintenance left, SAIC home kept")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)
         noteHome(context)
@@ -164,6 +166,7 @@ object HomeSwitcher {
         if (currentHome(context) != ours(context)) return
         p.valetMode = false; p.valetAuto = false
         Log.i(TAG, "service mode left: MG4Dash is the home again after its repair")
+        FogOverlay.maintenanceLeft(context, "service mode left after the rescue")
         tellRescue(context, "1")
     }
 

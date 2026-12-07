@@ -73,7 +73,7 @@ class LauncherApp : Application() {
 
     private fun maintenanceStep(step: String) { when (step) {
         "home" -> { app.mg4dash.system.HomeSwitcher.init(this); app.mg4dash.system.HomeSwitcher.ensureHome(this, "start, maintenance") }
-        "fog overlay off" -> app.mg4dash.system.FogOverlay.start(this)
+        "fog overlay off" -> app.mg4dash.system.FogOverlay.start(this, "start, maintenance")
         "gesture" -> { app.mg4dash.ui.ShortcutsPanel.init(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this) }
         "rescue" -> { app.mg4dash.system.Rescue.start(this); app.mg4dash.system.Rescue.alive(this) }
         // Radio Dash kept off for the whole maintenance (the car switched off halfway included)

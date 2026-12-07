@@ -79,20 +79,43 @@ object FogOverlay {
     fun hides(context: Context): Boolean = Prefs(context).shortcutsMenu && !Prefs(context).valetMode && fits(context)
 
     /** At launch (off the main thread): installs the overlay if needed, then follows the setting. */
-    fun start(context: Context) {
+    fun start(context: Context, why: String = "start") {
         if (BuildConfig.MOCK) return
         // Not fitting this SystemUI: never installed, and disabled if an earlier version enabled it (#113)
-        Thread { try { if (!fits(context) || ensureInstalled(context)) apply(context) } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") } }.start()
+        Thread {
+            try {
+                logState(context, why)
+                if (!fits(context) || ensureInstalled(context)) apply(context, why)
+            } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") }
+        }.start()
     }
 
     /** Setting changed: the overlay follows it (effective at the next start of the head unit). */
     fun settingChanged(context: Context) {
         if (BuildConfig.MOCK) return
-        Thread { apply(context) }.start()
+        Thread { apply(context, "shortcuts menu setting") }.start()
     }
 
-    /** Overlay on with the shortcuts menu where it fits this SystemUI, off otherwise. */
-    fun apply(context: Context) {
+    /**
+     * Maintenance left, whatever the way (07/12, Marc: the fog light button back at the car's start): the overlay
+     * follows the setting again at once, instead of waiting for MG4Dash's next start, which comes after SystemUI's.
+     */
+    fun maintenanceLeft(context: Context, why: String) {
+        if (BuildConfig.MOCK) return
+        Thread { try { apply(context, why) } catch (e: Exception) { Log.w(TAG, "$why: ${e.message}") } }.start()
+    }
+
+    /** What decides the overlay, logged at each start (maintenance included) to explain a fog light button seen again. */
+    private fun logState(context: Context, why: String) {
+        val p = Prefs(context)
+        val installed = try { context.packageManager.getPackageInfo(PKG, 0).longVersionCode.toString() } catch (_: Exception) { "no" }
+        val enabled = manager()?.let { enabled(it) }
+        Log.i(TAG, "$why: overlay installed $installed, enabled $enabled, fits ${fits(context)}, " +
+            "shortcutsMenu ${p.shortcutsMenu}, valetMode ${p.valetMode}, valetAuto ${p.valetAuto}")
+    }
+
+    /** Overlay on with the shortcuts menu where it fits this SystemUI, off otherwise; [why]: the caller, logged on a change. */
+    fun apply(context: Context, why: String) {
         val on = hides(context)
         val om = manager() ?: return
         try {
@@ -101,8 +124,8 @@ object FogOverlay {
             if (cur == on || (cur == null && !on)) return
             om.javaClass.getMethod("setEnabled", String::class.java, Boolean::class.javaPrimitiveType, Int::class.javaPrimitiveType)
                 .invoke(om, PKG, on, USER)
-            Log.i(TAG, "overlay ${if (on) "enabled" else "disabled"} (was $cur): effective at the next start of SystemUI")
-        } catch (e: Exception) { Log.w(TAG, "setEnabled: ${(e.cause ?: e).message}") }
+            Log.i(TAG, "overlay ${if (on) "enabled" else "disabled"} (was $cur, $why): effective at the next start of SystemUI")
+        } catch (e: Exception) { Log.w(TAG, "setEnabled ($why): ${(e.cause ?: e).message}") }
     }
 
     /** True / false if the overlay is known to the overlay manager, null otherwise. */
@@ -147,7 +170,7 @@ object FogOverlay {
         override fun onReceive(context: Context, intent: Intent) {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
             Log.i(TAG, "overlay install result: $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
-            if (status == PackageInstaller.STATUS_SUCCESS) Thread { apply(context) }.start()
+            if (status == PackageInstaller.STATUS_SUCCESS) Thread { apply(context, "overlay installed") }.start()
         }
     }
 }
