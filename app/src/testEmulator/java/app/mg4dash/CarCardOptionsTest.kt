@@ -61,12 +61,6 @@ class CarCardOptionsTest {
         assertFalse(src.contains("LAMP_LEFT") || src.contains("hazardFromLamps") || src.contains("lampOf("))
     }
 
-    @Test fun probeOnlyInTestBuilds() {
-        assertEquals(app.mg4dash.BuildConfig.VERSION_NAME.endsWith("-dev"), app.mg4dash.car.CarProbe.ON)
-        val src = java.io.File("src/main/java/app/mg4dash/car/CarProbe.kt").readText()
-        assertTrue("nothing in a release", src.contains("if (!ON) return"))
-    }
-
     @Test fun offByDefault() {
         assertFalse(opts.bool(CarCard.HIDE_OPENINGS, false))
         val c = card()

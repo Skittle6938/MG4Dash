@@ -10,14 +10,12 @@ import org.junit.Test
 /** #182 (Marc, 07/12): the car card's indicators and wheels, from the values the car gives. */
 class CarMotionTest {
     @Test fun indicatorValues() {
-        assertEquals(Signal.NONE, CarMotion.signalOf(0, 0))
-        assertEquals(Signal.LEFT, CarMotion.signalOf(1, 0))
-        assertEquals(Signal.RIGHT, CarMotion.signalOf(2, 0))
-        assertEquals(Signal.HAZARD, CarMotion.signalOf(3, 0))
-        assertEquals("hazard lights over an indicator", Signal.HAZARD, CarMotion.signalOf(1, 1))
-        assertEquals(Signal.HAZARD, CarMotion.signalOf(null, 1))
-        assertEquals("unreadable", Signal.NONE, CarMotion.signalOf(null, null))
-        assertEquals("unknown value", Signal.NONE, CarMotion.signalOf(7, 0))
+        assertEquals(Signal.NONE, CarMotion.signalOf(0))
+        assertEquals(Signal.LEFT, CarMotion.signalOf(1))
+        assertEquals(Signal.RIGHT, CarMotion.signalOf(2))
+        assertEquals("another firmware's 3", Signal.HAZARD, CarMotion.signalOf(3))
+        assertEquals("unreadable", Signal.NONE, CarMotion.signalOf(null))
+        assertEquals("unknown value", Signal.NONE, CarMotion.signalOf(7))
     }
 
     @Test fun blinksFourTenthsOnFourTenthsOff() {

@@ -297,9 +297,12 @@ class CarMotion(context: Context) : View(context) {
             }
         }
 
-        /** The turn indicator and hazard properties as read: 0x21409326 (1 left, 2 right, 3 hazard) and 0x11400e03 (1 hazard). */
-        fun signalOf(turn: Int?, hazard: Int?): Signal = when {
-            turn == 3 || hazard == 1 -> Signal.HAZARD
+        /**
+         * 0x21409326 as read: 1 left, 2 right. Its 3 (hazard lights) is kept for a firmware that gives it: on the MG4's
+         * (07/12) the hazard lights are in no property at all.
+         */
+        fun signalOf(turn: Int?): Signal = when {
+            turn == 3 -> Signal.HAZARD
             turn == 1 -> Signal.LEFT
             turn == 2 -> Signal.RIGHT
             else -> Signal.NONE
