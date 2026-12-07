@@ -298,6 +298,7 @@
     <string name="st_replace_msg">MG4Dash will open at startup and with the Home button.\n\nNothing is uninstalled: the original SAIC home screen is simply switched off as the home screen, and the car\'s other functions keep working normally.\n\nYou can go back at any time with Maintenance mode, in the same place. If MG4Dash ever crashed several times in a row, the original home screen would come back by itself.</string>
     <string name="st_replace_btn">Replace</string>
     <string name="st_replace_wait_rescue">MG4Dash Rescue, the safety net, is not ready yet. Wait a minute, then try again.</string>
+    <string name="st_home_choice_wait_rescue">MG4Dash Rescue, the safety net, is not ready yet: SAIC home kept. Choose MG4Dash as the home again in a minute.</string>
     <string name="valet_banner_title">Maintenance mode on</string>
     <string name="valet_banner_sub">The original SAIC home screen is the home screen.</string>
     <string name="valet_banner_go">Back to MG4Dash</string>
