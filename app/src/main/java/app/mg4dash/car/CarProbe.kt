@@ -77,6 +77,8 @@ object CarProbe {
     const val BUSY_AFTER_MS = 10_000L
     /** The wide probe stops by itself after this. */
     const val WIDE_MS = 2 * 3600_000L
+    const val SNAPSHOT_MS = 5 * 60_000L
+    const val VOLTS_MS = 30_000L
 
     /** What the wide probe keeps of each property: its last value per area, its recent changes, set aside or not. */
     internal class Wide(val startedAt: Long) {
@@ -126,10 +128,26 @@ object CarProbe {
         write(context, listOf(if (stop == null) "$t0 wide probe: not started (no service or list)"
             else "$t0 wide probe started: every listed int, bool and int[] property, changes only, for 2 h"))
         if (stop == null) return
-        // Written once a second, from a background thread; stopped after 2 h
+        // Written once a second, from a background thread; stopped after 2 h. Floats (not listened to): all read at the
+        // start and every 5 min, and the 12 V candidates (BAT_VOL and any float between 10 and 16) every 30 s
         Thread({
+            var snapAt = 0L; var voltsAt = 0L
+            var volts: List<Pair<Int, Int>> = emptyList()
             try {
                 while (System.currentTimeMillis() - startedAt < WIDE_MS) {
+                    val now = System.currentTimeMillis()
+                    if (now - snapAt >= SNAPSHOT_MS) {
+                        snapAt = now; voltsAt = now
+                        val snap = CarProps.floatSnapshot()
+                        val t = clock.format(java.util.Date(now))
+                        write(context, listOf("$t floats: ${snap.size} values") + snap.map { (id, area, v) -> "$t   float 0x${Integer.toHexString(id)} area=0x${Integer.toHexString(area)} = $v" })
+                        volts = snap.filter { (id, _, v) -> id == CarProps.BAT_VOL || v in 10f..16f }.map { (id, area, _) -> id to area }
+                            .ifEmpty { listOf(CarProps.BAT_VOL to 0x1000000) }
+                    } else if (now - voltsAt >= VOLTS_MS) {
+                        voltsAt = now
+                        write(context, listOf("${clock.format(java.util.Date(now))} 12 V candidates: " + volts.joinToString(" | ") { (id, area) ->
+                            "0x${Integer.toHexString(id)}/0x${Integer.toHexString(area)} ${CarProps.readFloatArea(id, area)}" }))
+                    }
                     Thread.sleep(1_000)
                     val out = ArrayList<String>()
                     synchronized(refused) { if (refused.isNotEmpty()) { out += "${clock.format(java.util.Date())} not registered: " + refused.joinToString(", "); refused.clear() } }

@@ -319,6 +319,28 @@ object CarProps {
         } catch (e: Throwable) { onRefused(0, "listener: ${(e.cause ?: e).message}"); null }
     }
 
+    /**
+     * #182's probe (test builds, Marc 21:13: the real 12 V, the motor's and the traction battery's temperatures): every
+     * listed float property read on each of its areas (the global area when it lists none), as (id, area, value).
+     */
+    fun floatSnapshot(): List<Triple<Int, Int, Float>> {
+        if (BuildConfig.MOCK) return emptyList()
+        val m = cpm ?: return emptyList()
+        val out = ArrayList<Triple<Int, Int, Float>>()
+        try {
+            @Suppress("UNCHECKED_CAST")
+            val list = m.javaClass.getMethod("getPropertyList").invoke(m) as List<Any>
+            val get = m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            for (cfg in list) {
+                val id = cfg.javaClass.getMethod("getPropertyId").invoke(cfg) as Int
+                if ((id and 0x00FF0000) != 0x00600000) continue
+                val areas = (cfg.javaClass.getMethod("getAreaIds").invoke(cfg) as? IntArray)?.takeIf { it.isNotEmpty() } ?: intArrayOf(0)
+                for (area in areas) try { (get.invoke(m, id, area) as? Float)?.let { out += Triple(id, area, it) } } catch (_: Throwable) { }
+            }
+        } catch (_: Throwable) { }
+        return out
+    }
+
     fun readAny(id: Int): String {
         if (!declares(id)) return ""
         if (BuildConfig.MOCK) return mock[id]?.toString() ?: ""
