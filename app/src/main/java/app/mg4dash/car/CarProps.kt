@@ -121,41 +121,57 @@ object CarProps {
     }
 
     /**
-     * The properties this car declares (its "config list"), read once: a property outside it is never asked for. The
-     * car's CarPropertyService answers each such read with an error line in the system log ("propId is not in config
-     * list", 07/12: 0x11400e03 four times a second); null while unknown, every property then asked as before.
+     * Properties never asked for again (07/12): the car's CarPropertyService writes an error line for each read of a
+     * property outside its config list (0x11400e03, four times a second from the car card). A property is dropped only
+     * when a read of it fails (null or an exception) AND it is missing from the car's list: one that reads without error
+     * is never dropped, whatever the list says (the list given to an app can leave out what its permissions do not cover).
      */
-    @Volatile private var declared: Set<Int>? = null
-    @Volatile private var declaredTried = false
-    /** Tests: the declared list as given, in place of the car's. */
+    private val absent: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    @Volatile private var listed: Set<Int>? = null
+    @Volatile private var listTried = false
+    /** Tests: the car's list as given, in place of the car's. */
     @Volatile internal var testDeclared: Set<Int>? = null
 
-    /** Whether the car declares [id] (true while its list is unknown or unreadable). */
-    fun declares(id: Int): Boolean {
-        testDeclared?.let { return id in it }
-        if (BuildConfig.MOCK) return true
-        val m = cpm ?: return true
-        if (!declaredTried) synchronized(this) {
-            if (!declaredTried) {
-                declaredTried = true
-                declared = try {
+    /** Whether [id] is still asked for. */
+    fun declares(id: Int): Boolean = id !in absent
+
+    /** Whether the car's list holds [id]: null while that list is unknown or unreadable. */
+    fun listed(id: Int): Boolean? = carList()?.contains(id)
+
+    private fun carList(): Set<Int>? {
+        testDeclared?.let { return it }
+        if (BuildConfig.MOCK) return null
+        val m = cpm ?: return null
+        if (!listTried) synchronized(this) {
+            if (!listTried) {
+                listTried = true
+                listed = try {
                     @Suppress("UNCHECKED_CAST")
                     (m.javaClass.getMethod("getPropertyList").invoke(m) as List<Any>)
                         .map { it.javaClass.getMethod("getPropertyId").invoke(it) as Int }.toSet()
-                        .also { Log.i("Props", "the car declares ${it.size} properties") }
-                } catch (e: Throwable) { Log.w("Props", "declared list unreadable: ${(e.cause ?: e).message}"); null }
+                        .also { Log.i("Props", "the car lists ${it.size} properties") }
+                } catch (e: Throwable) { Log.w("Props", "property list unreadable: ${(e.cause ?: e).message}"); null }
             }
         }
-        return declared?.contains(id) ?: true
+        return listed
     }
+
+    /** A read of [id] failed: dropped if the car's list does not hold it either (logged once). */
+    private fun failed(id: Int) {
+        if (id in absent || listed(id) != false) return
+        if (absent.add(id)) Log.w("Props", "0x${Integer.toHexString(id)} unreadable and not in the car's list: no longer asked for")
+    }
+
+    /** [v] as read from [id]: a failure noted ([failed]). */
+    private fun <T> noted(id: Int, v: T?): T? { if (v == null) failed(id); return v }
 
     fun getInt(id: Int): Int? {
         if (!declares(id)) return null
-        if (BuildConfig.MOCK) return mock[id]?.toInt()
+        if (BuildConfig.MOCK) return noted(id, mock[id]?.toInt())
         val m = cpm ?: return null
         return try {
-            m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Int
-        } catch (_: Throwable) { null }
+            noted(id, m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Int)
+        } catch (_: Throwable) { failed(id); null }
     }
 
     /** Boolean property on [area] (e.g. DIPD_BEAM_LGHT on 0x1000000, as the car publishes the lights), null if unreadable. */
@@ -232,6 +248,38 @@ object CarProps {
      */
     fun rightHandDrive(): Boolean? = readBytes(CAL_DRIVE_HDL_TYPE)?.firstOrNull()?.toInt()?.let { when (it) { 0 -> false; 1 -> true; else -> null } }
     const val CAL_DRIVE_HDL_TYPE = 561005086   // 0x2170421e (YFVehicleProperty)
+
+    /**
+     * #182's probe (test builds): [id] read whole on the global area then 0x1000000, as "type area status value", or the
+     * exception met; the status is CarPropertyValue's (0 available, 1 unavailable, 2 error).
+     */
+    fun probeRead(id: Int): String {
+        if (!declares(id)) return "dropped"
+        if (BuildConfig.MOCK) return mock[id]?.let { "int area=0x0 status=0 value=$it" } ?: "-"
+        val m = cpm ?: return "no service"
+        val (type, cls) = when (id and 0x00FF0000) {
+            0x00200000 -> "bool" to java.lang.Boolean::class.java
+            0x00600000 -> "float" to java.lang.Float::class.java
+            0x00400000 -> "int" to java.lang.Integer::class.java
+            else -> "0x${Integer.toHexString(id and 0x00FF0000)}" to Any::class.java
+        }
+        val errors = ArrayList<String>()
+        for (area in intArrayOf(0, 0x1000000)) {
+            try {
+                val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                    .invoke(m, cls, id, area)
+                if (pv == null) { errors += "area=0x${Integer.toHexString(area)} null"; continue }
+                val status = try { pv.javaClass.getMethod("getStatus").invoke(pv) } catch (_: Throwable) { "?" }
+                val a = try { pv.javaClass.getMethod("getAreaId").invoke(pv) as Int } catch (_: Throwable) { area }
+                val v = pv.javaClass.getMethod("getValue").invoke(pv)
+                return "$type area=0x${Integer.toHexString(a)} status=$status value=$v"
+            } catch (e: Throwable) {
+                val c = e.cause ?: e
+                errors += "area=0x${Integer.toHexString(area)} ${c.javaClass.simpleName}: ${c.message}"
+            }
+        }
+        return "$type " + errors.joinToString("; ")
+    }
 
     fun readAny(id: Int): String {
         if (!declares(id)) return ""

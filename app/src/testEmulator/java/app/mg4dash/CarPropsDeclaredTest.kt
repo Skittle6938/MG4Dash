@@ -21,21 +21,34 @@ import org.robolectric.annotation.Config
 class CarPropsDeclaredTest {
     @After fun reset() { CarProps.testDeclared = null }
 
-    @Test fun anUndeclaredPropertyIsNeverRead() {
-        val turn = 0x21409326; val absent = 0x11400e03
-        CarProps.setInt(turn, 1, "test"); CarProps.setInt(absent, 1, "test")
+    @Test fun aFailingUnlistedPropertyIsDroppedOnce() {
+        val turn = 0x21409326; val absent = 0x11400e07
+        CarProps.setInt(turn, 1, "test")
         CarProps.testDeclared = setOf(turn)
-        assertTrue(CarProps.declares(turn)); assertFalse(CarProps.declares(absent))
-        assertEquals(1, CarProps.getInt(turn))
-        assertNull("not asked for", CarProps.getInt(absent))
+        assertTrue(CarProps.declares(absent))
+        assertNull("unreadable", CarProps.getInt(absent))
+        assertFalse("then no longer asked for", CarProps.declares(absent))
         assertNull(CarProps.getFloat(absent)); assertNull(CarProps.getBool(absent))
         assertNull(CarProps.readIntArea(absent, 0x1000000)); assertNull(CarProps.readBytes(absent))
         assertEquals("", CarProps.readAny(absent))
+        assertEquals(1, CarProps.getInt(turn))
         CarProps.setInt(turn, 0, "test")
     }
 
-    @Test fun everythingAskedWhileTheListIsUnknown() {
-        assertTrue(CarProps.declares(0x11400e03))
+    /** A property that reads without error is never dropped, even missing from the list the app is given. */
+    @Test fun aReadablePropertyIsNeverDropped() {
+        val vendor = 0x21409323
+        CarProps.setInt(vendor, 2, "test")
+        CarProps.testDeclared = emptySet()
+        repeat(5) { assertEquals(2, CarProps.getInt(vendor)) }
+        assertTrue(CarProps.declares(vendor))
+        CarProps.setInt(vendor, 0, "test")
+    }
+
+    @Test fun nothingDroppedWhileTheListIsUnknown() {
+        val p = 0x11400e08
+        assertNull(CarProps.getInt(p))
+        assertTrue(CarProps.declares(p))
     }
 
     @Test fun theCarCardNoLongerAsksForTheMissingHazardProperty() {

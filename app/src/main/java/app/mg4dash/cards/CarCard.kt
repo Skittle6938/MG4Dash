@@ -475,7 +475,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     @Volatile private var leftLitAt = Long.MIN_VALUE / 2
     @Volatile private var rightLitAt = Long.MIN_VALUE / 2
 
-    private fun lampOf(id: Int): Int? = try { CarProps.getInt(id) ?: CarProps.readIntArea(id, 0x1000000) } catch (_: Exception) { null }
+    /** A turn lamp's output: a boolean property (type 0x00200000), on the global area or 0x1000000 as the car publishes its lights. */
+    private fun lampOf(id: Int): Int? = try {
+        (CarProps.getBool(id) ?: CarProps.getBool(id, 0x1000000))?.let { if (it) 1 else 0 }
+    } catch (_: Exception) { null }
 
     /**
      * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326: 1 left, 2 right,
@@ -485,7 +488,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private suspend fun readMotion() {
         if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setMotion(0f, false); return }
         val (turn, hazard, speed) = withContext(Dispatchers.IO) {
-            app.mg4dash.car.CarProbe.poll()
+            app.mg4dash.car.CarProbe.poll(context)
             // The two lamps' outputs (left, right): both lit lately with no indicator chosen, the hazard lights
             val now = android.os.SystemClock.uptimeMillis()
             if ((lampOf(LAMP_LEFT) ?: 0) != 0) leftLitAt = now
