@@ -470,27 +470,26 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     private var lastLook: PaintShop.Config? = null
 
-    private var turnSeen: Pair<Int?, Int?>? = null
+    private var turnSeen: Int? = null
 
     /**
-     * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326: 1 left, 2 right,
-     * 3 hazard) and the speed, four times a second; the gear (R) comes with the openings, once a second. 0x11400e03 is no
-     * longer read: the car does not declare it (07/12). The hazard lights' own property is still to be found ([app.mg4dash.car.CarProbe]);
-     * 0x21209324/25 are the turn lamps' validity flags, not their state, so nothing is guessed from them.
+     * #182, with its option on and while the card is shown, never in maintenance: the indicators (0x21409326: 1 left, 2 right)
+     * and the speed, four times a second; the gear (R) comes with the openings, once a second. The hazard lights cannot be
+     * shown on the MG4 (07/12): no property of its firmware follows them (0x11400e03 is not declared, 0x21209324/25 are the
+     * turn lamps' validity flags), so nothing else is read.
      */
     private suspend fun readMotion() {
         if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setMotion(0f, false); return }
-        val (turn, hazard, speed) = withContext(Dispatchers.IO) {
-            app.mg4dash.car.CarProbe.poll(context)
-            if (BuildConfig.MOCK) Triple(debugTurn, debugHazard, debugSpeed ?: CarBridge.state.value.speedKmh)
-            else try { Triple(CarProps.getInt(TURN), null, CarBridge.readSpeed()) } catch (_: Exception) { Triple(null, null, null) }
+        val (turn, speed) = withContext(Dispatchers.IO) {
+            if (BuildConfig.MOCK) debugTurn to (debugSpeed ?: CarBridge.state.value.speedKmh)
+            else try { CarProps.getInt(TURN) to CarBridge.readSpeed() } catch (_: Exception) { null to null }
         }
         // The raw value logged at each change
-        if (turnSeen != (turn to hazard)) {
-            turnSeen = turn to hazard
+        if (turnSeen != turn) {
+            turnSeen = turn
             app.mg4dash.system.Log.i("CarCard", "indicators: 0x21409326 = $turn")
         }
-        motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn, hazard))
+        motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn))
         motion.setMotion(speed, gearNow == GEAR_R)
     }
 
@@ -587,7 +586,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val GEAR_R = 2
         /** Mock builds (screens, tests): the indicators and the speed. */
         @JvmField var debugTurn: Int? = null
-        @JvmField var debugHazard: Int? = null
         @JvmField var debugSpeed: Float? = null
         /** Debug builds: `am broadcast -a app.mg4dash.debug.PLUG --es mode charge|v2l|off --ef kw 11`. */
         const val DEBUG_PLUG = "app.mg4dash.debug.PLUG"
