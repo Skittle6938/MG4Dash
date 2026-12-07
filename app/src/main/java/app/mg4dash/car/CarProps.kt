@@ -120,7 +120,37 @@ object CarProps {
         }
     }
 
+    /**
+     * The properties this car declares (its "config list"), read once: a property outside it is never asked for. The
+     * car's CarPropertyService answers each such read with an error line in the system log ("propId is not in config
+     * list", 07/12: 0x11400e03 four times a second); null while unknown, every property then asked as before.
+     */
+    @Volatile private var declared: Set<Int>? = null
+    @Volatile private var declaredTried = false
+    /** Tests: the declared list as given, in place of the car's. */
+    @Volatile internal var testDeclared: Set<Int>? = null
+
+    /** Whether the car declares [id] (true while its list is unknown or unreadable). */
+    fun declares(id: Int): Boolean {
+        testDeclared?.let { return id in it }
+        if (BuildConfig.MOCK) return true
+        val m = cpm ?: return true
+        if (!declaredTried) synchronized(this) {
+            if (!declaredTried) {
+                declaredTried = true
+                declared = try {
+                    @Suppress("UNCHECKED_CAST")
+                    (m.javaClass.getMethod("getPropertyList").invoke(m) as List<Any>)
+                        .map { it.javaClass.getMethod("getPropertyId").invoke(it) as Int }.toSet()
+                        .also { Log.i("Props", "the car declares ${it.size} properties") }
+                } catch (e: Throwable) { Log.w("Props", "declared list unreadable: ${(e.cause ?: e).message}"); null }
+            }
+        }
+        return declared?.contains(id) ?: true
+    }
+
     fun getInt(id: Int): Int? {
+        if (!declares(id)) return null
         if (BuildConfig.MOCK) return mock[id]?.toInt()
         val m = cpm ?: return null
         return try {
@@ -130,6 +160,7 @@ object CarProps {
 
     /** Boolean property on [area] (e.g. DIPD_BEAM_LGHT on 0x1000000, as the car publishes the lights), null if unreadable. */
     fun getBool(id: Int, area: Int = 0): Boolean? {
+        if (!declares(id)) return null
         if (BuildConfig.MOCK) return mock[id]?.let { it.toInt() != 0 }
         val m = cpm ?: return null
         return try {
@@ -138,6 +169,7 @@ object CarProps {
     }
 
     fun getFloat(id: Int): Float? {
+        if (!declares(id)) return null
         if (BuildConfig.MOCK) return mock[id]?.toFloat()
         val m = cpm ?: return null
         return try {
@@ -152,6 +184,7 @@ object CarProps {
      */
     /** Integer read on a specific area (e.g. 0x1000000 for day / night mode). */
     fun readIntArea(id: Int, area: Int): Int? {
+        if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
         return try {
@@ -168,6 +201,7 @@ object CarProps {
     }
 
     fun readFloatArea(id: Int, area: Int): Float? {
+        if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
         return try {
@@ -179,6 +213,7 @@ object CarProps {
 
     /** Byte property (type 0x0070…), or null; areas tried: global then 0x1000000. */
     fun readBytes(id: Int): ByteArray? {
+        if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
         for (area in intArrayOf(0, 0x1000000)) {
@@ -199,6 +234,7 @@ object CarProps {
     const val CAL_DRIVE_HDL_TYPE = 561005086   // 0x2170421e (YFVehicleProperty)
 
     fun readAny(id: Int): String {
+        if (!declares(id)) return ""
         if (BuildConfig.MOCK) return mock[id]?.toString() ?: ""
         val m = cpm ?: return ""
         val type = id and 0x00FF0000
