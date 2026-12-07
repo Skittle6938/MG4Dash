@@ -4,10 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
-import android.graphics.Rect
+import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
@@ -101,11 +99,17 @@ class CarMotion(context: Context) : View(context) {
 
     // The wheels: each rim cut once from the car's picture as a round disc, then drawn turned over the still one
 
-    private class Disc(val bmp: Bitmap, val cx: Float, val cy: Float, val rx: Float, val ry: Float)
+    /** A rim: its centre, its half axes [a] (along [tilt], in degrees) and [b], in the render's pixels; its round picture. */
+    private class Disc(bmp: Bitmap, val cx: Float, val cy: Float, val a: Float, val b: Float, val tilt: Float) {
+        val r = bmp.width / 2f
+        /** The rim's picture as a fill, centred: drawn as a circle, so nothing of its square's corners shows. */
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                .apply { setLocalMatrix(Matrix().apply { setTranslate(-r, -r) }) }
+        }
+    }
     private var discs: List<Disc>? = null
     private var discsOf: Bitmap? = null
-    private val discPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val dst = RectF()
 
     private fun drawWheels(c: Canvas) {
         // Never moved: the still picture is right as it is
@@ -116,40 +120,49 @@ class CarMotion(context: Context) : View(context) {
         val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
         val k = box.width() / PaintShop.meta(context).getValue(view).w
         for (d in discs.orEmpty()) {
+            // The round picture turned, then put back on the rim's ellipse (a circle seen at an angle)
+            val r = d.r
             c.save()
             c.translate(box.left + d.cx * k, box.top + d.cy * k)
-            c.scale(d.rx / d.ry, 1f)
+            c.rotate(d.tilt)
+            c.scale(d.a * k / r, d.b * k / r)
             c.rotate(angle)
-            val r = d.ry * k
-            dst.set(-r, -r, r, r)
-            c.drawBitmap(d.bmp, null, dst, discPaint)
+            c.drawCircle(0f, 0f, r, d.paint)
             c.restore()
         }
     }
 
-    /** The two rims of [pic], each made round (the three-quarter view's ellipses widened to circles). */
-    private fun cut(pic: Bitmap): List<Disc> = try {
-        val cfg = config?.invoke()
-        val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
-        val m = PaintShop.meta(context).getValue(view)
-        val an = m.anchors
-        val rim = an.getJSONObject("rims").optDouble(cfg?.wheel?.id ?: PaintShop.Wheel.AERO17.id, .73).toFloat() * if (threeQuarter) RIM_INSET_Q34 else RIM_INSET_SIDE
-        val s = pic.width.toFloat() / m.w
-        listOf("front", "rear").map { key ->
+    /** The rims' ellipses (centre, half axes, tilt) for this view and these wheels, in the render's pixels. */
+    private fun rims(view: PaintShop.View, wheel: String?): List<FloatArray> {
+        val an = PaintShop.meta(context).getValue(view).anchors
+        val ratio = an.getJSONObject("rims").optDouble(wheel ?: PaintShop.Wheel.AERO17.id, .73).toFloat()
+        if (view == PaintShop.View.Q34) {
+            // Measured on the render's rim lip (aero17): tilted ellipses; other wheels scaled with their rim's size
+            val k = ratio / .73f * RIM_EDGE
+            return Q34_RIMS.map { floatArrayOf(it[0], it[1], it[2] * k, it[3] * k, it[4]) }
+        }
+        return listOf("front", "rear").map { key ->
             val w = an.getJSONObject(key)
-            val cx = w.getJSONArray("c").getDouble(0).toFloat(); val cy = w.getJSONArray("c").getDouble(1).toFloat()
-            val rx = w.getDouble("rx").toFloat() * rim; val ry = w.getDouble("ry").toFloat() * rim
-            val size = (2 * ry * s).toInt().coerceAtLeast(2)
+            val r = w.getDouble("ry").toFloat() * ratio * SIDE_EDGE
+            floatArrayOf(w.getJSONArray("c").getDouble(0).toFloat(), w.getJSONArray("c").getDouble(1).toFloat(), r, r, 0f)
+        }
+    }
+
+    /** The two rims of [pic], each made round: the ellipse mapped back to a circle. */
+    private fun cut(pic: Bitmap): List<Disc> = try {
+        val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
+        val s = pic.width.toFloat() / PaintShop.meta(context).getValue(view).w
+        rims(view, config?.invoke()?.wheel?.id).map { (cx, cy, a, b, tilt) ->
+            val size = (2 * maxOf(a, b) * s).toInt().coerceAtLeast(2)
+            val r = size / 2f
             val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val oc = Canvas(out)
-            // The ellipse in the picture stretched to the square
-            val src = Rect(((cx - rx) * s).toInt(), ((cy - ry) * s).toInt(), ((cx + rx) * s).toInt(), ((cy + ry) * s).toInt())
-            oc.drawBitmap(pic, src, Rect(0, 0, size, size), Paint(Paint.FILTER_BITMAP_FLAG))
-            val mask = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8)
-            Canvas(mask).drawOval(RectF(0f, 0f, size.toFloat(), size.toFloat()), Paint(Paint.ANTI_ALIAS_FLAG))
-            oc.drawBitmap(mask, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
-            mask.recycle()
-            Disc(out, cx, cy, rx, ry)
+            // Disc → picture: scale to the half axes, tilt, move to the centre; drawn with its inverse
+            val toPic = Matrix().apply { setScale(a * s / r, b * s / r); postRotate(tilt); postTranslate(cx * s, cy * s) }
+            val inv = Matrix().also { toPic.invert(it) }
+            inv.postTranslate(r, r)
+            oc.drawBitmap(pic, inv, Paint(Paint.FILTER_BITMAP_FLAG))
+            Disc(out, cx, cy, a, b, tilt)
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }
 
@@ -191,10 +204,18 @@ class CarMotion(context: Context) : View(context) {
         /** Under this the car stands: the wheels stop at once. */
         const val STILL_KMH = .5f
         const val AMBER = 0xFFFFA21F.toInt()
-        /** The disc cut inside the rim's lip: only the spokes turn, the lip (not quite centred in three-quarter view) stays. */
-        private const val RIM_INSET_Q34 = .86f
-        /** In profile the rim is a true circle around its hub: all of it turns but the tyre's edge. */
-        private const val RIM_INSET_SIDE = .97f
+        /** The disc on the rim's lip: the whole rim turns, never the tyre nor the arch around it. */
+        private const val RIM_EDGE = .99f
+        /** In profile, car.json's circle just inside the lip (checked on the renders: no wobble). */
+        private const val SIDE_EDGE = .97f
+        /**
+         * The three-quarter view's rim lips (aero17), fitted on the render (07/12): centre x, y, half axes along the tilt
+         * and across it, tilt in degrees. Its car.json circles (rx, ry, no tilt) left the lip wobbling when turned.
+         */
+        private val Q34_RIMS = listOf(
+            floatArrayOf(635.9f, 534.68f, 68.11f, 82.38f, 26f),
+            floatArrayOf(1336.6f, 438.82f, 49.94f, 70.61f, 11.08f),
+        )
 
         /** The turn indicator and hazard properties as read: 0x21409326 (1 left, 2 right, 3 hazard) and 0x11400e03 (1 hazard). */
         fun signalOf(turn: Int?, hazard: Int?): Signal = when {
