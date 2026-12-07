@@ -42,9 +42,10 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         gearView.gear = g
         gearBox.visibility = if (g != null) View.VISIBLE else View.GONE
     }
-    private val title = kit.text("", 17f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true }
-    private val name = kit.text("", 20f, R.color.text_sub).apply { isSingleLine = true }
-    private val head = kit.column()
+    internal val title = kit.text("", 17f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true }
+    internal val name = kit.text("", 20f, R.color.text_sub).apply { isSingleLine = true }
+    /** The model and the paint's name, above the car: moved and shown with it, both lines in the same frame (07/12). */
+    internal val head = kit.column()
     val front = TyreLabel(context.getString(R.string.sr_front_tyres))
     val rear = TyreLabel(context.getString(R.string.sr_rear_tyres))
     private val hint = kit.text(context.getString(R.string.sr_touch_hint) + "   |   " + context.getString(R.string.sr_long_hint), 17f, R.color.text_sub).apply {
@@ -121,8 +122,8 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         addView(motion, LayoutParams(-1, -1))
         car.onPainted = { motion.pictureChanged() }
         // The tyre labels with the car, never before it (07/12): hidden while it is painted, appearing with it
-        car.onAppear = { a -> front.view.alpha = a; rear.view.alpha = a }
-        front.view.alpha = 0f; rear.view.alpha = 0f
+        car.onAppear = { a -> front.view.alpha = a; rear.view.alpha = a; head.alpha = a }
+        front.view.alpha = 0f; rear.view.alpha = 0f; head.alpha = 0f
         head.addView(title); head.addView(name, kit.lp(-2, -2, t = 5))
         addView(head, LayoutParams(-1, -2))
         addView(gearBox, LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = kit.dp(4); rightMargin = kit.dp(8) })
