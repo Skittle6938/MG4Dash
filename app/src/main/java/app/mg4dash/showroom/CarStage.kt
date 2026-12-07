@@ -24,7 +24,9 @@ import app.mg4dash.ui.put
 class CarStage(context: Context, private val kit: Kit, private val look: CarLook, private val onStyle: () -> Unit) : FrameLayout(context) {
     val car = CarImage(context)
     /** The lamps over the car (27/11): daytime strips always, lit with the lights on in the dark theme. */
-    val lights = HeadLights(context).apply { dark = !app.mg4dash.ui.Themes.isLight(context) }
+    val lights = HeadLights(context).apply { dark = !app.mg4dash.ui.Themes.isLight(context); car = this@CarStage.car }
+    /** The indicators, stop lights and turning wheels, as on the home's car card (#182, Marc 07/12). */
+    val motion = CarMotion(context).apply { picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; car.followers.add(this) }
     /** The gear engaged, top right (27/11), with the parking brake telltale in P; hidden while unreadable. */
     private val gearView = GearView(context, kit)
     private val gearBox = kit.column().apply {
@@ -116,6 +118,11 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         clipChildren = true
         addView(car, LayoutParams(-1, -1))
         addView(lights, LayoutParams(-1, -1))
+        addView(motion, LayoutParams(-1, -1))
+        car.onPainted = { motion.pictureChanged() }
+        // The tyre labels with the car, never before it (07/12): hidden while it is painted, appearing with it
+        car.onAppear = { a -> front.view.alpha = a; rear.view.alpha = a }
+        front.view.alpha = 0f; rear.view.alpha = 0f
         head.addView(title); head.addView(name, kit.lp(-2, -2, t = 5))
         addView(head, LayoutParams(-1, -2))
         addView(gearBox, LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = kit.dp(4); rightMargin = kit.dp(8) })
@@ -150,9 +157,29 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         if (changed) place()
     }
 
+    /** The car's width on the stage for this view, as [place] works it out. */
+    private fun carWidth(q: Boolean): Float {
+        val w = width.toFloat()
+        val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
+        val m = PaintShop.meta(context).getValue(view)
+        fun g(key: String) = m.anchors.getJSONObject(key).getJSONArray("ground").getDouble(1).toFloat()
+        val sw = w / 956f
+        val unit = if (q) 1196f / m.w else 952f / m.w
+        val groundAt1 = (if (q) 42f - 78f * unit else 58f) + maxOf(g("front"), g("rear")) * unit
+        val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
+        val below = front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        val sh = (height - below - app.mg4dash.ui.Dock.bottomRoomPx(context)) / (groundAt1 + 40f)
+        val s = app.mg4dash.ui.Dock.CAR_SCALE * if (height > 0 && sh > 0f) minOf(sw, sh) else sw
+        return if (q) 1196f * s else 952f * s
+    }
+
     private fun place() {
         val w = width.toFloat(); if (w <= 0f) return
         val q = look.threeQuarter
+        // The other view painted ahead, so switching between three-quarter and profile is immediate (07/12)
+        val other = if (q) PaintShop.View.SIDE else PaintShop.View.Q34
+        car.preload(look.config(other), carWidth(!q).toInt())
         val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
         val m = PaintShop.meta(context).getValue(view)
         val an = m.anchors
@@ -178,6 +205,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         val top = (if (q) 42f * s - 78f * k else 58f * s) + dy
         car.box.set(cx, top, cx + cw, top + cw * m.h / m.w)
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
+        motion.box.set(car.box); motion.threeQuarter = q; motion.invalidate()
         val fx = cx + pt("front", "c", 0) * k
         val rx = minOf(w - 104f * s, cx + pt("rear", "c", 0) * k)
         val gF = top + pt("front", "ground", 1) * k

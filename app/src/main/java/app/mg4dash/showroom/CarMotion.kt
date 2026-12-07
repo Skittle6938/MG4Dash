@@ -44,11 +44,15 @@ class CarMotion(context: Context) : View(context) {
     private var lastFrame = 0L
     /** The wheels' angle (tests): a running total, never set back. */
     internal val wheelAngle: Float get() = angle
+    /** The wheels set turning (tests). */
+    internal val turning: Boolean get() = target != 0f
 
     /** The car's picture as painted (for the wheels' discs), its config, and whether it is settled (no fade). */
     var picture: (() -> Bitmap?)? = null
     var settled: (() -> Boolean)? = null
     var config: (() -> PaintShop.Config?)? = null
+    /** How much of the car is shown ([CarImage.appear]): nothing drawn before it, appearing with it (07/12). */
+    var appear: (() -> Float)? = null
 
     fun setSignal(s: Signal) {
         if (s == signal) return
@@ -107,10 +111,14 @@ class CarMotion(context: Context) : View(context) {
         if (box.width() <= 0f) return
         val now = SystemClock.uptimeMillis()
         advance(now)
+        val a = appear?.invoke() ?: 1f
+        if (a <= 0f) return
+        if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
         drawWheels(c)
         // The stop lights under the indicators: an indicator on the same side stays orange over the red
         if (brake) drawStrokes(c, brakeStrokes(threeQuarter), BRAKE)
         if (signal != Signal.NONE && blinkOn(now - signalSince)) drawHalos(c)
+        c.restore()
     }
 
     /**
