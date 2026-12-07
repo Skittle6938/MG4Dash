@@ -25,7 +25,7 @@ public class BootReceiver extends BroadcastReceiver {
     /** How often the crash log is read (inexact, no service kept alive). */
     static final long SCAN_EVERY_MS = 5 * 60_000L;
     /** The last crash log time read (in the rescue's own preferences). */
-    private static final String PREF_SCANNED = "scanned_until";
+    static final String PREF_SCANNED = "scanned_until";
     /** After MG4Dash's update: its own process gone, the install settled. */
     static final long UPDATED_DELAY_MS = 3_000;
     /** After a crash of code that does not load: Android's own relaunch tries first. */
@@ -180,12 +180,16 @@ public class BootReceiver extends BroadcastReceiver {
         long now = System.currentTimeMillis();
         long since = sp.getLong(PREF_SCANNED, now - SCAN_EVERY_MS);
         boolean found = false;
+        // The latest entry read: the next scan starts after it (#193 review: written only when there was one, never a
+        // write every 5 min for nothing)
+        long seen = since;
         DropBoxManager db = context.getSystemService(DropBoxManager.class);
         for (String tag : new String[] { "system_app_crash", "data_app_crash" }) {
             long t = since;
             DropBoxManager.Entry e;
             while (!found && (e = db.getNextEntry(tag, t)) != null) {
                 t = e.getTimeMillis();
+                seen = Math.max(seen, t);
                 String text = e.getText(4096);
                 e.close();
                 if (RescueService.isLoadCrash(text)) found = true;
@@ -198,12 +202,13 @@ public class BootReceiver extends BroadcastReceiver {
             DropBoxManager.Entry e;
             while ((e = db.getNextEntry(tag, t)) != null) {
                 t = e.getTimeMillis();
+                seen = Math.max(seen, t);
                 String text = e.getText(512);
                 e.close();
                 if (text != null && text.contains("Process: app.mg4dash\n")) natives++;
             }
         }
-        sp.edit().putLong(PREF_SCANNED, now).apply();
+        if (seen > since) sp.edit().putLong(PREF_SCANNED, seen).apply();
         if (!found && natives >= RescueService.CRASH_LIMIT && homeChosen(context)) {
             Log.w(RescueService.TAG, "crash log: " + natives + " native crashes of MG4Dash: check");
             start(context, RescueService.MODE_CRASH, 0);

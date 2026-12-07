@@ -100,10 +100,26 @@ object HomeSwitcher {
     /** Radio Dash and the stock radio as outside maintenance mode: package changes only, on their own thread. */
     private fun radiosBack(context: Context) {
         val app = context.applicationContext
-        Thread({
+        radios.execute {
+            // #193 review: maintenance entered again meanwhile: its own radio steps come after this, nothing undone here
+            if (Prefs(app).valetMode) { Log.i(TAG, "radios: maintenance again, Radio Dash left off"); return@execute }
             try { RadioDashGuard.maintenanceOff(app) } catch (e: Exception) { Log.w(TAG, "Radio Dash back: ${e.message}") }
+            if (Prefs(app).valetMode) { Log.i(TAG, "radios: maintenance again, the stock radio left as it is"); return@execute }
             try { StockRadioSwitch.apply(app, "maintenance left") } catch (e: Exception) { Log.w(TAG, "stock radio: ${e.message}") }
-        }, "radios-back").start()
+        }
+    }
+
+    /**
+     * #193 review: the radios' package changes, leaving and entering maintenance mode, one after the other in the
+     * order asked (a quick back-and-forth never leaves Radio Dash on in maintenance mode).
+     */
+    internal val radios: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "radios").apply { isDaemon = true }
+    }
+
+    /** [step] after every radio change asked before it, off the caller's thread (never a wait on the main thread). */
+    private fun inRadioOrder(step: () -> Unit) {
+        radios.execute { try { step() } catch (e: Throwable) { Log.w(TAG, "radios: ${e.message}") } }
     }
 
     /**
@@ -236,9 +252,9 @@ object HomeSwitcher {
         "wheel stars" to { WheelSide.values().forEach { WheelNative.sync(context, it) } },
         "lyrics" to { Maintenance.hideLyricsOverlay() },
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
-        "radio dash" to { if (!auto) RadioDashGuard.maintenanceOn(context) },
+        "radio dash" to { if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) } },
         // The car keeps its own radio in maintenance mode (the trial's switch undone, MG4Radio #6)
-        "stock radio" to { StockRadioSwitch.apply(context, "maintenance") },
+        "stock radio" to { inRadioOrder { StockRadioSwitch.apply(context, "maintenance") } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
         // The car's own climate popup, bars and brightness back (06/12, Marc: in maintenance MG4Dash acts on nothing)
