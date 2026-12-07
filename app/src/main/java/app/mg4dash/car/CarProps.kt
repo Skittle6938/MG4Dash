@@ -103,28 +103,43 @@ object CarProps {
     /** Longest wait of the main thread for one read. */
     @Volatile internal var mainWaitMs = 300L
     /** Reads stuck at once past which the main thread asks nothing more until one returns. */
-    internal const val MAX_STUCK = 4
+    internal const val MAX_STUCK = 3
+    /** Read threads at most: the stuck ones and the one in progress. */
+    internal const val MAX_THREADS = MAX_STUCK + 1
     /** Key of the car's property list in [hung]. */
     private const val LIST_READ = Int.MIN_VALUE
 
     private val hung: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val stuck = java.util.concurrent.atomic.AtomicInteger()
-    private val reads = java.util.concurrent.Executors.newCachedThreadPool { r ->
-        Thread(r, "car-read").apply { isDaemon = true }
-    }
+    /** Daemon threads named "car-read", [MAX_THREADS] at most, an idle one ended after 30 s. */
+    private val reads = java.util.concurrent.ThreadPoolExecutor(0, MAX_THREADS, 30, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.SynchronousQueue()) { r -> Thread(r, "car-read").apply { isDaemon = true } }
 
     /** Whether a read of [id] is stuck in the car service (tests, diagnostics). */
     internal fun stuckOn(id: Int): Boolean = id in hung
+
+    /**
+     * #193 review: a null just read from [id] means "no answer in time", not "no value": unknown, the caller keeps
+     * what it had and does nothing on it. Only on the main thread (elsewhere every read waits for its answer).
+     */
+    fun unanswered(id: Int): Boolean = onMain() && (id in hung || id in refused || stuck.get() >= MAX_STUCK)
+
+    /** Reads not even started: every read thread busy (unknown, as a stuck one). */
+    private val refused: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Tests: the read threads alive. */
+    internal fun readThreads(): Int = reads.poolSize
 
     private fun onMain(): Boolean = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
 
     /** [read] at once off the main thread; on it, bounded as described above. */
     internal fun <T> bounded(id: Int, read: () -> T?): T? {
         if (!onMain()) return read()
+        refused.remove(id)
         if (id in hung || stuck.get() >= MAX_STUCK) return null
         // 0 running, 1 returned in time, 2 given up on by the main thread
         val state = java.util.concurrent.atomic.AtomicInteger(0)
-        val task = reads.submit(java.util.concurrent.Callable {
+        val task = try { reads.submit(java.util.concurrent.Callable {
             try { read() } finally {
                 if (!state.compareAndSet(0, 1)) {
                     hung.remove(id)
@@ -132,7 +147,7 @@ object CarProps {
                     Log.i(TAG, "${name(id)} answered at last")
                 }
             }
-        })
+        }) } catch (_: java.util.concurrent.RejectedExecutionException) { refused.add(id); return null }
         return try {
             task.get(mainWaitMs, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: java.util.concurrent.TimeoutException) {
@@ -149,6 +164,14 @@ object CarProps {
             }
         } catch (_: Throwable) { null }
     }
+
+    /** Tests (mock builds): these properties' reads wait for [testGate], as a car service that does not answer. */
+    @Volatile internal var testStalled: Set<Int> = emptySet()
+    @Volatile internal var testGate: java.util.concurrent.CountDownLatch? = null
+
+    /** A mock build's read, through the same bound as the car's. */
+    private fun <T> mockRead(id: Int, value: () -> T?): T? =
+        if (testStalled.isEmpty()) value() else bounded(id) { if (id in testStalled) testGate?.await(); value() }
 
     private fun name(id: Int) = if (id == LIST_READ) "property list" else "0x" + Integer.toHexString(id)
 
@@ -267,7 +290,7 @@ object CarProps {
     /** Integer read on a specific area (e.g. 0x1000000 for day / night mode). */
     fun readIntArea(id: Int, area: Int): Int? {
         if (!declares(id)) return null
-        if (BuildConfig.MOCK) return null
+        if (BuildConfig.MOCK) return mockRead(id) { null }
         val m = cpm ?: return null
         return bounded(id) {
             try {
@@ -323,9 +346,15 @@ object CarProps {
     fun rightHandDrive(): Boolean? = readBytes(CAL_DRIVE_HDL_TYPE)?.firstOrNull()?.toInt()?.let { when (it) { 0 -> false; 1 -> true; else -> null } }
     const val CAL_DRIVE_HDL_TYPE = 561005086   // 0x2170421e (YFVehicleProperty)
 
-    fun readAny(id: Int): String {
+    fun readAny(id: Int): String = readAnyOrNull(id) ?: ""
+
+    /**
+     * [readAny], but null when the car service did not answer in time on the main thread (#193 review): unknown, the
+     * caller keeps what it had. "" stays "read, nothing there".
+     */
+    fun readAnyOrNull(id: Int): String? {
         if (!declares(id)) return ""
-        if (BuildConfig.MOCK) return mock[id]?.toString() ?: ""
+        if (BuildConfig.MOCK) return mockRead(id) { mock[id]?.toString() ?: "" }
         val m = cpm ?: return ""
         val type = id and 0x00FF0000
         val areas = areaCache[id]?.let { intArrayOf(it) } ?: intArrayOf(0, 1, 4, 0x10, 0x40, 0x100, 117, 0x1000000)
@@ -341,8 +370,8 @@ object CarProps {
                     if (v != null) { areaCache[id] = area; out = v.toString(); break }
                 } catch (_: Throwable) { }
             }
-            out
-        } ?: ""
+            out ?: ""
+        }
     }
 
     /** Integer write on a specific area (e.g. 0x1000000 for ESC, like the MG menu). */

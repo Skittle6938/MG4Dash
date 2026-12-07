@@ -117,6 +117,11 @@ object HomeSwitcher {
         Thread(r, "radios").apply { isDaemon = true }
     }
 
+    /** Waits until every radio change asked so far is done, [maxMs] at most (before the process is stopped). */
+    fun awaitRadios(maxMs: Long): Boolean = try {
+        radios.submit { }.get(maxMs, java.util.concurrent.TimeUnit.MILLISECONDS); true
+    } catch (e: Exception) { Log.w(TAG, "radios not done in $maxMs ms: ${e.javaClass.simpleName}"); false }
+
     /** [step] after every radio change asked before it, off the caller's thread (never a wait on the main thread). */
     private fun inRadioOrder(step: () -> Unit) {
         radios.execute { try { step() } catch (e: Throwable) { Log.w(TAG, "radios: ${e.message}") } }

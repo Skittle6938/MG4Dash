@@ -57,7 +57,8 @@ object Themes {
             // start no longer dazzles; by day, go light from the first read
             return stableNight ?: true
         }
-        val raw = rawNight(context)
+        // #193 review: the car service not answering in time: unknown, the current look kept (never a switch on it)
+        val raw = rawNight(context) ?: return stableNight ?: sp.getBoolean("last_night", true)
         // First read of the lights since startup: applied at once, without the anti-tunnel delay.
         // Otherwise a night start after a day stop stayed light for several seconds (#64).
         if (stableNight == null) {
@@ -77,19 +78,27 @@ object Themes {
     }
 
     private const val HOLD_MS = 5_000L
+    internal const val SIDE_LIGHTS = 557880099
+    internal const val DAY_NIGHT = 289442317
+
+    /** Tests: the stabilised state forgotten (a new start). */
+    internal fun resetNight() { stableNight = null; pendingSince = 0L }
     @Volatile private var stableNight: Boolean? = null
     @Volatile private var pendingSince = 0L
 
-    private fun rawNight(context: Context): Boolean {
+    /** Night from the lights; null when the car service did not answer in time (unknown). */
+    internal fun rawNight(context: Context): Boolean? {
         val ui = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         if (ui == android.content.res.Configuration.UI_MODE_NIGHT_YES) return true
         // Option: night after sunset, even with side lights off (#64)
         if (Prefs(context).nightBySun && app.mg4dash.system.SunTimes.isNight(context)) return true
         // Found on the car: lights on → VEH_SIDE_LGHT = 3 and PMS_SYSTEM_DAY_NIGHT_MODE = 3 (area 0x1000000)
         return try {
-            val side = app.mg4dash.car.CarProps.readAny(557880099)
-            (side.isNotEmpty() && side != "0" && side != "false") ||
-                app.mg4dash.car.CarProps.readIntArea(289442317, 0x1000000) == 3
+            val side = app.mg4dash.car.CarProps.readAnyOrNull(SIDE_LIGHTS) ?: return null
+            if (side.isNotEmpty() && side != "0" && side != "false") return true
+            val mode = app.mg4dash.car.CarProps.readIntArea(DAY_NIGHT, 0x1000000)
+            if (mode == null && app.mg4dash.car.CarProps.unanswered(DAY_NIGHT)) return null
+            mode == 3
         } catch (_: Exception) { false }
     }
 
