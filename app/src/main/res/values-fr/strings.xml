@@ -1790,6 +1790,8 @@
     <string name="cc_opt_power_desc">Puissance consommée et récupérée, affichée en READY seulement.</string>
     <string name="cc_opt_motion">Animations (clignotants et roues)</string>
     <string name="cc_opt_motion_desc">Les clignotants clignotent sur la voiture, les roues tournent avec la vitesse.</string>
+    <string name="cc_opt_temps">Températures des pneus</string>
+    <string name="cc_opt_temps_desc">Sous la pression de chaque pneu.</string>
     <string name="st_clim_start">Clim au démarrage</string>
     <string name="st_clim_start_desc">Réglée une fois la voiture prête. Le profil de démarrage passe avant s\'il règle la clim.</string>
     <string name="st_clim_start_nothing">Ne rien faire</string>
