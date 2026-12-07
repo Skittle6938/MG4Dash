@@ -13,26 +13,49 @@ import java.io.File
  * start. Now home's first frame gives it, or a start hidden behind another app a little later; the boot screen puts
  * SAIC home back when MG4Dash home cannot open.
  */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [28])
 class HomeFreezeGuardTest {
     private val own = "app.mg4dash"
     private val homes = setOf("com.saicmotor.launcher", "com.android.settings", own)
 
+    private fun c(pkg: String, cls: String) = android.content.ComponentName(pkg, cls)
+
     @Test fun hiddenBehindAnotherAppGivesTheSignOfLife() {
-        assertTrue(Rescue.hiddenStart(false, "com.allgo.app.androidauto", own, homes))
+        assertTrue(Rescue.hiddenStart(false, c("com.allgo.app.androidauto", "com.allgo.app.MainActivity"), own, homes))
     }
 
     @Test fun noSignOfLifeWithoutHomesFrame() {
         // MG4Dash itself in front without a frame: frozen or never drawn
-        assertFalse(Rescue.hiddenStart(false, own, own, homes))
-        // A home screen in front (SAIC home, Android's waiting home): MG4Dash home did not come
-        assertFalse(Rescue.hiddenStart(false, "com.saicmotor.launcher", own, homes))
-        assertFalse(Rescue.hiddenStart(false, "com.android.settings", own, homes))
+        assertFalse(Rescue.hiddenStart(false, c(own, "app.mg4dash.MainActivity"), own, homes))
         // Front unknown
         assertFalse(Rescue.hiddenStart(false, null, own, homes))
     }
 
+    @Test fun ownBootScreenInFrontIsNotHidden() {
+        assertFalse(Rescue.hiddenStart(false, c(own, BootSplashActivity::class.java.name), own, homes))
+    }
+
+    @Test fun saicHomeInFrontIsNotHidden() {
+        assertFalse(Rescue.hiddenStart(false, c("com.saicmotor.launcher", "com.saicmotor.launcher.view.MainActivity"), own, homes))
+    }
+
+    @Test fun androidsWaitingHomeInFrontIsNotHidden() {
+        assertFalse(Rescue.hiddenStart(false, c("com.android.settings", "com.android.settings.FallbackHome"), own, homes))
+    }
+
+    @Test fun androidsHomeChooserInFrontIsNotHidden() {
+        // Not a home itself (no HOME category): the chooser Android shows when no home is set
+        assertFalse(Rescue.hiddenStart(false, c("android", "com.android.internal.app.ResolverActivity"), own, homes))
+        assertFalse(Rescue.hiddenStart(false, c("android", "com.android.internal.app.ChooserActivity"), own, homes))
+    }
+
+    @Test fun rescuesUpdatingScreenInFrontIsNotHidden() {
+        assertFalse(Rescue.hiddenStart(false, c(Rescue.PKG, "app.mg4dash.rescue.UpdatingActivity"), own, homes))
+    }
+
     @Test fun homeDrawnAlreadyGaveIt() {
-        assertFalse(Rescue.hiddenStart(true, "com.allgo.app.androidauto", own, homes))
+        assertFalse(Rescue.hiddenStart(true, c("com.allgo.app.androidauto", "com.allgo.app.MainActivity"), own, homes))
     }
 
     @Test fun theEndOfTheStartNoLongerGivesTheSignOfLife() {

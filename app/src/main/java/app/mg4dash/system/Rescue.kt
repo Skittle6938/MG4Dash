@@ -20,7 +20,7 @@ object Rescue {
     private const val TAG = "Rescue"
     const val PKG = "app.mg4dash.rescue"
     /** Version of the embedded rescue app (versionCode of rescue/build.gradle.kts). */
-    const val BUNDLED_VERSION = 13L
+    const val BUNDLED_VERSION = 14L
     /** The first rescue that takes over after MG4Dash's update (UPDATED). */
     const val HANDS_OVER_FROM = 4L
     private const val ASSET = "rescue.apk"
@@ -77,7 +77,7 @@ object Rescue {
                 if (firstFrameDrawn) return@postDelayed
                 @Suppress("DEPRECATION")
                 val top = (app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
-                    .getRunningTasks(1).firstOrNull()?.topActivity?.packageName
+                    .getRunningTasks(1).firstOrNull()?.topActivity
                 val homes = app.packageManager.queryIntentActivities(
                     Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
                     android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS,
@@ -91,11 +91,20 @@ object Rescue {
     }
 
     /**
-     * A start hidden behind another app: home not drawn, and in front an app that is neither MG4Dash nor a home screen
-     * (SAIC home, Android's waiting home, MG4Dash's own boot screen). Unknown front: not hidden.
+     * A start hidden behind another app: home not drawn, and in front an activity of another app. Never hidden (#193
+     * review), as each of them is what a home that does not show leaves in front: MG4Dash itself (its boot screen
+     * BootSplashActivity included, same package), a home screen (SAIC home, Android's waiting FallbackHome), Android's
+     * own home chooser (ResolverActivity / ChooserActivity, package "android"), MG4Dash Rescue's updating screen
+     * (UpdatingActivity). Unknown front: not hidden.
      */
-    internal fun hiddenStart(drawn: Boolean, top: String?, own: String, homes: Set<String>): Boolean =
-        !drawn && top != null && top != own && top !in homes
+    internal fun hiddenStart(drawn: Boolean, top: android.content.ComponentName?, own: String, homes: Set<String>): Boolean {
+        if (drawn || top == null) return false
+        val pkg = top.packageName
+        return pkg != own && pkg !in homes && pkg != ANDROID && pkg != PKG
+    }
+
+    /** Android's own package: its home chooser and other system screens. */
+    private const val ANDROID = "android"
 
     /** Message to show once on home (text already translated), or null. */
     @Volatile var notice: Int? = null

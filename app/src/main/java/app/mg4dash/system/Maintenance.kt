@@ -46,10 +46,14 @@ object Maintenance {
         // The driver chose MG4Dash as the home again in Android's settings: maintenance left, MG4Dash the home again.
         // The other apps' shortcuts open its pages, never this.
         if (activity is app.mg4dash.MainActivity && chosenAsHome(activity)) {
-            Log.i(TAG, "MG4Dash chosen as the home: leaving maintenance mode")
-            activity.finish()
-            backToDash(activity)
-            return true
+            if (Rescue.ready(activity)) {
+                Log.i(TAG, "MG4Dash chosen as the home: leaving maintenance mode")
+                activity.finish()
+                backToDash(activity, ready = true)
+                return true
+            }
+            // #193: not without the rescue ready; maintenance kept meanwhile (refused and told by backToDash)
+            backToDash(activity, ready = false)
         }
         // Opened from an app list (another launcher, MG4Swipe): maintenance left, the SAIC home kept, MG4Dash opened
         // as a normal app (Discussion #111: used as an app, not as the home). Back as the home: the three-finger
@@ -79,7 +83,15 @@ object Maintenance {
      * Back to MG4Dash (the banner, the offer): it becomes the home again and restarts in full, as only its light part
      * runs in maintenance mode: the process stopped, home opened again a moment later.
      */
-    fun backToDash(context: Context): Boolean {
+    fun backToDash(context: Context, ready: Boolean = Rescue.ready(context)): Boolean {
+        // #193: never the home again without its safety net, as Settings' Replace (the rescue of this version installed
+        // and answering first)
+        if (!ready) {
+            Log.w(TAG, "back to MG4Dash refused: MG4Dash Rescue ${Rescue.installedVersion(context)} not ready")
+            Rescue.prepare(context)
+            app.mg4dash.ui.Toasts.show(context, context.getString(app.mg4dash.R.string.st_replace_wait_rescue), long = true)
+            return false
+        }
         val app = context.applicationContext
         val ok = HomeSwitcher.replaceStock(app)
         Log.i(TAG, "back to MG4Dash → $ok: restarting in full")

@@ -164,13 +164,24 @@ public class UsbRescueTest {
     }
 
     @Test public void bootAlsoLooksAtTheKeysAlreadyIn() {
+        // The keys already in, then the boot's check (#193 review: the keys first, whatever the screen)
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent(Intent.ACTION_BOOT_COMPLETED));
-        Intent check = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
-        assertNull("the boot's check first", check.getStringExtra("mode"));
         Intent usb = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
         assertNotNull(usb);
         assertEquals(RescueService.MODE_USB, usb.getStringExtra("mode"));
         assertFalse(usb.hasExtra("volume"));
+        Intent check = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertNotNull(check);
+        assertNull("the boot's check", check.getStringExtra("mode"));
+    }
+
+    @Test public void theKeysAreReadEvenWithTheScreenOff() {
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.os.PowerManager.class)).setIsInteractive(false);
+        new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent(Intent.ACTION_BOOT_COMPLETED));
+        Intent usb = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertNotNull(usb);
+        assertEquals(RescueService.MODE_USB, usb.getStringExtra("mode"));
+        assertNull("no check while the screen is off", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
     }
 
     @Test public void theManifestListensToMountedKeys() {

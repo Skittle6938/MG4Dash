@@ -53,6 +53,13 @@ public class RescueServiceTest {
         final java.util.ArrayDeque<Boolean> answers = new java.util.ArrayDeque<>();
         boolean answersAfter = true;
         int pings = 0;
+        /** What it did, in order: "stop <pkg>" and "open <component>" (#193 review: a frozen MG4Dash stopped first). */
+        final List<String> events = new ArrayList<>();
+        @Override void forceStop(String pkg) { events.add("stop " + pkg); super.forceStop(pkg); }
+        @Override public void startActivity(Intent intent) {
+            events.add("open " + (intent.getComponent() == null ? null : intent.getComponent().flattenToShortString()));
+            super.startActivity(intent);
+        }
         @Override boolean dashRunning() { return running; }
         @Override boolean responds() { pings++; return answers.isEmpty() ? answersAfter : answers.poll(); }
         @Override void pause(long ms) {
@@ -641,12 +648,201 @@ public class RescueServiceTest {
 
     // ── Start ──
 
+    /** The boot's check among the services started (the USB scan is started too). */
+    static Intent bootCheck() {
+        Intent i, found = null;
+        while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+            if (!i.hasExtra("mode")) found = i;
+        return found;
+    }
+
     @Test public void bootStartsTheCheck() {
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent(Intent.ACTION_BOOT_COMPLETED));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = bootCheck();
         assertNotNull(i);
         assertEquals(RescueService.class.getName(), i.getComponent().getClassName());
         assertFalse(i.hasExtra("delay_ms"));
+    }
+
+    // ── #193 review F: the frozen MG4Dash stopped before it is relaunched, and before SAIC home opens ──
+
+    @Test public void theWatchStopsTheFrozenDashBeforeRelaunchingIt() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(false);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        int open = service.events.indexOf("open " + DASH_HOME.flattenToShortString());
+        assertTrue(service.events.toString(), open > 0);
+        assertEquals(service.events.toString(), "stop " + DASH, service.events.get(open - 1));
+    }
+
+    @Test public void theWatchStopsTheFrozenDashBeforeSaicHome() throws Exception {
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answersAfter = false;
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        int open = service.events.indexOf("open " + SAIC_HOME.flattenToShortString());
+        assertTrue(service.events.toString(), open > 0);
+        assertEquals(service.events.toString(), "stop " + DASH, service.events.get(open - 1));
+        assertTrue(rescued().startsWith("stock:"));
+    }
+
+    // ── #193 review B: the watch and the loop count use the check's own home condition ──
+
+    private void dashProcess(boolean on) {
+        android.app.ActivityManager am = RuntimeEnvironment.getApplication().getSystemService(android.app.ActivityManager.class);
+        android.app.ActivityManager.RunningAppProcessInfo p = new android.app.ActivityManager.RunningAppProcessInfo();
+        p.processName = DASH;
+        shadowOf(am).setProcesses(on ? java.util.Collections.singletonList(p) : java.util.Collections.emptyList());
+    }
+
+    @Test public void saicHomeDisabledWithoutMg4dashsWordIsWatched() throws Exception {
+        // A first install's default state: SAIC home disabled, mg4dash_home not written yet (or 0 left by an old maintenance)
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        dashProcess(true);
+        for (String said : new String[] { null, "0" }) {
+            Settings.Global.putString(cr, RescueService.KEY_HOME, said);
+            assertTrue(String.valueOf(said), BootReceiver.homeChosen(c));
+            assertTrue(String.valueOf(said), BootReceiver.watched(c));
+        }
+        Settings.Global.putString(cr, RescueService.KEY_HOME, null);
+        // The scan starts the watch, and the watch acts on a frozen MG4Dash
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
+        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertNotNull(i);
+        assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(false);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void preferredHomeAloneIsWatched() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        home(SAIC_HOME); home(DASH_HOME);
+        IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
+        f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
+        pm.addPreferredActivity(f, IntentFilter.MATCH_CATEGORY_EMPTY, new ComponentName[] { SAIC_HOME, DASH_HOME }, DASH_HOME);
+        dashProcess(true);
+        assertTrue(BootReceiver.watched(c));
+        // The driver's maintenance (SAIC home enabled, "0") and the crash guard ("auto") are never watched
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "0");
+        assertFalse(BootReceiver.watched(c));
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "auto");
+        assertFalse(BootReceiver.watched(c));
+    }
+
+    @Test public void loopCountedWithTheSameCondition() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, null);
+        boolean loop = false;
+        for (int n = 0; n < 3; n++) {
+            new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+            Intent i;
+            while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+                if (RescueService.MODE_LOOP.equals(i.getStringExtra("mode"))) loop = true;
+        }
+        assertTrue(loop);
+    }
+
+    // ── #193 review A: a boot with the screen off is not judged until the screen is on ──
+
+    private void screen(boolean on) {
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.os.PowerManager.class)).setIsInteractive(on);
+    }
+
+    private android.content.SharedPreferences rescuePrefs() {
+        return RuntimeEnvironment.getApplication().getSharedPreferences("rescue", android.content.Context.MODE_PRIVATE);
+    }
+
+    private boolean alarmFor(String action) {
+        android.app.AlarmManager am = RuntimeEnvironment.getApplication().getSystemService(android.app.AlarmManager.class);
+        for (org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm a : shadowOf(am).getScheduledAlarms()) {
+            Intent i = shadowOf(a.operation).getSavedIntent();
+            if (action.equals(i.getAction())) return true;
+        }
+        return false;
+    }
+
+    @Test public void screenOffAtBootJudgesNothingAndCountsNoBoot() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        screen(false);
+        new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        assertNull("no check while the screen is off", bootCheck());
+        assertEquals("boot not counted", "", rescuePrefs().getString(RescueService.PREF_BOOTS, ""));
+        assertTrue("waiting for the screen", alarmFor(BootReceiver.ACTION_SCREEN_WAIT));
+        assertTrue("the crash log and the ping go on", alarmFor(BootReceiver.ACTION_SCAN));
+        // Still off a minute later: waits on
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMinutes(1));
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNull(bootCheck());
+        // Screen on: the boot's path now, counted then
+        screen(true);
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNotNull("checked once the screen is on", bootCheck());
+        assertFalse("counted once the screen is on", rescuePrefs().getString(RescueService.PREF_BOOTS, "").isEmpty());
+        // A late alarm afterwards starts nothing
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNull(bootCheck());
+    }
+
+    @Test public void screenOffForHalfAnHourJudgesNothingInThisBoot() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        screen(false);
+        new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        bootCheck();
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMinutes(31));
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNull(bootCheck());
+        assertEquals("the wait is over", 0L, rescuePrefs().getLong(BootReceiver.PREF_SCREEN_UNTIL, -1));
+        // Screen on later in that boot: nothing more (the watch takes over)
+        screen(true);
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNull(bootCheck());
+    }
+
+    @Test public void saicsScreenOffFlagAlsoWaits() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        Settings.System.putInt(cr, RescueService.SCREEN_OFF_STATE, 1);
+        new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        assertNull(bootCheck());
+        Settings.System.putInt(cr, RescueService.SCREEN_OFF_STATE, 0);
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNotNull(bootCheck());
+    }
+
+    @Test public void saicsFlagLeftBehindIsCheckedAfterTheWait() {
+        // Android's screen on but SAIC's flag never cleared: checked at the end of the wait, never left unguarded
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        Settings.System.putInt(cr, RescueService.SCREEN_OFF_STATE, 1);
+        new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        assertNull(bootCheck());
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMinutes(31));
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCREEN_WAIT));
+        assertNotNull(bootCheck());
+    }
+
+    @Test public void theWatchGoesOnWithTheScreenOff() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        dashProcess(true);
+        screen(false);
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
+        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertNotNull(i);
+        assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
     }
 
     @Test public void checkOnDemandKeepsItsDelay() {

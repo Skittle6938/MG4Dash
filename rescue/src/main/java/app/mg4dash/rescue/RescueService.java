@@ -363,13 +363,49 @@ public class RescueService extends Service {
      * (Android forgets the preferred HOME after a crash loop), or MG4Dash the preferred HOME. Never when MG4Dash said it
      * is not home and SAIC home is enabled (the driver's choice, maintenance mode).
      */
-    boolean dashIsHome(PackageManager pm, boolean stockDisabled) {
+    boolean dashIsHome(PackageManager pm, boolean stockDisabled) { return dashIsHome(this, pm, stockDisabled); }
+
+    /** [dashIsHome] for any context (the boot's loop count and the watch use the same condition, #193 review). */
+    static boolean dashIsHome(Context c, PackageManager pm, boolean stockDisabled) {
         if (stockDisabled) return true;
-        String said = Settings.Global.getString(getContentResolver(), KEY_HOME);
+        String said = null;
+        try { said = Settings.Global.getString(c.getContentResolver(), KEY_HOME); } catch (Exception ignored) { }
         if ("0".equals(said)) return false;
         // "auto": MG4Dash's own crash guard put SAIC home, not the driver: the home to bring back once repaired
         if ("1".equals(said) || "auto".equals(said)) return true;
         return DASH_HOME.equals(preferredHome(pm));
+    }
+
+    /** [dashIsHome], SAIC home's state read here. */
+    static boolean dashIsHome(Context c) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            ComponentName stock = findStock(pm);
+            boolean stockDisabled = stock != null && pm.getComponentEnabledSetting(stock) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            return dashIsHome(c, pm, stockDisabled);
+        } catch (Exception e) {
+            Log.w(TAG, "home: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ── Screen off at boot (#193 review) ──
+
+    /** SAIC's own screen off (com.saicmotor.screen.off → its ScreenManager.screenSleep): Settings.System, 1 = off. */
+    static final String SCREEN_OFF_STATE = "screen_off_state";
+
+    /** Android's screen on (interactive); replaced in the tests through Robolectric's PowerManager. */
+    static boolean interactive(Context c) {
+        try { return c.getSystemService(android.os.PowerManager.class).isInteractive(); } catch (Exception e) { return true; }
+    }
+
+    /**
+     * The screen is off: Android's own (not interactive: no activity resumed, so MG4Dash cannot draw its home) or SAIC's
+     * (its backlight off, a black screen or its clock): nothing to judge MG4Dash on while it lasts.
+     */
+    static boolean screenOff(Context c) {
+        if (!interactive(c)) return true;
+        try { return Settings.System.getInt(c.getContentResolver(), SCREEN_OFF_STATE, -1) == 1; } catch (Exception e) { return false; }
     }
 
     @SuppressWarnings("deprecation")
@@ -785,7 +821,8 @@ public class RescueService extends Service {
         } catch (PackageManager.NameNotFoundException e) { return false; }
     }
 
-    private void forceStop(String pkg) {
+    /** Stops [pkg] at once (its windows and the screen's focus with it); package-private for the tests. */
+    void forceStop(String pkg) {
         try {
             ActivityManager am = getSystemService(ActivityManager.class);
             Method m = am.getClass().getMethod("forceStopPackage", String.class);
