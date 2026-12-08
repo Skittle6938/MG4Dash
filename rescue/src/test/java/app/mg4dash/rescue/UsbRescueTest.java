@@ -157,7 +157,7 @@ public class UsbRescueTest {
     @Test public void mountingAKeyStartsTheRescueOnIt() {
         Intent mounted = new Intent(Intent.ACTION_MEDIA_MOUNTED, Uri.parse("file:///storage/1234-ABCD"));
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), mounted);
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(i);
         assertEquals(RescueService.MODE_USB, i.getStringExtra("mode"));
         assertEquals("/storage/1234-ABCD", i.getStringExtra("volume"));
@@ -166,11 +166,11 @@ public class UsbRescueTest {
     @Test public void bootAlsoLooksAtTheKeysAlreadyIn() {
         // The keys already in, then the boot's check (#193 review: the keys first, whatever the screen)
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent(Intent.ACTION_BOOT_COMPLETED));
-        Intent usb = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent usb = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(usb);
         assertEquals(RescueService.MODE_USB, usb.getStringExtra("mode"));
         assertFalse(usb.hasExtra("volume"));
-        Intent check = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent check = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(check);
         assertNull("the boot's check", check.getStringExtra("mode"));
     }
@@ -178,10 +178,10 @@ public class UsbRescueTest {
     @Test public void theKeysAreReadEvenWithTheScreenOff() {
         shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.os.PowerManager.class)).setIsInteractive(false);
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent(Intent.ACTION_BOOT_COMPLETED));
-        Intent usb = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent usb = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(usb);
         assertEquals(RescueService.MODE_USB, usb.getStringExtra("mode"));
-        assertNull("no check while the screen is off", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull("no check while the screen is off", Started.next(RuntimeEnvironment.getApplication()));
     }
 
     @Test public void theManifestListensToMountedKeys() {

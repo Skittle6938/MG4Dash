@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">%d sn içinde yanıt verilmezse SAIC ana ekranı kendiliğinden geri gelir.</string>
     <string name="home_confirm_yes">Evet, kalsın</string>
     <string name="rescue_confirm">SAIC ana ekranı geri getirildi: MG4Dash zamanında ana ekran olarak onaylanmadı. Yeniden denemek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
+    <string name="rescue_star">SAIC ana ekranı geri getirildi: direksiyondaki iki yıldız tuşu 10 sn basılı tutuldu. MG4Dash\'e dönmek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
 </resources>

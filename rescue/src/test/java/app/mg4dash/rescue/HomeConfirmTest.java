@@ -165,7 +165,7 @@ public class HomeConfirmTest {
     @Test public void theRescueAnswersTheConfirmAction() {
         Intent started = null;
         new BootReceiver().onReceive(service, new Intent(BootReceiver.ACTION_CONFIRM));
-        started = shadowOf(org.robolectric.RuntimeEnvironment.application).getNextStartedService();
+        started = Started.next(org.robolectric.RuntimeEnvironment.application);
         assertEquals(RescueService.MODE_CONFIRM, started.getStringExtra("mode"));
     }
 }

@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">Sin respuesta en %d s, la pantalla de inicio de SAIC vuelve sola.</string>
     <string name="home_confirm_yes">Sí, mantener</string>
     <string name="rescue_confirm">Pantalla de inicio de SAIC restaurada: MG4Dash no se confirmó a tiempo como pantalla de inicio. Ajustes › Sistema › Sustituir inicio SAIC para volver a intentarlo.</string>
+    <string name="rescue_star">Pantalla de inicio de SAIC restaurada: se mantuvieron pulsadas 10 s las dos estrellas del volante. Ajustes › Sistema › Sustituir inicio SAIC para volver a MG4Dash.</string>
 </resources>

@@ -41,10 +41,13 @@ public class BootReceiver extends BroadcastReceiver {
         try {
             switch (action) {
                 case ACTION_INIT:
+                    StarService.start(context);
                     RescueService.answerInit(context);
                     armScan(context);
                     return;
                 case ACTION_SCAN:
+                    // #196: the stars' ear started again if Android stopped it
+                    StarService.start(context);
                     scan(context);
                     return;
                 case Intent.ACTION_MEDIA_MOUNTED:
@@ -59,6 +62,8 @@ public class BootReceiver extends BroadcastReceiver {
                     RescueService.usbRemoved(context, volumeOf(intent));
                     return;
                 case Intent.ACTION_BOOT_COMPLETED:
+                    // #196: the stars' ear first, whatever MG4Dash does next (it may freeze before binding the rescue)
+                    StarService.start(context);
                     // The crash log and the watch (the ping) whatever the screen
                     armScan(context);
                     // The USB keys already in at boot (their MEDIA_MOUNTED may come before the rescue listens)

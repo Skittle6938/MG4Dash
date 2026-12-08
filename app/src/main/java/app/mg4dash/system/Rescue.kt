@@ -20,7 +20,7 @@ object Rescue {
     private const val TAG = "Rescue"
     const val PKG = "app.mg4dash.rescue"
     /** Version of the embedded rescue app (versionCode of rescue/build.gradle.kts). */
-    const val BUNDLED_VERSION = 17L
+    const val BUNDLED_VERSION = 18L
     /** The first rescue that takes over after MG4Dash's update (UPDATED). */
     const val HANDS_OVER_FROM = 4L
     private const val ASSET = "rescue.apk"
@@ -126,6 +126,8 @@ object Rescue {
             "usb" -> { keepNotice(context, "usb"); stockByRescue(context) }
             // #196: MG4Dash not confirmed as the home in time after Replace
             "confirm" -> { keepNotice(context, "confirm"); stockByRescue(context) }
+            // #196: both steering wheel stars held 10 s
+            "star" -> { keepNotice(context, "star"); stockByRescue(context) }
             "recompiled" -> { notice = app.mg4dash.R.string.rescue_recompiled; HomeSwitcher.backAfterRescue(context) }
         }
         Thread { Thread.sleep(30_000); ensureInstalled(context) }.start()
@@ -158,6 +160,7 @@ object Rescue {
     internal fun noticeText(what: String?): Int? = when (what) {
         "usb" -> app.mg4dash.R.string.rescue_usb
         "confirm" -> app.mg4dash.R.string.rescue_confirm
+        "star" -> app.mg4dash.R.string.rescue_star
         else -> null
     }
 
@@ -173,7 +176,7 @@ object Rescue {
         }, 8_000)
     }
 
-    /** Rescue app intervention since the last launch: "recompiled", "stock", "usb" or "confirm", then erased. */
+    /** Rescue app intervention since the last launch: "recompiled", "stock", "usb", "confirm" or "star", then erased. */
     fun takeRescued(context: Context): String? = try {
         Settings.Global.getString(context.contentResolver, "mg4dash_rescued")?.substringBefore(':')?.also {
             Settings.Global.putString(context.contentResolver, "mg4dash_rescued", null)

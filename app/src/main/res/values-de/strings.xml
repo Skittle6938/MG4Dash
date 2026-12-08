@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">Ohne Antwort innerhalb von %d s kehrt der SAIC-Startbildschirm von selbst zurück.</string>
     <string name="home_confirm_yes">Ja, behalten</string>
     <string name="rescue_confirm">SAIC-Startbildschirm wiederhergestellt: MG4Dash wurde nicht rechtzeitig als Startbildschirm bestätigt. Einstellungen › System › SAIC-Startbildschirm ersetzen, um es erneut zu versuchen.</string>
+    <string name="rescue_star">SAIC-Startbildschirm wiederhergestellt: Beide Sterntasten am Lenkrad wurden 10 s gehalten. Einstellungen › System › SAIC-Startbildschirm ersetzen, um MG4Dash wieder zu nutzen.</string>
 </resources>

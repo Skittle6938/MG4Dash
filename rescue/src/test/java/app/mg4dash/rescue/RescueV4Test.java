@@ -508,7 +508,7 @@ public class RescueV4Test {
 
     // ── Starts ──
 
-    private Intent started() { return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService(); }
+    private Intent started() { return Started.next(RuntimeEnvironment.getApplication()); }
 
     @Test public void updatedStartsTheHandOver() {
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent(BootReceiver.ACTION_UPDATED));

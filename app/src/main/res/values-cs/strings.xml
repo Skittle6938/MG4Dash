@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">Bez odpovědi do %d s se domovská obrazovka SAIC vrátí sama.</string>
     <string name="home_confirm_yes">Ano, ponechat</string>
     <string name="rescue_confirm">Domovská obrazovka SAIC obnovena: MG4Dash nebyl včas potvrzen jako domovská obrazovka. Pro nový pokus: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
+    <string name="rescue_star">Domovská obrazovka SAIC obnovena: obě hvězdičková tlačítka na volantu byla držena 10 s. Pro opětovné použití MG4Dash: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
 </resources>

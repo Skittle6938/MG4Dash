@@ -48,6 +48,8 @@
         </receiver>
 
         <service android:name=".RescueService" android:exported="false" />
+        <!-- #196: both steering wheel stars held 10 s put SAIC home back; alive from the boot -->
+        <service android:name=".StarService" android:exported="false" />
         <!-- 08/12: bound by MG4Dash, the home, with a token of its process: its death checked at once (same system uid only: checked in onTransact) -->
         <service android:name=".WatchService" android:exported="true" tools:ignore="ExportedService" />
 

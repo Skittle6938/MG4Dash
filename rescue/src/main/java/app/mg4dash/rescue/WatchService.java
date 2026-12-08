@@ -44,7 +44,11 @@ public class WatchService extends Service {
         }
     };
 
-    @Override public IBinder onBind(Intent intent) { return binder; }
+    @Override public IBinder onBind(Intent intent) {
+        // #196: a rescue updated since the boot gets its stars' ear at MG4Dash's bind, not only at the next boot
+        StarService.start(this);
+        return binder;
+    }
 
     /** The token of MG4Dash's process watched (the earlier one let go). */
     static void watch(Context context, IBinder t) {
