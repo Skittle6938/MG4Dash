@@ -34,7 +34,7 @@ class WheelRimShots {
             m.measure(View.MeasureSpec.makeMeasureSpec(car.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(car.height, View.MeasureSpec.EXACTLY))
             m.layout(0, 0, car.width, car.height)
             m.box.set(0f, 0f, car.width.toFloat(), car.height.toFloat())
-            m.setMotion(30f, false)
+            m.setMotion(30f, false); m.prepareWheels()
             var t = SystemClock.uptimeMillis()
             val frames = (0 until 12).map {
                 t += 33; m.advance(t)

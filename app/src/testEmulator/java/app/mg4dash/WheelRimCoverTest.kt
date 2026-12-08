@@ -26,8 +26,8 @@ class WheelRimCoverTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
 
     /** Mean difference (0-255) around each rim, between the still car and the car with its wheels turned by 72°. */
-    private fun offByOneSpoke(view: PaintShop.View): Map<String, Double> {
-        val cfg = PaintShop.Config(view, 0, CarPaint.byId("red"), false, PaintShop.Wheel.AERO17, true)
+    private fun offByOneSpoke(view: PaintShop.View, wheel: PaintShop.Wheel = PaintShop.Wheel.AERO17): Map<String, Double> {
+        val cfg = PaintShop.Config(view, 0, CarPaint.byId("red"), false, wheel, true)
         val car = kotlinx.coroutines.runBlocking { PaintShop.render(ctx, cfg, 1f) }
         val m = CarMotion(ctx)
         m.threeQuarter = view == PaintShop.View.Q34
@@ -35,6 +35,10 @@ class WheelRimCoverTest {
         m.measure(View.MeasureSpec.makeMeasureSpec(car.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(car.height, View.MeasureSpec.EXACTLY))
         m.layout(0, 0, car.width, car.height)
         m.box.set(0f, 0f, car.width.toFloat(), car.height.toFloat())
+        m.prepareWheels()
+        // What stands still: the picture, and a layered rim's own layers unturned (its rebuilt brake, its lip)
+        val still = Bitmap.createBitmap(car.width, car.height, Bitmap.Config.ARGB_8888)
+        Canvas(still).let { it.drawBitmap(car, 0f, 0f, null); m.draw(it) }
         // Steady speed first, then one step that lands on -72° (forward: anticlockwise)
         m.setMotion(30f, false)
         var t = 1_000_000L
@@ -54,12 +58,12 @@ class WheelRimCoverTest {
             var sum = 0.0; var n = 0
             for (y in (cy - ry).toInt()..(cy + ry).toInt()) for (x in (cx - ry).toInt()..(cx + ry).toInt()) {
                 if (Math.hypot(x - cx, y - cy) > ry * .8) continue
-                val p = car.getPixel(x, y); val q = b.getPixel(x, y)
+                val p = still.getPixel(x, y); val q = b.getPixel(x, y)
                 sum += (Math.abs((p shr 16 and 255) - (q shr 16 and 255)) + Math.abs((p shr 8 and 255) - (q shr 8 and 255)) + Math.abs((p and 255) - (q and 255))) / 3.0
                 n++
             }
             sum / n
-        }.also { println("RIMCOVER ${view.key} angle ${m.wheelAngle}: $it") }
+        }.also { println("RIMCOVER ${view.key} ${wheel.id} angle ${m.wheelAngle}: $it") }
     }
 
     @Test fun threeQuarterRimsTurnWhole() {
@@ -72,5 +76,15 @@ class WheelRimCoverTest {
         for ((k, v) in d) assertTrue("profile $k rim: ${"%.2f".format(v)} off after one spoke's turn", v < LIMIT)
     }
 
-    private companion object { const val LIMIT = 8.0 }
+    /** 08/12 (Marc 11:51): the xp18's spokes turn alone, between its still brake and its still lip, and still cover it. */
+    @Test fun layeredRimsTurnWhole() {
+        for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) {
+            val d = offByOneSpoke(view, PaintShop.Wheel.XP18)
+            for ((k, v) in d) assertTrue("${view.key} xp18 $k rim: ${"%.2f".format(v)} off after one spoke's turn", v < LAYERED_LIMIT)
+        }
+    }
+
+    private companion object { const val LIMIT = 8.0
+        /** A layered rim: the spokes' soft edge over the rebuilt brake adds a little. */
+        const val LAYERED_LIMIT = 10.0 }
 }
