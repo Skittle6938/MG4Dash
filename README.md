@@ -77,13 +77,13 @@ To help support your firmware, open Settings › **System** › *Diagnostics* �
 ## Install MG4Dash
 
 1. **The first install**: the latest `MG4Dash-<version>.apk` from the [releases](https://github.com/Skittle6938/MG4Dash/releases) has to be put on the head unit once by a developer with ADB access. After that, everything goes through the app's buttons.
-2. **Make it the home screen**: in MG4Dash, tap the **gear** on the bar, open the **System** tab and tap **Replace SAIC home**. MG4Dash now opens at startup and with the car's Home button.
+2. **Make it the home screen**: in MG4Dash, tap the **gear** on the bar, open the **System** tab and tap **Replace SAIC home**, then **Keep MG4Dash as home?** within 30 seconds (without that tap, the SAIC home comes back on its own). MG4Dash now opens at startup and with the car's Home button.
 3. **Updates** then come from the app itself: Settings › **System** › *Install* ([Updates](#updates-backups-and-companion-apps)).
 
 **Nothing is uninstalled.** *Replace SAIC home* only stops the SAIC home screen from being the home screen. The SAIC launcher app stays installed, and its service keeps running the camera, the audio sources and the system bar. You can go back at any time with [Maintenance mode](#maintenance-mode-and-going-back-to-the-saic-home).
 
 > [!IMPORTANT]
-> **MG4Dash Rescue**, a tiny companion app, is installed by MG4Dash itself. If MG4Dash is your home screen and does not start after a boot or an update, Rescue recompiles and relaunches it, and puts the SAIC home back if that is not enough. While it optimizes MG4Dash after an update, it shows an *Updating MG4Dash…* screen in your theme's colours (from Rescue 9). If MG4Dash is not your home screen, Rescue does nothing.
+> **MG4Dash Rescue**, a tiny companion app, is installed by MG4Dash itself. If MG4Dash is your home screen and does not start, freezes or keeps crashing, even right after the car starts, Rescue relaunches it, and puts the SAIC home back within one or two minutes if that is not enough. You can always get the SAIC home back yourself too, even with a frozen screen: see [Going back to the SAIC home without the screen](#maintenance-mode-and-going-back-to-the-saic-home). While it optimizes MG4Dash after an update, it shows an *Updating MG4Dash…* screen in your theme's colours (from Rescue 9). If MG4Dash is not your home screen, Rescue does nothing.
 
 ## First steps
 
@@ -102,7 +102,7 @@ To help support your firmware, open Settings › **System** › *Diagnostics* �
 The default home screen (*Standard* style, *Full* layout) shows, from left to right:
 
 - **The bar**: Settings, Phone, Energy, Vehicle and Home, vertical on the driver's side by default. Each icon also has a long press or a double tap, see [Gestures](#gestures).
-- **Climate**: set temperature and outside temperature, fan, power, A/C, AUTO, ECO, air directions and recirculation, and heated seats and wheel on equipped cars.
+- **Climate**: set temperature and outside temperature (with a snowflake at 3 °C or below: risk of ice), fan, power, A/C, AUTO, ECO, air directions and recirculation, and heated seats and wheel on equipped cars.
 - **Energy**: battery % to the tenth, range, average consumption, drive mode and the regeneration gauge.
 - **App card**: the OpenStreetMap map following the car, or another app of your choice.
 - **Weather**: forecast for the car's position, by hour or by day, with the connection icons.
@@ -178,6 +178,7 @@ Every place of the home screen holds one or more cards; a swipe on a place shows
 | **Lyrics** | Lyrics of the song playing, synchronized when available; a tap opens the karaoke view | Wi-Fi only, cache, lyrics timing, floating pill and its previous line |
 | **Chrono** | 0-50, 0-100 and 80-120 km/h timing, last 10 runs and records | Sport mode and climate off during a run, history, each run's power curve |
 | **Voice memos** | Records voice memos, even when another screen is shown | play back, rename, delete, copy or move to a USB stick, recording settings |
+| **Car** | Your car in your colours, with tyre pressures and temperatures; the indicators blink, the stop lights come on when braking and the wheels turn with the speed | animations, colours and style |
 | **Android Auto** | The phone's Android Auto picture (MG4Link's extra map); a tap opens Android Auto | |
 
 Recent trips, Driving, Speed cameras, Guidance, Lyrics, Chrono, Voice memos and Android Auto only show where you place them, from the home screen's edit mode.
@@ -285,7 +286,7 @@ The media card follows the car's active source (DAB / FM radio, Bluetooth, USB, 
 - **Open Android Auto from anywhere**: with a phone connected, slide one finger in from the left or right edge of the screen.
 - **Cut the phone connection**: double tap the Android Auto button of the bar. The icon turns red and the phone stays on Bluetooth for calls and music; double tap again to bring Android Auto back.
 
-**At startup** (long press the media card): the *Source at startup* is *Automatic* by default (back to the last source still available), the car's choice, or a fixed source. *Playback at startup* resumes as when the car was switched off, always paused or always playing. The startup sequence and the startup sound wait until the car is really in use: screen on, and READY, or playback started by you (unlocking or opening a door is not enough). Opening the boot of a locked car plays nothing ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause when leaving READY* (off by default) pauses playback when the car leaves READY; it plays again when READY comes back.
+**At startup** (long press the media card): the *Source at startup* is *Automatic* by default (back to the last source still available), the car's choice, or a fixed source. A fixed source (Android Auto, Bluetooth or USB) that is late or drops comes back on the card once it is there again for 5 s, unless you picked another source in the meantime. *Playback at startup* resumes as when the car was switched off, always paused or always playing. The startup sequence and the startup sound wait until the car is really in use: screen on, and READY, or playback started by you (unlocking or opening a door is not enough). Opening the boot of a locked car plays nothing ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause when leaving READY* (off by default) pauses playback when the car leaves READY; it plays again when READY comes back.
 
 ### Synchronized lyrics
 
@@ -351,7 +352,7 @@ Every AC and DC charge and every V2L session is recorded (energy card's long pre
 
 ![Vehicle page](docs/screenshots/vehicle.png)
 
-Your car in the centre, in your colours: touch it for the other view (three-quarter or profile), long press it for **Colours and style** (version, wheels, black roof, MG and fun colours, liveries). Tyre pressures and temperatures hang under the wheels. A label below each reading marks pressures under 2.40 bar in amber and under 2.20 bar in red. Warnings from the vehicle appear in red as “TPMS · Check”. Top right, the gear engaged (P R N D), with the parking brake telltale in P. The daytime running lights always glow softly; with the lights on, in the dark theme, the headlights, the rear lamp and the light on the road ahead come on too. On the left, drive mode, steering and brake pedal (Custom mode), regeneration and one-pedal driving, energy saving, lane keeping, emergency braking, sign recognition and drowsiness warning, each changed with a touch. On the right, range, today's trips, the car's state, and the running apps of the head unit (tap the head unit section). Right of the car, a padlock locks or unlocks the doors, and a toggle closes (up) or opens (down) all the windows, with Stop between them; the windows go down in the car's doors as they open. Where the firmware has no windows access, only the padlock stays.
+Your car in the centre, in your colours: touch it for the other view (three-quarter or profile), long press it for **Colours and style** (version, wheels, black roof, MG and fun colours, liveries). Tyre pressures and temperatures hang under the wheels. As on the Car card, the indicators blink, the stop lights come on when you brake and the wheels turn with the car's speed. A label below each reading marks pressures under 2.40 bar in amber and under 2.20 bar in red. Warnings from the vehicle appear in red as “TPMS · Check”. Top right, the gear engaged (P R N D), with the parking brake telltale in P. The daytime running lights always glow softly; with the lights on, in the dark theme, the headlights, the rear lamp and the light on the road ahead come on too. On the left, drive mode, steering and brake pedal (Custom mode), regeneration and one-pedal driving, energy saving, lane keeping, emergency braking, sign recognition and drowsiness warning, each changed with a touch. On the right, range, today's trips, the car's state, and the running apps of the head unit (tap the head unit section). Right of the car, a padlock locks or unlocks the doors, and a toggle closes (up) or opens (down) all the windows, with Stop between them; the windows go down in the car's doors as they open. Where the firmware has no windows access, only the padlock stays.
 
 ![Vehicle page, light theme](docs/screenshots/vehicle_light.png)
 
@@ -536,6 +537,14 @@ Settings › **System** › **Maintenance mode** puts the SAIC home screen back 
 - **Opened from another launcher's app list**, MG4Dash runs as a normal app and the SAIC home stays the home screen.
 - If MG4Dash crashes 3 times within 3 minutes, the SAIC home comes back by itself.
 
+**Going back to the SAIC home without the screen** (frozen or not answering), with MG4Dash Rescue:
+
+- **Wait**: Rescue spots a frozen or crashing home screen and puts the SAIC home back within one or two minutes.
+- **Steering wheel**: hold **both star buttons together for 10 seconds**. This works from the start of the car, even if MG4Dash is frozen.
+- **USB stick**: plug in a USB stick with an empty file named `mg4dash_rescue.txt` at its root.
+
+After each return, Rescue checks that the Home button really opens the SAIC home. Come back to MG4Dash with three fingers down › *Back to MG4Dash*.
+
 ## Gestures
 
 The most useful ones; the [gesture tour](#first-steps) shows them on screen.
@@ -583,7 +592,7 @@ That is Android's own waiting screen, shown while MG4Dash is stopped and optimiz
 <details>
 <summary>MG4Dash no longer starts after an install</summary>
 
-MG4Dash Rescue repairs it by itself: it recompiles and relaunches MG4Dash, and puts the SAIC home back if that is not enough. To remove MG4Dash: Settings › **System** › *Uninstall MG4Dash, MG4Radio or MG4Link…*, then *Hold to uninstall*.
+MG4Dash Rescue repairs it by itself: it recompiles and relaunches MG4Dash, and puts the SAIC home back if that is not enough. If the screen stays frozen, hold both star buttons for 10 seconds, or plug in a USB stick with an empty `mg4dash_rescue.txt` ([more](#maintenance-mode-and-going-back-to-the-saic-home)). To remove MG4Dash: Settings › **System** › *Uninstall MG4Dash, MG4Radio or MG4Link…*, then *Hold to uninstall*.
 
 </details>
 
