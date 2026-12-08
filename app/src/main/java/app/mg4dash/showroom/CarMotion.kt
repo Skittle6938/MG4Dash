@@ -338,23 +338,29 @@ class CarMotion(context: Context) : View(context) {
         return box.width() / PaintShop.meta(context).getValue(view).w
     }
 
-    /** [list] in [color]: a short glow (two wider, faint passes) then the stroke itself, no blur (drawn by the GPU). */
-    private fun drawStrokes(c: Canvas, list: List<Stroke>, color: Int) {
+    /**
+     * [list] in [color]: a short glow (two wider, faint passes) then the stroke itself, no blur (drawn by the GPU). [soft]
+     * (the indicators): many passes fading out from a warm, lighter heart, so the light seems to come out of the lamp.
+     */
+    private fun drawStrokes(c: Canvas, list: List<Stroke>, color: Int, soft: Boolean = false) {
         val k = scale()
-        strokePaint.color = color
+        val passes = if (soft) SOFT_PASSES else GLOW_PASSES + (1f to STROKE_ALPHA)
         for (st in list) {
-            for ((wide, a) in GLOW_PASSES) {
+            strokePaint.color = color
+            for ((wide, a) in passes) {
                 strokePaint.strokeWidth = st.w * k * wide; strokePaint.alpha = (a * 255).toInt()
                 c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
             }
-            strokePaint.strokeWidth = st.w * k; strokePaint.alpha = (STROKE_ALPHA * 255).toInt()
-            c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
+            if (soft) {
+                strokePaint.color = SOFT_HEART; strokePaint.strokeWidth = st.w * k * SOFT_HEART_W; strokePaint.alpha = (SOFT_HEART_A * 255).toInt()
+                c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
+            }
         }
     }
 
     private fun drawHalos(c: Canvas) {
         val k = scale()
-        drawStrokes(c, strokes(threeQuarter, signal), STROKE)
+        drawStrokes(c, strokes(threeQuarter, signal), STROKE, soft = true)
         haloPaint.shader = gradient; corePaint.shader = core
         for (h in halos(threeQuarter, signal)) {
             c.save()
@@ -390,6 +396,15 @@ class CarMotion(context: Context) : View(context) {
         const val STROKE = 0xFFFF9F1C.toInt()
         const val STROKE_ALPHA = .85f
         internal val GLOW_PASSES = listOf(5.1f to .22f, 3.3f to .27f)
+        /**
+         * Marc 08/12 15:19, "more diffuse, less sharp, as if it really came out of the lamps": the indicators' light in
+         * fourteen passes, from 6 times the stroke's width and faint to its own width and denser (about 88 % in the
+         * middle), so its edge fades out with no step, and a thin lighter heart (the stop lights keep the stroke above).
+         */
+        internal val SOFT_PASSES = List(14) { i -> 6f * Math.pow(.87, i.toDouble()).toFloat() to .03f + .017f * i }
+        const val SOFT_HEART = 0xFFFFC870.toInt()
+        const val SOFT_HEART_W = .55f
+        const val SOFT_HEART_A = .45f
         /** The stop lights (Marc 22:13): a clear red, not pinkish, drawn as the indicators (same stroke, same glow). */
         const val BRAKE = 0xFFFF1A0E.toInt()
         /** The brake pedal's pressure (0x2140159d, seen 4425 to 4500 pressed, 0 released): pressed above, released under. */
