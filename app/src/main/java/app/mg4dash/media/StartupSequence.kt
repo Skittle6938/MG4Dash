@@ -33,6 +33,9 @@ internal class StartupSequence(
         data object Car : Mode()
     }
 
+    /** The fixed source of [Mode.Fixed]; null in the other modes. */
+    val fixedTarget: String? get() = (mode as? Mode.Fixed)?.pkg
+
     sealed class Action {
         /** Make [pkg] the car's source, without playing. */
         data class Switch(val pkg: String) : Action()
