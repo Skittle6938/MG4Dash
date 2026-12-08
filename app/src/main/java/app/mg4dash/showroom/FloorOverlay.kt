@@ -20,10 +20,16 @@ class FloorOverlay(context: Context, private val car: CarImage) : View(context) 
         isClickable = false; isFocusable = false; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         car.floor = false
         car.onShown = { post { invalidate() } }
+        car.followers.add(this)
     }
+
+    private val fade = android.graphics.Paint()
 
     override fun onDraw(c: Canvas) {
         val cfg = car.shown ?: return
+        // Only with the car, appearing with it (07/12): never a floor waiting for its car
+        val a = car.appear()
+        if (a <= 0f) return
         val m = PaintShop.meta(context)[cfg.view] ?: return
         if (car.box.isEmpty || width <= 0 || height <= 0) return
         car.getLocationInWindow(at); getLocationInWindow(mine)
@@ -33,6 +39,7 @@ class FloorOverlay(context: Context, private val car: CarImage) : View(context) 
             key = k
             bitmap = CarFloor.layer(cfg.view, box, m.w, width, height, car.light, cfg.paint.hex, fade = false)
         }
-        bitmap?.let { c.drawBitmap(it, 0f, 0f, null) }
+        fade.alpha = (a * 255).toInt()
+        bitmap?.let { c.drawBitmap(it, 0f, 0f, fade) }
     }
 }
