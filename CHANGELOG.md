@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.1-beta3 (2026-12-08)
+
+## What's new
+
+- **Media card back on your source (#199)**: when Android Auto, Bluetooth or USB reconnects (after the car starts, a phone that drops, a cable plugged back), the Media card goes back to it after 5 seconds, unless you chose another source in the meantime.
+
 ## 1.9.1-beta2 (2026-12-08)
 
 ## What's new
