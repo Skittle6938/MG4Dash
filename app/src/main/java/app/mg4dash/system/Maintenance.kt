@@ -115,6 +115,8 @@ object Maintenance {
         val ok = HomeSwitcher.replaceStock(app)
         Log.i(TAG, "back to MG4Dash → $ok: restarting in full")
         if (!ok) return false
+        // #196: confirmed by a touch on the restarted home within 30 s, or the rescue puts SAIC home back
+        HomeConfirm.start(app)
         try {
             val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setComponent(HomeSwitcher.ours(app))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

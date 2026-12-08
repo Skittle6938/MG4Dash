@@ -1018,6 +1018,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
         // MG4Dash had not started and the rescue app stepped in: say so once
         app.mg4dash.system.Rescue.notice?.let { app.mg4dash.system.Rescue.notice = null; app.mg4dash.ui.Toasts.show(this, it, long = true) }
+        // #196: SAIC home just replaced, MG4Dash still to confirm as the home
+        app.mg4dash.system.HomeConfirm.show(this)
         // Home layout changed in the settings: rebuild the screen
         if ((prefs.homeStyle == 1) != simpleMode || (!simpleMode && HomeSlots.layoutOf(prefs) != slotLayout) || Dock.vertical(this) != builtVertical || (builtVertical && Dock.rightSide(this) != builtRight) || prefs.shortcutsMenu != builtShortcuts || prefs.hideTitles != builtHideTitles ||
             CarBridge.heatingShown(this) != builtHeating || (!simpleMode && cardPower != builtCardPower) || (!simpleMode && prefs.cardsOff != builtCardsOff) ||

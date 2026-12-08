@@ -1801,4 +1801,8 @@
     <string name="st_clim_start_last">Jako při vypnutí</string>
     <string name="st_clim_start_on">Vždy zapnutá</string>
     <string name="st_clim_start_off">Vždy vypnutá</string>
+    <string name="home_confirm_title">Ponechat MG4Dash jako domovskou obrazovku?</string>
+    <string name="home_confirm_msg">Bez odpovědi do %d s se domovská obrazovka SAIC vrátí sama.</string>
+    <string name="home_confirm_yes">Ano, ponechat</string>
+    <string name="rescue_confirm">Domovská obrazovka SAIC obnovena: MG4Dash nebyl včas potvrzen jako domovská obrazovka. Pro nový pokus: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
 </resources>

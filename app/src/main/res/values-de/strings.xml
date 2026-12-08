@@ -1801,4 +1801,8 @@
     <string name="st_clim_start_last">Wie beim Ausschalten</string>
     <string name="st_clim_start_on">Immer an</string>
     <string name="st_clim_start_off">Immer aus</string>
+    <string name="home_confirm_title">MG4Dash als Startbildschirm behalten?</string>
+    <string name="home_confirm_msg">Ohne Antwort innerhalb von %d s kehrt der SAIC-Startbildschirm von selbst zurück.</string>
+    <string name="home_confirm_yes">Ja, behalten</string>
+    <string name="rescue_confirm">SAIC-Startbildschirm wiederhergestellt: MG4Dash wurde nicht rechtzeitig als Startbildschirm bestätigt. Einstellungen › System › SAIC-Startbildschirm ersetzen, um es erneut zu versuchen.</string>
 </resources>

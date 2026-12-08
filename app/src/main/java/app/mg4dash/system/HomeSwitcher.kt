@@ -74,6 +74,7 @@ object HomeSwitcher {
 
     /** MG4Dash becomes home: preference set, then SAIC home disabled. */
     fun replaceStock(context: Context): Boolean {
+        ownHomesBack(context)
         Prefs(context).valetMode = false
         Prefs(context).valetAuto = false
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it (#193 review: the
@@ -95,6 +96,24 @@ object HomeSwitcher {
             Log.e(TAG, "disabling SAIC home refused (system uid required)", e)
             false
         }
+    }
+
+    /** MG4Dash's activities that declare HOME (MG4Dash Rescue's last resort disables them, #196). */
+    internal val OWN_HOMES = listOf("app.mg4dash.MainActivity", "app.mg4dash.ui.BootSplashActivity")
+
+    /**
+     * #196: MG4Dash's home screens enabled again, as the driver brings MG4Dash back. MG4Dash Rescue disables them only
+     * when, after putting SAIC home back, HOME still opened MG4Dash.
+     */
+    internal fun ownHomesBack(context: Context) {
+        val pm = context.packageManager
+        for (cls in OWN_HOMES) try {
+            val c = ComponentName(context.packageName, cls)
+            if (pm.getComponentEnabledSetting(c) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+                Log.i(TAG, "${c.shortClassName} enabled again (disabled by the rescue)")
+            }
+        } catch (e: Exception) { Log.w(TAG, "enabling $cls: ${e.message}") }
     }
 
     /** Radio Dash and the stock radio as outside maintenance mode: package changes only, on their own thread. */
@@ -132,6 +151,7 @@ object HomeSwitcher {
      * MG4Swipe): nothing disabled, Radio Dash back if it was switched off for maintenance, the rescue told.
      */
     fun leaveMaintenanceKeepStock(context: Context) {
+        ownHomesBack(context)
         Prefs(context).valetMode = false
         Prefs(context).valetAuto = false
         radiosBack(context)

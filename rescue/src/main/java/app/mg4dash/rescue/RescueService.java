@@ -110,6 +110,79 @@ public class RescueService extends Service {
         if (!sp.getString(PREF_BOOTS, "").isEmpty()) sp.edit().putString(PREF_BOOTS, "").commit();
     }
 
+    /**
+     * #196: after "Replace SAIC home", MG4Dash must be confirmed by a touch: "boot:elapsedRealtime of the deadline"
+     * (written by MG4Dash's HomeConfirm, erased by the touch). The rescue keeps the time, a frozen MG4Dash cannot.
+     */
+    static final String KEY_CONFIRM = "mg4dash_confirm";
+    static final String MODE_CONFIRM = "confirm";
+    /** MG4Dash's window (HomeConfirm.WINDOW_MS), and the rescue's grace after it (a touch at the last second counts). */
+    static final long CONFIRM_MS = 30_000, CONFIRM_GRACE_MS = 3_000;
+    /** What the confirmation asks now: nothing waiting, given up (MG4Dash no longer the home), wait, SAIC home back. */
+    static final String CONFIRM_NONE = "none", CONFIRM_DROP = "drop", CONFIRM_WAIT = "wait", CONFIRM_RESTORE = "restore";
+
+    /**
+     * #196, the decision alone: [value] the confirmation's ("boot:deadline"), [boot] and [nowElapsed] now, [dashHome]
+     * whether MG4Dash is still the home. Another boot's: the car was switched off before the touch, SAIC home back. A
+     * deadline further than twice the window: not one MG4Dash wrote, SAIC home back too (the safe side).
+     */
+    static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome) {
+        if (value == null || value.isEmpty()) return CONFIRM_NONE;
+        if (!dashHome) return CONFIRM_DROP;
+        String[] p = value.split(":");
+        int b; long deadline;
+        try {
+            if (p.length != 2) return CONFIRM_DROP;
+            b = Integer.parseInt(p[0]); deadline = Long.parseLong(p[1]);
+        } catch (NumberFormatException e) { return CONFIRM_DROP; }
+        if (b != boot) return CONFIRM_RESTORE;
+        if (deadline - nowElapsed > 2 * CONFIRM_MS) return CONFIRM_RESTORE;
+        return nowElapsed < deadline + CONFIRM_GRACE_MS ? CONFIRM_WAIT : CONFIRM_RESTORE;
+    }
+
+    /**
+     * #196: the confirmation kept, once a second, until MG4Dash's touch erases it or its time is up (then SAIC home
+     * back, reason "confirm"). Bounded: at most the window, its grace and a margin, then decided as if past.
+     */
+    void confirmWatch() throws InterruptedException {
+        long limit = 2 * CONFIRM_MS + CONFIRM_GRACE_MS + 10_000;
+        long end = SystemClock.elapsedRealtime() + limit;
+        boolean seen = false;
+        // Bounded by the clock and by its turns (one a second) as well
+        for (long turn = 0; ; turn++) {
+            String v = null;
+            try { v = Settings.Global.getString(getContentResolver(), KEY_CONFIRM); } catch (Exception ignored) { }
+            int boot = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+            long now = SystemClock.elapsedRealtime();
+            PackageManager pm = getPackageManager();
+            ComponentName stock = findStock(pm);
+            boolean stockDisabled = stock != null && pm.getComponentEnabledSetting(stock) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            boolean home = installed(pm, DASH) && dashIsHome(pm, stockDisabled);
+            String d = confirmDecision(v, boot, now >= end || turn * 1_000 >= limit ? Long.MAX_VALUE / 2 : now, home);
+            switch (d) {
+                case CONFIRM_NONE:
+                    Log.i(TAG, seen ? "confirm: MG4Dash confirmed as the home by a touch" : "confirm: nothing waiting");
+                    return;
+                case CONFIRM_DROP:
+                    Log.i(TAG, "confirm: given up (" + v + ", MG4Dash " + (home ? "home" : "no longer the home") + ")");
+                    clearConfirm();
+                    return;
+                case CONFIRM_RESTORE:
+                    clearConfirm();
+                    restoreStock(pm, stock, "confirm: MG4Dash not confirmed as the home in time (" + v + ", boot " + boot + ")", "confirm");
+                    return;
+                default:
+                    if (!seen) Log.i(TAG, "confirm: waiting for the touch (" + v + ")");
+                    seen = true;
+                    pause(1_000);
+            }
+        }
+    }
+
+    private void clearConfirm() {
+        try { Settings.Global.putString(getContentResolver(), KEY_CONFIRM, null); } catch (Exception e) { Log.w(TAG, "confirm: " + e.getMessage()); }
+    }
+
     /** A USB key mounted (its path in the "volume" extra), or at boot the keys already in (no extra). */
     static final String MODE_USB = "usb";
     /** #193: this file at a USB key's root puts SAIC home back, with neither the touch screen nor ADB. */
@@ -166,6 +239,15 @@ public class RescueService extends Service {
                 try { usb(volume); } catch (Throwable t) { Log.e(TAG, "usb key failed", t); }
                 finally { taskDone(); }
             }, "rescue-usb");
+            return START_NOT_STICKY;
+        }
+        // #196: the confirmation's time, on its own thread as well (never behind the boot's 90 s)
+        if (MODE_CONFIRM.equals(mode)) {
+            taskStarted(startId);
+            spawn(() -> {
+                try { confirmWatch(); } catch (Throwable t) { Log.e(TAG, "confirm failed", t); }
+                finally { taskDone(); }
+            }, "rescue-confirm");
             return START_NOT_STICKY;
         }
         if (!request(mode, delay)) { noTask(startId); return START_NOT_STICKY; }
@@ -887,12 +969,75 @@ public class RescueService extends Service {
         if (stock == null) { Log.e(TAG, "no SAIC home found"); return; }
         pm.setComponentEnabledSetting(stock, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
         setPreferred(pm, stock);
+        verifyStock(pm, stock);
         mark(mark);
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .setComponent(stock).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
             Log.w(TAG, "opening SAIC home: " + e.getMessage());
+        }
+    }
+
+    /** MG4Dash's activities that declare HOME (MG4Dash's HomeSwitcher.OWN_HOMES enables them again). */
+    static final ComponentName[] DASH_HOMES = {
+            DASH_HOME, new ComponentName(DASH, "app.mg4dash.ui.BootSplashActivity"),
+    };
+
+    /** After SAIC home was put back: what HOME opens is it; once more; MG4Dash's home screens disabled; given up. */
+    static final String VERIFY_OK = "ok", VERIFY_RETRY = "retry", VERIFY_DISABLE = "disable", VERIFY_FAILED = "failed", VERIFY_OTHER = "other";
+
+    /**
+     * #196, the decision alone: HOME [resolved] after SAIC home ([stock]) was put back, at the [tries]-th look. Still
+     * MG4Dash: SAIC home enabled and preferred once more, then MG4Dash's own home screens disabled, then given up.
+     * Something else (Android's chooser, nothing): told in the log, nothing more done.
+     */
+    static String afterRestore(ComponentName resolved, ComponentName stock, int tries) {
+        if (resolved != null && resolved.equals(stock)) return VERIFY_OK;
+        if (resolved == null || !DASH.equals(resolved.getPackageName())) return VERIFY_OTHER;
+        return tries == 0 ? VERIFY_RETRY : tries == 1 ? VERIFY_DISABLE : VERIFY_FAILED;
+    }
+
+    /** What HOME opens now. */
+    static ComponentName resolvedHome(PackageManager pm) {
+        try {
+            android.content.pm.ResolveInfo ri = pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                    PackageManager.MATCH_DEFAULT_ONLY);
+            return ri == null || ri.activityInfo == null ? null : new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name);
+        } catch (Exception e) {
+            Log.w(TAG, "home resolved: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** #196: SAIC home really the home after it was put back; MG4Dash's home screens disabled as the last resort. */
+    void verifyStock(PackageManager pm, ComponentName stock) {
+        for (int tries = 0; tries < 3; tries++) {
+            ComponentName now = resolvedHome(pm);
+            String d = afterRestore(now, stock, tries);
+            switch (d) {
+                case VERIFY_OK:
+                    Log.i(TAG, "verify: HOME opens SAIC home" + (tries > 0 ? " (after " + tries + " more tries)" : ""));
+                    return;
+                case VERIFY_OTHER:
+                    Log.w(TAG, "verify: HOME opens " + now + ", not SAIC home " + stock);
+                    return;
+                case VERIFY_FAILED:
+                    Log.e(TAG, "verify: HOME still opens MG4Dash " + now + " with its home screens disabled");
+                    return;
+                case VERIFY_RETRY:
+                    Log.w(TAG, "verify: HOME still opens MG4Dash " + now + ": SAIC home enabled and preferred again");
+                    break;
+                default:
+                    Log.w(TAG, "verify: HOME still opens MG4Dash " + now + ": its home screens disabled (enabled again by Replace SAIC home)");
+                    for (ComponentName c : DASH_HOMES) {
+                        try { pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP); }
+                        catch (Exception e) { Log.w(TAG, "disabling " + c.getShortClassName() + ": " + e.getMessage()); }
+                    }
+            }
+            try { pm.setComponentEnabledSetting(stock, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP); }
+            catch (Exception e) { Log.w(TAG, "SAIC home: " + e.getMessage()); }
+            setPreferred(pm, stock);
         }
     }
 

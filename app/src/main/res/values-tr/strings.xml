@@ -1801,4 +1801,8 @@
     <string name="st_clim_start_last">Kapanıştaki gibi</string>
     <string name="st_clim_start_on">Her zaman açık</string>
     <string name="st_clim_start_off">Her zaman kapalı</string>
+    <string name="home_confirm_title">MG4Dash ana ekran olarak kalsın mı?</string>
+    <string name="home_confirm_msg">%d sn içinde yanıt verilmezse SAIC ana ekranı kendiliğinden geri gelir.</string>
+    <string name="home_confirm_yes">Evet, kalsın</string>
+    <string name="rescue_confirm">SAIC ana ekranı geri getirildi: MG4Dash zamanında ana ekran olarak onaylanmadı. Yeniden denemek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
 </resources>

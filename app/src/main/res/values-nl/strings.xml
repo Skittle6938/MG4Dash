@@ -1801,4 +1801,8 @@
     <string name="st_clim_start_last">Zoals bij het uitschakelen</string>
     <string name="st_clim_start_on">Altijd aan</string>
     <string name="st_clim_start_off">Altijd uit</string>
+    <string name="home_confirm_title">MG4Dash als startscherm houden?</string>
+    <string name="home_confirm_msg">Zonder antwoord binnen %d s komt het SAIC-startscherm vanzelf terug.</string>
+    <string name="home_confirm_yes">Ja, houden</string>
+    <string name="rescue_confirm">SAIC-startscherm teruggezet: MG4Dash is niet op tijd als startscherm bevestigd. Instellingen › Systeem › SAIC-start vervangen om het opnieuw te proberen.</string>
 </resources>
