@@ -42,6 +42,22 @@ class LogOfficialTest {
         assertTrue(says("1.9.1-dev", "dev").first)
     }
 
+    /**
+     * 08/12: a flush leaves no line behind, the writer thread busy or not. Before, the writer could take a line off the
+     * queue just before a flush and write it only after the flush had returned (settingBringsItBack failed now and then).
+     */
+    @Test fun aFlushLeavesNoLineBehind() {
+        Log.init(app, "1.9.1-dev")
+        val file = { Log.folder(app).listFiles { f -> f.isFile && f.name.endsWith(".log") }.orEmpty().maxByOrNull { it.name } }
+        repeat(400) { n ->
+            Log.i("Race", "line $n")
+            // Now and then the writer is woken too, as by any warning from another thread
+            if (n % 3 == 0) Thread { Log.w("Race", "woken $n") }.start()
+            Log.flush()
+            assertTrue("line $n on disk right after the flush", file()?.readLines()?.any { it.endsWith("  line $n") } == true)
+        }
+    }
+
     @Test fun settingBringsItBack() {
         Log.init(app, "1.9.0")
         val p = Prefs(app)

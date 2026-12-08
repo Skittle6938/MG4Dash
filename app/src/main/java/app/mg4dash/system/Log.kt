@@ -67,7 +67,8 @@ object Log {
         if (diskErrorsOnly && level != "E") return
         val full = "${stamp(now)} $level/$tag  $msg" + (t?.let { "\n" + stack(it).trimEnd() } ?: "")
         queue.offer(full)
-        if (level != "I") urgent.set(true)
+        // Warnings and errors written at once: the writer woken (it takes no lock, so never slows the caller)
+        if (level != "I") { urgent.set(true); writer?.let { java.util.concurrent.locks.LockSupport.unpark(it) } }
         if (dir == null) while (queue.size > EARLY) queue.poll()
     }
 
@@ -94,6 +95,7 @@ object Log {
     private var out: Writer? = null
     private var outFile: File? = null
     @Volatile private var writerStarted = false
+    @Volatile private var writer: Thread? = null
     @Volatile private var crashInstalled = false
 
     /** logs/ of the storage readable before the car's unlock too (MG4Dash starts on the boot screen). */
@@ -116,7 +118,7 @@ object Log {
         installCrashRecord()
         if (!writerStarted) {
             writerStarted = true
-            Thread({ writerLoop() }, "MG4Dash-log").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+            writer = Thread({ writerLoop() }, "MG4Dash-log").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.also { it.start() }
         }
         Thread({
             try {
@@ -140,17 +142,23 @@ object Log {
         }, "MG4Dash-dropbox").apply { isDaemon = true }.start()
     }
 
+    /**
+     * Wakes every [FLUSH_MS], or at once for a warning or an error, and writes what waits. Lines are taken from the queue
+     * under [fileLock] only: a line taken outside it could still be on its way to the file when [flush] found the queue
+     * empty and returned (08/12: LogOfficialTest now and then missed its last line; a crash record could have too).
+     */
     private fun writerLoop() {
         var last = System.currentTimeMillis()
         while (true) {
             try {
-                val first = queue.poll(FLUSH_MS, TimeUnit.MILLISECONDS)
+                if (queue.isEmpty()) java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(FLUSH_MS))
+                if (Thread.interrupted()) return
                 synchronized(fileLock) {
-                    if (first != null) { write(first); while (true) write(queue.poll() ?: break) }
+                    while (true) write(queue.poll() ?: break)
                     val now = System.currentTimeMillis()
                     if (urgent.getAndSet(false) || now - last >= FLUSH_MS) { out?.flush(); last = now }
                 }
-            } catch (_: InterruptedException) { return } catch (_: Throwable) { closeFile() }
+            } catch (_: Throwable) { closeFile() }
         }
     }
 
