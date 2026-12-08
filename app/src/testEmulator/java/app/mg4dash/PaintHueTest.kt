@@ -14,15 +14,14 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * 08/12 (Marc's photos of the real car): the front door's median colour in profile matches the photos' in hue and
- * saturation, and is at most 15 % darker. The green's varnish keeps some of its missing channel, hence the saturation's
- * margin; the orange and the blue are within a few points.
+ * saturation, and is at most 15 % darker. Hunter Green is left out: Marc kept its own colour, only more matt.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
 class PaintHueTest {
     private val door = Rect(800, 380, 1000, 460)
-    private val photos = mapOf("orange" to Color.rgb(215, 88, 2), "blue" to Color.rgb(1, 135, 209), "green" to Color.rgb(132, 155, 130))
+    private val photos = mapOf("orange" to Color.rgb(215, 88, 2), "blue" to Color.rgb(1, 135, 209))
 
     @Test fun theDoorLooksLikeThePhotos() {
         for ((id, target) in photos) {
@@ -37,7 +36,7 @@ class PaintHueTest {
             var dh = Math.abs(got[0] - want[0]); if (dh > 180) dh = 360 - dh
             val what = "$id door ${m.toList()} hsv ${got.toList()} photos hsv ${want.toList()}"
             assertTrue("hue: $what", dh <= 3f)
-            assertTrue("saturation: $what", Math.abs(got[1] - want[1]) <= if (id == "green") .15f else .05f)
+            assertTrue("saturation: $what", Math.abs(got[1] - want[1]) <= .05f)
             assertTrue("value: $what", got[2] in want[2] * .85f..want[2] * 1.03f)
         }
     }

@@ -22,11 +22,11 @@ class CarPaint(
         private const val VEIL = .011f
 
         // Marc 08/12, with photos of real cars: Brighton Blue and Fizzy Orange are solid, glossy, not metallic at all, the
-        // orange a yellower, purer orange; Hunter Green metallic but matt. Their [linear] is fitted so that the front door's
-        // median on the profile render matches the photos' (orange 215,88,2; blue 1,135,209; green 132,155,130): above 1
-        // where the render's light is dimmer than the sun's. For the orange and the blue the varnish's faint reflection is
-        // taken off ([VEIL], about 30 out of 255), else it kept 30 or so in the missing channel and made them pale. The green
-        // is then made 13 % darker: matched on the door alone its hood was a third lighter than the photos' lit hood.
+        // orange a yellower, purer orange; Hunter Green metallic but matt. The orange's and the blue's [linear] is fitted so
+        // that the front door's median on the profile render matches the photos' (orange 215,88,2; blue 1,135,209): above 1
+        // where the render's light is dimmer than the sun's. Their varnish's faint reflection is taken off ([VEIL], about 30
+        // out of 255), else it kept 30 or so in the missing channel and made them pale. Hunter Green keeps its colour (Marc
+        // 14:09, the one fitted on the photos was too light): only its finish is more matt (see PaintShop.SATIN_MATTE).
         val OFFICIAL = listOf(
             CarPaint("white", "Dover White", 0xE9EBEA, PaintShop.Finish.SOLID),
             CarPaint("black", "Pebble Black", 0x101114, PaintShop.Finish.METAL),
@@ -35,7 +35,7 @@ class CarPaint(
             CarPaint("blue", "Brighton Blue", 0x0096D8, PaintShop.Finish.SOLID, linear = floatArrayOf(0f, .751f, 1.892f), veil = VEIL),
             CarPaint("red", "Diamond Red", 0xB40C12, PaintShop.Finish.METAL),
             CarPaint("orange", "Fizzy Orange", 0xF57C00, PaintShop.Finish.SOLID, linear = floatArrayOf(2.096f, .291f, 0f), veil = VEIL),
-            CarPaint("green", "Hunter Green", 0x8A9F88, PaintShop.Finish.SATIN, xpowerOnly = true, linear = floatArrayOf(.483f, .666f, .431f)),
+            CarPaint("green", "Hunter Green", 0x7C9277, PaintShop.Finish.SATIN, xpowerOnly = true),
         )
         val FUN = listOf(
             CarPaint("gold", "", 0xE2A520, PaintShop.Finish.CHROME, fun_ = true, nameRes = R.string.sr_p_gold, linear = floatArrayOf(1f, .70f, .26f), swatch = intArrayOf(0xFFF1B0, 0xE2A520, 0x8A5A0A, 0xF6CF5A)),
