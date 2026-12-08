@@ -46,6 +46,8 @@
         </receiver>
 
         <service android:name=".RescueService" android:exported="false" />
+        <!-- 08/12: bound by MG4Dash, the home, with a token of its process: its death checked at once (same system uid only: checked in onTransact) -->
+        <service android:name=".WatchService" android:exported="true" tools:ignore="ExportedService" />
 
         <!-- "Updating MG4Dash…" (#132): a home only while the rescue recompiles MG4Dash after an update (enabled then,
              disabled after), so Android shows it instead of its black "Phone is starting"; below MG4Dash's homes (0, -1) -->

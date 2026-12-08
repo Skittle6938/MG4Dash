@@ -201,6 +201,7 @@ object HomeSwitcher {
 
     private fun tellRescue(context: Context, word: String?) {
         if (word == null || app.mg4dash.BuildConfig.MOCK) return
+        RescueLink.sync(context, word)
         try {
             if (android.provider.Settings.Global.getString(context.contentResolver, KEY_HOME) != word) {
                 android.provider.Settings.Global.putString(context.contentResolver, KEY_HOME, word)

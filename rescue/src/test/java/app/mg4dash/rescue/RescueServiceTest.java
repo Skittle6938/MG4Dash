@@ -64,7 +64,8 @@ public class RescueServiceTest {
         /** MG4Dash's process ids, in order (then always [pidAfter]). */
         final java.util.ArrayDeque<Integer> pids = new java.util.ArrayDeque<>();
         int pidAfter = 100;
-        @Override int dashPid() { return pids.isEmpty() ? pidAfter : pids.poll(); }
+        int pidLooks = 0;
+        @Override int dashPid() { pidLooks++; return pids.isEmpty() ? pidAfter : pids.poll(); }
         /** The threads it would start, run by the test itself. */
         final List<Runnable> spawned = new ArrayList<>();
         boolean holdThreads = false;
@@ -409,10 +410,11 @@ public class RescueServiceTest {
         alive(BOOT);
         service.running = true;
         service.answers.add(false); service.answers.add(false);
-        service.onRelaunch = () -> alive(BOOT);
+        int[] looks = { -1 };
+        service.onRelaunch = () -> { looks[0] = service.pidLooks; alive(BOOT); };
         service.run(0);
         assertTrue(rescued(), rescued().startsWith("recompiled:"));
-        assertTrue("asked twice, 30 s apart", service.pauses.contains(RescueService.PING_GAP_MS));
+        assertEquals("asked twice, 30 s apart, its process looked at every second", 1 + RescueService.PING_GAP_MS / RescueService.PID_POLL_MS, looks[0]);
     }
 
     @Test public void oneMissedAnswerIsNotAFreeze() throws Exception {
@@ -962,5 +964,150 @@ public class RescueServiceTest {
                 "Process: com.other\n\njava.lang.NullPointerException\n".getBytes(StandardCharsets.UTF_8));
         BootReceiver.scan(c);
         assertEquals("the latest entry read", at, sp.getLong(BootReceiver.PREF_SCANNED, 0));
+    }
+
+    // ── 08/12: Android forgets the home after MG4Dash's crash or "not responding" (its chooser) ──
+
+    /** HOME's preference gone, as Android leaves it (AppErrors: a non-system home crashing or killed for not answering). */
+    private void preferenceLost() {
+        for (String pkg : new String[] { DASH, SAIC_HOME.getPackageName() }) pm.clearPackagePreferredActivities(pkg);
+        assertNull(preferredHome());
+    }
+
+    private boolean openedDash() { return service.events.contains("open " + DASH_HOME.flattenToShortString()); }
+
+    @Test public void lostPreferenceDashAnsweringIsTheHomeAgain() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        alive(BOOT);
+        preferenceLost();
+        service.running = false; service.answersAfter = true;
+        service.run(0, RescueService.MODE_DIED, -1);
+        assertEquals(DASH_HOME, preferredHome());
+        assertTrue(service.events.toString(), openedDash());
+        assertNull(rescued());
+        assertEquals("the ping starts it", 1, service.pings);
+    }
+
+    @Test public void lostPreferenceDashNotAnsweringGoesTheUsualWay() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        alive(BOOT);
+        preferenceLost();
+        service.running = true;
+        service.answers.add(false); service.answers.add(false); service.answers.add(false);
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_DIED, -1);
+        assertTrue(rescued(), rescued() != null && rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void lostPreferencePastTheLimitsGoesTheUsualWay() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        alive(BOOT);
+        preferenceLost();
+        for (int i = 0; i < RescueService.ANR_LIMIT; i++) anr(DASH, true);
+        service.running = true; service.answersAfter = true;
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0, RescueService.MODE_DIED, -1);
+        assertTrue(rescued(), rescued() != null && rescued().startsWith("recompiled:"));
+    }
+
+    @Test public void lostPreferenceInMaintenanceIsLeft() throws Exception {
+        for (String word : new String[] { "0", "auto" }) {
+            setUp();
+            home(SAIC_HOME); home(DASH_HOME);
+            Settings.Global.putString(cr, RescueService.KEY_HOME, word);
+            alive(BOOT);
+            preferenceLost();
+            service.running = true; service.answersAfter = true;
+            service.run(0, RescueService.MODE_DIED, -1);
+            assertNull(word, preferredHome());
+            assertFalse(word, openedDash());
+            assertNull(word, rescued());
+        }
+    }
+
+    @Test public void aPreferenceKeptIsNeverTouched() throws Exception {
+        dashIsHome();
+        IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
+        f.addCategory(Intent.CATEGORY_HOME); f.addCategory(Intent.CATEGORY_DEFAULT);
+        pm.addPreferredActivity(f, IntentFilter.MATCH_CATEGORY_EMPTY, new ComponentName[] { DASH_HOME, SAIC_HOME }, DASH_HOME);
+        assertEquals(DASH_HOME, preferredHome());
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        alive(BOOT);
+        service.running = true; service.answersAfter = true;
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertFalse(service.events.toString(), openedDash());
+    }
+
+    @Test public void theWatchAndTheCrashCheckAlsoBringTheHomeBack() throws Exception {
+        for (String mode : new String[] { RescueService.MODE_WATCH, RescueService.MODE_CRASH, RescueService.MODE_BOOT }) {
+            setUp();
+            dashIsHome();
+            Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+            alive(BOOT);
+            preferenceLost();
+            service.running = true; service.answersAfter = true;
+            service.run(0, mode, -1);
+            assertEquals(mode, DASH_HOME, preferredHome());
+            assertTrue(mode, openedDash());
+        }
+    }
+
+    @Test public void killedRightAfterAnUnansweredPingIsSeenWithinSeconds() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false);
+        // Android kills it 2 s later (10 s without an answer, counted from the ping)
+        service.pids.add(100); service.pids.add(100); service.pids.add(-1);
+        int[] looks = { -1 };
+        service.onRelaunch = () -> { looks[0] = service.pidLooks; alive(BOOT); };
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertTrue(rescued(), rescued() != null && rescued().startsWith("recompiled:"));
+        assertEquals("seen at the second look, 2 s after the ping", 3, looks[0]);
+        assertFalse(service.pauses.contains(RescueService.PING_GAP_MS));
+    }
+
+    // ── 08/12: MG4Dash's alarm and its process's token ──
+
+    @Test public void dashsAlarmRunsTheWatchAtOnce() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_CHECK).putExtra("mode", "watch").putExtra("delay_ms", 0L));
+        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
+        assertEquals(0L, i.getLongExtra("delay_ms", -1));
+        // Any other mode is not taken from outside: the usual check
+        new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_CHECK).putExtra("mode", RescueService.MODE_UPDATED));
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService().getStringExtra("mode"));
+    }
+
+    @Test public void theTokensDeathRunsTheCheckAtOnce() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        android.os.Binder token = new android.os.Binder();
+        WatchService.watch(c, token);
+        assertTrue(WatchService.watching());
+        WatchService.died(c, token);
+        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        assertEquals(RescueService.MODE_DIED, i.getStringExtra("mode"));
+        assertEquals(0L, i.getLongExtra("delay_ms", -1));
+        assertFalse(WatchService.watching());
+    }
+
+    @Test public void releasedInMaintenanceNoCheck() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        android.os.Binder old = new android.os.Binder(), now = new android.os.Binder();
+        WatchService.watch(c, old);
+        WatchService.watch(c, now);
+        // The earlier process's token: nothing (a new MG4Dash already watched)
+        WatchService.died(c, old);
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        WatchService.release();
+        assertFalse(WatchService.watching());
+        // Its process dying later, released: nothing either
+        WatchService.died(c, now);
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
     }
 }
