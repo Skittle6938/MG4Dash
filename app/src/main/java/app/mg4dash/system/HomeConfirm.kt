@@ -56,9 +56,12 @@ object HomeConfirm {
     }
 
     /** Time left to confirm, or null when nothing is waiting. */
-    fun pending(context: Context): Long? = if (BuildConfig.MOCK) null else try {
+    fun pending(context: Context): Long? = testPending ?: if (BuildConfig.MOCK) null else try {
         remainingMs(Settings.Global.getString(context.contentResolver, KEY), boot(context), SystemClock.elapsedRealtime())
     } catch (_: Exception) { null }
+
+    /** Tests: the time left as given (the emulator build keeps none). */
+    @Volatile internal var testPending: Long? = null
 
     /** The driver's touch: MG4Dash kept as the home. */
     fun confirm(context: Context) {

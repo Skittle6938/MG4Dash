@@ -283,10 +283,14 @@ object Rescue {
      * is not yet (installed 30 s after the start): "Replace SAIC home" then waits for it.
      */
     fun ready(context: Context): Boolean {
+        testReady?.let { return it }
         if (BuildConfig.MOCK) return true
         val ok = try { Settings.Global.getString(context.contentResolver, KEY_OK) } catch (_: Exception) { null }
         return ready(installedVersion(context), ok, BUNDLED_VERSION)
     }
+
+    /** Tests: the rescue's readiness as given (the emulator build has none). */
+    @Volatile internal var testReady: Boolean? = null
 
     internal fun ready(installed: Long, ok: String?, bundled: Long): Boolean =
         installed >= bundled && (ok?.substringBefore(':')?.toLongOrNull() ?: -1L) >= bundled
