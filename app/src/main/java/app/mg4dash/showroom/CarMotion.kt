@@ -148,7 +148,8 @@ class CarMotion(context: Context) : View(context) {
      * show the brake (xp18, Marc 08/12 11:51), [still] is what lies behind the spokes (disc and caliper, the spokes taken
      * out), drawn unturned, the picture keeps only the spokes, and a thin lip ([ring]) is drawn over them, still.
      */
-    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val ring: Int = 0, lip: Float = 1f) {
+    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val ring: Int = 0, lip: Float = 1f,
+        val logo: Logo? = null) {
         val r = bmp.width / 2f
         /** The pictures are round (nothing beyond the circle): drawn centred, smoothed, turned or not. */
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -157,6 +158,13 @@ class CarMotion(context: Context) : View(context) {
         val ringAt = (lip + RimLayers.RING / 2) * r
         val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = ring; strokeWidth = RimLayers.RING * r }
     }
+    /**
+     * A logo set deeper than the spokes (xp18 in three-quarter view): its own patch of the picture, [bmp] in the picture's
+     * pixels ([s] of the render's), turned about its own centre ([x], [y], render pixels) in its own ellipse ([a], [b]
+     * along [tilt]), so it spins on itself while the spokes turn about theirs.
+     */
+    private class Logo(val bmp: Bitmap, val s: Float, val x: Float, val y: Float, val a: Float, val b: Float, val tilt: Float)
+
     private var discs: List<Disc>? = null
     /** What [discs] were cut for, and what is being cut now (off the main thread). */
     private var discsOf: Any? = null
@@ -219,6 +227,17 @@ class CarMotion(context: Context) : View(context) {
             if (drawSpokes || !d.layered) { c.save(); c.rotate(angle); c.drawBitmap(d.bmp, -d.r, -d.r, d.paint); c.restore() }
             if (d.layered) c.drawCircle(0f, 0f, d.ringAt, d.ringPaint)
             c.restore()
+            d.logo?.let { l ->
+                if (!drawSpokes) return@let
+                c.save()
+                c.translate(box.left, box.top)
+                c.scale(k, k)
+                // Turned in its own plane: onto its circle, turned, back onto its ellipse
+                c.translate(l.x, l.y); c.rotate(l.tilt); c.scale(l.a, l.b); c.rotate(angle); c.scale(1f / l.a, 1f / l.b); c.rotate(-l.tilt)
+                c.scale(1f / l.s, 1f / l.s)
+                c.drawBitmap(l.bmp, -l.bmp.width / 2f, -l.bmp.height / 2f, d.paint)
+                c.restore()
+            }
         }
     }
 
@@ -230,10 +249,14 @@ class CarMotion(context: Context) : View(context) {
         if (view == PaintShop.View.Q34) {
             // Measured on the render's rim lip (aero17): tilted ellipses; other wheels scaled with their rim's size
             val k = ratio / .73f * RIM_EDGE
-            return Q34_RIMS.zip(listOf("front", "rear")) { e, key ->
+            val shift = Q34_HUB[wheel ?: PaintShop.Wheel.AERO17.id]
+            val logo = Q34_LOGO[wheel]
+            return Q34_RIMS.zip(listOf("front", "rear")).mapIndexed { i, (e, key) ->
                 val (hx, hy) = hub(key)
-                // The ellipse's centre moves towards the hub as the rim gets smaller
-                Rim(hx + (e[0] - hx) * k, hy + (e[1] - hy) * k, e[2] * k, e[3] * k, e[4], hx, hy)
+                // The ellipse's centre moves towards the hub as the rim gets smaller; the turning centre is the spokes' own
+                val sx = shift?.get(2 * i) ?: 0f; val sy = shift?.get(2 * i + 1) ?: 0f
+                Rim(hx + (e[0] - hx) * k, hy + (e[1] - hy) * k, e[2] * k, e[3] * k, e[4], hx + sx, hy + sy,
+                    logo?.let { floatArrayOf(hx + it[2 * i], hy + it[2 * i + 1], LOGO_SIZE) })
             }
         }
         return listOf("front", "rear").map { key ->
@@ -255,10 +278,42 @@ class CarMotion(context: Context) : View(context) {
             val discToPic = Matrix().apply { setTranslate(-r, -r); postScale(1f / r, 1f / r); postConcat(toRender); postScale(s, s) }
             val inv = Matrix().also { discToPic.invert(it) }
             Canvas(out).drawBitmap(pic, inv, Paint(Paint.FILTER_BITMAP_FLAG))
-            if (layered) RimLayers.split(out).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), it.ring, it.lip) }
+            val logo = rim.logo?.let { logoPatch(pic, s, rim, it) }
+            // The logo's place is left out of the turning spokes: it turns on its own, over them
+            val skip = logo?.let { l ->
+                val pts = FloatArray(2 * size * size)
+                for (y in 0 until size) for (x in 0 until size) { val i = 2 * (y * size + x); pts[i] = (x + .5f - r) / r; pts[i + 1] = (y + .5f - r) / r }
+                toRender.mapPoints(pts)
+                BooleanArray(size * size) { i -> inEllipse(pts[2 * i] - l.x, pts[2 * i + 1] - l.y, l) <= 1f }
+            }
+            if (layered) RimLayers.split(out, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), it.ring, it.lip, logo) }
             else Disc(RimLayers.round(out), toRender)
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }
+
+    /** Where (dx, dy) from the logo's centre lies in its ellipse: under 1 inside. */
+    private fun inEllipse(dx: Float, dy: Float, l: Logo): Float {
+        val t = Math.toRadians(l.tilt.toDouble())
+        val u = (dx * Math.cos(t) + dy * Math.sin(t)).toFloat() / l.a; val v = (-dx * Math.sin(t) + dy * Math.cos(t)).toFloat() / l.b
+        return u * u + v * v
+    }
+
+    /** The logo's patch of [pic] ([s] of the render's pixels), its ellipse kept, a one-pixel soft edge. */
+    private fun logoPatch(pic: Bitmap, s: Float, rim: Rim, lg: FloatArray): Logo {
+        val shape = Logo(pic, s, lg[0], lg[1], rim.a * lg[2], rim.b * lg[2], rim.tilt)
+        val n = (2 * maxOf(shape.a, shape.b) * s).toInt() + 4
+        val out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(pic, n / 2f - shape.x * s, n / 2f - shape.y * s, Paint(Paint.FILTER_BITMAP_FLAG))
+        val px = IntArray(n * n).also { out.getPixels(it, 0, n, 0, 0, n, n) }
+        val edge = 1f / (minOf(shape.a, shape.b) * s)
+        for (y in 0 until n) for (x in 0 until n) {
+            val q = Math.sqrt(inEllipse((x + .5f - n / 2f) / s, (y + .5f - n / 2f) / s, shape).toDouble()).toFloat()
+            val k = ((1f - q) / edge + .5f).coerceIn(0f, 1f)
+            val i = y * n + x
+            px[i] = (((px[i] ushr 24) * k).toInt() shl 24) or (px[i] and 0xFFFFFF)
+        }
+        return Logo(Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888), s, shape.x, shape.y, shape.a, shape.b, shape.tilt)
+    }
 
     // The indicators: on the visible (left) side a short stroke with a little glow, on the far side a faint halo
 
@@ -364,13 +419,35 @@ class CarMotion(context: Context) : View(context) {
          * The front one fitted again on 08/12 (Marc 10:04, a still piece at the top of the rim): placed so that the rim
          * turned by one spoke's gap (72°) matches the still render, its size the lip's inner edge.
          */
+        /**
+         * Three-quarter view, the turning centre on each wheel's own render (08/12, Marc 13:29: the logo must turn on
+         * itself): car.json's hub moved by this (front x, y, rear x, y; render pixels) onto the badge's centre, measured on
+         * the render as the point its ring is symmetric about. The 18-inch rims, more dished, have it further off.
+         * The xp18's spokes turn about their own centre (fitted by one gap, 72°), its logo apart ([Q34_LOGO]).
+         */
+        private val Q34_HUB = mapOf(
+            PaintShop.Wheel.XP18.id to floatArrayOf(-.9f, -1.1f, -1f, -1f),
+            PaintShop.Wheel.LUX18.id to floatArrayOf(-2.95f, -.9f, -3.5f, -.6f),
+            PaintShop.Wheel.AERO17.id to floatArrayOf(.35f, .1f, .3f, 0f),
+            PaintShop.Wheel.STEEL16.id to floatArrayOf(.25f, .1f, .4f, .1f),
+        )
+        /**
+         * The xp18's logo sits deep in its hub, behind the spokes' plane: in three-quarter view its centre (measured on the
+         * render, from car.json's hub) is 3 px off the spokes' turning centre, so it turns as a patch of its own.
+         */
+        private val Q34_LOGO = mapOf(PaintShop.Wheel.XP18.id to floatArrayOf(-3.9f, -1.4f, -4.6f, -1.2f))
+        /** The logo's patch: this much of the lip's half axes (the logo's octagon with a little of the hub around it). */
+        private const val LOGO_SIZE = .1f
+
         private val Q34_RIMS = listOf(
             floatArrayOf(632.55f, 529.59f, 70.47f, 84.07f, 17.91f),
             floatArrayOf(1336.6f, 438.82f, 49.94f, 70.61f, 11.08f),
         )
 
         /** A rim: its lip's ellipse (centre [ex], [ey], half axes [a] along [tilt] degrees and [b]) and its hub. */
-        internal class Rim(val ex: Float, val ey: Float, val a: Float, val b: Float, val tilt: Float, val hx: Float, val hy: Float)
+        internal class Rim(val ex: Float, val ey: Float, val a: Float, val b: Float, val tilt: Float, val hx: Float, val hy: Float,
+            /** A logo turning on its own: its centre and its size in the lip's (render pixels, fraction of the lip). */
+            val logo: FloatArray? = null)
 
         /**
          * The unit disc onto [rim], in the render's pixels: the unit circle onto the lip's ellipse, the disc's centre onto
