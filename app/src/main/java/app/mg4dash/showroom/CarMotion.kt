@@ -302,9 +302,11 @@ class CarMotion(context: Context) : View(context) {
         /**
          * The three-quarter view's rim lips (aero17), fitted on the render (07/12): centre x, y, half axes along the tilt
          * and across it, tilt in degrees. Its car.json circles (rx, ry, no tilt) left the lip wobbling when turned.
+         * The front one fitted again on 08/12 (Marc 10:04, a still piece at the top of the rim): placed so that the rim
+         * turned by one spoke's gap (72°) matches the still render, its size the lip's inner edge.
          */
         private val Q34_RIMS = listOf(
-            floatArrayOf(635.9f, 534.68f, 68.11f, 82.38f, 26f),
+            floatArrayOf(632.55f, 529.59f, 70.47f, 84.07f, 17.91f),
             floatArrayOf(1336.6f, 438.82f, 49.94f, 70.61f, 11.08f),
         )
 
