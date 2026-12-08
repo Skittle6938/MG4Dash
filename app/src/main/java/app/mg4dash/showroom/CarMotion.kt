@@ -14,7 +14,7 @@ import android.view.View
 /**
  * The car card's car alive (#182, Marc 07/12, an option on by default): the indicators blink on the drawn car (a short
  * orange stroke with a little glow where Marc marked them: the black slot under the headlight, the mirror's seam and the
- * rear lamp's outer corner; 0.4 s on, 0.4 s off), and the wheels turn with the car's speed, backwards in R. Drawn over [CarImage] in its picture's pixels, as
+ * rear indicator beside the lamp's red bar; 0.4 s on, 0.4 s off), and the wheels turn with the car's speed, backwards in R. Drawn over [CarImage] in its picture's pixels, as
  * [HeadLights]: only this light layer is redrawn, at each blink's edge and, while the wheels turn, 30 times a second;
  * nothing at all while the car stands with its indicators off.
  *
@@ -499,17 +499,17 @@ class CarMotion(context: Context) : View(context) {
         }
 
         // Where Marc marked them on a card's capture (19:21), carried onto the renders by the wheels' centres (s0 1840 × 680,
-        // q0 1600 × 720): the black vertical slot under the headlight, the light seam under the mirror's shell, the rear
-        // lamp's outer top corner on the silhouette's edge
+        // q0 1600 × 720): the black vertical slot under the headlight, the light seam under the mirror's shell; the rear one
+        // (Marc 08/12 14:27) along the lamp's red bar, on its slats in profile and down the tail's edge in three-quarter
         private val SIDE_LEFT_STROKES = listOf(
             Stroke(136.6f, 391.1f, 182f, 508.6f, 6.5f),
             Stroke(668.8f, 203.7f, 745.3f, 203.7f, 6.5f),
-            Stroke(1756.5f, 232.5f, 1774.2f, 200.4f, 6.5f),
+            Stroke(1693.4f, 302.6f, 1747.4f, 209.8f, 6.5f),
         )
         private val Q34_LEFT_STROKES = listOf(
             Stroke(389.1f, 453.7f, 455.7f, 560.6f, 6f),
             Stroke(825.3f, 249f, 909.6f, 249f, 6f),
-            Stroke(1427.3f, 241.2f, 1447.8f, 208f, 6f),
+            Stroke(1423.8f, 281.8f, 1429.4f, 195.8f, 6f),
         )
         // The stop lights: the red of the near rear lamp, measured on the renders (07/12): in profile its diagonal bar and its
         // upper bar to the tip, in three-quarter its vertical bar and its top. The third stop light does not show on them.
