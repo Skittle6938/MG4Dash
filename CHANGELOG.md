@@ -2,6 +2,19 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.1-beta2 (2026-12-08)
+
+## What's new
+
+- **Steering wheel way out (#196)**: hold **both star buttons together for 10 seconds** and MG4Dash Rescue puts the original SAIC home back. Rescue listens to the wheel itself from the start of the car, so it works even if MG4Dash is frozen.
+- **Confirmation after "Replace SAIC home" (#196)**: MG4Dash asks "Keep MG4Dash as home?". Without a tap within 30 s (frozen screen, touch screen not answering, car switched off), Rescue puts the SAIC home back on its own.
+- **Checked return to the SAIC home**: after every return to the SAIC home, Rescue checks that the Home button really opens it, and tries again if not.
+- **Car colours closer to the real ones**: Fizzy Orange and Brighton Blue are solid (no longer metallic), Hunter Green is matte.
+- **Indicators and stop lights** look like light coming out of the lamps: soft glow instead of a sharp line, rear indicators moved to the right place of the lamp.
+- **XPower wheels**: brake disc and caliper no longer turn with the rim, thin rim edge added. The centre logo turns on itself in 3/4 view.
+- **Safer rescue**: after a return to the SAIC home, MG4Dash wakes up again at once (its three-finger gesture and the explanation are there right away). Crashes and freezes are now counted over 10 minutes only, so a rare crash on a long trip no longer hands the car back to SAIC. If MG4Dash Rescue cannot be installed, the reason is shown and you can still go back to MG4Dash after a warning.
+- **Car data more robust**: a car value that fails to read once is no longer dropped until the next start (tyres, indicators, brake).
+
 ## 1.9.1-beta1 (2026-12-08)
 
 ## What's new
