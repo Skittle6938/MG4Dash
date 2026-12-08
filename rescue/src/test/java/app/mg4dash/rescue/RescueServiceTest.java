@@ -542,7 +542,7 @@ public class RescueServiceTest {
         shadowOf(c.getSystemService(android.app.ActivityManager.class)).setProcesses(java.util.Collections.singletonList(dash));
         Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, "1");
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(i);
         assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
     }
@@ -555,7 +555,7 @@ public class RescueServiceTest {
             shadowOf(c.getSystemService(DropBoxManager.class)).addData("system_app_native_crash", now - 1000 - i,
                     ("Process: " + DASH + "\nSignal 11\n").getBytes(StandardCharsets.UTF_8));
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(i);
         assertEquals(RescueService.MODE_CRASH, i.getStringExtra("mode"));
     }
@@ -568,7 +568,7 @@ public class RescueServiceTest {
             shadowOf(c.getSystemService(DropBoxManager.class)).addData("system_app_native_crash", now - 1000 - i,
                     ("Process: " + DASH + "\nSignal 11\n").getBytes(StandardCharsets.UTF_8));
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
-        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull(Started.next(RuntimeEnvironment.getApplication()));
     }
 
     // ── The whole head unit restarting in a loop (case 11) ──
@@ -627,7 +627,7 @@ public class RescueServiceTest {
             Settings.Global.putString(c.getContentResolver(), RescueService.KEY_HOME, home);
             for (int i = 0; i < 3; i++) new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
             Intent i;
-            while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+            while ((i = Started.next(RuntimeEnvironment.getApplication())) != null)
                 assertFalse(home, RescueService.MODE_LOOP.equals(i.getStringExtra("mode")));
         }
     }
@@ -639,7 +639,7 @@ public class RescueServiceTest {
         for (int n = 0; n < 3; n++) {
             new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
             Intent i;
-            while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+            while ((i = Started.next(RuntimeEnvironment.getApplication())) != null)
                 if (RescueService.MODE_LOOP.equals(i.getStringExtra("mode"))) loop = true;
         }
         assertTrue(loop);
@@ -667,7 +667,7 @@ public class RescueServiceTest {
     /** The boot's check among the services started (the USB scan is started too). */
     static Intent bootCheck() {
         Intent i, found = null;
-        while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+        while ((i = Started.next(RuntimeEnvironment.getApplication())) != null)
             if (!i.hasExtra("mode")) found = i;
         return found;
     }
@@ -729,7 +729,7 @@ public class RescueServiceTest {
         Settings.Global.putString(cr, RescueService.KEY_HOME, null);
         // The scan starts the watch, and the watch acts on a frozen MG4Dash
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(i);
         assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
         alive(BOOT);
@@ -763,7 +763,7 @@ public class RescueServiceTest {
         for (int n = 0; n < 3; n++) {
             new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
             Intent i;
-            while ((i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+            while ((i = Started.next(RuntimeEnvironment.getApplication())) != null)
                 if (RescueService.MODE_LOOP.equals(i.getStringExtra("mode"))) loop = true;
         }
         assertTrue(loop);
@@ -856,21 +856,21 @@ public class RescueServiceTest {
         dashProcess(true);
         screen(false);
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_SCAN));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertNotNull(i);
         assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
     }
 
     @Test public void checkOnDemandKeepsItsDelay() {
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent("app.mg4dash.rescue.CHECK").putExtra("delay_ms", 5_000L));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertEquals(5_000L, i.getLongExtra("delay_ms", -1));
     }
 
     @Test public void wakeAfterInstallStartsNothing() {
         // MG4Dash's INIT only takes the app out of the "stopped" state
         new BootReceiver().onReceive(RuntimeEnvironment.getApplication(), new Intent("app.mg4dash.rescue.INIT"));
-        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull(Started.next(RuntimeEnvironment.getApplication()));
     }
 
     // ── #193 review 3: the ping on a frozen MG4Dash that Android kills and relaunches ──
@@ -1082,12 +1082,12 @@ public class RescueServiceTest {
     @Test public void dashsAlarmRunsTheWatchAtOnce() {
         android.content.Context c = RuntimeEnvironment.getApplication();
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_CHECK).putExtra("mode", "watch").putExtra("delay_ms", 0L));
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertEquals(RescueService.MODE_WATCH, i.getStringExtra("mode"));
         assertEquals(0L, i.getLongExtra("delay_ms", -1));
         // Any other mode is not taken from outside: the usual check
         new BootReceiver().onReceive(c, new Intent(BootReceiver.ACTION_CHECK).putExtra("mode", RescueService.MODE_UPDATED));
-        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService().getStringExtra("mode"));
+        assertNull(Started.next(RuntimeEnvironment.getApplication()).getStringExtra("mode"));
     }
 
     @Test public void theTokensDeathRunsTheCheckAtOnce() {
@@ -1096,7 +1096,7 @@ public class RescueServiceTest {
         WatchService.watch(c, token);
         assertTrue(WatchService.watching());
         WatchService.died(c, token);
-        Intent i = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
+        Intent i = Started.next(RuntimeEnvironment.getApplication());
         assertEquals(RescueService.MODE_DIED, i.getStringExtra("mode"));
         assertEquals(0L, i.getLongExtra("delay_ms", -1));
         assertFalse(WatchService.watching());
@@ -1109,12 +1109,12 @@ public class RescueServiceTest {
         WatchService.watch(c, now);
         // The earlier process's token: nothing (a new MG4Dash already watched)
         WatchService.died(c, old);
-        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull(Started.next(RuntimeEnvironment.getApplication()));
         WatchService.release();
         assertFalse(WatchService.watching());
         // Its process dying later, released: nothing either
         WatchService.died(c, now);
-        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull(Started.next(RuntimeEnvironment.getApplication()));
     }
 
     // ── 08/12 review: deaths on purpose, what is in front, the rescue's own stop ──
@@ -1125,12 +1125,12 @@ public class RescueServiceTest {
         WatchService.watch(c, token);
         service.forceStop(DASH);
         WatchService.died(c, token);
-        assertNull("its own stop", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull("its own stop", Started.next(RuntimeEnvironment.getApplication()));
         // Later, a real death is checked again
         WatchService.watch(c, token);
         org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(WatchService.EXPECTED_MS + 1));
         WatchService.died(c, token);
-        assertEquals(RescueService.MODE_DIED, shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService().getStringExtra("mode"));
+        assertEquals(RescueService.MODE_DIED, Started.next(RuntimeEnvironment.getApplication()).getStringExtra("mode"));
     }
 
     @Test public void theRecompilationsStopIsNoDeathToCheck() throws Exception {
@@ -1146,7 +1146,7 @@ public class RescueServiceTest {
         service.run(0);
         assertTrue(rescued(), rescued().startsWith("recompiled:"));
         Intent next;
-        while ((next = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+        while ((next = Started.next(RuntimeEnvironment.getApplication())) != null)
             assertFalse("no died check", RescueService.MODE_DIED.equals(next.getStringExtra("mode")));
     }
 
@@ -1159,7 +1159,7 @@ public class RescueServiceTest {
         android.os.Binder token = new android.os.Binder();
         WatchService.watch(c, token);
         WatchService.died(c, token);
-        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        assertNull(Started.next(RuntimeEnvironment.getApplication()));
     }
 
     @Test public void openedOnlyOverTheChooserOrNothing() {

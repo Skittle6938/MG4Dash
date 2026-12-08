@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">Senza risposta entro %d s, la schermata iniziale SAIC torna da sola.</string>
     <string name="home_confirm_yes">Sì, mantieni</string>
     <string name="rescue_confirm">Schermata iniziale SAIC ripristinata: MG4Dash non è stato confermato in tempo come schermata iniziale. Impostazioni › Sistema › Sostituisci home SAIC per riprovare.</string>
+    <string name="rescue_star">Schermata iniziale SAIC ripristinata: entrambe le stelle del volante sono state tenute premute per 10 s. Impostazioni › Sistema › Sostituisci home SAIC per tornare a MG4Dash.</string>
 </resources>

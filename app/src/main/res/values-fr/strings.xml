@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">Sans réponse dans %d s, l\'accueil SAIC revient tout seul.</string>
     <string name="home_confirm_yes">Oui, garder</string>
     <string name="rescue_confirm">Accueil SAIC remis : MG4Dash n\'a pas été confirmé comme accueil à temps. Réglages › Système › Remplacer l\'accueil SAIC pour réessayer.</string>
+    <string name="rescue_star">Accueil SAIC remis : les deux étoiles du volant ont été tenues 10 s. Réglages › Système › Remplacer l\'accueil SAIC pour revenir à MG4Dash.</string>
 </resources>

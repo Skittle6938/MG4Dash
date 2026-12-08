@@ -1805,4 +1805,5 @@
     <string name="home_confirm_msg">Without an answer within %d s, the SAIC home screen comes back on its own.</string>
     <string name="home_confirm_yes">Yes, keep it</string>
     <string name="rescue_confirm">SAIC home screen put back: MG4Dash was not confirmed as the home screen in time. Settings › System › Replace SAIC home to try again.</string>
+    <string name="rescue_star">SAIC home screen put back: both steering wheel stars were held for 10 s. Settings › System › Replace SAIC home to use MG4Dash again.</string>
 </resources>

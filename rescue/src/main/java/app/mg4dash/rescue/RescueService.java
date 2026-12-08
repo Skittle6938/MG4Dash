@@ -183,6 +183,20 @@ public class RescueService extends Service {
         try { Settings.Global.putString(getContentResolver(), KEY_CONFIRM, null); } catch (Exception e) { Log.w(TAG, "confirm: " + e.getMessage()); }
     }
 
+    /** #196: both steering wheel stars held together 10 s (StarService). */
+    static final String MODE_STAR = "star";
+
+    /**
+     * #196: both stars held: SAIC home back (re-enabled, preferred, opened, checked; mg4dash_home 0), as the USB key
+     * does. Only when MG4Dash is the home the driver chose (never in maintenance mode, nor after its crash guard's).
+     */
+    void star() {
+        PackageManager pm = getPackageManager();
+        if (!installed(pm, DASH)) { Log.i(TAG, "stars: MG4Dash absent"); return; }
+        if (!BootReceiver.homeChosen(this)) { Log.i(TAG, "stars: MG4Dash not the home (maintenance or SAIC home in use): nothing"); return; }
+        restoreStock(pm, findStock(pm), "both steering wheel stars held " + StarChord.HOLD_MS / 1000 + " s", "star");
+    }
+
     /** A USB key mounted (its path in the "volume" extra), or at boot the keys already in (no extra). */
     static final String MODE_USB = "usb";
     /** #193: this file at a USB key's root puts SAIC home back, with neither the touch screen nor ADB. */
@@ -239,6 +253,15 @@ public class RescueService extends Service {
                 try { usb(volume); } catch (Throwable t) { Log.e(TAG, "usb key failed", t); }
                 finally { taskDone(); }
             }, "rescue-usb");
+            return START_NOT_STICKY;
+        }
+        // #196: both stars held, on its own thread too
+        if (MODE_STAR.equals(mode)) {
+            taskStarted(startId);
+            spawn(() -> {
+                try { star(); } catch (Throwable t) { Log.e(TAG, "stars failed", t); }
+                finally { taskDone(); }
+            }, "rescue-star");
             return START_NOT_STICKY;
         }
         // #196: the confirmation's time, on its own thread as well (never behind the boot's 90 s)

@@ -77,6 +77,7 @@ class HomeFreezeGuardTest {
     @Test fun usbRescueHasItsMessage() {
         assertEquals(R.string.rescue_usb, Rescue.noticeText("usb"))
         assertEquals(R.string.rescue_confirm, Rescue.noticeText("confirm"))
+        assertEquals(R.string.rescue_star, Rescue.noticeText("star"))
         assertEquals(null, Rescue.noticeText(null))
         assertEquals(null, Rescue.noticeText("recompiled"))
     }
