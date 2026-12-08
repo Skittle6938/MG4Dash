@@ -13,7 +13,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** 08/12 (Marc 12:04, the real orange and blue less metallic): each paint before and after, dark and light grounds. */
+/**
+ * 08/12 (Marc, photos of the real car: Fizzy Orange and Brighton Blue are solid, Hunter Green metallic but matt): each
+ * paint before and after, dark and light grounds, and the median colour of the door, the hood and the wing in a table.
+ */
 @org.junit.experimental.categories.Category(Screenshot::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -21,37 +24,56 @@ import java.io.File
 class PaintFinishShots {
     private val ctx get() = RuntimeEnvironment.getApplication()
 
-    /** Mean and spread of the luminance (0-255) and the mean colour over [r]. */
-    private fun stats(b: Bitmap, r: Rect): String {
-        val v = ArrayList<Double>(); var sr = 0.0; var sg = 0.0; var sb = 0.0
-        for (y in r.top until r.bottom) for (x in r.left until r.right) {
-            val p = b.getPixel(x, y); val cr = p shr 16 and 255; val cg = p shr 8 and 255; val cb = p and 255
-            v += .2126 * cr + .7152 * cg + .0722 * cb; sr += cr; sg += cg; sb += cb
-        }
-        val m = v.average(); val sd = Math.sqrt(v.sumOf { (it - m) * (it - m) } / v.size)
-        return "mean %.0f,%.0f,%.0f luminance %.1f spread %.1f".format(sr / v.size, sg / v.size, sb / v.size, m, sd)
+    /** The paints as they were this morning, and the satin's matte share then. */
+    private val before = mapOf(
+        "orange" to CarPaint("orange_before", "", 0xF0641A, PaintShop.Finish.METAL),
+        "blue" to CarPaint("blue_before", "", 0x008CC8, PaintShop.Finish.SOLID),
+        "green" to CarPaint("green_before", "", 0x7C9277, PaintShop.Finish.SATIN),
+    )
+    private val oldSatin = .4f
+
+    /** Zones in render pixels at scale 1. */
+    private val zones = listOf(
+        Triple(PaintShop.View.Q34, "capot", Rect(320, 290, 560, 360)),
+        Triple(PaintShop.View.Q34, "aile", Rect(600, 360, 720, 410)),
+        Triple(PaintShop.View.Q34, "porte", Rect(1000, 330, 1150, 400)),
+        Triple(PaintShop.View.SIDE, "aile", Rect(250, 300, 360, 340)),
+        Triple(PaintShop.View.SIDE, "porte", Rect(800, 380, 1000, 460)),
+    )
+
+    private fun median(b: Bitmap, r: Rect): IntArray {
+        val ch = Array(3) { ArrayList<Int>() }
+        for (y in r.top until r.bottom) for (x in r.left until r.right) { val p = b.getPixel(x, y); ch[0] += p shr 16 and 255; ch[1] += p shr 8 and 255; ch[2] += p and 255 }
+        return IntArray(3) { ch[it].sorted()[ch[it].size / 2] }
+    }
+
+    private fun render(view: PaintShop.View, p: CarPaint, satin: Float): Bitmap {
+        PaintShop.SATIN_MATTE = satin; PaintShop.forget()
+        return kotlinx.coroutines.runBlocking { PaintShop.render(ctx, PaintShop.Config(view, 0, p, false, PaintShop.Wheel.AERO17, true), 1f) }
     }
 
     @Test fun finishes() {
         val out = File("build/screenshots/paint_finish").apply { mkdirs() }
-        val pairs = listOf("orange" to PaintShop.Finish.METAL, "blue" to PaintShop.Finish.SOLID)
-        // The hood (3/4) and the front door (profile), render pixels at scale 1
-        val zone = mapOf(PaintShop.View.Q34 to Rect(560, 250, 760, 330), PaintShop.View.SIDE to Rect(800, 380, 1000, 460))
-        for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) for ((id, before) in pairs) {
-            val now = CarPaint.byId(id)
-            val shots = listOf(CarPaint(id + "_before", now.name, now.hex, before), now).map { p ->
-                kotlinx.coroutines.runBlocking { PaintShop.render(ctx, PaintShop.Config(view, 0, p, false, PaintShop.Wheel.AERO17, true), 1f) }
+        val now = PaintShop.SATIN_MATTE
+        val table = StringBuilder("paint\tview\tzone\tstate\tr\tg\tb\n")
+        try {
+            for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) for ((id, old) in before) {
+                val shots = listOf(render(view, old, oldSatin), render(view, CarPaint.byId(id), now))
+                for ((v, zone, r) in zones) if (v == view) shots.forEachIndexed { i, b ->
+                    val m = median(b, r)
+                    table.append("$id\t${view.key}\t$zone\t${if (i == 0) "avant" else "apres"}\t${m[0]}\t${m[1]}\t${m[2]}\n")
+                }
+                val w = shots[0].width; val h = shots[0].height
+                for ((ground, name) in listOf(0xFF06252C.toInt() to "sombre", 0xFFF3F7F8.toInt() to "clair")) {
+                    val sheet = Bitmap.createBitmap(w, h * 2, Bitmap.Config.ARGB_8888)
+                    val c = Canvas(sheet); c.drawColor(ground)
+                    shots.forEachIndexed { i, b -> c.drawBitmap(b, 0f, (i * h).toFloat(), null) }
+                    val small = Bitmap.createScaledBitmap(sheet, w / 2, h, true)
+                    File(out, "${id}_${view.key}_$name.png").outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
             }
-            val z = zone.getValue(view)
-            println("PAINT ${view.key} $id before ${before.file}: ${stats(shots[0], z)}; after ${now.finish.file}: ${stats(shots[1], z)}")
-            val w = shots[0].width; val h = shots[0].height
-            for ((ground, name) in listOf(0xFF06252C.toInt() to "sombre", 0xFFF3F7F8.toInt() to "clair")) {
-                val sheet = Bitmap.createBitmap(w, h * 2, Bitmap.Config.ARGB_8888)
-                val c = Canvas(sheet); c.drawColor(ground)
-                shots.forEachIndexed { i, b -> c.drawBitmap(b, 0f, (i * h).toFloat(), null) }
-                val small = Bitmap.createScaledBitmap(sheet, w / 2, h, true)
-                File(out, "${id}_${view.key}_$name.png").outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
-        }
+        } finally { PaintShop.SATIN_MATTE = now; PaintShop.forget() }
+        File(out, "medians.tsv").writeText(table.toString())
+        print(table)
     }
 }
