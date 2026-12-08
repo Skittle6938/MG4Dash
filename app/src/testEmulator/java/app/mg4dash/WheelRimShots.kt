@@ -53,7 +53,7 @@ class WheelRimShots {
                 val sheet = Bitmap.createBitmap(w * z * 3, h * z, Bitmap.Config.ARGB_8888)
                 val sc = Canvas(sheet)
                 val p = android.graphics.Paint()
-                fun put(b: Bitmap, i: Int, cut: Boolean = true) = sc.drawBitmap(Bitmap.createScaledBitmap(if (cut) Bitmap.createBitmap(b, x0, y0, w, h) else b, w * z, h * z, false), (i * w * z).toFloat(), 0f, p)
+                fun put(b: Bitmap, i: Int, cut: Boolean = true) = sc.drawBitmap(Bitmap.createScaledBitmap(if (cut) Bitmap.createBitmap(b, x0, y0, w, h) else b, w * z, h * z, true), (i * w * z).toFloat(), 0f, p)
                 put(car, 0); put(frames[6], 1)
                 val still = Bitmap.createBitmap(car, x0, y0, w, h).copy(Bitmap.Config.ARGB_8888, true)
                 val moved = BooleanArray(w * h)

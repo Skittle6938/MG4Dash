@@ -80,11 +80,9 @@ class WheelRimCoverTest {
     @Test fun layeredRimsTurnWhole() {
         for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) {
             val d = offByOneSpoke(view, PaintShop.Wheel.XP18)
-            for ((k, v) in d) assertTrue("${view.key} xp18 $k rim: ${"%.2f".format(v)} off after one spoke's turn", v < LAYERED_LIMIT)
+            for ((k, v) in d) assertTrue("${view.key} xp18 $k rim: ${"%.2f".format(v)} off after one spoke's turn", v < LIMIT)
         }
     }
 
-    private companion object { const val LIMIT = 8.0
-        /** A layered rim: the spokes' soft edge over the rebuilt brake adds a little. */
-        const val LAYERED_LIMIT = 10.0 }
+    private companion object { const val LIMIT = 8.0 }
 }

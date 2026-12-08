@@ -13,10 +13,13 @@ import kotlin.math.roundToInt
  *
  * The spokes are the rim's light grey (bright, nearly colourless), grown a little so that their dark sides go with them,
  * and the hub. Behind them, each ring of pixels at the same distance from the centre is filled across the spokes from
- * its pixels on either side, so the disc's grooves and the caliper's colour run on and no trace of a spoke stays.
+ * its pixels on either side, so the disc's grooves and the caliper's colour run on and no trace of a spoke stays. The
+ * rim's own lip is left out of the spokes: it stays where it is, still, and a ring of its colour is drawn on its inner
+ * edge, over the spokes' ends, so there is one lip only.
  */
 internal object RimLayers {
-    class Layers(val spokes: Bitmap, val still: Bitmap, val ring: Int)
+    /** [lip]: where the rim's own lip starts, in the disc's radius: the spokes stop there and the ring is drawn from there. */
+    class Layers(val spokes: Bitmap, val still: Bitmap, val ring: Int, val lip: Float)
 
     /** Light grey: the spokes' face. */
     private const val LIGHT = .55f
@@ -24,9 +27,12 @@ internal object RimLayers {
     /** The spokes grown by this much of the radius (their dark sides), the hub's radius, and the lip's inner edge. */
     private const val GROW = .045f
     private const val HUB = .14f
+    /** Where the lip is looked for, and how much of a ring of pixels must be light grey to be it (none found: [INSIDE]). */
+    private const val LIP_FROM = .85f
+    private const val LIP_LIGHT = .3f
     private const val INSIDE = .97f
-    /** The lip a little darker than the spokes' face, as on the render. */
-    private const val RING_SHADE = .9f
+    /** The ring drawn over the lip's inner edge: this much of the radius, so it covers where the spokes meet the lip. */
+    const val RING = .03f
 
     fun split(disc: Bitmap): Layers {
         val n = disc.width
@@ -39,18 +45,25 @@ internal object RimLayers {
             rad[y * n + x] = hypot(dx, dy) / r
             ang[y * n + x] = atan2(dy, dx)
         }
-        // The spokes' light face, and its mean colour for the lip
+        // The light grey (the spokes' face, the lip)
         val light = BooleanArray(n * n)
-        var sr = 0L; var sg = 0L; var sb = 0L; var count = 0
         for (i in px.indices) {
-            if (rad[i] >= INSIDE) continue
             val p = px[i]
             val cr = p shr 16 and 255; val cg = p shr 8 and 255; val cb = p and 255
             val hi = max(cr, max(cg, cb)); val lo = min(cr, min(cg, cb))
-            if (hi / 255f > LIGHT && (hi == 0 || (hi - lo).toFloat() / hi < GREY)) {
-                light[i] = true; sr += cr; sg += cg; sb += cb; count++
-            }
+            light[i] = hi / 255f > LIGHT && (hi - lo).toFloat() / hi < GREY
         }
+        // The lip: the first ring of pixels out from LIP_FROM that is mostly light grey
+        val bins = r.toInt() + 2
+        val all = IntArray(bins); val lit = IntArray(bins)
+        for (i in px.indices) { val b = (rad[i] * r).toInt(); if (b < bins) { all[b]++; if (light[i]) lit[b]++ } }
+        var lip = INSIDE
+        for (b in (LIP_FROM * r).toInt() until bins) if (all[b] > 0 && lit[b] >= all[b] * LIP_LIGHT) { lip = b / r; break }
+        lip = lip.coerceAtMost(INSIDE + .02f)
+        // The ring's colour: the lip's own light grey, where the ring is drawn
+        var sr = 0L; var sg = 0L; var sb = 0L; var count = 0
+        for (i in px.indices) if (light[i] && rad[i] >= lip && rad[i] < lip + RING) { val p = px[i]; sr += p shr 16 and 255; sg += p shr 8 and 255; sb += p and 255; count++ }
+        for (i in light.indices) if (rad[i] >= lip) light[i] = false
         // Grown by a round brush, the hub added, nothing beyond the lip's inner edge
         val k = max(1, (GROW * r).roundToInt())
         val mask = BooleanArray(n * n)
@@ -64,7 +77,7 @@ internal object RimLayers {
                 }
             }
         }
-        for (i in mask.indices) { if (rad[i] < HUB) mask[i] = true; if (rad[i] >= INSIDE) mask[i] = false }
+        for (i in mask.indices) { if (rad[i] < HUB) mask[i] = true; if (rad[i] >= lip) mask[i] = false }
 
         // Behind the spokes: each ring filled across them, round the circle, from its pixels on either side
         val still = px.copyOf()
@@ -104,14 +117,26 @@ internal object RimLayers {
             spokes[i] = (a shl 24) or (px[i] and 0xFFFFFF)
         }
         val ring = if (count == 0) 0xFFB4B4B4.toInt() else {
-            fun c(v: Long) = (v / count * RING_SHADE).toInt().coerceIn(0, 255)
+            fun c(v: Long) = (v / count).toInt().coerceIn(0, 255)
             (0xFF shl 24) or (c(sr) shl 16) or (c(sg) shl 8) or c(sb)
         }
         return Layers(
             Bitmap.createBitmap(spokes, n, n, Bitmap.Config.ARGB_8888),
             Bitmap.createBitmap(still, n, n, Bitmap.Config.ARGB_8888),
-            ring,
+            ring, lip,
         )
+    }
+
+    /** [b] made round: nothing beyond its circle, one pixel of soft edge (it is drawn as it is, no clip). */
+    fun round(b: Bitmap): Bitmap {
+        val n = b.width; val r = n / 2f
+        val px = IntArray(n * n).also { b.getPixels(it, 0, n, 0, 0, n, n) }
+        for (y in 0 until n) for (x in 0 until n) {
+            val i = y * n + x
+            val k = (r - hypot(x + .5f - r, y + .5f - r) + .5f).coerceIn(0f, 1f)
+            if (k < 1f) px[i] = (((px[i] ushr 24) * k).roundToInt() shl 24) or (px[i] and 0xFFFFFF)
+        }
+        return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888)
     }
 
     private fun mix(p: Int, q: Int, t: Float): Int {
