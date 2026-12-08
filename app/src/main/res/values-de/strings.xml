@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Ja, behalten</string>
     <string name="rescue_confirm">SAIC-Startbildschirm wiederhergestellt: MG4Dash wurde nicht rechtzeitig als Startbildschirm bestätigt. Einstellungen › System › SAIC-Startbildschirm ersetzen, um es erneut zu versuchen.</string>
     <string name="rescue_star">SAIC-Startbildschirm wiederhergestellt: Beide Sterntasten am Lenkrad wurden 10 s gehalten. Einstellungen › System › SAIC-Startbildschirm ersetzen, um MG4Dash wieder zu nutzen.</string>
+    <string name="st_rescue_install_error">Die Installation ist fehlgeschlagen: %s</string>
+    <string name="st_replace_no_rescue_title">Ohne Sicherheitsnetz ersetzen?</string>
+    <string name="st_replace_no_rescue_msg">Ohne MG4Dash Rescue stellt nichts den SAIC-Startbildschirm von selbst wieder her, wenn MG4Dash hängt, und weder die Datei auf dem USB-Stick noch die Sterntasten am Lenkrad funktionieren.</string>
+    <string name="st_replace_anyway">Trotzdem ersetzen</string>
+    <string name="st_back_no_rescue">Ohne es stellt nichts den SAIC-Startbildschirm von selbst wieder her, wenn MG4Dash hängt (keine Datei auf dem USB-Stick, keine Sterntasten am Lenkrad). Um trotzdem zurückzukehren, innerhalb von 30 s erneut tippen.</string>
 </resources>

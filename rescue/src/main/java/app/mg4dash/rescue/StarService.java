@@ -25,6 +25,8 @@ public class StarService extends Service {
     static final String TAG = RescueService.TAG;
     /** Sent by the system (uid 1000) for each wheel key: extras keycode, down, longpress. */
     static final String ACTION_KEY = "com.saic.keyevent.hardkey.report";
+    /** What the keys' sender must hold: a signature permission of the platform. */
+    static final String SENDER_PERMISSION = "android.permission.INJECT_EVENTS";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final StarChord chord = new StarChord();
@@ -46,7 +48,9 @@ public class StarService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        registerReceiver(receiver, new IntentFilter(ACTION_KEY));
+        // 1.9.1 review: only a sender holding INJECT_EVENTS (the system, which reports the keys as uid 1000; no other
+        // app can hold it) may press the stars for us
+        registerReceiver(receiver, new IntentFilter(ACTION_KEY), SENDER_PERMISSION, null);
         Log.i(TAG, "stars: listening (both held " + StarChord.HOLD_MS / 1000 + " s: SAIC home back)");
     }
 

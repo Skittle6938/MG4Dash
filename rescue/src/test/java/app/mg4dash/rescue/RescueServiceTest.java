@@ -224,6 +224,28 @@ public class RescueServiceTest {
         assertTrue(rescued(), rescued().startsWith("stock:"));
     }
 
+    /** 1.9.1 review: force-stopped on the way to SAIC home, MG4Dash's background is woken (its maintenance, its notice). */
+    @Test public void saicHomeBackWakesDash() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        service.run(0, RescueService.MODE_LOOP, -1);
+        assertTrue(rescued(), rescued() != null && rescued().startsWith("stock:"));
+        boolean woken = false;
+        for (Intent i : shadowOf(RuntimeEnvironment.getApplication()).getBroadcastIntents())
+            if (RescueService.ACTION_WAKE_DASH.equals(i.getAction())) woken = true;
+        assertTrue("MG4Dash woken", woken);
+        assertNull("busy mark cleared", Settings.Global.getString(cr, RescueService.KEY_BUSY));
+    }
+
+    /** 1.9.1 review: the 5-minute ping writes nothing while MG4Dash answers. */
+    @Test public void aRoutinePingWritesNoBusyMark() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        Settings.Global.putString(cr, RescueService.KEY_BUSY, "keep");
+        service.run(0, RescueService.MODE_WATCH, -1);
+        assertEquals("untouched", "keep", Settings.Global.getString(cr, RescueService.KEY_BUSY));
+    }
+
     @Test public void dashUninstalledDuringMaintenanceSwitchesRadioDashOnAgain() throws Exception {
         // MG4Dash had switched Radio Dash off for its maintenance mode, then went (#123)
         home(SAIC_HOME);
@@ -406,6 +428,18 @@ public class RescueServiceTest {
         assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\n"));
         assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash.rescue\nForeground: Yes\n"));
         assertFalse(RescueService.isForegroundAnr(null));
+        // 1.9.1 review: one caused by the rescue's own ping is not counted
+        assertFalse(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\nForeground: Yes\n"
+                + "Subject: Broadcast of Intent { act=app.mg4dash.PING flg=0x10000010 cmp=app.mg4dash/.system.PingReceiver }\n"));
+        assertTrue(RescueService.isForegroundAnr("Process: app.mg4dash\nPID: 1\nForeground: Yes\n"
+                + "Subject: Input dispatching timed out\n"));
+    }
+
+    /** 1.9.1 review: crashes and freezes counted over the last 10 minutes only. */
+    @Test public void countedOverTenMinutes() {
+        long now = 100_000_000L;
+        assertEquals(now - RescueService.COUNT_WINDOW_MS, RescueService.recent(0, now));
+        assertEquals(now - 60_000, RescueService.recent(now - 60_000, now));
     }
 
     // ── #193 review: every way MG4Dash, the home, can fail ──

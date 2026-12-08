@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Yes, keep it</string>
     <string name="rescue_confirm">SAIC home screen put back: MG4Dash was not confirmed as the home screen in time. Settings › System › Replace SAIC home to try again.</string>
     <string name="rescue_star">SAIC home screen put back: both steering wheel stars were held for 10 s. Settings › System › Replace SAIC home to use MG4Dash again.</string>
+    <string name="st_rescue_install_error">Its installation failed: %s</string>
+    <string name="st_replace_no_rescue_title">Replace without the safety net?</string>
+    <string name="st_replace_no_rescue_msg">Without MG4Dash Rescue, nothing puts the SAIC home back on its own if MG4Dash freezes, and neither the USB stick file nor the steering wheel stars work.</string>
+    <string name="st_replace_anyway">Replace anyway</string>
+    <string name="st_back_no_rescue">Without it, nothing puts the SAIC home back on its own if MG4Dash freezes (no USB stick file, no steering wheel stars). To go back anyway, tap again within 30 s.</string>
 </resources>

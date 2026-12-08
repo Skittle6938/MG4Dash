@@ -839,6 +839,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         Fullscreen.apply(this)
         themeHandler.postDelayed(themeWatch, 5000)
+        // 1.9.1 review: recreated during the 30 s (theme, language), the confirmation shown again over the new one
+        app.mg4dash.system.HomeConfirm.show(this)
     }
 
     override fun onPause() {
@@ -1191,19 +1193,31 @@ class SettingsActivity : AppCompatActivity() {
     private fun confirmReplace() {
         // #193: never the home without its safety net: the rescue of this version installed and answering first
         if (!app.mg4dash.system.Rescue.ready(this)) {
-            Log.w("Valet", "replacing SAIC home refused: MG4Dash Rescue ${app.mg4dash.system.Rescue.installedVersion(this)} not ready")
+            Log.w("Valet", "replacing SAIC home refused: MG4Dash Rescue ${app.mg4dash.system.Rescue.installedVersion(this)} not ready (${app.mg4dash.system.Rescue.installError(this)})")
             app.mg4dash.system.Rescue.prepare(this)
-            app.mg4dash.ui.Toasts.show(this, getString(R.string.st_replace_wait_rescue), long = true)
+            // 1.9.1 review: a rescue that cannot be installed must not keep MG4Dash off for good: after a while the
+            // driver may go on without it, warned of what is lost
+            if (app.mg4dash.system.Rescue.refused(this)) {
+                app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_replace_no_rescue_title),
+                    app.mg4dash.system.Rescue.refusalText(this) + "\n\n" + getString(R.string.st_replace_no_rescue_msg),
+                    getString(R.string.st_replace_anyway), danger = true) {
+                    Log.w("Valet", "replacing SAIC home without MG4Dash Rescue, the driver warned")
+                    replaceNow()
+                }
+            } else app.mg4dash.ui.Toasts.show(this, app.mg4dash.system.Rescue.refusalText(this), long = true)
             return
         }
-        app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_replace), getString(R.string.st_replace_msg), getString(R.string.st_replace_btn), danger = false) {
-            val ok = HomeSwitcher.replaceStock(this)
-            Log.i("Valet", "replacing SAIC home → $ok")
-            // #196: confirmed by a touch within 30 s, or the rescue puts SAIC home back
-            if (ok) { app.mg4dash.system.HomeConfirm.start(this); app.mg4dash.system.HomeConfirm.show(this) }
-            app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
-            refreshHome(); toastState(ok)
-        }
+        app.mg4dash.system.Rescue.refusalsDone(this)
+        app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_replace), getString(R.string.st_replace_msg), getString(R.string.st_replace_btn), danger = false) { replaceNow() }
+    }
+
+    private fun replaceNow() {
+        val ok = HomeSwitcher.replaceStock(this)
+        Log.i("Valet", "replacing SAIC home → $ok")
+        // #196: confirmed by a touch within 30 s, or the rescue puts SAIC home back
+        if (ok) { app.mg4dash.system.HomeConfirm.start(this); app.mg4dash.system.HomeConfirm.show(this) }
+        app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
+        refreshHome(); toastState(ok)
     }
 
     private fun confirmValet() {

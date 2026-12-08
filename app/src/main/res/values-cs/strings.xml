@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Ano, ponechat</string>
     <string name="rescue_confirm">Domovská obrazovka SAIC obnovena: MG4Dash nebyl včas potvrzen jako domovská obrazovka. Pro nový pokus: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
     <string name="rescue_star">Domovská obrazovka SAIC obnovena: obě hvězdičková tlačítka na volantu byla držena 10 s. Pro opětovné použití MG4Dash: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
+    <string name="st_rescue_install_error">Jeho instalace selhala: %s</string>
+    <string name="st_replace_no_rescue_title">Nahradit bez záchranné sítě?</string>
+    <string name="st_replace_no_rescue_msg">Bez MG4Dash Rescue nic samo neobnoví domovskou obrazovku SAIC, pokud MG4Dash zamrzne, a nefunguje ani soubor na USB disku, ani hvězdičky na volantu.</string>
+    <string name="st_replace_anyway">Přesto nahradit</string>
+    <string name="st_back_no_rescue">Bez něj nic samo neobnoví domovskou obrazovku SAIC, pokud MG4Dash zamrzne (žádný soubor na USB disku, žádné hvězdičky na volantu). Chcete-li se přesto vrátit, klepněte znovu do 30 s.</string>
 </resources>

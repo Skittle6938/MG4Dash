@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Evet, kalsın</string>
     <string name="rescue_confirm">SAIC ana ekranı geri getirildi: MG4Dash zamanında ana ekran olarak onaylanmadı. Yeniden denemek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
     <string name="rescue_star">SAIC ana ekranı geri getirildi: direksiyondaki iki yıldız tuşu 10 sn basılı tutuldu. MG4Dash\'e dönmek için Ayarlar › Sistem › SAIC ana ekranını değiştir.</string>
+    <string name="st_rescue_install_error">Kurulumu başarısız oldu: %s</string>
+    <string name="st_replace_no_rescue_title">Güvenlik ağı olmadan değiştirilsin mi?</string>
+    <string name="st_replace_no_rescue_msg">MG4Dash Rescue olmadan, MG4Dash donarsa hiçbir şey SAIC ana ekranını kendiliğinden geri getirmez; ne USB bellekteki dosya ne de direksiyondaki yıldız tuşları çalışır.</string>
+    <string name="st_replace_anyway">Yine de değiştir</string>
+    <string name="st_back_no_rescue">O olmadan, MG4Dash donarsa hiçbir şey SAIC ana ekranını kendiliğinden geri getirmez (USB bellek dosyası yok, direksiyon yıldızları yok). Yine de dönmek için 30 sn içinde tekrar dokunun.</string>
 </resources>

@@ -210,6 +210,9 @@ object CarProps {
      * is never dropped, whatever the list says (the list given to an app can leave out what its permissions do not cover).
      */
     private val absent: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** 1.9.1 review: failed reads in a row per property; dropped at [DROP_AFTER] (one failure is no proof, a read can fail while the car wakes). */
+    private val failures = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    internal const val DROP_AFTER = 3
     @Volatile private var listed: Set<Int>? = null
     @Volatile private var listTried = false
     /** Tests: the car's list as given, in place of the car's. */
@@ -242,11 +245,12 @@ object CarProps {
     /** A read of [id] failed: dropped if the car's list does not hold it either (logged once). */
     private fun failed(id: Int) {
         if (id in absent || listed(id) != false) return
-        if (absent.add(id)) Log.w("Props", "0x${Integer.toHexString(id)} unreadable and not in the car's list: no longer asked for")
+        if (failures.merge(id, 1, Int::plus)!! < DROP_AFTER) return
+        if (absent.add(id)) Log.w("Props", "0x${Integer.toHexString(id)} unreadable $DROP_AFTER times in a row and not in the car's list: no longer asked for")
     }
 
     /** [v] as read from [id]: a failure noted ([failed]). */
-    private fun <T> noted(id: Int, v: T?): T? { if (v == null) failed(id); return v }
+    private fun <T> noted(id: Int, v: T?): T? { if (v == null) failed(id) else failures.remove(id); return v }
 
     fun getInt(id: Int): Int? {
         if (!declares(id)) return null

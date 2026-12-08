@@ -21,11 +21,16 @@ import org.robolectric.annotation.Config
 class CarPropsDeclaredTest {
     @After fun reset() { CarProps.testDeclared = null }
 
-    @Test fun aFailingUnlistedPropertyIsDroppedOnce() {
+    @Test fun aFailingUnlistedPropertyIsDroppedAfterThreeFailures() {
         val turn = 0x21409326; val absent = 0x11400e07
         CarProps.setInt(turn, 1, "test")
         CarProps.testDeclared = setOf(turn)
         assertTrue(CarProps.declares(absent))
+        // 1.9.1 review: one or two failed reads in a row are no proof (the car waking up)
+        repeat(CarProps.DROP_AFTER - 1) {
+            assertNull("unreadable", CarProps.getInt(absent))
+            assertTrue("still asked for after ${it + 1}", CarProps.declares(absent))
+        }
         assertNull("unreadable", CarProps.getInt(absent))
         assertFalse("then no longer asked for", CarProps.declares(absent))
         assertNull(CarProps.getFloat(absent)); assertNull(CarProps.getBool(absent))
@@ -45,6 +50,20 @@ class CarPropsDeclaredTest {
         CarProps.setInt(vendor, 0, "test")
     }
 
+    /** A read that works again between failures starts the count again. */
+    @Test fun aSuccessStartsTheCountAgain() {
+        val id = 0x21409329
+        CarProps.testDeclared = setOf(0x21409326)
+        val mock = CarProps::class.java.getDeclaredField("mock").apply { isAccessible = true }.get(CarProps) as MutableMap<*, *>
+        mock.remove(id)
+        repeat(CarProps.DROP_AFTER - 1) { assertNull(CarProps.getInt(id)) }
+        CarProps.setInt(id, 4, "test")
+        assertEquals(4, CarProps.getInt(id))
+        mock.remove(id)
+        repeat(CarProps.DROP_AFTER - 1) { assertNull(CarProps.getInt(id)) }
+        assertTrue("never three in a row", CarProps.declares(id))
+    }
+
     @Test fun nothingDroppedWhileTheListIsUnknown() {
         val p = 0x11400e08
         assertNull(CarProps.getInt(p))
@@ -59,7 +78,7 @@ class CarPropsDeclaredTest {
         mock.remove(id)
         CarProps.testDeclared = setOf(0x21409326)
         try {
-            assertNull(CarProps.getInt(id))
+            repeat(CarProps.DROP_AFTER) { assertNull(CarProps.getInt(id)) }
             assertFalse(CarProps.declares(id))
             assertNull("no longer read", CarProps.getInt(id))
         } finally { absent.remove(id) }

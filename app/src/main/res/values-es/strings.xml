@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Sí, mantener</string>
     <string name="rescue_confirm">Pantalla de inicio de SAIC restaurada: MG4Dash no se confirmó a tiempo como pantalla de inicio. Ajustes › Sistema › Sustituir inicio SAIC para volver a intentarlo.</string>
     <string name="rescue_star">Pantalla de inicio de SAIC restaurada: se mantuvieron pulsadas 10 s las dos estrellas del volante. Ajustes › Sistema › Sustituir inicio SAIC para volver a MG4Dash.</string>
+    <string name="st_rescue_install_error">Su instalación ha fallado: %s</string>
+    <string name="st_replace_no_rescue_title">¿Sustituir sin red de seguridad?</string>
+    <string name="st_replace_no_rescue_msg">Sin MG4Dash Rescue, nada restaura por sí solo el inicio SAIC si MG4Dash se bloquea, y ni el archivo en la memoria USB ni las estrellas del volante funcionan.</string>
+    <string name="st_replace_anyway">Sustituir de todos modos</string>
+    <string name="st_back_no_rescue">Sin él, nada restaura por sí solo el inicio SAIC si MG4Dash se bloquea (ni archivo en la memoria USB, ni estrellas del volante). Para volver de todos modos, toque de nuevo en 30 s.</string>
 </resources>
