@@ -116,7 +116,7 @@ class CarMotion(context: Context) : View(context) {
         if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
         drawWheels(c)
         // The stop lights under the indicators: an indicator on the same side stays orange over the red
-        if (brake) drawStrokes(c, brakeStrokes(threeQuarter), BRAKE)
+        if (brake) drawStrokes(c, brakeStrokes(threeQuarter), BRAKE, soft = true)
         if (signal != Signal.NONE && blinkOn(now - signalSince)) drawHalos(c)
         c.restore()
     }
@@ -340,7 +340,7 @@ class CarMotion(context: Context) : View(context) {
 
     /**
      * [list] in [color]: a short glow (two wider, faint passes) then the stroke itself, no blur (drawn by the GPU). [soft]
-     * (the indicators): many passes fading out from a warm, lighter heart, so the light seems to come out of the lamp.
+     * (all the lamps): many passes fading out from a lighter heart, so the light seems to come out of the lamp.
      */
     private fun drawStrokes(c: Canvas, list: List<Stroke>, color: Int, soft: Boolean = false) {
         val k = scale()
@@ -352,7 +352,7 @@ class CarMotion(context: Context) : View(context) {
                 c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
             }
             if (soft) {
-                strokePaint.color = SOFT_HEART; strokePaint.strokeWidth = st.w * k * SOFT_HEART_W; strokePaint.alpha = (SOFT_HEART_A * 255).toInt()
+                strokePaint.color = if (color == BRAKE) BRAKE_HEART else SOFT_HEART; strokePaint.strokeWidth = st.w * k * SOFT_HEART_W; strokePaint.alpha = (SOFT_HEART_A * 255).toInt()
                 c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
             }
         }
@@ -399,12 +399,13 @@ class CarMotion(context: Context) : View(context) {
         /**
          * Marc 08/12 15:19, "more diffuse, less sharp, as if it really came out of the lamps": the indicators' light in
          * fourteen passes, from 6 times the stroke's width and faint to its own width and denser (about 88 % in the
-         * middle), so its edge fades out with no step, and a thin lighter heart (the stop lights keep the stroke above).
+         * middle), so its edge fades out with no step, and a thin lighter heart. The stop lights alike, with their own heart.
          */
         internal val SOFT_PASSES = List(14) { i -> 6f * Math.pow(.87, i.toDouble()).toFloat() to .03f + .017f * i }
         const val SOFT_HEART = 0xFFFFC870.toInt()
         const val SOFT_HEART_W = .55f
         const val SOFT_HEART_A = .45f
+        const val BRAKE_HEART = 0xFFFF7A60.toInt()
         /** The stop lights (Marc 22:13): a clear red, not pinkish, drawn as the indicators (same stroke, same glow). */
         const val BRAKE = 0xFFFF1A0E.toInt()
         /** The brake pedal's pressure (0x2140159d, seen 4425 to 4500 pressed, 0 released): pressed above, released under. */
