@@ -17,14 +17,15 @@ class CarPaint(
     fun label(c: android.content.Context) = if (nameRes != 0) c.getString(nameRes) else name
 
     companion object {
+        // Marc 08/12: on the car Brighton Blue is a plain, non-metallic paint and Fizzy Orange a discreet metallic
         val OFFICIAL = listOf(
             CarPaint("white", "Dover White", 0xE9EBEA, PaintShop.Finish.SOLID),
             CarPaint("black", "Pebble Black", 0x101114, PaintShop.Finish.METAL),
             CarPaint("silver", "Medal Silver", 0xB9BDC2, PaintShop.Finish.METAL),
             CarPaint("grey", "Andes Grey", 0x5A6069, PaintShop.Finish.METAL),
-            CarPaint("blue", "Brighton Blue", 0x008CC8, PaintShop.Finish.SOLID),
+            CarPaint("blue", "Brighton Blue", 0x008CC8, PaintShop.Finish.PLAIN),
             CarPaint("red", "Diamond Red", 0xB40C12, PaintShop.Finish.METAL),
-            CarPaint("orange", "Fizzy Orange", 0xF0641A, PaintShop.Finish.METAL),
+            CarPaint("orange", "Fizzy Orange", 0xF0641A, PaintShop.Finish.SOFT_METAL),
             CarPaint("green", "Hunter Green", 0x7C9277, PaintShop.Finish.SATIN, xpowerOnly = true),
         )
         val FUN = listOf(

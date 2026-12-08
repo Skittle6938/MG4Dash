@@ -20,13 +20,13 @@ import kotlin.math.roundToInt
  * The car in its colours (26/11, pages redesign). The car is a set of 3D renders of MG's configurator model: for each
  * finish (solid, metallic, matte, chrome) one render with a light paint (W, albedo 0.8) and one with a black paint
  * (K). Any colour c, in linear light, is then K + c / 0.8 × (W − K), exact for one bounce of light. Satin is a mix
- * of the matte and metallic renders. The black roof takes the solid black render under a mask; the wheels and the matt
+ * of the matte and metallic renders, plain of the matte and solid ones, the soft metallic of the metallic and solid ones. The black roof takes the solid black render under a mask; the wheels and the matt
  * black sills (all versions but the XPower) are separate layers. Images come from assets/showroom.
  */
 object PaintShop {
     enum class View(val prefix: Char, val key: String) { SIDE('s', "side"), Q34('q', "q34"), TOP('t', "top") }
 
-    enum class Finish(val file: String) { SOLID("solid"), METAL("metal"), MATTE("matte"), CHROME("chrome"), SATIN("satin") }
+    enum class Finish(val file: String) { SOLID("solid"), METAL("metal"), MATTE("matte"), CHROME("chrome"), SATIN("satin"), PLAIN("plain"), SOFT_METAL("softmetal") }
 
     /** The wheel layers, by their file name. */
     enum class Wheel(val id: String) { STEEL16("steel16"), AERO17("aero17"), LUX18("lux18"), XP18("xp18") }
@@ -43,6 +43,10 @@ object PaintShop {
     private const val DIR = "showroom/"
     private const val WREF = .8f
     private const val SATIN_MATTE = .4f   // satin = 40 % matte, 60 % metallic
+    /** Plain (Marc 08/12: the real orange and blue are less metallic than drawn): a solid paint with softer reflections. */
+    private const val PLAIN_MATTE = .35f
+    /** A discreet metallic (Fizzy Orange): half the metallic render, half the solid one. */
+    private const val SOFT_METAL = .5f
 
     /** sRGB byte → linear. */
     internal val LUT = FloatArray(256) { i -> val c = i / 255f; if (c <= .04045f) c / 12.92f else ((c + .055f) / 1.055f).pow(2.4f) }
@@ -181,6 +185,12 @@ object PaintShop {
         val r = if (f == Finish.SATIN) {
             val a = needFinish(ctx, p, view, body, Finish.MATTE); val b = needFinish(ctx, p, view, body, Finish.METAL)
             mix(a.first, b.first, SATIN_MATTE) to mix(a.second, b.second, SATIN_MATTE)
+        } else if (f == Finish.SOFT_METAL) {
+            val a = needFinish(ctx, p, view, body, Finish.METAL); val b = needFinish(ctx, p, view, body, Finish.SOLID)
+            mix(a.first, b.first, SOFT_METAL) to mix(a.second, b.second, SOFT_METAL)
+        } else if (f == Finish.PLAIN) {
+            val a = needFinish(ctx, p, view, body, Finish.MATTE); val b = needFinish(ctx, p, view, body, Finish.SOLID)
+            mix(a.first, b.first, PLAIN_MATTE) to mix(a.second, b.second, PLAIN_MATTE)
         } else {
             val wb = decode(ctx, "${pre(view, body)}_${f.file}W.webp", p.w, p.h); val kb = decode(ctx, "${pre(view, body)}_${f.file}K.webp", p.w, p.h)
             (pixels(wb) to pixels(kb)).also { wb.recycle(); kb.recycle() }

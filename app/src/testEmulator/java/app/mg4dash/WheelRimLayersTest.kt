@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 class WheelRimLayersTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
 
-    private class Shot(val car: Bitmap, val frames: List<Bitmap>, val rims: List<CarMotion.Companion.Rim>)
+    private class Shot(val car: Bitmap, val frames: List<Bitmap>, val rims: List<CarMotion.Companion.Rim>, val rings: List<Float>)
 
     /** The car with its wheels turned to each of [angles] (degrees, forward). */
     private fun shoot(view: PaintShop.View, wheel: PaintShop.Wheel, angles: List<Float>, spokes: Boolean = true): Shot {
@@ -53,7 +53,7 @@ class WheelRimLayersTest {
             }
         }
         m.stop()
-        return Shot(car, frames, m.rims(view, wheel.id))
+        return Shot(car, frames, m.rims(view, wheel.id), m.ringRadii)
     }
 
     private fun orange(p: Int): Boolean {
@@ -94,13 +94,13 @@ class WheelRimLayersTest {
                     assertTrue("${view.key} rim $i at $a°: $diff pixels changed", diff == 0)
                 }
                 val f = s.frames[0]
-                // The caliper whole (more of it than the spokes let see), the spokes' grey gone
+                // The caliper whole (as much as the spokes let see, give or take its smoothed edge), the spokes' grey gone
                 val o0 = px.count { (x, y) -> orange(s.car.getPixel(x, y)) }
                 val o1 = px.count { (x, y) -> orange(f.getPixel(x, y)) }
                 val l0 = px.count { (x, y) -> light(s.car.getPixel(x, y)) }
                 val l1 = px.count { (x, y) -> light(f.getPixel(x, y)) }
                 println("LAYERS ${view.key} rim $i still layer: caliper $o0 -> $o1 px, light grey $l0 -> $l1 px")
-                assertTrue("${view.key} rim $i: caliper $o0 -> $o1", o1 >= o0)
+                assertTrue("${view.key} rim $i: caliper $o0 -> $o1", o1 >= o0 * .97)
                 assertTrue("${view.key} rim $i: spokes left $l1 of $l0", l1 < l0 * .08)
             }
         }
@@ -115,7 +115,7 @@ class WheelRimLayersTest {
                 var light = 0; var same = 0; val n = 90
                 for (k in 0 until n) {
                     val th = 2 * Math.PI * k / n
-                    p[0] = (CarMotion.RING_AT * Math.cos(th)).toFloat(); p[1] = (CarMotion.RING_AT * Math.sin(th)).toFloat()
+                    p[0] = (s.rings[i] * Math.cos(th)).toFloat(); p[1] = (s.rings[i] * Math.sin(th)).toFloat()
                     m.mapPoints(p)
                     val x = p[0].toInt(); val y = p[1].toInt()
                     // The lip is thin where the rim is seen edge-on: the point or one next to it
@@ -124,7 +124,9 @@ class WheelRimLayersTest {
                     if (near.any { (xx, yy) -> lip(s.frames[0].getPixel(xx, yy)) }) light++
                     if (near.any { (xx, yy) -> lip(s.frames[0].getPixel(xx, yy)) && s.frames.all { Math.abs((it.getPixel(xx, yy) shr 8 and 255) - (s.frames[0].getPixel(xx, yy) shr 8 and 255)) < 8 } }) same++
                 }
-                println("LAYERS ${view.key} rim $i lip: light $light/$n, unchanged $same/$n")
+                // On the rim's own lip (found on the picture), not inside it: one lip only
+                assertTrue("${view.key} rim $i: ring at ${s.rings[i]}", s.rings[i] in .93f..1.02f)
+                println("LAYERS ${view.key} rim $i ring at ${s.rings[i]} lip: light $light/$n, unchanged $same/$n")
                 assertTrue("${view.key} rim $i: lip light at $light/$n points", light >= n * .9)
                 assertTrue("${view.key} rim $i: lip still at $same/$n points", same >= n * .9)
             }

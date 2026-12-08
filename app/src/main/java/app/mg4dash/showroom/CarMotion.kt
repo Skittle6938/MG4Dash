@@ -148,16 +148,14 @@ class CarMotion(context: Context) : View(context) {
      * show the brake (xp18, Marc 08/12 11:51), [still] is what lies behind the spokes (disc and caliper, the spokes taken
      * out), drawn unturned, the picture keeps only the spokes, and a thin lip ([ring]) is drawn over them, still.
      */
-    private class Disc(bmp: Bitmap, val toRender: Matrix, still: Bitmap? = null, val ring: Int = 0) {
+    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val ring: Int = 0, lip: Float = 1f) {
         val r = bmp.width / 2f
-        /** The picture as a fill, centred: drawn as a circle, so nothing of its square's corners shows. */
-        val paint = fill(bmp)
-        val stillPaint = still?.let { fill(it) }
-        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = ring; strokeWidth = RING_WIDTH * r }
-        private fun fill(b: Bitmap) = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                .apply { setLocalMatrix(Matrix().apply { setTranslate(-r, -r) }) }
-        }
+        /** The pictures are round (nothing beyond the circle): drawn centred, smoothed, turned or not. */
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        val layered get() = still != null
+        /** The ring on the lip's inner edge: from [lip] out, [RimLayers.RING] of the radius wide. */
+        val ringAt = (lip + RimLayers.RING / 2) * r
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = ring; strokeWidth = RimLayers.RING * r }
     }
     private var discs: List<Disc>? = null
     /** What [discs] were cut for, and what is being cut now (off the main thread). */
@@ -189,6 +187,9 @@ class CarMotion(context: Context) : View(context) {
     /** The spokes drawn (tests: without them, what stays still must be the same at every angle). */
     internal var drawSpokes = true
 
+    /** Each layered disc's ring, in its radius (tests). */
+    internal val ringRadii: List<Float> get() = discs.orEmpty().filter { it.layered }.map { it.ringAt / it.r }
+
     /** The wheels' discs cut now, waiting for the background cut (tests). */
     internal fun prepareWheels() {
         val pic = picture?.invoke() ?: return
@@ -213,9 +214,10 @@ class CarMotion(context: Context) : View(context) {
             c.concat(d.toRender)
             c.scale(1f / d.r, 1f / d.r)
             // Behind the spokes, still; then the spokes turned; then the lip, still, over them
-            d.stillPaint?.let { c.drawCircle(0f, 0f, d.r, it) }
-            if (drawSpokes || d.stillPaint == null) { c.save(); c.rotate(angle); c.drawCircle(0f, 0f, d.r, d.paint); c.restore() }
-            if (d.stillPaint != null) c.drawCircle(0f, 0f, RING_AT * d.r, d.ringPaint)
+            // A bitmap drawn smoothed (not a shader: Robolectric's renders would not smooth it, the car's GPU does both)
+            d.still?.let { c.drawBitmap(it, -d.r, -d.r, d.paint) }
+            if (drawSpokes || !d.layered) { c.save(); c.rotate(angle); c.drawBitmap(d.bmp, -d.r, -d.r, d.paint); c.restore() }
+            if (d.layered) c.drawCircle(0f, 0f, d.ringAt, d.ringPaint)
             c.restore()
         }
     }
@@ -253,7 +255,8 @@ class CarMotion(context: Context) : View(context) {
             val discToPic = Matrix().apply { setTranslate(-r, -r); postScale(1f / r, 1f / r); postConcat(toRender); postScale(s, s) }
             val inv = Matrix().also { discToPic.invert(it) }
             Canvas(out).drawBitmap(pic, inv, Paint(Paint.FILTER_BITMAP_FLAG))
-            if (layered) RimLayers.split(out).let { Disc(it.spokes, toRender, it.still, it.ring) } else Disc(out, toRender)
+            if (layered) RimLayers.split(out).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), it.ring, it.lip) }
+            else Disc(RimLayers.round(out), toRender)
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }
 
@@ -353,9 +356,6 @@ class CarMotion(context: Context) : View(context) {
         private const val SIDE_EDGE = .97f
         /** The rims split in three layers (spokes turning between the still brake and the still lip): the open ones. */
         internal val BRAKE_WHEELS = setOf(PaintShop.Wheel.XP18.id)
-        /** The lip drawn over the spokes: its middle and its width, in the disc's radius (the lip as seen on the render). */
-        internal const val RING_AT = .955f
-        internal const val RING_WIDTH = .026f
         /** One thread for all cars' wheels: cut once per picture, never on the main thread. */
         private val CUTTER = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "wheels").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
         /**
