@@ -75,6 +75,9 @@ public class BootReceiver extends BroadcastReceiver {
                     // CHECK: same check on demand (trial through ADB), with a delay in the "delay_ms" extra
                     Intent i = new Intent(context, RescueService.class);
                     if (intent.hasExtra("delay_ms")) i.putExtra("delay_ms", intent.getLongExtra("delay_ms", 90_000));
+                    // 08/12: MG4Dash's own alarm (its main thread blocked for 20 s): the watch's two pings, nothing on its word alone
+                    String mode = intent.getStringExtra("mode");
+                    if (RescueService.MODE_WATCH.equals(mode)) i.putExtra("mode", mode);
                     context.startForegroundService(i);
                     return;
                 }

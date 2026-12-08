@@ -60,6 +60,8 @@ public class RescueService extends Service {
     static final String MODE_BOOT = "boot", MODE_UPDATED = "updated", MODE_CRASH = "crash";
     /** #193: MG4Dash, the home, running: does its main thread still answer? (the rescue's own 5 min alarm) */
     static final String MODE_WATCH = "watch";
+    /** 08/12: MG4Dash's process died while it was the home (its token's death, [WatchService]): checked at once. */
+    static final String MODE_DIED = "died";
     /** Answered by MG4Dash's PingReceiver, on its main thread. */
     static final String ACTION_PING = "app.mg4dash.PING";
     static final ComponentName PING_RECEIVER = new ComponentName(DASH, "app.mg4dash.system.PingReceiver");
@@ -67,6 +69,8 @@ public class RescueService extends Service {
     static final long PING_WAIT_MS = 20_000;
     /** Between the two tries before MG4Dash counts as frozen. */
     static final long PING_GAP_MS = 30_000;
+    /** 08/12: MG4Dash's process looked at this often between the two tries (killed for not answering: a freeze at once). */
+    static final long PID_POLL_MS = 1_000;
     /** #193 review: the whole head unit restarting again and again with MG4Dash as the home. */
     static final String MODE_LOOP = "loop";
     static final int LOOP_BOOTS = 3;
@@ -288,10 +292,19 @@ public class RescueService extends Service {
             // answers now (Android killing a frozen home relaunches it: a ping can fall on a fresh, not yet frozen one)
             int anrs = foregroundAnrs(watchSince());
             if (anrs >= ANR_LIMIT) Log.w(TAG, "watch: MG4Dash froze in front " + anrs + " times since " + watchSince());
-            else if (!frozen()) { Log.i(TAG, "watch: MG4Dash answers"); return; }
+            else if (!frozen()) { Log.i(TAG, "watch: MG4Dash answers"); homeBack(pm, "watch"); return; }
             else Log.w(TAG, "watch: MG4Dash's main thread no longer answers");
+        } else if (MODE_DIED.equals(mode)) {
+            // 08/12: Android forgets a non-system home's preference when it crashes or is killed for not answering
+            // (its chooser then): the ping starts MG4Dash again; answering, within its limits, it is the home again
+            if (auto) { Log.i(TAG, "died: MG4Dash not the home (its crash guard)"); return; }
+            long since = watchSince();
+            int crashes = crashes(since), anrs = foregroundAnrs(since);
+            if (crashes >= CRASH_LIMIT || anrs >= ANR_LIMIT) Log.w(TAG, "died: " + crashes + " crashes, " + anrs + " freezes in front since " + since);
+            else if (responds() || !frozen()) { Log.i(TAG, "died: MG4Dash answers"); homeBack(pm, "died"); return; }
+            else Log.w(TAG, "died: MG4Dash's main thread does not answer");
         } else {
-            if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); bootsFine(); return; }
+            if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); bootsFine(); homeBack(pm, mode); return; }
             if (auto) Log.w(TAG, "MG4Dash's crash guard put SAIC home: repairing and bringing it back");
         }
 
@@ -561,13 +574,36 @@ public class RescueService extends Service {
         int pid = dashPid();
         if (responds()) return false;
         Log.w(TAG, "MG4Dash did not answer: asked again in " + PING_GAP_MS / 1000 + " s");
-        pause(PING_GAP_MS);
         // #193 review: Android killed it meanwhile for not answering (no ANR dialog in the car), and the home a new
-        // process at once, not frozen yet: that was a freeze, the new one's answer says nothing about it
-        int now = dashRunning() ? dashPid() : -1;
-        if (pid > 0 && now != pid) { Log.w(TAG, "MG4Dash's process changed after an unanswered ping (" + pid + " → " + now + "): killed for not answering"); return true; }
+        // process at once, not frozen yet: that was a freeze, the new one's answer says nothing about it. 08/12: seen
+        // within a second (Android's chooser shows meanwhile), not after the whole gap
+        int now = pid;
+        for (long waited = 0; waited < PING_GAP_MS; waited += PID_POLL_MS) {
+            pause(PID_POLL_MS);
+            now = dashRunning() ? dashPid() : -1;
+            if (pid > 0 && now != pid) { Log.w(TAG, "MG4Dash's process changed after an unanswered ping (" + pid + " → " + now + "): killed for not answering"); return true; }
+        }
         if (now < 0) return false;
         return !responds();
+    }
+
+    /**
+     * 08/12: MG4Dash found fine while it is the home ("1": never in maintenance nor with another home) but HOME has no
+     * preference left (Android clears a non-system home's after its crash or its "not responding"): made the home again
+     * and opened, instead of Android's chooser.
+     */
+    void homeBack(PackageManager pm, String why) {
+        String said = null;
+        try { said = Settings.Global.getString(getContentResolver(), KEY_HOME); } catch (Exception ignored) { }
+        if (!"1".equals(said)) return;
+        ComponentName pref = preferredHome(pm);
+        if (pref != null) return;
+        Log.w(TAG, why + ": HOME without a preference (Android's chooser): MG4Dash made the home again");
+        setPreferred(pm, DASH_HOME);
+        try {
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) { Log.w(TAG, "opening MG4Dash: " + e.getMessage()); }
     }
 
     /** MG4Dash's process is running; replaced in the tests. */

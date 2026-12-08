@@ -181,7 +181,12 @@ class LauncherApp : Application() {
         // Separate safety net (MG4Dash Rescue): sign of life, and its installation if needed
         app.mg4dash.system.Rescue.start(this)
         // A blocked main thread writes its stack once (#193 review: the next freeze tells its cause)
-        app.mg4dash.system.MainWatch.start()
+        app.mg4dash.system.MainWatch.start(this)
+        // 08/12: the rescue holds a token of this process while MG4Dash is the home (its death checked at once)
+        Thread {
+            val word = try { android.provider.Settings.Global.getString(contentResolver, app.mg4dash.system.HomeSwitcher.KEY_HOME) } catch (_: Exception) { null }
+            app.mg4dash.system.RescueLink.sync(this, word)
+        }.start()
         // Consumption map removed (1/11): file and accelerometer settings deleted
         java.io.File(filesDir, "consumption_map.json").takeIf { it.exists() }?.let { it.delete(); Log.i("App", "old consumption map deleted") }
         java.io.File(applicationInfo.dataDir, "shared_prefs/accel_cal.xml").takeIf { it.exists() }?.delete()
