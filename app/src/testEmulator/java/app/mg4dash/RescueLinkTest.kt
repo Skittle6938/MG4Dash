@@ -99,4 +99,20 @@ class RescueLinkTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RescueLink.REBIND_MS)); idle()
         assertFalse(RescueLink.boundForTests())
     }
+
+    @Test fun aNewRescueAnsweringIsBoundAtOnce() {
+        // MG4Dash started with an older rescue (no watch service: not bound), the home all along
+        assertFalse(RescueLink.boundForTests())
+        // Rescue 16 installed and answering: bound without waiting for MG4Dash's next start
+        app.mg4dash.system.Rescue.answeredAfterInstall(ctx); idle()
+        assertTrue(RescueLink.boundForTests())
+        assertEquals(listOf(RescueLink.WATCH), watch.told)
+    }
+
+    @Test fun aNewRescueAnsweringInMaintenanceIsNotBound() {
+        Settings.Global.putString(ctx.contentResolver, HomeSwitcher.KEY_HOME, "0")
+        app.mg4dash.system.Rescue.answeredAfterInstall(ctx); idle()
+        assertFalse(RescueLink.boundForTests())
+        assertTrue(watch.told.isEmpty())
+    }
 }

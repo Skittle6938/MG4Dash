@@ -30,6 +30,12 @@ object Rescue {
     /** Waited for the rescue's answer to INIT. */
     private const val ACK_WAIT_MS = 30_000L
 
+    /** 08/12: a rescue just installed may bring the watch service an older one lacked: bound now, not at the next start. */
+    internal fun answeredAfterInstall(context: Context) {
+        val word = try { Settings.Global.getString(context.contentResolver, HomeSwitcher.KEY_HOME) } catch (_: Exception) { null }
+        RescueLink.sync(context, word)
+    }
+
     /** MG4Dash's sign of life during this head unit boot: home's first frame drawn. */
     fun alive(context: Context) {
         if (BuildConfig.MOCK) return
@@ -301,7 +307,11 @@ object Rescue {
             wake(context)
             var waited = 0L
             while (waited < ACK_WAIT_MS) {
-                if (answered(context, since)) { Log.i(TAG, "rescue answered (attempt $attempt)"); return true }
+                if (answered(context, since)) {
+                    Log.i(TAG, "rescue answered (attempt $attempt)")
+                    answeredAfterInstall(context)
+                    return true
+                }
                 sleep(1_000L); waited += 1_000L
             }
             Log.w(TAG, "rescue gave no answer (attempt $attempt)")

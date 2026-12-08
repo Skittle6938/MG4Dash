@@ -577,12 +577,13 @@ public class RescueService extends Service {
         Log.w(TAG, "MG4Dash did not answer: asked again in " + PING_GAP_MS / 1000 + " s");
         // #193 review: Android killed it meanwhile for not answering (no ANR dialog in the car), and the home a new
         // process at once, not frozen yet: that was a freeze, the new one's answer says nothing about it. 08/12: seen
-        // within a second (Android's chooser shows meanwhile), not after the whole gap
+        // within a second (Android's chooser shows meanwhile), not after the whole gap; Android also leaves a process it marked "not responding" out of the running list
+        // (seen on the car: -1 a second after the ping, before any kill)
         int now = pid;
         for (long waited = 0; waited < PING_GAP_MS; waited += PID_POLL_MS) {
             pause(PID_POLL_MS);
             now = dashRunning() ? dashPid() : -1;
-            if (pid > 0 && now != pid) { Log.w(TAG, "MG4Dash's process changed after an unanswered ping (" + pid + " → " + now + "): killed for not answering"); return true; }
+            if (pid > 0 && now != pid) { Log.w(TAG, "MG4Dash's process changed after an unanswered ping (" + pid + " → " + now + "): killed, or marked not responding by Android"); return true; }
         }
         if (now < 0) return false;
         return !responds();
