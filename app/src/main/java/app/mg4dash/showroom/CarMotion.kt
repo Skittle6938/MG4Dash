@@ -344,7 +344,7 @@ class CarMotion(context: Context) : View(context) {
      */
     private fun drawStrokes(c: Canvas, list: List<Stroke>, color: Int, soft: Boolean = false) {
         val k = scale()
-        val passes = if (soft) SOFT_PASSES else GLOW_PASSES + (1f to STROKE_ALPHA)
+        val passes = if (!soft) GLOW_PASSES + (1f to STROKE_ALPHA) else if (color == BRAKE) SOFT_PASSES else INDICATOR_PASSES
         for (st in list) {
             strokePaint.color = color
             for ((wide, a) in passes) {
@@ -352,7 +352,7 @@ class CarMotion(context: Context) : View(context) {
                 c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
             }
             if (soft) {
-                strokePaint.color = if (color == BRAKE) BRAKE_HEART else SOFT_HEART; strokePaint.strokeWidth = st.w * k * SOFT_HEART_W; strokePaint.alpha = (SOFT_HEART_A * 255).toInt()
+                strokePaint.color = if (color == BRAKE) BRAKE_HEART else SOFT_HEART; strokePaint.strokeWidth = st.w * k * SOFT_HEART_W; strokePaint.alpha = ((if (color == BRAKE) SOFT_HEART_A else INDICATOR_HEART_A) * 255).toInt()
                 c.drawLine(box.left + st.x1 * k, box.top + st.y1 * k, box.left + st.x2 * k, box.top + st.y2 * k, strokePaint)
             }
         }
@@ -402,6 +402,13 @@ class CarMotion(context: Context) : View(context) {
          * middle), so its edge fades out with no step, and a thin lighter heart. The stop lights alike, with their own heart.
          */
         internal val SOFT_PASSES = List(14) { i -> 6f * Math.pow(.87, i.toDouble()).toFloat() to .03f + .017f * i }
+        /**
+         * Marc 08/12 18:46, "more of a halo than a sharp bar, a little more than today, and a little more discreet": the
+         * indicators' passes start wider (7.5 times the stroke) and stay a little fainter, their heart dimmer. The stop
+         * lights keep [SOFT_PASSES].
+         */
+        internal val INDICATOR_PASSES = List(14) { i -> 7.5f * Math.pow(.85, i.toDouble()).toFloat() to .026f + .0145f * i }
+        const val INDICATOR_HEART_A = .3f
         const val SOFT_HEART = 0xFFFFC870.toInt()
         const val SOFT_HEART_W = .55f
         const val SOFT_HEART_A = .45f
@@ -517,15 +524,23 @@ class CarMotion(context: Context) : View(context) {
         // Where Marc marked them on a card's capture (19:21), carried onto the renders by the wheels' centres (s0 1840 × 680,
         // q0 1600 × 720): the black vertical slot under the headlight, the light seam under the mirror's shell; the rear one
         // (Marc 08/12 14:27) along the lamp's red bar, on its slats in profile and down the tail's edge in three-quarter
-        private val SIDE_LEFT_STROKES = listOf(
-            Stroke(136.6f, 391.1f, 182f, 508.6f, 6.5f),
-            Stroke(668.8f, 203.7f, 745.3f, 203.7f, 6.5f),
-            Stroke(1693.4f, 302.6f, 1747.4f, 209.8f, 6.5f),
+        // Marc 08/12 18:46, on the renders: in profile the rear one lights the lamp's first four slats under its corner, each
+        // along its slat, the lower ones dark; in three-quarter a shorter bar just on the body's edge; the front one along
+        // the thin light seam between the two black parts, from under the bend nearly to the tip. One list per lamp.
+        private val SIDE_LEFT_LAMPS = listOf(
+            listOf(Stroke(144f, 409f, 186f, 499f, 5.5f)),
+            listOf(Stroke(668.8f, 203.7f, 745.3f, 203.7f, 6.5f)),
+            listOf(
+                Stroke(1736f, 227f, 1747f, 223.5f, 4f),
+                Stroke(1729f, 237.5f, 1742f, 233.5f, 4f),
+                Stroke(1721f, 248f, 1736f, 244f, 4f),
+                Stroke(1716f, 258f, 1731f, 254.5f, 4f),
+            ),
         )
-        private val Q34_LEFT_STROKES = listOf(
-            Stroke(389.1f, 453.7f, 455.7f, 560.6f, 6f),
-            Stroke(825.3f, 249f, 909.6f, 249f, 6f),
-            Stroke(1423.8f, 281.8f, 1429.4f, 195.8f, 6f),
+        private val Q34_LEFT_LAMPS = listOf(
+            listOf(Stroke(401f, 462f, 446.5f, 540f, 5.5f)),
+            listOf(Stroke(825.3f, 249f, 909.6f, 249f, 6f)),
+            listOf(Stroke(1429f, 239f, 1431.5f, 208f, 6f)),
         )
         // The stop lights: the red of the near rear lamp, measured on the renders (07/12): in profile its diagonal bar and its
         // upper bar to the tip, in three-quarter its vertical bar and its top. The third stop light does not show on them.
@@ -549,13 +564,15 @@ class CarMotion(context: Context) : View(context) {
             Halo(163f, 468f, 5f, 26f, -8f, .7f),      // the far one, at the bumper's corner beside the plate
         )
 
-        private fun strokes(q: Boolean, s: Signal): List<Stroke> =
-            if (s == Signal.LEFT || s == Signal.HAZARD) (if (q) Q34_LEFT_STROKES else SIDE_LEFT_STROKES) else emptyList()
+        private fun lamps(q: Boolean, s: Signal): List<List<Stroke>> =
+            if (s == Signal.LEFT || s == Signal.HAZARD) (if (q) Q34_LEFT_LAMPS else SIDE_LEFT_LAMPS) else emptyList()
+
+        private fun strokes(q: Boolean, s: Signal): List<Stroke> = lamps(q, s).flatten()
 
         private fun halos(q: Boolean, s: Signal): List<Halo> =
             if (s == Signal.RIGHT || s == Signal.HAZARD) (if (q) Q34_RIGHT else SIDE_RIGHT) else emptyList()
 
         /** How many lights [s] shows in the view (tests). */
-        internal fun haloCount(q: Boolean, s: Signal) = strokes(q, s).size + halos(q, s).size
+        internal fun haloCount(q: Boolean, s: Signal) = lamps(q, s).size + halos(q, s).size
     }
 }

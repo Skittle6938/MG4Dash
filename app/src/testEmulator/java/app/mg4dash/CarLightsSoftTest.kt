@@ -49,7 +49,7 @@ class CarLightsSoftTest {
 
     @Test fun strongestOnTheLampGoneOffIt() {
         // The rear indicator's middle, in three-quarter and in profile (render pixels), and a point well off it
-        for ((q, on, off) in listOf(Triple(true, 1427 to 239, 1470 to 239), Triple(false, 1720 to 256, 1780 to 300))) {
+        for ((q, on, off) in listOf(Triple(true, 1430 to 224, 1470 to 239), Triple(false, 1741 to 235, 1780 to 300))) {
             val b = lit(q, false)
             val a = alpha(b, on.first, on.second); val o = alpha(b, off.first, off.second)
             assertTrue("q34=$q: on the lamp $a", a >= 180)
@@ -57,6 +57,21 @@ class CarLightsSoftTest {
             val hsv = FloatArray(3).also { Color.colorToHSV(b.getPixel(on.first, on.second) or (0xFF shl 24), it) }
             assertTrue("q34=$q: hue ${hsv[0]}", hsv[0] in 28f..42f)
         }
+    }
+
+    @Test fun theIndicatorsWhereMarcDrewThem() {
+        // Marc 08/12 18:46: in profile the rear lamp's first four slats lit, the lower ones dark; in three-quarter a short
+        // bar on the body's edge under the lamp's corner, its former top dark; the front one on the light seam
+        val side = lit(false, false)
+        for ((x, y) in listOf(1742 to 225, 1736 to 235, 1729 to 246, 1724 to 256))
+            assertTrue("slat at $x,$y: ${alpha(side, x, y)}", alpha(side, x, y) >= 150)
+        for ((x, y) in listOf(1708 to 284, 1697 to 296))
+            assertTrue("low slat at $x,$y: ${alpha(side, x, y)}", alpha(side, x, y) <= 10)
+        assertTrue("profile front seam ${alpha(side, 165, 454)}", alpha(side, 165, 454) >= 150)
+        val q = lit(true, false)
+        assertTrue("three-quarter rear ${alpha(q, 1430, 224)}", alpha(q, 1430, 224) >= 150)
+        assertTrue("three-quarter former low end ${alpha(q, 1424, 276)}", alpha(q, 1424, 276) <= 10)
+        assertTrue("three-quarter front seam ${alpha(q, 423, 501)}", alpha(q, 423, 501) >= 150)
     }
 
     @Test fun theStopLightsStayRed() {
