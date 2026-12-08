@@ -53,10 +53,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     // A faded outline in both themes so the car does not look stuck on the card; in the dark theme a light on the floor
     // in the paint's colour, in the light theme only the wheels' contact shadows (Marc, 05/12, #178)
     private val car = CarImage(context).apply { reflection = false }
-    private val lights = HeadLights(context).apply { dark = !light }
+    private val lights = HeadLights(context).apply { dark = !light; car = this@CarCard.car }
     /** #182: the indicators blinking on the car, its wheels turning with its speed. */
     private val motion = app.mg4dash.showroom.CarMotion(context).apply {
-        picture = { car.picture }; settled = { car.settled }; config = { car.shown }
+        picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; car.followers.add(this)
     }
     private val plug by lazy { PlugLayer(context) }
     private val timeline by lazy { PlugData.get(context).let { PlugTimeline(it.rest, it.dock, it.frameTimes) } }
@@ -208,6 +208,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         }
         car.overlay = { canvas, bmp, cfg -> mode?.let { m -> plug.draw(canvas, car.box, bmp, cfg.view, cfg.paint, m, timeline.phase(now())) } }
         car.onPainted = { car.invalidate(); motion.pictureChanged() }
+        // The tyre pressures with the car, never before it (07/12)
+        car.onAppear = { a -> frontPair.alpha = a; rearPair.alpha = a }
+        frontPair.alpha = 0f; rearPair.alpha = 0f
         tyres.forEach { it.text = "—" }
     }
 
@@ -332,9 +335,19 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val gap = 6f * u
         // The car at its size (CAR_W units wide), smaller only when the free room is too short or too narrow; the
         // car and its pressures centred in it; the plug's film may go on behind the column (drawn over it)
-        val kWide = minOf((if (hideOpenings) CAR_W_ALONE else CAR_W) * u, freeR - freeL) / (right - left)
-        val kTall = (freeB - freeT - gap - labelH).coerceAtLeast(1f) / (maxOf(gF, gR) - top)
-        val k = minOf(kWide, kTall)
+        fun scaleOf(three: Boolean): Float {
+            val v = if (three) PaintShop.View.Q34 else PaintShop.View.SIDE
+            val a = PaintShop.meta(context).getValue(v).anchors
+            fun g(key: String) = a.getJSONObject(key).getJSONArray("ground").getDouble(1).toFloat()
+            val (l, t, r) = if (three) Triple(166f, 79f, 1442f) else Triple(61f, 31f, 1782f)
+            val kWide = minOf((if (hideOpenings) CAR_W_ALONE else CAR_W) * u, freeR - freeL) / (r - l)
+            val kTall = (freeB - freeT - gap - labelH).coerceAtLeast(1f) / (maxOf(g("front"), g("rear")) - t)
+            return minOf(kWide, kTall)
+        }
+        val k = scaleOf(q)
+        // The other view painted ahead, so switching between three-quarter and profile is immediate (07/12)
+        val other = if (q) PaintShop.View.SIDE else PaintShop.View.Q34
+        car.preload(look.config(other), (PaintShop.meta(context).getValue(other).w * scaleOf(!q)).toInt())
         val group = (maxOf(gF, gR) - top) * k + gap + labelH
         val y0 = freeT + ((freeB - freeT - group) / 2f).coerceAtLeast(0f)
         val bx = (freeL + freeR) / 2f - (left + right) / 2f * k
@@ -482,12 +495,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
      */
     private suspend fun readMotion() {
         if (app.mg4dash.system.Maintenance.on(context)) { motion.setSignal(app.mg4dash.showroom.CarMotion.Signal.NONE); motion.setBrake(false); braking = false; motion.setMotion(0f, false); return }
-        val (turn, speed, pedal) = withContext(Dispatchers.IO) {
-            // The brake pedal's pressure (Marc 22:13: the stop lights); a property the car does not list is dropped at its first failed read
-            val pedal = try { CarProps.getInt(BRAKE_PRESSURE) } catch (_: Exception) { null }
-            if (BuildConfig.MOCK) Triple(debugTurn, debugSpeed ?: CarBridge.state.value.speedKmh, pedal)
-            else try { Triple(CarProps.getInt(TURN), CarBridge.readSpeed(), pedal) } catch (_: Exception) { Triple(null, null, pedal) }
-        }
+        val (turn, speed, pedal) = readMotionNow()
         braking = app.mg4dash.showroom.CarMotion.brakeOf(pedal, braking)
         motion.setBrake(braking)
         // The raw value logged at each change
@@ -592,6 +600,17 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val BRAKE_PRESSURE = 0x2140159d
         /** GearView's R. */
         const val GEAR_R = 2
+        /**
+         * The indicators, the speed and the brake pedal's pressure, read off the main thread: the car card's and the
+         * Vehicle page's car (07/12). The brake pedal's pressure (Marc 22:13: the stop lights); a property the car does
+         * not list is dropped at its first failed read.
+         */
+        suspend fun readMotionNow(): Triple<Int?, Float?, Int?> = withContext(Dispatchers.IO) {
+            val pedal = try { CarProps.getInt(BRAKE_PRESSURE) } catch (_: Exception) { null }
+            if (BuildConfig.MOCK) Triple(debugTurn, debugSpeed ?: CarBridge.state.value.speedKmh, pedal)
+            else try { Triple(CarProps.getInt(TURN), CarBridge.readSpeed(), pedal) } catch (_: Exception) { Triple(null, null, pedal) }
+        }
+
         /** Mock builds (screens, tests): the indicators and the speed. */
         @JvmField var debugTurn: Int? = null
         @JvmField var debugSpeed: Float? = null

@@ -31,7 +31,9 @@ class BeamOverlay(context: Context, private val lights: HeadLights, private val 
     override fun onDraw(c: Canvas) {
         val b = lights.beam() ?: return
         lights.getLocationInWindow(at); getLocationInWindow(mine)
-        c.save()
+        // With the car, appearing with it (07/12)
+        val a = lights.shown()
+        if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
         // Behind the frames (Marc, 27/11): their text is never washed out by the light
         val r = IntArray(2)
         under().forEach { v -> if (v.isShown) { v.getLocationInWindow(r); c.clipOutRect((r[0] - mine[0]).toFloat(), (r[1] - mine[1]).toFloat(), (r[0] - mine[0] + v.width).toFloat(), (r[1] - mine[1] + v.height).toFloat()) } }

@@ -21,6 +21,11 @@ class HeadLights(context: Context) : View(context) {
     var lightsOn = false
         set(v) { if (field != v) { field = v; invalidate() } }
     var dark = true
+    /** The car they are on: drawn only with it, appearing with it (07/12). */
+    var car: CarImage? = null
+        set(v) { field = v; v?.followers?.add(this) }
+    /** How much of the lamps is shown: the car's own [CarImage.appear]. */
+    fun shown(): Float = car?.appear() ?: 1f
 
     private class Lamps(val w: Float, val drl: FloatArray, val proj: List<Pair<Float, Float>>, val tail: Pair<Float, Float>,
                         val beam: FloatArray)
@@ -41,10 +46,13 @@ class HeadLights(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         if (box.width() <= 0f) return
+        val a = shown()
+        if (a <= 0f) return
         val l = if (threeQuarter) q34 else side
         val k = box.width() / l.w
         val on = lightsOn && dark
-        c.save(); c.translate(box.left, box.top); c.scale(k, k)
+        if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
+        c.translate(box.left, box.top); c.scale(k, k)
         p.style = Paint.Style.STROKE; p.color = LIGHT
         p.strokeWidth = if (on) 22f else 14f; p.alpha = if (on) 204 else 97; p.maskFilter = if (on) blurDrlOn else blurDrlOff
         c.drawLine(l.drl[0], l.drl[1], l.drl[2], l.drl[3], p)
@@ -66,7 +74,7 @@ class HeadLights(context: Context) : View(context) {
      * this stage clips its children.
      */
     fun beam(): FloatArray? {
-        if (!(lightsOn && dark) || box.width() <= 0f) return null
+        if (!(lightsOn && dark) || box.width() <= 0f || shown() <= 0f) return null
         val l = if (threeQuarter) q34 else side
         val k = box.width() / l.w
         return floatArrayOf(box.left + l.beam[0] * k, box.top + l.beam[1] * k, l.beam[2] * k, l.beam[3] * k, l.beam[4])

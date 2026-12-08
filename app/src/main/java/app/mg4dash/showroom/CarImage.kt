@@ -40,6 +40,7 @@ class CarImage(context: Context) : View(context) {
     private var scope: CoroutineScope? = null
     private var job: Job? = null
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val floorPaint = Paint()
     private val reflPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     internal val light = app.mg4dash.ui.Themes.isLight(context)
@@ -57,11 +58,33 @@ class CarImage(context: Context) : View(context) {
     /** The car's picture is shown, settled (no fade running). */
     val settled: Boolean get() = image != null && previous == null && !fadeIn
 
+    /**
+     * How much of what goes with the car is shown (07/12, Marc: the floor, the lamps, the indicators and the tyre labels
+     * never before the car): 0 while no picture is there (opening, another view being painted), the car's own fade-in
+     * while it comes from nothing, 1 once shown (a new paint's cross-fade keeps them shown).
+     */
+    fun appear(now: Long = android.os.SystemClock.uptimeMillis()): Float = when {
+        image == null -> 0f
+        !fadeIn || previous != null -> 1f
+        else -> ((now - fadeStart) / FADE_MS.toFloat()).coerceIn(0f, 1f)
+    }
+
+    /** Views drawn with the car (its lamps, the page's floor and pool of light): redrawn as it appears or goes. */
+    val followers = mutableListOf<View>()
+    /** Called with [appear] as it changes (the tyre labels' fade). */
+    var onAppear: ((Float) -> Unit)? = null
+
+    /** In a draw ([inDraw]) the labels' fade is set after it; elsewhere at once, so they never show a frame too long. */
+    private fun follow(inDraw: Boolean = false) {
+        followers.forEach { it.invalidate() }
+        onAppear?.let { f -> val a = appear(); if (inDraw) post { f(appear()) } else f(a) }
+    }
+
     fun show(cfg: PaintShop.Config, widthPx: Int) {
         val sc = PaintShop.scaleFor(context, cfg.view, widthPx)
         if (cfg == config && sc == scale && image != null) return
         // Another view (profile / three-quarter): the old picture goes at once, never drawn at the new size (26/11)
-        if (config != null && cfg.view != config?.view) { image = null; previous = null; fadeIn = true }
+        if (config != null && cfg.view != config?.view) { image = null; previous = null; fadeIn = true; follow() }
         config = cfg; scale = sc
         onShown?.invoke()
         // The floor's texture worked out away from the screen's thread, once per theme and paint
@@ -76,13 +99,29 @@ class CarImage(context: Context) : View(context) {
     }
 
     private var fadeIn = false
+    private var preloadKey: Pair<PaintShop.Config, Float>? = null
+
+    /**
+     * Paints [cfg] ahead, away from the screen's thread, without showing it: the other view (three-quarter / profile)
+     * stays in [PaintShop]'s cache while the page is open, so a switch shows the car at once (07/12).
+     */
+    fun preload(cfg: PaintShop.Config, widthPx: Int) {
+        if (widthPx <= 0) return
+        val sc = PaintShop.scaleFor(context, cfg.view, widthPx)
+        if (preloadKey == cfg to sc || PaintShop.cached(cfg, sc) != null) return
+        preloadKey = cfg to sc
+        scope?.launch { try { PaintShop.render(context, cfg, sc) } catch (e: Exception) { preloadKey = null } }
+    }
 
     private fun set(b: Bitmap, fade: Boolean) {
         previous = if (fade) image else null
         if (image != null) fadeIn = false
         image = b
         fadeStart = android.os.SystemClock.uptimeMillis()
+        // The very first picture comes with a fade too, so everything with it appears together (07/12)
+        if (!fade) fadeIn = true
         invalidate()
+        follow()
         onPainted?.invoke()
     }
 
@@ -98,13 +137,19 @@ class CarImage(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         // The floor, then the car (05/12: one shadow in perspective, no more glow nor wheel spots)
+        val appearing = fadeIn
+        // The floor only with the car, appearing with it (07/12)
         config?.let { cfg ->
             val m = PaintShop.meta(context)[cfg.view]
-            if (floor && m != null && !box.isEmpty) floorLayer(cfg.view, m.w, cfg.paint.hex)?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+            val a = appear()
+            if (floor && a > 0f && m != null && !box.isEmpty) floorLayer(cfg.view, m.w, cfg.paint.hex)?.let {
+                floorPaint.alpha = (a * 255).toInt(); canvas.drawBitmap(it, 0f, 0f, floorPaint)
+            }
         }
         val img = image ?: return
         val t = ((android.os.SystemClock.uptimeMillis() - fadeStart) / FADE_MS.toFloat()).coerceIn(0f, 1f)
         if (t >= 1f) fadeIn = false
+        if (appearing) follow(inDraw = true)
         previous?.let { if (t < 1f) drawCar(canvas, it, 1f - t) else previous = null }
         // The left windows going down in their doors, once the picture is settled
         val cfg = config

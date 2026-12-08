@@ -40,6 +40,13 @@ class VehicleActivity : PageActivity() {
         /** The emulator's (and the screenshots') windows (FL FR RL RR, 0 closed to 1 open) and doors. */
         @JvmField var MOCK_WINDOWS: List<Float?> = listOf(0f, 0f, 0f, 0f)
         @JvmField var MOCK_LOCKED: Boolean? = true
+        /** The car's indicators, speed and brake pressure (the car card's reader; replaced in the tests). */
+        @JvmField var motionReader: suspend () -> Triple<Int?, Float?, Int?> = { app.mg4dash.cards.CarCard.readMotionNow() }
+
+        /** The car alive on this page: the car card's Animations option (one option for both), never in maintenance. */
+        fun motionOn(ctx: android.content.Context): Boolean =
+            app.mg4dash.cards.CardPrefs(ctx, app.mg4dash.ui.HomeSlots.Card.CAR).bool(app.mg4dash.cards.CarCard.ANIMATIONS, true) &&
+                !app.mg4dash.system.Maintenance.on(ctx)
     }
 
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
@@ -84,6 +91,8 @@ class VehicleActivity : PageActivity() {
     /** Processor and memory on one line, with the bottom dock. */
     private var unitLine: TextView? = null
     private var last = VehicleState()
+    /** The gear last read (R turns the wheels backwards). */
+    private var gearNow: Int? = null
 
     private val modes = listOf(2 to R.string.dm_eco, 3 to R.string.dm_normal, 4 to R.string.dm_sport, 6 to R.string.dm_snow, 7 to R.string.dm_custom)
 
@@ -126,14 +135,35 @@ class VehicleActivity : PageActivity() {
         val floor = app.mg4dash.showroom.FloorOverlay(this, stage.car)
         content.addView(floor, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
         stage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> beamOverlay.post { beamOverlay.refresh(); floor.invalidate() } }
+        // The pool of light with the car, never before it (07/12)
+        stage.car.followers.add(beamOverlay)
 
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 launch { while (true) { refreshTires(); renderTrips(); kotlinx.coroutines.delay(5_000) } }
+                // The car alive as on the home's card (#182, Marc 07/12): indicators, stop lights, wheels; its option is the card's
+                launch {
+                    var braking = false
+                    try {
+                        while (true) {
+                            val on = motionOn(this@VehicleActivity)
+                            if (!on) { stage.motion.stop(); braking = false }
+                            else {
+                                val (turn, speedNow, pedal) = motionReader()
+                                braking = app.mg4dash.showroom.CarMotion.brakeOf(pedal, braking)
+                                stage.motion.setBrake(braking)
+                                stage.motion.setSignal(app.mg4dash.showroom.CarMotion.signalOf(turn))
+                                stage.motion.setMotion(speedNow, gearNow == app.mg4dash.cards.CarCard.GEAR_R)
+                            }
+                            kotlinx.coroutines.delay(app.mg4dash.cards.CarCard.MOTION_MS)
+                        }
+                    } finally { stage.motion.stop() }
+                }
                 // The gear and the lights (27/11), read off the main thread
                 launch {
                     while (true) {
                         val (gear, lightsOn) = withContext(Dispatchers.IO) { readGear() to readLights() }
+                        gearNow = gear
                         stage.showGear(gear); stage.lights.lightsOn = lightsOn; beamOverlay.refresh()
                         val (windows, locked) = withContext(Dispatchers.IO) { readOpenings() }
                         openings.windows = windows; openings.locked = locked; openings.moving = app.mg4dash.car.CarWindows.moving
