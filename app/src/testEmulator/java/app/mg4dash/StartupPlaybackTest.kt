@@ -96,4 +96,26 @@ class StartupPlaybackTest {
         assertNull("ranked lower: no switch", MediaHub.betterSource(listOf(bt, radio), bt) { it == radio })
         assertNull("current source never chosen: left only when lost", MediaHub.betterSource(listOf(bt, radio), usb) { true })
     }
+    /** #199: Android Auto as the startup source, lost when the car was left, back on the card when it reconnects. */
+    @Test fun theFixedSourceComesBack() {
+        data class Row(val why: String, val mode: Int, val target: String, val lost: String?, val by: String?, val shown: String?, val stable: Boolean, val back: Boolean)
+        val rows = listOf(
+            Row("Android Auto back for 5 s, the card on the radio", 5, aa, aa, radio, radio, true, true),
+            Row("not there for 5 s yet", 5, aa, aa, radio, radio, false, false),
+            Row("the driver picked Bluetooth since", 5, aa, aa, radio, bt, true, false),
+            Row("the driver picked the radio since (cleared)", 5, aa, null, null, radio, true, false),
+            Row("already back", 5, aa, aa, radio, aa, true, false),
+            Row("automatic mode: its own rules", 0, aa, aa, radio, radio, true, false),
+            Row("as the car: its own rules", 1, aa, aa, radio, radio, true, false),
+            Row("the setting changed since", 3, bt, aa, radio, radio, true, false),
+            Row("fixed Bluetooth, the phone back", 3, bt, bt, radio, radio, true, true),
+        )
+        for (r in rows) assertEquals(r.why, r.back, MediaHub.fixedSourceBack(r.mode, r.target, r.lost, r.by, r.shown, r.stable))
+    }
+
+    @Test fun theStartupSequenceTellsItsFixedSource() {
+        assertEquals(aa, app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Fixed(aa), false, radio).fixedTarget)
+        assertNull(app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Car, false, radio).fixedTarget)
+        assertNull(app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Auto(listOf(aa, radio)), false, radio).fixedTarget)
+    }
 }

@@ -180,6 +180,7 @@ object MediaHub {
         userAction("source $pkg picked")
         remember(pkg); autoTarget = null
         pinnedPkg = pkg
+        fixedLost(null, null)
         main.post { reevaluate() }
     }
 
@@ -273,7 +274,24 @@ object MediaHub {
             Log.i(TAG, "$cur gone: Android Auto had no music of its own, back to $pkg (${if (play) "playing" else "paused"})")
             autoSwitch(pkg, "$cur gone, $pkg under it", play = play); return
         }
-        if (curGone && !toProjection) { Log.i(TAG, "$cur gone: mode $mode, order $order, available $avail"); replacement(order, cur, avail, carPlay)?.let { autoSwitch(it, "$cur gone", play = playingState()) }; return }
+        if (curGone && !toProjection) {
+            Log.i(TAG, "$cur gone: mode $mode, order $order, available $avail")
+            replacement(order, cur, avail, carPlay)?.let {
+                // The fixed source lost (#199): it comes back when it is there again
+                if (mode >= 2 && cur == order.first()) fixedLost(cur, it)
+                autoSwitch(it, "$cur gone", play = playingState())
+            }
+            return
+        }
+        // The fixed source lost, or late at startup, and replaced without the driver: back to it once there again (#199)
+        val shown = pinnedPkg ?: cur
+        if (fixedLost != null && shown != fixedReplacedBy) fixedLost(null, null)
+        val lost = fixedLost
+        if (lost != null && fixedSourceBack(mode, order.first(), lost, fixedReplacedBy, shown, stable(lost))) {
+            Log.i(TAG, "$lost back: the fixed source, replaced by $shown without the driver")
+            fixedLost(null, null)
+            autoSwitch(lost, "$lost back, the fixed source", play = playingState()); return
+        }
         // As the car, or a fixed source: chosen once at startup (the sequence), then only replaced when lost
         if (mode >= 1) return
         // An app took the source (Android Auto, CarPlay, DiAuto starting its music…): that is intended,
@@ -284,6 +302,22 @@ object MediaHub {
         // A better-ranked source back (the phone over Bluetooth…): it takes over in the current state, paused stays paused
         betterSource(order, cur) { stable(it) && !(it == BT && !btBackAllowed(projecting, now, projectionSeenAt)) }?.let { autoSwitch(it, "$it back", play = playingState()) }
     }
+
+    /** The fixed source replaced without the driver (#199), and its replacement; null: none, or the driver chose since. */
+    @Volatile private var fixedLost: String? = null
+    @Volatile private var fixedReplacedBy: String? = null
+    private fun fixedLost(lost: String?, by: String?) {
+        if (lost != null) Log.i(TAG, "fixed source $lost replaced by $by: it comes back when it is there again")
+        fixedLost = lost; fixedReplacedBy = by
+    }
+
+    /**
+     * #199: a fixed source ([mode] 2 and above) lost, or not there in time at startup, comes back once there again for
+     * 5 s ([lostStable]), while the card still shows the source that replaced it. A source the driver picked since
+     * clears [lost] (Android Auto reconnecting after the car was left: the card stayed on the radio).
+     */
+    internal fun fixedSourceBack(mode: Int, target: String, lost: String?, replacedBy: String?, shown: String?, lostStable: Boolean): Boolean =
+        mode >= 2 && lost != null && lost == target && replacedBy != null && shown == replacedBy && lostStable
 
     /** How long a source must be gone before it is replaced: 1 s, Android Auto 15 s (it reconnects by itself). */
     internal fun goneAfter(pkg: String, androidAuto: Boolean): Long = if (androidAuto) AA_GONE_MS else 1_000L
@@ -516,6 +550,8 @@ object MediaHub {
         userAction("Android Auto button")
         val p = prefs() ?: return@post
         if (sourcePkg != pkg && current?.packageName != pkg) return@post
+        // The driver cut it: not a fixed source to bring back (#199)
+        fixedLost(null, null)
         val avail = availableSources()
         fallbackOrder(p.startSource, p).firstOrNull { it != pkg && it in avail && !(it == AA_MBS && carPlay) }
             ?.let { autoSwitch(it, "$pkg cut", play = playingState()) }
@@ -686,6 +722,8 @@ object MediaHub {
                         silence = PauseSilence(up, app.mg4dash.sound.SoundTrigger.SILENCE_MAX_MS)
                     }
                     seqSwitch(a.pkg)
+                    // The fixed source not there in time (a wireless phone slow to connect): it comes back later (#199)
+                    s.fixedTarget?.takeIf { it != a.pkg && a.pkg in CAR_SOURCES }?.let { fixedLost(it, a.pkg) }
                 }
                 StartupSequence.Action.Play -> setPlaying(true, "startup")
                 StartupSequence.Action.Pause -> {
@@ -1151,6 +1189,7 @@ object MediaHub {
     private fun switchSource(next: String, play: Boolean, request: Long) {
         Log.i(TAG, "source picked: $next")
         userPick = next; userPickAt = android.os.SystemClock.uptimeMillis(); userPickRetried = false
+        fixedLost(null, null)
         wheelFrom = null; wheelBack = null // user's choice: no automatic return to the app
         promptFrom = null
         // Leaving another app's player (DiAuto, SimpMusic…): the car has no source to take from it
