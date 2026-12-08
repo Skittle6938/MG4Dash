@@ -40,23 +40,36 @@ object FogOverlay {
 
     @Volatile private var fits: Boolean? = null
 
-    /** This head unit's SystemUI has the overlay's ids (read once); false when they cannot be read. */
-    fun fits(context: Context): Boolean {
-        if (BuildConfig.MOCK) return true
+    /** SystemUI's img_front_lamp, img_rear_lamp and whether it has layout_ball; throws when unreadable. Tests replace it. */
+    @Volatile internal var readIds: ((Context) -> Triple<Int, Int, Boolean>)? = null
+
+    private fun systemUiIds(context: Context): Triple<Int, Int, Boolean> {
+        readIds?.let { return it(context) }
+        val res = context.packageManager.getResourcesForApplication(SYSTEMUI)
+        return Triple(res.getIdentifier("img_front_lamp", "id", SYSTEMUI), res.getIdentifier("img_rear_lamp", "id", SYSTEMUI),
+            res.getIdentifier("layout_ball", "layout", SYSTEMUI) != 0)
+    }
+
+    /**
+     * This head unit's SystemUI has the overlay's ids: read once for good when readable; null when they cannot be read
+     * now (08/12: a passing failure, kept as "does not fit", switched the overlay off until the next start, and the fog
+     * light button came back at the one after). Never cached, read again next time.
+     */
+    fun fitsOrNull(context: Context): Boolean? {
+        if (BuildConfig.MOCK && readIds == null) return true
         fits?.let { return it }
-        val r = try {
-            val res = context.packageManager.getResourcesForApplication(SYSTEMUI)
-            val front = res.getIdentifier("img_front_lamp", "id", SYSTEMUI)
-            val rear = res.getIdentifier("img_rear_lamp", "id", SYSTEMUI)
-            val layout = res.getIdentifier("layout_ball", "layout", SYSTEMUI) != 0
-            val ids = "front 0x${Integer.toHexString(front)} rear 0x${Integer.toHexString(rear)} layout_ball ${if (layout) "yes" else "no"}"
-            idsMatch(front, rear, layout).also {
-                Log.i(TAG, "SystemUI fog light ids: $ids → overlay ${if (it) "fits" else "does not fit this SystemUI, fog light button left (#113)"}")
-            }
-        } catch (e: Exception) { Log.w(TAG, "SystemUI ids unreadable: ${e.message}"); false }
+        val (front, rear, layout) = try { systemUiIds(context) } catch (e: Exception) {
+            Log.w(TAG, "SystemUI ids unreadable for now: ${e.message}"); return null
+        }
+        val ids = "front 0x${Integer.toHexString(front)} rear 0x${Integer.toHexString(rear)} layout_ball ${if (layout) "yes" else "no"}"
+        val r = idsMatch(front, rear, layout)
+        Log.i(TAG, "SystemUI fog light ids: $ids → overlay ${if (r) "fits" else "does not fit this SystemUI, fog light button left (#113)"}")
         fits = r
         return r
     }
+
+    /** [fitsOrNull] for the layout (the room kept for the button): unknown counts as not hidden. */
+    fun fits(context: Context): Boolean = fitsOrNull(context) ?: false
 
     @Volatile private var button: Boolean? = null
 
@@ -78,6 +91,13 @@ object FogOverlay {
     /** MG's fog light button hidden: the shortcuts menu on and an overlay that fits this SystemUI. */
     fun hides(context: Context): Boolean = Prefs(context).shortcutsMenu && !Prefs(context).valetMode && fits(context)
 
+    /** What the overlay should be: off by the driver's choice (no shortcuts menu, maintenance), or by a real "does not fit"; null: unknown. */
+    internal fun wanted(context: Context): Boolean? {
+        val p = Prefs(context)
+        if (!p.shortcutsMenu || p.valetMode) return false
+        return fitsOrNull(context)
+    }
+
     /** At launch (off the main thread): installs the overlay if needed, then follows the setting. */
     fun start(context: Context, why: String = "start") {
         if (BuildConfig.MOCK) return
@@ -85,9 +105,36 @@ object FogOverlay {
         Thread {
             try {
                 logState(context, why)
-                if (!fits(context) || ensureInstalled(context)) apply(context, why)
+                startNow(context, why)
             } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") }
         }.start()
+    }
+
+    /** Installed if it fits, then the setting followed; SystemUI unreadable for now: tried again later, nothing changed. */
+    private fun startNow(context: Context, why: String) {
+        val f = fitsOrNull(context) ?: run { retryLater(context, why) { startNow(context, it) }; return }
+        if (!f || ensureInstalled(context)) apply(context, why)
+    }
+
+    /** How often and how many times an unreadable SystemUI is read again. */
+    @Volatile internal var retryMs = 10_000L
+    internal const val RETRIES = 6
+    private val retrying = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var retryThread: Thread? = null
+
+    /** One loop at a time: SystemUI read again every [retryMs], [RETRIES] times at most; the overlay left as it is meanwhile. */
+    private fun retryLater(context: Context, why: String, then: (String) -> Unit) {
+        if (!retrying.compareAndSet(false, true)) return
+        Thread({
+            try {
+                for (i in 1..RETRIES) {
+                    Thread.sleep(retryMs)
+                    if (fitsOrNull(context) != null) { Log.i(TAG, "SystemUI ids read (try $i)"); then("$why, try $i"); return@Thread }
+                }
+                Log.w(TAG, "SystemUI ids still unreadable after $RETRIES tries: overlay left as it is")
+            } catch (e: Exception) { Log.w(TAG, "retry: ${e.message}") }
+            finally { retrying.set(false) }
+        }, "fog-overlay-retry").apply { isDaemon = true; retryThread = this }.start()
     }
 
     /** Setting changed: the overlay follows it (effective at the next start of the head unit). */
@@ -109,23 +156,52 @@ object FogOverlay {
     private fun logState(context: Context, why: String) {
         val p = Prefs(context)
         val installed = try { context.packageManager.getPackageInfo(PKG, 0).longVersionCode.toString() } catch (_: Exception) { "no" }
-        val enabled = manager()?.let { enabled(it) }
+        val enabled = (overlay ?: OverlayAccess.system())?.enabled()
         Log.i(TAG, "$why: overlay installed $installed, enabled $enabled, fits ${fits(context)}, " +
             "shortcutsMenu ${p.shortcutsMenu}, valetMode ${p.valetMode}, valetAuto ${p.valetAuto}")
     }
 
     /** Overlay on with the shortcuts menu where it fits this SystemUI, off otherwise; [why]: the caller, logged on a change. */
     fun apply(context: Context, why: String) {
-        val on = hides(context)
-        val om = manager() ?: return
+        // Never switched off on an unknown (08/12): SystemUI unreadable for now, the overlay left as it is
+        val on = wanted(context) ?: run { Log.w(TAG, "$why: SystemUI ids unreadable, overlay left as it is"); retryLater(context, why) { apply(context, it) }; return }
+        val om = overlay ?: OverlayAccess.system() ?: return
         try {
-            val cur = enabled(om)
+            val cur = om.enabled()
             // Not installed (null) and not wanted: nothing to do
             if (cur == on || (cur == null && !on)) return
-            om.javaClass.getMethod("setEnabled", String::class.java, Boolean::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(om, PKG, on, USER)
-            Log.i(TAG, "overlay ${if (on) "enabled" else "disabled"} (was $cur, $why): effective at the next start of SystemUI")
+            om.setEnabled(on)
+            val p = Prefs(context)
+            Log.i(TAG, "overlay ${if (on) "enabled" else "disabled"} (was $cur, $why; fits ${fitsOrNull(context)}, shortcutsMenu " +
+                "${p.shortcutsMenu}, valetMode ${p.valetMode}): effective at the next start of SystemUI")
         } catch (e: Exception) { Log.w(TAG, "setEnabled ($why): ${(e.cause ?: e).message}") }
+    }
+
+    /** The overlay manager's two calls used here; tests replace it. */
+    interface OverlayAccess {
+        fun enabled(): Boolean?
+        fun setEnabled(on: Boolean)
+
+        companion object {
+            fun system(): OverlayAccess? {
+                val om = manager() ?: return null
+                return object : OverlayAccess {
+                    override fun enabled() = enabled(om)
+                    override fun setEnabled(on: Boolean) {
+                        om.javaClass.getMethod("setEnabled", String::class.java, Boolean::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                            .invoke(om, PKG, on, USER)
+                    }
+                }
+            }
+        }
+    }
+
+    @Volatile internal var overlay: OverlayAccess? = null
+
+    /** Tests: what was read forgotten. */
+    internal fun resetForTests() {
+        retryThread?.let { it.interrupt(); it.join(2_000) }; retryThread = null
+        fits = null; readIds = null; overlay = null; retryMs = 10_000L
     }
 
     /** True / false if the overlay is known to the overlay manager, null otherwise. */
