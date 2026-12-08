@@ -97,7 +97,7 @@ class LauncherApp : Application() {
         if (mode.isEmpty()) return
         // #193 trials: "native" a native crash at each start (SIGSEGV); "freeze" and "freezestart" are home's (MainActivity)
         if (mode == "native") { Log.e("CrashTest", "native crash"); android.os.Process.sendSignal(android.os.Process.myPid(), 11) }
-        if (mode == "freeze" || mode == "freezestart") return
+        if (mode == "freeze" || mode == "freezestart" || mode == "freezeboot") return
         if (mode == "once") {
             val updated = try { packageManager.getPackageInfo(packageName, 0).lastUpdateTime } catch (_: Exception) { 0L }
             val done = try { android.provider.Settings.Global.getString(contentResolver, "mg4dash_rescue_recompiled") } catch (_: Exception) { null }
