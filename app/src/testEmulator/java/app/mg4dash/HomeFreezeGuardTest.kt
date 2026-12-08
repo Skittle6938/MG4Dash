@@ -76,6 +76,7 @@ class HomeFreezeGuardTest {
     /** The rescue file of a USB key: its own message, kept for MG4Dash's light start (home closes in maintenance). */
     @Test fun usbRescueHasItsMessage() {
         assertEquals(R.string.rescue_usb, Rescue.noticeText("usb"))
+        assertEquals(R.string.rescue_confirm, Rescue.noticeText("confirm"))
         assertEquals(null, Rescue.noticeText(null))
         assertEquals(null, Rescue.noticeText("recompiled"))
     }

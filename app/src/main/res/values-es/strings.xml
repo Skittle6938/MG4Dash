@@ -1801,4 +1801,8 @@
     <string name="st_clim_start_last">Como al apagar</string>
     <string name="st_clim_start_on">Siempre encendida</string>
     <string name="st_clim_start_off">Siempre apagada</string>
+    <string name="home_confirm_title">¿Mantener MG4Dash como pantalla de inicio?</string>
+    <string name="home_confirm_msg">Sin respuesta en %d s, la pantalla de inicio de SAIC vuelve sola.</string>
+    <string name="home_confirm_yes">Sí, mantener</string>
+    <string name="rescue_confirm">Pantalla de inicio de SAIC restaurada: MG4Dash no se confirmó a tiempo como pantalla de inicio. Ajustes › Sistema › Sustituir inicio SAIC para volver a intentarlo.</string>
 </resources>

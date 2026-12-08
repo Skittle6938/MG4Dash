@@ -1801,4 +1801,8 @@
     <string name="st_clim_start_last">Come allo spegnimento</string>
     <string name="st_clim_start_on">Sempre acceso</string>
     <string name="st_clim_start_off">Sempre spento</string>
+    <string name="home_confirm_title">Mantenere MG4Dash come schermata iniziale?</string>
+    <string name="home_confirm_msg">Senza risposta entro %d s, la schermata iniziale SAIC torna da sola.</string>
+    <string name="home_confirm_yes">Sì, mantieni</string>
+    <string name="rescue_confirm">Schermata iniziale SAIC ripristinata: MG4Dash non è stato confermato in tempo come schermata iniziale. Impostazioni › Sistema › Sostituisci home SAIC per riprovare.</string>
 </resources>

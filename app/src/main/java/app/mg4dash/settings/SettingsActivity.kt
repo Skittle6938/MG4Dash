@@ -1199,6 +1199,8 @@ class SettingsActivity : AppCompatActivity() {
         app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_replace), getString(R.string.st_replace_msg), getString(R.string.st_replace_btn), danger = false) {
             val ok = HomeSwitcher.replaceStock(this)
             Log.i("Valet", "replacing SAIC home → $ok")
+            // #196: confirmed by a touch within 30 s, or the rescue puts SAIC home back
+            if (ok) { app.mg4dash.system.HomeConfirm.start(this); app.mg4dash.system.HomeConfirm.show(this) }
             app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
             refreshHome(); toastState(ok)
         }

@@ -20,6 +20,8 @@ public class BootReceiver extends BroadcastReceiver {
     static final String ACTION_CHECK = "app.mg4dash.rescue.CHECK";
     static final String ACTION_UPDATED = "app.mg4dash.rescue.UPDATED";
     static final String ACTION_CRASH = "app.mg4dash.rescue.CRASH";
+    /** #196: SAIC home just replaced, MG4Dash to confirm by a touch: the rescue keeps the time. */
+    static final String ACTION_CONFIRM = "app.mg4dash.rescue.CONFIRM";
     /** The rescue's own alarm: Android's crash log read for a MG4Dash that does not load (its own notice refused). */
     static final String ACTION_SCAN = "app.mg4dash.rescue.SCAN";
     /** How often the crash log is read (inexact, no service kept alive). */
@@ -63,6 +65,11 @@ public class BootReceiver extends BroadcastReceiver {
                     try {
                         context.startForegroundService(new Intent(context, RescueService.class).putExtra("mode", RescueService.MODE_USB));
                     } catch (Exception e) { Log.w(RescueService.TAG, "usb at boot: " + e.getMessage()); }
+                    // #196: SAIC home replaced and the car switched off before MG4Dash was confirmed: SAIC home back now
+                    if (confirmPending(context)) {
+                        try { start(context, RescueService.MODE_CONFIRM, 0); }
+                        catch (Exception e) { Log.w(RescueService.TAG, "confirm at boot: " + e.getMessage()); }
+                    }
                     // #193 review: started with the screen off (charging, a remote wake), MG4Dash cannot draw its home:
                     // nothing judged, not even counted as a boot, until the screen is on
                     if (RescueService.screenOff(context)) { waitForScreen(context); return; }
@@ -87,11 +94,22 @@ public class BootReceiver extends BroadcastReceiver {
                 case ACTION_CRASH:
                     start(context, RescueService.MODE_CRASH, CRASH_DELAY_MS);
                     return;
+                case ACTION_CONFIRM:
+                    start(context, RescueService.MODE_CONFIRM, 0);
+                    return;
                 default:
             }
         } catch (Exception e) {
             Log.w(RescueService.TAG, "start failed: " + e.getMessage());
         }
+    }
+
+    /** A confirmation of MG4Dash as the home still waiting (#196). */
+    static boolean confirmPending(Context context) {
+        try {
+            String v = android.provider.Settings.Global.getString(context.getContentResolver(), RescueService.KEY_CONFIRM);
+            return v != null && !v.isEmpty();
+        } catch (Exception e) { return false; }
     }
 
     /** The boot's own path, once the screen is on: the loop count, then the check 90 s later. */
