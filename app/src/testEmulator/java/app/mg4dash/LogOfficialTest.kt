@@ -58,6 +58,17 @@ class LogOfficialTest {
         }
     }
 
+    /** 08/12: the log off (official release, errors only), info lines never reach the disk, the writer awake or not. */
+    @Test fun offNothingWritten() {
+        Log.init(app, "1.9.0")
+        Log.flush()
+        val before = Log.folder(app).listFiles { f -> f.isFile }.orEmpty().associate { it.name to it.length() }
+        repeat(50) { Log.i("Off", "info $it") }
+        Thread.sleep(Log.FLUSH_MS + 500)
+        val after = Log.folder(app).listFiles { f -> f.isFile }.orEmpty().associate { it.name to it.length() }
+        assertTrue("nothing written while off: $before → $after", before == after)
+    }
+
     @Test fun settingBringsItBack() {
         Log.init(app, "1.9.0")
         val p = Prefs(app)
