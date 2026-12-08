@@ -117,6 +117,8 @@ public class StarChordTest {
     }
 
     @Test public void theServiceHearsTheCarsKeyReportAndAsksForSaicHome() {
+        // The car's keys come from the system, which holds the sender's permission
+        shadowOf(RuntimeEnvironment.application).grantPermissions(StarService.SENDER_PERMISSION);
         StarService s = Robolectric.buildService(StarService.class).create().startCommand(0, 1).get();
         RuntimeEnvironment.application.sendBroadcast(key(L, true));
         RuntimeEnvironment.application.sendBroadcast(key(R, true));
@@ -126,6 +128,17 @@ public class StarChordTest {
         ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
         Intent started = shadowOf(RuntimeEnvironment.application).getNextStartedService();
         assertEquals(RescueService.MODE_STAR, started.getStringExtra("mode"));
+        s.onDestroy();
+    }
+
+    /** 1.9.1 review: an app without the platform's permission cannot press the stars for us. */
+    @Test public void anotherAppCannotPressTheStars() {
+        shadowOf(RuntimeEnvironment.application).denyPermissions(StarService.SENDER_PERMISSION);
+        StarService s = Robolectric.buildService(StarService.class).create().startCommand(0, 1).get();
+        RuntimeEnvironment.application.sendBroadcast(key(L, true));
+        RuntimeEnvironment.application.sendBroadcast(key(R, true));
+        ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.SECONDS);
+        assertNull(shadowOf(RuntimeEnvironment.application).peekNextStartedService());
         s.onDestroy();
     }
 

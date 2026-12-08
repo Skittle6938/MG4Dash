@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Oui, garder</string>
     <string name="rescue_confirm">Accueil SAIC remis : MG4Dash n\'a pas été confirmé comme accueil à temps. Réglages › Système › Remplacer l\'accueil SAIC pour réessayer.</string>
     <string name="rescue_star">Accueil SAIC remis : les deux étoiles du volant ont été tenues 10 s. Réglages › Système › Remplacer l\'accueil SAIC pour revenir à MG4Dash.</string>
+    <string name="st_rescue_install_error">Son installation a échoué : %s</string>
+    <string name="st_replace_no_rescue_title">Remplacer sans filet de sécurité ?</string>
+    <string name="st_replace_no_rescue_msg">Sans MG4Dash Rescue, rien ne remet l\'accueil SAIC tout seul si MG4Dash se bloque, et ni le fichier sur clé USB ni les étoiles du volant ne fonctionnent.</string>
+    <string name="st_replace_anyway">Remplacer quand même</string>
+    <string name="st_back_no_rescue">Sans lui, rien ne remet l\'accueil SAIC tout seul si MG4Dash se bloque (ni fichier sur clé USB, ni étoiles du volant). Pour revenir quand même, touchez à nouveau dans les 30 s.</string>
 </resources>

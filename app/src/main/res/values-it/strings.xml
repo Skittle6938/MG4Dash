@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Sì, mantieni</string>
     <string name="rescue_confirm">Schermata iniziale SAIC ripristinata: MG4Dash non è stato confermato in tempo come schermata iniziale. Impostazioni › Sistema › Sostituisci home SAIC per riprovare.</string>
     <string name="rescue_star">Schermata iniziale SAIC ripristinata: entrambe le stelle del volante sono state tenute premute per 10 s. Impostazioni › Sistema › Sostituisci home SAIC per tornare a MG4Dash.</string>
+    <string name="st_rescue_install_error">La sua installazione non è riuscita: %s</string>
+    <string name="st_replace_no_rescue_title">Sostituire senza rete di sicurezza?</string>
+    <string name="st_replace_no_rescue_msg">Senza MG4Dash Rescue, nulla ripristina da solo la home SAIC se MG4Dash si blocca, e né il file sulla chiavetta USB né le stelle del volante funzionano.</string>
+    <string name="st_replace_anyway">Sostituisci comunque</string>
+    <string name="st_back_no_rescue">Senza di esso, nulla ripristina da solo la home SAIC se MG4Dash si blocca (né file sulla chiavetta USB, né stelle del volante). Per tornare comunque, tocca di nuovo entro 30 s.</string>
 </resources>

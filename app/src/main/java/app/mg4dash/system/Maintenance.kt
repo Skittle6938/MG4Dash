@@ -98,6 +98,10 @@ object Maintenance {
         HomeSwitcher.currentHome(context) == HomeSwitcher.ours(context)
     } catch (_: Exception) { false }
 
+    /** Until when (elapsedRealtime) a tap goes back to MG4Dash without its rescue, the driver warned on the tap before. */
+    @Volatile private var withoutRescueUntil = 0L
+    private const val WITHOUT_RESCUE_TAP_MS = 30_000L
+
     /**
      * Back to MG4Dash (the banner, the offer): it becomes the home again and restarts in full, as only its light part
      * runs in maintenance mode: the process stopped, home opened again a moment later.
@@ -105,12 +109,22 @@ object Maintenance {
     fun backToDash(context: Context, ready: Boolean = Rescue.ready(context)): Boolean {
         // #193: never the home again without its safety net, as Settings' Replace (the rescue of this version installed
         // and answering first)
-        if (!ready) {
-            Log.w(TAG, "back to MG4Dash refused: MG4Dash Rescue ${Rescue.installedVersion(context)} not ready")
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!ready && now < withoutRescueUntil) {
+            // Warned on the tap before: back without the rescue
+            Log.w(TAG, "back to MG4Dash without MG4Dash Rescue, the driver warned")
+            withoutRescueUntil = 0L
+        } else if (!ready) {
+            Log.w(TAG, "back to MG4Dash refused: MG4Dash Rescue ${Rescue.installedVersion(context)} not ready (${Rescue.installError(context)})")
             Rescue.prepare(context)
-            app.mg4dash.ui.Toasts.show(context, context.getString(app.mg4dash.R.string.st_replace_wait_rescue), long = true)
+            // 1.9.1 review: why the install failed, and after a while the way on without it: a second tap, warned
+            val allowed = Rescue.refused(context)
+            if (allowed) withoutRescueUntil = now + WITHOUT_RESCUE_TAP_MS
+            val text = Rescue.refusalText(context) +
+                (if (allowed) "\n\n" + context.getString(app.mg4dash.R.string.st_back_no_rescue) else "")
+            app.mg4dash.ui.Toasts.show(context, text, long = true)
             return false
-        }
+        } else Rescue.refusalsDone(context)
         val app = context.applicationContext
         val ok = HomeSwitcher.replaceStock(app)
         Log.i(TAG, "back to MG4Dash → $ok: restarting in full")

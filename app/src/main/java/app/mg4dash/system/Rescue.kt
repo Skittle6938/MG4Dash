@@ -20,7 +20,7 @@ object Rescue {
     private const val TAG = "Rescue"
     const val PKG = "app.mg4dash.rescue"
     /** Version of the embedded rescue app (versionCode of rescue/build.gradle.kts). */
-    const val BUNDLED_VERSION = 18L
+    const val BUNDLED_VERSION = 19L
     /** The first rescue that takes over after MG4Dash's update (UPDATED). */
     const val HANDS_OVER_FROM = 4L
     private const val ASSET = "rescue.apk"
@@ -254,6 +254,7 @@ object Rescue {
             Log.i(TAG, "installing rescue app $BUNDLED_VERSION (installed: $installed)")
         } catch (e: Exception) {
             Log.w(TAG, "install failed: ${e.message}")
+            noteInstallError(context, e.message)
         }
     }
 
@@ -289,6 +290,52 @@ object Rescue {
 
     internal fun ready(installed: Long, ok: String?, bundled: Long): Boolean =
         installed >= bundled && (ok?.substringBefore(':')?.toLongOrNull() ?: -1L) >= bundled
+
+    private const val PREF_REFUSED_SINCE = "rescue_refused_since"
+    private const val PREF_REFUSED_COUNT = "rescue_refused_count"
+    private const val PREF_INSTALL_ERROR = "rescue_install_error"
+    /** 1.9.1 review: refused this many times, over at least [REFUSED_FOR_MS], Replace may go on without the rescue. */
+    internal const val REFUSED_TIMES = 3
+    internal const val REFUSED_FOR_MS = 10 * 60_000L
+
+    /** Whether Replace may go on without the rescue: refused [count] times since [since] (wall clock). */
+    internal fun withoutRescueAllowed(count: Int, since: Long, now: Long): Boolean =
+        count >= REFUSED_TIMES && since > 0 && now - since >= REFUSED_FOR_MS
+
+    /**
+     * Replace (or back to MG4Dash) refused for want of the rescue: counted, and true when it has been refused long enough
+     * that the driver may go on without it (a rescue that cannot be installed must not keep MG4Dash off for good).
+     */
+    fun refused(context: Context, now: Long = System.currentTimeMillis()): Boolean = try {
+        val raw = Prefs(context).raw
+        val since = raw.getLong(PREF_REFUSED_SINCE, 0L).takeIf { it in 1..now } ?: now
+        val count = raw.getInt(PREF_REFUSED_COUNT, 0) + 1
+        raw.edit().putLong(PREF_REFUSED_SINCE, since).putInt(PREF_REFUSED_COUNT, count).apply()
+        withoutRescueAllowed(count, since, now)
+    } catch (_: Exception) { false }
+
+    /** The rescue ready again: the refusals forgotten. */
+    fun refusalsDone(context: Context) {
+        try {
+            val raw = Prefs(context).raw
+            if (raw.contains(PREF_REFUSED_COUNT) || raw.contains(PREF_INSTALL_ERROR))
+                raw.edit().remove(PREF_REFUSED_SINCE).remove(PREF_REFUSED_COUNT).remove(PREF_INSTALL_ERROR).apply()
+        } catch (_: Exception) { }
+    }
+
+    /** Why the rescue's last install failed (Android's message), or null. */
+    fun installError(context: Context): String? = try { Prefs(context).raw.getString(PREF_INSTALL_ERROR, null) } catch (_: Exception) { null }
+
+    private fun noteInstallError(context: Context, why: String?) {
+        try { Prefs(context).raw.edit().putString(PREF_INSTALL_ERROR, why?.take(200) ?: "?").apply() } catch (_: Exception) { }
+    }
+
+    /** The refusal's message: wait a minute, and why the install failed if it did. */
+    fun refusalText(context: Context): String {
+        val wait = context.getString(app.mg4dash.R.string.st_replace_wait_rescue)
+        val why = installError(context) ?: return wait
+        return wait + "\n\n" + context.getString(app.mg4dash.R.string.st_rescue_install_error, why)
+    }
 
     /** The rescue installed or woken now, off the main thread (the driver is waiting for it). */
     fun prepare(context: Context) {
@@ -332,6 +379,8 @@ object Rescue {
             if (status == PackageInstaller.STATUS_SUCCESS) {
                 val app = context.applicationContext
                 Thread { checkInstalled(app) }.start()
+            } else if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                noteInstallError(context, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status")
             }
         }
     }

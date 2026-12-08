@@ -1806,4 +1806,9 @@
     <string name="home_confirm_yes">Ja, houden</string>
     <string name="rescue_confirm">SAIC-startscherm teruggezet: MG4Dash is niet op tijd als startscherm bevestigd. Instellingen › Systeem › SAIC-start vervangen om het opnieuw te proberen.</string>
     <string name="rescue_star">SAIC-startscherm teruggezet: beide stertoetsen op het stuur zijn 10 s ingedrukt gehouden. Instellingen › Systeem › SAIC-start vervangen om MG4Dash weer te gebruiken.</string>
+    <string name="st_rescue_install_error">De installatie is mislukt: %s</string>
+    <string name="st_replace_no_rescue_title">Vervangen zonder vangnet?</string>
+    <string name="st_replace_no_rescue_msg">Zonder MG4Dash Rescue zet niets het SAIC-startscherm vanzelf terug als MG4Dash vastloopt, en werken het bestand op de USB-stick en de sterren op het stuur niet.</string>
+    <string name="st_replace_anyway">Toch vervangen</string>
+    <string name="st_back_no_rescue">Zonder dat zet niets het SAIC-startscherm vanzelf terug als MG4Dash vastloopt (geen bestand op de USB-stick, geen sterren op het stuur). Om toch terug te gaan, tik binnen 30 s opnieuw.</string>
 </resources>
