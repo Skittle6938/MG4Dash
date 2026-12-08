@@ -19,7 +19,7 @@ android {
         if (System.getenv("CI") == null) versionNameSuffix = "-dev"
         // Safety net trials only (never published): -PcrashTest=once|always builds a MG4Dash whose code "does not load"
         // at start (once: until MG4Dash Rescue has recompiled this install; always: every time); native: a native crash
-        // at each start; freezestart: home's main thread blocked before its first frame; freeze: blocked a minute after
+        // at each start; freezestart: home's main thread blocked before its first frame (freezeboot: only within 5 min of boot); freeze: blocked a minute after
         // it (#193). Empty otherwise.
         buildConfigField("String", "CRASH_TEST", "\"${project.findProperty("crashTest") ?: ""}\"")
     }

@@ -68,6 +68,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         super.onCreate(savedInstanceState)
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
         // #193 trials (-PcrashTest, never published): home's main thread blocked before its first frame, or a minute after it
+        // "freezeboot": the same, only within 5 minutes of the car's start (so it can be made the home first)
+        if (BuildConfig.CRASH_TEST == "freezeboot" && android.os.SystemClock.elapsedRealtime() < 300_000) { app.mg4dash.system.Log.e("CrashTest", "freeze before the first frame, after boot"); while (true) Thread.sleep(60_000) }
         if (BuildConfig.CRASH_TEST == "freezestart") { app.mg4dash.system.Log.e("CrashTest", "freeze before the first frame"); while (true) Thread.sleep(60_000) }
         if (BuildConfig.CRASH_TEST == "freeze") handler.postDelayed({ app.mg4dash.system.Log.e("CrashTest", "freeze"); while (true) Thread.sleep(60_000) }, 60_000)
         // MG4Dash Rescue's sign of life: once this screen is drawn, the code really loads
