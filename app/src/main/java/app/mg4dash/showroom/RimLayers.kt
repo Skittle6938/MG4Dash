@@ -34,7 +34,8 @@ internal object RimLayers {
     /** The ring drawn over the lip's inner edge: this much of the radius, so it covers where the spokes meet the lip. */
     const val RING = .03f
 
-    fun split(disc: Bitmap): Layers {
+    /** [skip]: pixels left out of the spokes (a logo turned on its own), kept as they are in the still layer. */
+    fun split(disc: Bitmap, skip: BooleanArray? = null): Layers {
         val n = disc.width
         val r = n / 2f
         val px = IntArray(n * n).also { disc.getPixels(it, 0, n, 0, 0, n, n) }
@@ -78,6 +79,7 @@ internal object RimLayers {
             }
         }
         for (i in mask.indices) { if (rad[i] < HUB) mask[i] = true; if (rad[i] >= lip) mask[i] = false }
+        if (skip != null) for (i in mask.indices) if (skip[i]) mask[i] = false
 
         // Behind the spokes: each ring filled across them, round the circle, from its pixels on either side
         val still = px.copyOf()
