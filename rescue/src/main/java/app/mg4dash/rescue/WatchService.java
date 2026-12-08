@@ -23,6 +23,11 @@ public class WatchService extends Service {
     static final String DESCRIPTOR = "app.mg4dash.rescue.Watch";
 
     private static final Object lock = new Object();
+    /** A death the rescue causes itself (its stop, its recompilation) until then (elapsed time): not checked. */
+    static final long EXPECTED_MS = 15_000;
+    private static volatile long expectedUntil = 0;
+    /** MG4Dash replaced this recently (an install kills it): the update's own handling, not a death to check. */
+    static final long INSTALL_MS = 30_000;
     private static IBinder token;
     private static IBinder.DeathRecipient recipient;
 
@@ -55,7 +60,10 @@ public class WatchService extends Service {
         Log.i(TAG, "watch: MG4Dash's process watched");
     }
 
-    /** MG4Dash in maintenance (or not the home): no longer watched. */
+    /** The rescue is about to stop MG4Dash itself. */
+    static void expectDeath() { expectedUntil = android.os.SystemClock.elapsedRealtime() + EXPECTED_MS; }
+
+    /** MG4Dash in maintenance (or not the home), or about to stop on purpose: no longer watched. */
     static void release() {
         synchronized (lock) { unlink(); }
         Log.i(TAG, "watch: MG4Dash's process no longer watched");
@@ -75,6 +83,8 @@ public class WatchService extends Service {
             if (t != token) return;
             token = null; recipient = null;
         }
+        if (android.os.SystemClock.elapsedRealtime() < expectedUntil) { Log.i(TAG, "watch: MG4Dash stopped by the rescue itself"); return; }
+        if (justInstalled(context)) { Log.i(TAG, "watch: MG4Dash stopped by its install"); return; }
         Log.w(TAG, "watch: MG4Dash's process died: checked now");
         checkNow(context);
     }
@@ -85,6 +95,16 @@ public class WatchService extends Service {
                     .putExtra("mode", RescueService.MODE_DIED).putExtra("delay_ms", 0L));
         } catch (Exception e) { Log.w(TAG, "died: " + e.getMessage()); }
     }
+
+    private static boolean justInstalled(Context context) {
+        try {
+            long t = context.getPackageManager().getPackageInfo("app.mg4dash", 0).lastUpdateTime;
+            return System.currentTimeMillis() - t < INSTALL_MS;
+        } catch (Exception e) { return false; }
+    }
+
+    /** For the tests. */
+    static void resetForTests() { synchronized (lock) { unlink(); } expectedUntil = 0; }
 
     /** For the tests. */
     static boolean watching() { synchronized (lock) { return token != null; } }

@@ -55,7 +55,9 @@ public class RescueServiceTest {
         int pings = 0;
         /** What it did, in order: "stop <pkg>" and "open <component>" (#193 review: a frozen MG4Dash stopped first). */
         final List<String> events = new ArrayList<>();
-        @Override void forceStop(String pkg) { events.add("stop " + pkg); super.forceStop(pkg); }
+        /** What happens right after it stops a package (MG4Dash's process dying). */
+        Runnable onStop = () -> {};
+        @Override void forceStop(String pkg) { events.add("stop " + pkg); super.forceStop(pkg); onStop.run(); }
         @Override public void startActivity(Intent intent) {
             events.add("open " + (intent.getComponent() == null ? null : intent.getComponent().flattenToShortString()));
             super.startActivity(intent);
@@ -64,6 +66,9 @@ public class RescueServiceTest {
         /** MG4Dash's process ids, in order (then always [pidAfter]). */
         final java.util.ArrayDeque<Integer> pids = new java.util.ArrayDeque<>();
         int pidAfter = 100;
+        /** The activity in front (null: nothing). */
+        ComponentName top = null;
+        @Override ComponentName topActivity() { return top; }
         int pidLooks = 0;
         @Override int dashPid() { pidLooks++; return pids.isEmpty() ? pidAfter : pids.poll(); }
         /** The threads it would start, run by the test itself. */
@@ -86,6 +91,7 @@ public class RescueServiceTest {
     private ContentResolver cr;
 
     @Before public void setUp() {
+        WatchService.resetForTests();
         service = Robolectric.buildService(Checked.class).create().get();
         pm = service.getPackageManager();
         spm = shadowOf(pm);
@@ -1109,5 +1115,72 @@ public class RescueServiceTest {
         // Its process dying later, released: nothing either
         WatchService.died(c, now);
         assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+    }
+
+    // ── 08/12 review: deaths on purpose, what is in front, the rescue's own stop ──
+
+    @Test public void theRescuesOwnStopIsNoDeathToCheck() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        android.os.Binder token = new android.os.Binder();
+        WatchService.watch(c, token);
+        service.forceStop(DASH);
+        WatchService.died(c, token);
+        assertNull("its own stop", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+        // Later, a real death is checked again
+        WatchService.watch(c, token);
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(Duration.ofMillis(WatchService.EXPECTED_MS + 1));
+        WatchService.died(c, token);
+        assertEquals(RescueService.MODE_DIED, shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService().getStringExtra("mode"));
+    }
+
+    @Test public void theRecompilationsStopIsNoDeathToCheck() throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        dashIsHome();
+        alive(BOOT);
+        service.running = true;
+        service.answers.add(false); service.answers.add(false);
+        android.os.Binder token = new android.os.Binder();
+        WatchService.watch(c, token);
+        service.onStop = () -> { WatchService.died(c, token); WatchService.watch(c, token); };
+        service.onRelaunch = () -> alive(BOOT);
+        service.run(0);
+        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+        Intent next;
+        while ((next = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService()) != null)
+            assertFalse("no died check", RescueService.MODE_DIED.equals(next.getStringExtra("mode")));
+    }
+
+    @Test public void killedByItsInstallIsNoDeathToCheck() {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        PackageInfo p = new PackageInfo();
+        p.packageName = DASH;
+        p.lastUpdateTime = System.currentTimeMillis() - 2_000;
+        spm.installPackage(p);
+        android.os.Binder token = new android.os.Binder();
+        WatchService.watch(c, token);
+        WatchService.died(c, token);
+        assertNull(shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService());
+    }
+
+    @Test public void openedOnlyOverTheChooserOrNothing() {
+        assertTrue(RescueService.opensOver(null));
+        assertTrue(RescueService.opensOver(new ComponentName("com.android.support.car.lenspicker", "com.android.support.car.lenspicker.LensResolverActivity")));
+        assertTrue(RescueService.opensOver(new ComponentName("android", "com.android.internal.app.ResolverActivity")));
+        assertTrue(RescueService.opensOver(new ComponentName("com.android.settings", "com.android.settings.FallbackHome")));
+        assertFalse(RescueService.opensOver(new ComponentName("com.allgo.app.androidauto", "com.andrerinas.openheadunit.main.MainActivity")));
+        assertFalse(RescueService.opensOver(new ComponentName("com.saicmotor.btphone", "com.saicmotor.btphone.CallActivity")));
+        assertFalse(RescueService.opensOver(new ComponentName("com.saicmotor.camera", "com.saicmotor.camera.RvcActivity")));
+    }
+
+    @Test public void anotherAppInFrontGetsOnlyThePreference() throws Exception {
+        dashIsHome();
+        Settings.Global.putString(cr, RescueService.KEY_HOME, "1");
+        alive(BOOT);
+        preferenceLost();
+        service.top = new ComponentName("com.allgo.app.androidauto", "com.andrerinas.openheadunit.main.MainActivity");
+        service.running = true; service.answersAfter = true;
+        service.run(0, RescueService.MODE_DIED, -1);
+        assertEquals(DASH_HOME, preferredHome());
+        assertFalse("Android Auto left in front", openedDash());
     }
 }

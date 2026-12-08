@@ -502,6 +502,7 @@ public class RescueService extends Service {
         putGlobal(KEY_RECOMPILED, recompileKey(pm));
         putGlobal(KEY_DISABLED, "1");
         try {
+            WatchService.expectDeath();
             pm.setApplicationEnabledSetting(DASH, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0);
             pause(1000);
             forceStop(DASH);
@@ -598,12 +599,31 @@ public class RescueService extends Service {
         if (!"1".equals(said)) return;
         ComponentName pref = preferredHome(pm);
         if (pref != null) return;
-        Log.w(TAG, why + ": HOME without a preference (Android's chooser): MG4Dash made the home again");
         setPreferred(pm, DASH_HOME);
+        // Opened only over Android's chooser or nothing: another app in front (Android Auto, the camera, a call) stays
+        ComponentName top = topActivity();
+        if (!opensOver(top)) { Log.w(TAG, why + ": HOME without a preference: MG4Dash made the home again, " + top + " left in front"); return; }
+        Log.w(TAG, why + ": HOME without a preference (Android's chooser): MG4Dash made the home again and opened");
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) { Log.w(TAG, "opening MG4Dash: " + e.getMessage()); }
+    }
+
+    /** Over what [homeBack] opens MG4Dash: Android's chooser, its FallbackHome, nothing at all (08/12). */
+    static boolean opensOver(ComponentName top) {
+        if (top == null) return true;
+        String pkg = top.getPackageName(), cls = top.getClassName();
+        return pkg.equals("android") || pkg.contains("lenspicker") || cls.contains("Resolver") || cls.endsWith("FallbackHome");
+    }
+
+    /** The activity in front; replaced in the tests. */
+    @SuppressWarnings("deprecation")
+    ComponentName topActivity() {
+        try {
+            List<ActivityManager.RunningTaskInfo> t = getSystemService(ActivityManager.class).getRunningTasks(1);
+            return t == null || t.isEmpty() ? null : t.get(0).topActivity;
+        } catch (Exception e) { Log.w(TAG, "top: " + e.getMessage()); return null; }
     }
 
     /** MG4Dash's process is running; replaced in the tests. */
@@ -931,6 +951,8 @@ public class RescueService extends Service {
 
     /** Stops [pkg] at once (its windows and the screen's focus with it); package-private for the tests. */
     void forceStop(String pkg) {
+        // Its own stop of MG4Dash: never taken for a death to check (08/12)
+        if (DASH.equals(pkg)) WatchService.expectDeath();
         try {
             ActivityManager am = getSystemService(ActivityManager.class);
             Method m = am.getClass().getMethod("forceStopPackage", String.class);

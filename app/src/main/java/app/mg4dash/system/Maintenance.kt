@@ -166,6 +166,8 @@ object Maintenance {
      */
     internal fun stopProcess() {
         HomeSwitcher.awaitRadios(5_000)
+        // 08/12: a stop on purpose, never a death for the rescue to check (nor a second relaunch)
+        RescueLink.beforeStop()
         kill()
     }
 }
