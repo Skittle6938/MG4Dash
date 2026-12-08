@@ -1,81 +1,102 @@
 package app.mg4dash
 
+import android.content.ComponentName
+import android.os.Binder
+import android.os.Looper
+import android.os.Parcel
 import android.provider.Settings
-import app.mg4dash.system.Rescue
+import app.mg4dash.system.HomeSwitcher
+import app.mg4dash.system.Maintenance
+import app.mg4dash.system.RescueLink
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.File
+import java.time.Duration
 
 /**
- * MG4Dash's side of the safety net (rescue/ module): the rescue's report read once at launch, and the embedded rescue
- * app's version, which decides whether MG4Dash installs it again.
+ * 08/12: MG4Dash, the home, hands the rescue a token of its process. Every stop on purpose lets go first (no death to
+ * check, no second relaunch); the rescue's own death or update: bound again, a few times at most.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class RescueLinkTest {
-    private val ctx get() = RuntimeEnvironment.getApplication()
+    private val ctx = RuntimeEnvironment.getApplication()
 
-    @Test fun reportReadOnceThenErased() {
-        // Written by RescueService.mark: "what:time"
-        Settings.Global.putString(ctx.contentResolver, "mg4dash_rescued", "stock:1762630000000")
-        assertEquals("stock", Rescue.takeRescued(ctx))
-        assertNull(Settings.Global.getString(ctx.contentResolver, "mg4dash_rescued"))
-        assertNull("only once", Rescue.takeRescued(ctx))
+    /** The rescue's WatchService: what MG4Dash told it, in order. */
+    private class Watch : Binder() {
+        val told = mutableListOf<Int>()
+        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean { told += code; return true }
+    }
+    private val watch = Watch()
+
+    @Before fun setUp() {
+        RescueLink.resetForTests()
+        RescueLink.enabled = true
+        shadowOf(ctx).setComponentNameAndServiceForBindService(RescueLink.SERVICE, watch)
+        Settings.Global.putString(ctx.contentResolver, HomeSwitcher.KEY_HOME, "1")
+    }
+    @After fun tearDown() { RescueLink.sync(ctx, "0"); RescueLink.resetForTests(); Maintenance.kill = { } }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    @Test fun watchedAsTheHomeLetGoInMaintenance() {
+        RescueLink.sync(ctx, "1"); idle()
+        assertEquals(listOf(RescueLink.WATCH), watch.told)
+        assertTrue(RescueLink.boundForTests())
+        RescueLink.sync(ctx, "auto"); idle()
+        assertEquals(listOf(RescueLink.WATCH, RescueLink.RELEASE), watch.told)
+        assertFalse(RescueLink.boundForTests())
     }
 
-    @Test fun recompiledReport() {
-        Settings.Global.putString(ctx.contentResolver, "mg4dash_rescued", "recompiled:1762630000000")
-        assertEquals("recompiled", Rescue.takeRescued(ctx))
+    @Test fun everyStopOnPurposeLetsGoFirst() {
+        RescueLink.sync(ctx, "1"); idle()
+        val order = mutableListOf<String>()
+        Maintenance.kill = { order += "kill after ${watch.told}" }
+        // restartLight, backToDash, openAsApp: all through stopProcess
+        Maintenance.stopProcess()
+        assertEquals(listOf("kill after ${listOf(RescueLink.WATCH, RescueLink.RELEASE)}"), order)
     }
 
-    @Test fun noReport() = assertNull(Rescue.takeRescued(ctx))
-
-    @Test fun carBuildEmbedsTheRescueApp() {
-        // Without it, MG4Dash has nothing to install and the cars lose the safety net
-        val apk = listOf(File("src/car/assets/rescue.apk"), File("app/src/car/assets/rescue.apk")).first { it.exists() }
-        val head = apk.inputStream().use { s -> ByteArray(4).also { s.read(it) } }
-        assertEquals("PK", String(head, 0, 2))
-        assert(apk.length() > 10_000) { "rescue.apk too small: ${apk.length()}" }
-        // The embedded APK is the module's current version (rebuilt into the assets after a bump)
-        assertEquals(Rescue::class.java.getDeclaredField("BUNDLED_VERSION").apply { isAccessible = true }.getLong(null), apkVersionCode(apk))
+    @Test fun theRescuesDeathIsFollowedByItsReturn() {
+        RescueLink.sync(ctx, "1"); idle()
+        RescueLink.connection.onServiceDisconnected(RescueLink.SERVICE)
+        // Android binds again when the rescue's process is back
+        RescueLink.connection.onServiceConnected(RescueLink.SERVICE, watch)
+        assertEquals(listOf(RescueLink.WATCH, RescueLink.WATCH), watch.told)
     }
 
-    /** versionCode read from the APK's binary manifest (android:versionCode, resource id 0x0101021b). */
-    private fun apkVersionCode(apk: File): Long {
-        val bytes = java.util.zip.ZipFile(apk).use { z -> z.getInputStream(z.getEntry("AndroidManifest.xml")).readBytes() }
-        val b = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        var ids = IntArray(0)
-        var pos = 8
-        while (pos < bytes.size) {
-            val type = b.getShort(pos).toInt() and 0xffff
-            val header = b.getShort(pos + 2).toInt() and 0xffff
-            val size = b.getInt(pos + 4)
-            if (type == 0x0180) ids = IntArray((size - header) / 4) { b.getInt(pos + header + it * 4) }
-            if (type == 0x0102) {
-                val attrStart = b.getShort(pos + 16 + 8).toInt() and 0xffff
-                val attrSize = b.getShort(pos + 16 + 10).toInt() and 0xffff
-                val count = b.getShort(pos + 16 + 12).toInt() and 0xffff
-                for (k in 0 until count) {
-                    val a = pos + 16 + attrStart + k * attrSize
-                    val name = b.getInt(a + 4)
-                    if (name in ids.indices && ids[name] == 0x0101021b) return b.getInt(a + 16).toLong() and 0xffffffffL
-                }
-            }
-            pos += size
+    @Test fun theRescuesUpdateBindsAgain() {
+        RescueLink.sync(ctx, "1"); idle()
+        RescueLink.connection.onBindingDied(RescueLink.SERVICE)
+        assertFalse(RescueLink.boundForTests())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RescueLink.REBIND_MS)); idle()
+        assertTrue(RescueLink.boundForTests())
+        assertEquals(listOf(RescueLink.WATCH, RescueLink.WATCH), watch.told)
+    }
+
+    @Test fun bindingAgainHasALimit() {
+        RescueLink.sync(ctx, "1"); idle()
+        // The new rescue never answers: its binding dies again and again
+        repeat(RescueLink.REBINDS + 3) {
+            RescueLink.connection.onBindingDied(RescueLink.SERVICE)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RescueLink.REBIND_MS)); idle()
         }
-        error("no versionCode in ${apk.name}")
+        assertEquals("the first binding, then ${RescueLink.REBINDS} tries", 1 + RescueLink.REBINDS, watch.told.count { it == RescueLink.WATCH })
     }
 
-    @Test fun bundledVersionIsTheRescueModulesVersion() {
-        // Bumped in rescue/build.gradle.kts without Rescue.BUNDLED_VERSION: the cars would keep the old rescue app
-        val gradle = listOf(File("../rescue/build.gradle.kts"), File("rescue/build.gradle.kts")).first { it.exists() }.readText()
-        val code = Regex("versionCode\\s*=\\s*(\\d+)").find(gradle)!!.groupValues[1].toLong()
-        val bundled = Rescue::class.java.getDeclaredField("BUNDLED_VERSION").apply { isAccessible = true }.getLong(null)
-        assertEquals(code, bundled)
+    @Test fun notBoundAgainInMaintenance() {
+        RescueLink.sync(ctx, "1"); idle()
+        RescueLink.connection.onBindingDied(RescueLink.SERVICE)
+        Settings.Global.putString(ctx.contentResolver, HomeSwitcher.KEY_HOME, "0")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RescueLink.REBIND_MS)); idle()
+        assertFalse(RescueLink.boundForTests())
     }
 }

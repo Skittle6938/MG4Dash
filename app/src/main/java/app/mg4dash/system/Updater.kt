@@ -339,6 +339,7 @@ object Updater {
         val pi = PendingIntent.getActivity(context, 1, intent, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         (context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager)
             .set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 1500, pi)
+        RescueLink.beforeStop()
         android.os.Process.killProcess(android.os.Process.myPid())
     }
 

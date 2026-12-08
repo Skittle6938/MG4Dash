@@ -167,6 +167,7 @@ object SettingsBackup {
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val pi = android.app.PendingIntent.getActivity(c, 2, intent, android.app.PendingIntent.FLAG_CANCEL_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         (c.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 1000, pi)
+        RescueLink.beforeStop()
         android.os.Process.killProcess(android.os.Process.myPid())
     }
 
