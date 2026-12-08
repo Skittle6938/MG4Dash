@@ -2,6 +2,22 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.1-beta1 (2026-12-08)
+
+## What's new
+
+- **Car card comes alive (#182)**: the indicators blink on the drawn car, the stop lights come on when you press the brake pedal, and the wheels turn with the car's speed (backwards in R). Option "Animations" in the card's long-press menu, on by default, per profile. Switched off, nothing is read.
+- **Tyre temperatures** under each pressure on the Car card (long-press option, on by default).
+- **Vehicle page**: the same animations. The car, its lights, its title and the tyre pressures now appear together, when the page opens and when you switch between 3/4 and side view.
+- **Risk of ice**: a snowflake next to the outside temperature on the Weather widget and the Vehicle page, at 3 °C or below. It blinks for 3 minutes after the start.
+- **Frozen or crashed home screen (#193)**: MG4Dash Rescue 16 now spots a home screen that freezes or keeps crashing, even right after the car starts. It repairs MG4Dash, or puts the original SAIC home back, in about a minute or two, without leaving you on the "choose a home app" screen. Reading the car can no longer freeze the home screen. If needed, a file named `mg4dash_rescue.txt` at the root of a USB stick also brings the SAIC home back (an empty file is enough).
+- **"Replace SAIC home"** now waits until MG4Dash Rescue is installed and ready.
+- **Fog light button**: no longer switched off by mistake when the system's layout cannot be read.
+- **Climate pop-up on SWI131 (#192)**: indicator lamps and set temperature are back.
+- **Keep climate on** tells MG4Link that the driver is away (MG4Link #98).
+- **Front wheel in 3/4 view**: no more still piece at the top of the rim while it turns.
+- **Log**: no line lost when the log is saved, in particular just before a crash.
+
 ## 1.9.0 (2026-12-06)
 
 **MG4Dash 1.9.0**: everything since 1.8.0 (the 1.8.1 betas 1 to 16, plus the latest changes). Install over 1.8.0 or any beta.
