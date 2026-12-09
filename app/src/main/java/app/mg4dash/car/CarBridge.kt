@@ -284,6 +284,7 @@ object CarBridge {
                 }
                 refreshHvac()
                 refreshHeating()
+                if (!BuildConfig.MOCK) refreshChargeCable()
                 if (tick % 3 == 0L) refreshEnergy()
             } catch (e: Exception) {
                 Log.w(TAG, "poll: ${e.message}")
@@ -679,6 +680,17 @@ object CarBridge {
         _state.commit(reading, read) { held(it) }
     }
 
+    private fun refreshChargeCable() {
+        val ac = CarProps.readIntArea(CarProps.PLUG_AC, 0x1000000)
+        val dc = CarProps.readIntArea(CarProps.PLUG_DC, 0x1000000)
+        val plugged = when {
+            ac == 2 || dc == 2 -> true
+            ac == 0 && dc == 0 -> false
+            else -> null
+        }
+        if (plugged != _state.value.chargeCableConnected) _state.write { it.copy(chargeCableConnected = plugged) }
+    }
+
     private fun refreshEnergy() {
         val reading = _state.begin()
         val s = reading.before
@@ -730,8 +742,8 @@ object CarBridge {
         // BMS charge state: same scale as the EV service (10 = fast charge, found on SWI133 while
         // DC charging, issue #13); 0 with the cable plugged = connected without charging.
         val raw = i(0x2140f409)
-        val dc = i(0x2140f43f)?.takeIf { it != 0 && it != 1023 } != null
-        val ac = i(0x2140f43e)?.takeIf { it != 0 && it != 1023 } != null
+        val dc = i(CarProps.PLUG_DC)?.takeIf { it != 0 && it != 1023 } != null
+        val ac = i(CarProps.PLUG_AC)?.takeIf { it != 0 && it != 1023 } != null
         val status = when { raw != null && raw in 1..15 -> raw; dc || ac -> 7; else -> 0 }
         // Without an EV service, the properties are the only source: reread on each pass
         // (before, the first value read stayed shown: % and range frozen, issue #13).

@@ -68,6 +68,8 @@ data class VehicleState(
     val speedKmh: Float? = null,
     /** Set point limits test running (#107): the climate card says so. */
     val calibrating: Boolean = false,
+    /** Physical charge port connection, independent of charging or V2L. Null if unavailable. */
+    val chargeCableConnected: Boolean? = null,
 ) {
     companion object {
         /**

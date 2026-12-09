@@ -40,7 +40,7 @@ internal class StateCell(initial: VehicleState) {
         write { cur -> then(merge(cur, read) { stamps[it] > r.since }) }
 
     companion object {
-        const val FIELDS = 43
+        const val FIELDS = 44
 
         /** [cur] for the fields [kept], [read] for the others. */
         fun merge(cur: VehicleState, read: VehicleState, kept: (Int) -> Boolean): VehicleState {
@@ -89,6 +89,7 @@ internal class StateCell(initial: VehicleState) {
                 odometerKm = p(40, cur.odometerKm, read.odometerKm),
                 speedKmh = p(41, cur.speedKmh, read.speedKmh),
                 calibrating = p(42, cur.calibrating, read.calibrating),
+                chargeCableConnected = p(43, cur.chargeCableConnected, read.chargeCableConnected),
             )
         }
 
@@ -137,6 +138,7 @@ internal class StateCell(initial: VehicleState) {
             if (a.odometerKm != b.odometerKm) each(40)
             if (a.speedKmh != b.speedKmh) each(41)
             if (a.calibrating != b.calibrating) each(42)
+            if (a.chargeCableConnected != b.chargeCableConnected) each(43)
         }
     }
 }

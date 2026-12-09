@@ -80,7 +80,8 @@ class CarCardShots {
         for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) for (mode in PlugMode.entries) {
             val car = kotlinx.coroutines.runBlocking { PaintShop.render(ctx, look.config(view), 1f) }
             val layer = PlugLayer(ctx)
-            check(layer.prepare(view, mode))
+            val artwork = layer.load(view, mode, film = true)
+            check(artwork.hasFilm)
             val box = RectF(0f, 0f, car.width.toFloat(), car.height.toFloat())
             // The plug's corner of the picture
             val cx0 = (car.width * .7f).toInt(); val cy0 = (car.height * .15f).toInt(); val cw = car.width - cx0; val ch = (car.height * .8f).toInt()
@@ -91,7 +92,7 @@ class CarCardShots {
                 val bmp = Bitmap.createBitmap(car.width, car.height, Bitmap.Config.ARGB_8888)
                 val c = Canvas(bmp)
                 c.drawBitmap(car, null, box, null)
-                layer.draw(c, box, car, view, look.paint, mode, p, 1f)
+                layer.draw(c, box, car, view, look.paint, mode, artwork, p, (p as? PlugTimeline.Phase.Docked)?.sinceMs, 1f)
                 sc.drawBitmap(bmp, android.graphics.Rect(cx0, cy0, cx0 + cw, cy0 + ch), android.graphics.Rect((i % 5) * cw, (i / 5) * ch, (i % 5 + 1) * cw, (i / 5 + 1) * ch), null)
             }
             File(out, "film_${view.key}_${mode.file}.png").outputStream().use { strip.compress(Bitmap.CompressFormat.PNG, 100, it) }

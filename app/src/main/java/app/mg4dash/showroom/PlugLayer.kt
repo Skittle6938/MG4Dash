@@ -20,7 +20,7 @@ import android.graphics.Shader
  * the flap's painted face (the car's own picture, moved), its edge tinted by the paint, the film, the socket's glow,
  * then the current's dashes. One film sheet decoded at a time, freed after the film; dock, edge dock and glow kept.
  */
-class PlugLayer(private val context: Context) {
+internal class PlugLayer(private val context: Context) {
     private val data = PlugData.get(context)
     private val bmp = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val face = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -33,47 +33,36 @@ class PlugLayer(private val context: Context) {
     private val values = FloatArray(9)
     private val faceMatrix = ColorMatrix()
 
-    private var sheetKey: String? = null
-    private var sheet: Bitmap? = null
-    private var rimSheet: Bitmap? = null
-    private val kept = HashMap<String, Bitmap>()
     private var outline: Path? = null
     private var outlineView: PaintShop.View? = null
     private var cable: Path? = null
     private var cableView: PaintShop.View? = null
-    private var tintFor: CarPaint? = null
+    private var tintFor: Pair<CarPaint, Float>? = null
 
     private fun decode(name: String): Bitmap? = try {
         context.assets.open("showroom/$name").use { BitmapFactory.decodeStream(it) }
     } catch (e: Exception) { app.mg4dash.system.Log.w("Plug", "$name: ${e.message}"); null }
 
-    private fun keep(name: String): Bitmap? = kept[name] ?: decode(name)?.also { kept[name] = it }
-
-    /** The film's sheets of [view] and [mode] read (off the main thread): false if they could not be. */
-    fun prepare(view: PaintShop.View, mode: PlugMode): Boolean {
-        val key = "plug_${view.key}_${mode.file}.webp"
-        val s = if (sheetKey == key && sheet != null) sheet else decode(key)
-        val r = rimSheet ?: decode("plug_rim_${view.key}.webp")
-        synchronized(this) { if (sheetKey != key) sheet?.recycle(); sheet = s; sheetKey = key; rimSheet = r }
-        docked(view, mode)
-        return s != null && r != null
+    data class Artwork(
+        val dock: Bitmap?, val rimDock: Bitmap?, val glow: Bitmap?,
+        val film: Bitmap?, val rimFilm: Bitmap?,
+    ) {
+        val hasFilm get() = film != null && rimFilm != null
     }
 
-    /** The plugged-in pictures of [view] and [mode] read (small, kept). */
-    fun docked(view: PaintShop.View, mode: PlugMode) {
-        keep("plug_dock_${view.key}_${mode.file}.webp"); keep("plug_rimdock_${view.key}.webp"); keep("plug_glow_${view.key}_${mode.file}.webp")
-    }
-
-    /** The film over: its sheets freed (5.8 MB in three-quarter view, 8 MB in profile). */
-    fun release() = synchronized(this) {
-        sheet?.recycle(); sheet = null; sheetKey = null
-        rimSheet?.recycle(); rimSheet = null
+    /** Read off the main thread. Both surfaces share the small docked images, and keep film sheets only while needed. */
+    fun load(view: PaintShop.View, mode: PlugMode, film: Boolean): Artwork {
+        fun still(name: String) = synchronized(stills) { stills[name] ?: decode(name)?.also { stills[name] = it } }
+        val key = "${view.key}_${mode.file}"
+        return Artwork(still("plug_dock_$key.webp"), still("plug_rimdock_${view.key}.webp"),
+            still("plug_glow_$key.webp"), if (film) decode("plug_$key.webp") else null,
+            if (film) decode("plug_rim_${view.key}.webp") else null)
     }
 
     /** The paint's base colour over the edge's white, in linear light, back to sRGB (each factor at most 1). */
     private fun tint(p: CarPaint, white: Float) {
-        if (tintFor === p) return
-        tintFor = p
+        if (tintFor?.first === p && tintFor?.second == white) return
+        tintFor = p to white
         val f = FloatArray(3) { PaintShop.toByte(minOf(p.linear[it] / white, 1f)) / 255f }
         rim.colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setScale(f[0], f[1], f[2], 1f) })
     }
@@ -87,7 +76,8 @@ class PlugLayer(private val context: Context) {
      * Draws the plug of [mode] in [phase] over the car picture [car] drawn at [box] ([view], painted [paint]); [cardScale]:
      * the dashes' size factor (1.5 on the home card).
      */
-    fun draw(canvas: Canvas, box: RectF, car: Bitmap, view: PaintShop.View, paint: CarPaint, mode: PlugMode, phase: PlugTimeline.Phase, cardScale: Float = 1.5f) {
+    fun draw(canvas: Canvas, box: RectF, car: Bitmap, view: PaintShop.View, paint: CarPaint, mode: PlugMode,
+        art: Artwork, phase: PlugTimeline.Phase, flowSinceMs: Long?, cardScale: Float = 1.5f) {
         val v = data.views[view] ?: return
         if (phase is PlugTimeline.Phase.Rest) return
         val k = box.width() / v.w
@@ -99,26 +89,27 @@ class PlugLayer(private val context: Context) {
             is PlugTimeline.Phase.Film -> {
                 val n = phase.frame
                 v.face.getOrNull(n)?.let { drawFace(canvas, car, v, it) }
-                synchronized(this) {
-                    rimSheet?.let { cell(canvas, it, n, v.rimBox, rim) }
-                    sheet?.let { cell(canvas, it, n, v.box, bmp) }
-                }
+                art.rimFilm?.let { cell(canvas, it, n, v.rimBox, rim) }
+                art.film?.let { cell(canvas, it, n, v.box, bmp) }
             }
             is PlugTimeline.Phase.Docked -> {
                 val t = phase.sinceMs / 1000f
                 // In three-quarter view the face stays open (its last matrix); in profile it is only seen at frames 1 to 4
                 if (view == PaintShop.View.Q34) v.face.lastOrNull()?.let { drawFace(canvas, car, v, it) }
-                kept["plug_rimdock_${view.key}.webp"]?.let { canvas.drawBitmap(it, null, v.rimBox, rim) }
-                kept["plug_dock_${view.key}_${mode.file}.webp"]?.let { canvas.drawBitmap(it, null, v.box, bmp) }
-                kept["plug_glow_${view.key}_${mode.file}.webp"]?.let { bmp.alpha = (glow(t) * 255).toInt(); canvas.drawBitmap(it, null, v.box, bmp); bmp.alpha = 255 }
-                val color = data.colors.getValue(mode)
-                // The plug-in ring, brief
-                if (t < RING_S) {
-                    val p = t / RING_S
-                    ring.color = color; ring.alpha = ((1f - p) * 255).toInt(); ring.strokeWidth = v.dash[0] * cardScale
-                    canvas.drawCircle(v.socket[0], v.socket[1], v.ping / 2f * (1f - (1f - p) * (1f - p)), ring)
+                art.rimDock?.let { canvas.drawBitmap(it, null, v.rimBox, rim) }
+                art.dock?.let { canvas.drawBitmap(it, null, v.box, bmp) }
+                if (flowSinceMs != null) {
+                    val flow = flowSinceMs / 1000f
+                    art.glow?.let { bmp.alpha = (glow(flow) * 255).toInt(); canvas.drawBitmap(it, null, v.box, bmp); bmp.alpha = 255 }
+                    val color = data.colors.getValue(mode)
+                    // The plug-in ring, brief
+                    if (t < RING_S) {
+                        val p = t / RING_S
+                        ring.color = color; ring.alpha = ((1f - p) * 255).toInt(); ring.strokeWidth = v.dash[0] * cardScale
+                        canvas.drawCircle(v.socket[0], v.socket[1], v.ping / 2f * (1f - (1f - p) * (1f - p)), ring)
+                    }
+                    drawCurrent(canvas, v, view, color, mode, flow, cardScale)
                 }
-                drawCurrent(canvas, v, view, color, mode, t, cardScale)
             }
             else -> {}
         }
@@ -167,6 +158,7 @@ class PlugLayer(private val context: Context) {
     }
 
     companion object {
+        private val stills = HashMap<String, Bitmap>()
         const val RING_S = .75f
         const val DASH_DELAY_S = .15f
         const val DASH_IN_S = .6f

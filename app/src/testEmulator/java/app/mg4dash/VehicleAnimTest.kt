@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import app.mg4dash.car.CarBridge
 import app.mg4dash.pages.VehicleActivity
 import app.mg4dash.showroom.CarLook
 import app.mg4dash.showroom.CarStage
@@ -156,6 +157,53 @@ class VehicleAnimTest {
         watch(a, 2_000)
         assertEquals("no read with the option off", 0, reads)
         stageOf(a).motion.let { assertTrue("nothing set", it.shownSignal == app.mg4dash.showroom.CarMotion.Signal.NONE && !it.shownBrake && !it.turning) }
+    }
+
+    @Test fun vehicleShowsTheConnectionFilmBeforeChargingAndKeepsTheCableWhenPaused() {
+        val before = CarBridge.state.value
+        CarBridge.testState { it.copy(chargeCableConnected = false, chargeStatus = 0, dischargeCtrl = null) }
+        CarLook(ctx).threeQuarter = true
+        val controller = Robolectric.buildActivity(VehicleActivity::class.java).setup()
+        try {
+            val a = controller.get()
+            watch(a, 2_500)
+            val car = stageOf(a).car
+            car.floor = false
+            val looper = shadowOf(Looper.getMainLooper())
+            val scratch = Bitmap.createBitmap(car.width, car.height, Bitmap.Config.ARGB_8888)
+            fun capture(): Bitmap {
+                scratch.eraseColor(0)
+                car.draw(Canvas(scratch))
+                return scratch
+            }
+            val unplugged = capture().copy(Bitmap.Config.ARGB_8888, false)
+            CarBridge.testState { it.copy(chargeCableConnected = true) }
+            // Asset loading is asynchronous. Once the first moving frame arrives, the rest uses the test clock.
+            for (attempt in 0 until 80) {
+                if (!capture().sameAs(unplugged)) break
+                looper.idleFor(35, TimeUnit.MILLISECONDS)
+                Thread.sleep(10)
+            }
+            val connecting = capture().copy(Bitmap.Config.ARGB_8888, false)
+            assertTrue("the cable moves while charge status still says unplugged", !connecting.sameAs(unplugged))
+            looper.idleFor(3_000, TimeUnit.MILLISECONDS)
+            val docked = capture().copy(Bitmap.Config.ARGB_8888, false)
+            assertTrue("the film settles with the cable docked", !docked.sameAs(connecting) && !docked.sameAs(unplugged))
+            assertEquals(0, CarBridge.state.value.chargeStatus)
+
+            CarBridge.testState { it.copy(chargeStatus = 1) }
+            looper.idleFor(850, TimeUnit.MILLISECONDS)
+            assertTrue("charging lights up the already docked cable", !capture().sameAs(docked))
+            CarBridge.testState { it.copy(chargeStatus = 9) }
+            looper.idle()
+            assertTrue("a charging pause leaves the cable docked and unlit", capture().sameAs(docked))
+            CarBridge.testState { it.copy(chargeCableConnected = false) }
+            looper.idle()
+            assertTrue("a physical unplug removes the cable", capture().sameAs(unplugged))
+        } finally {
+            controller.pause().stop().destroy()
+            CarBridge.testState { before }
+        }
     }
 
     @Test fun maintenanceReadsNothing() {

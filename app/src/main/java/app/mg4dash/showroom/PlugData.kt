@@ -2,6 +2,7 @@ package app.mg4dash.showroom
 
 import android.content.Context
 import android.graphics.RectF
+import app.mg4dash.car.VehicleState
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -59,12 +60,26 @@ class PlugData(
     }
 }
 
-/** What the plug brings: a charge (the current goes to the car) or V2L (it comes out of it). */
+/** The charging connector or the V2L adapter. */
 enum class PlugMode(val file: String) { CHARGE("charge"), V2L("v2l") }
 
+internal data class PlugState(val connected: Boolean?, val mode: PlugMode, val flowing: Boolean) {
+    companion object {
+        fun from(s: VehicleState): PlugState {
+            val status = s.chargeStatus
+            val discharging = VehicleState.isDischarging(s)
+            val connected = s.chargeCableConnected
+                ?: if (discharging) true else status?.let { VehicleState.isPlugged(it) }
+            val mode = if (discharging || VehicleState.isDischargeMode(status)) PlugMode.V2L else PlugMode.CHARGE
+            val flowing = connected == true && (discharging || VehicleState.isCharging(status))
+            return PlugState(connected, mode, flowing)
+        }
+    }
+}
+
 /**
- * The plug film's time (#171): played once when a charge or a V2L starts while the card is shown; shown already
- * plugged, without the film, when the card appears during one; the car back on its own at the end.
+ * The plug film plays on a connection observed while the car is shown. Opening a view with the cable already in
+ * shows it docked. Current flow has its own timing and does not change this timeline.
  */
 class PlugTimeline(private val rest: Float, private val dock: Float, private val frameTimes: FloatArray) {
     sealed class Phase {
@@ -76,9 +91,8 @@ class PlugTimeline(private val rest: Float, private val dock: Float, private val
         data class Docked(val sinceMs: Long) : Phase()
     }
 
-    var mode: PlugMode? = null
+    var connected: Boolean? = null
         private set
-    private var seen = false
     /** The film's start, null when none plays (or it waits for its pictures: [begin]). */
     private var start: Long? = null
     private var dockAt = 0L
@@ -87,19 +101,18 @@ class PlugTimeline(private val rest: Float, private val dock: Float, private val
         private set
 
     /** The card shown again: its first reading shows the state as it is, without the film. */
-    fun reset() { seen = false; waiting = false; start = null }
+    fun reset() { connected = null; waiting = false; start = null }
 
-    /** The car's state read at [now]: true when a film should start (its pictures to prepare, then [begin]). */
-    fun update(m: PlugMode?, now: Long): Boolean {
-        val first = !seen; seen = true
-        if (m == mode && !first) return false
-        val prev = mode; mode = m
+    /** A known unplugged-to-plugged transition waits for its pictures before [begin]. */
+    fun update(plugged: Boolean?, now: Long) {
+        if (plugged == null || plugged == connected) return
+        val previous = connected
+        connected = plugged
         start = null; waiting = false
-        if (m == null) return false
-        // Shown during a charge already running, or from charge to V2L directly: plugged at once
-        if (first || prev != null) { dockAt = now - SETTLED_MS; return false }
-        waiting = true
-        return true
+        if (plugged) {
+            waiting = previous == false
+            dockAt = now - SETTLED_MS
+        }
     }
 
     /** The film's pictures ready: it starts at [now]. */
@@ -112,7 +125,7 @@ class PlugTimeline(private val rest: Float, private val dock: Float, private val
     fun skip(now: Long) { if (waiting) { waiting = false; dockAt = now - SETTLED_MS } }
 
     fun phase(now: Long): Phase {
-        if (mode == null || waiting) return Phase.Rest
+        if (connected != true || waiting) return Phase.Rest
         val s = start
         if (s == null || now >= dockAt) return Phase.Docked(now - dockAt)
         val t = (now - s) / 1000f - rest
