@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta1 (2026-12-09)
+
+## What's new
+
+- **Rain radar on the map (#200)**: long press the map card › *Rain radar* (off by default). Rain from RainViewer over the OpenStreetMap map, refreshed every 10 minutes while the map shows. Turning it on sets the map zoom to 11, where showers are visible; the map's default zoom is now set with − / +, from 9 to 18. Turning it off brings your zoom back. Nothing is downloaded while the option is off.
+- **Update checks (#201)**: when GitHub limits checks from your connection (shared mobile networks), the Updates line now says so with the time to try again, instead of a generic error, and official releases are still found without GitHub's API. A wrong car date or time is named when the secure connection is refused. Fewer requests per check.
+- **SWI165 (#195)**: heated seats and steering wheel buttons shown without setting anything.
+
 ## 1.9.1 (2026-12-09)
 
 **MG4Dash 1.9.1: recommended update for everyone.** If MG4Dash ever freezes, you can now always get the original SAIC home screen back. Install over 1.9.0 or any beta.
