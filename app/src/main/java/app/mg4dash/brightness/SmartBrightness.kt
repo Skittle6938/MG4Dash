@@ -233,6 +233,7 @@ object SmartBrightness {
 
     private val learn = Runnable { learnNow() }
     @Volatile private var pending = -1
+    @Volatile private var pendingFor: Pair<String, String>? = null
 
     /** The slider moved to [value] (0 to 255), [final] once let go: learnt when left alone [STABLE_MS]. */
     fun userSet(c: Context, value: Int, final: Boolean) {
@@ -242,6 +243,8 @@ object SmartBrightness {
         userUntil = SystemClock.uptimeMillis() + STABLE_MS + 500
         worker.removeCallbacks(learn)
         pending = value
+        // Learnt for the profile and the look of the release: a switch before it is learnt drops the point
+        pendingFor = app.mg4dash.system.Profiles.current(c).id to curveKey(c)
         if (final) worker.postDelayed(learn, STABLE_MS)
     }
 
@@ -249,14 +252,22 @@ object SmartBrightness {
         val c = ctx ?: return
         val v = pending.takeIf { it >= 0 } ?: return
         pending = -1
+        val key = curveKey(c)
+        if (pendingFor != app.mg4dash.system.Profiles.current(c).id to key) { Log.i(TAG, "not learnt: profile or look changed since the release"); return }
         val now = System.currentTimeMillis()
         val lux = lightNow(now, app.mg4dash.system.SunTimes.position(c), lights ?: readLights(), SkyForecast.at(now))
-        val cur = curve(c)
-        // Only a correction: a value the curve already gives is not a point
-        if (Math.abs(target(cur, lux) - v) < MIN_CHANGE * 255) { written = v; return }
-        val next = cur.with(LightEstimator.level(lux), lights == true, fromSetting(v), now)
-        Prefs(c).raw.edit().putString(curveKey(c), next.encode()).apply()
-        written = v
-        Log.i(TAG, "learnt: ${Math.round(lux)} lux${if (lights == true) ", lights on" else ""} → ${Math.round(fromSetting(v) * 100)} % (${next.points.size} points)")
+        val lightsOn = lights == true
+        // Read and written on the main thread, where a profile switch replaces the curves: never one profile's
+        // curve written into another's
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (pendingFor != app.mg4dash.system.Profiles.current(c).id to curveKey(c)) { Log.i(TAG, "not learnt: profile or look changed since the release"); return@post }
+            val cur = curve(c)
+            // Only a correction: a value the curve already gives is not a point
+            if (Math.abs(target(cur, lux) - v) < MIN_CHANGE * 255) { written = v; return@post }
+            val next = cur.with(LightEstimator.level(lux), lightsOn, fromSetting(v), now)
+            Prefs(c).raw.edit().putString(key, next.encode()).apply()
+            written = v
+            Log.i(TAG, "learnt: ${Math.round(lux)} lux${if (lightsOn) ", lights on" else ""} → ${Math.round(fromSetting(v) * 100)} % (${next.points.size} points)")
+        }
     }
 }
