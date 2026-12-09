@@ -22,6 +22,9 @@ final class StarChord {
         return -1;
     }
 
+    /** A key reported at [now], [longPress] its "long press" flag; returns when the chord is due, or -1. */
+    long key(int code, boolean down, boolean longPress, long now) { return key(code, down, now); }
+
     /** A key reported at [now] (elapsed realtime); returns when the chord is due, or -1. */
     long key(int code, boolean down, long now) {
         int s = side(code);

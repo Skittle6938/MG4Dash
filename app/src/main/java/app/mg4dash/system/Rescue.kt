@@ -36,8 +36,12 @@ object Rescue {
         RescueLink.sync(context, word)
     }
 
+    /** Test seam: how many signs of life were asked in this process (counted before anything else). */
+    @Volatile internal var aliveAsked = 0
+
     /** MG4Dash's sign of life during this head unit boot: home's first frame drawn. */
     fun alive(context: Context) {
+        aliveAsked++
         if (BuildConfig.MOCK) return
         try {
             val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)

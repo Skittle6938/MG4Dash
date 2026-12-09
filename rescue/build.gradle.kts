@@ -45,6 +45,9 @@ dependencies {
 
 // Failing tests in full in the CI log (the build runs with -q)
 tasks.withType<Test>().configureEach {
+    // The property tests' size and seed, given with -PrescueCases=… -PrescueSeed=… (10 000 cases, a fixed seed otherwise)
+    project.findProperty("rescueCases")?.let { systemProperty("rescue.cases", it.toString()) }
+    project.findProperty("rescueSeed")?.let { systemProperty("rescue.seed", it.toString()) }
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
