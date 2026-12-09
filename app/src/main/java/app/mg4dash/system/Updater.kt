@@ -50,7 +50,8 @@ object Updater {
     }
 
     /** [block], or when it fails (not for want of any internet) the release page's latest official release. */
-    private fun orFromPage(api: String, block: () -> Release?): Release? = try { block() } catch (e: Exception) {
+    private fun orFromPage(api: String, block: () -> Release?): Release? = within(CHECK_MS) { orFromPageNow(api, block) }
+    private fun orFromPageNow(api: String, block: () -> Release?): Release? = try { block() } catch (e: Exception) {
         if (e is Download.NoInternet) throw e
         val page = try { fromPage(api, ::location, ::page, ::size) } catch (p: Exception) { Log.w(TAG, "release page: ${p.message}"); null }
         if (page == null) throw e
@@ -113,6 +114,27 @@ object Updater {
     /** Latest non-beta release, even older than the last ten pre-releases. Network: off the main thread. */
     fun latestStable(): Release? = orFromPage(API_STABLE) { parse(JSONObject(get(API_STABLE))) }
 
+    /**
+     * A server's refusal that holds for every network (4xx but a timeout or a limit): [Download.firstWorking] does
+     * not ask again over the next one (each request counts against GitHub's limit, #201).
+     */
+    class HttpRefused(val code: Int) : java.io.IOException("HTTP $code"), Download.Final
+    internal fun httpError(code: Int): Exception =
+        if (code in 400..499 && code != 408 && code != 425 && code != 429) HttpRefused(code) else IllegalStateException("HTTP $code")
+
+    /** When the whole check (API, then the release page) must be over: one limit, not one per request. */
+    private val deadline = ThreadLocal<Long?>()
+    private fun <T> within(ms: Long, block: () -> T): T {
+        if (deadline.get() != null) return block()
+        deadline.set(System.nanoTime() / 1_000_000 + ms)
+        try { return block() } finally { deadline.remove() }
+    }
+    /** The time left of the check under way, or [CHECK_MS]; none left ends it. */
+    private fun left(): Long {
+        val end = deadline.get() ?: return CHECK_MS
+        return (end - System.nanoTime() / 1_000_000).takeIf { it > 0 } ?: throw java.io.IOException("check: ${CHECK_MS / 1000} s gone")
+    }
+
     /** Tests: where the release pages are read. */
     @androidx.annotation.VisibleForTesting internal var pageHost = "https://github.com"
 
@@ -131,23 +153,23 @@ object Updater {
     /** The redirection's target of [url] (not followed), or null. */
     private fun location(url: String): String? = web(url, "release page") { c ->
         c.instanceFollowRedirects = false
-        if (c.responseCode !in 300..399) throw IllegalStateException("HTTP ${c.responseCode}")
+        if (c.responseCode !in 300..399) throw httpError(c.responseCode)
         c.getHeaderField("Location")
     }
 
     private fun page(url: String): String = web(url, "asset list") { c ->
-        if (c.responseCode != 200) throw IllegalStateException("HTTP ${c.responseCode}")
+        if (c.responseCode != 200) throw httpError(c.responseCode)
         c.inputStream.bufferedReader().use { r -> CharArray(400_000).let { b -> var n = 0; while (n < b.size) { val k = r.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n) } }
     }
 
     private fun size(url: String): Long = web(url, "APK size") { c ->
         c.requestMethod = "HEAD"
-        if (c.responseCode != 200) throw IllegalStateException("HTTP ${c.responseCode}")
+        if (c.responseCode != 200) throw httpError(c.responseCode)
         c.contentLengthLong.coerceAtLeast(0L)
     }
 
     private fun <T> web(url: String, what: String, block: (HttpURLConnection) -> T): T = DataUsage.tag(DataUsage.Use.UPDATES) {
-        Download.firstWorking(app.mg4dash.Tr.app, what, host = URL(url).host, totalMs = CHECK_MS) { net ->
+        Download.firstWorking(app.mg4dash.Tr.app, what, host = URL(url).host, totalMs = left()) { net ->
             val c = (if (net != null) net.openConnection(URL(url)) else URL(url).openConnection()) as HttpURLConnection
             try { c.connectTimeout = 8000; c.readTimeout = 15000; c.setRequestProperty("User-Agent", "MG4Dash"); block(c) } finally { c.disconnect() }
         }
@@ -196,7 +218,7 @@ object Updater {
 
     private fun get(api: String): String = DataUsage.tag(DataUsage.Use.UPDATES) {
         Download.firstWorking(app.mg4dash.Tr.app, "check ${URL(api).path.substringAfter("/repos/").substringBefore("/releases")}",
-            host = URL(api).host, totalMs = CHECK_MS) { getUntagged(api, it) }
+            host = URL(api).host, totalMs = left()) { getUntagged(api, it) }
     }
     private fun getUntagged(api: String, net: android.net.Network?): String {
         val c = (if (net != null) net.openConnection(URL(api)) else URL(api).openConnection()) as HttpURLConnection
@@ -207,7 +229,7 @@ object Updater {
             val code = c.responseCode
             rateLimit(code, c.getHeaderField("X-RateLimit-Remaining"), c.getHeaderField("X-RateLimit-Reset"),
                 c.getHeaderField("Retry-After"), System.currentTimeMillis())?.let { throw it }
-            if (code != 200) throw IllegalStateException("HTTP $code")
+            if (code != 200) throw httpError(code)
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally { c.disconnect() }
     }
