@@ -610,23 +610,11 @@ class PowerFx(private val context: Context) : Drawable() {
         val bx = badgeArea.centerX() - bw / 2f; val by = badgeArea.centerY()
         drawBadge(c, bx, by, bw, bh, cCold, text, bx + bh * 0.45f + icon)
         // Small shooting star in front of the text
-        val ix = bx + bh * 0.45f; val s = icon
-        stroke.color = cCold; stroke.strokeWidth = 2f * d
-        for (j in 0..2) {
-            stroke.alpha = 255 - j * 70
-            val yy = by + (j - 1) * s * 0.22f
-            c.drawLine(ix + s * (0.05f + j * 0.12f), yy, ix + s * 0.62f, yy, stroke)
-        }
-        val px = ix + s * 0.72f; val r4 = s * 0.2f
-        path.reset()
-        path.moveTo(px, by - r4 * 1.6f); path.lineTo(px + r4 * 0.4f, by - r4 * 0.4f); path.lineTo(px + r4 * 1.6f, by)
-        path.lineTo(px + r4 * 0.4f, by + r4 * 0.4f); path.lineTo(px, by + r4 * 1.6f); path.lineTo(px - r4 * 0.4f, by + r4 * 0.4f)
-        path.lineTo(px - r4 * 1.6f, by); path.lineTo(px - r4 * 0.4f, by - r4 * 0.4f); path.close()
-        paint.shader = null; paint.color = 0xFFFFFFFF.toInt(); paint.alpha = 255; c.drawPath(path, paint)
+        iconStar(c, bx + bh * 0.45f, by, icon, cCold, strokeW = 2f * d, fill = 0xFFFFFFFF.toInt())
     }
 
-    private fun iconStar(c: Canvas, ix: Float, by: Float, s: Float, color: Int) {
-        stroke.shader = null; stroke.color = color; stroke.strokeWidth = s * 0.09f
+    private fun iconStar(c: Canvas, ix: Float, by: Float, s: Float, color: Int, strokeW: Float = s * 0.09f, fill: Int = color) {
+        stroke.shader = null; stroke.color = color; stroke.strokeWidth = strokeW
         for (j in 0..2) {
             stroke.alpha = 255 - j * 70
             val yy = by + (j - 1) * s * 0.22f
@@ -637,7 +625,7 @@ class PowerFx(private val context: Context) : Drawable() {
         path.moveTo(px, by - r4 * 1.6f); path.lineTo(px + r4 * 0.4f, by - r4 * 0.4f); path.lineTo(px + r4 * 1.6f, by)
         path.lineTo(px + r4 * 0.4f, by + r4 * 0.4f); path.lineTo(px, by + r4 * 1.6f); path.lineTo(px - r4 * 0.4f, by + r4 * 0.4f)
         path.lineTo(px - r4 * 1.6f, by); path.lineTo(px - r4 * 0.4f, by - r4 * 0.4f); path.close()
-        paint.shader = null; paint.color = color; paint.alpha = 255; c.drawPath(path, paint)
+        paint.shader = null; paint.color = fill; paint.alpha = 255; c.drawPath(path, paint)
     }
 
     private fun drawHyperRest(c: Canvas, now: Long, dt: Float, b: Rect, w: Float, h: Float, cx: Float, cy: Float, aspect: Float, sinceStart: Long) {

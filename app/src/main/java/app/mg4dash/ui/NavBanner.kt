@@ -51,33 +51,19 @@ class NavBanner(context: Context) : LinearLayout(context) {
         if (n == null) { visibility = GONE; return }
         visibility = VISIBLE
         arrow.set(n)
-        distance.text = n.distanceMeters?.takeIf { it > 0 }?.let { formatDistance(it) } ?: ""
+        distance.text = n.distanceMeters?.takeIf { it > 0 }?.let { app.mg4dash.system.Units.navDistance(context, it) } ?: ""
         distance.visibility = if (distance.text.isEmpty()) GONE else VISIBLE
         road.text = n.road.ifBlank { n.actionText }
         road.visibility = if (road.text.isEmpty()) GONE else VISIBLE
         val left = listOfNotNull(
             n.totalSeconds?.takeIf { it > 0 }?.let { s -> if (s >= 3600) "${s / 3600} h ${(s % 3600) / 60} min" else "${(s + 59) / 60} min" },
-            n.totalMeters?.takeIf { it > 0 }?.let { formatDistance(it) },
+            n.totalMeters?.takeIf { it > 0 }?.let { app.mg4dash.system.Units.navDistance(context, it) },
             n.arrival.takeIf { it.isNotBlank() }?.let { "→ $it" },
         )
         eta.text = left.joinToString("  ·  ")
         eta.visibility = if (left.isEmpty()) GONE else VISIBLE
     }
 
-    private fun formatDistance(m: Int): String = if (app.mg4dash.system.Units.miles(context)) {
-        // Miles above 0.1 mi, otherwise yards (British usage)
-        val mi = m / 1609.344f
-        when {
-            mi >= 10f -> "${Math.round(mi)} mi"
-            mi >= 0.1f -> String.format(Locale.getDefault(), "%.1f mi", mi)
-            else -> "${(Math.round(m * 1.0936f) / 10) * 10} yd"
-        }
-    } else when {
-        m >= 10_000 -> "${Math.round(m / 1000f)} km"
-        m >= 1000 -> String.format(Locale.getDefault(), "%.1f km", m / 1000f)
-        m >= 100 -> "${(m / 50) * 50} m"
-        else -> "${(m / 10) * 10} m"
-    }
 }
 
 /** Drawn manoeuvre (straight, turn, U-turn, roundabout with its exit, arrival): see [NavGlyph]. */
