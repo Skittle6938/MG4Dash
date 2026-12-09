@@ -103,12 +103,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         val icon = if (light) color(R.color.text_value) else 0xFFE8EEF8.toInt()
 
         // Padlock button
-        val lcy = lockTop + lockSize / 2
-        if (unlocked) { halo.color = withAlpha(accent, .32f); canvas.drawCircle(cx, lcy, lockSize / 2, halo) }
-        fill.color = bg; canvas.drawCircle(cx, lcy, lockSize / 2, fill)
-        line.strokeWidth = dp(1.5f); line.color = if (unlocked) accent else border
-        canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)
-        drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = padlockOpen(locked))
+        lockButton(canvas, cx, unlocked, bg, border, icon)
         text.color = if (unlocked) accent else color(R.color.text_sub)
         if (compact == null) canvas.drawText(context.getString(when (locked) { true -> R.string.vh_locked; false -> R.string.vh_unlocked; null -> R.string.vh_doors }), cx, lockWordY, text)
 
@@ -163,6 +158,16 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private fun slot(i: Int) = barTop + (barBottom - barTop) * (i + .5f) / 4f
     private val cText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
 
+    /** The padlock's round button: a halo when unlocked, the fill, its ring and the padlock. */
+    private fun lockButton(canvas: Canvas, cx: Float, unlocked: Boolean, bg: Int, border: Int, icon: Int) {
+        val lcy = lockTop + lockSize / 2
+        if (unlocked) { halo.color = withAlpha(accent, .32f); canvas.drawCircle(cx, lcy, lockSize / 2, halo) }
+        fill.color = bg; canvas.drawCircle(cx, lcy, lockSize / 2, fill)
+        line.strokeWidth = dp(1.5f); line.color = if (unlocked) accent else border
+        canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)
+        drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = padlockOpen(locked))
+    }
+
     private fun drawCompact(canvas: Canvas) {
         val cx = width / 2f
         val unlocked = locked == false
@@ -170,12 +175,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         val bg = color(R.color.panel_raised) or 0xFF000000.toInt()
         val border = color(R.color.panel_border)
         val icon = if (light) color(R.color.text_value) else 0xFFE8EEF8.toInt()
-        val lcy = lockTop + lockSize / 2
-        if (unlocked) { halo.color = withAlpha(accent, .32f); canvas.drawCircle(cx, lcy, lockSize / 2, halo) }
-        fill.color = bg; canvas.drawCircle(cx, lcy, lockSize / 2, fill)
-        line.strokeWidth = dp(1.5f); line.color = if (unlocked) accent else border
-        canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)
-        drawPadlock(canvas, cx, lcy, if (unlocked) accent else icon, open = padlockOpen(locked))
+        lockButton(canvas, cx, unlocked, bg, border, icon)
         if (!windowsShown) return
         r.set(cx - toggleW / 2, barTop, cx + toggleW / 2, barBottom)
         fill.color = bg; canvas.drawRoundRect(r, toggleW / 2, toggleW / 2, fill)

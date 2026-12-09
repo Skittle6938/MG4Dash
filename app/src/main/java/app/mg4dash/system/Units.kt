@@ -53,4 +53,19 @@ object Units {
     }
 
     fun consText(c: Context, per100: Float): String = String.format(Locale.getDefault(), "%.1f", cons(c, per100))
+
+    /** A guidance distance: km above 1 km, rounded metres below; miles above 0.1 mi, then yards (British usage). */
+    fun navDistance(context: Context, m: Int): String = if (miles(context)) {
+        val mi = m / 1609.344f
+        when {
+            mi >= 10f -> "${Math.round(mi)} mi"
+            mi >= 0.1f -> String.format(java.util.Locale.getDefault(), "%.1f mi", mi)
+            else -> "${(Math.round(m * 1.0936f) / 10) * 10} yd"
+        }
+    } else when {
+        m >= 10_000 -> "${Math.round(m / 1000f)} km"
+        m >= 1000 -> String.format(java.util.Locale.getDefault(), "%.1f km", m / 1000f)
+        m >= 100 -> "${(m / 50) * 50} m"
+        else -> "${(m / 10) * 10} m"
+    }
 }

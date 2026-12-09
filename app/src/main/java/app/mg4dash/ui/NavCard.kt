@@ -69,7 +69,7 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
         if (built != want) build(want.first, want.second)
         if (n == null) return
         arrow?.set(n)
-        distance?.text = n.distanceMeters?.takeIf { it >= 0 }?.let { distanceText(it) } ?: ""
+        distance?.text = n.distanceMeters?.takeIf { it >= 0 }?.let { app.mg4dash.system.Units.navDistance(context, it) } ?: ""
         val ex = exitText(n)
         // A street name, else Android Auto's own words
         val street = n.road.ifBlank { n.actionText }
@@ -92,7 +92,7 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
         }
         batteryLabel?.visibility = if (b != null) VISIBLE else GONE
         val minutes = n.totalSeconds?.takeIf { it > 0 }?.let { minutesText(it) }
-        val left = n.totalMeters?.takeIf { it > 0 }?.let { distanceText(it) }
+        val left = n.totalMeters?.takeIf { it > 0 }?.let { app.mg4dash.system.Units.navDistance(context, it) }
         val at = n.arrival.takeIf { it.isNotBlank() }
         trip?.text = listOfNotNull(minutes, left, at).joinToString(" · ")
         time?.text = minutes.orEmpty(); km?.text = left.orEmpty()
@@ -103,20 +103,6 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
         val e = n.exitNumber?.takeIf { it > 0 } ?: return ""
         if (n.eventType !in ROUNDABOUTS) return ""
         return if (e == 1) context.getString(R.string.nav_exit_first) else context.getString(R.string.nav_exit_n, e)
-    }
-
-    private fun distanceText(m: Int): String = if (app.mg4dash.system.Units.miles(context)) {
-        val mi = m / 1609.344f
-        when {
-            mi >= 10f -> "${Math.round(mi)} mi"
-            mi >= 0.1f -> String.format(Locale.getDefault(), "%.1f mi", mi)
-            else -> "${(Math.round(m * 1.0936f) / 10) * 10} yd"
-        }
-    } else when {
-        m >= 10_000 -> "${Math.round(m / 1000f)} km"
-        m >= 1000 -> String.format(Locale.getDefault(), "%.1f km", m / 1000f)
-        m >= 100 -> "${(m / 50) * 50} m"
-        else -> "${(m / 10) * 10} m"
     }
 
     private fun minutesText(s: Long): String = if (s >= 3600) "${s / 3600} h ${String.format(Locale.US, "%02d", (s % 3600) / 60)}" else "${(s + 59) / 60} min"

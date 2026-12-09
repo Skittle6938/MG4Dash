@@ -529,33 +529,10 @@ class ClimateActivity : PageActivity() {
         d = app.mg4dash.ui.Windows.show(this, getString(R.string.cl_side_title), row, widthDp = 560)
     }
 
-    // Air direction: table decoded by MG4Control (this is not a bit mask).
-    private fun partsOf(d: Int?): BooleanArray? = when (d) {
-        0 -> booleanArrayOf(true, false, false)
-        1 -> booleanArrayOf(true, true, false)
-        2 -> booleanArrayOf(false, true, false)
-        3 -> booleanArrayOf(false, true, true)
-        4 -> booleanArrayOf(false, false, true)
-        5 -> booleanArrayOf(true, true, true)
-        6 -> booleanArrayOf(true, false, true)
-        else -> null
-    }
-
-    private fun directionFor(p: BooleanArray): Int? = when {
-        p[0] && p[1] && p[2] -> 5
-        p[0] && p[2] -> 6
-        p[0] && p[1] -> 1
-        p[1] && p[2] -> 3
-        p[0] -> 0
-        p[1] -> 2
-        p[2] -> 4
-        else -> null
-    }
-
     private fun toggleFlow(index: Int) {
-        val parts = partsOf(CarBridge.state.value.fanDirection)?.copyOf() ?: booleanArrayOf(false, false, false)
+        val parts = app.mg4dash.car.VehicleState.flowParts(CarBridge.state.value.fanDirection)?.copyOf() ?: booleanArrayOf(false, false, false)
         parts[index] = !parts[index]
-        directionFor(parts)?.let { CarBridge.setFanDirection(it) }   // at least one outlet stays active
+        app.mg4dash.car.VehicleState.flowDirection(parts)?.let { CarBridge.setFanDirection(it) }   // at least one outlet stays active
     }
 
     private var lastKnownAt = 0L
@@ -594,7 +571,7 @@ class ClimateActivity : PageActivity() {
         fanGauge.value = if (on && !autoOn) realFan ?: 0 else 0
         // In AUTO the car gives direction 7 (its own choice), fan 15, no real speed (seen on the car 26/11): shown as
         // face and feet at a medium speed
-        val parts = partsOf(s.fanDirection) ?: if (s.fanDirection != null && (on || s.autoOn == true)) booleanArrayOf(true, true, false) else null
+        val parts = app.mg4dash.car.VehicleState.flowParts(s.fanDirection) ?: if (s.fanDirection != null && (on || s.autoOn == true)) booleanArrayOf(true, true, false) else null
         // Orange heats (set point above the outside), blue cools, neutral when they are close or with nothing to cool (#34)
         airTone = app.mg4dash.climate.AirTone.of(app.mg4dash.climate.AirTone.setPoint(t), s.outsideTemp, s.acOn, airTone)
         // The card's option: the colours always neutral (04/12)
