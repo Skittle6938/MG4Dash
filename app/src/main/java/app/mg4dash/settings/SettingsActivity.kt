@@ -1562,6 +1562,7 @@ class SettingsActivity : AppCompatActivity() {
                 is app.mg4dash.system.WebEngine.Failure.Refused -> getString(R.string.st_web_engine_refused, why.message)
                 app.mg4dash.system.WebEngine.Failure.Download -> getString(R.string.st_update_error)
                 app.mg4dash.system.WebEngine.Failure.NoAnswer -> getString(R.string.st_web_engine_no_answer)
+                app.mg4dash.system.WebEngine.Failure.Busy -> getString(R.string.st_update_busy)
             }
         }
         b.setOnClickListener {

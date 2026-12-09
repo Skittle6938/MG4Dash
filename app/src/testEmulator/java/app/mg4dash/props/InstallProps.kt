@@ -48,11 +48,14 @@ class InstallProps {
 class OneWriterProps {
     private val c = RuntimeEnvironment.getApplication()
     private val defaults = Triple(Download.attempt, Download.networks, Download.sleep)
-    @After fun restore() { Download.attempt = defaults.first; Download.networks = defaults.second; Download.sleep = defaults.third }
+    @After fun restore() { Download.attempt = defaults.first; Download.networks = defaults.second; Download.sleep = defaults.third; Download.awaitValidated = awaited }
+    private val awaited = Download.awaitValidated
 
     @Test fun neverTwoWritersOnOneFile() = runBlocking<Unit> {
         Download.networks = { listOf(Download.Pick(null, "default", true)) }
         Download.sleep = {}
+        // No wait for Android to validate a network (its callback needs the main looper, held by join() here)
+        Download.awaitValidated = { _, _ -> true }
         checkAll(Props.config(300), io.kotest.property.Arb.long(0, 20), io.kotest.property.Arb.long(1, 20)) { gap, work ->
             val inside = java.util.concurrent.atomic.AtomicInteger(); val most = java.util.concurrent.atomic.AtomicInteger()
             Download.attempt = { _, _, part, _, _, _ ->

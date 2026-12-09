@@ -116,10 +116,14 @@ object WebViewer {
         context.sendBroadcastAsUser(i.setPackage(PKG).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), android.os.Process.myUserHandle(), TALK)
     } catch (e: Exception) { Log.w(TAG, "${i.action}: ${e.message}") }
 
+    private const val JOB = "install:webviewer"
+
     /** Installs the embedded app (off the main thread); [done] on the main thread, true if installed. */
     fun install(context: Context, done: (Boolean) -> Unit) {
         val app = context.applicationContext
         val main = Handler(Looper.getMainLooper())
+        // One install at a time, whichever screen asks: both would write the same file
+        if (!Jobs.take(JOB)) { main.post { done(false) }; return }
         Thread {
             try {
                 val apk = File(app.cacheDir, ASSET)
@@ -173,7 +177,7 @@ object WebViewer {
             } catch (e: Exception) {
                 Log.w(TAG, "install failed: ${e.message}")
                 main.post { done(false) }
-            }
+            } finally { Jobs.give(JOB) }
         }.start()
     }
 }

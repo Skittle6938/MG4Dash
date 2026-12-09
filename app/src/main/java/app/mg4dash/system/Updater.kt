@@ -395,6 +395,7 @@ object Updater {
             Download.Reason.STALLED -> context.getString(app.mg4dash.R.string.upd_err_stalled, mb(f.done), mb(f.total))
             Download.Reason.TOO_SLOW -> context.getString(app.mg4dash.R.string.upd_err_slow, mb(f.done), mb(f.total))
             Download.Reason.NO_WIFI -> context.getString(app.mg4dash.R.string.upd_err_no_wifi)
+            Download.Reason.BUSY -> context.getString(app.mg4dash.R.string.st_update_busy)
             else -> context.getString(app.mg4dash.R.string.st_update_error)
         }
     }

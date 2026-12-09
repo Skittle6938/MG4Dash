@@ -38,7 +38,7 @@ object Download {
     class Failure(val reason: Reason, val done: Long = 0, val total: Long = 0, cause: Throwable? = null) :
         IOException("$reason at $done of $total bytes", cause)
 
-    enum class Reason { NO_ANSWER, STALLED, TOO_SLOW, NO_WIFI, HTTP, NETWORK_GONE }
+    enum class Reason { NO_ANSWER, STALLED, TOO_SLOW, NO_WIFI, HTTP, NETWORK_GONE, BUSY }
 
     /** The wait between two tries (shortened by the tests). */
     internal var sleep: (Long) -> Unit = { Thread.sleep(it) }
@@ -123,6 +123,11 @@ object Download {
 
     /** [url] into [out], what is missing of it only; [step] follows it. Network: off the main thread. */
     fun fetch(context: Context, url: String, out: File, sizeHint: Long, step: (Step) -> Unit) {
+        // One writer per file: a second caller (two dialogs, Settings opened again) is refused, not mixed in
+        Jobs.exclusive("download:" + out.absolutePath) { fetchAlone(context, url, out, sizeHint, step) } ?: throw Failure(Reason.BUSY)
+    }
+
+    private fun fetchAlone(context: Context, url: String, out: File, sizeHint: Long, step: (Step) -> Unit) {
         val part = File(out.parentFile, out.name + ".part")
         out.delete()
         // What came of an earlier try of the same file resumes, only when the server's tag (ETag) of those bytes is
