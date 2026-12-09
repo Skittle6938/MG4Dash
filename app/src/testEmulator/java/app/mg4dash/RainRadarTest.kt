@@ -51,4 +51,30 @@ class RainRadarTest {
         assertTrue(RainRadar.due(t, t + RainRadar.REFRESH_MS))
         assertTrue("clock moved back", RainRadar.due(t, t - 1))
     }
+
+    /** Marc 09/12: on, the map comes out to zoom 11; the driver's choice then kept; off, the zoom before back. */
+    @Test fun theZoomFollowsTheRadar() {
+        val p = Prefs(RuntimeEnvironment.getApplication())
+        p.raw.edit().remove("map_radar").remove("map_zoom_before_radar").putInt("map_zoom", 16).commit()
+        p.switchRadar(true)
+        assertTrue(p.mapRadar); assertEquals(11, p.mapZoom)
+        p.mapZoom = 12
+        p.switchRadar(true)
+        assertEquals("on again: nothing changes", 12, p.mapZoom)
+        p.switchRadar(false)
+        assertFalse(p.mapRadar); assertEquals(16, p.mapZoom)
+        p.mapZoom = 10
+        p.switchRadar(true); assertEquals("already wider: kept", 10, p.mapZoom)
+        p.switchRadar(false); assertEquals(10, p.mapZoom)
+        p.raw.edit().remove("map_radar").remove("map_zoom").commit()
+    }
+
+    /** The zoom setting goes from 9 to 18; the default (radar off) stays 16. */
+    @Test fun theZoomRange() {
+        val p = Prefs(RuntimeEnvironment.getApplication())
+        p.raw.edit().remove("map_zoom").commit()
+        assertEquals(16, p.mapZoom)
+        assertEquals(9..18, p.MAP_ZOOMS)
+        assertTrue(p.RADAR_ZOOM in p.MAP_ZOOMS)
+    }
 }

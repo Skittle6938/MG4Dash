@@ -90,6 +90,9 @@ class Prefs(context: Context) {
     var mapZoom: Int
         get() = sp.getInt("map_zoom", 16)
         set(v) = sp.edit().putInt("map_zoom", v).apply()
+    /** The zoom levels offered for the map: 9 to 18 (9 to 13 for the rain radar, #200). */
+    val MAP_ZOOMS get() = 9..18
+    val RADAR_ZOOM get() = 11
     var mapTheme: Int
         get() = sp.getInt("map_theme", 0)
         set(v) = sp.edit().putInt("map_theme", v).apply()
@@ -204,6 +207,23 @@ class Prefs(context: Context) {
     var mapRadar: Boolean
         get() = sp.getBoolean("map_radar", false)
         set(v) = sp.edit().putBoolean("map_radar", v).apply()
+
+    /**
+     * The radar switched (#200, Marc 09/12): on, the map comes out to [RADAR_ZOOM] where showers show (RainViewer
+     * stops at zoom 7), its zoom before kept; the driver may then choose another. Off, the zoom before comes back.
+     */
+    fun switchRadar(on: Boolean) {
+        if (on == mapRadar) return
+        if (on) {
+            val before = mapZoom
+            sp.edit().putBoolean("map_radar", true).putInt("map_zoom_before_radar", before)
+                .putInt("map_zoom", minOf(before, RADAR_ZOOM)).apply()
+        } else {
+            val before = sp.getInt("map_zoom_before_radar", -1)
+            sp.edit().putBoolean("map_radar", false).remove("map_zoom_before_radar")
+                .apply { if (before in MAP_ZOOMS) putInt("map_zoom", before) }.apply()
+        }
+    }
 
     /** Heated seats / wheel: 0 = auto (64 / 77 kWh battery), 1 = show, 2 = hide. */
     var heatedSeats: Int
