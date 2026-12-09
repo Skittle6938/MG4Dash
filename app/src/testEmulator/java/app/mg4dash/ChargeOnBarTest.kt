@@ -56,7 +56,7 @@ class ChargeOnBarTest {
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val sf = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        val flow = sf.get(app.mg4dash.car.CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.car.VehicleState>
+        val flow = (sf.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell).flow
         flow.value = flow.value.copy(chargeStatus = status, chargeRemainMin = 448, chargeCtrl = if (status == 1) 1 else 0,
             socPrecise = if (cons == 3) 17.9f else flow.value.socPrecise, rangeKm = if (cons == 3) 50 else flow.value.rangeKm)
         repeat(8) { shadowOf(Looper.getMainLooper()).idleFor(300, TimeUnit.MILLISECONDS) }

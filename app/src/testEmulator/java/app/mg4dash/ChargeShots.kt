@@ -33,7 +33,7 @@ class ChargeShots {
     companion object {
         @Suppress("UNCHECKED_CAST")
         fun car(s: VehicleState) {
-            (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as MutableStateFlow<VehicleState>).value = s
+            ((CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as app.mg4dash.car.StateCell).flow).value = s
         }
     }
 
