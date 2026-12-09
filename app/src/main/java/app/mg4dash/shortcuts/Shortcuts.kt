@@ -32,8 +32,6 @@ import kotlin.concurrent.thread
  */
 object Shortcuts {
     const val COLS = 4
-    const val ROWS = 2
-    const val PAGES = 1
     private const val TAG = "Shortcuts"
     private val main = Handler(Looper.getMainLooper())
 

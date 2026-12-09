@@ -490,7 +490,6 @@ object CardsEditor {
             WebAddresses.show(activity, onShow = { url -> prefs.webUrl = url; render(); onChange() }, onChange = { render(); onChange() })
         }
 
-        private fun editUrl(initial: String, done: (String) -> Unit) = askUrl(activity, initial, done)
     }
 
     /** An address of the web app, with MG4Dash's keyboard; [done] gets it ("" when left empty). Also the web app's Other address… (#98). */

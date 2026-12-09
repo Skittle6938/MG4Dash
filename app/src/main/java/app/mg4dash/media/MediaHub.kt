@@ -937,8 +937,6 @@ object MediaHub {
         return st != PlaybackState.STATE_NONE || c.metadata != null || sourcePkg == AA_MBS
     }
 
-    fun selectAndroidAuto() = select(AA_MBS)
-
     /**
      * Player of another app shown (DiAuto…): the car has no source for it, and the
      * steering wheel buttons go to AllGo's Android Auto; MG4Dash passes them on to it.
@@ -1258,10 +1256,6 @@ object MediaHub {
         }, if (carSource) 1500 else 0)
     }
 
-    fun selectUsbBt() {
-        val bt = "com.android.bluetooth"; val usb = "com.saicmotor.media"
-        select(if (current?.packageName == bt) usb else bt)
-    }
     private const val AA_MBS = "com.allgo.remoteui.mediabrowserservice"
 
     /**

@@ -15,15 +15,6 @@ object Dialogs {
         return d
     }
 
-    /** A long list's dialog takes the whole screen, the car's bars staying hidden as on the page below. */
-    fun fullHeight(d: Dialog) {
-        d.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-        hideBars(d)
-        // At the top of the screen, the title must clear MG's fog light button (x 20 → 76 dp)
-        val id = d.context.resources.getIdentifier("alertTitle", "id", "android")
-        d.findViewById<TextView>(id)?.apply { setPadding((64 * resources.displayMetrics.density).toInt(), paddingTop, paddingRight, paddingBottom) }
-    }
-
     /**
      * Shows [d] without the car's top bar flashing (#26: a long press on the map or web app card showed it a moment):
      * a dialog takes the focus as it opens, before its own flags are set, and the bars came back for it. It opens

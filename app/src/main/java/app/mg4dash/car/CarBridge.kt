@@ -177,14 +177,6 @@ object CarBridge {
         return CarProps.setIntArea(VEHICLE_LOCK, 0x1000000, lockValue(lock), if (lock) "doors: lock" else "doors: unlock")
     }
 
-    /** Locks or unlocks the doors, like the stock quick panel tile. Returns the action done. */
-    fun toggleDoors(): Boolean? {
-        val locked = doorsLocked() ?: return null
-        if (BuildConfig.MOCK) return !locked
-        CarProps.setIntArea(VEHICLE_LOCK, 0x1000000, if (locked) 2 else 1, if (locked) "portes : déverrouiller" else "doors: lock")
-        return !locked
-    }
-
     /** Services that answer, for the Compatibility screen. */
     fun probe(): List<Pair<String, String>> = listOf(
         "caradapter" to if (adapter != null) "ok" else "absent",
@@ -1266,9 +1258,6 @@ object CarBridge {
     fun startV2L() = evCommand("startV2L") { it.disChargeCtrl(1) }
     fun stopV2L() = evCommand("stopV2L") { it.disChargeCtrl(2) }
 
-    /** Immediate reread of energy (after a charge setting). */
-    fun refreshEnergyNow() { scope.launch { refreshEnergy() } }
-
     // ── Toggles: "read, toggle, reread" loop until the target state (owner's choice) ──
     // The SAIC service's switch…() commands have no argument: they move one step.
     // A press therefore sets a TARGET state (the opposite of the state read), then toggle and reread
@@ -1308,7 +1297,6 @@ object CarBridge {
     private val DEFAULT_FAN = 4
 
     private fun Boolean?.asInt(): Int? = this?.let { if (it) 1 else 0 }
-    private fun toggleTarget(cur: Boolean?): Int = if (cur == true) 0 else 1
 
     fun togglePower() { val on = _state.value.hvacOn != true; showAtOnce(Toggle.POWER, on); power(on) }
     private fun power(on: Boolean) { if (useLegacy) legacy("power") { LegacyCar.power(on) } else cycleTo("power", if (on) 1 else 0, 2,

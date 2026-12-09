@@ -24,7 +24,6 @@ object SaicRadio {
     private const val TX_NEXT = 13
     private const val TX_PREVIOUS = 14
     private const val TX_CURRENT_INFO = 19
-    private const val TX_START_ACTIVITY = 26
     private const val TX_SRC_PLAY = 27
     private const val TX_SRC_PAUSE = 28
 
@@ -90,7 +89,6 @@ object SaicRadio {
     fun pause(): Boolean = call(TX_SRC_PAUSE) { true } ?: false
     fun next(): Boolean = call(TX_NEXT) { true } ?: false
     fun previous(): Boolean = call(TX_PREVIOUS) { true } ?: false
-    fun openScreen(): Boolean = call(TX_START_ACTIVITY) { it.readInt() != 0 } ?: false
 
     fun bandLabel(band: Int): String = when (band) { BAND_AM -> "RADIO AM"; BAND_DAB -> "RADIO DAB"; else -> "RADIO FM" }
 

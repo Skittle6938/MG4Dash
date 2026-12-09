@@ -586,7 +586,6 @@ class CarMotion(context: Context) : View(context) {
             Stroke(1405f, 215f, 1427f, 209f, 6f),
         )
         private fun brakeStrokes(q: Boolean) = if (q) Q34_BRAKE else SIDE_BRAKE
-        internal fun brakeCount(q: Boolean) = brakeStrokes(q).size
 
         // The far side, unchanged since 19:06: x, y, radii, rotation, strength
         private val SIDE_RIGHT = listOf(

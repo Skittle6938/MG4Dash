@@ -96,11 +96,6 @@ class Prefs(context: Context) {
     var mapTheme: Int
         get() = sp.getInt("map_theme", 0)
         set(v) = sp.edit().putInt("map_theme", v).apply()
-    /** With no connection (and no cached tiles), the map gives way to the energy widget (#15). */
-    /** Zoom +, zoom − and full screen buttons hidden, shown for a few seconds on touching the map (#15). */
-    var mapAutoHide: Boolean
-        get() = sp.getBoolean("map_auto_hide", false)
-        set(v) = sp.edit().putBoolean("map_auto_hide", v).apply()
     /** Shortcuts page in the map widget's rotation (#38); unticked: map ↔ consumption. */
     var shortcutsPage: Boolean
         get() = sp.getBoolean("shortcuts_page", true)
@@ -333,10 +328,6 @@ class Prefs(context: Context) {
     var radarVisual: Boolean
         get() = sp.getBoolean("radar_visual", true)
         set(v) = sp.edit().putBoolean("radar_visual", v).apply()
-    /** Beeps: 0 none, 1 strong alerts only, 2 both levels (the strong alert in a camera zone always beeps). */
-    var radarSound: Int
-        get() = sp.getInt("radar_sound", 0)
-        set(v) = sp.edit().putInt("radar_sound", v.coerceIn(0, 2)).apply()
     /** Thresholds in % of the limit instead of the speed unit. */
     var radarThresholdMode: app.mg4dash.radar.ThresholdMode
         get() = app.mg4dash.radar.ThresholdMode.entries.firstOrNull { it.name == sp.getString("radar_threshold_mode", null) }

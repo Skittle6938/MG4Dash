@@ -1184,7 +1184,6 @@
     <string name="rp_driving">Při jízdě</string>
     <string name="rp_prep_running">Probíhá příprava</string>
     <string name="rp_prep_wait">Čekání na Wi-Fi</string>
-    <string name="rp_prep_paused">Příprava pozastavena</string>
     <string name="rp_prep_done">Poslední příprava dokončena</string>
     <string name="rp_prep_stopped">Příprava zastavena</string>
     <string name="rp_prep_none">Zatím žádná příprava</string>

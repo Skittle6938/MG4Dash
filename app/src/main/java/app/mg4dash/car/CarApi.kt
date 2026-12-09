@@ -111,21 +111,13 @@ class EvService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.ev.ICarEvSe
 /** Vehicle settings (queryClient 8). Only regeneration and one-pedal driving are changed. */
 class VehicleSettingService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.vs.ICarVehicleSettingService") {
     val fcwState get() = int(20)
-    val fcwAutoBrakeMode get() = int(22)
     val lasMode get() = int(31)
-    val drivingMode get() = int(63)
     val steeringMode get() = int(155)
     val brakePedalMode get() = int(157)
-    val regenerativeLevel get() = int(160)
-    val signalPedalState get() = int(163)
     val enduranceMode get() = int(166)
     val overSpeedSoundMode get() = int(180)
     val speedLimitSoundMode get() = int(182)
 
-    /** 0 = low, 1 = medium, 2 = high, 3 = adaptive. */
-    fun setRegenerativeLevel(v: Int) = voidInt(159, v)
-    /** One-pedal driving: 1 = yes, 0 = no. */
-    fun setSignalPedalState(v: Int) = voidInt(162, v)
 }
 
 /** Vehicle configuration (queryClient 2): fitted equipment (codes found in the SAIC climate app). */

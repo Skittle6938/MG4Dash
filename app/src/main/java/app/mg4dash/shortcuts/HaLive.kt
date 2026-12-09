@@ -56,7 +56,6 @@ object HaLive {
     fun choice(prefs: Prefs, i: Int): String? = prefs.raw.getString(key(i), null)
     fun setChoice(prefs: Prefs, i: Int, value: String?) { prefs.raw.edit().putString(key(i), value).apply() }
     fun setNone(prefs: Prefs, i: Int) = setChoice(prefs, i, NONE)
-    fun isNone(value: String?) = value == NONE
     private fun key(i: Int) = "sc_state_$i"
 
     /** Maps Home Assistant's state of [entity] to what the tile shows. */

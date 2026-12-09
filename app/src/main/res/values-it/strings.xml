@@ -1184,7 +1184,6 @@
     <string name="rp_driving">Durante la guida</string>
     <string name="rp_prep_running">Preparazione in corso</string>
     <string name="rp_prep_wait">In attesa del Wi-Fi</string>
-    <string name="rp_prep_paused">Preparazione in pausa</string>
     <string name="rp_prep_done">Ultima preparazione terminata</string>
     <string name="rp_prep_stopped">Preparazione interrotta</string>
     <string name="rp_prep_none">Nessuna preparazione per ora</string>

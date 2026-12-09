@@ -16,9 +16,6 @@ object CarMediaVolume {
     const val UI_MAX = 32
     private const val TAG = "CarVolume"
     private const val MEDIA_TYPE = 0
-    private const val A9_GET_MAX = 0x5
-    private const val A9_GET = 0x6
-    private const val A9_SET = 0x7
     private const val SMART_SOUND_CLASS = "com.saicmotor.sdk.systemsettings.SmartSoundManager"
     private val smartSoundClasses = listOf(
         SMART_SOUND_CLASS,

@@ -82,15 +82,6 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         Rows.add(group, Rows.rowWithHelp(a, title, sub, sw) { set(!get()); sw.on = get() })
     }
 
-    /** A choice: the value in the theme's colour, the whole row opens the menu. */
-    private fun choiceRow(group: LinearLayout, title: String, sub: String?, labels: () -> List<String>, current: () -> Int, onPick: (Int) -> Unit): TextView {
-        val v = Rows.value(a, labels()[current().coerceIn(0, labels().lastIndex)])
-        Rows.add(group, Rows.row(a, title, sub, v) {
-            SourceMenu.choose(a, v, labels(), current()) { onPick(it); v.text = labels()[current().coerceIn(0, labels().lastIndex)] + "  ▾" }
-        })
-        return v
-    }
-
     private fun infoRow(group: LinearLayout, title: String, sub: String?, value: TextView) {
         value.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(col(R.color.text_value)); gravity = Gravity.END }
         Rows.add(group, Rows.row(a, title, sub, value, null))
@@ -243,7 +234,6 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
             else a.getString(when (p?.phase) {
                 RadarRepo.PrepPhase.RUNNING, RadarRepo.PrepPhase.RETRY -> R.string.rp_prep_running
                 RadarRepo.PrepPhase.WAIT_WIFI -> R.string.rp_prep_wait
-                RadarRepo.PrepPhase.PAUSED -> R.string.rp_prep_paused
                 RadarRepo.PrepPhase.DONE -> R.string.rp_prep_done
                 RadarRepo.PrepPhase.NO_WIFI, RadarRepo.PrepPhase.CANCELLED -> R.string.rp_prep_stopped
                 null -> R.string.rp_prep_none

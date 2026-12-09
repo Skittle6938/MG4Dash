@@ -307,18 +307,6 @@ object Profiles {
         return null
     }
 
-    /** The keys starting with [prefix] taken off every profile's stored settings (the smart brightness's "reset all"). */
-    fun forgetEverywhere(c: Context, prefix: String) {
-        val s = store(c)
-        val e = s.edit()
-        list(c).forEach { p ->
-            val data = try { JSONObject(s.getString("data_${p.id}", null) ?: return@forEach) } catch (_: Exception) { return@forEach }
-            data.keys().asSequence().toList().filter { it.startsWith(prefix) }.forEach { data.remove(it) }
-            e.putString("data_${p.id}", data.toString())
-        }
-        e.commit()
-    }
-
     // ── The switch ──
 
     /** Listeners told after each switch (the screens, the bar, the shortcuts menu, MG4Radio). */

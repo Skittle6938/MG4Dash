@@ -62,7 +62,6 @@ data class ChargeSession(
     val points: List<ChargePoint> = emptyList(),
 ) {
     val durationMs: Long get() = (end - start).coerceAtLeast(0L)
-    val socGain: Float? get() = if (socStart != null && socEnd != null) socEnd - socStart else null
     /** Average power while it was flowing. */
     val kwAvg: Float? get() = if (activeMs >= 60_000L && kwh > 0f) kwh / (activeMs / 3_600_000f) else null
 
