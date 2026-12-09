@@ -344,7 +344,9 @@ object Updater {
      * Downloads and installs [r], whichever screen asked, out of its life: leaving Settings no longer stops it.
      * false if one is already running (the screens show it instead).
      */
+    /** False when refused: one already running, or the car not read as standing ([InstallGate]). */
     fun start(context: Context, r: Release): Boolean {
+        if (!InstallGate.allowed(context)) { Log.i(TAG, "update refused: the car is not read as standing, or maintenance mode"); return false }
         if (!begin()) return false
         val app = context.applicationContext
         installing = r

@@ -421,6 +421,7 @@
     <string name="st_update_rate_limited_later">GitHub omezuje kontroly aktualizací z tohoto připojení. Zkuste to později nebo přes jiné připojení.</string>
     <string name="st_update_clock">Zabezpečené připojení ke GitHubu odmítnuto: zkontrolujte datum a čas vozu.</string>
     <string name="st_update_busy">Aktualizace již probíhá…</string>
+    <string name="st_update_parked">Instalace pouze ve stojícím voze</string>
     <string name="upd_data_warning">Tato aktualizace stáhne %1$s MB dat: lépe přes Wi-Fi z hotspotu telefonu, nebo pokud možno přes USB.</string>
     <string name="rescue_stock">MG4Dash se nespustil: byla obnovena domovská obrazovka SAIC. Pro opětovné použití MG4Dash: Nastavení › Systém › Nahradit domovskou obrazovku SAIC.</string>
     <string name="rescue_recompiled">MG4Dash se nespustil a byl automaticky opraven.</string>

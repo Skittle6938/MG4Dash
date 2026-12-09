@@ -142,7 +142,7 @@ object UpdatePrompt {
         }
         now = button(R.string.upd_now, R.color.accent_action) {
             // The prompt's own release, the latest: never an older one left by an earlier failure (02/12)
-            if (!Updater.start(activity, r)) state.text = activity.getString(R.string.st_update_busy)
+            if (!Updater.start(activity, r)) state.text = activity.getString(if (app.mg4dash.system.InstallGate.allowed(activity)) R.string.st_update_busy else R.string.st_update_parked)
         }
         watch?.cancel()
         watch = scope.launch { Updater.state.collect { if (shownIn?.get() === activity) render(it) } }
