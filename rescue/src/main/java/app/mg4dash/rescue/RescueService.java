@@ -434,8 +434,8 @@ public class RescueService extends Service {
             else if (responds() || !frozen()) { Log.i(TAG, "died: MG4Dash answers"); homeBack(pm, "died"); return; }
             else Log.w(TAG, "died: MG4Dash's main thread does not answer");
         } else {
-            if (!auto && healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); bootsFine(); homeBack(pm, mode); return; }
-            if (auto) Log.w(TAG, "MG4Dash's crash guard put SAIC home: repairing and bringing it back");
+            if (auto) { autoRepair(pm); return; }
+            if (healthy(sinceElapsed, 0)) { Log.i(TAG, "MG4Dash is fine"); bootsFine(); homeBack(pm, mode); return; }
         }
 
         // 2) Stop, recompile, relaunch: once per install and boot, then SAIC home
@@ -462,15 +462,37 @@ public class RescueService extends Service {
         step("wait");
         pause(RETRY_WAIT_MS);
         step("verdict");
-        if (healthy(t0, wall0)) {
-            Log.i(TAG, "MG4Dash started after recompiling");
-            step("mark");
+        boolean started = healthy(t0, wall0);
+        // Audit A1: judged on what HOME opens as well (a sign of life alone also came from a start in maintenance mode,
+        // where SAIC home stays in front); a preference Android dropped meanwhile is set again first
+        if (started) homeBack(pm, mode);
+        ComponentName opens = started ? homeNow(pm) : null;
+        boolean ok = opensDash(opens);
+        step("mark");
+        if (ok) {
+            Log.i(TAG, "MG4Dash started after recompiling, HOME opens it");
             mark("recompiled");
-            homeAgain();
             return;
         }
         // 3) SAIC home
-        restoreStock(pm, stock, "MG4Dash still not starting");
+        restoreStock(pm, stock, started ? "MG4Dash started but HOME opens " + opens : "MG4Dash still not starting");
+    }
+
+    /** What HOME opens is MG4Dash (its home screen or its boot screen). */
+    static boolean opensDash(ComponentName opens) { return opens != null && DASH.equals(opens.getPackageName()); }
+
+    /**
+     * Audit A1: MG4Dash's crash guard put SAIC home ("auto"). Its code is recompiled once per install (whatever the
+     * boot), its background woken; SAIC home stays the home. Never relaunched nor told the home again by the rescue: going
+     * back to MG4Dash is the driver's (maintenance mode's banner, then the 30 s confirmation by a touch).
+     */
+    private void autoRepair(PackageManager pm) throws InterruptedException {
+        if (recompiledForThisInstall(pm)) { Log.i(TAG, "MG4Dash's crash guard put SAIC home: already recompiled for this install, SAIC home left as it is"); return; }
+        markBusy();
+        Log.w(TAG, "MG4Dash's crash guard put SAIC home: recompiled once for this install, SAIC home left, back to MG4Dash the driver's");
+        step("recompile");
+        recompileStopped(pm);
+        wakeDash();
     }
 
     /**
@@ -486,7 +508,9 @@ public class RescueService extends Service {
         if (!installed(pm, DASH)) { Log.i(TAG, "install: MG4Dash absent"); return; }
         ComponentName stock = findStock(pm);
         boolean stockDisabled = stock != null && pm.getComponentEnabledSetting(stock) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-        boolean home = dashIsHome(pm, stockDisabled);
+        // Audit A1: after its crash guard ("auto"), recompiled but not relaunched as the home: back is the driver's
+        boolean auto = "auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME));
+        boolean home = !auto && dashIsHome(pm, stockDisabled);
         boolean shown = false;
         try {
         if (!recompiledForThisInstall(pm)) {
@@ -501,9 +525,9 @@ public class RescueService extends Service {
         } else Log.i(TAG, "update: already recompiled for this install, relaunching it");
         // Not the home (maintenance mode, 19/11: MG4Dash then does nothing but wait for its three-finger gesture):
         // not relaunched, only its background woken so that the gesture works
-        if (!home) { Log.i(TAG, "install: MG4Dash is not home, not relaunched, its gesture woken"); wakeDash(); return; }
+        if (!home) { Log.i(TAG, "install: MG4Dash is not home" + (auto ? " (its crash guard's SAIC home)" : "") + ", not relaunched, its gesture woken"); wakeDash(); return; }
         step("setPreferred");
-        if (home) setPreferred(pm, DASH_HOME);
+        setPreferred(pm, DASH_HOME);
         step("forceStop");
         forceStop(DASH);
         long t0 = SystemClock.elapsedRealtime();
@@ -511,23 +535,20 @@ public class RescueService extends Service {
         step("relaunch");
         relaunched(wall0);
         try {
-            Intent i = new Intent(Intent.ACTION_MAIN).setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (home) i.addCategory(Intent.CATEGORY_HOME);
-            startActivity(i);
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
             Log.w(TAG, "relaunch failed: " + e.getMessage());
         }
         step("wait");
         pause(RETRY_WAIT_MS);
         step("verdict");
-        if (healthy(t0, wall0)) {
-            Log.i(TAG, "install: MG4Dash started");
-            // Brought back as the home from its crash guard's service mode: told, so that it leaves that mode
-            if (home && "auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME))) { step("mark"); mark("recompiled"); homeAgain(); }
-            return;
-        }
-        if (home) restoreStock(pm, stock, "MG4Dash not starting after its install");
-        else Log.w(TAG, "install: MG4Dash not starting, it is not home: left as it is");
+        boolean started = healthy(t0, wall0);
+        // Audit A1: judged on what HOME opens as well
+        ComponentName opens = started ? homeNow(pm) : null;
+        if (opensDash(opens)) { Log.i(TAG, "install: MG4Dash started, HOME opens it"); return; }
+        step("mark");
+        restoreStock(pm, stock, started ? "install: MG4Dash started but HOME opens " + opens : "MG4Dash not starting after its install");
         } finally {
             if (shown) showUpdating(pm, false);
         }
@@ -979,14 +1000,6 @@ public class RescueService extends Service {
             Log.i(TAG, "MG4Dash's background woken");
         } catch (Exception e) {
             Log.w(TAG, "waking MG4Dash: " + e.getMessage());
-        }
-    }
-
-    /** MG4Dash the home again after a repair: "auto" (its crash guard's service mode) becomes "1". */
-    private void homeAgain() {
-        if ("auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME))) {
-            putGlobal(KEY_HOME, "1");
-            Log.i(TAG, "MG4Dash is the home again");
         }
     }
 

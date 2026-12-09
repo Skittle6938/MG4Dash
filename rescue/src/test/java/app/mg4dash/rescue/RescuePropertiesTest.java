@@ -156,11 +156,14 @@ public class RescuePropertiesTest {
 
     private void alive() { Settings.Global.putString(cr, "mg4dash_alive", BOOT + ":" + SystemClock.elapsedRealtime()); }
 
+    /** Each crash at its own time (the log refuses two at the same millisecond). */
+    private long lastCrash;
+
     private void loadCrashNow() {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
         String text = "Process: " + DASH + "\nFlags: 0x0\n\njava.lang.NoClassDefFoundError: Failed resolution of: Lapp/mg4dash/R$style;\n";
         shadowOf(RuntimeEnvironment.getApplication().getSystemService(DropBoxManager.class))
-                .addData("system_app_crash", System.currentTimeMillis(), text.getBytes(StandardCharsets.UTF_8));
+                .addData("system_app_crash", lastCrash = Math.max(System.currentTimeMillis(), lastCrash + 1), text.getBytes(StandardCharsets.UTF_8));
     }
 
     private String rescued() { return Settings.Global.getString(cr, "mg4dash_rescued"); }
