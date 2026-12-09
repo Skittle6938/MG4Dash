@@ -286,7 +286,7 @@ class WindowsCarTest {
     /** The cabin seen through the open windows: a layer per view and theme, shipped with the app. */
     @Test fun cabinLayersShipped() {
         listOf("q_winin_day", "q_winin_night", "s_winin_day", "s_winin_night", "q_win_f", "q_win_r", "s_win_f", "s_win_r").forEach { n ->
-            val b = ctx.assets.open("showroom/$n.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+            val b = ctx.assets.open("showroom/$n" + if ("winin" in n) ".png" else ".webp").use { android.graphics.BitmapFactory.decodeStream(it) }
             assertTrue(n, b != null && b.width > 0)
         }
     }

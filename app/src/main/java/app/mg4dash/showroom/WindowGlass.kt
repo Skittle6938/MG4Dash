@@ -52,7 +52,7 @@ class WindowGlass(private val context: Context) {
     private fun mask(name: String): Mask? = masks.getOrPut(name) {
         val box = BOXES[name] ?: return@getOrPut null
         try {
-            context.assets.open("showroom/$name.png").use { BitmapFactory.decodeStream(it) }
+            context.assets.open("showroom/$name.webp").use { BitmapFactory.decodeStream(it) }
                 ?.let { Mask(it, box[0] - MARGIN, box[1] - MARGIN, box[3] - box[1]) }
         } catch (e: Exception) { android.util.Log.w("MG4L.Showroom", "window mask $name: ${e.message}"); null }
     }

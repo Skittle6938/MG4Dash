@@ -22,7 +22,7 @@ class CabinHeatTest {
         val names = ctx.assets.list("showroom")!!.toSet()
         for (k in listOf("l", "l_day", "r", "r_day")) {
             assertTrue(k, "cabin_${k}_tall.webp" in names)
-            for (part in listOf("wheel", "seat_l", "seat_r")) assertTrue("$k $part", "cabin_${k}_heat_$part.png" in names)
+            for (part in listOf("wheel", "seat_l", "seat_r")) assertTrue("$k $part", "cabin_${k}_heat_$part.webp" in names)
         }
     }
 

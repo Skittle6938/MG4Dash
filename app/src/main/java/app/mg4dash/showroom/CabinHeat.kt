@@ -74,7 +74,7 @@ class CabinHeat(context: Context) : View(context) {
 
     /** The layers of this side and theme ("l", "l_day", "r", "r_day"). Off the main thread. */
     fun load(key: String, rhd: Boolean): Triple<Bitmap?, Bitmap?, Bitmap?> {
-        fun read(part: String) = try { context.assets.open("showroom/cabin_${key}_heat_$part.png").use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
+        fun read(part: String) = try { context.assets.open("showroom/cabin_${key}_heat_$part.webp").use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
         return Triple(read("wheel"), read("seat_l"), read("seat_r"))
     }
 
