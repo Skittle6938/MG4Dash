@@ -1,0 +1,70 @@
+package app.mg4dash.props
+
+import app.mg4dash.car.CarBridge
+import app.mg4dash.system.Download
+import app.mg4dash.system.Prefs
+import app.mg4dash.system.Updater
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.float
+import io.kotest.property.arbitrary.long
+import io.kotest.property.arbitrary.orNull
+import io.kotest.property.checkAll
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** E2: an update is only started with the car known to be stopped, outside maintenance mode. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class InstallProps {
+    private val c = RuntimeEnvironment.getApplication()
+    private val attempt = Download.attempt
+    @After fun restore() { Download.attempt = attempt; Prefs(c).valetMode = false }
+
+    @Test fun startedOnlyStoppedAndOutOfMaintenance() = runBlocking<Unit> {
+        // Nothing really fetched: every try fails at once
+        Download.attempt = { _, _, _, _, _, _ -> throw Download.Failure(Download.Reason.HTTP) }
+        checkAll(Props.config(1_000), Arb.float(0f, 130f).orNull(0.2), Arb.boolean()) { speed, maintenance ->
+            CarBridge.testState { it.copy(speedKmh = speed) }
+            Prefs(c).valetMode = maintenance
+            val started = Updater.start(c, Updater.Release("9.9.9", "https://example.org/x.apk", 10, ""))
+            val deadline = System.currentTimeMillis() + 5_000
+            while (Updater.state.value.busy && System.currentTimeMillis() < deadline) Thread.sleep(2)
+            Updater.end()
+            assertTrue("speed $speed km/h, maintenance $maintenance: update started", !started || (speed != null && speed <= 1f && !maintenance))
+        }
+    }
+}
+
+/** E3: one writer at a time per download file, whatever two callers do (two dialogs, Settings reopened). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class OneWriterProps {
+    private val c = RuntimeEnvironment.getApplication()
+    private val defaults = Triple(Download.attempt, Download.networks, Download.sleep)
+    @After fun restore() { Download.attempt = defaults.first; Download.networks = defaults.second; Download.sleep = defaults.third }
+
+    @Test fun neverTwoWritersOnOneFile() = runBlocking<Unit> {
+        Download.networks = { listOf(Download.Pick(null, "default", true)) }
+        Download.sleep = {}
+        checkAll(Props.config(300), io.kotest.property.Arb.long(0, 20), io.kotest.property.Arb.long(1, 20)) { gap, work ->
+            val inside = java.util.concurrent.atomic.AtomicInteger(); val most = java.util.concurrent.atomic.AtomicInteger()
+            Download.attempt = { _, _, part, _, _, _ ->
+                most.accumulateAndGet(inside.incrementAndGet(), ::maxOf)
+                Thread.sleep(work); part.appendBytes(ByteArray(10)); inside.decrementAndGet()
+            }
+            val out = java.io.File(c.cacheDir, "same.apk").also { it.delete(); java.io.File(it.path + ".part").delete() }
+            val t = Thread { try { Download.fetch(c, "https://example.org/same.apk", out, 10) {} } catch (_: Exception) {} }
+            t.start(); Thread.sleep(gap)
+            try { Download.fetch(c, "https://example.org/same.apk", out, 10) {} } catch (_: Exception) {}
+            t.join()
+            assertTrue("second caller after $gap ms, work $work ms: ${most.get()} writers at once", most.get() <= 1)
+        }
+    }
+}

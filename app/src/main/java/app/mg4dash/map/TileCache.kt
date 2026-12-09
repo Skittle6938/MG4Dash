@@ -160,7 +160,7 @@ object TileCache {
                 if (!logged) { logged = true; pages(d).let { p -> Log.i(TAG, "cache.db: auto_vacuum ${p.autoVacuum}, page_size ${p.pageSize}, page_count ${p.pageCount}, freelist ${p.freelist}, in use ${p.used / 1_048_576} MB, file ${db.length() / 1_048_576} MB") } }
                 incremental(d)
                 trim(d)
-                if (giveBack(d, db) && pages(d).autoVacuum == 0L) worker.post { try { copy(db.parentFile!!) } catch (e: Throwable) { Log.w(TAG, "copy: ${e.message}") } }
+                if (copyDue(db.parentFile!!, giveBack(d, db), pages(d).autoVacuum)) worker.post { try { copy(db.parentFile!!) } catch (e: Throwable) { Log.w(TAG, "copy: ${e.message}") } }
             } catch (e: Exception) { Log.w(TAG, "size: ${e.message}"); showedSince = true }
         }
     }
@@ -237,6 +237,12 @@ object TileCache {
 
     // ── A file far over the limit in mode 0, copied down ──
 
+    /** Tests: where a copy is cut short (the process dying before the copy is marked finished). */
+    @androidx.annotation.VisibleForTesting internal var beforeMark: (() -> Unit)? = null
+
+    /** A copy down is due: only a copy can give the room back ([giveBack] true in mode 0). */
+    internal fun copyDue(dir: File, giveBack: Boolean, autoVacuum: Long): Boolean = giveBack && autoVacuum == 0L
+
     private fun files(dir: File, name: String) = listOf("", "-journal", "-wal", "-shm").map { File(dir, name + it) }
 
     /** What the last run left: the finished copy in place of the old file, or the old file removed. */
@@ -301,6 +307,7 @@ object TileCache {
             copied = total
             n.execSQL("DETACH DATABASE old")
         }
+        beforeMark?.invoke()
         File(dir, NEW_OK).createNewFile()
         Log.i(TAG, "tile cache of ${db.length() / 1_048_576} MB copied down to ${out.length() / 1_048_576} MB, in place at the next start")
         return copied

@@ -99,6 +99,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")
+    // Property-based tests (audit phase 2), called from the JUnit 4 tests
+    testImplementation("io.kotest:kotest-property:6.2.6")
 }
 
 // No embedded ART profile (assets/dexopt): on the car, the "speed-profile" compilation
