@@ -48,7 +48,8 @@ class SystemUiRaceTest {
         // SystemUI restarted later (by this very check): its new start is not the boot's
         val again = "    300.000  2672  2707 I ActivityManager: Start proc 9000:com.android.systemui/1000 for restart"
         assertEquals(true, SystemUiRace.raced(SystemUiRace.parse(sequenceOf(sysui, commit, again))))
-        assertEquals(false, SystemUiRace.raced(SystemUiRace.parse(sequenceOf(commit, again))))
+        // Without the boot's own start (rotated away), a later one says nothing either way (09/12, review)
+        assertNull(SystemUiRace.raced(SystemUiRace.parse(sequenceOf(commit, again))))
     }
 
     @Test fun raceInPRestarts() = assertEquals(Step.RESTART, step())
