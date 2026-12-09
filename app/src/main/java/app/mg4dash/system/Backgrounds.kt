@@ -93,7 +93,7 @@ object Backgrounds {
     fun tidy(c: Context) {
         try {
             val d = dir(c).apply { mkdirs() }
-            File(d, SPLASH_NOW).writeText(prefs(c).getString(Kind.SPLASH.key, null) ?: "")
+            FileWrites.write(File(d, SPLASH_NOW), prefs(c).getString(Kind.SPLASH.key, null) ?: "")
             val used = used(c)
             d.listFiles()?.filter { it.isFile && it.name != SPLASH_NOW && it.name !in used }?.forEach {
                 if (it.delete()) Log.i(TAG, "deleted ${it.name}: no profile uses it")

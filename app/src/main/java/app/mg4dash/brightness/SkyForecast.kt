@@ -34,7 +34,7 @@ object SkyForecast {
         }
         if (out.isEmpty()) return
         hours = out
-        try { file?.writeText(JSONArray().apply { out.forEach { put(JSONObject().put("t", it.at).put("r", it.radiation ?: JSONObject.NULL).put("c", it.cloud ?: JSONObject.NULL)) } }.toString()) } catch (_: Exception) {}
+        try { file?.let { f -> app.mg4dash.system.FileWrites.write(f, JSONArray().apply { out.forEach { put(JSONObject().put("t", it.at).put("r", it.radiation ?: JSONObject.NULL).put("c", it.cloud ?: JSONObject.NULL)) } }.toString()) } } catch (_: Exception) {}
     }
 
     internal fun parseStored(s: String): List<Hour> {

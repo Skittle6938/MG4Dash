@@ -44,6 +44,20 @@ object CarBridge {
     private val _state = MutableStateFlow(VehicleState())
     val state: StateFlow<VehicleState> = _state
 
+    /** The clocks: the wall's (set by GPS or the network, it jumps) and the monotonic one. Tests replace them. */
+    @androidx.annotation.VisibleForTesting internal var wallClock: () -> Long = { System.currentTimeMillis() }
+    @androidx.annotation.VisibleForTesting internal var monoClock: () -> Long = { android.os.SystemClock.elapsedRealtime() }
+    /** The time the holds and pending choices are measured with. */
+    private fun clock(): Long = wallClock()
+
+    /** Tests: the climate's absolute commands (label, target), in place of the car's. */
+    @androidx.annotation.VisibleForTesting internal var cycleSink: ((String, Int) -> Unit)? = null
+    /** Tests: a driving setting's debounced command (its group, the action), in place of the scheduling. */
+    @androidx.annotation.VisibleForTesting internal var driveSink: ((String, () -> Boolean) -> Unit)? = null
+
+    /** Tests: the state as read from the car. */
+    @androidx.annotation.VisibleForTesting internal fun testState(f: (VehicleState) -> VehicleState) { _state.value = f(_state.value) }
+
     // Profile confirmation must read telemetry, before optimistic values and display holds are applied.
     internal data class Reading(val state: VehicleState, val time: Long = android.os.SystemClock.uptimeMillis())
     @Volatile internal var observedDriving: Reading? = null
@@ -295,7 +309,7 @@ object CarBridge {
     private const val HOLD_MS = 3000L
 
     private fun held(s: VehicleState): VehicleState {
-        val now = System.currentTimeMillis()
+        val now = clock()
         var r = s
         holdTemp?.let { (v, until) ->
             if (now > until || s.driverTemp == v) holdTemp = null else r = r.copy(driverTemp = v)
@@ -335,7 +349,7 @@ object CarBridge {
     /** [t] shown as [on] at once and held (BuildConfig.MOCK applies it for real in MockCar). */
     private fun showAtOnce(t: Toggle, on: Boolean) {
         if (BuildConfig.MOCK) return
-        holds[t] = (if (on) 1 else 0) to System.currentTimeMillis() + RECIRC_HOLD_MS
+        holds[t] = (if (on) 1 else 0) to clock() + RECIRC_HOLD_MS
         _state.value = t.set(_state.value, on)
     }
 
@@ -361,7 +375,7 @@ object CarBridge {
     @Volatile private var heatHoldUntil = 0L
 
     private fun refreshHeating() {
-        if (BuildConfig.MOCK || System.currentTimeMillis() < heatHoldUntil) return
+        if (BuildConfig.MOCK || clock() < heatHoldUntil) return
         val s = _state.value
         val l = CarProps.readIntArea(SEAT_HEAT_L, HEAT_AREA)?.takeIf { it in 0..3 }
         val r = CarProps.readIntArea(SEAT_HEAT_R, HEAT_AREA)?.takeIf { it in 0..3 }
@@ -384,7 +398,7 @@ object CarBridge {
         val cur = (if (left) _state.value.seatHeatL else _state.value.seatHeatR) ?: 0
         val next = (cur + 3) % 4
         _state.value = if (left) _state.value.copy(seatHeatL = next) else _state.value.copy(seatHeatR = next)
-        heatHoldUntil = System.currentTimeMillis() + 2_500
+        heatHoldUntil = clock() + 2_500
         if (BuildConfig.MOCK) return
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             CarProps.setIntArea(if (left) SEAT_HEAT_L else SEAT_HEAT_R, HEAT_AREA, 1, "heated seat ${if (left) "L" else "R"}")
@@ -396,7 +410,7 @@ object CarBridge {
     fun toggleWheelHeat() {
         val on = _state.value.wheelHeat == 1
         _state.value = _state.value.copy(wheelHeat = if (on) 0 else 1)
-        heatHoldUntil = System.currentTimeMillis() + 2_500
+        heatHoldUntil = clock() + 2_500
         if (BuildConfig.MOCK) return
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             CarProps.setIntArea(WHEEL_HEAT, HEAT_AREA, 1, "heated wheel")
@@ -480,7 +494,7 @@ object CarBridge {
     private fun learnFrom(reported: Float?) {
         if (rangeLearned || BuildConfig.MOCK) return
         val e = edgeSent
-        val low = learnRange(reported, e?.first, e?.let { System.currentTimeMillis() - it.second } ?: -1) ?: return
+        val low = learnRange(reported, e?.first, e?.let { clock() - it.second } ?: -1) ?: return
         rangeLearned = true; edgeSent = null
         applyTempRange(low)
         rangePrefs()?.edit()?.putInt(PREF_TEMP_RANGE, if (low) 1 else 2)?.apply()
@@ -489,7 +503,7 @@ object CarBridge {
 
     /** A set point sent: kept to read the car's answer if it is at a limit of the range not learned yet. */
     private fun sentTemp(target: Float) {
-        if (!rangeLearned && (target < 16.25f || target > 31.25f)) edgeSent = target to System.currentTimeMillis()
+        if (!rangeLearned && (target < 16.25f || target > 31.25f)) edgeSent = target to clock()
     }
 
     /** The A9 car model and nation code: true for the 16-to-30 range, false for 18 to 32, null if unknown. */
@@ -565,18 +579,24 @@ object CarBridge {
     /** Plausible limits: a dozen to twenty degrees apart, LO under 20 and HI over 28. */
     internal fun plausibleLimits(lo: Float, hi: Float) = lo in 12f..20f && hi in 28f..36f && hi - lo in 12f..20f
 
+    /** The set point limits test may start: the climate off and the car standing. */
+    internal fun probeMayStart(hvacOn: Boolean?, speed: Float?): Boolean = hvacOn == false && (speed ?: 0f) <= 1f
+    /** At the end of the test, the climate switched off again ([on]: as read; [driverSince]: a command of the driver's since the start). */
+    internal fun probeSwitchesOff(on: Boolean?, driverSince: Boolean): Boolean = on == true
+    @Volatile private var probeStartedAt = 0L
+
     private fun maybeProbe(legacy: Boolean) {
         if (probeTried) return
         val s = _state.value
         val orig = s.driverTemp ?: return
         // Only with the climate off and the car standing: the set point really changes for a few seconds
-        if (s.hvacOn != false || (s.speedKmh ?: 0f) > 1f) return
+        if (!probeMayStart(s.hvacOn, s.speedKmh)) return
         probeTried = true
         val prefs = rangePrefs() ?: return
         val tries = prefs.getInt(PREF_PROBE_TRIES, 0)
         if (tries >= PROBE_MAX_TRIES) return
         prefs.edit().putInt(PREF_PROBE_TRIES, tries + 1).apply()
-        probing = true; probeShown = orig
+        probing = true; probeShown = orig; probeStartedAt = android.os.SystemClock.elapsedRealtime()
         _state.value = held(_state.value)
         scope.launch {
             try { probe(legacy, orig) } catch (e: Exception) { Log.w(TAG, "set point limits test: ${e.message}") }
@@ -612,7 +632,7 @@ object CarBridge {
         send(orig); delay(PROBE_WAIT_MS)
         // A set point sent turns the climate on: off again, as before the test
         val on = if (legacy) LegacyCar.powerOn() else safe { hvac?.hvacPowerStatus }
-        if (on == true) {
+        if (probeSwitchesOff(on, driverSince = ownCommandAt > probeStartedAt)) {
             try { if (legacy) LegacyCar.power(false) else hvac?.switchHvacPowerStatus() } catch (e: Exception) { Log.w(TAG, "set point limits test: climate off: ${e.message}") }
             delay(PROBE_WAIT_MS)
             Log.i(TAG, "set point limits test: climate off again (read ${if (legacy) LegacyCar.powerOn() else safe { hvac?.hvacPowerStatus }})")
@@ -1050,9 +1070,9 @@ object CarBridge {
     /** Pending choices: field → (value asked, time it is given up). */
     private val pending = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Long>>()
     /** A choice is shown as made this long unless the car confirms it or reads otherwise after the command (26/11: 4 s was short). */
-    private const val PENDING_MS = 7000L
+    internal const val PENDING_MS = 7000L
     /** Quick taps on the same setting: only the last one is sent, this long after it. */
-    private const val DRIVE_DEBOUNCE_MS = 350L
+    internal const val DRIVE_DEBOUNCE_MS = 350L
     private val driveJobs = HashMap<String, kotlinx.coroutines.Job>()
     private val _drivePending = MutableStateFlow<Set<String>>(emptySet())
     /** Fields whose choice the car has not confirmed yet ("driveMode", "regenLevel"…). */
@@ -1086,7 +1106,7 @@ object CarBridge {
     private fun refreshDrive() {
         val read = DriveSettings.read(_state.value)
         observedDriving = Reading(read)
-        val (s, refused) = settle(_state.value, read, System.currentTimeMillis())
+        val (s, refused) = settleNow(read)
         _state.value = s
         _drivePending.value = pending.keys.toSet()
         refused?.let {
@@ -1113,6 +1133,11 @@ object CarBridge {
         return s to refused
     }
 
+    /** Until when a choice sent now waits for the car. */
+    internal fun pendingUntil(): Long = clock() + PENDING_MS
+    /** The car's reading [read] against the choices waiting, now. */
+    internal fun settleNow(read: VehicleState): Pair<VehicleState, String?> = settle(_state.value, read, clock())
+
     /** For the tests: a choice waiting for the car until [until]. */
     internal fun setPending(field: String, value: Int, until: Long) { pending[field] = value to until; _drivePending.value = pending.keys.toSet() }
     internal fun clearPending() { pending.clear(); _drivePending.value = emptySet() }
@@ -1134,9 +1159,10 @@ object CarBridge {
         var s = _state.value
         targets.forEach { (f, v) -> s = s.drive(f, v) }
         _state.value = s
+        driveSink?.let { it(targets.keys.sorted().joinToString(), action); return }
         if (BuildConfig.MOCK) return
         val stillRequested = driveRequest.get()
-        val until = System.currentTimeMillis() + PENDING_MS
+        val until = pendingUntil()
         targets.forEach { (f, v) -> pending[f] = v to until }
         _drivePending.value = pending.keys.toSet()
         // Quick repeated taps (26/11): the previous command of the same setting is dropped, the last one is sent
@@ -1149,7 +1175,7 @@ object CarBridge {
                 refreshDrive()
                 return@launch
             }
-            pending.keys.filter { it in targets }.forEach { f -> pending[f]?.let { pending[f] = it.first to System.currentTimeMillis() + PENDING_MS } }
+            pending.keys.filter { it in targets }.forEach { f -> pending[f]?.let { pending[f] = it.first to pendingUntil() } }
             val ok = try { action() } catch (e: Exception) { Log.w(TAG, "SET $label: ${e.message}"); false }
             Log.i(TAG, "SET $label → $ok")
             for (wait in longArrayOf(600, 900, 1500, 1200)) { delay(wait); refreshDrive(); if (targets.keys.none { pending.containsKey(it) }) break }
@@ -1229,6 +1255,7 @@ object CarBridge {
         read: (HvacService) -> Int?,
         advance: (HvacService) -> Unit,
     ) {
+        cycleSink?.let { it(label, target); return }
         if (BuildConfig.MOCK) { MockCar.command(label, _state); return }
         ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
@@ -1390,7 +1417,7 @@ object CarBridge {
 
     fun setRecirc(target: Int) {
         if (target !in 0..2) return
-        holdRecirc = target to System.currentTimeMillis() + RECIRC_HOLD_MS
+        holdRecirc = target to clock() + RECIRC_HOLD_MS
         recircTarget = target
         recircRequest = driveRequest.get()
         if (BuildConfig.MOCK) { _state.value = _state.value.copy(recirc = target); return }
@@ -1442,7 +1469,7 @@ object CarBridge {
         }.let { t -> if (t < VehicleState.tempFirst) min else if (t > VehicleState.tempLast) max else t }
         if (target == cur) return
         _state.value = _state.value.copy(driverTemp = target)   // immediate visual feedback
-        holdTemp = target to System.currentTimeMillis() + HOLD_MS
+        holdTemp = target to clock() + HOLD_MS
         if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }
@@ -1457,7 +1484,7 @@ object CarBridge {
         val target = (cur + delta).coerceIn(VehicleState.FAN_MIN, VehicleState.FAN_MAX)
         if (target == cur) return
         _state.value = _state.value.copy(fanSpeed = target)
-        holdFan = target to System.currentTimeMillis() + HOLD_MS
+        holdFan = target to clock() + HOLD_MS
         if (useLegacy) legacy("fan=$target") { LegacyCar.fan(target) }
         else command("fan=$target") { it.setFanSpeed(target) }
     }
@@ -1486,7 +1513,7 @@ object CarBridge {
     fun setTempValue(target: Float) {
         if (target == _state.value.driverTemp) return
         _state.value = _state.value.copy(driverTemp = target)
-        holdTemp = target to System.currentTimeMillis() + HOLD_MS
+        holdTemp = target to clock() + HOLD_MS
         if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }
@@ -1498,7 +1525,7 @@ object CarBridge {
      */
     fun restoreTemp(target: Float) {
         _state.value = _state.value.copy(driverTemp = target)
-        holdTemp = target to System.currentTimeMillis() + HOLD_MS
+        holdTemp = target to clock() + HOLD_MS
         if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }
@@ -1506,7 +1533,7 @@ object CarBridge {
     fun restoreFan(level: Int) {
         val target = level.coerceIn(VehicleState.FAN_MIN, VehicleState.FAN_MAX)
         _state.value = _state.value.copy(fanSpeed = target)
-        holdFan = target to System.currentTimeMillis() + HOLD_MS
+        holdFan = target to clock() + HOLD_MS
         if (useLegacy) legacy("fan=$target") { LegacyCar.fan(target) }
         else command("fan=$target") { it.setFanSpeed(target) }
     }
@@ -1523,7 +1550,7 @@ object CarBridge {
         val target = level.coerceIn(VehicleState.FAN_MIN, VehicleState.FAN_MAX)
         if (target == _state.value.fanSpeed && _state.value.autoOn != true) return
         _state.value = _state.value.copy(fanSpeed = target)
-        holdFan = target to System.currentTimeMillis() + HOLD_MS
+        holdFan = target to clock() + HOLD_MS
         if (useLegacy) legacy("fan=$target") { LegacyCar.fan(target) }
         else command("fan=$target") { it.setFanSpeed(target) }
     }
@@ -1532,7 +1559,7 @@ object CarBridge {
     fun setFanDirection(value: Int) {
         if (value !in 0..6) return
         _state.value = _state.value.copy(fanDirection = value)
-        holdDir = value to System.currentTimeMillis() + RECIRC_HOLD_MS
+        holdDir = value to clock() + RECIRC_HOLD_MS
         if (useLegacy) legacy("direction=$value") { LegacyCar.direction(value) }
         else command("direction=$value") { it.setFanDirection(value) }
     }

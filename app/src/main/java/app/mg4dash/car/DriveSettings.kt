@@ -34,7 +34,11 @@ object DriveSettings {
 
     enum class Route { A9, VSM_68, VPM_133 }
 
-    val route: Route get() = routeOf(Firmware.gen)
+    val route: Route get() = testRoute ?: routeOf(Firmware.gen)
+
+    /** Tests: the route taken, and the front collision writes (name, value) in place of the car's. */
+    @androidx.annotation.VisibleForTesting internal var testRoute: Route? = null
+    @androidx.annotation.VisibleForTesting internal var fcwSink: ((String, Int) -> Boolean)? = null
 
     internal fun routeOf(gen: Firmware.Gen): Route = when (gen) {
         Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173 -> Route.A9
@@ -480,7 +484,7 @@ object DriveSettings {
     }
 
     /** setAebEnabled (l. 2427). */
-    fun setFcwEnabled(on: Boolean): Boolean = when (route) {
+    fun setFcwEnabled(on: Boolean): Boolean = fcwSink?.invoke("enabled", if (on) 1 else 0) ?: when (route) {
         Route.A9 -> if (on) {
             val sOk = callVsmVoid("setFcwState", 2)
             val cur = (callVsm("getFcwAutoBrakeMode") as? Int) ?: 1
@@ -493,7 +497,7 @@ object DriveSettings {
     }
 
     /** setAebMode (l. 2476). */
-    fun setFcwMode(mode: Int): Boolean = when (route) {
+    fun setFcwMode(mode: Int): Boolean = fcwSink?.invoke("mode", mode) ?: when (route) {
         Route.A9 -> {
             val m = if (mode == AEB_ALARM_BRAKE) 2 else 1
             callVsmVoid("setFcwAutoBrakeMode", m) or callVsmVoid("setFcwState", 2)

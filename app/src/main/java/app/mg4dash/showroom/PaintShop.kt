@@ -147,7 +147,7 @@ object PaintShop {
                 val tmp = java.io.File(dir, "${view.key}.tmp")
                 tmp.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }   // lossless
                 tmp.renameTo(java.io.File(dir, "${view.key}.png"))
-                java.io.File(dir, "${view.key}.key").writeText(diskKey(k))
+                app.mg4dash.system.FileWrites.write(java.io.File(dir, "${view.key}.key"), diskKey(k))
             } catch (e: Exception) { app.mg4dash.system.Log.w("Showroom", "car to disk: ${e.message}") }
         }, "car-paint-save").start()
     }

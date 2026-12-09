@@ -113,15 +113,18 @@ object Updater {
     /** Latest non-beta release, even older than the last ten pre-releases. Network: off the main thread. */
     fun latestStable(): Release? = orFromPage(API_STABLE) { parse(JSONObject(get(API_STABLE))) }
 
+    /** Tests: where the release pages are read. */
+    @androidx.annotation.VisibleForTesting internal var pageHost = "https://github.com"
+
     /**
      * The latest official release from github.com's pages, without the API (#201): releases/latest redirects to its
      * tag, whose asset list gives the APK; [size] its length. Null when the page has no APK.
      */
     internal fun fromPage(api: String, location: (String) -> String?, page: (String) -> String, size: (String) -> Long): Release? {
-        val base = "https://github.com/" + api.substringAfter("/repos/").substringBefore("/releases")
+        val base = "$pageHost/" + api.substringAfter("/repos/").substringBefore("/releases")
         val tag = location("$base/releases/latest")?.substringAfter("/releases/tag/", "")?.substringBefore('?')?.takeIf { it.isNotEmpty() } ?: return null
         val path = Regex("""href="(/[^"]+/releases/download/[^"]+?\.apk)"""").find(page("$base/releases/expanded_assets/$tag"))?.groupValues?.get(1) ?: return null
-        val url = "https://github.com$path"
+        val url = "$pageHost$path"
         return Release(java.net.URLDecoder.decode(tag, "UTF-8").trimStart('v'), url, try { size(url) } catch (_: Exception) { 0L }, "")
     }
 

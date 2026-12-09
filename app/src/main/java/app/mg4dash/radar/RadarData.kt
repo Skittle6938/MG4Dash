@@ -218,7 +218,7 @@ object RadarData {
     fun clear(base: File) {
         dir(base).listFiles()?.forEach { it.delete() }
         // The areas from before: none now (never listed again from what comes later)
-        File(dir(base), BASELINE).writeText("")
+        app.mg4dash.system.FileWrites.write(File(dir(base), BASELINE), "")
     }
 
     // ── What the daily cleaning keeps (#111, Marc 06/12) ──
@@ -258,7 +258,7 @@ object RadarData {
         val f = File(dir(base), BASELINE)
         if (!f.exists()) {
             val keys = tileFiles(base).mapNotNull { Key.parse(it.name.removeSuffix(".txt")) }
-            f.writeText(keys.joinToString("\n"))
+            app.mg4dash.system.FileWrites.write(f, keys.joinToString("\n"))
             return keys.toSet()
         }
         return f.readLines().mapNotNull { Key.parse(it.trim()) }.toSet()
