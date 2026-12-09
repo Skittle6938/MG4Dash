@@ -134,11 +134,16 @@ public class RescueService extends Service {
      * whether MG4Dash is still the home. Another boot's: the car was switched off before the touch, SAIC home back. A
      * deadline further than twice the window: not one MG4Dash wrote, SAIC home back too (the safe side).
      */
-    static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome, long firstSeen) {
-        return confirmDecision(value, boot, nowElapsed, dashHome);
+    static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome) {
+        return confirmDecision(value, boot, nowElapsed, dashHome, nowElapsed);
     }
 
-    static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome) {
+    /**
+     * Audit A5: the same, [firstSeen] when the watch first read [value]. A deadline "too far" is judged from that first
+     * sight, not from now: judged from now, a deadline found too far became a wait later on (RESTORE, then WAIT).
+     * Monotone in [nowElapsed]: once RESTORE, always RESTORE.
+     */
+    static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome, long firstSeen) {
         if (value == null || value.isEmpty()) return CONFIRM_NONE;
         if (!dashHome) return CONFIRM_DROP;
         String[] p = value.split(":");
@@ -148,7 +153,7 @@ public class RescueService extends Service {
             b = Integer.parseInt(p[0]); deadline = Long.parseLong(p[1]);
         } catch (NumberFormatException e) { return CONFIRM_DROP; }
         if (b != boot) return CONFIRM_RESTORE;
-        if (deadline - nowElapsed > 2 * CONFIRM_MS) return CONFIRM_RESTORE;
+        if (deadline - firstSeen > 2 * CONFIRM_MS) return CONFIRM_RESTORE;
         return nowElapsed < deadline + CONFIRM_GRACE_MS ? CONFIRM_WAIT : CONFIRM_RESTORE;
     }
 
@@ -160,17 +165,20 @@ public class RescueService extends Service {
         long limit = 2 * CONFIRM_MS + CONFIRM_GRACE_MS + 10_000;
         long end = SystemClock.elapsedRealtime() + limit;
         boolean seen = false;
+        String seenValue = null;
+        long firstSeen = -1;
         // Bounded by the clock and by its turns (one a second) as well
         for (long turn = 0; ; turn++) {
             String v = null;
             try { v = Settings.Global.getString(getContentResolver(), KEY_CONFIRM); } catch (Exception ignored) { }
             int boot = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1);
             long now = SystemClock.elapsedRealtime();
+            if (firstSeen < 0 || v == null || !v.equals(seenValue)) { seenValue = v; firstSeen = now; }
             PackageManager pm = getPackageManager();
             ComponentName stock = findStock(pm);
             boolean stockDisabled = stock != null && pm.getComponentEnabledSetting(stock) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
             boolean home = installed(pm, DASH) && dashIsHome(pm, stockDisabled);
-            String d = confirmDecision(v, boot, now >= end || turn * 1_000 >= limit ? Long.MAX_VALUE / 2 : now, home);
+            String d = confirmDecision(v, boot, now >= end || turn * 1_000 >= limit ? Long.MAX_VALUE / 2 : now, home, firstSeen);
             switch (d) {
                 case CONFIRM_NONE:
                     Log.i(TAG, seen ? "confirm: MG4Dash confirmed as the home by a touch" : "confirm: nothing waiting");

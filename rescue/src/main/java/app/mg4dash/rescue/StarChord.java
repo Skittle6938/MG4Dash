@@ -22,17 +22,21 @@ final class StarChord {
         return -1;
     }
 
-    /** A key reported at [now], [longPress] its "long press" flag; returns when the chord is due, or -1. */
-    long key(int code, boolean down, boolean longPress, long now) { return key(code, down, now); }
+    /** A key reported at [now], its "long press" flag unknown: taken as the long press report (the first time kept). */
+    long key(int code, boolean down, long now) { return key(code, down, true, now); }
 
-    /** A key reported at [now] (elapsed realtime); returns when the chord is due, or -1. */
-    long key(int code, boolean down, long now) {
+    /**
+     * A key reported at [now] (elapsed realtime), [longPress] its "long press" flag; returns when the chord is due, or -1.
+     * Audit A5: a press without the flag while the star seemed held means its release was lost: a new hold from now (the
+     * old time kept made a chord out of a star released long ago, and missed the next real one).
+     */
+    long key(int code, boolean down, boolean longPress, long now) {
         int s = side(code);
         if (s >= 0) {
             if (down) {
                 // The "long press" report is a second press: the first one's time is kept
-                if (s == 0 && leftDown < 0) leftDown = now;
-                if (s == 1 && rightDown < 0) rightDown = now;
+                if (s == 0 && (leftDown < 0 || !longPress)) { if (leftDown != now) fired = false; leftDown = now; }
+                if (s == 1 && (rightDown < 0 || !longPress)) { if (rightDown != now) fired = false; rightDown = now; }
             } else {
                 if (s == 0) leftDown = -1; else rightDown = -1;
                 fired = false;
