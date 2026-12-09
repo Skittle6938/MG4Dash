@@ -417,6 +417,9 @@
     <string name="st_update_checking">Checking…</string>
     <string name="st_update_error">Could not reach GitHub or download the update.</string>
     <string name="st_update_no_internet">No internet access: the head unit cannot reach any server (Wi-Fi or mobile data).</string>
+    <string name="st_update_rate_limited">GitHub limits update checks from this connection. Try again after %1$s.</string>
+    <string name="st_update_rate_limited_later">GitHub limits update checks from this connection. Try again later or over another connection.</string>
+    <string name="st_update_clock">Secure connection to GitHub refused: check the car\'s date and time.</string>
     <string name="st_update_busy">An update is already in progress…</string>
     <string name="upd_data_warning">This update downloads %1$s MB of data: better on Wi-Fi from a phone hotspot, or over USB if possible.</string>
     <string name="rescue_stock">MG4Dash did not start: the SAIC home screen was put back. Settings › System › Replace SAIC home to use MG4Dash again.</string>
