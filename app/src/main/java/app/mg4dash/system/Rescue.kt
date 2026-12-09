@@ -62,6 +62,7 @@ object Rescue {
                 if (done) return
                 done = true
                 firstFrameDrawn = true
+                StartTimes.mark("home: first frame")
                 alive(activity.applicationContext)
                 // (removing a draw listener while drawing is refused: done after)
                 decor.post { try { decor.viewTreeObserver.removeOnDrawListener(this) } catch (_: Exception) {} }

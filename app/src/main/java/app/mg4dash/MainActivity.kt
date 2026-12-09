@@ -64,6 +64,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.mg4dash.system.StartTimes.mark("app start to home")
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
         // #193 trials (-PcrashTest, never published): home's main thread blocked before its first frame, or a minute after it
         // "freezeboot": the same, only within 5 minutes of the car's start (so it can be made the home first)
@@ -112,8 +113,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             return
         }
         registerReceiver(callChanged, android.content.IntentFilter("android.bluetooth.headsetclient.profile.action.AG_CALL_CHANGED"))
+        app.mg4dash.system.StartTimes.mark("home: before its layout")
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        app.mg4dash.system.StartTimes.mark("home: layout inflated")
         homePicture(b.root)
         b.fanGauge.segments = VehicleState.FAN_MAX
         // Touched or slid along: that fan level, sent once when lifted
