@@ -2,7 +2,6 @@ package app.mg4dash.ui
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.system.AirlinkUpdater
 import app.mg4dash.system.Log

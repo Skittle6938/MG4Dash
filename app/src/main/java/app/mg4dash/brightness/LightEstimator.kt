@@ -1,6 +1,5 @@
 package app.mg4dash.brightness
 
-import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.log10

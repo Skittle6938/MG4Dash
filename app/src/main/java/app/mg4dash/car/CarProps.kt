@@ -263,18 +263,6 @@ object CarProps {
         }
     }
 
-    /** Boolean property on [area] (e.g. DIPD_BEAM_LGHT on 0x1000000, as the car publishes the lights), null if unreadable. */
-    fun getBool(id: Int, area: Int = 0): Boolean? {
-        if (!declares(id)) return null
-        if (BuildConfig.MOCK) return mock[id]?.let { it.toInt() != 0 }
-        val m = cpm ?: return null
-        return bounded(id) {
-            try {
-                m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Boolean
-            } catch (_: Throwable) { null }
-        }
-    }
-
     fun getFloat(id: Int): Float? {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return mock[id]?.toFloat()
@@ -443,5 +431,4 @@ object CarProps {
     fun targetSocCode(percent: Int): Int = ((percent - 30) / 10).coerceIn(1, 7)
     fun v2lPercent(code: Int?): Int? = code?.takeIf { it in 1..7 }?.let { 10 + it * 10 }
     fun v2lCode(percent: Int): Int = ((percent - 10) / 10).coerceIn(1, 7)
-    fun currentLabel(code: Int?): String = when (code) { 1 -> "6 A"; 2 -> "8 A"; 3 -> "16 A"; 4 -> "Max"; else -> "—" }
 }

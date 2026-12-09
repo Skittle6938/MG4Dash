@@ -85,10 +85,4 @@ class EnergyEstimatesTest {
         for (p in 20..80 step 10) assertEquals(p, CarProps.v2lPercent(CarProps.v2lCode(p)))
         assertNull(CarProps.v2lPercent(0)); assertNull(CarProps.v2lPercent(8)); assertNull(CarProps.v2lPercent(null))
     }
-
-    @Test fun acCurrentLabels() {
-        assertEquals("6 A", CarProps.currentLabel(1))
-        assertEquals("Max", CarProps.currentLabel(4))
-        assertEquals("—", CarProps.currentLabel(null))
-    }
 }

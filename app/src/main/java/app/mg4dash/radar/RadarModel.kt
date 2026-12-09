@@ -345,5 +345,4 @@ class Thresholds(val low: Float, val high: Float, val percent: Boolean, val mile
 /** Speeds shown: km/h to the display unit and back. */
 object Speeds {
     fun toUnit(kmh: Float, miles: Boolean): Int = (if (miles) kmh / Thresholds.KM_PER_MI else kmh).roundToInt()
-    fun toKmh(v: Float, miles: Boolean): Float = if (miles) v * Thresholds.KM_PER_MI else v
 }
