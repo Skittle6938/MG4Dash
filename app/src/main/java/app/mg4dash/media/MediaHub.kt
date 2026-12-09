@@ -149,8 +149,26 @@ object MediaHub {
     /** The car's source before it went to USB: shown instead while the startup sound plays with no stick (#36). */
     @Volatile private var sourceBeforeUsb: String? = null
 
-    /** Source chosen by hand on the card (RADIO / USB-BT chips), until the car changes source. */
-    @Volatile private var pinnedPkg: String? = null
+    /**
+     * Source chosen by hand on the card (RADIO / USB-BT chips, a wheel key's app), until the car changes source; on a
+     * car that tells its source changes, at most [PIN_CONFIRM_MS] without the car confirming it (C3: a choice the car
+     * refused or never answered no longer shows a source that is not playing).
+     */
+    private var pinnedPkg: String?
+        get() = pin?.let { (pkg, at) -> pinShown(pkg, at, sourcePkg, android.os.SystemClock.uptimeMillis(), sourceTold) }
+        set(v) {
+            pin = v?.let { it to android.os.SystemClock.uptimeMillis() }
+            // The card shows the car's source again once the window is over without its answer
+            if (v != null && sourceTold) main.postDelayed({ reevaluate() }, PIN_CONFIRM_MS + 50)
+        }
+    @Volatile private var pin: Pair<String, Long>? = null
+    /** The car tells its source changes (registerAudioSourceChange): without it the pin is all the card has. */
+    @Volatile private var sourceTold = false
+    internal const val PIN_CONFIRM_MS = 6_000L
+
+    /** The pin [pkg] made at [at], shown at [now]: until the car confirms it or the window ends (then its [source] counts). */
+    internal fun pinShown(pkg: String, at: Long, source: String?, now: Long, sourceTold: Boolean): String? =
+        pkg.takeIf { !sourceTold || source == pkg || now - at < PIN_CONFIRM_MS }
 
     /**
      * The car also announces Android Auto as the source when only GPS guidance speaks over
@@ -1418,6 +1436,7 @@ object MediaHub {
             }
             val extra = reg.parameterTypes.drop(1).map { null }
             reg.invoke(am, cb, *extra.toTypedArray())
+            sourceTold = true
             Log.i(TAG, "audio source tracking on")
         } catch (e: Throwable) { Log.w(TAG, "registerAudioSourceChange unavailable: ${e.message}") }
     }
