@@ -254,18 +254,39 @@ object Updater {
      */
     fun isNewer(remote: String, local: String = BuildConfig.VERSION_NAME): Boolean {
         if (local.endsWith(DEV)) { val base = local.removeSuffix(DEV); return remote == base || isNewer(remote, base) }
-        fun core(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        fun pre(v: String): Int? = if (!v.contains('-')) null else v.substringAfter('-').filter { it.isDigit() }.toIntOrNull() ?: 0
-        val a = core(remote); val b = core(local)
-        for (i in 0 until maxOf(a.size, b.size)) {
-            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
-            if (x != y) return x > y
+        // A tag that is not a version is never offered
+        val r = Version.parse(remote) ?: return false
+        val l = Version.parse(local) ?: return false
+        return r > l
+    }
+
+    /**
+     * A release's version, SemVer's order: the numbers, then a final above any pre-release of the same numbers, then
+     * the label (alpha, beta, rc), then its number. "v"/"V" in front and "+build" after are left out.
+     */
+    internal data class Version(val core: List<Int>, val label: String?, val n: Int) : Comparable<Version> {
+        override fun compareTo(other: Version): Int {
+            for (i in 0 until maxOf(core.size, other.core.size)) {
+                val c = core.getOrElse(i) { 0 }.compareTo(other.core.getOrElse(i) { 0 }); if (c != 0) return c
+            }
+            if (label == null || other.label == null) return if (label == other.label) 0 else if (label == null) 1 else -1
+            val l = rank(label).compareTo(rank(other.label)).takeIf { it != 0 } ?: label.compareTo(other.label)
+            return if (l != 0) l else n.compareTo(other.n)
         }
-        val pa = pre(remote); val pb = pre(local)
-        return when {
-            pa == null -> pb != null      // final against beta: newer
-            pb == null -> false           // beta against final: older
-            else -> pa > pb
+        override fun toString() = core.joinToString(".") + (label?.let { "-$it$n" } ?: "")
+
+        companion object {
+            private val FORM = Regex("""[vV]?(\d+(?:\.\d+)*)(?:-([A-Za-z]+)\.?(\d*))?(?:\+[0-9A-Za-z.-]*)?""")
+            private val LABELS = listOf("alpha", "beta", "rc")
+            private fun rank(l: String) = LABELS.indexOf(l).let { if (it < 0) LABELS.size else it }
+            /** Null when [s] is not a version (or a number too large): such a tag is skipped, never read as 0. */
+            fun parse(s: String): Version? {
+                val m = FORM.matchEntire(s.trim()) ?: return null
+                val core = m.groupValues[1].split('.').map { it.toIntOrNull() ?: return null }
+                val label = m.groupValues[2].ifEmpty { null }?.lowercase()
+                val n = m.groupValues[3].ifEmpty { "0" }.toIntOrNull() ?: return null
+                return Version(core, label, if (label == null) 0 else n)
+            }
         }
     }
 
