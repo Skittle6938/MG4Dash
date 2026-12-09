@@ -33,7 +33,9 @@ public class StarService extends Service {
     private final Runnable check = this::check;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { onKey(code(i), i.getBooleanExtra("android.intent.extra.hardkey.down", false)); }
+        @Override public void onReceive(Context c, Intent i) {
+            onKey(code(i), i.getBooleanExtra("android.intent.extra.hardkey.down", false), i.getBooleanExtra("android.intent.extra.hardkey.longpress", false));
+        }
     };
 
     static int code(Intent i) {
@@ -73,10 +75,10 @@ public class StarService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     /** A wheel key: the chord's time set again (or cancelled). */
-    void onKey(int code, boolean down) {
+    void onKey(int code, boolean down, boolean longPress) {
         if (StarChord.side(code) < 0) return;
         long now = SystemClock.elapsedRealtime();
-        long due = chord.key(code, down, now);
+        long due = chord.key(code, down, longPress, now);
         handler.removeCallbacks(check);
         if (due >= 0) {
             Log.i(TAG, "stars: both held, SAIC home back in " + (due - now) / 1000 + " s unless released");
