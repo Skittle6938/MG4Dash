@@ -134,6 +134,10 @@ public class RescueService extends Service {
      * whether MG4Dash is still the home. Another boot's: the car was switched off before the touch, SAIC home back. A
      * deadline further than twice the window: not one MG4Dash wrote, SAIC home back too (the safe side).
      */
+    static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome, long firstSeen) {
+        return confirmDecision(value, boot, nowElapsed, dashHome);
+    }
+
     static String confirmDecision(String value, int boot, long nowElapsed, boolean dashHome) {
         if (value == null || value.isEmpty()) return CONFIRM_NONE;
         if (!dashHome) return CONFIRM_DROP;
@@ -438,12 +442,16 @@ public class RescueService extends Service {
         markBusy();
         if (alreadyRecompiled(pm)) { restoreStock(pm, stock, "MG4Dash still not starting after its recompilation"); return; }
         Log.w(TAG, "MG4Dash did not start: recompiling and relaunching it");
+        step("recompile");
         recompileStopped(pm);
+        step("setPreferred");
         setPreferred(pm, DASH_HOME);
         // Relaunch on a fresh process: its sign of life proves the recompiled code loads
+        step("forceStop");
         forceStop(DASH);
         long t0 = SystemClock.elapsedRealtime();
         long wall0 = System.currentTimeMillis();
+        step("relaunch");
         relaunched(wall0);
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -451,9 +459,12 @@ public class RescueService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "relaunch failed: " + e.getMessage());
         }
+        step("wait");
         pause(RETRY_WAIT_MS);
+        step("verdict");
         if (healthy(t0, wall0)) {
             Log.i(TAG, "MG4Dash started after recompiling");
+            step("mark");
             mark("recompiled");
             homeAgain();
             return;
@@ -482,6 +493,7 @@ public class RescueService extends Service {
             Log.i(TAG, "install (" + (updated ? "update" : "package replaced") + "): clean recompilation of MG4Dash (home " + home + ")");
             // #132: "Updating MG4Dash…" instead of Android's black "Phone is starting" while MG4Dash, the home, is stopped
             if (home) shown = showUpdating(pm, true);
+            step("recompile");
             recompileStopped(pm);
         } else if (!updated) {
             Log.i(TAG, "install: already recompiled for this install, nothing to do");
@@ -490,10 +502,13 @@ public class RescueService extends Service {
         // Not the home (maintenance mode, 19/11: MG4Dash then does nothing but wait for its three-finger gesture):
         // not relaunched, only its background woken so that the gesture works
         if (!home) { Log.i(TAG, "install: MG4Dash is not home, not relaunched, its gesture woken"); wakeDash(); return; }
+        step("setPreferred");
         if (home) setPreferred(pm, DASH_HOME);
+        step("forceStop");
         forceStop(DASH);
         long t0 = SystemClock.elapsedRealtime();
         long wall0 = System.currentTimeMillis();
+        step("relaunch");
         relaunched(wall0);
         try {
             Intent i = new Intent(Intent.ACTION_MAIN).setComponent(DASH_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -502,11 +517,13 @@ public class RescueService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "relaunch failed: " + e.getMessage());
         }
+        step("wait");
         pause(RETRY_WAIT_MS);
+        step("verdict");
         if (healthy(t0, wall0)) {
             Log.i(TAG, "install: MG4Dash started");
             // Brought back as the home from its crash guard's service mode: told, so that it leaves that mode
-            if (home && "auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME))) { mark("recompiled"); homeAgain(); }
+            if (home && "auto".equals(Settings.Global.getString(getContentResolver(), KEY_HOME))) { step("mark"); mark("recompiled"); homeAgain(); }
             return;
         }
         if (home) restoreStock(pm, stock, "MG4Dash not starting after its install");
@@ -1185,6 +1202,12 @@ public class RescueService extends Service {
             Log.w(TAG, "init answer: " + e.getMessage());
         }
     }
+
+    /** Test seam: called before each step of a repair ("recompile", "setPreferred", "forceStop", "relaunch", "wait", "verdict", "mark"). */
+    void step(String name) { }
+
+    /** What HOME opens now; replaced in the tests. */
+    ComponentName homeNow(PackageManager pm) { return resolvedHome(pm); }
 
     /** Waits [ms]: the boot, the stop, MG4Dash's relaunch. Replaced in the tests. */
     void pause(long ms) throws InterruptedException { Thread.sleep(ms); }

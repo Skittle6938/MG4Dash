@@ -66,7 +66,7 @@ class LauncherApp : Application() {
      * car link, the media and radio, the guidance, the location, the speed cameras, the weather, the Wi-Fi first, the
      * star key, the V2L, the brightness, the SAIC launcher link nor the boot's adb.
      */
-    private fun startMaintenance() {
+    internal fun startMaintenance() {
         Log.i("App", "start ${BuildConfig.VERSION_NAME} in maintenance mode: the three-finger gesture only")
         for (step in MAINTENANCE_START) try { maintenanceStep(step) } catch (e: Throwable) { Log.e("App", "maintenance start, $step", e) }
     }
