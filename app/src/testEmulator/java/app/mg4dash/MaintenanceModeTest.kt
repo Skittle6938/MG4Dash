@@ -95,7 +95,8 @@ class MaintenanceModeTest {
         val src = java.io.File("src/main/java/app/mg4dash/system/HomeSwitcher.kt").readText()
         for (f in listOf("fun replaceStock", "fun leaveMaintenanceKeepStock", "fun backAfterRescue")) {
             val body = src.substringAfter(f).substringBefore("\n    fun ").substringBefore("\n    /**")
-            assertTrue("$f re-applies the fog overlay", body.contains("FogOverlay.maintenanceLeft("))
+            // Both overlays from one entry point since 09/12 (Overlays.maintenanceLeft: the fog button and the HVAC popup)
+            assertTrue("$f re-applies the overlays", body.contains("Overlays.maintenanceLeft(") && !body.contains("FogOverlay.maintenanceLeft("))
         }
     }
 }
