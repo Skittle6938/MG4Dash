@@ -48,7 +48,7 @@ object CarBridge {
     @androidx.annotation.VisibleForTesting internal var wallClock: () -> Long = { System.currentTimeMillis() }
     @androidx.annotation.VisibleForTesting internal var monoClock: () -> Long = { android.os.SystemClock.elapsedRealtime() }
     /** The time the holds and pending choices are measured with. */
-    private fun clock(): Long = wallClock()
+    private fun clock(): Long = monoClock()
 
     /** Tests: the climate's absolute commands (label, target), in place of the car's. */
     @androidx.annotation.VisibleForTesting internal var cycleSink: ((String, Int) -> Unit)? = null
