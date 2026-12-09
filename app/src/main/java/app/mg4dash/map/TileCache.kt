@@ -240,8 +240,12 @@ object TileCache {
     /** Tests: where a copy is cut short (the process dying before the copy is marked finished). */
     @androidx.annotation.VisibleForTesting internal var beforeMark: (() -> Unit)? = null
 
-    /** A copy down is due: only a copy can give the room back ([giveBack] true in mode 0). */
-    internal fun copyDue(dir: File, giveBack: Boolean, autoVacuum: Long): Boolean = giveBack && autoVacuum == 0L
+    /**
+     * A copy down is due: only a copy can give the room back ([giveBack] true in mode 0), and none is finished yet
+     * (the old file stays until the next start: once copied, not again every [FLUSH_MS]).
+     */
+    internal fun copyDue(dir: File, giveBack: Boolean, autoVacuum: Long): Boolean =
+        giveBack && autoVacuum == 0L && !File(dir, NEW_OK).exists()
 
     private fun files(dir: File, name: String) = listOf("", "-journal", "-wal", "-shm").map { File(dir, name + it) }
 
@@ -273,6 +277,8 @@ object TileCache {
     internal fun copy(dir: File, keep: Long = TRIM, free: Long = dir.usableSpace): Long {
         val db = File(dir, DB)
         val out = File(dir, NEW)
+        // Not finished until marked again: a copy cut short is never taken for a finished one at the next start
+        File(dir, NEW_OK).delete()
         files(dir, NEW).forEach { it.delete() }
         if (free < keep + 50L * 1024 * 1024) {
             File(dir, DROP).createNewFile()
