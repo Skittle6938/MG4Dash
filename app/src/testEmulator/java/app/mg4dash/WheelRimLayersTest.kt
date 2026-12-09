@@ -229,6 +229,72 @@ class WheelRimLayersTest {
         }
     }
 
+    /** Check the brake alone and as it appears through the spinning spokes in the side view. */
+    private fun forEachProfileBrake(check: (Bitmap, CarMotion.Companion.Rim, Float, Int) -> Unit) {
+        for (scale in listOf(1f, .5f)) for (spokes in listOf(false, true)) {
+            val shot = shoot(PaintShop.View.SIDE, PaintShop.Wheel.XP18, listOf(-36f),
+                spokes = spokes, speedKmh = 65f, scale = scale)
+            for ((axle, rim) in shot.rims.withIndex()) check(shot.frames.single(), rim, scale, axle)
+        }
+    }
+
+    @Test fun noParkedSpokeShadowAcrossTheProfileCaliper() = forEachProfileBrake { frame, rim, scale, axle ->
+        val side = if (axle == 0) 1 else -1
+        val upper = mutableListOf<Int>()
+        val lower = mutableListOf<Int>()
+        for (u in listOf(.54f, .58f, .62f, .66f)) for (v in listOf(.10f, .16f, .22f, .28f)) {
+            val x = ((rim.hx + side * u * rim.a) * scale).toInt()
+            upper += Color.red(frame.getPixel(x, ((rim.hy - v * rim.b) * scale).toInt()))
+            lower += Color.red(frame.getPixel(x, ((rim.hy + v * rim.b) * scale).toInt()))
+        }
+        val top = upper.average()
+        val bottom = lower.average()
+        assertTrue("Caliper face on axle $axle at $scale: above $top, below $bottom",
+            top > 115 && kotlin.math.abs(top - bottom) < 25)
+    }
+
+    @Test fun noSpokeFragmentsOnOrBelowTheProfileBrakeDisc() = forEachProfileBrake { frame, rim, scale, axle ->
+        val r = rim.a * scale
+        val cx = rim.hx * scale
+        val cy = rim.hy * scale
+        // The rotor face and the dark opening just beyond its edge are both exposed at twelve o'clock.
+        for (band in listOf(0.42f..0.64f, 0.72f..0.80f)) {
+            var samples = 0
+            var fragments = 0
+            for (x in (cx - .20f * r).toInt()..(cx + .20f * r).toInt())
+                for (y in (cy + .36f * r).toInt()..(cy + .81f * r).toInt()) {
+                    val radius = kotlin.math.hypot(x + .5f - cx, y + .5f - cy)
+                    if (radius / r !in band) continue
+                    val top = frame.getPixel(cx.toInt(), (cy - radius).toInt())
+                    val bottom = frame.getPixel(x, y)
+                    if (maxOf(kotlin.math.abs(Color.red(top) - Color.red(bottom)),
+                            kotlin.math.abs(Color.green(top) - Color.green(bottom)),
+                            kotlin.math.abs(Color.blue(top) - Color.blue(bottom))) > 35) fragments++
+                    samples++
+                }
+            assertTrue("Rotor on axle $axle at $scale in $band: $fragments fragments among $samples pixels",
+                samples > 20 && fragments <= samples * .02)
+        }
+    }
+
+    @Test fun noOrangeTabBeyondTheLowerEndOfEitherProfileCaliper() {
+        for (scale in listOf(1f, .5f)) for (speed in listOf(0f, 20f, 65f)) {
+            val phases = if (speed == 20f) listOf(-7f, -36f, -60f) else listOf(0f)
+            val shot = shoot(PaintShop.View.SIDE, PaintShop.Wheel.XP18, phases, speedKmh = speed, scale = scale)
+            for ((axle, rim) in shot.rims.withIndex()) for ((frameIndex, frame) in shot.frames.withIndex()) {
+                val side = if (axle == 0) 1 else -1
+                var orangePixels = 0
+                for (u in listOf(.42f, .44f, .46f, .48f)) for (v in listOf(.49f, .51f, .53f)) {
+                    val x = ((rim.hx + side * u * rim.a) * scale).toInt()
+                    val y = ((rim.hy + v * rim.b) * scale).toInt()
+                    if (orange(frame.getPixel(x, y))) orangePixels++
+                }
+                assertTrue("Orange tab on axle $axle at $speed km/h, ${phases[frameIndex]}°, scale $scale: $orangePixels",
+                    orangePixels <= 1)
+            }
+        }
+    }
+
     @Test fun theOrangeCaliperStaysVisibleInPlaceThroughTheBlur() {
         for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) {
             val backing = shoot(view, PaintShop.Wheel.XP18, listOf(-25f), spokes = false).frames.single()

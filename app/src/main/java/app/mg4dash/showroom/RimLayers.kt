@@ -3,11 +3,14 @@ package app.mg4dash.showroom
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Separate the XPower's five silver-tipped spokes from the brake disc and caliper visible behind them. */
 internal object RimLayers {
@@ -23,7 +26,7 @@ internal object RimLayers {
     private const val HUB = .14f
 
     /** [rimRadius] measures the fitted face inside the padded bitmap. [skip] marks the separately drawn badge. */
-    fun split(disc: Bitmap, rimRadius: Float, skip: BooleanArray? = null): Layers {
+    fun split(disc: Bitmap, rimRadius: Float, view: PaintShop.View, skip: BooleanArray? = null): Layers {
         val n = disc.width
         val r = n / 2f
         val px = IntArray(n * n).also { disc.getPixels(it, 0, n, 0, 0, n, n) }
@@ -95,6 +98,9 @@ internal object RimLayers {
             }
         }
 
+        val profile = view == PaintShop.View.SIDE
+        if (profile) restoreProfileBrake(still, px, rad, n, rimRadius)
+
         // A dark edge in front of the reconstructed brake belongs to the moving spoke too.
         for (i in mask.indices) {
             if (covered[i] && skip?.get(i) != true && Color.green(still[i]) - Color.green(px[i]) > 18) mask[i] = true
@@ -111,14 +117,107 @@ internal object RimLayers {
                 if (yy in 0 until n && xx in 0 until n && mask[yy * n + xx]) s += wt
             }
             val i = y * n + x
-            if (!caliper[i] && skip?.get(i) != true) {
-                spokes[i] = foreground(px[i], still[i], s.toFloat() / w)
+            if (skip?.get(i) == true) continue
+            if (!caliper[i]) {
+                var coverage = s.toFloat() / w
+                if (profile && isCaliper(still[i])) {
+                    // A silver or black spoke hides the orange behind it. Recover its opacity from the remaining
+                    // orange tint so its edge also looks like metal as it passes over the grey rotor.
+                    val tint = (Color.red(px[i]) - Color.blue(px[i])).toFloat()
+                    val enamel = Color.red(still[i]) - Color.blue(still[i])
+                    coverage = max(coverage, 1f - (tint / enamel).coerceIn(0f, 1f))
+                }
+                spokes[i] = foreground(px[i], still[i], coverage)
+            } else if (profile && isCaliper(still[i])) {
+                // Only the shadow of a passing spoke moves across the orange enamel.
+                val shade = (1f - Color.red(px[i]).toFloat() / Color.red(still[i])).coerceAtLeast(0f)
+                spokes[i] = Color.argb((Color.alpha(px[i]) * shade).roundToInt(), 0, 0, 0)
             }
         }
         return Layers(
             Bitmap.createBitmap(spokes, n, n, Bitmap.Config.ARGB_8888),
             Bitmap.createBitmap(still, n, n, Bitmap.Config.ARGB_8888),
         )
+    }
+
+    private val upperOpening = (-12..12 step 3).map { degrees ->
+        val angle = Math.toRadians(degrees.toDouble())
+        sin(angle).toFloat() to cos(angle).toFloat()
+    }
+
+    /** Sample the exposed metal and the dark wheel well through the opening at twelve o'clock. */
+    private fun profileGrooves(cx: Float, cy: Float, radius: Float, pixel: (Int, Int) -> Int): IntArray =
+        IntArray(radius.toInt() + 2) { ring ->
+            val samples = upperOpening.map { (dx, dy) ->
+                pixel((cx + (ring + .5f) * dx).toInt(), (cy - (ring + .5f) * dy).toInt())
+            }.sortedBy { Color.green(it) }
+            samples[samples.size / 2]
+        }
+
+    private fun grooveAt(grooves: IntArray, distance: Float): Int {
+        val pos = (distance - .5f).coerceAtLeast(0f)
+        val ring = pos.toInt()
+        return mix(grooves[ring], grooves[ring + 1], pos - ring)
+    }
+
+    /** Remove the orange tab outside the caliper silhouette in the parked profile artwork.
+     * The opposite end gives the outline. Silver and black pixels of the actual alloy are kept. */
+    fun trimProfileCaliper(car: Bitmap, cx: Float, cy: Float, radius: Float, side: Int) {
+        val reach = .89f * radius
+        val grooves = profileGrooves(cx, cy, reach) { x, y ->
+            car.getPixel(x.coerceIn(0, car.width - 1), y.coerceIn(0, car.height - 1))
+        }
+        val near = cx + side * .24f * radius
+        val far = cx + side * .85f * radius
+        val firstX = minOf(near, far).toInt().coerceAtLeast(0)
+        val lastX = maxOf(near, far).toInt().coerceAtMost(car.width - 1)
+        val firstY = (cy + .32f * radius).toInt().coerceAtLeast(0)
+        val lastY = (cy + .74f * radius).toInt().coerceAtMost(car.height - 1)
+        for (y in firstY..lastY) {
+            val upper = (2 * cy - 1 - y).roundToInt().coerceIn(0, car.height - 1)
+            for (x in firstX..lastX) {
+                if (!isCaliper(car.getPixel(x, y)) || isCaliper(car.getPixel(x, upper))) continue
+                val distance = hypot(x + .5f - cx, y + .5f - cy)
+                if (distance < reach) car.setPixel(x, y, grooveAt(grooves, distance))
+            }
+        }
+    }
+
+    /** The upper half of the side-on caliper is exposed, while a parked spoke hides its lower face. */
+    private fun restoreProfileBrake(still: IntArray, source: IntArray, radii: FloatArray, n: Int, rimRadius: Float) {
+        val centre = n / 2f
+        val caliper = BooleanArray(still.size) { i ->
+            abs(i % n + .5f - centre) > .26f * rimRadius &&
+                abs(i / n + .5f - centre) < .78f * rimRadius && isCaliper(still[i])
+        }
+        val nearCaliper = grow(caliper, n, max(1, (.02f * rimRadius).roundToInt()))
+        val grooves = profileGrooves(centre, centre, .85f * rimRadius) { x, y ->
+            source[y.coerceIn(0, n - 1) * n + x.coerceIn(0, n - 1)]
+        }
+        // Keep the original subtle variations in the metal. Replace outlying spoke shadows and bright tabs
+        // with metal (or the dark opening beyond it) sampled at the same distance from the axle.
+        val rotor = (.27f * rimRadius)..(.85f * rimRadius)
+        for (i in still.indices) {
+            if (nearCaliper[i] || radii[i] !in rotor) continue
+            val ref = grooveAt(grooves, radii[i])
+            val old = still[i]
+            val delta = maxOf(abs(Color.red(old) - Color.red(ref)), abs(Color.green(old) - Color.green(ref)),
+                abs(Color.blue(old) - Color.blue(ref)))
+            val surface = when {
+                old != source[i] || delta >= 30 -> ref
+                delta <= 12 -> old
+                else -> mix(old, ref, (delta - 12) / 18f)
+            }
+            // Transparent gaps would reveal the parked wheel already drawn beneath the animation.
+            still[i] = surface or (0xFF shl 24)
+        }
+        for (y in n / 2 until n) {
+            for (x in 0 until n) {
+                val i = y * n + x
+                val upper = (n - 1 - y) * n + x
+                if (nearCaliper[i] || nearCaliper[upper]) still[i] = still[upper]
+            }
+        }
     }
 
     /** Recover the edge colour before it was blended onto the brake, so it can pass over a different background. */
