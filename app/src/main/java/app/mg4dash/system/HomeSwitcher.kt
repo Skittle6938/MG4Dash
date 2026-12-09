@@ -80,7 +80,7 @@ object HomeSwitcher {
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it (#193 review: the
         // package changes off the main thread, the button's own)
         radiosBack(context)
-        FogOverlay.maintenanceLeft(context, "maintenance left, MG4Dash home")
+        Overlays.maintenanceLeft(context, "maintenance left, MG4Dash home")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)
         setPreferred(context, ours(context))
@@ -155,7 +155,7 @@ object HomeSwitcher {
         Prefs(context).valetMode = false
         Prefs(context).valetAuto = false
         radiosBack(context)
-        FogOverlay.maintenanceLeft(context, "maintenance left, SAIC home kept")
+        Overlays.maintenanceLeft(context, "maintenance left, SAIC home kept")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)
         noteHome(context)
@@ -215,7 +215,7 @@ object HomeSwitcher {
         if (currentHome(context) != ours(context)) return
         p.valetMode = false; p.valetAuto = false
         Log.i(TAG, "service mode left: MG4Dash is the home again after its repair")
-        FogOverlay.maintenanceLeft(context, "service mode left after the rescue")
+        Overlays.maintenanceLeft(context, "service mode left after the rescue")
         tellRescue(context, "1")
     }
 

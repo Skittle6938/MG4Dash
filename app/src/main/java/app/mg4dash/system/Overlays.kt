@@ -13,6 +13,19 @@ internal object Overlays {
     private const val TAG = "Overlays"
     private const val USER = 0
 
+    /**
+     * Maintenance left, whatever the way (MG4Dash home back, SAIC home kept, the crash guard's maintenance left after the
+     * rescue): both overlays follow their settings again at once. 09/12: only the fog light's was put back, so after an
+     * automatic maintenance the car's own climate popup stayed one start longer.
+     */
+    fun maintenanceLeft(context: Context, why: String) = afterMaintenance(context, why)
+
+    @androidx.annotation.VisibleForTesting
+    internal var afterMaintenance: (Context, String) -> Unit = { c, why ->
+        FogOverlay.maintenanceLeft(c, why)
+        HvacPopupOverlay.applyAsync(c)
+    }
+
     fun manager(): Any? = try {
         val b = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "overlay") as? IBinder
         b?.let { Class.forName("android.content.om.IOverlayManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, it) }
