@@ -10,6 +10,7 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,7 +49,10 @@ class StorageProps {
         }
     }
 
-    /** D5: commit() is true exactly when the disk took it; after a failed one, the next good write still holds every value. */
+    /**
+     * D5: commit() is true exactly when the disk holds every value written so far (a value already there needs no
+     * write); after a failed one, the next good write still holds every value.
+     */
     @Test fun aFailedWriteIsSaidAndKept() = runBlocking<Unit> {
         checkAll(Props.config(), Arb.list(Arb.bind(Arb.int(0, 5), Arb.int(), Arb.boolean()) { k, v, ok -> Triple("k$k", v, ok) }, 1..20)) { writes ->
             val disk = Disk(); val b = DataFiles.Buffered(disk, "t")
@@ -56,8 +60,9 @@ class StorageProps {
             for ((k, v, ok) in writes) {
                 disk.ok = ok; expected[k] = v
                 val said = b.edit().putInt(k, v).commit()
-                assertEquals("$writes: commit of $k=$v said $said, disk ok $ok", ok, said)
-                if (ok) assertEquals("$writes: after a good write the disk holds all", expected as Map<String, Any?>, disk.saved as Map<String, Any?>)
+                val held = disk.saved == (expected as Map<String, Any?>)
+                assertEquals("$writes: commit of $k=$v said $said, disk ok $ok, the disk holds all: $held", held, said)
+                if (ok) assertTrue("$writes: after a good write the disk holds all", held)
             }
         }
     }
