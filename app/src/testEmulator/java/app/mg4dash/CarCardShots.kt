@@ -40,6 +40,13 @@ class CarCardShots {
         while (System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS); Thread.sleep(20) }
     }
 
+    /**
+     * Frames on the clock (09/12): by default Robolectric moves the clock on and draws the next frame at once when one is
+     * asked for, so the plug film's frame-by-frame ticker never let idleFor() end (the charge and V2L cards hung the run).
+     */
+    @org.junit.Before fun framesOnTheClock() { org.robolectric.shadows.ShadowChoreographer.setPaused(true) }
+    @org.junit.After fun framesBack() { org.robolectric.shadows.ShadowChoreographer.setPaused(false) }
+
     @Test fun card() {
         val prefs = app.mg4dash.system.Prefs(ctx).raw
         val look = CarLook(ctx)
