@@ -167,19 +167,19 @@ class CarMotion(context: Context) : View(context) {
     private var cutting: java.util.concurrent.Future<List<Disc>>? = null
 
     /** What the discs depend on: the picture, the view and the wheels. */
-    private data class CutKey(val pic: Bitmap, val q34: Boolean, val wheel: String?)
+    private data class CutKey(val pic: Bitmap, val view: PaintShop.View, val wheel: String?)
 
     /** The discs for [pic], when ready: cut once on a background thread, the view redrawn when they are. */
     private fun discsFor(pic: Bitmap): List<Disc>? {
-        val key = CutKey(pic, threeQuarter, config?.invoke()?.wheel?.id)
+        val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
+        val key = CutKey(pic, view, config?.invoke()?.wheel?.id)
         if (discsOf == key) return discs
         if (cuttingFor != key) {
             cuttingFor = key
-            val view = if (key.q34) PaintShop.View.Q34 else PaintShop.View.SIDE
             val w = PaintShop.meta(context).getValue(view).w
             val rims = try { rims(view, key.wheel) } catch (e: Exception) { emptyList() }
             cutting = CUTTER.submit<List<Disc>> {
-                val d = cut(pic, w, rims, key.wheel in BRAKE_WHEELS)
+                val d = cut(key, w, rims)
                 post { if (cuttingFor == key) { discs = d; discsOf = key; cutting = null; invalidate() } }
                 d
             }
@@ -284,8 +284,10 @@ class CarMotion(context: Context) : View(context) {
         }
     }
 
-    /** The two rims of [pic] (render [renderW] pixels wide), each made round through its [rimMatrix]; [layered]: split. */
-    private fun cut(pic: Bitmap, renderW: Int, rims: List<Rim>, layered: Boolean): List<Disc> = try {
+    /** Cut the two rim faces from the rendered car and separate the brake on open alloys. */
+    private fun cut(key: CutKey, renderW: Int, rims: List<Rim>): List<Disc> = try {
+        val pic = key.pic
+        val layered = key.wheel in BRAKE_WHEELS
         val s = pic.width.toFloat() / renderW
         rims.map { rim ->
             val faceSize = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)
@@ -309,7 +311,7 @@ class CarMotion(context: Context) : View(context) {
                 Matrix().also { badge.toRender.invert(it) }.mapPoints(pts)
                 BooleanArray(size * size) { i -> pts[2 * i] * pts[2 * i] + pts[2 * i + 1] * pts[2 * i + 1] <= 1f }
             }
-            if (layered) RimLayers.split(out, faceSize / 2f, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), logo) }
+            if (layered) RimLayers.split(out, faceSize / 2f, key.view, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), logo) }
             else Disc(RimLayers.round(out), toRender)
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }

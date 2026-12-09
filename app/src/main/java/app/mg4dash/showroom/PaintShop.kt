@@ -349,6 +349,15 @@ object PaintShop {
             RectF(box.left * scale, box.top * scale, box.right * scale, box.bottom * scale), paint)
         if (cfg.trim) m.trim?.let { box -> put(p.trim ?: layer(ctx, "${cfg.view.prefix}_trim.webp").also { p.trim = it }, box) }
         cfg.wheel?.let { wh -> m.wheels[wh.id]?.let { box -> put(p.wheels.getOrPut(wh) { layer(ctx, "${cfg.view.prefix}_wh_${wh.id}.webp") }, box) } }
+        if (cfg.view == View.SIDE && cfg.wheel == Wheel.XP18) {
+            val rimRatio = m.anchors.getJSONObject("rims").getDouble(Wheel.XP18.id).toFloat()
+            for ((axle, side) in listOf("front" to 1, "rear" to -1)) {
+                val wheel = m.anchors.getJSONObject(axle)
+                val hub = wheel.getJSONArray("c")
+                RimLayers.trimProfileCaliper(bmp, hub.getDouble(0).toFloat() * scale, hub.getDouble(1).toFloat() * scale,
+                    wheel.getDouble("ry").toFloat() * rimRatio * scale, side)
+            }
+        }
         return bmp
     }
 }
