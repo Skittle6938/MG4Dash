@@ -162,6 +162,8 @@ class ProfilesTest {
             "input_", "original_",
             // car.json fields (PaintShop)
             "w", "h", "cabin_", "cabin_l_day", "cabin_l_tall", "file",
+            // patches.json fields (Patched: the showroom pictures rebuilt from a base and a patch)
+            "base",
             // plug.json fields (PlugData, the car card's plug film)
             "fps", "cols", "rows", "charge", "v2l",
             // the profiles' own file
