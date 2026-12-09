@@ -296,18 +296,24 @@ object TileCache {
             val seen = hasSeen(n, "old")
             val from = if (seen) "old.tiles t LEFT JOIN old.$SEEN s ON s.key = t.key AND s.provider = t.provider"
                 else "old.tiles t LEFT JOIN (SELECT NULL AS key, NULL AS provider, NULL AS day) s ON 0"
-            // The last day of use from which the most recent tiles fit in [keep]
+            // The most recently used tiles that fit in [keep], tile by tile (a whole last day could hold far more)
             var total = 0L
-            var cutoff = Long.MIN_VALUE
-            n.rawQuery("SELECT $LAST_USE AS u, LENGTH(t.tile) FROM $from WHERE t.expires IS NOT NULL ORDER BY u DESC", null).use { c ->
-                while (c.moveToNext()) {
-                    val len = c.getLong(1)
-                    if (total + len > keep) break
-                    total += len; cutoff = c.getLong(0)
+            n.execSQL("CREATE TEMP TABLE pick (key INTEGER, provider TEXT)")
+            n.beginTransaction()
+            try {
+                val add = n.compileStatement("INSERT INTO pick VALUES (?, ?)")
+                n.rawQuery("SELECT $LAST_USE AS u, LENGTH(t.tile), t.key, t.provider FROM $from WHERE t.expires IS NOT NULL ORDER BY u DESC, t.key DESC", null).use { c ->
+                    while (c.moveToNext()) {
+                        val len = c.getLong(1)
+                        if (total + len > keep) break
+                        total += len
+                        add.bindLong(1, c.getLong(2)); add.bindString(2, c.getString(3)); add.executeInsert()
+                    }
                 }
-            }
+                n.setTransactionSuccessful()
+            } finally { n.endTransaction() }
             if (total > 0) {
-                n.execSQL("INSERT INTO tiles SELECT t.key, t.provider, t.tile, t.expires FROM $from WHERE t.expires IS NOT NULL AND $LAST_USE >= ?", arrayOf<Any>(cutoff))
+                n.execSQL("INSERT INTO tiles SELECT t.key, t.provider, t.tile, t.expires FROM old.tiles t JOIN pick p ON p.key = t.key AND p.provider = t.provider")
                 if (seen) n.execSQL("INSERT INTO $SEEN SELECT s.key, s.provider, s.day FROM old.$SEEN s JOIN tiles t ON t.key = s.key AND t.provider = s.provider")
             }
             copied = total
