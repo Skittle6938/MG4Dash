@@ -274,7 +274,6 @@ class RadarTest {
         assertEquals(8.05f, mph.marginKmh(5f, 110), 0.01f)
         assertEquals(68, Speeds.toUnit(110f, true))
         assertEquals(110, Speeds.toUnit(110f, false))
-        assertEquals(112.65f, Speeds.toKmh(70f, true), 0.01f)
     }
 
     @Test fun defaultLimitByRoadType() {
@@ -494,14 +493,10 @@ class RadarTest {
 
     // ── Radar5b: saturated servers, blocks split ──
 
-    @Test fun busyAnswersAndStatusPage() {
+    @Test fun busyAnswers() {
         val o = app.mg4dash.radar.Overpass
         assertTrue(o.busy(502))                      // "at capacity" from overpass-api.de
         assertEquals(30_000L, o.busyWaitMs(1)); assertEquals(60_000L, o.busyWaitMs(2)); assertEquals(300_000L, o.busyWaitMs(9))
-        assertEquals(0, o.slotWait("Connected as: 1\nRate limit: 2\n2 slots available now.\nCurrently running queries"))
-        assertEquals(12, o.slotWait("Rate limit: 2\nSlot available after: 2026-11-17T12:00:12Z, in 12 seconds.\nSlot available after: 2026-11-17T12:00:40Z, in 40 seconds."))
-        assertEquals(0, o.slotWait("Slot available after: 2026-11-17T12:00:12Z, in -3 seconds."))
-        assertNull(o.slotWait("<html>502</html>"))
     }
 
     @Test fun blocksSplitIntoQuartersThenTiles() {

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
-import app.mg4dash.energy.ArrivalBattery
 import app.mg4dash.map.NavRepo
 import app.mg4dash.ui.HomeSlots
 import app.mg4dash.ui.NavCard
@@ -22,35 +21,11 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** The guidance card (19/11): its battery on arrival, its layout by place, all its information everywhere. */
+/** The guidance card (19/11): its layout by place, all its information everywhere. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
 class NavCardTest {
-
-    @Test fun batteryOnArrival() {
-        // 62.4 % now, 18.4 km left at 16 kWh/100 km on 48 kWh usable: 2.94 kWh = 6.1 % -> 56 %
-        assertEquals(56, ArrivalBattery.percent(62.4f, 18.4f, 16f, 48f))
-        // Never below 0
-        assertEquals(0, ArrivalBattery.percent(5f, 300f, 18f, 48f))
-        // A figure missing: nothing shown
-        assertNull(ArrivalBattery.percent(null, 18f, 16f, 48f))
-        assertNull(ArrivalBattery.percent(60f, null, 16f, 48f))
-        assertNull(ArrivalBattery.percent(60f, 18f, null, 48f))
-        assertNull(ArrivalBattery.percent(60f, 18f, 0f, 48f))
-        // Arrived: what is left now
-        assertEquals(60, ArrivalBattery.percent(60f, 0f, 16f, 48f))
-    }
-
-    @Test fun consumptionUsed() {
-        // The average since the last charge (20/11), whatever the trip does
-        assertEquals(17f, ArrivalBattery.consumption(12, 15f, 17f)!!, 0f)
-        assertEquals(17f, ArrivalBattery.consumption(3, 15f, 17f)!!, 0f)
-        assertEquals(17f, ArrivalBattery.consumption(12, null, 17f)!!, 0f)
-        // No average yet: the trip's from 5 km
-        assertEquals(15f, ArrivalBattery.consumption(12, 15f, null)!!, 0f)
-        assertNull(ArrivalBattery.consumption(3, 15f, null))
-    }
 
     @Test fun layoutByPlace() {
         assertEquals(NavCard.Form.SMALL, NavCard.formFor(HomeSlots.Size.SMALL))

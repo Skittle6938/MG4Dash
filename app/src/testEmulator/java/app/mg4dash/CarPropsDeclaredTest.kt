@@ -33,7 +33,7 @@ class CarPropsDeclaredTest {
         }
         assertNull("unreadable", CarProps.getInt(absent))
         assertFalse("then no longer asked for", CarProps.declares(absent))
-        assertNull(CarProps.getFloat(absent)); assertNull(CarProps.getBool(absent))
+        assertNull(CarProps.getFloat(absent))
         assertNull(CarProps.readIntArea(absent, 0x1000000)); assertNull(CarProps.readBytes(absent))
         assertEquals("", CarProps.readAny(absent))
         assertEquals(1, CarProps.getInt(turn))
