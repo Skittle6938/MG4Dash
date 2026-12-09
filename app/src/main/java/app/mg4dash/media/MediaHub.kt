@@ -287,7 +287,8 @@ object MediaHub {
         val shown = pinnedPkg ?: cur
         if (fixedLost != null && shown != fixedReplacedBy) fixedLost(null, null)
         val lost = fixedLost
-        if (lost != null && fixedSourceBack(mode, order.first(), lost, fixedReplacedBy, shown, stable(lost))) {
+        if (lost != null && fixedSourceBack(mode, order.first(), lost, fixedReplacedBy, shown, stable(lost),
+                btBackAllowed(projecting, now, projectionSeenAt))) {
             Log.i(TAG, "$lost back: the fixed source, replaced by $shown without the driver")
             fixedLost(null, null)
             autoSwitch(lost, "$lost back, the fixed source", play = playingState()); return
@@ -314,10 +315,14 @@ object MediaHub {
     /**
      * #199: a fixed source ([mode] 2 and above) lost, or not there in time at startup, comes back once there again for
      * 5 s ([lostStable]), while the card still shows the source that replaced it. A source the driver picked since
-     * clears [lost] (Android Auto reconnecting after the car was left: the card stayed on the radio).
+     * clears [lost] (Android Auto reconnecting after the car was left: the card stayed on the radio). A fixed Bluetooth
+     * source waits while the phone projects, or projected a short while ago ([btAllowed], [btBackAllowed]: its media app
+     * then paused Android Auto's music, 26/11).
      */
-    internal fun fixedSourceBack(mode: Int, target: String, lost: String?, replacedBy: String?, shown: String?, lostStable: Boolean): Boolean =
-        mode >= 2 && lost != null && lost == target && replacedBy != null && shown == replacedBy && lostStable
+    internal fun fixedSourceBack(mode: Int, target: String, lost: String?, replacedBy: String?, shown: String?, lostStable: Boolean,
+                                 btAllowed: Boolean = true): Boolean =
+        mode >= 2 && lost != null && lost == target && replacedBy != null && shown == replacedBy && lostStable &&
+            !(lost == BT && !btAllowed)
 
     /** How long a source must be gone before it is replaced: 1 s, Android Auto 15 s (it reconnects by itself). */
     internal fun goneAfter(pkg: String, androidAuto: Boolean): Long = if (androidAuto) AA_GONE_MS else 1_000L

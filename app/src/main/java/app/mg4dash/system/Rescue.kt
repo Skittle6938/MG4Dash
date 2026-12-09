@@ -330,6 +330,10 @@ object Rescue {
     /** Why the rescue's last install failed (Android's message), or null. */
     fun installError(context: Context): String? = try { Prefs(context).raw.getString(PREF_INSTALL_ERROR, null) } catch (_: Exception) { null }
 
+    private fun clearInstallError(context: Context) {
+        try { Prefs(context).raw.edit().remove(PREF_INSTALL_ERROR).apply() } catch (_: Exception) { }
+    }
+
     private fun noteInstallError(context: Context, why: String?) {
         try { Prefs(context).raw.edit().putString(PREF_INSTALL_ERROR, why?.take(200) ?: "?").apply() } catch (_: Exception) { }
     }
@@ -381,6 +385,8 @@ object Rescue {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
             Log.i(TAG, "rescue install result: $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
             if (status == PackageInstaller.STATUS_SUCCESS) {
+                // Installed: an earlier failure no longer explains anything (review 09/12)
+                clearInstallError(context)
                 val app = context.applicationContext
                 Thread { checkInstalled(app) }.start()
             } else if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
