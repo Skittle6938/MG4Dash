@@ -404,14 +404,21 @@ object CarBridge {
         }
     }
 
-    /** Heated seats / wheel to show: setting, otherwise 64 / 77 kWh versions whose car exposes them. */
+    /** Heated seats / wheel to show: setting, otherwise 64 / 77 kWh versions whose car exposes them, and SWI165. */
     fun heatingShown(context: Context): Boolean {
         val p = app.mg4dash.system.Prefs(context)
-        return when (p.heatedSeats) {
-            1 -> true
-            2 -> false
-            else -> BuildConfig.MOCK && p.batteryModel != 51 || p.batteryModel in listOf(64, 77) && (_state.value.seatHeatL != null || p.raw.getBoolean("heat_seen", false))
-        }
+        return heatingShown(p.heatedSeats, p.batteryModel, app.mg4dash.system.Firmware.gen,
+            _state.value.seatHeatL != null || p.raw.getBoolean("heat_seen", false))
+    }
+
+    /** Firmwares whose cars all have heated seats and wheel, whatever the battery chosen (#195: SWI165 hid them). */
+    private val HEATED_FIRMWARES = setOf(app.mg4dash.system.Firmware.Gen.SWI165)
+
+    /** [setting] 1 shown, 2 hidden, otherwise automatic; [exposed]: the car reads them (or did once). */
+    internal fun heatingShown(setting: Int, batteryModel: Int, gen: app.mg4dash.system.Firmware.Gen?, exposed: Boolean): Boolean = when (setting) {
+        1 -> true
+        2 -> false
+        else -> BuildConfig.MOCK && batteryModel != 51 || gen in HEATED_FIRMWARES || batteryModel in listOf(64, 77) && exposed
     }
 
     @Volatile private var tempRangeChecked = false
