@@ -167,7 +167,7 @@ object WebViewer {
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
                 main.postDelayed(noAnswer, WebEngine.ANSWER_MS)
-                pi.openSession(id).use { s ->
+                InstallSession.fill(pi, id) { s ->
                     apk.inputStream().use { input -> s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) } }
                     val sender = android.app.PendingIntent.getBroadcast(app, id, Intent(ACTION_RESULT).setPackage(app.packageName),
                         android.app.PendingIntent.FLAG_UPDATE_CURRENT)

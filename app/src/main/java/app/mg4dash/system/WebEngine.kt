@@ -161,7 +161,7 @@ object WebEngine {
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
                 main.postDelayed(noAnswer, ANSWER_MS)
-                pi.openSession(id).use { s ->
+                InstallSession.fill(pi, id) { s ->
                     signed.inputStream().use { input -> s.openWrite("base.apk", 0, signed.length()).use { o -> input.copyTo(o, 1 shl 16); s.fsync(o) } }
                     s.commit(sender(app, id))
                 }
