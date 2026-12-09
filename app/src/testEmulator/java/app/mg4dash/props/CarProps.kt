@@ -20,7 +20,7 @@ import org.junit.Test
 
 /** B1, B2: what the car ends in after MG4Dash's climate and front collision commands. */
 class CarProps {
-    @After fun restore() { CarBridge.cycleSink = null; CarBridge.driveSink = null; DriveSettings.fcwSink = null; DriveSettings.testRoute = null }
+    @After fun restore() { CarBridge.cycleSink = null; CarBridge.driveSink = null; DriveSettings.fcwSink = null; DriveSettings.fcwRead = null; DriveSettings.testRoute = null }
 
     /** B1: whatever the climate shows (read, stale or unread) and really is, setHvac(c) leaves it at c; twice changes nothing. */
     @Test fun setHvacEndsAtTheWantedState() = runBlocking<Unit> {
@@ -46,6 +46,7 @@ class CarProps {
             read()
             DriveSettings.testRoute = route
             DriveSettings.fcwSink = { what, v -> if (what == "enabled") on = v == 1 else mode = v; true }
+            DriveSettings.fcwRead = { if (on) 2 else 1 }
             // drive()'s scheduling: the last command of the group sent 350 ms after its tap, the car read 600 ms later
             val jobs = sortedMapOf<Long, MutableList<() -> Unit>>()
             var pendingJob: Pair<Long, () -> Boolean>? = null
