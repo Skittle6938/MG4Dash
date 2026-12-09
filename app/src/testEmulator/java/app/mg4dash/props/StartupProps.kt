@@ -69,11 +69,14 @@ class StartupProps {
         }
     }
 
-    /** C2: a lost source is only ever replaced by one the car can switch to (radio, Bluetooth, USB). */
+    /**
+     * C2: a lost source is only ever replaced by one MG4Dash can make the car's source: radio, Bluetooth, USB, or
+     * wired Android Auto (its play key gives it the sound, autoSwitch), never CarPlay nor an app of the history.
+     */
     @Test fun aReplacementIsACarSource() = runBlocking<Unit> {
         checkAll(Props.config(), Arb.shuffle(all), Arb.element(all), Arb.subsequence(all), Arb.boolean()) { order, cur, avail, carPlay ->
             val r = MediaHub.replacement(order, cur, avail, carPlay)
-            assertTrue("replacement($order, $cur, $avail) = $r", r == null || r in car)
+            assertTrue("replacement($order, $cur, $avail, carPlay $carPlay) = $r", r == null || r in car || r == aa && !carPlay)
         }
     }
 
