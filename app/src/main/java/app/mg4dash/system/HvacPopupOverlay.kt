@@ -19,7 +19,7 @@ import app.mg4dash.BuildConfig
 object HvacPopupOverlay {
     private const val TAG = "HvacPopup"
     const val PKG = "app.mg4dash.overlay.hvacpopup"
-    private const val BUNDLED_VERSION = 4L
+    internal const val BUNDLED_VERSION = 4L
     private const val ASSET = "overlay_hvacpopup.apk"
     private const val SYSTEMUI = "com.android.systemui"
     /** The resources the overlay replaces. */
