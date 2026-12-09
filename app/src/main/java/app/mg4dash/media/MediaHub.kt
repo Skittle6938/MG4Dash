@@ -404,9 +404,13 @@ object MediaHub {
         null
     }
 
-    /** The source replacing [cur], lost: the first of [order] there, never CarPlay. */
+    /**
+     * The source replacing [cur], lost: the first of [order] there that MG4Dash can make the car's source (radio,
+     * Bluetooth, USB, wired Android Auto by its play key), never CarPlay. An app of the history cannot: the wheel's
+     * buttons would stay on a dead source.
+     */
     internal fun replacement(order: List<String>, cur: String, avail: List<String>, carPlay: Boolean): String? =
-        order.firstOrNull { it != cur && it in avail && !(it == AA_MBS && carPlay) }
+        order.firstOrNull { it != cur && it in avail && (it in CAR_SOURCES || it == AA_MBS && !carPlay) }
 
     /**
      * Automatic: a source ranked better than [cur] in [order] and [ready] (there for 5 s) takes over. A current
@@ -560,7 +564,7 @@ object MediaHub {
         // The driver cut it: not a fixed source to bring back (#199)
         fixedLost(null, null)
         val avail = availableSources()
-        fallbackOrder(p.startSource, p).firstOrNull { it != pkg && it in avail && !(it == AA_MBS && carPlay) }
+        replacement(fallbackOrder(p.startSource, p), pkg, avail, carPlay)
             ?.let { autoSwitch(it, "$pkg cut", play = playingState()) }
     }
 
