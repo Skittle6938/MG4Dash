@@ -215,38 +215,45 @@ public class RescueService extends Service {
     static final String USB_RESCUE_FILE = "mg4dash_rescue.txt";
 
     private boolean running;
-    /** An update told while a check was running: its delay, -1 if none. Done right after the check. */
-    private long pendingUpdate = -1;
+    /**
+     * The modes told while a check was running, in the order told, each with its delay and its "since": each one run
+     * once right after the check (audit A3: a crash, a death or a freeze told during the boot's 90 s was dropped).
+     */
+    private final java.util.LinkedHashMap<String, long[]> pending = new java.util.LinkedHashMap<>();
     /** The mode of the check running now. */
     private String runningMode;
 
+    synchronized boolean request(String mode, long delay) { return request(mode, delay, -1); }
+
     /**
-     * Whether a check for [mode] starts now. During a check, an update is kept for after it: MG4Dash installed
-     * 38 s after the car started was otherwise never recompiled nor relaunched, its old code ran on (27/11).
-     * An update told again while that update is being handled is the same install (MG4Dash tells it both when its
-     * install ends and when Android says it was replaced): dropped, or MG4Dash was relaunched a second time a minute
-     * after each update (Rescue 11).
+     * Whether a check for [mode] starts now. During a check, any other mode is kept for after it (once, however often
+     * it is told): MG4Dash installed 38 s after the car started was otherwise never recompiled nor relaunched, its old
+     * code ran on (27/11). A mode told again while that same mode is being handled is merged into it: an update told
+     * twice is the same install (MG4Dash tells it both when its install ends and when Android says it was replaced),
+     * or MG4Dash was relaunched a second time a minute after each update (Rescue 11).
      */
-    synchronized boolean request(String mode, long delay) {
+    synchronized boolean request(String mode, long delay, long sinceElapsed) {
         if (!running) { running = true; runningMode = mode; return true; }
-        if (MODE_UPDATED.equals(mode)) {
-            if (MODE_UPDATED.equals(runningMode)) Log.i(TAG, "update told again during its own handling: same install, ignored");
-            else { pendingUpdate = delay; Log.i(TAG, "update told during a check: handled right after it"); }
-        }
+        if (mode.equals(runningMode)) Log.i(TAG, mode + " told again during its own check: merged into it");
+        else if (pending.containsKey(mode)) Log.i(TAG, mode + " told again before its turn: merged");
+        else { pending.put(mode, new long[] { delay, sinceElapsed }); Log.i(TAG, mode + " told during a check: handled right after it"); }
         return false;
     }
 
-    /** Runs the check for [mode], then any update told meanwhile; package-private for the tests. */
+    /** Runs the check for [mode], then each mode told meanwhile, once; package-private for the tests. */
     void runAll(long delay, String mode, long sinceElapsed) throws InterruptedException {
         run(delay, mode, sinceElapsed);
         while (true) {
-            long d;
+            String m;
+            long[] v;
             synchronized (this) {
-                d = pendingUpdate; pendingUpdate = -1;
-                if (d < 0) { running = false; runningMode = null; return; }
-                runningMode = MODE_UPDATED;
+                if (pending.isEmpty()) { running = false; runningMode = null; return; }
+                java.util.Map.Entry<String, long[]> next = pending.entrySet().iterator().next();
+                m = next.getKey(); v = next.getValue();
+                pending.remove(m);
+                runningMode = m;
             }
-            run(d, MODE_UPDATED, -1);
+            run(v[0], m, v[1]);
         }
     }
 
@@ -285,7 +292,7 @@ public class RescueService extends Service {
             }, "rescue-confirm");
             return START_NOT_STICKY;
         }
-        if (!request(mode, delay)) { noTask(startId); return START_NOT_STICKY; }
+        if (!request(mode, delay, since)) { noTask(startId); return START_NOT_STICKY; }
         taskStarted(startId);
         spawn(() -> {
             try {
@@ -293,7 +300,7 @@ public class RescueService extends Service {
             } catch (Throwable t) {
                 Log.e(TAG, "check failed", t);
             } finally {
-                synchronized (this) { running = false; pendingUpdate = -1; }
+                synchronized (this) { running = false; runningMode = null; pending.clear(); }
                 taskDone();
             }
         }, "rescue");
@@ -577,7 +584,9 @@ public class RescueService extends Service {
         step("verdict");
         if (escaped(gen)) return;
         boolean started = healthy(t0, wall0);
-        // Audit A1: judged on what HOME opens as well
+        // Audit A3: a HOME preference Android dropped during the install or the wait is set again (MG4Dash opened over
+        // Android's chooser), as the boot's check does; then judged on what HOME opens (A1)
+        if (started) synchronized (homeLock) { if (escaped(gen)) return; homeBack(pm, "install"); }
         ComponentName opens = started ? homeNow(pm) : null;
         if (opensDash(opens)) { Log.i(TAG, "install: MG4Dash started, HOME opens it"); return; }
         step("mark");
