@@ -200,6 +200,10 @@ class Prefs(context: Context) {
     var mapOfflineSwitch: Boolean
         get() = sp.getBoolean("map_offline_switch", true)
         set(v) = sp.edit().putBoolean("map_offline_switch", v).apply()
+    /** Rain radar over the OpenStreetMap map (#200, RainViewer), off by default. */
+    var mapRadar: Boolean
+        get() = sp.getBoolean("map_radar", false)
+        set(v) = sp.edit().putBoolean("map_radar", v).apply()
 
     /** Heated seats / wheel: 0 = auto (64 / 77 kWh battery), 1 = show, 2 = hide. */
     var heatedSeats: Int

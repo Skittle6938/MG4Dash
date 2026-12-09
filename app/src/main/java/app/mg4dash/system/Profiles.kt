@@ -38,7 +38,7 @@ object Profiles {
         "start_source", "start_playback", "pause_out_of_ready", "radio_dash_bands", "radio_dash_am",
         // Map and web
         "map_app", "map_apps_recent", "map_zoom", "map_heading_up", "map_theme", "map_auto_hide", "map_float", "map_float_rect",
-        "map_floating", "map_offline_switch", "web_url", "web_urls", "web_float", "web_float_rect", "web_floating", "web_wake_s",
+        "map_floating", "map_offline_switch", "map_radar", "web_url", "web_urls", "web_float", "web_float_rect", "web_floating", "web_wake_s",
         // Services: Home Assistant, the weather's town and model
         "ha_url", "ha_token", "ha_confirm", "weather_city", "weather_lat", "weather_lon", "weather_model",
         // Units, 12 h clock, consumption period
