@@ -113,6 +113,19 @@ class StartupPlaybackTest {
         for (r in rows) assertEquals(r.why, r.back, MediaHub.fixedSourceBack(r.mode, r.target, r.lost, r.by, r.shown, r.stable))
     }
 
+    /** Review 09/12: a fixed Bluetooth source back while wireless Android Auto projects (or did just now) waits (26/11). */
+    @Test fun aFixedBluetoothWaitsForTheProjection() {
+        val t = 1_000_000L
+        val projecting = MediaHub.btBackAllowed(projecting = true, now = t, seenAt = t)
+        val justBefore = MediaHub.btBackAllowed(projecting = false, now = t + 1_000, seenAt = t)
+        assertFalse("projecting", projecting)
+        assertFalse("projected a moment ago", justBefore)
+        assertFalse(MediaHub.fixedSourceBack(3, bt, bt, radio, radio, true, btAllowed = projecting))
+        assertFalse(MediaHub.fixedSourceBack(3, bt, bt, radio, radio, true, btAllowed = justBefore))
+        assertTrue("no projection", MediaHub.fixedSourceBack(3, bt, bt, radio, radio, true, btAllowed = MediaHub.btBackAllowed(false, t, 0L)))
+        assertTrue("Android Auto as the fixed source: not concerned", MediaHub.fixedSourceBack(5, aa, aa, radio, radio, true, btAllowed = false))
+    }
+
     @Test fun theStartupSequenceTellsItsFixedSource() {
         assertEquals(aa, app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Fixed(aa), false, radio).fixedTarget)
         assertNull(app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Car, false, radio).fixedTarget)

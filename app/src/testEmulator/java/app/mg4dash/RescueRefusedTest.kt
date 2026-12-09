@@ -49,4 +49,19 @@ class RescueRefusedTest {
         Rescue.refusalsDone(ctx)
         assertNull(Rescue.installError(ctx))
     }
+
+    /** Review 09/12: an install that succeeds clears the earlier failure's reason. */
+    @Test fun aSuccessfulInstallForgetsTheError() {
+        app.mg4dash.system.Prefs(ctx).raw.edit().putString("rescue_install_error", "INSTALL_FAILED_INSUFFICIENT_STORAGE").commit()
+        Rescue.Result().onReceive(ctx, android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_SUCCESS))
+        assertNull(Rescue.installError(ctx))
+    }
+
+    @Test fun aFailedInstallKeepsItsReason() {
+        Rescue.refusalsDone(ctx)
+        Rescue.Result().onReceive(ctx, android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE)
+            .putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE, "INSTALL_FAILED_INSUFFICIENT_STORAGE"))
+        assertTrue(Rescue.installError(ctx)!!.contains("INSUFFICIENT_STORAGE"))
+        Rescue.refusalsDone(ctx)
+    }
 }
