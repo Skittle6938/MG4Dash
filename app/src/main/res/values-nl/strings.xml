@@ -553,6 +553,8 @@
     <string name="st_map_auto_hide_desc">Ze verschijnen een paar seconden als je de kaart aanraakt; de koersknop blijft</string>
     <string name="st_map_offline_switch">Naar de energiewidget wisselen zonder verbinding</string>
     <string name="st_map_offline_switch_desc">Zonder dataverbinding, tenzij de hele getoonde kaart in de offline cache staat</string>
+    <string name="st_map_radar">Regenradar</string>
+    <string name="st_map_radar_desc">Regen op de kaart, van RainViewer, elke 10 min vernieuwd zolang de kaart zichtbaar is (een beetje mobiele data).</string>
     <string name="st_use_location">Mijn positie gebruiken</string>
     <string name="st_wx_model">Weermodel: %1$s</string>
     <string name="wx_model_auto">Automatisch (aanbevolen)</string>

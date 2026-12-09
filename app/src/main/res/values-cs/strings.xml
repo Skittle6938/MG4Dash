@@ -553,6 +553,8 @@
     <string name="st_map_auto_hide_desc">Zobrazí se na několik sekund po dotyku mapy; tlačítko směru zůstává</string>
     <string name="st_map_offline_switch">Bez připojení přepnout na widget energie</string>
     <string name="st_map_offline_switch_desc">Bez datového připojení, pokud celá zobrazená mapa není v offline mezipaměti</string>
+    <string name="st_map_radar">Srážkový radar</string>
+    <string name="st_map_radar_desc">Déšť na mapě od RainViewer, obnovovaný každých 10 min, když je mapa zobrazena (trochu mobilních dat).</string>
     <string name="st_use_location">Použít moji polohu</string>
     <string name="st_wx_model">Model počasí: %1$s</string>
     <string name="wx_model_auto">Automaticky (doporučeno)</string>

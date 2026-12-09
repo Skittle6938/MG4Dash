@@ -22,7 +22,7 @@ import java.io.File
  * already in the dock). Follows the position as long as the user does not move it;
  * the "recentre" button resumes following.
  */
-class MapCard(private val context: Context, holder: ViewGroup) {
+class MapCard(private val context: Context, private val holder: ViewGroup) {
 
     private val map: MapView?
     private val marker: Marker?
@@ -85,6 +85,11 @@ class MapCard(private val context: Context, holder: ViewGroup) {
                 setInfoWindow(null)
             }
             m.overlays.add(mk)
+            // The rain radar (#200), when on: the visible tiles fetched once the map stops moving
+            m.addMapListener(org.osmdroid.events.DelayedMapListener(object : org.osmdroid.events.MapListener {
+                override fun onScroll(event: org.osmdroid.events.ScrollEvent?): Boolean { radar?.moved(); return false }
+                override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { radar?.moved(); return false }
+            }, 600))
             // Following only stops on a real finger move (scroll events from the
             // animation cut following while driving), and resumes by itself after 20 s.
             var downX = 0f; var downY = 0f
@@ -273,6 +278,42 @@ class MapCard(private val context: Context, holder: ViewGroup) {
         m.controller.setZoom(zoomLevel)
     }
 
-    fun onResume() = map?.onResume()
-    fun onPause() = map?.onPause()
+    private var radar: RainRadar? = null
+    private var radarCredit: android.widget.TextView? = null
+    private var resumed = false
+
+    /** The rain radar as set in the map's options (#200, off by default): fetched only while on, map resumed and shown. */
+    fun applyRadar() {
+        val m = map ?: return
+        val on = app.mg4dash.system.Prefs(context).mapRadar
+        if (!on) {
+            radar?.let { it.stop(); m.overlays.remove(it); m.invalidate() }
+            radar = null; radarCredit?.visibility = android.view.View.GONE
+            return
+        }
+        val r = radar ?: RainRadar(context).also { r ->
+            radar = r
+            // Under the car's marker
+            m.overlays.add(0, r)
+            r.onCredit = { text -> credit().apply { this.text = text; visibility = if (text == null) android.view.View.GONE else android.view.View.VISIBLE } }
+        }
+        if (resumed) r.start(m) else r.stop()
+    }
+
+    /** RainViewer's credit, required by its terms, at the map's bottom left. */
+    private fun credit(): android.widget.TextView = radarCredit ?: android.widget.TextView(context).apply {
+        val d = context.resources.displayMetrics.density
+        textSize = 12f
+        setTextColor(app.mg4dash.ui.Themes.color(context, R.color.text_title))
+        setBackgroundColor(app.mg4dash.ui.Themes.color(context, R.color.bg_top) and 0x00FFFFFF or 0xB0000000.toInt())
+        setPadding((8 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
+        visibility = android.view.View.GONE
+        holder.addView(this, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.START).apply {
+            setMargins((12 * d).toInt(), 0, 0, (10 * d).toInt())
+        })
+        radarCredit = this
+    }
+
+    fun onResume() { map?.onResume(); resumed = true; applyRadar() }
+    fun onPause() { map?.onPause(); resumed = false; radar?.stop() }
 }
