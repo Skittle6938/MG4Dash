@@ -90,21 +90,21 @@
   "ref": "#008CC8",
   "l": [
    {
-    "file": "cabin_l_paint_a.png",
+    "file": "cabin_l_paint_a.webp",
     "x": 137,
     "y": 147,
     "w": 393,
     "h": 319
    },
    {
-    "file": "cabin_l_paint_b.png",
+    "file": "cabin_l_paint_b.webp",
     "x": 985,
     "y": 105,
     "w": 45,
     "h": 93
    },
    {
-    "file": "cabin_l_paint_c.png",
+    "file": "cabin_l_paint_c.webp",
     "x": 1901,
     "y": 187,
     "w": 373,
@@ -113,21 +113,21 @@
   ],
   "l_day": [
    {
-    "file": "cabin_l_day_paint_a.png",
+    "file": "cabin_l_day_paint_a.webp",
     "x": 137,
     "y": 147,
     "w": 393,
     "h": 319
    },
    {
-    "file": "cabin_l_day_paint_b.png",
+    "file": "cabin_l_day_paint_b.webp",
     "x": 985,
     "y": 105,
     "w": 45,
     "h": 93
    },
    {
-    "file": "cabin_l_day_paint_c.png",
+    "file": "cabin_l_day_paint_c.webp",
     "x": 1901,
     "y": 187,
     "w": 373,
@@ -136,21 +136,21 @@
   ],
   "r": [
    {
-    "file": "cabin_r_paint_a.png",
+    "file": "cabin_r_paint_a.webp",
     "x": 1870,
     "y": 147,
     "w": 393,
     "h": 319
    },
    {
-    "file": "cabin_r_paint_b.png",
+    "file": "cabin_r_paint_b.webp",
     "x": 1370,
     "y": 105,
     "w": 45,
     "h": 93
    },
    {
-    "file": "cabin_r_paint_c.png",
+    "file": "cabin_r_paint_c.webp",
     "x": 126,
     "y": 187,
     "w": 373,
@@ -159,21 +159,21 @@
   ],
   "r_day": [
    {
-    "file": "cabin_r_day_paint_a.png",
+    "file": "cabin_r_day_paint_a.webp",
     "x": 1870,
     "y": 147,
     "w": 393,
     "h": 319
    },
    {
-    "file": "cabin_r_day_paint_b.png",
+    "file": "cabin_r_day_paint_b.webp",
     "x": 1370,
     "y": 105,
     "w": 45,
     "h": 93
    },
    {
-    "file": "cabin_r_day_paint_c.png",
+    "file": "cabin_r_day_paint_c.webp",
     "x": 126,
     "y": 187,
     "w": 373,
