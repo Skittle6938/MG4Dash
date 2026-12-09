@@ -161,7 +161,7 @@ object PaintShop {
 
     private fun decode(ctx: Context, name: String, w: Int, h: Int): Bitmap {
         val o = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inPremultiplied = false; inScaled = false }
-        val full = ctx.assets.open(DIR + name).use { BitmapFactory.decodeStream(it, null, o) } ?: error("image $name")
+        val full = Patched.decode(ctx, name, o) ?: error("image $name")
         if (full.width == w && full.height == h) return full
         return Bitmap.createScaledBitmap(full, w, h, true).also { if (it !== full) full.recycle() }
     }
@@ -210,7 +210,7 @@ object PaintShop {
     /** The full-size picture, then one pixel out of N: never smoothed, a coordinate's two bytes are in different channels. */
     private fun nearest(ctx: Context, name: String, w: Int, h: Int): IntArray {
         val o = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inPremultiplied = false; inScaled = false }
-        val full = ctx.assets.open(DIR + name).use { BitmapFactory.decodeStream(it, null, o) } ?: error("image $name")
+        val full = Patched.decode(ctx, name, o) ?: error("image $name")
         val fw = full.width; val fh = full.height
         val src = pixels(full); full.recycle()
         if (fw == w && fh == h) return src
@@ -271,7 +271,7 @@ object PaintShop {
 
     private fun layer(ctx: Context, name: String): Bitmap {
         val o = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false }
-        return ctx.assets.open(DIR + name).use { BitmapFactory.decodeStream(it, null, o) } ?: error("image $name")
+        return Patched.decode(ctx, name, o) ?: error("image $name")
     }
 
     /** Fun paints and liveries: each pixel's colour from its 3D point and normal ([Shade]). */
