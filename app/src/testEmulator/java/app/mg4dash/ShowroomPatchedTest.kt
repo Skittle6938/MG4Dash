@@ -47,15 +47,15 @@ class ShowroomPatchedTest {
     @Test fun patchesFitTheirBase() {
         val names = ctx.assets.list("showroom")!!.toSet()
         for ((name, e) in Patched.table(ctx)) {
-            assertTrue("$name: base ${e.base}", e.base in names)
+            assertTrue("$name: base ${e.base}", Patched.exists(ctx, e.base))
             assertTrue("$name: shipped whole too", name !in names)
             val patch = e.patch ?: continue
             assertTrue("$name: patch", patch in names)
-            val bo = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            ctx.assets.open("showroom/${e.base}").use { BitmapFactory.decodeStream(it, null, bo) }
+            val base = Patched.decode(ctx, e.base)!!
+            val bh = if (e.rows > 0) minOf(e.rows, base.height) else base.height
             val po = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             ctx.assets.open("showroom/$patch").use { BitmapFactory.decodeStream(it, null, po) }
-            assertTrue(name, e.x >= 0 && e.y >= 0 && e.x + po.outWidth <= bo.outWidth && e.y + po.outHeight <= bo.outHeight)
+            assertTrue(name, e.x >= 0 && e.y >= 0 && e.x + po.outWidth <= base.width && e.y + po.outHeight <= bh)
         }
     }
 

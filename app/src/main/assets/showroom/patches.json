@@ -1,4 +1,13 @@
 {
+ "cabin_l.webp": {
+  "base": "cabin_l_tall.webp",
+  "exact": false,
+  "mirror": false,
+  "patch": "cabin_l_patch.webp",
+  "rows": 900,
+  "x": 1127,
+  "y": 204
+ },
  "cabin_r.webp": {
   "base": "cabin_l.webp",
   "exact": false,

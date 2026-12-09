@@ -18,7 +18,8 @@ import org.json.JSONObject
 object Patched {
     private const val DIR = "showroom/"
 
-    internal data class Entry(val base: String, val mirror: Boolean, val patch: String?, val x: Int, val y: Int)
+    /** [rows]: only the base's first rows (0: all of it). */
+    internal data class Entry(val base: String, val mirror: Boolean, val patch: String?, val x: Int, val y: Int, val rows: Int = 0)
 
     @Volatile private var table: Map<String, Entry>? = null
 
@@ -27,7 +28,7 @@ object Patched {
             val j = JSONObject(context.assets.open(DIR + "patches.json").bufferedReader().use { it.readText() })
             j.keys().asSequence().associateWith { k ->
                 val e = j.getJSONObject(k)
-                Entry(e.getString("base"), e.optBoolean("mirror"), e.optString("patch").takeIf { it.isNotEmpty() }, e.optInt("x"), e.optInt("y"))
+                Entry(e.getString("base"), e.optBoolean("mirror"), e.optString("patch").takeIf { it.isNotEmpty() }, e.optInt("x"), e.optInt("y"), e.optInt("rows"))
             }
         } catch (_: java.io.FileNotFoundException) { emptyMap() }.also { table = it }
     }
@@ -45,7 +46,8 @@ object Patched {
             inScaled = opts?.inScaled ?: true
             inMutable = true
         }
-        val b = decode(context, e.base, o) ?: return null
+        var b = (if (e.rows > 0) top(context, e.base, e.rows, o) else decode(context, e.base, o)) ?: return null
+        if (!b.isMutable) b = b.copy(b.config, true).also { b.recycle() }
         if (e.mirror) mirror(b)
         e.patch?.let { p ->
             val patch = context.assets.open(DIR + p).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply {
@@ -56,6 +58,14 @@ object Patched {
         }
         return b
     }
+
+    /** The first [rows] rows of the file [name] only (the rest is never decoded). */
+    private fun top(context: Context, name: String, rows: Int, o: BitmapFactory.Options): Bitmap? =
+        context.assets.open(DIR + name).use { s ->
+            @Suppress("DEPRECATION")
+            val d = android.graphics.BitmapRegionDecoder.newInstance(s, false) ?: return@use null
+            try { d.decodeRegion(android.graphics.Rect(0, 0, d.width, rows.coerceAtMost(d.height)), o) } finally { d.recycle() }
+        }
 
     /** Left and right swapped, row by row (no second picture in memory). */
     internal fun mirror(b: Bitmap) {
