@@ -20,9 +20,6 @@ import android.os.SystemClock
 import android.view.View
 import app.mg4dash.R
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 

@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
 import app.mg4dash.R
 
 /** Segmented horizontal gauge (fan, battery, KERS). */

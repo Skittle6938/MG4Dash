@@ -1,7 +1,6 @@
 package app.mg4dash.ui
 
 import android.content.Context
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import app.mg4dash.R

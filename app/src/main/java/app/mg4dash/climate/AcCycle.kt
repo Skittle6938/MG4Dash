@@ -4,7 +4,6 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.view.View
-import android.widget.Toast
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.system.Log

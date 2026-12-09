@@ -5,7 +5,6 @@ import android.content.Context
 import app.mg4dash.R
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
-import java.io.File
 
 /**
  * The web app's addresses (#98), the same menu from the card's long press and from the edit mode: each address

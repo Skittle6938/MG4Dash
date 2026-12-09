@@ -1,7 +1,6 @@
 package app.mg4dash.phone
 
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothProfile
 import android.content.Context
 import app.mg4dash.BuildConfig
 import app.mg4dash.pages.PhoneActivity

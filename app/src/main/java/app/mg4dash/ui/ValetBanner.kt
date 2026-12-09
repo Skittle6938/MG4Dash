@@ -3,7 +3,6 @@ package app.mg4dash.ui
 import app.mg4dash.system.Maintenance
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -20,7 +19,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
-import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
 
 /** Maintenance mode gesture: three fingers from the top of the screen, and the touch handed back to the car. */

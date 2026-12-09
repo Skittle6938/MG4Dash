@@ -1,7 +1,6 @@
 package app.mg4dash.ui
 
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue

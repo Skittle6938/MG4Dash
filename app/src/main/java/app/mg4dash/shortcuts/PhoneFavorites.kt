@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 import app.mg4dash.R
 import app.mg4dash.pages.PhoneActivity
 import app.mg4dash.system.Prefs

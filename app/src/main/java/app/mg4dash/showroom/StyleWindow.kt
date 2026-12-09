@@ -16,7 +16,6 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.Themes
