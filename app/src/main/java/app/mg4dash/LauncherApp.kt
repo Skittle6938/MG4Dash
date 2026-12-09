@@ -156,6 +156,8 @@ class LauncherApp : Application() {
         app.mg4dash.system.FogOverlay.start(this)
         // The steering wheel's climate popup on black, its bottom line about the centre button (30/11)
         app.mg4dash.system.HvacPopupOverlay.start(this)
+        // SystemUI started before the overlays in this boot: restarted once, in P (09/12)
+        app.mg4dash.system.SystemUiRace.start(this)
         // MG4Link told while the driver is away under Keep climate on (MG4Link #98)
         app.mg4dash.climate.ClimateHold.publish(this)
         app.mg4dash.ui.ShortcutsPanel.init(this)
