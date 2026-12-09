@@ -34,4 +34,21 @@ class VersionProps {
             assertEquals("isNewer(${a.tag()}, ${b.tag()})", cmp(a, b) > 0, Updater.isNewer(a.tag(), b.tag()))
         }
     }
+
+    /** E6: a version printed then read again is the same version. */
+    @Test fun printThenParseIsTheSame() = runBlocking<Unit> {
+        checkAll(Props.config(), versions) { v ->
+            val p = Updater.Version.parse(v.tag())
+            assertEquals(v.tag(), p, p?.let { Updater.Version.parse(it.toString()) })
+            assertEquals(v.tag(), true, p != null)
+        }
+    }
+
+    /** E6: a tag that is not a version is never offered, never read as 0. */
+    @Test fun aMalformedTagIsNull() = runBlocking<Unit> {
+        checkAll(Props.config(), versions, Arb.element("x", "1..2", "1.9.2-beta2.1", "1.9.2-beta99999999999", "", "release", "1.2-")) { v, bad ->
+            assertEquals(bad, null, Updater.Version.parse(bad))
+            assertEquals(bad, false, Updater.isNewer(bad, v.tag()))
+        }
+    }
 }
