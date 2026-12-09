@@ -436,28 +436,9 @@ object Updater {
     }
     /** Installs the downloaded APK; MG4Dash is stopped then relaunched by Android. */
     fun install(context: Context, apk: File) {
-        val pi = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
-            // Equivalent of "pm install -f": otherwise the car refuses non-system apps on internal storage
-            setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY)
-            try {
-                val f = javaClass.getField("installFlags")
-                // INSTALL_INTERNAL (0x10); INSTALL_DONT_KILL_APP (0x1000): keep control to recompile
-                // cleanly before restarting (see Result)
-                f.setInt(this, f.getInt(this) or 0x00000010 or 0x00001000)
-            } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
-        }
-        val id = pi.createSession(params)
-        InstallSession.fill(pi, id) { s ->
-            apk.inputStream().use { input ->
-                s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) }
-            }
-            val intent = Intent(context, Result::class.java)
-            val sender = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT)  // mobsf-ignore: android_kotlin_pending_intent_not_immutable (the installer fills the status extras in; explicit intent)
-            Log.i(TAG, "install started (session $id)")
-            s.commit(sender.intentSender)
-        }
+        // Not killed by its own install: it recompiles cleanly before restarting (see Result)
+        val id = InstallSession.install(context, context.packageName, apk, InstallSession.INTERNAL or InstallSession.DONT_KILL) { InstallSession.broadcast(context, it, Intent(context, Result::class.java)) }
+        Log.i(TAG, "install started (session $id)")
     }
 
     /** Installation result (log). */
