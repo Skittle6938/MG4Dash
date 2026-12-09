@@ -220,6 +220,8 @@ object Download {
                 return r
             } catch (e: Exception) {
                 Log.w(TAG, "$what on ${p.label}: ${e.message}")
+                // The server answered with a refusal that holds for every network (#201: GitHub's limit)
+                if (e is Final) throw e
                 last = e
             }
         }
@@ -227,6 +229,9 @@ object Download {
         if (!answered) throw NoInternet(what, last)
         throw last ?: IOException("$what: no network")
     }
+
+    /** A failure that another network would not change: [firstWorking] stops there. */
+    interface Final
 
     /** No network could resolve a name: the head unit has no internet (DNS) at all. */
     class NoInternet(what: String, cause: Throwable?) : IOException("$what: no network resolves names (no internet)", cause)

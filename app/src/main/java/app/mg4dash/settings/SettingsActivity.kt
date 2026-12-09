@@ -328,7 +328,7 @@ class SettingsActivity : AppCompatActivity() {
             updState.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
                 var failed = false
-                var offline = false
+                var error: Exception? = null
                 // Updates on Wi-Fi only: one more try a moment later before an error (02/12, Marc: the Wi-Fi just joined)
                 fun once(): app.mg4dash.system.Updater.Release? = app.mg4dash.system.Updater.latest(prefs.updateBeta)
                 val r = withContext(Dispatchers.IO) { try { try { once() } catch (first: Exception) {
@@ -337,16 +337,14 @@ class SettingsActivity : AppCompatActivity() {
                     Thread.sleep(app.mg4dash.system.Updater.RETRY_MS); once()
                 } } catch (e: Exception) {
                     // "No internet" only when Android has no working network either; otherwise GitHub was not reached (02/12)
-                    Log.w("Update", "${e.message}"); failed = true
-                    offline = app.mg4dash.system.Updater.saysOffline(e, app.mg4dash.system.Download.anyValidated(this@SettingsActivity)); null } }
+                    Log.w("Update", "${e.message}"); failed = true; error = e; null } }
                 val newer = r?.takeIf { app.mg4dash.system.Updater.isNewer(it.version) }
                 if (!failed) app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, app = r?.version)
                 if (newer != null) {
                     updButton.text = getString(R.string.st_upd_install_ver, newer.version)
                 }
                 updState.text = when {
-                    offline -> getString(R.string.st_update_no_internet)
-                    failed -> getString(R.string.st_update_error)
+                    failed -> app.mg4dash.system.Updater.errorText(this@SettingsActivity, error)
                     newer != null -> updateAvailable(BuildConfig.VERSION_NAME, r.version)
                     else -> getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
                 }
@@ -968,8 +966,9 @@ class SettingsActivity : AppCompatActivity() {
             if (!A.begin()) { state.text = getString(R.string.st_aa_busy); return@setOnClickListener }
             state.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
-                val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); null } }
-                if (r == null) { A.end(); state.text = getString(R.string.st_update_error); return@launch }
+                var error: Exception? = null
+                val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); error = e; null } }
+                if (r == null) { A.end(); state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
                 found = r
                 cur = A.installedVersion(this@SettingsActivity) ?: cur
                 if (!app.mg4dash.system.Updater.isNewer(r.version, cur!!)) { A.end(); state.text = getString(R.string.st_upd_current, cur); return@launch }
@@ -1040,8 +1039,9 @@ class SettingsActivity : AppCompatActivity() {
             if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return }
             state.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
-                val r = withContext(Dispatchers.IO) { try { R2.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "Radio Dash: ${e.message}"); null } }
-                if (r == null) { state.text = getString(R.string.st_update_error); return@launch }
+                var error: Exception? = null
+                val r = withContext(Dispatchers.IO) { try { R2.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "Radio Dash: ${e.message}"); error = e; null } }
+                if (r == null) { state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
                 app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, rd = r.version)
                 val cur = R2.installedVersion(this@SettingsActivity)
                 if (cur != null && !app.mg4dash.system.Updater.isNewer(r.version, cur)) { state.text = getString(R.string.st_upd_current, cur); return@launch }
