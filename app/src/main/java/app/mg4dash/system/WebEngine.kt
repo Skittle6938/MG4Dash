@@ -72,6 +72,8 @@ object WebEngine {
         object Download : Failure()
         /** No answer from the installer after [ANSWER_MS]; its answer, if it comes later, is still shown. */
         object NoAnswer : Failure()
+        /** An install of the engine already running (Settings opened again). */
+        object Busy : Failure()
     }
 
     /**
@@ -99,18 +101,28 @@ object WebEngine {
     fun install(context: Context, progress: (Step, Int) -> Unit, done: (Failure?) -> Unit) {
         val app = context.applicationContext
         val main = Handler(Looper.getMainLooper())
+        // One install at a time: another one would share the download and delete it on failure
+        if (!Jobs.take(JOB)) { main.post { done(Failure.Busy) }; return }
         Thread {
+            try { installAlone(app, main, progress, done) } finally { Jobs.give(JOB) }
+        }.start()
+    }
+    private const val JOB = "install:webview"
+
+    private fun installAlone(app: Context, main: Handler, progress: (Step, Int) -> Unit, done: (Failure?) -> Unit) {
+        run {
             val dir = app.getExternalFilesDir(null) ?: app.filesDir
             val signed = File(dir, "webview.apk")
             fun clean() { signed.delete() }
             // Both the download's folder and the apps' are /data on the car: the smaller free room counts
             val free = minOf(dir.usableSpace, android.os.Environment.getDataDirectory().usableSpace)
-            val partial = if (signed.exists()) signed.length() else 0L
+            // What an earlier try downloaded (the .part, resumed) counts as room already taken
+            val partial = File(dir, signed.name + ".part").let { if (it.exists()) it.length() else 0L }
             if (!roomFor(free, partial)) {
                 Log.w(TAG, "not enough room: ${free / 1_000_000} MB free (+${partial / 1_000_000} MB downloaded), ${NEEDED / 1_000_000} MB needed")
                 clean()
                 main.post { done(Failure.Space(NEEDED / 1_000_000, (free + partial) / 1_000_000)) }
-                return@Thread
+                return
             }
             var installing = false
             // The installer's answer ends it; without one after [ANSWER_MS] the line says so (never "Installing" for ever),
@@ -159,7 +171,7 @@ object WebEngine {
                 clean()
                 if (answered.compareAndSet(false, true)) main.post { done(if (installing) Failure.Refused(e.message ?: e.javaClass.simpleName) else Failure.Download) }
             }
-        }.start()
+        }
     }
 
     /** Takes the update off: the car's own WebView (Chromium 66) again. [done] on the main thread. */
