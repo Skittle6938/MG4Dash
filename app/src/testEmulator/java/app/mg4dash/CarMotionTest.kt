@@ -40,6 +40,17 @@ class CarMotionTest {
         assertTrue(CarMotion.MAX_DEG_S * CarMotion.FRAME_MS / 1000f <= 72f / 4f)
     }
 
+    @Test fun theRimsBlurProgressivelyInEitherDirection() {
+        for (reverse in listOf(false, true)) {
+            fun blur(kmh: Float) = CarMotion.blurFraction(CarMotion.degreesPerSecond(kmh, reverse))
+            assertEquals(0f, blur(0f), 0f)
+            assertEquals(0f, blur(30f), 0f)
+            assertEquals(.5f, blur(40f), .001f)
+            assertEquals(1f, blur(50f), 0f)
+            assertEquals(1f, blur(110f), 0f)
+        }
+    }
+
     @Test fun stopsAtOnceStandingOrUnknown() {
         assertEquals(0f, CarMotion.degreesPerSecond(0f, false), 0f)
         assertEquals(0f, CarMotion.degreesPerSecond(.3f, true), 0f)
