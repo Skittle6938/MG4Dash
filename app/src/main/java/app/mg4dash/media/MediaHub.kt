@@ -485,10 +485,12 @@ object MediaHub {
     } catch (e: Throwable) { Log.w(TAG, "$pkg players unreadable: ${(e.cause ?: e).message}"); true }
 
     /** Replacement sources according to the setting: automatic = history of choices, then the radio. */
-    private fun fallbackOrder(mode: Int, p: app.mg4dash.system.Prefs) = when (mode) {
-        0 -> (p.sourceHistory + RADIO).distinct()
-        1 -> listOf(RADIO)
-        else -> listOf(listOf(RADIO, "com.android.bluetooth", "com.saicmotor.media", AA_MBS)[mode - 2], RADIO).distinct()
+    private fun fallbackOrder(mode: Int, p: app.mg4dash.system.Prefs) = when (StartSource.of(mode)) {
+        StartSource.AUTO -> (p.sourceHistory + RADIO).distinct()
+        StartSource.CAR, StartSource.RADIO -> listOf(RADIO)
+        StartSource.BT -> listOf("com.android.bluetooth", RADIO)
+        StartSource.USB -> listOf("com.saicmotor.media", RADIO)
+        StartSource.PROJECTION -> listOf(AA_MBS, RADIO)
     }
 
     private const val BT = "com.android.bluetooth"

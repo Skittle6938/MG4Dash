@@ -420,7 +420,8 @@ class Prefs(context: Context) {
      */
     /** Audio source at startup: 0 automatic (default), 1 like the car, 2 radio, 3 Bluetooth, 4 USB, 5 CarPlay / Android Auto. */
     var startSource: Int
-        get() = sp.getInt("start_source", 0)
+        // Restored from a profile or a backup: any number read as a known choice
+        get() = app.mg4dash.media.StartSource.of(sp.getInt("start_source", 0)).ordinal
         set(v) = sp.edit().putInt("start_source", v).apply()
 
 
