@@ -58,7 +58,7 @@ object AirlinkUpdater {
             } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
         }
         val id = pi.createSession(params)
-        pi.openSession(id).use { s ->
+        InstallSession.fill(pi, id) { s ->
             apk.inputStream().use { input ->
                 s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) }
             }
