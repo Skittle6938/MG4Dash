@@ -36,7 +36,7 @@ class MapCard(private val context: Context, private val holder: ViewGroup) {
     /** Double tap on the map: full screen and back (#98), instead of osmdroid's zoom. */
     var onDoubleTap: (() -> Unit)? = null
     /** Wanted zoom level: following uses it, otherwise each position cancelled the zoom in progress. */
-    private var zoomLevel = app.mg4dash.system.Prefs(context).mapZoom.coerceIn(14, 18).toDouble()
+    private var zoomLevel = app.mg4dash.system.Prefs(context).mapZoom.coerceIn(9, 18).toDouble()
     /** Map oriented to the car's heading (otherwise north up); second press on "recentre". */
     var headingUp = app.mg4dash.system.Prefs(context).mapHeadingUp
         private set

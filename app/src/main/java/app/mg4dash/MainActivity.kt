@@ -931,10 +931,12 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun mapOptions() {
         val zoom = prefs.mapZoom; val theme = prefs.mapTheme
         app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_style_map), R.drawable.ic_map)
-            .choice(getString(R.string.st_map_zoom), null, listOf("14", "15", "16", "17", "18"), { prefs.mapZoom - 14 }) { prefs.mapZoom = 14 + it }
+            .stepper(getString(R.string.st_map_zoom), null, app.mg4dash.ui.Stepper(this, prefs.MAP_ZOOMS.first, prefs.MAP_ZOOMS.last,
+                label = { "$it" }, typedTitle = getString(R.string.st_map_zoom), valueMinDp = 72,
+                get = { prefs.mapZoom }, set = { prefs.mapZoom = it }))
             .choice(getString(R.string.st_map_theme), null, listOf(R.string.st_mode_auto, R.string.st_mode_light, R.string.st_mode_dark).map { getString(it) }, { prefs.mapTheme }) { prefs.mapTheme = it }
             .toggle(getString(R.string.st_map_offline_switch).trimEnd(' ', ':', ' ', ' '), getString(R.string.st_map_offline_switch_desc), { prefs.mapOfflineSwitch }) { prefs.mapOfflineSwitch = it }
-            .toggle(getString(R.string.st_map_radar), getString(R.string.st_map_radar_desc), { prefs.mapRadar }) { prefs.mapRadar = it; mapCard.applyRadar() }
+            .toggle(getString(R.string.st_map_radar), getString(R.string.st_map_radar_desc), { prefs.mapRadar }) { prefs.switchRadar(it); mapCard.applyRadar() }
             .show { if (prefs.mapZoom != zoom || prefs.mapTheme != theme) app.mg4dash.ui.Themes.recreateSmooth(this) else refreshCards() }
     }
 
