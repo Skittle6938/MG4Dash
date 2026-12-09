@@ -44,15 +44,24 @@ class WindowAutoCloseTrigger(var arming: Arming = Arming.DEFAULT, var delayMs: L
         return Outcome.PENDING
     }
 
-    /** The option turned off while waiting: the close is dropped. True if one was pending. */
-    fun cancelPending(): Boolean = (dueAt != null).also { dueAt = null }
+    /**
+     * The option turned off, or the driver back during the delay: the close is dropped, and the trip's arming with it
+     * (only a new trip, READY on again, arms again). True if one was pending.
+     */
+    fun cancelPending(): Boolean = (dueAt != null).also { dueAt = null; armed = false; readySince = null; speedReached = false }
 
-    /** Called every second: arming, then the pending close's end or cancel. */
-    fun onTick(now: Long, speedKmh: Float?, inPark: Boolean?): Outcome {
+    /**
+     * Called every second: arming, then the pending close's end or cancel. [ready] READY as read (null: unread). The
+     * close only with the lever read in P, the car read stopped and READY read off; while one of them is unread, it
+     * waits for a reading, [UNREAD_MAX_MS] at most.
+     */
+    fun onTick(now: Long, speedKmh: Float?, inPark: Boolean?, ready: Boolean? = false): Outcome {
         val due = dueAt
         if (due != null) {
-            if (inPark == false) { dueAt = null; return Outcome.CANCELLED }
-            if (now >= due) { dueAt = null; lastCloseAt = now; return Outcome.CLOSE }
+            if (inPark == false || ready == true || (speedKmh != null && speedKmh > STOPPED_KMH)) { dueAt = null; return Outcome.CANCELLED }
+            if (now < due) return Outcome.NONE
+            if (inPark == true && speedKmh != null && ready == false) { dueAt = null; lastCloseAt = now; return Outcome.CLOSE }
+            if (now - due >= UNREAD_MAX_MS) { dueAt = null; return Outcome.CANCELLED }
             return Outcome.NONE
         }
         if (readySince == null || armed) return Outcome.NONE
@@ -103,6 +112,10 @@ class WindowAutoCloseTrigger(var arming: Arming = Arming.DEFAULT, var delayMs: L
 
     companion object {
         const val MANUAL_MOVE = .03f
+        /** At most this fast, the car is standing. */
+        const val STOPPED_KMH = 1f
+        /** A close due while the lever, the speed or READY cannot be read: given up after this. */
+        const val UNREAD_MAX_MS = 60_000L
         const val COOLDOWN_MS = 60_000L
         const val SPEED_MIN_KMH = 5
         const val SPEED_MAX_KMH = 50

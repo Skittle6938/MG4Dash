@@ -93,7 +93,7 @@ object WindowAutoClose {
         worker.post {
             trigger.arming = s.arming(); trigger.delayMs = s.delayS * 1000L
             if (s.enabled && !running) { running = true; lastReady = null; Log.i(TAG, "auto close: watching"); worker.post(tick) }
-            else if (!s.enabled && running) { running = false; worker.removeCallbacks(tick); if (trigger.cancelPending()) record(Result.CANCELLED); Log.i(TAG, "auto close: off") }
+            else if (!s.enabled && running) { running = false; worker.removeCallbacks(tick); if (trigger.cancelPending()) record(Result.CANCELLED); release(); Log.i(TAG, "auto close: off") }
         }
     }
 
@@ -130,10 +130,10 @@ object WindowAutoClose {
                 // The door closing after being open: from now on a new opening cancels
                 if (doorAtPending == null || doorAtPending == true) doorAtPending = VehicleServiceWindows.driverDoorOpen()?.takeIf { !it } ?: doorAtPending
             }
-            val o = trigger.onTick(now, CarBridge.state.value.speedKmh, if (pending) park else null)
+            val o = trigger.onTick(now, CarBridge.state.value.speedKmh, if (pending) park else null, ready)
             when (o) {
                 WindowAutoCloseTrigger.Outcome.ARMED -> Log.i(TAG, "auto close: armed")
-                WindowAutoCloseTrigger.Outcome.CANCELLED -> { Log.i(TAG, "auto close: cancelled (lever out of P)"); record(Result.CANCELLED); release() }
+                WindowAutoCloseTrigger.Outcome.CANCELLED -> { Log.i(TAG, "auto close: cancelled (lever out of P, moving, READY back, or unread for ${WindowAutoCloseTrigger.UNREAD_MAX_MS / 1000} s)"); record(Result.CANCELLED); release() }
                 WindowAutoCloseTrigger.Outcome.CLOSE -> close(c)
                 // Countdown and beep only while the option is on (this loop only runs then)
                 else -> if (trigger.dueAt != null && settings(c).enabled && settings(c).beep) beep(settings(c).beepVolume)
