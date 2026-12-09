@@ -88,8 +88,9 @@ internal class StartupSequence(
     fun step(i: Input): List<Action> {
         if (done) return emptyList()
         val start = startedAt ?: i.now.also { startedAt = it }
-        // Anything the driver did after the start stops the sequence: the driver's choice is kept
-        if (i.userAt != null && i.userAt >= start) return end("driver's action")
+        // Anything the driver did since this start stops the sequence: the driver's choice is kept. [Input.userAt]
+        // counts from the arming (0 when before it), not from this first step, which comes a moment later
+        if (i.userAt != null) return end("driver's action")
         if (i.now - start > MAX_MS) return end("time limit")
         val out = mutableListOf<Action>()
         when (phase) {
