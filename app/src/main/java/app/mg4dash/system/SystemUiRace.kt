@@ -44,10 +44,14 @@ object SystemUiRace {
 
     private fun time(l: String): Double? = l.trimStart().substringBefore(' ').toDoubleOrNull()
 
+    /** Both lines this early or they are not the boot's (a buffer that rotated keeps only a later commit). */
+    internal const val BOOT_S = 120.0
+
     /** True: SystemUI started before the overlays were registered; null: the log does not say. */
     internal fun raced(l: Lines): Boolean? {
         val s = l.sysuiStart ?: return null
         val c = l.overlaysCommit ?: return null
+        if (s > BOOT_S || c > BOOT_S) return null
         return s < c
     }
 

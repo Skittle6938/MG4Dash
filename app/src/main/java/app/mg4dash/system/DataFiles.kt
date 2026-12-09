@@ -237,7 +237,8 @@ object DataFiles {
             /** Kept in memory, written within [MAX_DELAY_MS] (or at the next stop). */
             override fun apply() = take(changes, clear)
             /** Written now, with every change kept before it. */
-            override fun commit(): Boolean { take(changes, clear); return nothingToWrite() || flush(sync = true) }
+            // Another thread may write them between the two: nothing left to write is a success too
+            override fun commit(): Boolean { take(changes, clear); return nothingToWrite() || flush(sync = true) || nothingToWrite() }
         }
     }
 }

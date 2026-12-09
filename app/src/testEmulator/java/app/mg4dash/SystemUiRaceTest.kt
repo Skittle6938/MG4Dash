@@ -31,6 +31,12 @@ class SystemUiRaceTest {
         assertEquals(Step.NOTHING, step(raced = false))
     }
 
+    /** A rotated events buffer keeps only a later commit (an overlay switched on after maintenance): not the boot's. */
+    @Test fun linesLongAfterTheBootSayNothing() {
+        val late = "    812.330  2666  2713 I commit_sys_config_file: [overlays,9]"
+        assertNull(SystemUiRace.raced(SystemUiRace.parse(sequenceOf(sysui, late))))
+    }
+
     @Test fun aLogWithoutTheLinesSaysNothing() {
         assertNull(SystemUiRace.raced(SystemUiRace.parse(sequenceOf(other, commit))))
         assertNull(SystemUiRace.raced(SystemUiRace.parse(sequenceOf(sysui))))
