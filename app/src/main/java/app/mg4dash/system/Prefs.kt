@@ -2,6 +2,8 @@ package app.mg4dash.system
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 /** Persistent launcher settings. */
 class Prefs(context: Context) {
@@ -12,6 +14,22 @@ class Prefs(context: Context) {
 
     private val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE)
+
+    /** A setting read from and written to [sp] at each access, with its default when absent. */
+    private class Pref<T>(
+        private val key: String,
+        private val default: T,
+        private val read: SharedPreferences.(String, T) -> T,
+        private val write: SharedPreferences.Editor.(String, T) -> SharedPreferences.Editor,
+    ) : ReadWriteProperty<Prefs, T> {
+        override fun getValue(thisRef: Prefs, property: KProperty<*>): T = thisRef.sp.read(key, default)
+        override fun setValue(thisRef: Prefs, property: KProperty<*>, value: T) = thisRef.sp.edit().write(key, value).apply()
+    }
+    private fun bool(key: String, default: Boolean) = Pref(key, default, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+    private fun int(key: String, default: Int) = Pref(key, default, SharedPreferences::getInt, SharedPreferences.Editor::putInt)
+    private fun long(key: String, default: Long) = Pref(key, default, SharedPreferences::getLong, SharedPreferences.Editor::putLong)
+    private fun float(key: String, default: Float) = Pref(key, default, SharedPreferences::getFloat, SharedPreferences.Editor::putFloat)
+    private fun string(key: String, default: String?) = Pref(key, default, SharedPreferences::getString, SharedPreferences.Editor::putString)
 
     /** Usable battery capacity, for the consumption estimate; with no measurement, the chosen model's (51 kWh: 49 from 100 % to 0 % displayed). */
     var batteryKwh: Float
@@ -28,25 +46,17 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("battery_model", v).apply()
 
     /** Map layout: vertical bar on the left instead of the bottom dock (issue #6). */
-    var verticalDock: Boolean
-        get() = sp.getBoolean("vertical_dock", false)
-        set(v) = sp.edit().putBoolean("vertical_dock", v).apply()
+    var verticalDock by bool("vertical_dock", false)
 
     /** Vertical bar twice as wide, larger icons (#67). */
-    var wideBar: Boolean
-        get() = sp.getBoolean("wide_bar", false)
-        set(v) = sp.edit().putBoolean("wide_bar", v).apply()
+    var wideBar by bool("wide_bar", false)
 
     /** Map layout: without the widget titles (issue #6). */
     /** Consumption widget period: 0 = since the charge, 1 = current trip, 2 = last 1,000 km. */
-    var consumptionPeriod: Int
-        get() = sp.getInt("consumption_period", 0)
-        set(v) = sp.edit().putInt("consumption_period", v).apply()
+    var consumptionPeriod by int("consumption_period", 0)
 
     /** Tyre pressure: 0 = auto (psi with miles, otherwise bar), 1 = bar, 2 = psi, 3 = kPa. */
-    var pressureUnit: Int
-        get() = sp.getInt("pressure_unit", 0)
-        set(v) = sp.edit().putInt("pressure_unit", v).apply()
+    var pressureUnit by int("pressure_unit", 0)
 
     /** Intermittent A/C (#34): compressor on and off durations, in seconds. */
     var acCycleOnSec: Int
@@ -59,27 +69,17 @@ class Prefs(context: Context) {
      * MG4Dash's climate actions on the joystick (re-press in AUTO, long presses, [app.mg4dash.climate.WheelCentre]) and its
      * redrawn climate popup; on by default. Off: the car's own joystick and popup.
      */
-    var wheelClimateLong: Boolean
-        get() = sp.getBoolean("wheel_climate_long", true)
-        set(v) = sp.edit().putBoolean("wheel_climate_long", v).apply()
+    var wheelClimateLong by bool("wheel_climate_long", true)
     /** Intermittent A/C taken up on the next trip (#61, default); off: it ends with the trip (#34, 01/12). */
-    var acCycleResume: Boolean
-        get() = sp.getBoolean("ac_cycle_resume", true)
-        set(v) = sp.edit().putBoolean("ac_cycle_resume", v).apply()
+    var acCycleResume by bool("ac_cycle_resume", true)
     /** Intermittent A/C turned on by the driver: stays active from one trip to the next until stopped (#61). */
-    var acCycleOn: Boolean
-        get() = sp.getBoolean("ac_cycle_active", false)
-        set(v) = sp.edit().putBoolean("ac_cycle_active", v).apply()
+    var acCycleOn by bool("ac_cycle_active", false)
 
     /** The air's colour always neutral (climate card's option, 04/12): a home card setting, so per profile. */
-    var airNeutral: Boolean
-        get() = sp.getBoolean("card_climate_neutral_air", false)
-        set(v) = sp.edit().putBoolean("card_climate_neutral_air", v).apply()
+    var airNeutral by bool("card_climate_neutral_air", false)
 
     /** The media card without its cover (#36, 05/12), the home picture seen through it; a home card setting, so per profile. */
-    var mediaHideArt: Boolean
-        get() = sp.getBoolean("card_media_hide_art", false)
-        set(v) = sp.edit().putBoolean("card_media_hide_art", v).apply()
+    var mediaHideArt by bool("card_media_hide_art", false)
 
     /** Calibration of the displayed set point, in degrees (−5 to +5): display only, the car receives its value. */
     var tempOffset: Int
@@ -87,19 +87,13 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("temp_offset", v.coerceIn(-5, 5)).apply()
 
     /** Map: default zoom (14 to 18) and theme (0 = like the app, 1 = light, 2 = dark). */
-    var mapZoom: Int
-        get() = sp.getInt("map_zoom", 16)
-        set(v) = sp.edit().putInt("map_zoom", v).apply()
+    var mapZoom by int("map_zoom", 16)
     /** The zoom levels offered for the map: 9 to 18 (9 to 13 for the rain radar, #200). */
     val MAP_ZOOMS get() = 9..18
     val RADAR_ZOOM get() = 11
-    var mapTheme: Int
-        get() = sp.getInt("map_theme", 0)
-        set(v) = sp.edit().putInt("map_theme", v).apply()
+    var mapTheme by int("map_theme", 0)
     /** Shortcuts page in the map widget's rotation (#38); unticked: map ↔ consumption. */
-    var shortcutsPage: Boolean
-        get() = sp.getBoolean("shortcuts_page", true)
-        set(v) = sp.edit().putBoolean("shortcuts_page", v).apply()
+    var shortcutsPage by bool("shortcuts_page", true)
     /** Address of the map widget's web app card (#97); empty = not set. */
     var webUrl: String
         get() = sp.getString("web_url", "") ?: ""
@@ -113,28 +107,18 @@ class Prefs(context: Context) {
         }
         set(v) = sp.edit().putString("web_urls", org.json.JSONArray(v.filter { it.isNotBlank() }.distinct()).toString()).apply()
     /** A web page or an app in a card stays awake this long after its last touch, then rests (#98). */
-    var webWakeSeconds: Int
-        get() = sp.getInt("web_wake_s", 10)
-        set(v) = sp.edit().putInt("web_wake_s", v).apply()
+    var webWakeSeconds by int("web_wake_s", 10)
     /** Double tap on the web app (trial): false = the fixed full screen (as before), true = a window detached over home. */
-    var webFloat: Boolean
-        get() = sp.getBoolean("web_float", false)
-        set(v) = sp.edit().putBoolean("web_float", v).apply()
+    var webFloat by bool("web_float", false)
     /** The web app's window detached over home: it stays so after a rebuild or a new start. */
-    var webFloating: Boolean
-        get() = sp.getBoolean("web_floating", false)
-        set(v) = sp.edit().putBoolean("web_floating", v).apply()
+    var webFloating by bool("web_floating", false)
     /** Its place and size (left, top, width, height in px), kept when it goes back to its card; null = not set yet. */
     var webFloatRect: IntArray?
         get() = rect("web_float_rect")
         set(v) = sp.edit().putString("web_float_rect", v?.joinToString(",")).apply()
     /** The same for the map card and the app shown in it (#98): double tap = a window detached over home. */
-    var mapFloat: Boolean
-        get() = sp.getBoolean("map_float", false)
-        set(v) = sp.edit().putBoolean("map_float", v).apply()
-    var mapFloating: Boolean
-        get() = sp.getBoolean("map_floating", false)
-        set(v) = sp.edit().putBoolean("map_floating", v).apply()
+    var mapFloat by bool("map_float", false)
+    var mapFloating by bool("map_floating", false)
     var mapFloatRect: IntArray?
         get() = rect("map_float_rect")
         set(v) = sp.edit().putString("map_float_rect", v?.joinToString(",")).apply()
@@ -152,56 +136,34 @@ class Prefs(context: Context) {
         get() = (sp.getString("map_apps_recent", null) ?: mapApp ?: "").split('\n').filter { it.isNotBlank() }
         set(v) = sp.edit().putString("map_apps_recent", v.joinToString("\n")).apply()
     /** New capacity entered by hand for the health calculation (#77); 0 = the model's default value. */
-    var batteryNewKwh: Float
-        get() = sp.getFloat("battery_new_kwh", 0f)
-        set(v) = sp.edit().putFloat("battery_new_kwh", v).apply()
+    var batteryNewKwh by float("battery_new_kwh", 0f)
 
     /** Radio Dash installed: DAB and FM as two separate sources on home. */
-    var radioDashBands: Boolean
-        get() = sp.getBoolean("radio_dash_bands", true)
-        set(v) = sp.edit().putBoolean("radio_dash_bands", v).apply()
+    var radioDashBands by bool("radio_dash_bands", true)
 
     /** Radio Dash: AM band (tab, band change) on cars whose radio has it (Radio Dash #2), off by default. */
-    var radioDashAm: Boolean
-        get() = sp.getBoolean("radio_dash_am", false)
-        set(v) = sp.edit().putBoolean("radio_dash_am", v).apply()
+    var radioDashAm by bool("radio_dash_am", false)
 
     /** V2L discharge started on plugging in the adapter (#82), off by default. */
-    var v2lAuto: Boolean
-        get() = sp.getBoolean("v2l_auto", false)
-        set(v) = sp.edit().putBoolean("v2l_auto", v).apply()
+    var v2lAuto by bool("v2l_auto", false)
 
     /** #29: the Energy page opens when a charger or the V2L adapter is plugged in (off by default). */
-    var plugEnergyPage: Boolean
-        get() = sp.getBoolean("plug_energy_page", false)
-        set(v) = sp.edit().putBoolean("plug_energy_page", v).apply()
+    var plugEnergyPage by bool("plug_energy_page", false)
 
     /** Charge and V2L history (01/12/2026): every session recorded, on by default (energy card's options). */
-    var chargeHistory: Boolean
-        get() = sp.getBoolean("chg_enabled", true)
-        set(v) = sp.edit().putBoolean("chg_enabled", v).apply()
+    var chargeHistory by bool("chg_enabled", true)
 
     /** The live charge page's curve for fast charges: power by the % (true, Marc Q2) or by the time. */
-    var chargeBySoc: Boolean
-        get() = sp.getBoolean("chg_by_soc", true)
-        set(v) = sp.edit().putBoolean("chg_by_soc", v).apply()
+    var chargeBySoc by bool("chg_by_soc", true)
 
     /** The same for slow charges: by the time (false, Marc Q2) or by the %. */
-    var chargeBySocAc: Boolean
-        get() = sp.getBoolean("chg_by_soc_ac", false)
-        set(v) = sp.edit().putBoolean("chg_by_soc_ac", v).apply()
+    var chargeBySocAc by bool("chg_by_soc_ac", false)
 
     /** #29: the car is switched off when a slow (AC) charger is plugged in (off by default). */
-    var plugPowerOff: Boolean
-        get() = sp.getBoolean("plug_power_off", false)
-        set(v) = sp.edit().putBoolean("plug_power_off", v).apply()
-    var mapOfflineSwitch: Boolean
-        get() = sp.getBoolean("map_offline_switch", true)
-        set(v) = sp.edit().putBoolean("map_offline_switch", v).apply()
+    var plugPowerOff by bool("plug_power_off", false)
+    var mapOfflineSwitch by bool("map_offline_switch", true)
     /** Rain radar over the OpenStreetMap map (#200, RainViewer), off by default. */
-    var mapRadar: Boolean
-        get() = sp.getBoolean("map_radar", false)
-        set(v) = sp.edit().putBoolean("map_radar", v).apply()
+    var mapRadar by bool("map_radar", false)
 
     /**
      * The radar switched (#200, Marc 09/12): on, the map comes out to [RADAR_ZOOM] where showers show (RainViewer
@@ -221,30 +183,20 @@ class Prefs(context: Context) {
     }
 
     /** Heated seats / wheel: 0 = auto (64 / 77 kWh battery), 1 = show, 2 = hide. */
-    var heatedSeats: Int
-        get() = sp.getInt("heated_seats", 0)
-        set(v) = sp.edit().putInt("heated_seats", v).apply()
+    var heatedSeats by int("heated_seats", 0)
 
     /** Units: 0 = like the car, 1 = km, 2 = miles. */
-    var units: Int
-        get() = sp.getInt("units", 0)
-        set(v) = sp.edit().putInt("units", v).apply()
+    var units by int("units", 0)
 
     /** Widget titles: always hidden (less busy, the option was removed). */
     val hideTitles: Boolean get() = true
 
     /** Map layout weather: 0 = hourly forecast, 1 = daily. */
-    var weatherPage: Int
-        get() = sp.getInt("weather_page", 0)
-        set(v) = sp.edit().putInt("weather_page", v).apply()
+    var weatherPage by int("weather_page", 0)
 
     /** Fallback weather position when the vehicle gives no location. */
-    var weatherLat: Float
-        get() = sp.getFloat("weather_lat", 48.8566f)
-        set(v) = sp.edit().putFloat("weather_lat", v).apply()
-    var weatherLon: Float
-        get() = sp.getFloat("weather_lon", 2.3522f)
-        set(v) = sp.edit().putFloat("weather_lon", v).apply()
+    var weatherLat by float("weather_lat", 48.8566f)
+    var weatherLon by float("weather_lon", 2.3522f)
     /** Open-Meteo weather model (#67): empty = Open-Meteo's automatic choice ("best match"). */
     var weatherModel: String
         get() = sp.getString("weather_model", "") ?: ""
@@ -261,54 +213,28 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt(ClimateAtStop.KEY, v).apply()
 
     /** Keep climate on (long press on the climate power button). Off by default. */
-    var climateHoldEnabled: Boolean
-        get() = sp.getBoolean("climhold_enabled", false)
-        set(v) = sp.edit().putBoolean("climhold_enabled", v).apply()
+    var climateHoldEnabled by bool("climhold_enabled", false)
     /** Maximum keep climate on duration in minutes; 0 = unlimited (only the battery threshold stops it). */
     /** Delay before locking the doors in keep climate on, in seconds (time to get out with the key). */
-    var climateHoldLockSec: Int
-        get() = sp.getInt("climhold_lock_sec", 20)
-        set(v) = sp.edit().putInt("climhold_lock_sec", v).apply()
+    var climateHoldLockSec by int("climhold_lock_sec", 20)
     /** Keep climate on's set point and fan level (#26), applied as the climate starts; 0: the climate's own. */
-    var climateHoldTemp: Float
-        get() = sp.getFloat("climhold_temp", 0f)
-        set(v) = sp.edit().putFloat("climhold_temp", v).apply()
-    var climateHoldFan: Int
-        get() = sp.getInt("climhold_fan", 0)
-        set(v) = sp.edit().putInt("climhold_fan", v).apply()
+    var climateHoldTemp by float("climhold_temp", 0f)
+    var climateHoldFan by int("climhold_fan", 0)
     /** Keep climate on at a set time (otherwise right away), first cycle time (minutes since midnight), cycles. */
-    var climateHoldScheduled: Boolean
-        get() = sp.getBoolean("climhold_scheduled", false)
-        set(v) = sp.edit().putBoolean("climhold_scheduled", v).apply()
-    var climateHoldStartMin: Int
-        get() = sp.getInt("climhold_start_min", 18 * 60)
-        set(v) = sp.edit().putInt("climhold_start_min", v).apply()
+    var climateHoldScheduled by bool("climhold_scheduled", false)
+    var climateHoldStartMin by int("climhold_start_min", 18 * 60)
     /** Keep climate on: screen off once the doors are locked (sleeping in the car, discretion). */
-    var climateHoldScreenOff: Boolean
-        get() = sp.getBoolean("climhold_screen_off", false)
-        set(v) = sp.edit().putBoolean("climhold_screen_off", v).apply()
-    var climateHoldRuns: Int
-        get() = sp.getInt("climhold_runs", 1)
-        set(v) = sp.edit().putInt("climhold_runs", v).apply()
-    var climateHoldRunMin: Int
-        get() = sp.getInt("climhold_run_min", 15)
-        set(v) = sp.edit().putInt("climhold_run_min", v).apply()
-    var climateHoldGapMin: Int
-        get() = sp.getInt("climhold_gap_min", 30)
-        set(v) = sp.edit().putInt("climhold_gap_min", v).apply()
-    var climateHoldMaxMin: Int
-        get() = sp.getInt("climhold_max_min", 0)
-        set(v) = sp.edit().putInt("climhold_max_min", v).apply()
+    var climateHoldScreenOff by bool("climhold_screen_off", false)
+    var climateHoldRuns by int("climhold_runs", 1)
+    var climateHoldRunMin by int("climhold_run_min", 15)
+    var climateHoldGapMin by int("climhold_gap_min", 30)
+    var climateHoldMaxMin by int("climhold_max_min", 0)
 
     /** MG4 XPower (320 kW): recognised by itself above 350 hp measured, or chosen in the settings. */
-    var xpower: Boolean
-        get() = sp.getBoolean("xpower", false)
-        set(v) = sp.edit().putBoolean("xpower", v).apply()
+    var xpower by bool("xpower", false)
 
     /** Full power animation of the Power widget: 0 = none, 1 = rocket (removed, counts as random), 2 = lightning, 3 = flames, 4 = random, 5 = light speed. */
-    var powerFx: Int
-        get() = sp.getInt("power_fx", 4)
-        set(v) = sp.edit().putInt("power_fx", v).apply()
+    var powerFx by int("power_fx", 4)
 
     /**
      * The full power animations ticked (21/11): one of them drawn at each trigger, never the others; none ticked,
@@ -325,9 +251,7 @@ class Prefs(context: Context) {
     /** Sounds of the full power animations (Settings › Look, under the animation): off by default (15/11). */
     // ── Speed camera alerter (test, OpenStreetMap) ──
     /** Orange and red speed on the card when over the limit. */
-    var radarVisual: Boolean
-        get() = sp.getBoolean("radar_visual", true)
-        set(v) = sp.edit().putBoolean("radar_visual", v).apply()
+    var radarVisual by bool("radar_visual", true)
     /** Thresholds in % of the limit instead of the speed unit. */
     var radarThresholdMode: app.mg4dash.radar.ThresholdMode
         get() = app.mg4dash.radar.ThresholdMode.entries.firstOrNull { it.name == sp.getString("radar_threshold_mode", null) }
@@ -356,9 +280,7 @@ class Prefs(context: Context) {
         sp.edit().putFloat(radarMarginKey(strong, percent, mixed), value.coerceIn(0f, 50f)).apply()
     }
     /** The strong alert in a camera zone shows a banner over every app, Android Auto too. */
-    var radarBanner: Boolean
-        get() = sp.getBoolean("radar_banner", true)
-        set(v) = sp.edit().putBoolean("radar_banner", v).apply()
+    var radarBanner by bool("radar_banner", true)
     /** Radius of the prepared trips (km), one of [app.mg4dash.radar.RadarRepo.PREPARE_RADII]. */
     var radarPrepareKm: Int
         get() = app.mg4dash.radar.RadarRepo.prepareRadius(sp.getInt("radar_prepare_km", app.mg4dash.radar.RadarRepo.PREPARE_DEFAULT_KM))
@@ -378,9 +300,7 @@ class Prefs(context: Context) {
     fun radarRepeat(kind: app.mg4dash.radar.RadarAlert.Kind): Int = sp.getInt("radar_rep_" + kind.key, kind.repeat)
     fun setRadarRepeat(kind: app.mg4dash.radar.RadarAlert.Kind, v: Int) = sp.edit().putInt("radar_rep_" + kind.key, v).apply()
     /** No OpenStreetMap download on the car's 4G: the tiles already kept only. */
-    var radarWifiOnly: Boolean
-        get() = sp.getBoolean("radar_wifi_only", false)
-        set(v) = sp.edit().putBoolean("radar_wifi_only", v).apply()
+    var radarWifiOnly by bool("radar_wifi_only", false)
 
     /**
      * Heating / cooling on the climate card, its page and the Keep climate screen (#34, set in the card's long-press
@@ -397,9 +317,7 @@ class Prefs(context: Context) {
     /** The word Heating / Cooling (card, page). */
     val climateIndicator: Boolean get() = climateFxMode >= 1
 
-    var fxSound: Boolean
-        get() = sp.getBoolean("fx_sound", false)
-        set(v) = sp.edit().putBoolean("fx_sound", v).apply()
+    var fxSound by bool("fx_sound", false)
     /** Volume of the full power animations' sounds, in % (Settings › Look, under the animation). */
     var fxVolume: Int
         get() = sp.getInt("fx_volume", app.mg4dash.ui.FxSound.DEFAULT_VOLUME)
@@ -417,9 +335,7 @@ class Prefs(context: Context) {
 
 
     /** Phone connection app disabled by MG4Dash (long press on the Android Auto button). */
-    var connectionOff: String?
-        get() = sp.getString("connection_off", null)
-        set(v) = sp.edit().putString("connection_off", v).apply()
+    var connectionOff by string("connection_off", null)
 
     /** Connection icons on the weather card (#86). */
     /** Connection icons hidden from the bar, chosen by a long press on it (#86); the phone's network by default. */
@@ -430,49 +346,31 @@ class Prefs(context: Context) {
     var shownUsbPorts: Set<String>
         get() = sp.getStringSet("conn_usb_shown", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("conn_usb_shown", v).apply()
-    var connectionIcons: Boolean
-        get() = sp.getBoolean("connection_icons", true)
-        set(v) = sp.edit().putBoolean("connection_icons", v).apply()
+    var connectionIcons by bool("connection_icons", true)
 
     /** Price of a kWh (#102), 0 for none: the cost of each trip, kept with it. */
-    var kwhPrice: Float
-        get() = sp.getFloat("kwh_price", 0f)
-        set(v) = sp.edit().putFloat("kwh_price", v).apply()
+    var kwhPrice by float("kwh_price", 0f)
 
 
     /** Play at car start: 0 as when stopped (default), 1 always paused, 2 always playing. */
-    var startPlayback: Int
-        get() = sp.getInt("start_playback", 0)
-        set(v) = sp.edit().putInt("start_playback", v).apply()
+    var startPlayback by int("start_playback", 0)
 
     /** Playback paused when the car leaves READY (25/11), off by default. */
-    var pauseOutOfReady: Boolean
-        get() = sp.getBoolean("pause_out_of_ready", false)
-        set(v) = sp.edit().putBoolean("pause_out_of_ready", v).apply()
+    var pauseOutOfReady by bool("pause_out_of_ready", false)
 
     /** Last playback state seen (#36), recorded at each change, with its time ([lastPlayingAt], wall clock). */
-    var lastPlaying: Boolean
-        get() = sp.getBoolean("last_playing", true)
-        set(v) = sp.edit().putBoolean("last_playing", v).apply()
+    var lastPlaying by bool("last_playing", true)
 
-    var lastPlayingAt: Long
-        get() = sp.getLong("last_playing_at", 0L)
-        set(v) = sp.edit().putLong("last_playing_at", v).apply()
+    var lastPlayingAt by long("last_playing_at", 0L)
 
     /** The state before the last change: kept when that change is the head unit's shutdown pause. */
-    var playingBefore: Boolean
-        get() = sp.getBoolean("playing_before", true)
-        set(v) = sp.edit().putBoolean("playing_before", v).apply()
+    var playingBefore by bool("playing_before", true)
 
     /** The playback state frozen when the car left READY in P: -1 none, 0 paused, 1 playing (cleared at the next READY). */
-    var stopFrozen: Int
-        get() = sp.getInt("stop_frozen", -1)
-        set(v) = sp.edit().putInt("stop_frozen", v).apply()
+    var stopFrozen by int("stop_frozen", -1)
 
     /** "Alive" heartbeat (wall clock), every 5 s while MG4Dash runs: tells the shutdown pause apart without READY. */
-    var aliveAt: Long
-        get() = sp.getLong("alive_at", 0L)
-        set(v) = sp.edit().putLong("alive_at", v).apply()
+    var aliveAt by long("alive_at", 0L)
 
     /** Sources chosen by the user, most recent first (automatic mode). */
     var sourceHistory: List<String>
@@ -480,28 +378,20 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("source_history", v.joinToString(",")).apply()
 
     /** Power card: voltage and current (current, min / max) under the bar; off by default. */
-    var powerVa: Boolean
-        get() = sp.getBoolean("power_va", false)
-        set(v) = sp.edit().putBoolean("power_va", v).apply()
+    var powerVa by bool("power_va", false)
 
     /** Cards switched off in Settings › Home › Cards offered (their ids): out of the edit mode and of the home screen. */
     var cardsOff: Set<String>
         get() = sp.getStringSet("cards_off", null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("cards_off", v.toSet()).apply()
 
-    var energyCardPower: Boolean
-        get() = sp.getBoolean("energy_card_power", false)
-        set(v) = sp.edit().putBoolean("energy_card_power", v).apply()
+    var energyCardPower by bool("energy_card_power", false)
 
     /** Consumption shown on the power card, and the range taken from it (#29): 0 last charge, 1 trip, 2 last km, 3 the car's. */
-    var consSource: Int
-        get() = sp.getInt("power_cons_source", 1)
-        set(v) = sp.edit().putInt("power_cons_source", v).apply()
+    var consSource by int("power_cons_source", 1)
 
     /** Secondary widget of the right column: 0 = trip, 1 = status, 2 = compact weather. */
-    var secondaryWidget: Int
-        get() = sp.getInt("secondary_widget", 0)
-        set(v) = sp.edit().putInt("secondary_widget", v).apply()
+    var secondaryWidget by int("secondary_widget", 0)
 
     /** Briefly opens the SAIC launcher at startup so it registers its interface. */
 
@@ -519,15 +409,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("valet_auto", v).commit().let { }
 
     /** Wanted charge limit (%), sent to the car. */
-    var chargeLimit: Int
-        get() = sp.getInt("charge_limit", 100)
-        set(v) = sp.edit().putInt("charge_limit", v).apply()
+    var chargeLimit by int("charge_limit", 100)
 
     /** Hides the SAIC side bar and banner (immersive mode). */
     /** MG4Dash's own full width keyboard in its text fields, instead of Android's (#93). */
-    var ownKeyboard: Boolean
-        get() = sp.getBoolean("own_keyboard", true)
-        set(v) = sp.edit().putBoolean("own_keyboard", v).apply()
+    var ownKeyboard by bool("own_keyboard", true)
     /** The SAIC call window kept full screen too, so the top bar stays hidden during calls (on by default). */
     /** The top bar hidden during calls too: always (24/11, its setting is gone). */
     val callBarHidden: Boolean get() = true
@@ -537,30 +423,20 @@ class Prefs(context: Context) {
 
     /** Widget central haut : 0 = carte OpenStreetMap, 1 = raccourcis. */
     /** Old SDK: bring MG4Dash back in front when the SAIC launcher opens its climate screen (#48). */
-    var hideSaicClimate: Boolean
-        get() = sp.getBoolean("hide_saic_climate", true)
-        set(v) = sp.edit().putBoolean("hide_saic_climate", v).apply()
+    var hideSaicClimate by bool("hide_saic_climate", true)
 
     /** Day / night change: true = 5 s wait and fade (default), false = immediate. */
     /** Auto mode: night also between sunset and sunrise, even with lights off (#64); on by default. */
-    var nightBySun: Boolean
-        get() = sp.getBoolean("night_by_sun", true)
-        set(v) = sp.edit().putBoolean("night_by_sun", v).apply()
+    var nightBySun by bool("night_by_sun", true)
 
     /** Vertical bar side: 0 = driver's side (read from the car), 1 = left, 2 = right (#75). */
-    var barSide: Int
-        get() = sp.getInt("bar_side", 0)
-        set(v) = sp.edit().putInt("bar_side", v).apply()
+    var barSide by int("bar_side", 0)
 
 
-    var homeWidget: Int
-        get() = sp.getInt("home_widget", 0)
-        set(v) = sp.edit().putInt("home_widget", v).apply()
+    var homeWidget by int("home_widget", 0)
 
     /** Dock's Android Auto button: component of another app, or null = stock Android Auto. */
-    var dockAaTarget: String?
-        get() = sp.getString("dock_aa_target", null)
-        set(v) = sp.edit().putString("dock_aa_target", v).apply()
+    var dockAaTarget by string("dock_aa_target", null)
 
     /** Home Assistant: address (e.g. http://homeassistant.local:8123) and long-lived access token. */
     var haUrl: String
@@ -573,39 +449,25 @@ class Prefs(context: Context) {
 
     /** Energy data recorder (diagnostic, CSV file). */
     /** "Map" layout: page shown in the stack (0 energy, 1 trip, 2 power, 3 phone). */
-    var stackPage: Int
-        get() = sp.getInt("stack_page", 0)
-        set(v) = sp.edit().putInt("stack_page", v).apply()
+    var stackPage by int("stack_page", 0)
 
     /** Auto stack: goes back to the battery when the car is plugged in. */
-    var stackAuto: Boolean
-        get() = sp.getBoolean("stack_auto", true)
-        set(v) = sp.edit().putBoolean("stack_auto", v).apply()
+    var stackAuto by bool("stack_auto", true)
 
     /** Dock's left slot: 0 = clock, 1 = Wi-Fi settings. */
-    var dockSlot: Int
-        get() = sp.getInt("dock_slot", 0)
-        set(v) = sp.edit().putInt("dock_slot", v).apply()
+    var dockSlot by int("dock_slot", 0)
 
     /** Home map oriented to the car's heading (otherwise north up). */
-    var mapHeadingUp: Boolean
-        get() = sp.getBoolean("map_heading_up", false)
-        set(v) = sp.edit().putBoolean("map_heading_up", v).apply()
+    var mapHeadingUp by bool("map_heading_up", false)
 
     /** MG4Dash and Radio Dash checked in the background, every week (every day with betas). */
-    var updateAuto: Boolean
-        get() = sp.getBoolean("update_auto", true)
-        set(v) = sp.edit().putBoolean("update_auto", v).apply()
+    var updateAuto by bool("update_auto", true)
 
     /** Update: also offer beta versions (GitHub pre-releases). */
-    var updateBeta: Boolean
-        get() = sp.getBoolean("update_beta", true)
-        set(v) = sp.edit().putBoolean("update_beta", v).apply()
+    var updateBeta by bool("update_beta", true)
 
     /** Non-beta release for which the user chose "do not notify again" at startup (version, e.g. 1.1.0). */
-    var updateSkipped: String?
-        get() = sp.getString("update_skipped", null)
-        set(v) = sp.edit().putString("update_skipped", v).apply()
+    var updateSkipped by string("update_skipped", null)
 
     var energyLog: Boolean
         get() = sp.getBoolean("energy_log", false)   // off by default: a write every 5 s wears the storage
@@ -615,29 +477,19 @@ class Prefs(context: Context) {
      * Home style: 0 = the layouts, 1 = simple (3 panes + 2 shortcuts + weather), [STYLE_BIG] = Grand affichage
      * (everything bigger, BigDisplay). 2 is the old Map style, still stored on old installs (HomeSlots.layoutOf).
      */
-    var homeStyle: Int
-        get() = sp.getInt("home_style", 0)
-        set(v) = sp.edit().putInt("home_style", v).apply()
+    var homeStyle by int("home_style", 0)
 
     /** Layout of the places (#38), a HomeSlots.Layout key; null: from [homeStyle] (2 = map on the right). */
-    var homeLayout: String?
-        get() = sp.getString("home_layout", null)
-        set(v) = sp.edit().putString("home_layout", v).apply()
+    var homeLayout by string("home_layout", null)
 
     /** Profiles keep the drive mode and the regeneration (Settings › Vehicle, step 12): off by default, shared. */
-    var profilesDrive: Boolean
-        get() = sp.getBoolean("profiles_drive", false)
-        set(v) = sp.edit().putBoolean("profiles_drive", v).apply()
+    var profilesDrive by bool("profiles_drive", false)
 
     /** The style before Grand affichage (0 Standard, 1 Simple), which its shortcuts tile goes back to. */
-    var styleBeforeBig: Int
-        get() = sp.getInt("home_style_before_big", 0)
-        set(v) = sp.edit().putInt("home_style_before_big", v).apply()
+    var styleBeforeBig by int("home_style_before_big", 0)
 
     /** Layout of Grand affichage (a HomeSlots.Layout key of two columns); null: Four. Kept apart from [homeLayout]. */
-    var homeLayoutBig: String?
-        get() = sp.getString("home_layout_big", null)
-        set(v) = sp.edit().putString("home_layout_big", v).apply()
+    var homeLayoutBig by string("home_layout_big", null)
 
     /** Theme: background (0 navy, 1 black, 2 charcoal, 3 dark green, 4 burgundy) and buttons (0 blue, 1 grey, 2 red, 3 green, 4 orange). */
     var themeBackground: Int
@@ -648,13 +500,9 @@ class Prefs(context: Context) {
         get() = sp.getString("app_language", "") ?: ""
         set(v) = sp.edit().putString("app_language", v).commit().let { }
     /** 12 h clock without AM / PM; 24 h by default (#18). */
-    var clock12: Boolean
-        get() = sp.getBoolean("clock_12", false)
-        set(v) = sp.edit().putBoolean("clock_12", v).apply()
+    var clock12 by bool("clock_12", false)
     /** Home panel outline: faded downwards (dashboard style, #38) or full (#40). */
-    var panelFade: Boolean
-        get() = sp.getBoolean("panel_fade", true)
-        set(v) = sp.edit().putBoolean("panel_fade", v).apply()
+    var panelFade by bool("panel_fade", true)
     /** Light / dark: 0 = auto (the car's day / night), 1 = dark, 2 = light. */
     var themeMode: Int
         get() = sp.getInt("theme_mode", 0)
@@ -667,9 +515,7 @@ class Prefs(context: Context) {
      * Shortcuts menu (pulled down from the top of the screen), on by default: it also hides MG's fog light button
      * (FogOverlay, from the head unit's next start) and gives back the top left corner it kept free. Off: as before (button in its place, no menu).
      */
-    var shortcutsMenu: Boolean
-        get() = sp.getBoolean("shortcuts_menu", true)
-        set(v) = sp.edit().putBoolean("shortcuts_menu", v).apply()
+    var shortcutsMenu by bool("shortcuts_menu", true)
 
     /** Tiles shown in the shortcuts menu, in order (ids of [app.mg4dash.ui.ShortcutTiles.Tile]); null = the default first row. */
     var shortcutTiles: List<String>?
@@ -677,24 +523,16 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("shortcut_tiles", v?.joinToString(",")).apply()
 
     /** Lane keeping mode to restore when the driving aids are turned back on from the shortcuts menu (3 = assist). */
-    var shortcutLaneMode: Int
-        get() = sp.getInt("shortcut_lane_mode", 3)
-        set(v) = sp.edit().putInt("shortcut_lane_mode", v).apply()
+    var shortcutLaneMode by int("shortcut_lane_mode", 3)
 
     /** Front collision choice to restore likewise (1 = warning, 2 = warning + braking). */
-    var shortcutFcw: Int
-        get() = sp.getInt("shortcut_fcw", 2)
-        set(v) = sp.edit().putInt("shortcut_fcw", v).apply()
+    var shortcutFcw by int("shortcut_fcw", 2)
 
     /** Screen brightness bar under the shortcuts menu's tiles (on by default; switched in its edit mode). */
-    var shortcutsBrightness: Boolean
-        get() = sp.getBoolean("shortcuts_brightness", true)
-        set(v) = sp.edit().putBoolean("shortcuts_brightness", v).apply()
+    var shortcutsBrightness by bool("shortcuts_brightness", true)
 
     /** ADB turned on at each start (once unlocked), as the adbutil app does; off by default. */
-    var adbAtStart: Boolean
-        get() = sp.getBoolean("adb_at_start", false)
-        set(v) = sp.edit().putBoolean("adb_at_start", v).apply()
+    var adbAtStart by bool("adb_at_start", false)
 
     /** SAIC's offline debug log kept off (SaicLog, #111); on by default, a choice made stays. */
     var saicLogOff: Boolean
