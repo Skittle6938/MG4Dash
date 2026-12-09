@@ -661,7 +661,7 @@ class ScreenshotTest {
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val sf = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        val flow = sf.get(app.mg4dash.car.CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.car.VehicleState>
+        val flow = (sf.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell).flow
         flow.value = flow.value.copy(chargeStatus = 1)
         mock[app.mg4dash.car.CarProps.BMS_PACK_VOL] = 401.2f
         for (a in listOf(-98.4f, -117.9f, -112.3f)) {
@@ -684,7 +684,7 @@ class ScreenshotTest {
         repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         val sf = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        val flow = sf.get(app.mg4dash.car.CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.car.VehicleState>
+        val flow = (sf.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell).flow
         flow.value = flow.value.copy(chargeStatus = 0)
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         save(act.window.decorView, "home_energy_card_power_driving.png")
@@ -697,7 +697,7 @@ class ScreenshotTest {
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val sf = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        val flow = sf.get(app.mg4dash.car.CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.car.VehicleState>
+        val flow = (sf.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell).flow
         flow.value = flow.value.copy(chargeStatus = 0)
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         save(act.window.decorView, "power_cons_0.png")
@@ -1575,7 +1575,7 @@ class ScreenshotTest {
         lastHome = ctl
         val act = ctl.get()
         @Suppress("UNCHECKED_CAST")
-        val flow = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.car.CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.car.VehicleState>
+        val flow = (app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell).flow
         flow.value = flow.value.copy(driveMode = drive, regenLevel = 3, onePedal = 0, steeringMode = 2, brakePedalMode = 1, lasMode = 3, fcwState = 2, fcwBrakeMode = 2)
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         return act

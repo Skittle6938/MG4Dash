@@ -47,7 +47,7 @@ class HoldFxTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun shot(set: Float, out: Float, name: String): app.mg4dash.climate.ClimateHoldActivity {
-        val flow = CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as MutableStateFlow<VehicleState>
+        val flow = (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as app.mg4dash.car.StateCell).flow
         ctx.getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", 1)
             .putBoolean("climhold_enabled", true).putInt("climhold_max_min", 0).putBoolean("climhold_scheduled", false).commit()
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()

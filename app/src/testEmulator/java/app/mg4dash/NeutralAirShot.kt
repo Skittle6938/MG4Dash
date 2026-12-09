@@ -24,7 +24,7 @@ class NeutralAirShot {
         for (theme in listOf(1, 2)) {
             org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", theme).commit()
             @Suppress("UNCHECKED_CAST")
-            val f = app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.car.CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.car.VehicleState>
+            val f = (app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell).flow
             f.value = f.value.copy(outsideTemp = 20f, driverTemp = 22f, hvacOn = true)
             val a = Robolectric.buildActivity(app.mg4dash.pages.ClimateActivity::class.java).setup().get()
             repeat(10) { Thread.sleep(100); shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }

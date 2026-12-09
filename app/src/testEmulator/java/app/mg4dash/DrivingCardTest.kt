@@ -44,7 +44,7 @@ class DrivingCardTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private val flow get() = CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as kotlinx.coroutines.flow.MutableStateFlow<VehicleState>
+    private val flow get() = (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as app.mg4dash.car.StateCell).flow
     private var before: VehicleState? = null
 
     private fun state(f: (VehicleState) -> VehicleState) {

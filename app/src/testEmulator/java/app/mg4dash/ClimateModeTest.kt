@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
 class ClimateModeTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
     @Suppress("UNCHECKED_CAST")
-    private val flow get() = CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as MutableStateFlow<VehicleState>
+    private val flow get() = (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as app.mg4dash.car.StateCell).flow
 
     @Test fun modeAsTheTile() {
         val heat = ShortcutTiles.climateMode(ctx, VehicleState(hvacOn = true, acOn = true, driverTemp = 22f, outsideTemp = 4f))!!
