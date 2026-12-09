@@ -476,7 +476,7 @@ class ClimateActivity : PageActivity() {
         val key = cabinKey(side)
         val o = android.graphics.BitmapFactory.Options().apply { inMutable = true; inScaled = false }
         // The tall picture: the same rows 0 to 899, then the front seats (29/11)
-        val pic = assets.open("showroom/cabin_$key${if (high) "_tall" else ""}.webp").use { android.graphics.BitmapFactory.decodeStream(it, null, o) }!!
+        val pic = app.mg4dash.showroom.Patched.decode(this, "cabin_$key${if (high) "_tall" else ""}.webp", o)!!
         try {
             val patches = org.json.JSONObject(assets.open("showroom/cabin.json").bufferedReader().use { it.readText() })
                 .getJSONObject("paint").optJSONArray(key) ?: return pic
@@ -500,8 +500,7 @@ class ClimateActivity : PageActivity() {
     /** The picture's name: side, and the day picture in the light theme ("l", "l_day", "r", "r_day"). */
     private fun cabinKey(side: Boolean): String {
         val s = if (side) "r" else "l"
-        val names = assets.list("showroom")?.toSet().orEmpty()
-        return if (day && "cabin_${s}_day.webp" in names) "${s}_day" else s
+        return if (day && app.mg4dash.showroom.Patched.exists(this, "cabin_${s}_day.webp")) "${s}_day" else s
     }
 
     /** The heat layers of this side and theme, read once. */

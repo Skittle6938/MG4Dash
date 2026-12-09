@@ -68,7 +68,7 @@ class EnergyCar(context: Context) : View(context) {
         scope?.launch {
             val w = wheel
             val (g, wb) = withContext(Dispatchers.IO) {
-                context.assets.open("showroom/s${b}_ghost.webp").use { BitmapFactory.decodeStream(it) } to
+                Patched.decode(context, "s${b}_ghost.webp") to
                     context.assets.open("showroom/s_wh_${w.id}.webp").use { BitmapFactory.decodeStream(it) }
             }
             if (b == body) { ghost = g; sized = null; wheels = wb; wheelBox = PaintShop.meta(context).getValue(PaintShop.View.SIDE).wheels[w.id]; invalidate() }

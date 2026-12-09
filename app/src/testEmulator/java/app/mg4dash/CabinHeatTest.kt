@@ -21,7 +21,7 @@ class CabinHeatTest {
         for (rhd in listOf(false, true)) assertNotNull(CabinHeat.spec(ctx, rhd))
         val names = ctx.assets.list("showroom")!!.toSet()
         for (k in listOf("l", "l_day", "r", "r_day")) {
-            assertTrue(k, "cabin_${k}_tall.webp" in names)
+            assertTrue(k, app.mg4dash.showroom.Patched.exists(ctx, "cabin_${k}_tall.webp"))
             for (part in listOf("wheel", "seat_l", "seat_r")) assertTrue("$k $part", "cabin_${k}_heat_$part.webp" in names)
         }
     }
