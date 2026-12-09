@@ -55,7 +55,8 @@ class WindowAutoCloseTrigger(var arming: Arming = Arming.DEFAULT, var delayMs: L
      * close only with the lever read in P, the car read stopped and READY read off; while one of them is unread, it
      * waits for a reading, [UNREAD_MAX_MS] at most.
      */
-    fun onTick(now: Long, speedKmh: Float?, inPark: Boolean?, ready: Boolean? = false): Outcome {
+    fun onTick(now: Long, speedRead: Float?, inPark: Boolean?, ready: Boolean? = false): Outcome {
+        val speedKmh = speedRead?.takeIf { it.isFinite() }   // NaN or infinite: unread
         val due = dueAt
         if (due != null) {
             if (inPark == false || ready == true || (speedKmh != null && speedKmh > STOPPED_KMH)) { dueAt = null; return Outcome.CANCELLED }
