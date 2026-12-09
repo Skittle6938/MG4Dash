@@ -170,9 +170,10 @@ object DataFiles {
 
         fun takeWrites(): Int = synchronized(lock) { writes.also { writes = 0 } }
         internal fun dirty(): Boolean = synchronized(lock) { cleared || pending.isNotEmpty() }
+        private fun nothingToWrite(): Boolean = !dirty()
         internal fun cancel() { main.removeCallbacks(later) }
 
-        /** Writes the changes kept in memory; false when there was nothing to write. */
+        /** Writes the changes kept in memory; false when there was nothing to write or the file refused them (kept then). */
         fun flush(sync: Boolean): Boolean {
             val ok: Boolean
             synchronized(lock) {
@@ -181,8 +182,10 @@ object DataFiles {
                 val e = file.edit()
                 if (cleared) e.clear()
                 pending.forEach { (k, v) -> put(e, k, v) }
-                pending.clear(); cleared = false; writes++
+                writes++
                 ok = if (sync) e.commit() else { e.apply(); true }
+                // Refused (a full disk): kept in memory for the next write
+                if (ok) { pending.clear(); cleared = false }
             }
             return ok
         }
@@ -234,7 +237,7 @@ object DataFiles {
             /** Kept in memory, written within [MAX_DELAY_MS] (or at the next stop). */
             override fun apply() = take(changes, clear)
             /** Written now, with every change kept before it. */
-            override fun commit(): Boolean { take(changes, clear); return flush(sync = true) || true }
+            override fun commit(): Boolean { take(changes, clear); return nothingToWrite() || flush(sync = true) }
         }
     }
 }
