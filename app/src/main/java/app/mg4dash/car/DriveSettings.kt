@@ -39,6 +39,7 @@ object DriveSettings {
     /** Tests: the route taken, and the front collision writes (name, value) in place of the car's. */
     @androidx.annotation.VisibleForTesting internal var testRoute: Route? = null
     @androidx.annotation.VisibleForTesting internal var fcwSink: ((String, Int) -> Boolean)? = null
+    @androidx.annotation.VisibleForTesting internal var fcwRead: (() -> Int?)? = null
 
     internal fun routeOf(gen: Firmware.Gen): Route = when (gen) {
         Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173 -> Route.A9
@@ -324,7 +325,7 @@ object DriveSettings {
     }?.takeIf { it in LANE_MODES }
 
     /** isAebEnabled (l. 2417): 2 = on, 1 = off, null if unreadable. */
-    fun fcwState(): Int? = when (route) {
+    fun fcwState(): Int? = fcwRead?.invoke() ?: when (route) {
         Route.A9 -> callVsm("getFcwState") as? Int
         Route.VSM_68 -> callVsm("getFcwAlarmMode") as? Int
         Route.VPM_133 -> cpm(PROP_AEB_SWITCH)

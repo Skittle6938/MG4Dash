@@ -1226,8 +1226,11 @@ object CarBridge {
 
     /** Front collision: 0 off, 1 warning, 2 warning + braking. */
     fun setFcw(choice: Int) {
-        val cur = _state.value.fcwState
-        drive("front collision $choice", if (choice == 0) mapOf("fcwState" to 1) else mapOf("fcwState" to 2, "fcwBrakeMode" to choice)) { DriveSettings.setFcw(choice, cur) }
+        // The car's own state read when the command goes, not what is shown: an earlier tap shows its choice before
+        // the car confirms it, and turning the system on would then be skipped (AEB left off)
+        drive("front collision $choice", if (choice == 0) mapOf("fcwState" to 1) else mapOf("fcwState" to 2, "fcwBrakeMode" to choice)) {
+            DriveSettings.setFcw(choice, DriveSettings.fcwState())
+        }
     }
 
     /** Traffic sign recognition on or off. */
