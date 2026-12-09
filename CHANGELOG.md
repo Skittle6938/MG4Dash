@@ -2,6 +2,26 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.1 (2026-12-09)
+
+**MG4Dash 1.9.1: recommended update for everyone.** If MG4Dash ever freezes, you can now always get the original SAIC home screen back. Install over 1.9.0 or any beta.
+
+**If MG4Dash freezes**
+- **Automatic**: MG4Dash Rescue detects a frozen or crashing home screen and puts the SAIC home back within one or two minutes.
+- **Steering wheel**: hold **both star buttons together for 10 seconds**. The SAIC home comes back.
+- **USB stick**: plug in a USB stick with an empty file named `mg4dash_rescue.txt` at its root. The SAIC home comes back.
+- **After "Replace SAIC home"**: tap "Keep MG4Dash as home?" within 30 seconds, otherwise the SAIC home comes back on its own.
+
+**New**
+- **Car card**: indicators, stop lights and turning wheels on the drawn car, also on the Vehicle page.
+- **Tyre temperatures** under each pressure.
+- **Risk of ice**: a snowflake next to the outside temperature at 3 °C or below.
+- **Media card**: back on Android Auto, Bluetooth or USB when it reconnects, if that is your startup source.
+
+**Fixes**
+- Enhanced climate pop-up on SWI131.
+- Fog light button no longer switched off by mistake.
+
 ## 1.9.1-beta3 (2026-12-08)
 
 ## What's new

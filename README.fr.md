@@ -15,7 +15,7 @@ MG4Dash remplace l'écran d'accueil de la **MG4** par un tableau de bord plein �
 Il fonctionne sur tous les firmwares d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165), en français, anglais, allemand, espagnol, italien, néerlandais, turc et tchèque, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
 
 > [!NOTE]
-> Dernière version stable : **1.9.0** ([versions](https://github.com/Skittle6938/MG4Dash/releases)). Cette page décrit la version actuelle de `main` ; ce qui arrive après la 1.9.0 sort d'abord en bêtas : activez *Inclure les versions bêta* dans l'appli pour les avoir ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
+> Dernière version stable : **1.9.1** ([versions](https://github.com/Skittle6938/MG4Dash/releases)). Cette page décrit la version actuelle de `main` ; ce qui arrive après la 1.9.1 sort d'abord en bêtas : activez *Inclure les versions bêta* dans l'appli pour les avoir ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
 
 ![Écran d'accueil de MG4Dash](docs/screenshots/home.png)
 
