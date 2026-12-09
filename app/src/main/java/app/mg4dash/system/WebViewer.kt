@@ -128,16 +128,6 @@ object WebViewer {
             try {
                 val apk = File(app.cacheDir, ASSET)
                 app.assets.open(ASSET).use { i -> apk.outputStream().use { o -> i.copyTo(o) } }
-                val pi = app.packageManager.packageInstaller
-                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                    setAppPackageName(PKG)
-                    setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY)
-                    try {
-                        val f = javaClass.getField("installFlags")
-                        f.setInt(this, f.getInt(this) or 0x00000010)   // INSTALL_INTERNAL, like "pm install -f"
-                    } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
-                }
-                val id = pi.createSession(params)
                 // One end only: the installer's answer or none after a while, never a wait for ever (#180)
                 val ended = java.util.concurrent.atomic.AtomicBoolean(false)
                 lateinit var receiver: BroadcastReceiver
@@ -167,12 +157,7 @@ object WebViewer {
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
                 main.postDelayed(noAnswer, WebEngine.ANSWER_MS)
-                InstallSession.fill(pi, id) { s ->
-                    apk.inputStream().use { input -> s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) } }
-                    val sender = android.app.PendingIntent.getBroadcast(app, id, Intent(ACTION_RESULT).setPackage(app.packageName),
-                        android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-                    s.commit(sender.intentSender)
-                }
+                InstallSession.install(app, PKG, apk) { InstallSession.broadcast(app, it, Intent(ACTION_RESULT).setPackage(app.packageName)) }
                 Log.i(TAG, "installing MG4Dash Web $BUNDLED_VERSION (installed: ${installedVersion(app)})")
             } catch (e: Exception) {
                 Log.w(TAG, "install failed: ${e.message}")

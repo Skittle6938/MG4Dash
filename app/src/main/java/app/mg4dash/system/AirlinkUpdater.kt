@@ -1,6 +1,5 @@
 package app.mg4dash.system
 
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -48,24 +47,8 @@ object AirlinkUpdater {
 
     /** As "adb shell pm install -r -f": Android Auto stops while Android replaces the app, then Airlink starts again by itself. */
     fun install(context: Context, apk: File, version: String) {
-        val pi = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(PKG)
-            setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY)
-            try {
-                val f = javaClass.getField("installFlags")
-                f.setInt(this, f.getInt(this) or 0x00000010)   // INSTALL_INTERNAL, like "pm install -f"
-            } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
-        }
-        val id = pi.createSession(params)
-        InstallSession.fill(pi, id) { s ->
-            apk.inputStream().use { input ->
-                s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) }
-            }
-            val sender = PendingIntent.getBroadcast(context, id, Intent(context, Result::class.java), PendingIntent.FLAG_UPDATE_CURRENT)  // mobsf-ignore: android_kotlin_pending_intent_not_immutable (the installer fills the status extras in; explicit intent)
-            Log.i(TAG, "$NAME $version install started (session $id)")
-            s.commit(sender.intentSender)
-        }
+        val id = InstallSession.install(context, PKG, apk) { InstallSession.broadcast(context, it, Intent(context, Result::class.java)) }
+        Log.i(TAG, "$NAME $version install started (session $id)")
     }
 
     /** Installation result: the lock is released and the Settings screen told. */

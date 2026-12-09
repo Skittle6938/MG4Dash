@@ -239,22 +239,7 @@ object Rescue {
         try {
             val apk = File(context.cacheDir, ASSET)
             context.assets.open(ASSET).use { i -> apk.outputStream().use { o -> i.copyTo(o) } }
-            val pi = context.packageManager.packageInstaller
-            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                setAppPackageName(PKG)
-                setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY)
-                try {
-                    val f = javaClass.getField("installFlags")
-                    f.setInt(this, f.getInt(this) or 0x00000010)   // INSTALL_INTERNAL, like "pm install -f"
-                } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
-            }
-            val id = pi.createSession(params)
-            InstallSession.fill(pi, id) { s ->
-                apk.inputStream().use { input -> s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o); s.fsync(o) } }
-                val sender = android.app.PendingIntent.getBroadcast(context, id, Intent(context, Result::class.java),
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-                s.commit(sender.intentSender)
-            }
+            InstallSession.install(context, PKG, apk) { InstallSession.broadcast(context, it, Intent(context, Result::class.java)) }
             Log.i(TAG, "installing rescue app $BUNDLED_VERSION (installed: $installed)")
         } catch (e: Exception) {
             Log.w(TAG, "install failed: ${e.message}")

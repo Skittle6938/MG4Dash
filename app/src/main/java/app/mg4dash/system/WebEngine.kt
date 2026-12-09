@@ -137,16 +137,6 @@ object WebEngine {
                 if (sum != SHA256) throw IllegalStateException("checksum $sum")
                 installing = true
                 progress(Step.INSTALL, 0)
-                val pi = app.packageManager.packageInstaller
-                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                    setAppPackageName(PKG)
-                    setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY)
-                    try {
-                        val f = javaClass.getField("installFlags")
-                        f.setInt(this, f.getInt(this) or 0x00000010)   // INSTALL_INTERNAL, like "pm install -f"
-                    } catch (e: Exception) { Log.w(TAG, "INSTALL_INTERNAL flag: ${e.message}") }
-                }
-                val id = pi.createSession(params)
                 lateinit var receiver: BroadcastReceiver
                 val noAnswer = Runnable {
                     if (answered.get()) return@Runnable
@@ -161,10 +151,7 @@ object WebEngine {
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
                 main.postDelayed(noAnswer, ANSWER_MS)
-                InstallSession.fill(pi, id) { s ->
-                    signed.inputStream().use { input -> s.openWrite("base.apk", 0, signed.length()).use { o -> input.copyTo(o, 1 shl 16); s.fsync(o) } }
-                    s.commit(sender(app, id))
-                }
+                InstallSession.install(app, PKG, signed) { InstallSession.broadcast(app, it, Intent(ACTION_RESULT).setPackage(app.packageName)) }
                 Log.i(TAG, "installing WebView $VERSION (in use: ${current(app)}, ${free / 1_000_000} MB free)")
             } catch (e: Throwable) {
                 Log.w(TAG, "${if (installing) "install" else "download"} failed: ${e.message}")
@@ -180,13 +167,10 @@ object WebEngine {
         try {
             app.registerReceiver(result(app) { status, _ -> done(status == PackageInstaller.STATUS_SUCCESS) },
                 IntentFilter(ACTION_RESULT), null, Handler(Looper.getMainLooper()))
-            app.packageManager.packageInstaller.uninstall(PKG, sender(app, 0))
+            app.packageManager.packageInstaller.uninstall(PKG, InstallSession.broadcast(app, 0, Intent(ACTION_RESULT).setPackage(app.packageName)))
             Log.i(TAG, "WebView update removed")
         } catch (e: Exception) { Log.w(TAG, "revert failed: ${e.message}"); done(false) }
     }
-
-    private fun sender(app: Context, id: Int) = android.app.PendingIntent.getBroadcast(app, id,
-        Intent(ACTION_RESULT).setPackage(app.packageName), android.app.PendingIntent.FLAG_UPDATE_CURRENT).intentSender
 
     private fun result(app: Context, done: (Int, String?) -> Unit) = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
