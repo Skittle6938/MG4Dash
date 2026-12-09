@@ -965,30 +965,39 @@ class SettingsActivity : AppCompatActivity() {
             if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return@setOnClickListener }
             if (!A.begin()) { state.text = getString(R.string.st_aa_busy); return@setOnClickListener }
             state.text = getString(R.string.st_update_checking)
+            // The flag is given back whenever Settings goes away before the install starts (Back, day/night
+            // recreation): a check cut short or a dialog closed with the screen would leave MG4Link "busy"
+            var started = false
+            val lease = object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) { if (!started) A.end() }
+            }
+            lifecycle.addObserver(lease)
+            // A later check of this screen has its own lease: this one stops watching once given back or handed over
+            fun release() { lifecycle.removeObserver(lease); A.end() }
             lifecycleScope.launch {
                 var error: Exception? = null
                 val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); error = e; null } }
-                if (r == null) { A.end(); state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
+                if (r == null) { release(); state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
                 found = r
                 cur = A.installedVersion(this@SettingsActivity) ?: cur
-                if (!app.mg4dash.system.Updater.isNewer(r.version, cur!!)) { A.end(); state.text = getString(R.string.st_upd_current, cur); return@launch }
+                if (!app.mg4dash.system.Updater.isNewer(r.version, cur!!)) { release(); state.text = getString(R.string.st_upd_current, cur); return@launch }
                 showState()
-                var started = false
                 run { var dialogRef: android.app.AlertDialog? = null; dialogRef = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_aa_available, r.version),
                     app.mg4dash.ui.Windows.message(this@SettingsActivity, android.text.SpannableStringBuilder(app.mg4dash.system.Updater.dataWarning(this@SettingsActivity, r) + "\n" + getString(R.string.st_aa_session_warning)).apply {
                         setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_heat)), 0, length, 0)
                         append("\n\n").append(app.mg4dash.system.Updater.plainNotes(r.notes))
                     }), widthDp = 1100,
-                    onDismiss = { if (!started) { A.end(); showState() } },
+                    onDismiss = { if (!started) { release(); showState() } },
                     buttons = listOf(app.mg4dash.ui.Rows.actionButton(this@SettingsActivity, getString(R.string.st_update_install)) { dialogRef?.dismiss();
                         started = true
+                        lifecycle.removeObserver(lease)
                         lifecycleScope.launch {
                             try {
                                 val apk = withContext(Dispatchers.IO) {
                                     A.download(this@SettingsActivity, r) { pct -> runOnUiThread { state.text = getString(R.string.st_update_downloading, pct) } }
                                 }
                                 // Downloaded while driving: installed only once stopped (asked again then)
-                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { A.end(); state.text = getString(R.string.st_update_parked); return@launch }
+                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { release(); state.text = getString(R.string.st_update_parked); return@launch }
                                 state.text = getString(R.string.st_aa_installing)
                                 A.listener = { ok -> runOnUiThread {
                                     cur = A.installedVersion(this@SettingsActivity) ?: cur
@@ -999,7 +1008,7 @@ class SettingsActivity : AppCompatActivity() {
                                 withContext(Dispatchers.IO) { A.install(this@SettingsActivity, apk, r.version) }
                             } catch (e: Exception) {
                                 Log.w("Update", "${A.NAME}: ${e.message}")
-                                A.end()
+                                release()
                                 state.text = getString(R.string.st_update_error)
                             }
                         }
