@@ -489,7 +489,7 @@ class ClimateActivity : PageActivity() {
                 val p = patches.getJSONObject(k)
                 val m = assets.open("showroom/" + p.getString("file")).use { android.graphics.BitmapFactory.decodeStream(it) } ?: continue
                 // The patch seen in the rear-view mirror, in the day: darker, as a reflection (26/11)
-                paint.colorFilter = android.graphics.PorterDuffColorFilter(if (key.endsWith("_day") && p.getString("file").endsWith("_b.png")) dim(colour, .78f) else colour, android.graphics.PorterDuff.Mode.SRC_IN)
+                paint.colorFilter = android.graphics.PorterDuffColorFilter(if (key.endsWith("_day") && cabinMirrorPatch(p.getString("file"))) dim(colour, .78f) else colour, android.graphics.PorterDuff.Mode.SRC_IN)
                 c.drawBitmap(m, p.getDouble("x").toFloat(), p.getDouble("y").toFloat(), paint)
                 m.recycle()
             }
@@ -646,3 +646,6 @@ class ClimateActivity : PageActivity() {
         handler.removeCallbacksAndMessages(null)
     }
 }
+
+/** The cabin's paint patch seen in the rear-view mirror (cabin.json's "_b" file, whatever its format). */
+internal fun cabinMirrorPatch(file: String) = file.substringBeforeLast('.').endsWith("_b")
