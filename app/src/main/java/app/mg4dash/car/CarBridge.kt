@@ -157,8 +157,11 @@ object CarBridge {
         return CarProps.setIntArea(VEHICLE_LOCK, 0x1000000, 1, "doors: lock")
     }
 
-    /** Turns the climate on or off if it is not already in that state. */
-    fun setHvac(on: Boolean) { if (_state.value.hvacOn != on) togglePower() }
+    /**
+     * Turns the climate on or off: an absolute target, read and reached on the car (cycleTo), never derived from what
+     * is shown (unread or stale, a toggle could turn it on when off was asked).
+     */
+    fun setHvac(on: Boolean) { showAtOnce(Toggle.POWER, on); power(on) }
 
     /** Doors locked? (stock SystemUI: 0 = open, 1 to 4 = locked). */
     fun doorsLocked(): Boolean? = lockedFrom(CarProps.readIntArea(VEHICLE_LOCK, 0x1000000))
@@ -1256,7 +1259,7 @@ object CarBridge {
         advance: (HvacService) -> Unit,
     ) {
         cycleSink?.let { it(label, target); return }
-        if (BuildConfig.MOCK) { MockCar.command(label, _state); return }
+        if (BuildConfig.MOCK) { MockCar.command(label, _state, target); return }
         ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
@@ -1282,7 +1285,8 @@ object CarBridge {
     private fun Boolean?.asInt(): Int? = this?.let { if (it) 1 else 0 }
     private fun toggleTarget(cur: Boolean?): Int = if (cur == true) 0 else 1
 
-    fun togglePower() { val on = _state.value.hvacOn != true; showAtOnce(Toggle.POWER, on); if (useLegacy) legacy("power") { LegacyCar.power(on) } else cycleTo("power", if (on) 1 else 0, 2,
+    fun togglePower() { val on = _state.value.hvacOn != true; showAtOnce(Toggle.POWER, on); power(on) }
+    private fun power(on: Boolean) { if (useLegacy) legacy("power") { LegacyCar.power(on) } else cycleTo("power", if (on) 1 else 0, 2,
         { it.hvacPowerStatus.asInt() }, { it.switchHvacPowerStatus() }) }
     fun toggleAc() { val on = _state.value.acOn != true; showAtOnce(Toggle.AC, on); if (useLegacy) legacy("ac") { LegacyCar.ac(on) } else cycleTo("ac", if (on) 1 else 0, 2,
         { it.acStatus.asInt() }, { it.switchACStatus() }) }

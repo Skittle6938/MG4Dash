@@ -31,16 +31,18 @@ object MockCar {
         }
     }
 
-    fun command(label: String, state: MutableStateFlow<VehicleState>) {
+    /** [target]: the absolute value asked (CarBridge's cycleTo), null for a toggle. */
+    fun command(label: String, state: MutableStateFlow<VehicleState>, target: Int? = null) {
         val s = state.value
+        fun next(cur: Boolean?) = target?.let { it == 1 } ?: !(cur ?: false)
         state.value = when (label) {
-            "power" -> s.copy(hvacOn = !(s.hvacOn ?: false))
-            "ac" -> s.copy(acOn = !(s.acOn ?: false))
-            "auto" -> s.copy(autoOn = !(s.autoOn ?: false))
+            "power" -> s.copy(hvacOn = next(s.hvacOn))
+            "ac" -> s.copy(acOn = next(s.acOn))
+            "auto" -> s.copy(autoOn = next(s.autoOn))
             "recirc" -> s.copy(recirc = ((s.recirc ?: 0) + 1) % 3)
-            "defrostFront" -> s.copy(defrostFront = !(s.defrostFront ?: false))
-            "defrostRear" -> s.copy(defrostRear = !(s.defrostRear ?: false))
-            "eco" -> s.copy(ecoOn = !(s.ecoOn ?: false))
+            "defrostFront" -> s.copy(defrostFront = next(s.defrostFront))
+            "defrostRear" -> s.copy(defrostRear = next(s.defrostRear))
+            "eco" -> s.copy(ecoOn = next(s.ecoOn))
             "startCharge" -> s.copy(chargeStatus = 1, chargeCtrl = 1, chargeRemainMin = 95)
             "stopCharge" -> s.copy(chargeStatus = 8, chargeCtrl = 2)
             "startV2L" -> s.copy(chargeStatus = 13, dischargeCtrl = 1)
