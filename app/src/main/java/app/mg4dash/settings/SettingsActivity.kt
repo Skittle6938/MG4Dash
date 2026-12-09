@@ -1800,9 +1800,6 @@ class SettingsActivity : AppCompatActivity() {
         return buttons.toTypedArray()
     }
 
-    private fun styleButtons(labels: List<Int>, current: () -> Int, onPick: (Int) -> Unit) =
-        choiceButtons(labels.map { getString(it) }, current, onPick)
-
     private fun row(parent: LinearLayout, vararg views: View) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         views.forEachIndexed { i, v ->

@@ -1184,7 +1184,6 @@
     <string name="rp_driving">En roulant</string>
     <string name="rp_prep_running">Préparation en cours</string>
     <string name="rp_prep_wait">En attente du Wi-Fi</string>
-    <string name="rp_prep_paused">Préparation en pause</string>
     <string name="rp_prep_done">Dernière préparation terminée</string>
     <string name="rp_prep_stopped">Préparation arrêtée</string>
     <string name="rp_prep_none">Aucune préparation pour l\'instant</string>

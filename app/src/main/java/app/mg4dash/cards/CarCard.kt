@@ -569,7 +569,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     companion object {
         const val MOCK_W = 594f
-        const val MOCK_H = 410f
         const val PAD_T = 16f
         const val PAD_R = 20f
         const val PAD_B = 18f

@@ -383,6 +383,5 @@ class ChronoDraw(val c: Context) {
     fun scaleFor(big: Boolean) = if (big) 1.3f else 1f
 
     companion object {
-        fun min3(a: Float, b: Float, c: Float) = min(a, min(b, c))
     }
 }

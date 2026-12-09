@@ -85,11 +85,9 @@ class PowerFx(private val context: Context) : Drawable() {
     private val d = context.resources.displayMetrics.density
     private val sp = context.resources.displayMetrics.scaledDensity
     private fun col(res: Int) = Themes.color(context, res)
-    private val cAction = col(R.color.accent_action)
     private val cCold = col(R.color.accent_cold)
     private val cHeat = col(R.color.accent_heat)
     private val cDanger = col(R.color.accent_danger)
-    private val cSub = col(R.color.text_sub)
     private val cPanel = col(R.color.button_idle)
     private val cText = col(R.color.text_value)
 

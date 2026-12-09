@@ -21,7 +21,6 @@ import app.mg4dash.BuildConfig
 object ProfileAtReady {
     private const val TAG = "Profiles"
     const val REAL_STOP_MS = 3 * 60_000L
-    const val WHY = "ready"
     private const val POLL_MS = 2_000L
 
     enum class Decision { NONE, FIRST_READY, SHORT_STOP, REAL_STOP, READY_AT_START }

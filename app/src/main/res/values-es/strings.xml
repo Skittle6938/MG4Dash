@@ -1184,7 +1184,6 @@
     <string name="rp_driving">Al circular</string>
     <string name="rp_prep_running">Preparación en curso</string>
     <string name="rp_prep_wait">Esperando el Wi-Fi</string>
-    <string name="rp_prep_paused">Preparación en pausa</string>
     <string name="rp_prep_done">Última preparación terminada</string>
     <string name="rp_prep_stopped">Preparación detenida</string>
     <string name="rp_prep_none">Aún no hay preparación</string>

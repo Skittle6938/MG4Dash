@@ -1184,7 +1184,6 @@
     <string name="rp_driving">Tijdens het rijden</string>
     <string name="rp_prep_running">Voorbereiding bezig</string>
     <string name="rp_prep_wait">Wachten op wifi</string>
-    <string name="rp_prep_paused">Voorbereiding gepauzeerd</string>
     <string name="rp_prep_done">Laatste voorbereiding klaar</string>
     <string name="rp_prep_stopped">Voorbereiding gestopt</string>
     <string name="rp_prep_none">Nog geen voorbereiding</string>

@@ -48,8 +48,6 @@ object Apps {
         }
     }
 
-    fun openPackage(context: Context, pkg: String, label: String = pkg): Boolean = fallback(context, pkg, label)
-
     /** The app exists on this firmware (known activity, package launcher or similar name): otherwise its button is hidden. */
     /** The first of [components] installed on this car (A9 or old SDK names, #116), else the first one. */
     fun stock(context: Context, vararg components: ComponentName): ComponentName =

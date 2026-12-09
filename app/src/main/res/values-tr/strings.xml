@@ -1184,7 +1184,6 @@
     <string name="rp_driving">Sürüş sırasında</string>
     <string name="rp_prep_running">Hazırlanıyor</string>
     <string name="rp_prep_wait">Wi-Fi bekleniyor</string>
-    <string name="rp_prep_paused">Hazırlık duraklatıldı</string>
     <string name="rp_prep_done">Son hazırlık tamamlandı</string>
     <string name="rp_prep_stopped">Hazırlık durduruldu</string>
     <string name="rp_prep_none">Henüz hazırlık yok</string>

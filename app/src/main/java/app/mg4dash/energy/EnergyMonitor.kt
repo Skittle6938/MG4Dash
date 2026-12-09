@@ -99,9 +99,6 @@ object EnergyMonitor {
     /** Period chosen on screen: 0 = since the charge, 1 = since the start, 2 = last 12 months. */
     fun totals(period: Int): Totals = when (period) { 1 -> sinceStart.value; 2 -> lastYear.value; else -> sinceCharge.value }
 
-    /** kWh/100 km of each month driven enough (at least 20 km), for the year's curve. */
-    fun monthlyPer100(): List<Float> = months.value.mapNotNull { (_, t) -> if (t.km >= 20) t.per100 else null }
-
     private fun monthKey(now: Long = System.currentTimeMillis()) =
         java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date(now))
 

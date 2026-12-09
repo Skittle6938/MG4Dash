@@ -87,11 +87,11 @@ object RadarRepo {
     val state: StateFlow<State> = _state
 
     /** Prepared trips: where the preparation is, or how the last one ended (null: none since the start). */
-    enum class PrepPhase { RUNNING, WAIT_WIFI, RETRY, PAUSED, DONE, NO_WIFI, CANCELLED }
+    enum class PrepPhase { RUNNING, WAIT_WIFI, RETRY, DONE, NO_WIFI, CANCELLED }
     /** [bytes]: received so far; [minutesLeft]: from the pace so far, null at the start. */
     /** [busyUntil]: the servers are saturated, next try at this time (ms), 0 otherwise. */
     data class Prep(val done: Int, val total: Int, val failed: Int, val phase: PrepPhase, val bytes: Long = 0, val minutesLeft: Int? = null, val busyUntil: Long = 0) {
-        val running: Boolean get() = phase == PrepPhase.RUNNING || phase == PrepPhase.WAIT_WIFI || phase == PrepPhase.RETRY || phase == PrepPhase.PAUSED
+        val running: Boolean get() = phase == PrepPhase.RUNNING || phase == PrepPhase.WAIT_WIFI || phase == PrepPhase.RETRY
 
         /**
          * Seconds before the next try while the servers are saturated, counted from the worker's absolute time, so
@@ -100,10 +100,8 @@ object RadarRepo {
         fun retryLeftS(now: Long): Long? = if (phase == PrepPhase.RETRY && busyUntil > 0) maxOf(1L, (busyUntil - now + 999) / 1000) else null
     }
 
-    /** Pause, resume and cancel of the preparation (from its page). */
-    @Volatile private var prepPaused = false
+    /** Cancel of the preparation (from its page). */
     @Volatile private var prepCancelled = false
-    fun pausePrepare(on: Boolean) { prepPaused = on }
 
     /** The preparation's thread while it runs: its request in progress is cut when it is stopped. */
     @Volatile private var prepThread: Thread? = null
@@ -113,7 +111,7 @@ object RadarRepo {
      * cut, the page shows it stopped now; the tiles already in are kept.
      */
     fun cancelPrepare() {
-        prepCancelled = true; prepPaused = false
+        prepCancelled = true
         _prepare.value?.takeIf { it.running }?.let { _prepare.value = it.copy(phase = PrepPhase.CANCELLED, busyUntil = 0) }
         RadarHttp.abort(prepThread)
     }
@@ -704,7 +702,7 @@ object RadarRepo {
         _prepare.value = Prep(0, total, 0, PrepPhase.RUNNING)
         Log.i(TAG, "preparing trips: ${boxes.size} blocks, $total tiles")
         // Cleared here, not on the preparation thread: a Stop pressed before it starts is kept
-        prepPaused = false; prepCancelled = false
+        prepCancelled = false
         prep.post {
             var done = 0; var failed = 0
             var bytes = 0L
@@ -735,8 +733,7 @@ object RadarRepo {
             // Blocks to fetch: the 4 x 4 ones first; one that fails or is too big comes back as its quarters
             val queue = ArrayDeque(boxes.map { it to PREP_TILES })
             while (queue.isNotEmpty()) {
-                // Paused: waits; cancelled: stops, the tiles already in are kept
-                while (prepPaused && !prepCancelled) { show(PrepPhase.PAUSED); Thread.sleep(1_000) }
+                // Cancelled: stops, the tiles already in are kept
                 if (cancelled()) return@post
                 val (sw, size) = queue.removeFirst()
                 val keys = blockTiles(sw, size)
