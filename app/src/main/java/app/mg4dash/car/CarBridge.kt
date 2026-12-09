@@ -583,9 +583,9 @@ object CarBridge {
     internal fun plausibleLimits(lo: Float, hi: Float) = lo in 12f..20f && hi in 28f..36f && hi - lo in 12f..20f
 
     /** The set point limits test may start: the climate off and the car standing. */
-    internal fun probeMayStart(hvacOn: Boolean?, speed: Float?): Boolean = hvacOn == false && (speed ?: 0f) <= 1f
-    /** At the end of the test, the climate switched off again ([on]: as read; [driverSince]: a command of the driver's since the start). */
-    internal fun probeSwitchesOff(on: Boolean?, driverSince: Boolean): Boolean = on == true
+    internal fun probeMayStart(hvacOn: Boolean?, speed: Float?): Boolean = hvacOn == false && speed != null && speed <= 1f
+    /** At the end of the test, the climate switched off again ([on]: as read; [driverSince]: a command of the driver's since the start, kept). */
+    internal fun probeSwitchesOff(on: Boolean?, driverSince: Boolean): Boolean = on == true && !driverSince
     @Volatile private var probeStartedAt = 0L
 
     private fun maybeProbe(legacy: Boolean) {
@@ -607,8 +607,13 @@ object CarBridge {
         }
     }
 
+    /** A climate command of MG4Dash's (the driver's) since the limits test began: the test stops, the driver's setting kept. */
+    private class ProbeStopped : Exception("a command of the driver's: test stopped")
+    private fun driverSinceProbe() = ownCommandAt > probeStartedAt
+
     private suspend fun probe(legacy: Boolean, orig: Float) {
         fun send(v: Float) {
+            if (driverSinceProbe()) throw ProbeStopped()
             try { if (legacy) LegacyCar.temp(Math.round(v)) else hvac?.setDriverTemperature(v) }
             catch (e: Exception) { Log.i(TAG, "set point limits test: $v refused (${e.message})") }
         }
@@ -635,7 +640,7 @@ object CarBridge {
         send(orig); delay(PROBE_WAIT_MS)
         // A set point sent turns the climate on: off again, as before the test
         val on = if (legacy) LegacyCar.powerOn() else safe { hvac?.hvacPowerStatus }
-        if (probeSwitchesOff(on, driverSince = ownCommandAt > probeStartedAt)) {
+        if (probeSwitchesOff(on, driverSince = driverSinceProbe())) {
             try { if (legacy) LegacyCar.power(false) else hvac?.switchHvacPowerStatus() } catch (e: Exception) { Log.w(TAG, "set point limits test: climate off: ${e.message}") }
             delay(PROBE_WAIT_MS)
             Log.i(TAG, "set point limits test: climate off again (read ${if (legacy) LegacyCar.powerOn() else safe { hvac?.hvacPowerStatus }})")
