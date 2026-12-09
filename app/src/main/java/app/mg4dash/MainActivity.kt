@@ -12,7 +12,6 @@ import app.mg4dash.map.LocationRepo
 import app.mg4dash.map.MapCard
 import app.mg4dash.pages.ClimateActivity
 import app.mg4dash.pages.PhoneActivity
-import app.mg4dash.pages.VehicleActivity
 import app.mg4dash.ui.Fullscreen
 import app.mg4dash.ui.Dock
 import app.mg4dash.ui.SimpleHome
@@ -32,7 +31,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.ui.put
 import app.mg4dash.ui.putImage
 import app.mg4dash.ui.putTint
-import app.mg4dash.apps.AppsActivity
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
 import app.mg4dash.databinding.ActivityMainBinding

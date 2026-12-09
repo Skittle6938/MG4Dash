@@ -4,8 +4,6 @@ import android.content.Context
 import android.location.Location
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Looper
-import app.mg4dash.BuildConfig
 import app.mg4dash.car.CarBridge
 import app.mg4dash.map.LocationRepo
 import app.mg4dash.system.DataUsage

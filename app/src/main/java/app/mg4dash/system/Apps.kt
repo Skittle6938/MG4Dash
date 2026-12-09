@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 
 /** Shortcuts to SAIC apps (components found on the car on 2026-10-13). */
 object Apps {

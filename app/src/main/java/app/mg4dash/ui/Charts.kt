@@ -9,7 +9,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
 import app.mg4dash.R
 import java.util.Locale
 
