@@ -67,6 +67,8 @@ android {
         // The screenshot renders build many home screens: more than the default 512 MB
         unitTests.all {
             it.maxHeapSize = "2g"
+            // The embedded APKs' versions are checked (EmbeddedApksTest): a new one reruns the tests
+            it.inputs.dir("src/car/assets")
             // The suite keeps memory from test to test: 2 GB filled up around the S/T classes and the GC thrashed (29/11)
             it.forkEvery = 80L
             // Screens rendered to images (category Screenshot): apart, slow (-Pscreenshots: them only; -PallTests: everything)

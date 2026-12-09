@@ -24,7 +24,7 @@ import app.mg4dash.BuildConfig
 object FogOverlay {
     private const val TAG = "FogOverlay"
     const val PKG = "app.mg4dash.overlay.nofog"
-    private const val BUNDLED_VERSION = 2L
+    internal const val BUNDLED_VERSION = 2L
     private const val ASSET = "overlay_nofog.apk"
     private const val SYSTEMUI = "com.android.systemui"
     /** The ids the overlay's layouts hold a 0 x 0 ImageView for (overlay/nofog/gen.py: FIRST / LAST). */
