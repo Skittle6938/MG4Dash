@@ -673,6 +673,8 @@ object MediaHub {
             1 -> StartupSequence.Mode.Car
             else -> StartupSequence.Mode.Fixed(fallbackOrder(p.startSource, p).first())
         }
+        // A new start: nothing of the driver's yet (an action of an earlier start would end this one at once)
+        userAt = null
         seq = StartupSequence(mode, want, RADIO)
         // Read here: MG4Dash starts before its home screen triggers the sound, which would not be "expected" yet
         soundConfigured = appContext?.let { app.mg4dash.sound.SoundTrigger.bootSoundConfigured(it) } == true
@@ -722,7 +724,8 @@ object MediaHub {
                 carSource = effectiveSource(),
                 projectionLast = projectionLastAtStart,
                 playing = _now.value.available && realPlaying() && !phoneDecides(shown) && !phoneDecides(sourcePkg),
-                userAt = userAt?.let { it - seqT0 },
+                // Before the arming (READY first, the driver's action waiting on the main thread): at its start
+                userAt = userAt?.let { maxOf(0L, it - seqT0) },
                 phoneDecides = { phoneDecides(it) || handlesWheelKeys(sourcePkg) },
             )
             for (a in s.step(input)) when (a) {
