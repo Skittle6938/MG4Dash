@@ -4,6 +4,7 @@ import app.mg4dash.car.VehicleState
 import app.mg4dash.showroom.PaintShop
 import app.mg4dash.showroom.PlugData
 import app.mg4dash.showroom.PlugMode
+import app.mg4dash.showroom.PlugState
 import app.mg4dash.showroom.PlugTimeline
 import app.mg4dash.showroom.PlugTimeline.Phase
 import app.mg4dash.showroom.TyreStatus
@@ -50,12 +51,20 @@ class CarCardTest {
         assertEquals(white, c(null))
     }
 
-    @Test fun chargeAndV2lFromTheCar() {
-        assertEquals(PlugMode.CHARGE, CarCard.modeOf(VehicleState(chargeStatus = 1)))
-        assertEquals(PlugMode.V2L, CarCard.modeOf(VehicleState(chargeStatus = 13)))
-        assertEquals(PlugMode.V2L, CarCard.modeOf(VehicleState(chargeStatus = 0, dischargeCtrl = 1)))
-        assertNull(CarCard.modeOf(VehicleState(chargeStatus = 0)))
-        assertNull(CarCard.modeOf(VehicleState(chargeStatus = 2)))   // plugged, not charging
+    @Test fun cableConnectionAndCurrentAreIndependent() {
+        fun state(status: Int?, wired: Boolean? = null, discharge: Int? = null) =
+            PlugState.from(VehicleState(chargeStatus = status, chargeCableConnected = wired, dischargeCtrl = discharge))
+
+        assertNull(state(null).connected)
+        assertEquals(PlugState(false, PlugMode.CHARGE, false), state(0))
+        assertEquals(PlugState(true, PlugMode.CHARGE, false), state(0, wired = true))
+        for (status in listOf(2, 5, 6, 7, 8, 9)) assertEquals(PlugState(true, PlugMode.CHARGE, false), state(status))
+        for (status in listOf(1, 3, 10, 12)) assertEquals(PlugState(true, PlugMode.CHARGE, true), state(status))
+        for (status in listOf(11, 14, 15)) assertEquals(PlugState(true, PlugMode.V2L, false), state(status))
+        assertEquals(PlugState(true, PlugMode.V2L, true), state(13))
+        assertEquals(PlugState(true, PlugMode.V2L, true), state(0, discharge = 1))
+        // The unplug signal can arrive before the charging status catches up.
+        assertEquals(PlugState(false, PlugMode.CHARGE, false), state(1, wired = false))
     }
 
     @Test fun plugJsonRead() {
@@ -156,11 +165,12 @@ class CarCardTest {
 
     private fun timeline() = PlugData.get(ctx).let { PlugTimeline(it.rest, it.dock, it.frameTimes) }
 
-    @Test fun theFilmPlaysOnceWhenAChargeStarts() {
+    @Test fun theFilmPlaysOnceWhenTheCableIsConnected() {
         val t = timeline()
-        assertFalse(t.update(null, 0))                     // shown, nothing plugged
+        t.update(false, 0)
         assertEquals(Phase.Rest, t.phase(10))
-        assertTrue(t.update(PlugMode.CHARGE, 1_000))       // a charge starts: the film, once its sheets are read
+        t.update(true, 1_000)
+        assertTrue(t.waiting)
         assertEquals(Phase.Rest, t.phase(1_050))
         t.begin(1_100)
         assertEquals("the rest before the film", Phase.Rest, t.phase(1_100 + 500))
@@ -170,35 +180,39 @@ class CarCardTest {
         assertTrue(t.phase(1_100 + 2_725) is Phase.Docked)
         assertEquals(Phase.Docked(275), t.phase(1_100 + 3_000))
         assertTrue(t.filmDone(1_100 + 3_000))
-        // The same charge read again: nothing new
-        assertFalse(t.update(PlugMode.CHARGE, 5_000))
-        assertTrue(t.phase(5_000) is Phase.Docked)
+        // A charge starting or stopping while connected leaves the connector docked.
+        for ((time, status) in listOf(5000L to 1, 6000L to 2, 7000L to 11, 8000L to 13, 9000L to 14)) {
+            t.update(PlugState.from(VehicleState(chargeStatus = status)).connected, time)
+            assertEquals(Phase.Docked(time - 3_825L), t.phase(time))
+        }
     }
 
     @Test fun shownDuringAChargePlugsAtOnce() {
         val t = timeline()
-        assertFalse(t.update(PlugMode.CHARGE, 0))          // first reading: no film
-        val p = t.phase(0)
+        t.update(null, 0)
+        t.update(true, 10)                                // first known reading: no film
+        val p = t.phase(10)
         assertTrue(p is Phase.Docked && p.sinceMs >= PlugTimeline.SETTLED_MS)
         // Hidden, then shown again during it: still no film
         t.reset()
-        assertFalse(t.update(PlugMode.CHARGE, 10_000))
+        t.update(true, 10_000)
         assertTrue(t.phase(10_000) is Phase.Docked)
-        // From charge straight to V2L: plugged at once too
-        assertFalse(t.update(PlugMode.V2L, 20_000))
-        assertTrue(t.phase(20_000) is Phase.Docked)
     }
 
-    @Test fun theCarBackAtRestAtTheEnd() {
+    @Test fun unpluggingCancelsTheFilmAndRepluggingCanPlayItAgain() {
         val t = timeline()
-        t.update(null, 0)
-        assertTrue(t.update(PlugMode.V2L, 100)); t.begin(100)
+        t.update(false, 0)
+        t.update(true, 100)
+        assertTrue(t.waiting)
+        t.begin(100)
         assertTrue(t.phase(1_000) is Phase.Film)
-        assertFalse(t.update(null, 1_200))                // ended during the film
+        t.update(false, 1_200)
         assertEquals(Phase.Rest, t.phase(1_300))
-        assertNull(t.mode)
+        assertFalse(t.waiting)
         // Its sheets unreadable: plugged at once
-        assertTrue(t.update(PlugMode.CHARGE, 2_000)); t.skip(2_000)
+        t.update(true, 2_000)
+        assertTrue(t.waiting)
+        t.skip(2_000)
         assertTrue(t.phase(2_000) is Phase.Docked)
     }
 }

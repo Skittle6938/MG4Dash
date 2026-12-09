@@ -27,6 +27,8 @@ object CarProps {
     const val V2X = 557904944                    // V2L discharge running: 1
     const val DRVNG_PTC_HEAT = 557904937         // battery heating: write 1 = on, 2 = off; read 0 = on, 1 = off (found on the car on 2026-10-15)
     const val BMS_CHRG_SP_RSN = 557904917        // charge stop reason: 1 fault, 2 overheating, 3 socket, 4 voltage, 5 other
+    const val PLUG_AC = 0x2140f43e              // AC connector: 0 unplugged, 2 plugged
+    const val PLUG_DC = 0x2140f43f              // DC connector, same values
     const val SPR_CHRG = 557904916               // "SPR_CHRG": unknown role, hidden test in the settings
     const val ONBD_CHRG_AC_CRNT = 560002108      // on-board charger: AC input current (A)
     const val ONBD_CHRG_AC_VOL = 560002109       // on-board charger: AC input voltage (V)

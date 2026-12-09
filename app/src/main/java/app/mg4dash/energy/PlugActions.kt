@@ -26,8 +26,6 @@ import kotlinx.coroutines.withContext
  */
 object PlugActions {
     private const val TAG = "PlugActions"
-    private const val PLUG_AC = 0x2140f43e   // AC gun: 2 = plugged in (compatibility reports, #137 / #142)
-    private const val PLUG_DC = 0x2140f43f   // DC gun, same values
     private const val PLUGGED = 2
     /** The charge has this long to start before the switch-off is given up. */
     private const val CHARGE_WAIT_MS = 120_000L
@@ -81,8 +79,8 @@ object PlugActions {
         }
         delay(SETTLE_MS)
         val status = CarBridge.state.value.chargeStatus
-        val ac = CarProps.readIntArea(PLUG_AC, 0x1000000)
-        val dc = CarProps.readIntArea(PLUG_DC, 0x1000000)
+        val ac = CarProps.readIntArea(CarProps.PLUG_AC, 0x1000000)
+        val dc = CarProps.readIntArea(CarProps.PLUG_DC, 0x1000000)
         if (!prefs.plugPowerOff || !VehicleState.isCharging(status)) return
         if (!slowCharger(status, ac, dc)) { Log.i(TAG, "switch-off: not a slow charger (AC $ac, DC $dc), car left on"); return }
         Log.i(TAG, "slow charger (AC $ac, DC $dc, state $status): switching the car off")

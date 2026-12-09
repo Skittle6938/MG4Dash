@@ -13,6 +13,7 @@ import app.mg4dash.energy.ConsumptionEstimator
 import app.mg4dash.showroom.CarLook
 import app.mg4dash.showroom.CarStage
 import app.mg4dash.showroom.MiniSwitch
+import app.mg4dash.showroom.PlugState
 import app.mg4dash.showroom.ShowroomKit
 import app.mg4dash.showroom.StyleWindow
 import app.mg4dash.showroom.TyreStatus
@@ -95,6 +96,11 @@ class VehicleActivity : PageActivity() {
     private var gearNow: Int? = null
 
     private val modes = listOf(2 to R.string.dm_eco, 3 to R.string.dm_normal, 4 to R.string.dm_sport, 6 to R.string.dm_snow, 7 to R.string.dm_custom)
+
+    override fun onStop() {
+        super.onStop()
+        if (::stage.isInitialized) stage.plug.stop()
+    }
 
     override fun buildBody() {
         // The frames' backgrounds (Marc, 27/11): half see-through in the dark theme, the headlights' light passing behind them
@@ -415,6 +421,7 @@ class VehicleActivity : PageActivity() {
 
     override fun render(s: VehicleState) {
         last = s
+        stage.plug.update(PlugState.from(s))
         showMode(modes.indexOfFirst { it.first == s.driveMode }.takeIf { it >= 0 })
         val custom = s.driveMode == 7
         // Old firmwares give neither steering nor brake pedal: the row goes, no hole

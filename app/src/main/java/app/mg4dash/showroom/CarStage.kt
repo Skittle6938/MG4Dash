@@ -23,6 +23,7 @@ import app.mg4dash.ui.put
 @SuppressLint("ViewConstructor")
 class CarStage(context: Context, private val kit: Kit, private val look: CarLook, private val onStyle: () -> Unit) : FrameLayout(context) {
     val car = CarImage(context)
+    internal val plug = PlugAnimation(car, dashScale = 1f)
     /** The lamps over the car (27/11): daytime strips always, lit with the lights on in the dark theme. */
     val lights = HeadLights(context).apply { dark = !app.mg4dash.ui.Themes.isLight(context); car = this@CarStage.car }
     /** The indicators, stop lights and turning wheels, as on the home's car card (#182, Marc 07/12). */
@@ -120,7 +121,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         addView(car, LayoutParams(-1, -1))
         addView(lights, LayoutParams(-1, -1))
         addView(motion, LayoutParams(-1, -1))
-        car.onPainted = { motion.pictureChanged() }
+        car.onPainted = { motion.pictureChanged(); plug.pictureChanged() }
         // The tyre labels with the car, never before it (07/12): hidden while it is painted, appearing with it
         car.onAppear = { a -> front.view.alpha = a; rear.view.alpha = a; head.alpha = a }
         front.view.alpha = 0f; rear.view.alpha = 0f; head.alpha = 0f

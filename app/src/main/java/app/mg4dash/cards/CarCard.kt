@@ -21,10 +21,9 @@ import app.mg4dash.showroom.CarLook
 import app.mg4dash.showroom.HeadLights
 import app.mg4dash.showroom.OpeningsColumn
 import app.mg4dash.showroom.PaintShop
-import app.mg4dash.showroom.PlugData
-import app.mg4dash.showroom.PlugLayer
+import app.mg4dash.showroom.PlugAnimation
 import app.mg4dash.showroom.PlugMode
-import app.mg4dash.showroom.PlugTimeline
+import app.mg4dash.showroom.PlugState
 import app.mg4dash.showroom.TyreStatus
 import app.mg4dash.system.Units
 import app.mg4dash.ui.HomeSlots
@@ -38,8 +37,8 @@ import java.util.Locale
 /**
  * "Car" card (#171, validated mock-up 04/12): the driver's car as on the Vehicle page (its look, three-quarter view or
  * profile, its left windows and lamps), the four tyre pressures under its wheels, the battery and the range, the
- * padlock and the windows' commands on the right. A charge or a V2L starting while it is shown plays the plug film
- * (the flap opens, the plug comes from the right, the current's dashes run). A touch opens the Vehicle page, or the
+ * padlock and the windows' commands on the right. Connecting the cable plays the plug film. The current's dashes
+ * run while charging or discharging. A touch opens the Vehicle page, or the
  * Energy page during a charge or a V2L. Laid out in the mock-up's units (a 594 × 410 card), medium or tall place.
  * Its options (#178, long press, per profile, both off by default): the padlock and windows hidden, the car then larger
  * and centred; the live power under the car, in READY only.
@@ -58,8 +57,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private val motion = app.mg4dash.showroom.CarMotion(context).apply {
         picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; car.followers.add(this)
     }
-    private val plug by lazy { PlugLayer(context) }
-    private val timeline by lazy { PlugData.get(context).let { PlugTimeline(it.rest, it.dock, it.frameTimes) } }
     private val live = CardScope()
 
     private fun tv(colorRes: Int, value: Boolean = false) = TextView(context).apply {
@@ -82,6 +79,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private val rearPair = pair(cells[2], cells[3])
     private val percent = tv(R.color.text_value, value = true)
     private val plugText = tv(R.color.text_value).apply { alpha = 0f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+    private val plug = PlugAnimation(car, dashScale = 1.5f) { since ->
+        plugText.alpha = since?.let { (it / TEXT_FADE_MS).coerceIn(0f, 1f) } ?: 0f
+    }
     private val range = tv(R.color.text_sub)
     private val battery = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -206,8 +206,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             val page = if (mode != null) EnergyActivity::class.java else VehicleActivity::class.java
             context.startActivity(Intent(context, page).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
         }
-        car.overlay = { canvas, bmp, cfg -> mode?.let { m -> plug.draw(canvas, car.box, bmp, cfg.view, cfg.paint, m, timeline.phase(now())) } }
-        car.onPainted = { car.invalidate(); motion.pictureChanged() }
+        car.onPainted = { car.invalidate(); motion.pictureChanged(); plug.pictureChanged() }
         // The tyre pressures with the car, never before it (07/12)
         car.onAppear = { a -> frontPair.alpha = a; rearPair.alpha = a }
         frontPair.alpha = 0f; rearPair.alpha = 0f
@@ -372,9 +371,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     // ── Life ──
 
     override fun shown(on: Boolean) {
-        if (!on) { live.set(false) {}; stopTicking(); motion.stop(); return }
+        if (!on) { live.set(false) {}; plug.stop(); motion.stop(); return }
         readOptions()
-        timeline.reset()
         live.set(true) {
             launch { CarBridge.state.collect { render(it) } }
             launch { while (true) { readOpenings(); delay(1_000) } }
@@ -392,52 +390,12 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private fun render(s: VehicleState) {
         percent.text = s.batteryPercent?.let { "$it %" } ?: "—"
         range.text = s.rangeKm?.let { Units.distText(context, it.toFloat()) } ?: "—"
-        setMode(debugMode ?: modeOf(s))
-    }
-
-    private fun setMode(m: PlugMode?) {
-        val was = mode
-        val t = now()
-        val film = timeline.update(m, t)
-        mode = timeline.mode
+        val cable = debugMode?.let { PlugState(true, it, true) } ?: PlugState.from(s)
+        val previous = mode
+        mode = cable.mode.takeIf { cable.flowing }
         showGear(gearNow)
-        if (mode != was) { kw = null; showPower(); readPowerSoon() }
-        val view = if (look.threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
-        val cur = mode
-        when {
-            cur == null -> { plug.release(); stopTicking(); plugText.alpha = 0f; car.invalidate() }
-            film -> kotlinx.coroutines.MainScope().launch {
-                val ok = withContext(Dispatchers.Default) { plug.prepare(view, cur) }
-                if (timeline.mode != cur) return@launch
-                if (ok) timeline.begin(now()) else timeline.skip(now())
-                tick()
-            }
-            mode != was -> kotlinx.coroutines.MainScope().launch {
-                withContext(Dispatchers.Default) { plug.docked(view, cur) }
-                tick()
-            }
-        }
-    }
-
-    // ── The film's frames ──
-
-    private var ticking = false
-    private val ticker = Runnable { ticking = false; tick() }
-
-    private fun stopTicking() { removeCallbacks(ticker); ticking = false }
-
-    private fun tick() {
-        mode ?: return
-        val t = now()
-        val p = timeline.phase(t)
-        plugText.alpha = when (p) { is PlugTimeline.Phase.Docked -> (p.sinceMs / TEXT_FADE_MS).coerceIn(0f, 1f); else -> 0f }
-        if (timeline.filmDone(t)) plug.release()
-        car.invalidate()
-        if (ticking || !live.running) return
-        ticking = true
-        // At every frame while something moves; the dashes alone at 30 frames per second
-        val settling = p !is PlugTimeline.Phase.Docked || PlugLayer.settling(p.sinceMs / 1000f) || !car.settled
-        if (settling) postOnAnimation(ticker) else postDelayed(ticker, 33)
+        if (mode != previous) { kw = null; showPower(); readPowerSoon() }
+        if (live.running) plug.update(cable)
     }
 
     private fun showPower() {
@@ -564,7 +522,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         if (BuildConfig.DEBUG) try { context.unregisterReceiver(debugReceiver) } catch (_: Exception) {}
-        stopTicking()
+        plug.stop()
     }
 
     companion object {
@@ -619,11 +577,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         @JvmField var debugKw: Float? = null
 
         /** What the car is doing: V2L, a charge, or neither. */
-        fun modeOf(s: VehicleState): PlugMode? = when {
-            VehicleState.isDischarging(s) -> PlugMode.V2L
-            VehicleState.isCharging(s.chargeStatus) -> PlugMode.CHARGE
-            else -> null
-        }
 
         /** A pressure in bar, two decimals, the language's separator ("2,52"); "—" when unknown. */
         fun pressure(kpa: Int?, locale: Locale = Locale.getDefault()): String =
