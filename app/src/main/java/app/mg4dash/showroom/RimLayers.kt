@@ -1,41 +1,29 @@
 package app.mg4dash.showroom
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * An open rim's round picture split in three (Marc 08/12 11:51: the caliper and the disc must not turn with the rim, and
- * its lip must show): the spokes alone, to turn; what lies behind them, still; the lip's colour, to draw it over them.
- *
- * The spokes are the rim's light grey (bright, nearly colourless), grown a little so that their dark sides go with them,
- * and the hub. Behind them, each ring of pixels at the same distance from the centre is filled across the spokes from
- * its pixels on either side, so the disc's grooves and the caliper's colour run on and no trace of a spoke stays. The
- * rim's own lip is left out of the spokes: it stays where it is, still, and a ring of its colour is drawn on its inner
- * edge, over the spokes' ends, so there is one lip only.
- */
+/** Separate the XPower's five silver-tipped spokes from the brake disc and caliper visible behind them. */
 internal object RimLayers {
-    /** [lip]: where the rim's own lip starts, in the disc's radius: the spokes stop there and the ring is drawn from there. */
-    class Layers(val spokes: Bitmap, val still: Bitmap, val ring: Int, val lip: Float)
+    class Layers(val spokes: Bitmap, val still: Bitmap)
 
-    /** Light grey: the spokes' face. */
+    /** The brightest threshold for the silver spoke faces, adjusted for shade under the wheel arch. */
     private const val LIGHT = .55f
     private const val GREY = .25f
-    /** The spokes grown by this much of the radius (their dark sides), the hub's radius, and the lip's inner edge. */
+    /** The spokes' dark sides and the hub, in fractions of the rim radius. */
     private const val GROW = .045f
+    // Sample the brake beyond the dark sidewalls and shadows cast by the parked spokes.
+    private const val BRAKE_CLEARANCE = .13f
     private const val HUB = .14f
-    /** Where the lip is looked for, and how much of a ring of pixels must be light grey to be it (none found: [INSIDE]). */
-    private const val LIP_FROM = .85f
-    private const val LIP_LIGHT = .3f
-    private const val INSIDE = .97f
-    /** The ring drawn over the lip's inner edge: this much of the radius, so it covers where the spokes meet the lip. */
-    const val RING = .03f
 
-    /** [skip]: pixels left out of the spokes (a logo turned on its own), kept as they are in the still layer. */
-    fun split(disc: Bitmap, skip: BooleanArray? = null): Layers {
+    /** [rimRadius] measures the fitted face inside the padded bitmap. [skip] marks the separately drawn badge. */
+    fun split(disc: Bitmap, rimRadius: Float, skip: BooleanArray? = null): Layers {
         val n = disc.width
         val r = n / 2f
         val px = IntArray(n * n).also { disc.getPixels(it, 0, n, 0, 0, n, n) }
@@ -43,56 +31,45 @@ internal object RimLayers {
         val ang = FloatArray(n * n)
         for (y in 0 until n) for (x in 0 until n) {
             val dx = x + .5f - r; val dy = y + .5f - r
-            rad[y * n + x] = hypot(dx, dy) / r
+            rad[y * n + x] = hypot(dx, dy)
             ang[y * n + x] = atan2(dy, dx)
         }
-        // The light grey (the spokes' face, the lip)
-        val light = BooleanArray(n * n)
-        for (i in px.indices) {
+        val spokeThreshold = spokeThreshold(px, rad, rimRadius)
+        val light = BooleanArray(px.size) { i ->
             val p = px[i]
-            val cr = p shr 16 and 255; val cg = p shr 8 and 255; val cb = p and 255
-            val hi = max(cr, max(cg, cb)); val lo = min(cr, min(cg, cb))
-            light[i] = hi / 255f > LIGHT && (hi - lo).toFloat() / hi < GREY
+            val hi = max(Color.red(p), max(Color.green(p), Color.blue(p)))
+            val lo = min(Color.red(p), min(Color.green(p), Color.blue(p)))
+            rad[i] < r && hi > spokeThreshold && hi - lo < GREY * hi
         }
-        // The lip: the first ring of pixels out from LIP_FROM that is mostly light grey
-        val bins = r.toInt() + 2
-        val all = IntArray(bins); val lit = IntArray(bins)
-        for (i in px.indices) { val b = (rad[i] * r).toInt(); if (b < bins) { all[b]++; if (light[i]) lit[b]++ } }
-        var lip = INSIDE
-        for (b in (LIP_FROM * r).toInt() until bins) if (all[b] > 0 && lit[b] >= all[b] * LIP_LIGHT) { lip = b / r; break }
-        lip = lip.coerceAtMost(INSIDE + .02f)
-        // The ring's colour: the lip's own light grey, where the ring is drawn
-        var sr = 0L; var sg = 0L; var sb = 0L; var count = 0
-        for (i in px.indices) if (light[i] && rad[i] >= lip && rad[i] < lip + RING) { val p = px[i]; sr += p shr 16 and 255; sg += p shr 8 and 255; sb += p and 255; count++ }
-        for (i in light.indices) if (rad[i] >= lip) light[i] = false
-        // Grown by a round brush, the hub added, nothing beyond the lip's inner edge
-        val k = max(1, (GROW * r).roundToInt())
-        val mask = BooleanArray(n * n)
-        for (y in 0 until n) for (x in 0 until n) {
-            if (!light[y * n + x]) continue
-            for (dy in -k..k) {
-                val yy = y + dy; if (yy !in 0 until n) continue
-                for (dx in -k..k) {
-                    val xx = x + dx; if (xx !in 0 until n || dx * dx + dy * dy > k * k) continue
-                    mask[yy * n + xx] = true
-                }
+        val caliper = BooleanArray(px.size) { isCaliper(px[it]) }
+        val mask = grow(light, n, max(1, (GROW * rimRadius).roundToInt()))
+        val covered = grow(light, n, max(1, (BRAKE_CLEARANCE * rimRadius).roundToInt()))
+        for (i in mask.indices) {
+            if (rad[i] < HUB * rimRadius) { mask[i] = true; covered[i] = true }
+            if (rad[i] >= r || caliper[i]) {
+                mask[i] = false
+                covered[i] = false
             }
+            if (skip?.get(i) == true) { mask[i] = false; covered[i] = true }
         }
-        for (i in mask.indices) { if (rad[i] < HUB) mask[i] = true; if (rad[i] >= lip) mask[i] = false }
-        if (skip != null) for (i in mask.indices) if (skip[i]) mask[i] = false
 
         // Behind the spokes: each ring filled across them, round the circle, from its pixels on either side
         val still = px.copyOf()
         val rings = Array(r.toInt() + 2) { ArrayList<Int>() }
-        for (i in px.indices) { val ri = (rad[i] * r).toInt(); if (ri < rings.size) rings[ri] += i }
+        for (i in px.indices) { val ri = rad[i].toInt(); if (ri < rings.size) rings[ri] += i }
         for (ring in rings) {
             if (ring.isEmpty()) continue
             val sorted = ring.sortedBy { ang[it] }
-            val known = sorted.filter { !mask[it] }
-            if (known.size < 3) continue
+            val known = sorted.filter { !covered[it] && !caliper[it] }
+            if (known.size < 3) {
+                // Behind the hub the brake is completely hidden. Sampling a spoke or the badge leaves a fixed star.
+                val shadow = px[ring.minBy { Color.green(px[it]) }]
+                for (i in ring) if (covered[i]) still[i] = shadow
+                continue
+            }
             var j = 0
             for (i in sorted) {
-                if (!mask[i]) continue
+                if (!covered[i]) continue
                 val a = ang[i]
                 // The known pixels before and after a, round the circle
                 while (j < known.size && ang[known[j]] < a) j++
@@ -102,6 +79,25 @@ internal object RimLayers {
                 var into = a - ang[before]; if (into < 0f) into += (2 * Math.PI).toFloat()
                 still[i] = mix(px[before], px[after], (into / span).coerceIn(0f, 1f))
             }
+        }
+        // The tall caliper is visible on both sides of a passing spoke. Join those exposed edges in its own colour.
+        // Using it as a sample for an entire circular groove would paint an orange streak around the rotor.
+        for (x in 0 until n) {
+            var previous = -1
+            for (y in 0 until n) {
+                val i = y * n + x
+                if (!caliper[i]) continue
+                if (previous >= 0) for (yy in previous + 1 until y) {
+                    val j = yy * n + x
+                    if (covered[j]) still[j] = mix(px[previous * n + x], px[i], (yy - previous).toFloat() / (y - previous))
+                }
+                previous = y
+            }
+        }
+
+        // A dark edge in front of the reconstructed brake belongs to the moving spoke too.
+        for (i in mask.indices) {
+            if (covered[i] && skip?.get(i) != true && Color.green(still[i]) - Color.green(px[i]) > 18) mask[i] = true
         }
 
         // The spokes: the picture seen only through the mask, its edge softened (a small blur of the mask)
@@ -115,18 +111,141 @@ internal object RimLayers {
                 if (yy in 0 until n && xx in 0 until n && mask[yy * n + xx]) s += wt
             }
             val i = y * n + x
-            val a = (px[i] ushr 24) * s / w
-            spokes[i] = (a shl 24) or (px[i] and 0xFFFFFF)
-        }
-        val ring = if (count == 0) 0xFFB4B4B4.toInt() else {
-            fun c(v: Long) = (v / count).toInt().coerceIn(0, 255)
-            (0xFF shl 24) or (c(sr) shl 16) or (c(sg) shl 8) or c(sb)
+            if (!caliper[i] && skip?.get(i) != true) {
+                spokes[i] = foreground(px[i], still[i], s.toFloat() / w)
+            }
         }
         return Layers(
             Bitmap.createBitmap(spokes, n, n, Bitmap.Config.ARGB_8888),
             Bitmap.createBitmap(still, n, n, Bitmap.Config.ARGB_8888),
-            ring, lip,
         )
+    }
+
+    /** Recover the edge colour before it was blended onto the brake, so it can pass over a different background. */
+    private fun foreground(pixel: Int, background: Int, coverage: Float): Int {
+        fun opacity(s: Int, b: Int): Float = when {
+            s < b -> (b - s).toFloat() / b
+            s > b -> (s - b).toFloat() / (255 - b)
+            else -> 0f
+        }
+        val sr = Color.red(pixel); val sg = Color.green(pixel); val sb = Color.blue(pixel)
+        val br = Color.red(background); val bg = Color.green(background); val bb = Color.blue(background)
+        val a = max(coverage, maxOf(opacity(sr, br), opacity(sg, bg), opacity(sb, bb)))
+        if (a == 0f) return 0
+        fun channel(s: Int, b: Int) = (b + (s - b) / a).roundToInt().coerceIn(0, 255)
+        return Color.argb((Color.alpha(pixel) * a).roundToInt(), channel(sr, br), channel(sg, bg), channel(sb, bb))
+    }
+
+    private fun grow(seeds: BooleanArray, n: Int, radius: Int): BooleanArray {
+        val out = BooleanArray(seeds.size)
+        val spans = IntArray(2 * radius + 1) { row ->
+            val dy = row - radius
+            kotlin.math.sqrt((radius * radius - dy * dy).toDouble()).toInt()
+        }
+        for (y in 0 until n) for (x in 0 until n) {
+            if (!seeds[y * n + x]) continue
+            for (row in spans.indices) {
+                val yy = y + row - radius
+                if (yy !in 0 until n) continue
+                val from = yy * n + max(0, x - spans[row])
+                val until = yy * n + min(n, x + spans[row] + 1)
+                out.fill(true, from, until)
+            }
+        }
+        return out
+    }
+
+    /** A bright reference on this wheel, excluding the hub, the lip and the coloured caliper. */
+    private fun spokeThreshold(pixels: IntArray, radius: FloatArray, rimRadius: Float): Float {
+        val histogram = IntArray(256)
+        val sampleBand = rimRadius * .25f..rimRadius * .85f
+        var samples = 0
+        for (i in pixels.indices) {
+            if (radius[i] !in sampleBand) continue
+            val p = pixels[i]
+            val hi = max(Color.red(p), max(Color.green(p), Color.blue(p)))
+            val lo = min(Color.red(p), min(Color.green(p), Color.blue(p)))
+            if (Color.alpha(p) < 128 || hi - lo > GREY * hi) continue
+            histogram[hi]++
+            samples++
+        }
+        var count = 0
+        for (level in histogram.indices) {
+            count += histogram[level]
+            if (count > samples * .9f) return min(LIGHT * 255f, level * .72f)
+        }
+        return LIGHT * 255f
+    }
+
+    /** The orange caliper stays behind the spokes, including its dim edge in three-quarter view. */
+    private fun isCaliper(p: Int): Boolean {
+        val r = Color.red(p)
+        return r - Color.blue(p) > 18 && r > Color.green(p) * 1.35f && r > Color.blue(p) * 1.6f
+    }
+
+    /** Average the turning pixels around the axle. Open spokes keep their coverage so the fixed brake shows through. */
+    fun motionBlur(spokes: Bitmap, still: Bitmap?): Bitmap {
+        val n = spokes.width
+        val r = n / 2f
+        val pixels = IntArray(n * n).also { spokes.getPixels(it, 0, n, 0, 0, n, n) }
+        val radii = FloatArray(pixels.size)
+        val rings = Array(r.toInt() + 2) { Ring() }
+        for (y in 0 until n) for (x in 0 until n) {
+            val i = y * n + x
+            val radius = hypot(x + .5f - r, y + .5f - r)
+            radii[i] = radius
+            if (radius < rings.size) rings[radius.toInt()].add(pixels[i])
+        }
+        val angularMean = IntArray(rings.size) { rings[it].color() }
+        val colors = if (still != null) blurSpokeTips(angularMean, r) else angularMean
+        for (i in pixels.indices) {
+            val radius = radii[i]
+            val from = (radius - .5f).coerceAtLeast(0f)
+            val b = from.toInt()
+            pixels[i] = if (radius >= r + .5f) 0 else mix(colors[b], colors[b + 1], from - b)
+        }
+        val blur = Bitmap.createBitmap(pixels, n, n, Bitmap.Config.ARGB_8888)
+        // A complete fast frame can fade over the sharp one without exposing the original, unturned spokes beneath.
+        return still?.copy(Bitmap.Config.ARGB_8888, true)?.also { Canvas(it).drawBitmap(blur, 0f, 0f, null) } ?: blur
+    }
+
+    /** In a full turn the five bright tips cross the same narrow band. Soften that reflection across the wheel
+     * face as well, keeping the tyre clear and the brake underneath sharp. */
+    private fun blurSpokeTips(colors: IntArray, radius: Float): IntArray {
+        val maxSpread = max(1, (radius * .1f).roundToInt())
+        return IntArray(colors.size) { i ->
+            val spread = (i - radius * .8f).roundToInt().coerceIn(0, maxSpread)
+            if (spread == 0) colors[i] else {
+                val average = Ring()
+                for (j in i - spread..i + spread) average.add(colors.getOrElse(j) { Color.TRANSPARENT })
+                val soft = average.color()
+                val face = colors[i]
+                // Let the reflection die away towards the tyre, keeping the black edge of the artwork.
+                val fade = ((radius - i) / (radius * .16f)).coerceIn(0f, 1f)
+                val alpha = (min(Color.alpha(soft), Color.alpha(face)) * fade).roundToInt()
+                Color.argb(alpha, min(Color.red(soft), Color.red(face)),
+                    min(Color.green(soft), Color.green(face)), min(Color.blue(soft), Color.blue(face)))
+            }
+        }
+    }
+
+    private class Ring {
+        private var count = 0
+        private var alpha = 0
+        private var red = 0
+        private var green = 0
+        private var blue = 0
+
+        fun add(p: Int) {
+            val a = Color.alpha(p)
+            count++
+            alpha += a
+            red += a * Color.red(p)
+            green += a * Color.green(p)
+            blue += a * Color.blue(p)
+        }
+
+        fun color(): Int = if (alpha == 0) 0 else Color.argb(alpha / count, red / alpha, green / alpha, blue / alpha)
     }
 
     /** [b] made round: nothing beyond its circle, one pixel of soft edge (it is drawn as it is, no clip). */

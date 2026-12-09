@@ -9,6 +9,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 /**
  * #182 (Marc 19:23): the wheels turn evenly, with no jump at a turn or a spoke. Their angle is a running total: each
@@ -56,6 +58,26 @@ class CarMotionAngleTest {
     @Test fun evenForward() = steady(30f, false)
     @Test fun evenInReverse() = steady(6f, true)
     @Test fun evenAtTheCap() = steady(90f, false)
+
+    @Test fun brakingAfterCruisingWithBlurStartsFromTheCurrentSpeed() {
+        val m = CarMotion(ctx)
+        m.setMotion(65f, false)
+        fun advance(ms: Long) {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(ms))
+            m.advance(SystemClock.uptimeMillis())
+        }
+        repeat(30) { advance(33) }
+        // The fully blurred wheel needs no more frames until the next speed change.
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+        val before = m.wheelAngle
+        m.setMotion(0f, false)
+        advance(33)
+        assertTrue("first braking frame still turns", step(before, m.wheelAngle) in -18.0..-16.0)
+        repeat(30) { advance(33) }
+        val stopped = m.wheelAngle
+        advance(1000)
+        assertEquals(stopped, m.wheelAngle, 0f)
+    }
 
     @Test fun aNewSpeedNeverMovesTheWheelByItself() {
         val m = CarMotion(ctx)

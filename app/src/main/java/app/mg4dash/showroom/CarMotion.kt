@@ -3,13 +3,17 @@ package app.mg4dash.showroom
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
-import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /**
  * The car card's car alive (#182, Marc 07/12, an option on by default): the indicators blink on the drawn car (a short
@@ -40,6 +44,8 @@ class CarMotion(context: Context) : View(context) {
     /** The wheels' turning speed now, and the one it goes to (a new speed read changes the turning speed, never the angle). */
     private var degPerSec = 0f
     private var target = 0f
+    // At constant full blur the wheel image is independent of its angle.
+    private val steadyBlur get() = abs(degPerSec) == MAX_DEG_S && degPerSec == target
     private var angle = 0f
     private var lastFrame = 0L
     /** The wheels' angle (tests): a running total, never set back. */
@@ -73,8 +79,8 @@ class CarMotion(context: Context) : View(context) {
     fun setMotion(speedKmh: Float?, reverse: Boolean) {
         val d = degreesPerSecond(speedKmh, reverse)
         if (d == target) return
+        if (steadyBlur || lastFrame == 0L) lastFrame = SystemClock.uptimeMillis()
         target = d
-        if (d != 0f && lastFrame == 0L) lastFrame = SystemClock.uptimeMillis()
         schedule()
     }
 
@@ -96,7 +102,7 @@ class CarMotion(context: Context) : View(context) {
         removeCallbacks(frame)
         val now = SystemClock.uptimeMillis()
         val next = when {
-            degPerSec != 0f || target != 0f -> FRAME_MS
+            !steadyBlur && (degPerSec != 0f || target != 0f) -> FRAME_MS
             signal != Signal.NONE -> BLINK_MS - (now - signalSince) % BLINK_MS
             else -> { lastFrame = 0L; return }
         }
@@ -144,27 +150,16 @@ class CarMotion(context: Context) : View(context) {
     // centre on the hub, so the turning rim neither wobbles nor drifts (Marc 19:06, "not round" in three-quarter view).
 
     /**
-     * A rim's round picture and [toRender]: the unit disc onto the rim in the render's pixels. For a rim open enough to
-     * show the brake (xp18, Marc 08/12 11:51), [still] is what lies behind the spokes (disc and caliper, the spokes taken
-     * out), drawn unturned, the picture keeps only the spokes, and a thin lip ([ring]) is drawn over them, still.
+     * The moving face in the plane of the wheel. [toRender] projects it onto the car and [still] holds the brake
+     * for an open rim. The XPower's silver outer tips belong to the moving face.
      */
-    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val ring: Int = 0, lip: Float = 1f,
-        val logo: Logo? = null) {
+    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val logo: Disc? = null) {
         val r = bmp.width / 2f
+        val blurred = RimLayers.motionBlur(bmp, still)
         /** The pictures are round (nothing beyond the circle): drawn centred, smoothed, turned or not. */
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         val layered get() = still != null
-        /** The ring on the lip's inner edge: from [lip] out, [RimLayers.RING] of the radius wide. */
-        val ringAt = (lip + RimLayers.RING / 2) * r
-        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = ring; strokeWidth = RimLayers.RING * r }
     }
-    /**
-     * A logo set deeper than the spokes (xp18 in three-quarter view): its own patch of the picture, [bmp] in the picture's
-     * pixels ([s] of the render's), turned about its own centre ([x], [y], render pixels) in its own ellipse ([a], [b]
-     * along [tilt]), so it spins on itself while the spokes turn about theirs.
-     */
-    private class Logo(val bmp: Bitmap, val s: Float, val x: Float, val y: Float, val a: Float, val b: Float, val tilt: Float)
-
     private var discs: List<Disc>? = null
     /** What [discs] were cut for, and what is being cut now (off the main thread). */
     private var discsOf: Any? = null
@@ -195,9 +190,6 @@ class CarMotion(context: Context) : View(context) {
     /** The spokes drawn (tests: without them, what stays still must be the same at every angle). */
     internal var drawSpokes = true
 
-    /** Each layered disc's ring, in its radius (tests). */
-    internal val ringRadii: List<Float> get() = discs.orEmpty().filter { it.layered }.map { it.ringAt / it.r }
-
     /** The wheels' discs cut now, waiting for the background cut (tests). */
     internal fun prepareWheels() {
         val pic = picture?.invoke() ?: return
@@ -210,35 +202,61 @@ class CarMotion(context: Context) : View(context) {
     private fun drawWheels(c: Canvas) {
         if (settled?.invoke() != true) return
         val pic = picture?.invoke() ?: return
-        // Never moved: the still picture is right as it is, unless the rim is layered (its lip drawn over it)
-        if (angle == 0f && config?.invoke()?.wheel?.id !in BRAKE_WHEELS) return
+        if (angle == 0f && degPerSec == 0f && drawSpokes) return
         val list = discsFor(pic) ?: return
         val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
         val k = box.width() / PaintShop.meta(context).getValue(view).w
+        val blurAlpha = (blurFraction(degPerSec) * 255f).roundToInt()
+        c.save()
+        c.translate(box.left, box.top)
+        c.scale(k, k)
         for (d in list) {
-            c.save()
-            c.translate(box.left, box.top)
-            c.scale(k, k)
-            c.concat(d.toRender)
-            c.scale(1f / d.r, 1f / d.r)
-            // Behind the spokes, still; then the spokes turned; then the lip, still, over them
-            // A bitmap drawn smoothed (not a shader: Robolectric's renders would not smooth it, the car's GPU does both)
-            d.still?.let { c.drawBitmap(it, -d.r, -d.r, d.paint) }
-            if (drawSpokes || !d.layered) { c.save(); c.rotate(angle); c.drawBitmap(d.bmp, -d.r, -d.r, d.paint); c.restore() }
-            if (d.layered) c.drawCircle(0f, 0f, d.ringAt, d.ringPaint)
-            c.restore()
-            d.logo?.let { l ->
-                if (!drawSpokes) return@let
-                c.save()
-                c.translate(box.left, box.top)
-                c.scale(k, k)
-                // Turned in its own plane: onto its circle, turned, back onto its ellipse
-                c.translate(l.x, l.y); c.rotate(l.tilt); c.scale(l.a, l.b); c.rotate(angle); c.scale(1f / l.a, 1f / l.b); c.rotate(-l.tilt)
-                c.scale(1f / l.s, 1f / l.s)
-                c.drawBitmap(l.bmp, -l.bmp.width / 2f, -l.bmp.height / 2f, d.paint)
-                c.restore()
+            drawDisc(c, d, blurAlpha)
+            if (drawSpokes) d.logo?.let { drawDisc(c, it, blurAlpha) }
+        }
+        c.restore()
+    }
+
+    private fun drawDisc(c: Canvas, d: Disc, blurAlpha: Int) {
+        c.save()
+        c.concat(d.toRender)
+        c.scale(1f / d.r, 1f / d.r)
+        val showFace = drawSpokes || !d.layered
+        if (blurAlpha < 255 || !showFace) {
+            when {
+                d.still == null -> drawFace(c, d, angle)
+                drawSpokes -> drawAlloy(c, d)
+                else -> c.drawBitmap(d.still, -d.r, -d.r, d.paint)
             }
         }
+        if (blurAlpha > 0 && showFace) {
+            d.paint.alpha = blurAlpha
+            c.drawBitmap(d.blurred, -d.r, -d.r, d.paint)
+            d.paint.alpha = 255
+        }
+        c.restore()
+    }
+
+    /** The five identical alloy spokes pass through the same lighting every 72°. Blend the two neighbouring
+     * orientations so reflections stay on their side of the wheel and the animation is continuous across each gap. */
+    private fun drawAlloy(c: Canvas, d: Disc) {
+        val gap = 360f / 5
+        val phase = (angle % gap + gap) % gap
+        val weight = (255f * phase / gap).roundToInt()
+        if (weight < 255) drawFace(c, d, phase)
+        if (weight > 0) {
+            if (weight < 255) c.saveLayerAlpha(-d.r, -d.r, d.r, d.r, weight)
+            drawFace(c, d, phase - gap)
+            if (weight < 255) c.restore()
+        }
+    }
+
+    private fun drawFace(c: Canvas, d: Disc, rotation: Float) {
+        d.still?.let { c.drawBitmap(it, -d.r, -d.r, d.paint) }
+        c.save()
+        c.rotate(rotation)
+        c.drawBitmap(d.bmp, -d.r, -d.r, d.paint)
+        c.restore()
     }
 
     /** The rims for this view and these wheels: the lip's ellipse (centre, half axes, tilt) and the hub, render pixels. */
@@ -270,49 +288,55 @@ class CarMotion(context: Context) : View(context) {
     private fun cut(pic: Bitmap, renderW: Int, rims: List<Rim>, layered: Boolean): List<Disc> = try {
         val s = pic.width.toFloat() / renderW
         rims.map { rim ->
-            val toRender = rimMatrix(rim)
-            val size = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)
+            val faceSize = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)
+            // Whole pixels on both sides keep the brake and badge on the same sampling grid.
+            val padding = if (layered) ceil(faceSize / 2f * XPOWER_TIP_MARGIN).toInt() else 0
+            val size = faceSize + 2 * padding
+            val extent = size.toFloat() / faceSize
+            val toRender = rimMatrix(rim).apply { preScale(extent, extent) }
+            val out = cutDisc(pic, s, rim, toRender, size)
             val r = size / 2f
-            val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            // Disc pixel → unit disc → render → picture; the picture drawn into the disc with its inverse
-            val discToPic = Matrix().apply { setTranslate(-r, -r); postScale(1f / r, 1f / r); postConcat(toRender); postScale(s, s) }
-            val inv = Matrix().also { discToPic.invert(it) }
-            Canvas(out).drawBitmap(pic, inv, Paint(Paint.FILTER_BITMAP_FLAG))
-            val logo = rim.logo?.let { logoPatch(pic, s, rim, it) }
-            // The logo's place is left out of the turning spokes: it turns on its own, over them
-            val skip = logo?.let { l ->
+            val logo = rim.logo?.let { (x, y, fraction) ->
+                val badge = Rim(x, y, rim.a * fraction, rim.b * fraction, rim.tilt, x, y)
+                val transform = rimMatrix(badge)
+                Disc(RimLayers.round(cutDisc(pic, s, badge, transform)), transform)
+            }
+            // The recessed badge turns about its own centre. Leave its ellipse out of the spokes.
+            val skip = logo?.let { badge ->
                 val pts = FloatArray(2 * size * size)
                 for (y in 0 until size) for (x in 0 until size) { val i = 2 * (y * size + x); pts[i] = (x + .5f - r) / r; pts[i + 1] = (y + .5f - r) / r }
                 toRender.mapPoints(pts)
-                BooleanArray(size * size) { i -> inEllipse(pts[2 * i] - l.x, pts[2 * i + 1] - l.y, l) <= 1f }
+                Matrix().also { badge.toRender.invert(it) }.mapPoints(pts)
+                BooleanArray(size * size) { i -> pts[2 * i] * pts[2 * i] + pts[2 * i + 1] * pts[2 * i + 1] <= 1f }
             }
-            if (layered) RimLayers.split(out, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), it.ring, it.lip, logo) }
+            if (layered) RimLayers.split(out, faceSize / 2f, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), logo) }
             else Disc(RimLayers.round(out), toRender)
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }
 
-    /** Where (dx, dy) from the logo's centre lies in its ellipse: under 1 inside. */
-    private fun inEllipse(dx: Float, dy: Float, l: Logo): Float {
-        val t = Math.toRadians(l.tilt.toDouble())
-        val u = (dx * Math.cos(t) + dy * Math.sin(t)).toFloat() / l.a; val v = (-dx * Math.sin(t) + dy * Math.cos(t)).toFloat() / l.b
-        return u * u + v * v
-    }
-
-    /** The logo's patch of [pic] ([s] of the render's pixels), its ellipse kept, a one-pixel soft edge. */
-    private fun logoPatch(pic: Bitmap, s: Float, rim: Rim, lg: FloatArray): Logo {
-        val shape = Logo(pic, s, lg[0], lg[1], rim.a * lg[2], rim.b * lg[2], rim.tilt)
-        val n = (2 * maxOf(shape.a, shape.b) * s).toInt() + 4
-        val out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-        Canvas(out).drawBitmap(pic, n / 2f - shape.x * s, n / 2f - shape.y * s, Paint(Paint.FILTER_BITMAP_FLAG))
-        val px = IntArray(n * n).also { out.getPixels(it, 0, n, 0, 0, n, n) }
-        val edge = 1f / (minOf(shape.a, shape.b) * s)
-        for (y in 0 until n) for (x in 0 until n) {
-            val q = Math.sqrt(inEllipse((x + .5f - n / 2f) / s, (y + .5f - n / 2f) / s, shape).toDouble()).toFloat()
-            val k = ((1f - q) / edge + .5f).coerceIn(0f, 1f)
-            val i = y * n + x
-            px[i] = (((px[i] ushr 24) * k).toInt() shl 24) or (px[i] and 0xFFFFFF)
+    /** Sample only the wheel's neighbourhood. The inverse perspective is only valid near that wheel. */
+    private fun cutDisc(pic: Bitmap, s: Float, rim: Rim, toRender: Matrix,
+        n: Int = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)): Bitmap {
+        val r = n / 2f
+        val x = rim.ex * s
+        val y = rim.ey * s
+        val left = floor(x - r - 2f).toInt().coerceAtLeast(0)
+        val top = floor(y - r - 2f).toInt().coerceAtLeast(0)
+        val right = ceil(x + r + 2f).toInt().coerceAtMost(pic.width)
+        val bottom = ceil(y + r + 2f).toInt().coerceAtMost(pic.height)
+        val crop = Bitmap.createBitmap(pic, left, top, right - left, bottom - top)
+        val discToCrop = Matrix().apply {
+            setTranslate(-r, -r)
+            postScale(1f / r, 1f / r)
+            postConcat(toRender)
+            postScale(s, s)
+            postTranslate(-left.toFloat(), -top.toFloat())
         }
-        return Logo(Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888), s, shape.x, shape.y, shape.a, shape.b, shape.tilt)
+        val inverse = Matrix()
+        check(discToCrop.invert(inverse))
+        val out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(crop, inverse, Paint(Paint.FILTER_BITMAP_FLAG))
+        return out
     }
 
     // The indicators: on the visible (left) side a short stroke with a little glow, on the far side a faint halo
@@ -383,6 +407,11 @@ class CarMotion(context: Context) : View(context) {
         const val DEG_PER_KMH = 10.8f
         /** At most 1.5 turns a second: 18° a frame, well under a spoke's gap, so the wheels never seem to turn back. */
         const val MAX_DEG_S = 540f
+        private const val BLUR_FROM = 30f * DEG_PER_KMH
+
+        /** Fade the spoke detail as the eased rotation approaches the display's speed cap, in either direction. */
+        internal fun blurFraction(degreesPerSecond: Float): Float =
+            ((abs(degreesPerSecond) - BLUR_FROM) / (MAX_DEG_S - BLUR_FROM)).coerceIn(0f, 1f)
         /** Under this the car stands: the wheels stop at once. */
         const val STILL_KMH = .5f
         const val AMBER = 0xFFFFA21F.toInt()
@@ -432,7 +461,9 @@ class CarMotion(context: Context) : View(context) {
         private const val RIM_EDGE = .99f
         /** In profile, car.json's circle just inside the lip (checked on the renders: no wobble). */
         private const val SIDE_EDGE = .97f
-        /** The rims split in three layers (spokes turning between the still brake and the still lip): the open ones. */
+        /** The three-quarter XPower artwork has spoke tips up to 5% outside the fitted ellipse. Include their soft edges. */
+        private const val XPOWER_TIP_MARGIN = .07f
+        /** The open rims whose spokes turn in front of a fixed brake. */
         internal val BRAKE_WHEELS = setOf(PaintShop.Wheel.XP18.id)
         /** One thread for all cars' wheels: cut once per picture, never on the main thread. */
         private val CUTTER = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "wheels").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }

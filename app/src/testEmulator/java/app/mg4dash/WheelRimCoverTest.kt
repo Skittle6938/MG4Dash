@@ -36,7 +36,7 @@ class WheelRimCoverTest {
         m.layout(0, 0, car.width, car.height)
         m.box.set(0f, 0f, car.width.toFloat(), car.height.toFloat())
         m.prepareWheels()
-        // What stands still: the picture, and a layered rim's own layers unturned (its rebuilt brake, its lip)
+        // The parked artwork, before the first movement.
         val still = Bitmap.createBitmap(car.width, car.height, Bitmap.Config.ARGB_8888)
         Canvas(still).let { it.drawBitmap(car, 0f, 0f, null); m.draw(it) }
         // Steady speed first, then one step that lands on -72° (forward: anticlockwise)
@@ -76,7 +76,7 @@ class WheelRimCoverTest {
         for ((k, v) in d) assertTrue("profile $k rim: ${"%.2f".format(v)} off after one spoke's turn", v < LIMIT)
     }
 
-    /** 08/12 (Marc 11:51): the xp18's spokes turn alone, between its still brake and its still lip, and still cover it. */
+    /** The five XPower spokes return to the same outline after a fifth of a turn over the fixed brake. */
     @Test fun layeredRimsTurnWhole() {
         for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) {
             val d = offByOneSpoke(view, PaintShop.Wheel.XP18)
