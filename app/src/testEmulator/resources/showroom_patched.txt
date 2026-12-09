@@ -1,6 +1,8 @@
 # name  premultiplied  SHA-256 of the rebuilt pixels  (against the original picture, as Android decoded it, when written: exact or max / mean difference)
-cabin_r.webp false e6b78593ba47b6df3d65858414c54a47b8fa55a626dd51d2b3b393c03b2d25ca max 30 mean 0.928
-cabin_r.webp true e6b78593ba47b6df3d65858414c54a47b8fa55a626dd51d2b3b393c03b2d25ca max 30 mean 0.928
+cabin_l.webp false e8e9ba42a9f0feb9095a9c4eff1688eb78f4826705e0a4af9fcaaea4fe52dcbb max 19 mean 0.603
+cabin_l.webp true e8e9ba42a9f0feb9095a9c4eff1688eb78f4826705e0a4af9fcaaea4fe52dcbb max 19 mean 0.603
+cabin_r.webp false 2ea00e2f5c351c20c8395b6363f5b39a7237efc1418aa301f158734184da00f3 max 30 mean 0.954
+cabin_r.webp true 2ea00e2f5c351c20c8395b6363f5b39a7237efc1418aa301f158734184da00f3 max 30 mean 0.954
 cabin_r_day.webp false d4137edfc1e17063d892f5c0aad00896b1f260ddb16486f9f34f8f5c07cb10a8 max 30 mean 0.762
 cabin_r_day.webp true d4137edfc1e17063d892f5c0aad00896b1f260ddb16486f9f34f8f5c07cb10a8 max 30 mean 0.762
 cabin_r_day_tall.webp false 74f1f1d769237448511e51aa434d62aa0139b9566b095403efc263bd84600247 max 30 mean 0.734

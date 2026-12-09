@@ -1,7 +1,8 @@
 """Showroom pictures stored as another picture plus a patch (09/12, size pass).
 
 - cabin_r*: the mirror of cabin_l* (the cabin is symmetrical) but for the right-hand drive's dashboard;
-- q1_* / s1_* / t1_* (the spoiler variant): variant 0's picture but for the spoiler.
+- q1_* / s1_* / t1_* (the spoiler variant): variant 0's picture but for the spoiler;
+- cabin_l (night): the first 900 rows of cabin_l_tall (the day pictures differ: not taken).
 For each pair, the box where they differ (more than THRESHOLD on a channel), grown by MARGIN px, is cut out of the
 picture and saved as <name>_patch.webp; showroom/patches.json says, per picture, its base, whether it is mirrored and
 where the patch goes. The picture itself is then deleted (--delete). The app rebuilds it: base (mirrored), then patch.
@@ -52,12 +53,20 @@ def pairs():
                 yield stem, base, False
 
 
+# Pictures that are the top rows of a taller one: name -> (base, rows)
+CROPS = {"cabin_l": ("cabin_l_tall", 900)}
+
+
 def main(delete):
     out = {}
     saved = 0
-    for stem, base, mirror in pairs():
+    todo = list(pairs()) + [(k, v[0], False) for k, v in CROPS.items() if os.path.exists(os.path.join(DIR, k + ".webp"))]
+    for stem, base, mirror in todo:
         pic = Image.open(os.path.join(DIR, stem + ".webp"))
         b = Image.open(os.path.join(DIR, base + ".webp"))
+        rows = CROPS[stem][1] if stem in CROPS else 0
+        if rows:
+            b = b.crop((0, 0, b.size[0], rows))
         if b.size != pic.size:
             continue
         mode = "RGBA" if pic.mode == "RGBA" or b.mode == "RGBA" else "RGB"
@@ -75,6 +84,8 @@ def main(delete):
             h, w = d.shape
             box = [int(v) for v in [max(0, xs.min() - margin), max(0, ys.min() - margin), min(w, xs.max() + 1 + margin), min(h, ys.max() + 1 + margin)]]
         entry = {"base": base + ".webp", "mirror": mirror, "exact": exact}
+        if rows:
+            entry["rows"] = rows
         size = os.path.getsize(os.path.join(DIR, stem + ".webp"))
         if box:
             patch = pic.convert(mode).crop(box)
