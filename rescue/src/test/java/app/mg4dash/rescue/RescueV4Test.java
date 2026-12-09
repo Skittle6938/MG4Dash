@@ -384,63 +384,70 @@ public class RescueV4Test {
         assertFalse("relaunched instead", woken());
     }
 
-    // ── MG4Dash's own crash guard put SAIC home ("auto"): brought back once repaired ──
+    // ── MG4Dash's own crash guard put SAIC home ("auto"): repaired once per install, back as the home is the driver's ──
+    // (audit A1: relaunched as the home, a start in maintenance mode gave a sign of life and the rescue marked
+    // "recompiled" with SAIC home still in front)
 
     private String homeWord() { return Settings.Global.getString(cr, RescueService.KEY_HOME); }
 
-    @Test public void autoLoadCrashRepairedAndHomeAgain() throws Exception {
-        dashHomeSaicEnabled("auto");
-        crash(true, true);
-        service.onRelaunch = () -> alive(BOOT);
-        service.run(0, RescueService.MODE_CRASH, -1);
-        assertEquals(1, service.recompiles);
-        assertTrue(rescued(), rescued().startsWith("recompiled:"));
-        assertEquals("1", homeWord());
-        assertEquals(DASH_HOME, opened());
+    private List<ComponentName> preferredHomes() {
         List<IntentFilter> filters = new ArrayList<>();
         List<ComponentName> names = new ArrayList<>();
         pm.getPreferredActivities(filters, names, null);
-        assertTrue("MG4Dash the preferred HOME", names.contains(DASH_HOME));
+        return names;
     }
 
-    @Test public void autoEvenRunningIsBroughtBackAtBoot() throws Exception {
-        // Its process runs (not as the home) and gave a sign of life: brought back as the home all the same
+    @Test public void autoLoadCrashRecompiledNotBroughtBack() throws Exception {
+        dashHomeSaicEnabled("auto");
+        crash(true, true);
+        service.run(0, RescueService.MODE_CRASH, -1);
+        assertEquals(1, service.recompiles);
+        assertNull("no mark: nothing to tell, SAIC home stays", rescued());
+        assertEquals("auto", homeWord());
+        assertNull("not relaunched", opened());
+        assertFalse("MG4Dash not made the preferred HOME", preferredHomes().contains(DASH_HOME));
+        assertTrue("background woken (banner, gesture)", woken());
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, dashEnabled());
+    }
+
+    @Test public void autoEvenRunningIsRecompiledOnlyAtBoot() throws Exception {
+        // Its process runs (not as the home) and gave a sign of life: its code recompiled, SAIC home left
         dashHomeSaicEnabled("auto");
         alive(BOOT);
-        service.onRelaunch = () -> alive(BOOT);
         service.run(0);
         assertEquals(1, service.recompiles);
-        assertEquals("1", homeWord());
+        assertEquals("auto", homeWord());
+        assertNull(opened());
     }
 
-    @Test public void autoStillCrashingStockAndNoRetry() throws Exception {
+    @Test public void autoOneRepairPerInstallWhateverTheBoot() throws Exception {
         dashHomeSaicEnabled("auto");
-        service.onRelaunch = () -> { alive(BOOT); crashAfterRelaunch(); };
         service.run(0);
-        assertTrue(rescued(), rescued().startsWith("stock:"));
-        assertEquals("0", homeWord());
-        // Next boot: not tried again (only a new install is)
+        crash(true, true);
+        service.run(0, RescueService.MODE_CRASH, -1);
+        // Next boot: not again (only a new install is), and SAIC home never taken from the driver
         Settings.Global.putInt(cr, Settings.Global.BOOT_COUNT, BOOT + 1);
         service.run(0);
         assertEquals(1, service.recompiles);
+        assertEquals("auto", homeWord());
+        assertNull(rescued());
+        // A new install: recompiled once more
+        PackageInfo p = pm.getPackageInfo(DASH, 0);
+        p.lastUpdateTime = 2_000L;
+        spm.installPackage(p);
+        service.run(0);
+        assertEquals(2, service.recompiles);
     }
 
-    @Test public void autoAtBootNoSignOfLifeOneAttempt() throws Exception {
-        dashHomeSaicEnabled("auto");
-        service.run(0);
-        service.run(0);
-        assertEquals(1, service.recompiles);
-        assertEquals("0", homeWord());
-    }
-
-    @Test public void autoAfterInstallRelaunchedAsHomeAndToldSo() throws Exception {
+    @Test public void autoAfterInstallRecompiledNotRelaunched() throws Exception {
         dashHomeSaicEnabled("auto");
         service.onRelaunch = () -> alive(BOOT);
         service.run(0, RescueService.MODE_UPDATED, -1);
         assertEquals(1, service.recompiles);
-        assertEquals(DASH_HOME, opened());
-        assertEquals("1", homeWord());
-        assertTrue(rescued(), rescued().startsWith("recompiled:"));
+        assertNull("no screen opened", opened());
+        assertEquals("auto", homeWord());
+        assertNull(rescued());
+        assertTrue("gesture woken", woken());
     }
 
     @Test public void driversOwnChoiceUntouched() throws Exception {

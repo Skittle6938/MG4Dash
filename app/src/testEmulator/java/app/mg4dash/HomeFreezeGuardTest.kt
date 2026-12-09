@@ -61,9 +61,9 @@ class HomeFreezeGuardTest {
     @Test fun theEndOfTheStartNoLongerGivesTheSignOfLife() {
         val src = listOf(File("src/main/java/app/mg4dash/LauncherApp.kt"), File("app/src/main/java/app/mg4dash/LauncherApp.kt"))
             .first { it.exists() }.readText()
-        // Only the maintenance start keeps it (MG4Dash is not home there: the rescue leaves it alone)
-        assertEquals(1, Regex("""Rescue\.alive\(this\)""").findAll(src).count())
-        assertTrue(src.contains("\"rescue\" -> { app.mg4dash.system.Rescue.start(this); app.mg4dash.system.Rescue.alive(this) }"))
+        // Not even the maintenance start any more (audit A1: no home drawn there, RescueMaintenanceSignTest)
+        assertEquals(0, Regex("""Rescue\.alive\(this\)""").findAll(src).count())
+        assertTrue(src.contains("\"rescue\" -> app.mg4dash.system.Rescue.start(this)"))
         assertTrue(src.contains("Rescue.aliveIfHidden(this)"))
     }
 

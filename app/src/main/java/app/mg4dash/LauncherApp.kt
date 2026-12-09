@@ -75,7 +75,8 @@ class LauncherApp : Application() {
         "home" -> { app.mg4dash.system.HomeSwitcher.init(this); app.mg4dash.system.HomeSwitcher.ensureHome(this, "start, maintenance") }
         "fog overlay off" -> app.mg4dash.system.FogOverlay.start(this, "start, maintenance")
         "gesture" -> { app.mg4dash.ui.ShortcutsPanel.init(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this) }
-        "rescue" -> { app.mg4dash.system.Rescue.start(this); app.mg4dash.system.Rescue.alive(this) }
+        // Audit A1: no sign of life here, no home is drawn (the rescue took it for a repaired home, SAIC home in front)
+        "rescue" -> app.mg4dash.system.Rescue.start(this)
         // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
         "radio dash off" -> { if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }
         // What MG4Dash changed stays undone (06/12, Marc): these only take back MG4Dash's own changes, if any are left.
