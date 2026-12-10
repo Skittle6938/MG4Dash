@@ -46,6 +46,7 @@
     <string name="wh_double">Zweimal drücken</string>
     <string name="wh_none">Keine Aktion</string>
     <string name="wh_page">Seite öffnen</string>
+    <string name="wh_projection">Android Auto öffnen</string>
     <string name="wh_profile">Profil anwenden</string>
     <string name="wh_open_windows">Alle Fenster öffnen</string>
     <string name="wh_close_windows">Alle Fenster schließen</string>

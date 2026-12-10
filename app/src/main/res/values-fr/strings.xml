@@ -46,6 +46,7 @@
     <string name="wh_double">Double appui</string>
     <string name="wh_none">Aucune action</string>
     <string name="wh_page">Ouvrir une page</string>
+    <string name="wh_projection">Ouvrir Android Auto</string>
     <string name="wh_profile">Appliquer un profil</string>
     <string name="wh_open_windows">Ouvrir toutes les vitres</string>
     <string name="wh_close_windows">Fermer toutes les vitres</string>
