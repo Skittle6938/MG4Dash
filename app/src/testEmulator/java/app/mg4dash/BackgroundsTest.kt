@@ -175,7 +175,7 @@ class BackgroundsTest {
         assertEquals(expectedOpaque, app.mg4dash.ui.FadeOutline.OPAQUE)
         val seeThrough = Card.entries.filter { it !in expectedOpaque }
         assertEquals(listOf(Card.CLIMATE, Card.CONSUMPTION, Card.SHORTCUTS, Card.ENERGY, Card.TRIP, Card.POWER, Card.PHONE, Card.HOURLY,
-            Card.DAILY, Card.TRIPS, Card.DRIVING, Card.RADAR, Card.CHRONO, Card.LYRICS, Card.MEMO, Card.CAR), seeThrough)
+            Card.DAILY, Card.TRIPS, Card.DRIVING, Card.RADAR, Card.CHRONO, Card.LYRICS, Card.MEMO, Card.CAR, Card.ENERGY_FLOW), seeThrough)
         // Applied: a see-through card and an opaque one, framed (drawn over its content) or not
         val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
         raw.edit().putInt("theme_mode", 1).commit()

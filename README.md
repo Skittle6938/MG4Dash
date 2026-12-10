@@ -163,6 +163,7 @@ Every place of the home screen holds one or more cards; a swipe on a place shows
 |---|---|---|
 | **Climate** | Temperature, fan, air, heated seats | calibration, intermittent A/C, Keep climate on |
 | **Energy** | Battery, range, consumption, drive mode, regeneration; the live curve while charging | live power, voltage and current, V2L, charge history, what to do when plugged in |
+| **Energy flow** | Live battery power. Arrows run towards the wheels when driving and back to the battery during regeneration. The battery pulses during charging or V2L. On XPOWER, all four wheels light up when the car reports all-wheel drive. | |
 | **App** (map) | OpenStreetMap map following the car, or another app | zoom, map colours, offline switch; menu of apps |
 | **Consumption** | Consumption curves by trip, since the last charge or over 12 months | periods, consumption at rest, clear the curve |
 | **Shortcuts** | Apps and Home Assistant actions | Home Assistant settings |
@@ -181,7 +182,7 @@ Every place of the home screen holds one or more cards; a swipe on a place shows
 | **Car** | Your car in your colours, with tyre pressures and temperatures; the indicators blink, the stop lights come on when braking and the wheels turn with the speed | animations, colours and style |
 | **Android Auto** | The phone's Android Auto picture (MG4Link's extra map); a tap opens Android Auto | |
 
-Recent trips, Driving, Speed cameras, Guidance, Lyrics, Chrono, Voice memos and Android Auto only show where you place them, from the home screen's edit mode.
+Energy flow, Recent trips, Driving, Speed cameras, Guidance, Lyrics, Chrono, Voice memos and Android Auto only show where you place them, from the home screen's edit mode.
 
 <details>
 <summary>Android Auto card</summary>

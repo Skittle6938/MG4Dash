@@ -1,4 +1,14 @@
 key|en|fr|de|es|it|nl|tr|cs
+wc_energy_flow|Energy flow|Flux d’énergie|Energiefluss|Flujo de energía|Flusso di energia|Energiestroom|Enerji akışı|Tok energie
+flow_pack_power|Battery power|Puissance batterie|Batterieleistung|Potencia de la batería|Potenza batteria|Accuvermogen|Batarya gücü|Výkon baterie
+flow_model_rear|RWD|Propulsion|Heckantrieb|Tracción trasera|Trazione posteriore|Achterwielaandrijving|Arkadan itiş|Zadní pohon
+flow_awd|AWD active|Intégrale active|Allrad aktiv|Tracción total activa|Trazione integrale attiva|Vierwielaandrijving actief|Dört çeker etkin|Pohon všech kol aktivní
+flow_rear|Rear wheels driving|Traction arrière|Heckantrieb aktiv|Tracción trasera activa|Trazione posteriore attiva|Achterwielaandrijving actief|Arka tekerlekler tahrikte|Pohon zadních kol
+flow_regen|Regeneration|Récupération|Rekuperation|Regeneración|Recupero|Terugwinning|Enerji geri kazanımı|Rekuperace
+flow_regen_total|Overall regeneration|Récupération globale|Gesamtrekuperation|Regeneración total|Recupero complessivo|Totale terugwinning|Toplam geri kazanım|Celková rekuperace
+flow_stopped|At rest|À l’arrêt|Im Stand|En reposo|Da ferma|In stilstand|Duruyor|V klidu
+flow_neutral|No drive power|Aucun flux moteur|Kein Antriebsmoment|Sin potencia de tracción|Nessuna potenza motrice|Geen aandrijfvermogen|Tahrik gücü yok|Bez hnacího výkonu
+flow_unavailable|Flow unavailable|Flux indisponible|Energiefluss unbekannt|Flujo no disponible|Flusso non disponibile|Energiestroom onbekend|Akış bilgisi yok|Tok není dostupný
 pf_auto_volume|Fan level in AUTO|Débit en mode AUTO|Luftmenge im AUTO-Modus|Caudal en modo AUTO|Flusso in modalità AUTO|Luchtvolume in AUTO|AUTO modunda hava debisi|Proudění v režimu AUTO
 pf_dashboard|Dashboard|Tableau de bord|Dashboard|Panel de inicio|Dashboard|Dashboard|Gösterge paneli|Nástěnka
 pf_driving|Driving|Conduite|Fahreinstellungen|Conducción|Guida|Rijden|Sürüş|Jízda

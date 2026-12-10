@@ -17,8 +17,10 @@ class CarLook(context: Context) {
 
     private val sp = context.getSharedPreferences("car_look", Context.MODE_PRIVATE)
 
+    val selectedVersion: Version?
+        get() = Version.entries.firstOrNull { it.name == sp.getString("version", null) }
     var version: Version
-        get() = Version.values().firstOrNull { it.name == sp.getString("version", null) } ?: Version.STANDARD
+        get() = selectedVersion ?: Version.STANDARD
         set(v) = sp.edit().putString("version", v.name).apply()
 
     var paint: CarPaint
