@@ -323,7 +323,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 Card.MAP -> host(card, b.mapCard, false, { on ->
                     if (!on) setMapFullscreen(false)
                     applyMapApp(on)
-                    navBanner?.show(app.mg4dash.map.NavRepo.nav.value?.takeIf { on })
+                    navBanner?.show(app.mg4dash.ui.NavBanner.shown(app.mg4dash.map.NavRepo.nav.value, on, prefs.mapGuidance))
                     if (on) renderLocation(LocationRepo.location.value, CarBridge.state.value)
                 })
                 Card.SHORTCUTS -> host(card, shortcutsHolder, true, { if (it) renderShortcuts() }, ::shortcutsOptions)
@@ -938,6 +938,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             .choice(getString(R.string.st_map_theme), null, listOf(R.string.st_mode_auto, R.string.st_mode_light, R.string.st_mode_dark).map { getString(it) }, { prefs.mapTheme }) { prefs.mapTheme = it }
             .toggle(getString(R.string.st_map_offline_switch).trimEnd(' ', ':', ' ', ' '), getString(R.string.st_map_offline_switch_desc), { prefs.mapOfflineSwitch }) { prefs.mapOfflineSwitch = it }
             .toggle(getString(R.string.st_map_radar), getString(R.string.st_map_radar_desc), { prefs.mapRadar }) { prefs.switchRadar(it); mapCard.applyRadar() }
+            .toggle(getString(R.string.st_map_guidance), getString(R.string.st_map_guidance_desc), { prefs.mapGuidance }) {
+                prefs.mapGuidance = it
+                navBanner?.show(app.mg4dash.ui.NavBanner.shown(app.mg4dash.map.NavRepo.nav.value, isShown(Card.MAP), it))
+            }
             .show { if (prefs.mapZoom != zoom || prefs.mapTheme != theme) app.mg4dash.ui.Themes.recreateSmooth(this) else refreshCards() }
     }
 
@@ -2844,7 +2848,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 launch { MediaHub.now.collect { renderMedia(it) } }
                 launch { LocationRepo.location.collect { renderLocation(it, CarBridge.state.value) } }
                 // DiAuto guidance: banner on the map (not on the shortcuts)
-                launch { app.mg4dash.map.NavRepo.nav.collect { n -> navBanner?.show(n?.takeIf { isShown(Card.MAP) }) } }
+                launch { app.mg4dash.map.NavRepo.nav.collect { n -> navBanner?.show(app.mg4dash.ui.NavBanner.shown(n, isShown(Card.MAP), prefs.mapGuidance)) } }
                 launch { while (true) { updatePower(); delay(1_000) } }
                 // Startup (#64): home is built with the last known theme; as soon as the car
                 // answers, the lights state is read and the theme changed at once, without waiting for the 5 s loop

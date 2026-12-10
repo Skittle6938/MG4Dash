@@ -64,6 +64,10 @@ class NavBanner(context: Context) : LinearLayout(context) {
         eta.visibility = if (left.isEmpty()) GONE else VISIBLE
     }
 
+    companion object {
+        /** The guidance it shows: none when the map card is not shown or the driver turned the panel off (10/12). */
+        fun shown(nav: app.mg4dash.map.NavRepo.Nav?, mapShown: Boolean, enabled: Boolean) = nav?.takeIf { mapShown && enabled }
+    }
 }
 
 /** Drawn manoeuvre (straight, turn, U-turn, roundabout with its exit, arrival): see [NavGlyph]. */

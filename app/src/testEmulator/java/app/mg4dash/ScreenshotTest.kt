@@ -757,6 +757,14 @@ class ScreenshotTest {
         app.mg4dash.map.NavRepo.setForTest(null)
     }
 
+    /** 10/12: the same route with the map's guidance panel turned off: the map keeps all its room. */
+    @Test fun homeNavMapNoPanel() {
+        org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
+            .putInt("home_style", 2).putBoolean("map_guidance", false).apply()
+        app.mg4dash.map.NavRepo.setForTest(app.mg4dash.map.NavRepo.Nav(850, 60, "Avenue de la Grande Armée", 13, "", 2, 3, 90, 12400, 1260L, "17:42", arrivalBattery = 62))
+        try { shoot(MainActivity::class.java, "home_map_layout_nav_no_panel.png") } finally { app.mg4dash.map.NavRepo.setForTest(null) }
+    }
+
     @Test fun homeMapLayoutShortcuts() {
         org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
             .putInt("home_style", 2).putInt("home_widget", 1)

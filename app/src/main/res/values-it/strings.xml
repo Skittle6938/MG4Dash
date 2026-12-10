@@ -566,6 +566,8 @@
     <string name="st_map_offline_switch_desc">Senza connessione dati, a meno che tutta la mappa mostrata sia nella cache offline</string>
     <string name="st_map_radar">Radar pioggia</string>
     <string name="st_map_radar_desc">La pioggia sulla mappa, da RainViewer, aggiornata ogni 10 min quando la mappa è visibile (pochi dati mobili).</string>
+    <string name="st_map_guidance">Pannello di navigazione</string>
+    <string name="st_map_guidance_desc">La prossima manovra sulla mappa durante un percorso. Disattivato, la mappa mantiene tutto il suo spazio; la navigazione resta visibile altrove.</string>
     <string name="st_use_location">Usa la mia posizione</string>
     <string name="st_wx_model">Modello meteo: %1$s</string>
     <string name="wx_model_auto">Automatico (consigliato)</string>
