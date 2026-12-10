@@ -37,6 +37,27 @@ class PopupTempTest {
         assertNull(PopupLeds.calibrated(null, 1, 17.5f, 32.5f))
     }
 
+    /**
+     * 10/12 (Marc): at the first opening after a start the car's own number stayed until the set point changed. The
+     * set point range is learned after the drawing was made, outside the car's state: the same state read again then
+     * draws the calibrated number, and the shown pop-up reads it again at each refresh.
+     */
+    @Test fun rangeLearnedAfterTheFirstDrawing() {
+        val lo = VehicleState.tempLo; val hi = VehicleState.tempHi; val off = VehicleState.tempOffset
+        try {
+            VehicleState.tempLo = 17.5f; VehicleState.tempHi = 32.5f; VehicleState.tempOffset = 1
+            val s = VehicleState(hvacOn = true, driverTemp = 17f)
+            val v = PopupLeds.LampsView(org.robolectric.RuntimeEnvironment.getApplication(), 0f, 0f)
+            v.update(s)
+            assertNull("before the range: 17 taken for LO", v.temp)
+            VehicleState.tempLo = 15.5f; VehicleState.tempHi = 30.5f   // the car's range read
+            v.update(s)
+            assertEquals("17" to "18", v.temp)
+        } finally { VehicleState.tempLo = lo; VehicleState.tempHi = hi; VehicleState.tempOffset = off }
+        val src = java.io.File("src/main/java/app/mg4dash/ui/PopupLeds.kt").readText()
+        assertTrue("the shown pop-up's refresh draws again", Regex("refreshHvacNow\\(\\); kotlinx.coroutines.delay\\(HVAC_EVERY_MS\\); main.post \\{ v.update\\(CarBridge.state.value\\) \\}").containsMatchIn(src))
+    }
+
     @Test fun whereSystemUiDrawsIt() {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = PopupLeds.TEMP_SP }
         val (right, base) = PopupLeds.tempPlace("21", p)

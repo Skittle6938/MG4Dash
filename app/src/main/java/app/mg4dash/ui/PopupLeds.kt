@@ -497,7 +497,10 @@ object PopupLeds {
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
                 // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
                 // the next regular poll (1 to 5 s)
-                launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS) } }
+                // The number also follows what is not in the car's state (10/12, Marc: at the first opening after a
+                // start the car's own number stayed until the set point changed): the set point range learned from
+                // the car and the calibration, both read after the drawing was made
+                launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS); main.post { v.update(CarBridge.state.value) } } }
                 CarBridge.state.collect { s -> main.post { v.update(s) } }
             }
             Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown${if (v === p) " (moved on)" else ""}, panel at ($x, $y), +${sinceStar()} ms after the star")
@@ -519,11 +522,11 @@ object PopupLeds {
         Log.i(TAG, "climate pop-up gone: lamps hidden, +${sinceStar()} ms after the star")
     }
 
-    private class LampsView(c: Context, var panelX: Float, var panelY: Float) : View(c) {
+    internal class LampsView(c: Context, var panelX: Float, var panelY: Float) : View(c) {
         var lamps: Set<Lamp> = emptySet()
             set(v) { if (v != field) { field = v; invalidate() } }
         /** SystemUI's number and ours (null: nothing drawn over the set point). */
-        private var temp: Pair<String, String>? = null
+        internal var temp: Pair<String, String>? = null; private set
         /** On the screen over the pop-up (not parked): the set point's changes are logged. */
         var onScreen = false
         private var loggedWhy: String? = "-"
