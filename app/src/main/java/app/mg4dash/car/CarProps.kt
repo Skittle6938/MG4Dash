@@ -36,6 +36,8 @@ object CarProps {
     const val BMS_PACK_VOL = 560002054           // battery pack voltage (V, float)
     const val BAT_VOL = 291518514                // 12 V battery voltage (V, float), stock Vehicle status page
     const val BMS_PACK_CRNT = 560002055          // battery pack current (A, float)
+    const val ENERGY_FLOW = 0x2140a15a          // AAD_ELECVEHSYSMD, global INT32 (stock Energy screen)
+    const val TRANSFER_CASE = 0x21704235        // CAL_TRANSFERCASE, first byte describes the fitted drivetrain
     /** Steering wheel button function (0x21407b14): 0 = central screen, 1 = driver's display, 2 = climate (quick climate window open). */
     const val SWC_FUNCTION = 557873940
     const val ELEC_CSUMP_PERKM = 560002077       // recent consumption (kWh/100 km, float)
@@ -418,6 +420,7 @@ object CarProps {
     }
 
     private fun seedMock() {
+        mock[ENERGY_FLOW] = 14
         mock[CHRG_TRGT_SOC] = 7; mock[RESER_CTRL] = 2; mock[RESER_ST_HOUR] = 22; mock[RESER_ST_MIN] = 30
         mock[RESER_SP_HOUR] = 6; mock[RESER_SP_MIN] = 0; mock[ALTNG_CHRG_CRNT] = 4; mock[V2X_SP_SOC] = 3; mock[V2X] = 0; mock[DRVNG_PTC_HEAT] = 0
         mock[557880115] = 0   // MASTER_LIGHT_REAR_FOG: off (shortcuts menu screenshots)

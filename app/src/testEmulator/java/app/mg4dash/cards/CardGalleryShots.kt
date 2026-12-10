@@ -7,8 +7,10 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.view.descendants
 import app.mg4dash.R
 import app.mg4dash.Screenshot
+import app.mg4dash.showroom.CarLook
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.HomeSlots
 import app.mg4dash.ui.HomeSlots.Size
@@ -47,8 +49,12 @@ class CardGalleryShots {
         for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
             Prefs(app).raw.edit().clear().putInt("theme_mode", theme).commit()
             val act = Robolectric.buildActivity(Activity::class.java).setup().get()
-            val ctx = Themes.themed(act, big = false)
+            val regular = Themes.themed(act, big = false)
             for ((size, wh) in dpSizes) {
+                val flow = name == HomeSlots.Card.ENERGY_FLOW.id
+                val ctx = if (flow && size.big) Themes.themed(act, big = true) else regular
+                val dual = size == Size.TALL || size == Size.WIDE || size == Size.HALF || size == Size.BAND
+                if (flow) CarLook(ctx).choose(if (dual) CarLook.Version.XPOWER else CarLook.Version.LUXURY)
                 val h = make(ctx)
                 if (!HomeSlots.fits(h.card, size) && name != "template") continue
                 if (only != null && size !in only) continue
@@ -60,8 +66,21 @@ class CardGalleryShots {
                 h.place(CardPlace(size))
                 h.shown(true)
                 shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS)
+                // Stable examples of each drivetrain. Let the actual asynchronous top render finish at this size.
+                val example = FlowFrame(if (dual) EnergyFlow.AWD else EnergyFlow.REGEN, dual, 68f, if (dual) 84f else -16f)
+                if (h is EnergyFlowCard) h.render(example)
                 frame.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ht, View.MeasureSpec.EXACTLY))
                 frame.layout(0, 0, w, ht)
+                if (h is EnergyFlowCard) {
+                    val diagram = frame.descendants.filterIsInstance<EnergyFlowDiagram>().single()
+                    val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+                    while (diagram.body == null && System.nanoTime() < until) {
+                        shadowOf(Looper.getMainLooper()).idle()
+                        Thread.sleep(10)
+                    }
+                    assertTrue("Top render missing in $size", diagram.body != null)
+                    h.render(example)
+                }
                 val bmp = Bitmap.createBitmap(w, ht, Bitmap.Config.ARGB_8888)
                 Canvas(bmp).apply { drawColor(Themes.color(ctx, R.color.bg_top)) }.also { frame.draw(it) }
                 h.shown(false)

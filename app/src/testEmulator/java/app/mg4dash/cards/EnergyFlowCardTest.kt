@@ -1,0 +1,131 @@
+package app.mg4dash.cards
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.widget.TextView
+import androidx.core.view.descendants
+import app.mg4dash.R
+import app.mg4dash.car.VehicleState
+import app.mg4dash.ui.HomeSlots
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], qualifiers = "fr-mdpi")
+class EnergyFlowCardTest {
+    private val travelling = VehicleState(speedKmh = 45f, chargeStatus = 0, batteryPercent = 68)
+
+    @Test fun changingDriveAxlesDoesNotFollowTheBatteryPower() {
+        val rear = FlowFrame.from(3, true, travelling, 84f)
+        assertTrue(rear.rearLit)
+        assertFalse(rear.frontLit)
+        assertEquals(true, rear.dual)
+        val awd = FlowFrame.from(9, null, travelling, 2f)
+        assertTrue(awd.rearLit && awd.frontLit)
+        assertEquals(true, awd.dual)
+        assertFalse(FlowFrame.from(null, true, travelling, 84f).frontLit)
+        for (code in listOf(null, 0, 255, 12)) {
+            val unknown = FlowFrame.from(code, false, travelling, -16f)
+            assertEquals(EnergyFlow.UNKNOWN, unknown.mode)
+            assertFalse(unknown.rearLit)
+        }
+    }
+
+    @Test fun recoveryKnowsTheDrivenAxlesButNeverTheirPowerSplit() {
+        val rwd = FlowFrame.from(7, false, travelling, -16f)
+        val xp = FlowFrame.from(7, true, travelling, -23f)
+        val unidentified = FlowFrame.from(7, null, travelling, null)
+        assertTrue(rwd.rearLit && !rwd.frontLit)
+        assertEquals(R.string.flow_regen, rwd.label)
+        assertTrue(xp.frontLit && xp.rearLit)
+        assertEquals(R.string.flow_regen_total, xp.label)
+        assertFalse(unidentified.frontLit || unidentified.rearLit)
+        assertEquals(R.string.flow_regen_total, unidentified.label)
+    }
+
+    @Test fun pluggedInWheelFlowStopsEvenWithAnOldDriveCode() {
+        fun plugged(status: Int) = FlowFrame.from(9, true, travelling.copy(chargeCableConnected = true, chargeStatus = status), 1f)
+        assertEquals(EnergyFlow.CONNECTED, plugged(7).mode)
+        assertEquals(EnergyFlow.CHARGE, plugged(1).mode)
+        assertEquals(EnergyFlow.V2L, plugged(13).mode)
+        for (status in listOf(7, 1, 13)) assertFalse(plugged(status).frontLit || plugged(status).rearLit)
+        assertEquals(EnergyFlow.CHARGE, FlowFrame.from(8, false, VehicleState(), null).mode)
+        assertEquals(EnergyFlow.CHARGE, FlowFrame.from(8, false, VehicleState(chargeCableConnected = true), null).mode)
+        assertEquals(EnergyFlow.CONNECTED, FlowFrame.from(8, false, VehicleState(chargeCableConnected = true, chargeStatus = 7), null).mode)
+        assertEquals(EnergyFlow.UNKNOWN, FlowFrame.from(8, false, travelling, null).mode)
+    }
+
+    @Test fun missingReadingsStayUnknownAndOldOnesExpire() {
+        assertEquals(9, FlowReading(9, 100).fresh(2100))
+        assertNull(FlowReading(9, 100).fresh(2101))
+        assertNull(FlowReading(9, 100).fresh(99))
+        assertEquals(FlowFrame(), FlowFrame.from(null, null, VehicleState(), Float.NaN))
+        assertEquals(68f, FlowFrame.from(3, false, travelling.copy(socPrecise = 0f), null).soc)
+        for (code in listOf(0, 14)) assertEquals(EnergyFlow.STOPPED, FlowFrame.from(code, true, travelling.copy(speedKmh = 0f), 1.4f).mode)
+        assertEquals(EnergyFlow.NEUTRAL, FlowFrame.from(14, true, travelling, 0.6f).mode)
+        assertEquals(EnergyFlow.NEUTRAL, FlowFrame.from(14, null, VehicleState(), null).mode)
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun motionIsConfinedToTheActiveAxlesOrThePack() {
+        val diagram = EnergyFlowDiagram(RuntimeEnvironment.getApplication()).apply {
+            layout(0, 0, 600, 277)
+            live = true
+        }
+        fun snapshot() = Bitmap.createBitmap(600, 277, Bitmap.Config.ARGB_8888).also { diagram.draw(Canvas(it)) }
+        fun changes(mode: EnergyFlow, dual: Boolean, live: Boolean = true): List<Boolean> {
+            diagram.frame = FlowFrame(mode, dual, 68f)
+            diagram.live = live
+            val before = snapshot()
+            ShadowSystemClock.advanceBy(Duration.ofMillis(400))
+            val after = snapshot()
+            // Front axle, centre pack and rear axle in the landscape canvas.
+            return listOf(105..200, 225..392, 424..518).map { strip ->
+                strip.any { x -> (25..250).any { y -> before.getPixel(x, y) != after.getPixel(x, y) } }
+            }
+        }
+        assertEquals(listOf(false, false, true), changes(EnergyFlow.REAR, false))
+        assertEquals(listOf(true, false, true), changes(EnergyFlow.AWD, true))
+        assertEquals(listOf(false, false, true), changes(EnergyFlow.REGEN, false))
+        for (mode in listOf(EnergyFlow.CHARGE, EnergyFlow.V2L))
+            assertEquals(listOf(false, true, false), changes(mode, true))
+        assertEquals(listOf(false, false, false), changes(EnergyFlow.CONNECTED, true))
+        assertEquals(listOf(false, false, false), changes(EnergyFlow.AWD, true, live = false))
+    }
+
+    @Test fun cardUsesTheFrameAndChangesOrientationWithItsPlace() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val card = HomeCards.create(HomeSlots.Card.ENERGY_FLOW, ctx) as EnergyFlowCard
+        val diagram = card.descendants.filterIsInstance<EnergyFlowDiagram>().single()
+        val empty = card.descendants.filterIsInstance<TextView>().single { it.text == ctx.getText(R.string.card_no_data) }
+        assertTrue(card.framed && card.isClickable)
+        assertEquals(View.VISIBLE, empty.visibility)
+        card.shown(true); card.shown(true)
+        assertTrue(diagram.live)
+        card.render(FlowFrame(EnergyFlow.REGEN, true, 68f, -23f))
+        assertEquals(View.GONE, empty.visibility)
+        assertTrue(card.descendants.filterIsInstance<TextView>().any { it.text == "−23 kW" })
+        for (size in HomeSlots.Size.entries) {
+            assertTrue(HomeSlots.fits(card.card, size))
+            val w = if (size == HomeSlots.Size.TALL) 595 else 659
+            val h = if (size == HomeSlots.Size.TALL) 696 else 252
+            card.place(CardPlace(size))
+            card.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            card.layout(0, 0, w, h)
+            assertEquals(h > w, diagram.portrait)
+            assertTrue(diagram.renderWidth.value > 0)
+        }
+        card.shown(false); card.shown(false)
+        assertFalse(diagram.live)
+        card.render(FlowFrame())
+        assertEquals(View.VISIBLE, empty.visibility)
+    }
+}

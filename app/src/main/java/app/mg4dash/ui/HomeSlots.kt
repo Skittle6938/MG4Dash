@@ -69,7 +69,8 @@ object HomeSlots {
         /** Android Auto's picture, drawn by MG4Link on the card (MG4Link #82, 29/11): only placed by the driver, in any size. */
         AA("aa", R.string.wc_aa, R.drawable.ic_sc_aa, big = true, manual = true),
         /** The driver's car, its pressures, battery, padlock and windows, and the plug film (#171): placed by the driver. */
-        CAR("car", R.string.wc_car, R.drawable.ic_car, manual = true);
+        CAR("car", R.string.wc_car, R.drawable.ic_car, manual = true),
+        ENERGY_FLOW("energy_flow", R.string.wc_energy_flow, R.drawable.ic_bolt, big = true, manual = true);
     }
 
     /**

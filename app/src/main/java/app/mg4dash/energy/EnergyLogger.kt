@@ -71,7 +71,11 @@ object EnergyLogger {
     /** Energy totalled since the launcher started (Wh), by sign of the current. */
     @Volatile var whPositive = 0.0; private set
     @Volatile var whNegative = 0.0; private set
-    @Volatile var lastPowerW: Float? = null; private set
+    private data class PowerSample(val watts: Float, val timeMs: Long)
+    @Volatile private var lastPower: PowerSample? = null
+    val lastPowerW: Float? get() = lastPower?.watts
+    /** Instantaneous display: discard a sample left over from sleep or a stalled BMS read. */
+    internal fun freshPowerKw(nowMs: Long): Float? = lastPower?.takeIf { nowMs - it.timeMs in 0L..3000L }?.watts?.div(1000f)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobs = mutableListOf<kotlinx.coroutines.Job>()
@@ -86,6 +90,7 @@ object EnergyLogger {
         // One pair of loops per process: the previous ones stopped (a new app per test started them each)
         jobs.forEach { it.cancel() }
         jobs.clear()
+        lastPower = null
         // Power integration, every second
         jobs += scope.launch {
             var last = System.currentTimeMillis()
@@ -94,11 +99,12 @@ object EnergyLogger {
                 val now = System.currentTimeMillis()
                 val dtH = (now - last) / 3_600_000.0
                 last = now
+                val sampledAt = android.os.SystemClock.elapsedRealtime()
                 val v = CarProps.getFloat(CarProps.BMS_PACK_VOL)
                 val i = CarProps.getFloat(CarProps.BMS_PACK_CRNT)
-                if (v == null || i == null || v < 100f || v > 900f) { lastPowerW = null; continue }
+                if (v == null || i == null || !i.isFinite() || v !in 100f..900f) { lastPower = null; continue }
                 val p = v * i
-                lastPowerW = p
+                lastPower = PowerSample(p, sampledAt)
                 if (dtH < 0.01) { if (p >= 0) whPositive += p * dtH else whNegative += -p * dtH }
             }
         }
