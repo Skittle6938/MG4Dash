@@ -65,6 +65,10 @@ object Compat {
             fun hv(id: Int) = CarProps.readIntArea(id, 0x75)?.toString() ?: "—"
             val (seatCfg, wheelCfg) = CarBridge.heatingConfig()
             appendLine("Heating: config seat=${seatCfg ?: "—"} wheel=${wheelCfg ?: "—"}; props seatL=${hv(0x15402513)} seatR=${hv(0x15402514)} wheel=${hv(0x1540253a)}")
+            // Equipment declared by the car (stock climate and charge apps' configuration bytes, read by MG4Control):
+            // seats 0x21704202, wheel 0x21704211, keys module 0x21704246, battery type 0x21704244. Raw, nothing uses them yet
+            fun cfg(id: Int) = CarProps.readBytes(id)?.joinToString("") { String.format("%02x", it) } ?: "—"
+            appendLine("Equipment bytes: seats ${cfg(0x21704202)} · wheel ${cfg(0x21704211)} · keys ${cfg(0x21704246)} · battery ${cfg(0x21704244)} (model used ${app.mg4dash.system.Prefs(a).batteryModel})")
             appendLine("Drive side: ${CarProps.readBytes(CarProps.CAL_DRIVE_HDL_TYPE)?.joinToString("") { String.format("%02x", it) } ?: "—"} (${when (CarProps.rightHandDrive()) { true -> "right-hand"; false -> "left-hand"; null -> "?" }})")
             // Wipers and rain sensor (read only): equipment and current state
             fun ints(vararg p: Pair<String, Int>) = p.joinToString(" · ") { (n, id) -> "$n ${CarProps.getInt(id) ?: "—"}" }
