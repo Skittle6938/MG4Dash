@@ -153,6 +153,23 @@ class WheelShortcutsTest {
     }
 
     /** The three heating actions (#162) are named as the home's buttons; an unknown target stays "None". */
+    /** #207: "Open Android Auto" runs the bar's button through its relay, with its name, never over the climate pop-up. */
+    @Test fun openAndroidAutoFromAStar() {
+        assertEquals(c.getString(R.string.wh_projection), WheelShortcuts.label(c, WheelShortcuts.PROJECTION))
+        assertTrue(WheelShortcuts.runs(WheelShortcuts.PROJECTION, popupShown = false))
+        assertFalse(WheelShortcuts.runs(WheelShortcuts.PROJECTION, popupShown = true))
+        WheelShortcuts.set(c, WheelSide.RIGHT, WheelPress.LONG, WheelShortcuts.PROJECTION)
+        assertEquals(WheelShortcuts.PROJECTION, WheelShortcuts.action(c, WheelSide.RIGHT, WheelPress.LONG))
+        WheelShortcuts.report(c, WheelSide.RIGHT, down = true, long = false)
+        WheelShortcuts.report(c, WheelSide.RIGHT, down = true, long = true)
+        WheelShortcuts.report(c, WheelSide.RIGHT, down = false, long = false)
+        advance(1000)
+        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(app.mg4dash.ui.OpenProjectionActivity::class.java.name, started?.component?.className)
+        assertFalse("the button's own choice, not the edge swipe's direct opening",
+            started!!.getBooleanExtra(app.mg4dash.ui.OpenProjectionActivity.EXTRA_DIRECT, false))
+    }
+
     @Test fun heatingActionsHaveTheirNames() {
         val c = RuntimeEnvironment.getApplication()
         assertEquals(c.getString(R.string.pf_seat_left), WheelShortcuts.label(c, WheelShortcuts.SEAT_HEAT_L))

@@ -46,6 +46,7 @@
     <string name="wh_double">Çift basma</string>
     <string name="wh_none">İşlem yok</string>
     <string name="wh_page">Sayfa aç</string>
+    <string name="wh_projection">Android Auto\'yu aç</string>
     <string name="wh_profile">Profil uygula</string>
     <string name="wh_open_windows">Tüm camları aç</string>
     <string name="wh_close_windows">Tüm camları kapat</string>

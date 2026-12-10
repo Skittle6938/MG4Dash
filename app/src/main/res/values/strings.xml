@@ -46,6 +46,7 @@
     <string name="wh_double">Double press</string>
     <string name="wh_none">No action</string>
     <string name="wh_page">Open a page</string>
+    <string name="wh_projection">Open Android Auto</string>
     <string name="wh_profile">Apply a profile</string>
     <string name="wh_open_windows">Open all windows</string>
     <string name="wh_close_windows">Close all windows</string>

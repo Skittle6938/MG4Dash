@@ -46,6 +46,7 @@
     <string name="wh_double">Dvojstisk</string>
     <string name="wh_none">Žádná akce</string>
     <string name="wh_page">Otevřít stránku</string>
+    <string name="wh_projection">Otevřít Android Auto</string>
     <string name="wh_profile">Použít profil</string>
     <string name="wh_open_windows">Otevřít všechna okna</string>
     <string name="wh_close_windows">Zavřít všechna okna</string>
