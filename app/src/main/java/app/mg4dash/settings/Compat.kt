@@ -51,11 +51,11 @@ object Compat {
             "${String.format("%04x", id and 0xffff)}=$v"
         }.joinToString(" ").ifEmpty { "—" }
 
-    /** [calibrationText] on a thread of its own, 3 s at most (a stalled car read leaves "timeout"). */
+    /** [calibrationText] on a thread of its own, 1.5 s at most, the report being built on the main thread (a stalled car read leaves "timeout"). */
     private fun calibrationOffMain(declared: (Int) -> Boolean): String {
         val task = java.util.concurrent.FutureTask { calibrationText(declared) { CarProps.readBytesArea(it, 0x1000000) } }
         Thread(task, "compat-calibration").apply { isDaemon = true }.start()
-        return try { task.get(3, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { "timeout" }
+        return try { task.get(1500, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: Exception) { "timeout" }
     }
 
     private const val ISSUES = "https://github.com/Skittle6938/MG4Dash/issues/new"

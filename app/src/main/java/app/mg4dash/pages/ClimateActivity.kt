@@ -413,10 +413,13 @@ class ClimateActivity : PageActivity() {
         fadeStage.let { it.tall = tall; it.rect.set(ox, maxOf(0f, imgTop), ox + iw, minOf(h, imgTop + imgH)); it.invalidate() }
         // Heat, the wheel's touch and the seats' pills (their centres in picture pixels)
         size(heat, ox, imgTop, iw, imgH); size(wheelTouch, ox, imgTop, iw, imgH)
-        heat.visibility = if (tall) View.VISIBLE else View.GONE; wheelTouch.visibility = heat.visibility
+        heat.visibility = if (tall) View.VISIBLE else View.GONE
+        // Only what the car has: the wheel's touch, the seats' pills
+        wheelTouch.visibility = if (tall && CarBridge.wheelShown(this)) View.VISIBLE else View.GONE
+        val seatPills = if (tall && CarBridge.seatsShown(this)) View.VISIBLE else View.GONE
         listOf(app.mg4dash.showroom.CabinHeat.PILL_L, app.mg4dash.showroom.CabinHeat.PILL_R).forEachIndexed { i, (px, py) ->
             val pill = pills[i]
-            pill.visibility = heat.visibility
+            pill.visibility = seatPills
             pill.translationX = ox + px * K * s - kit.dp(PILL_W) / 2f
             pill.translationY = minOf(imgTop + py * K * s, h - kit.dp(PILL_H) / 2f - kit.dp(8)) - kit.dp(PILL_H) / 2f
         }

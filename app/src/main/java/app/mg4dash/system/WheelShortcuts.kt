@@ -82,6 +82,12 @@ object WheelShortcuts {
     const val SEAT_HEAT_L = "heat/seat_l"
     const val SEAT_HEAT_R = "heat/seat_r"
     const val WHEEL_HEAT = "heat/wheel"
+    /** The seats' commands where the car has the seats, the wheel's where it has the wheel. */
+    fun heatOffered(c: android.content.Context, target: String?): Boolean = when (target) {
+        SEAT_HEAT_L, SEAT_HEAT_R -> app.mg4dash.car.CarBridge.seatsShown(c)
+        WHEEL_HEAT -> app.mg4dash.car.CarBridge.wheelShown(c)
+        else -> false
+    }
     fun heatLabel(target: String?): Int? = when (target) {
         SEAT_HEAT_L -> R.string.pf_seat_left; SEAT_HEAT_R -> R.string.pf_seat_right; WHEEL_HEAT -> R.string.sc_wheel_heat
         else -> null
@@ -186,7 +192,7 @@ object WheelShortcuts {
             target == PROJECTION -> c.startActivity(Intent(c, app.mg4dash.ui.OpenProjectionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
             // Set earlier on a car without them: nothing
-            heatLabel(target) != null -> if (app.mg4dash.car.CarBridge.heatingShown(c)) when (target) {
+            heatLabel(target) != null -> if (heatOffered(c, target)) when (target) {
                 SEAT_HEAT_L -> app.mg4dash.car.CarBridge.stepSeatHeat(true)
                 SEAT_HEAT_R -> app.mg4dash.car.CarBridge.stepSeatHeat(false)
                 else -> app.mg4dash.car.CarBridge.toggleWheelHeat()
