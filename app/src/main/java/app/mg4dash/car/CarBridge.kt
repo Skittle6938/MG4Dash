@@ -268,8 +268,10 @@ object CarBridge {
         if (vs?.alive != true) { vsBinder = query(CODE_VS); vs = vsBinder?.let { VehicleSettingService(it) } }
         if (general?.alive != true) {
             general = query(CODE_GENERAL)?.let { GeneralService(it) }
-            // At startup, screen back on: if MG4Dash had turned it off then was relaunched, nothing else turns it on
-            if (general != null && !displayChecked) { displayChecked = true; setDisplay(true) }
+            // At startup, screen back on only if MG4Dash itself had turned it off then was relaunched (nothing else turns
+            // it on). Never otherwise (#203): the head unit also wakes with the car locked, screen off, and an
+            // unconditional "on" lit the screen of a locked car.
+            if (general != null && !displayChecked) { displayChecked = true; if (restoreDisplayAtStart(rangePrefs())) setDisplay(true) }
         }
     }
 
@@ -1047,11 +1049,25 @@ object CarBridge {
     /** Turns the central screen on or off through the vehicle service; false if the service does not answer. */
     fun setDisplay(on: Boolean): Boolean {
         if (BuildConfig.MOCK) return true
-        if (Firmware.family == Firmware.Family.LEGACY) return setDisplayLegacy(on)
-        val g = general ?: run { Log.w(TAG, "screen: general service missing"); return false }
-        return try { g.setDisplayState(on); Log.i(TAG, "screen ${if (on) "on" else "off"}"); true }
-        catch (e: Exception) { Log.w(TAG, "screen: ${e.message}"); false }
+        val done = if (Firmware.family == Firmware.Family.LEGACY) setDisplayLegacy(on) else {
+            val g = general ?: run { Log.w(TAG, "screen: general service missing"); return false }
+            try { g.setDisplayState(on); Log.i(TAG, "screen ${if (on) "on" else "off"}"); true }
+            catch (e: Exception) { Log.w(TAG, "screen: ${e.message}"); false }
+        }
+        if (done) markDisplayOff(rangePrefs(), !on)
+        return done
     }
+
+    /** Set while MG4Dash holds the screen off, so a relaunch knows it has to turn it back on (#203). */
+    internal const val PREF_DISPLAY_OFF = "dash_display_off"
+
+    /** Remembers whether MG4Dash turned the screen off; written only when it changes. */
+    internal fun markDisplayOff(p: android.content.SharedPreferences?, off: Boolean) {
+        if (p != null && p.getBoolean(PREF_DISPLAY_OFF, false) != off) p.edit().putBoolean(PREF_DISPLAY_OFF, off).apply()
+    }
+
+    /** At startup: the screen is turned back on only when MG4Dash had left it off (#203). */
+    internal fun restoreDisplayAtStart(p: android.content.SharedPreferences?): Boolean = p?.getBoolean(PREF_DISPLAY_OFF, false) == true
 
     /**
      * SWI68 / SWI133 (#79): no screen command in the general service, but SystemUI receives the same orders
