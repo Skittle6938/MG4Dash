@@ -288,6 +288,8 @@ object CarBridge {
                 refreshHeating()
                 if (!BuildConfig.MOCK) refreshChargeCable()
                 if (tick % 3 == 0L) refreshEnergy()
+                // Every firmware, old SDK included (no HVAC service there: SWI68/133/165/181 are the 64s and 77s)
+                detectBatteryByVoltage()
             } catch (e: Exception) {
                 Log.w(TAG, "poll: ${e.message}")
             }
@@ -526,6 +528,41 @@ object CarBridge {
         if (seatProbe.due(now)) seatProbe.step(now, seatSvc, seatFromByte(byte(0x21704202)))?.let { keep(PREF_HEAT_SEAT, it) }
         if (wheelProbe.due(now)) wheelProbe.step(now, wheelFromService(wheelSvc), wheelFromByte(byte(0x21704211)))?.let { keep(PREF_HEAT_WHEEL, it) }
     }
+
+    /**
+     * The battery told by the pack voltage at rest ([app.mg4dash.energy.BatteryByVoltage]), decided once while nothing
+     * is known (no shared key, no hand choice): from the poll loop on every firmware, a reading every 20 s at most.
+     */
+    private fun detectBatteryByVoltage() {
+        if (BuildConfig.MOCK) return
+        val ctx = appContext ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        voltageProbe?.let { if (!it.due(now)) return }
+        if (!app.mg4dash.system.BatteryStore.mayDetect(ctx)) return
+        if (app.mg4dash.system.Maintenance.blocks(ctx, "BatteryByVoltage")) return
+        val probe = voltageProbe ?: app.mg4dash.energy.BatteryByVoltage.Probe(app.mg4dash.system.BatteryStore.nmcSeen(ctx)).also { voltageProbe = it }
+        val soc = CarProps.readFloatArea(0x2160f404, 0x1000000)
+        val volts = CarProps.readFloatArea(0x2160f406, 0x1000000)
+        val amps = CarProps.readFloatArea(0x2160f407, 0x1000000)
+        val chargeState = CarProps.readIntArea(0x2140f409, 0x1000000)
+        val charging = VehicleState.isCharging(_state.value.chargeStatus)
+        val judged = app.mg4dash.energy.BatteryByVoltage.judge(soc, volts, amps, charging, chargeState)
+        val gap = if (soc != null && volts != null) " (%+.1f V)".format(java.util.Locale.US, app.mg4dash.energy.BatteryByVoltage.gap(soc, volts)) else ""
+        lastVoltageReading = "$soc % $volts V $amps A charge $chargeState = ${judged ?: "-"}$gap"
+        when (val r = probe.step(now, judged)) {
+            null -> return
+            app.mg4dash.energy.BatteryByVoltage.NMC -> app.mg4dash.system.BatteryStore.markNmc(ctx)
+            else -> app.mg4dash.system.BatteryStore.detected(ctx, r)
+        }
+        Log.i(TAG, "battery by voltage: ${probe.decided ?: "NMC"} kept ($lastVoltageReading, reading ${probe.readings})")
+    }
+
+    @Volatile private var voltageProbe: app.mg4dash.energy.BatteryByVoltage.Probe? = null
+    @Volatile private var lastVoltageReading = "none"
+
+    /** For the compatibility report: the shared battery, what the voltage saw, the setting. */
+    fun batteryByVoltageText(context: Context): String = app.mg4dash.system.BatteryStore.reportText(context,
+        voltageProbe?.readings ?: 0, lastVoltageReading, voltageProbe?.series ?: "none")
 
     /** For the compatibility report: the car model, the values kept, what is shown, the setting. */
     fun heatDeclaredText(context: Context): String {

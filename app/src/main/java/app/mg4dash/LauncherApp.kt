@@ -144,6 +144,8 @@ class LauncherApp : Application() {
         // A profile switch cut by the car switching off: finished before anything reads the settings
         app.mg4dash.system.Profiles.resume(this)
         app.mg4dash.system.StartTimes.mark("profiles resumed")
+        // The battery shared with MG4Link: the older hand choice taken over once, then the key followed (10/12)
+        if (!BuildConfig.MOCK) try { app.mg4dash.system.BatteryStore.start(this) } catch (e: Throwable) { Log.e("App", "battery store", e) }
         // Storage kept from filling up (26/11): once a day, a while after the start
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.system.StorageCleaner.runIfDue(this, "start") }, 120_000)
         app.mg4dash.system.StorageCleaner.watchCarLogs(this)
