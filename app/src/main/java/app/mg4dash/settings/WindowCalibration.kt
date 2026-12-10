@@ -20,8 +20,8 @@ import java.util.concurrent.Executors
 /**
  * Calibration of a window without a sensor (29/11, Marc, after MG4Control): closed first, then timed down and up,
  * each time ended by the user's touch when the window stops. The times (and half a second each) replace the 5 s
- * of that window, and can be set by hand with the arrows afterwards. Only stopped in P; a window switch used (the driver's window moving) or the lever
- * leaving P stops it.
+ * of that window, and can be set by hand with the arrows afterwards. A window switch used (the driver's window moving)
+ * stops it. No lever condition since 10/12 (Marc: not needed; on SWI181 the lever is unreadable and blocked it).
  */
 object WindowCalibration {
     /** The three windows without a sensor, with their names. */
@@ -34,8 +34,6 @@ object WindowCalibration {
 
     fun seconds(ms: Long): String = String.format(Locale.getDefault(), "%.1f s", ms / 1000f)
 
-    /** In P now (unknown counts as not: nothing moves without it). Off the main thread. */
-    internal var inPark: () -> Boolean? = { if (app.mg4dash.BuildConfig.MOCK) true else app.mg4dash.car.ReadyState.inPark() }
     /** Where the car is read (off the main thread); tests: at once. */
     private val reader by lazy { Executors.newSingleThreadExecutor() }
     internal var off: (() -> Unit) -> Unit = { reader.execute(it) }
@@ -109,14 +107,12 @@ object WindowCalibration {
             renderStep()
         }
 
-        /** Started only in P; the switch and the lever watched while it moves. */
+        /** The switches watched while it moves. */
         fun move(opening: Boolean, then: () -> Unit) {
             off {
-                val park = inPark()
                 val driver = CarWindows.readDriver()
                 main.post {
                     if (!open) return@post
-                    if (park != true) { error.text = a.getString(R.string.wcal_not_park); return@post }
                     error.text = ""
                     driverAtStart = driver; watching = true
                     CarWindows.calibrationMove(w, opening, MAX_MS)
@@ -128,13 +124,9 @@ object WindowCalibration {
         check = {
             val from = driverAtStart
             off {
-                val park = inPark()
                 val driver = CarWindows.readDriver()
                 main.post {
-                    if (open && watching) when {
-                        park == false -> abort(R.string.wcal_not_park)
-                        from != null && driver != null && Math.abs(driver - from) > SWITCH_MOVE -> abort(R.string.wcal_switch)
-                    }
+                    if (open && watching && from != null && driver != null && Math.abs(driver - from) > SWITCH_MOVE) abort(R.string.wcal_switch)
                 }
             }
         }

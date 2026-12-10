@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">Une langue choisie ne suit plus celle de la voiture</string>
     <string name="st_language_auto">Automatique (comme la voiture)</string>
     <string name="wcal_panel">Calibration des vitres</string>
-    <string name="wcal_desc">Pour les trois vitres sans capteur : le temps de descente et de montée complètes de chacune, 5 s par défaut. Calibrez-la (uniquement à l\'arrêt, levier sur P) ou réglez-le avec les flèches par pas de 0,1 s.</string>
+    <string name="wcal_desc">Pour les trois vitres sans capteur : le temps de descente et de montée complètes de chacune, 5 s par défaut. Calibrez-la ou réglez-le avec les flèches par pas de 0,1 s.</string>
     <string name="wcal_fr">Passager avant</string>
     <string name="wcal_rl">Arrière gauche</string>
     <string name="wcal_rr">Arrière droite</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">Descente %1$s, montée %2$s. Une demi-seconde est ajoutée à chacune pour que la vitre arrive toujours en butée.</string>
     <string name="wcal_save">Enregistrer</string>
     <string name="wcal_redo">Recommencer</string>
-    <string name="wcal_not_park">Uniquement à l\'arrêt, levier sur P</string>
     <string name="wcal_switch">Un interrupteur de vitre a été utilisé : calibration arrêtée</string>
     <string name="wcal_too_long">Pas d\'arrêt après %1$d s : refaites cette étape</string>
     <string name="wcal_saved">Calibration enregistrée</string>

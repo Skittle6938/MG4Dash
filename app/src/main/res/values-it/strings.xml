@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">Una lingua scelta non segue più quella dell\'auto</string>
     <string name="st_language_auto">Automatica (come l\'auto)</string>
     <string name="wcal_panel">Calibrazione finestrini</string>
-    <string name="wcal_desc">Per i tre finestrini senza sensore: quanto impiega ciascuno a scendere e salire del tutto, 5 s di default. Calibratelo (solo da fermi, leva in P) o regolatelo con le frecce a passi di 0,1 s.</string>
+    <string name="wcal_desc">Per i tre finestrini senza sensore: quanto impiega ciascuno a scendere e salire del tutto, 5 s di default. Calibratelo o regolatelo con le frecce a passi di 0,1 s.</string>
     <string name="wcal_fr">Passeggero anteriore</string>
     <string name="wcal_rl">Posteriore sinistro</string>
     <string name="wcal_rr">Posteriore destro</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">Discesa %1$s, salita %2$s. Si aggiunge mezzo secondo a ciascuna perché il finestrino arrivi sempre a fine corsa.</string>
     <string name="wcal_save">Salva</string>
     <string name="wcal_redo">Ricomincia</string>
-    <string name="wcal_not_park">Solo da fermi, leva in P</string>
     <string name="wcal_switch">È stato usato un interruttore: calibrazione fermata</string>
     <string name="wcal_too_long">Nessun arresto dopo %1$d s: ripetete questo passo</string>
     <string name="wcal_saved">Calibrazione salvata</string>

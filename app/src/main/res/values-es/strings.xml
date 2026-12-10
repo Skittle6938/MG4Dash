@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">Un idioma elegido ya no sigue al del coche</string>
     <string name="st_language_auto">Automático (como el coche)</string>
     <string name="wcal_panel">Calibración de ventanillas</string>
-    <string name="wcal_desc">Para las tres ventanillas sin sensor: cuánto tarda cada una en bajar y subir del todo, 5 s por defecto. Calíbrela (solo parado, palanca en P) o ajústelo con las flechas de 0,1 s en 0,1 s.</string>
+    <string name="wcal_desc">Para las tres ventanillas sin sensor: cuánto tarda cada una en bajar y subir del todo, 5 s por defecto. Calíbrela o ajústelo con las flechas de 0,1 s en 0,1 s.</string>
     <string name="wcal_fr">Acompañante</string>
     <string name="wcal_rl">Trasera izquierda</string>
     <string name="wcal_rr">Trasera derecha</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">Bajada %1$s, subida %2$s. Se añade medio segundo a cada una para que la ventanilla llegue siempre al tope.</string>
     <string name="wcal_save">Guardar</string>
     <string name="wcal_redo">Empezar de nuevo</string>
-    <string name="wcal_not_park">Solo parado, palanca en P</string>
     <string name="wcal_switch">Se usó un interruptor de ventanilla: calibración detenida</string>
     <string name="wcal_too_long">Sin parada tras %1$d s: repita este paso</string>
     <string name="wcal_saved">Calibración guardada</string>

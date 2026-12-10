@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">Seçilen dil artık aracın dilini izlemez</string>
     <string name="st_language_auto">Otomatik (araçtaki gibi)</string>
     <string name="wcal_panel">Cam kalibrasyonu</string>
-    <string name="wcal_desc">Sensörü olmayan üç cam için: her birinin tamamen inip çıkma süresi, varsayılan 5 sn. Kalibre edin (yalnızca dururken, vites P\'de) ya da oklarla 0,1 sn adımlarla ayarlayın.</string>
+    <string name="wcal_desc">Sensörü olmayan üç cam için: her birinin tamamen inip çıkma süresi, varsayılan 5 sn. Kalibre edin ya da oklarla 0,1 sn adımlarla ayarlayın.</string>
     <string name="wcal_fr">Ön yolcu</string>
     <string name="wcal_rl">Arka sol</string>
     <string name="wcal_rr">Arka sağ</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">İniş %1$s, çıkış %2$s. Camın her zaman sonuna ulaşması için her birine yarım saniye eklenir.</string>
     <string name="wcal_save">Kaydet</string>
     <string name="wcal_redo">Yeniden başla</string>
-    <string name="wcal_not_park">Yalnızca dururken, vites P\'de</string>
     <string name="wcal_switch">Bir cam düğmesi kullanıldı: kalibrasyon durduruldu</string>
     <string name="wcal_too_long">%1$d sn sonra durma yok: bu adımı yineleyin</string>
     <string name="wcal_saved">Kalibrasyon kaydedildi</string>

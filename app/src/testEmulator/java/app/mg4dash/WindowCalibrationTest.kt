@@ -30,7 +30,6 @@ import java.util.concurrent.TimeUnit
 class WindowCalibrationTest {
     private val sent = mutableListOf<Pair<Win, Int>>()
     private var driver: Float? = 0f
-    private var park: Boolean? = true
     private val ctx get() = RuntimeEnvironment.getApplication()
 
     @Before fun fakeCar() {
@@ -38,7 +37,6 @@ class WindowCalibrationTest {
         CarWindows.testWorker = Handler(Looper.getMainLooper())
         CarWindows.testSend = { w, v -> sent += w to v; true }
         CarWindows.testDriver = { driver }
-        WindowCalibration.inPark = { park }
         WindowCalibration.off = { it() }
         app.mg4dash.system.Prefs(ctx).raw.edit().clear().commit()
     }
@@ -103,10 +101,10 @@ class WindowCalibrationTest {
         assertTrue("up $up", up in 5_700L..6_100L)
     }
 
-    @Test fun nothingMovesOutOfPark() {
-        park = false
+    /** 10/12 (Marc): no lever condition; SWI181's unreadable lever had blocked it (#198). Here the lever reads as unknown. */
+    @Test fun startsWhateverTheLever() {
         wizard()
-        assertTrue("no command", sent.none { it.first == Win.REAR_RIGHT && it.second != CarWindows.STOP })
+        assertEquals("closing: held up", CarWindows.UP, sent.last { it.first == Win.REAR_RIGHT }.second)
     }
 
     @Test fun aWindowSwitchStopsIt() {
