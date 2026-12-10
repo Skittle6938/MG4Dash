@@ -153,7 +153,8 @@ class CarMotion(context: Context) : View(context) {
      * The moving face in the plane of the wheel. [toRender] projects it onto the car and [still] holds the brake
      * for an open rim. The XPower's silver outer tips belong to the moving face.
      */
-    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val logo: Disc? = null) {
+    private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val logo: Disc? = null,
+        val shade: Bitmap? = null) {
         val r = bmp.width / 2f
         val blurred = RimLayers.motionBlur(bmp, still)
         /** The pictures are round (nothing beyond the circle): drawn centred, smoothed, turned or not. */
@@ -234,6 +235,7 @@ class CarMotion(context: Context) : View(context) {
             c.drawBitmap(d.blurred, -d.r, -d.r, d.paint)
             d.paint.alpha = 255
         }
+        d.shade?.let { c.drawBitmap(it, -d.r, -d.r, d.paint) }
         c.restore()
     }
 
@@ -288,15 +290,18 @@ class CarMotion(context: Context) : View(context) {
     private fun cut(key: CutKey, renderW: Int, rims: List<Rim>): List<Disc> = try {
         val pic = key.pic
         val layered = key.wheel in BRAKE_WHEELS
+        val luxuryShade = key.view == PaintShop.View.Q34 && key.wheel == PaintShop.Wheel.LUX18.id
         val s = pic.width.toFloat() / renderW
         rims.map { rim ->
             val faceSize = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)
             // Whole pixels on both sides keep the brake and badge on the same sampling grid.
             val padding = if (layered) ceil(faceSize / 2f * XPOWER_TIP_MARGIN).toInt() else 0
-            val size = faceSize + 2 * padding
-            val extent = size.toFloat() / faceSize
+            val cropSize = faceSize + 2 * padding
+            val extent = cropSize.toFloat() / faceSize
             val toRender = rimMatrix(rim).apply { preScale(extent, extent) }
-            val out = cutDisc(pic, s, rim, toRender, size)
+            // In a small card, keep enough samples through unprojection and rotation to resolve the thin silver faces.
+            val size = if (luxuryShade) minOf(cropSize * 2, (2 * maxOf(rim.a, rim.b)).toInt()) else cropSize
+            val out = cutDisc(pic, s, rim, toRender, size, cropSize)
             val r = size / 2f
             val logo = rim.logo?.let { (x, y, fraction) ->
                 val badge = Rim(x, y, rim.a * fraction, rim.b * fraction, rim.tilt, x, y)
@@ -312,20 +317,24 @@ class CarMotion(context: Context) : View(context) {
                 BooleanArray(size * size) { i -> pts[2 * i] * pts[2 * i] + pts[2 * i + 1] * pts[2 * i + 1] <= 1f }
             }
             if (layered) RimLayers.split(out, faceSize / 2f, key.view, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), logo) }
-            else Disc(RimLayers.round(out), toRender)
+            else {
+                val shade = if (luxuryShade) RimLayers.extractLuxuryShade(out) else null
+                Disc(RimLayers.round(out), toRender, shade = shade)
+            }
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }
 
     /** Sample only the wheel's neighbourhood. The inverse perspective is only valid near that wheel. */
     private fun cutDisc(pic: Bitmap, s: Float, rim: Rim, toRender: Matrix,
-        n: Int = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)): Bitmap {
+        n: Int = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2), cropSize: Int = n): Bitmap {
         val r = n / 2f
+        val reach = cropSize / 2f + 2f
         val x = rim.ex * s
         val y = rim.ey * s
-        val left = floor(x - r - 2f).toInt().coerceAtLeast(0)
-        val top = floor(y - r - 2f).toInt().coerceAtLeast(0)
-        val right = ceil(x + r + 2f).toInt().coerceAtMost(pic.width)
-        val bottom = ceil(y + r + 2f).toInt().coerceAtMost(pic.height)
+        val left = floor(x - reach).toInt().coerceAtLeast(0)
+        val top = floor(y - reach).toInt().coerceAtLeast(0)
+        val right = ceil(x + reach).toInt().coerceAtMost(pic.width)
+        val bottom = ceil(y + reach).toInt().coerceAtMost(pic.height)
         val crop = Bitmap.createBitmap(pic, left, top, right - left, bottom - top)
         val discToCrop = Matrix().apply {
             setTranslate(-r, -r)
