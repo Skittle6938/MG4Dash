@@ -22,10 +22,26 @@ class DisplayAtStartTest {
 
     @Test fun turnedOffByDashThenRelaunched() {
         p.edit().clear().commit()
-        CarBridge.markDisplayOff(p, true)
-        assertTrue(CarBridge.restoreDisplayAtStart(p))
-        CarBridge.markDisplayOff(p, false)
-        assertFalse(CarBridge.restoreDisplayAtStart(p))
+        CarBridge.markDisplayOff(p, true, boot = 3)
+        assertTrue(CarBridge.restoreDisplayAtStart(p, boot = 3))
+        CarBridge.markDisplayOff(p, false, boot = 3)
+        assertFalse(CarBridge.restoreDisplayAtStart(p, boot = 3))
+    }
+
+    @Test fun onlyInTheSameBoot() {
+        p.edit().clear().commit()
+        CarBridge.markDisplayOff(p, true, boot = 7)
+        assertTrue(CarBridge.restoreDisplayAtStart(p, boot = 7))
+        assertFalse("the head unit restarted since", CarBridge.restoreDisplayAtStart(p, boot = 8))
+    }
+
+    @Test fun litBySomeoneElse() {
+        p.edit().clear().commit()
+        CarBridge.markDisplayOff(p, true, boot = 7)
+        CarBridge.markDisplayOff(p, false, boot = 7)   // the screen-on broadcast
+        assertFalse(CarBridge.restoreDisplayAtStart(p, boot = 7))
+        val src = File("src/main/java/app/mg4dash/car/CarBridge.kt").readText()
+        assertTrue(Regex("""markDisplayOff\(rangePrefs\(\), false\)\s*\n\s*if \(_state.value.hvacOn""").containsMatchIn(src))
     }
 
     @Test fun noUnconditionalOnAtConnection() {
