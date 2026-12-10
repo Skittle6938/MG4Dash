@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">A chosen language no longer follows the car\'s</string>
     <string name="st_language_auto">Automatic (like the car)</string>
     <string name="wcal_panel">Window calibration</string>
-    <string name="wcal_desc">For the three windows without a sensor: how long each takes to go fully down and up, 5 s by default. Calibrate it (only stopped, lever in P), or set it with the arrows by 0.1 s.</string>
+    <string name="wcal_desc">For the three windows without a sensor: how long each takes to go fully down and up, 5 s by default. Calibrate it, or set it with the arrows by 0.1 s.</string>
     <string name="wcal_fr">Front passenger</string>
     <string name="wcal_rl">Rear left</string>
     <string name="wcal_rr">Rear right</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">Down %1$s, up %2$s. Half a second is added to each so the window always reaches its stop.</string>
     <string name="wcal_save">Save</string>
     <string name="wcal_redo">Start again</string>
-    <string name="wcal_not_park">Only when stopped, lever in P</string>
     <string name="wcal_switch">A window switch was used: calibration stopped</string>
     <string name="wcal_too_long">No stop seen after %1$d s: start that step again</string>
     <string name="wcal_saved">Calibration saved</string>

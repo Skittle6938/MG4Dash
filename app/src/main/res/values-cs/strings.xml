@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">Zvolený jazyk už nesleduje jazyk vozu</string>
     <string name="st_language_auto">Automaticky (podle vozu)</string>
     <string name="wcal_panel">Kalibrace oken</string>
-    <string name="wcal_desc">Pro tři okna bez snímače: jak dlouho každé jede úplně dolů a nahoru, výchozí 5 s. Zkalibrujte ho (jen v klidu, páka v P) nebo nastavte šipkami po 0,1 s.</string>
+    <string name="wcal_desc">Pro tři okna bez snímače: jak dlouho každé jede úplně dolů a nahoru, výchozí 5 s. Zkalibrujte ho nebo nastavte šipkami po 0,1 s.</string>
     <string name="wcal_fr">Spolujezdec</string>
     <string name="wcal_rl">Zadní levé</string>
     <string name="wcal_rr">Zadní pravé</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">Dolů %1$s, nahoru %2$s. Ke každému se přidá půl sekundy, aby okno vždy dojelo na doraz.</string>
     <string name="wcal_save">Uložit</string>
     <string name="wcal_redo">Začít znovu</string>
-    <string name="wcal_not_park">Jen v klidu, páka v P</string>
     <string name="wcal_switch">Byl použit spínač okna: kalibrace zastavena</string>
     <string name="wcal_too_long">Po %1$d s žádné zastavení: zopakujte tento krok</string>
     <string name="wcal_saved">Kalibrace uložena</string>

@@ -1667,7 +1667,7 @@
     <string name="st_language_desc">Eine gewählte Sprache folgt nicht mehr der des Autos</string>
     <string name="st_language_auto">Automatisch (wie das Auto)</string>
     <string name="wcal_panel">Fensterkalibrierung</string>
-    <string name="wcal_desc">Für die drei Fenster ohne Sensor: wie lange jedes ganz nach unten und oben braucht, standardmäßig 5 s. Kalibrieren (nur im Stand, Hebel auf P) oder mit den Pfeilen in 0,1-s-Schritten einstellen.</string>
+    <string name="wcal_desc">Für die drei Fenster ohne Sensor: wie lange jedes ganz nach unten und oben braucht, standardmäßig 5 s. Kalibrieren oder mit den Pfeilen in 0,1-s-Schritten einstellen.</string>
     <string name="wcal_fr">Beifahrer</string>
     <string name="wcal_rl">Hinten links</string>
     <string name="wcal_rr">Hinten rechts</string>
@@ -1691,7 +1691,6 @@
     <string name="wcal_result_text">Runter %1$s, hoch %2$s. Zu jedem wird eine halbe Sekunde addiert, damit das Fenster immer den Anschlag erreicht.</string>
     <string name="wcal_save">Speichern</string>
     <string name="wcal_redo">Neu beginnen</string>
-    <string name="wcal_not_park">Nur im Stand, Hebel auf P</string>
     <string name="wcal_switch">Ein Fensterschalter wurde benutzt: Kalibrierung gestoppt</string>
     <string name="wcal_too_long">Nach %1$d s kein Halt: diesen Schritt wiederholen</string>
     <string name="wcal_saved">Kalibrierung gespeichert</string>
