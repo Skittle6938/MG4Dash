@@ -7,6 +7,7 @@ import kotlin.reflect.KProperty
 
 /** Persistent launcher settings. */
 class Prefs(context: Context) {
+    private val appCtx: Context = context.applicationContext ?: context
     companion object {
         /** [homeStyle] of Grand affichage (2 is taken by the old Map style). */
         const val STYLE_BIG = 3
@@ -44,11 +45,12 @@ class Prefs(context: Context) {
 
     /** Model's original battery, in gross kWh: 51, 64 or 77 (battery health reference). */
     /**
-     * The battery (gross kWh), chosen in the Energy page's options; never chosen: [defaultBatteryModel].
+     * The battery (gross kWh): the one shared with MG4Link, else Dash's hand choice, else told by the pack voltage,
+     * else [defaultBatteryModel] ([BatteryStore]). Setting it is a hand choice.
      */
     var batteryModel: Int
-        get() = sp.getInt("battery_model", defaultBatteryModel(app.mg4dash.system.Firmware.gen))
-        set(v) = sp.edit().putInt("battery_model", v).apply()
+        get() = BatteryStore.used(appCtx)
+        set(v) = BatteryStore.choose(appCtx, v)
 
     /** Map layout: vertical bar on the left instead of the bottom dock (issue #6). */
     var verticalDock by bool("vertical_dock", false)

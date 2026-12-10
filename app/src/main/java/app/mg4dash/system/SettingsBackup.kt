@@ -40,6 +40,7 @@ object SettingsBackup {
         "mock_offline", "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "map_floating", "web_floating",
         "rhd_cached", "hvac", "manual_dir", "manual_fan", "manual_recirc", "ac_cycle_active", "climhold_scheduled", "last_soc",
         "weather_code", "radar_isa_log", "radar_isa_write",
+        BatteryStore.COPY, BatteryStore.NMC_SEEN,   // this car's battery (the shared key's copy, the NMC seen)
     )
 
     /** The history: saved and replaced only with [Options.history]. */
@@ -157,6 +158,8 @@ object SettingsBackup {
         // The open screens rebuild with the restored theme (Profiles' signature)
         prefs(c, Profiles.FILE).let { it.edit().putInt("generation", it.getInt("generation", 0) + 1).remove("switching").commit() }
         Backgrounds.tidy(c)
+        // A restored battery choice is taken over again into the key shared with MG4Link
+        prefs(c, SETTINGS).edit().remove(BatteryStore.TAKEN_OVER).commit()
         Log.i(TAG, "restored: from ${j.optString("version")}, ${skipped} unknown or bad values skipped")
         return true
     }
