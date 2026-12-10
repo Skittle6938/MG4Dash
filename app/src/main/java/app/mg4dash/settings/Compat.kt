@@ -91,7 +91,7 @@ object Compat {
             // Equipment and commands to adapt by firmware (raw car values)
             fun hv(id: Int) = CarProps.readIntArea(id, 0x75)?.toString() ?: "—"
             val (seatCfg, wheelCfg) = CarBridge.heatingConfig()
-            appendLine("Heating: config seat=${seatCfg ?: "—"} wheel=${wheelCfg ?: "—"}; props seatL=${hv(0x15402513)} seatR=${hv(0x15402514)} wheel=${hv(0x1540253a)}")
+            appendLine("Heating: config seat=${seatCfg ?: "—"} wheel=${wheelCfg ?: "—"}; props seatL=${hv(0x15402513)} seatR=${hv(0x15402514)} wheel=${hv(0x1540253a)}; ${CarBridge.heatDeclaredText(a)}")
             // Equipment declared by the car (stock climate and charge apps' configuration bytes, read by MG4Control):
             // seats 0x21704202, wheel 0x21704211, keys module 0x21704246, battery type 0x21704244. Raw, nothing uses them yet
             // Every byte of the array, global area (as the stock apps read them) then area 0

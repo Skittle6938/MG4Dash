@@ -418,7 +418,6 @@ object CarBridge {
         }
     }
 
-    /** Heated seats / wheel to show: setting, otherwise 64 / 77 kWh versions whose car exposes them, and SWI165. */
     /** Seats or wheel shown: the climate blocks that hold both. */
     fun heatingShown(context: Context): Boolean = seatsShown(context) || wheelShown(context)
 
@@ -464,22 +463,73 @@ object CarBridge {
         else -> heatingShown(0, batteryModel, gen, exposed)
     }
 
-    @Volatile private var heatDeclaredChecked = false
+    /**
+     * One declared value made sure of: CarAdapter reads the calibration once, when it starts, and keeps its defaults
+     * (seats 0 = "fitted", wheel 1) if that read failed (CarInfoDataStore l. 29 / 56, requestInfo l. 114). A value is
+     * kept only when the service and the raw byte agree, twice, [STABLE_MS] apart; [MAX_TRIES] readings at most
+     * per process, then the kept value (or the battery rule) stays.
+     */
+    internal class DeclaredProbe(private val name: String) {
+        private var candidate: Int? = null
+        private var candidateAt = 0L
+        private var lastTry = Long.MIN_VALUE / 2
+        var tries = 0; private set
+        var done = false; private set
 
-    /** The equipment the car declares, read once the car is ready, kept (written only when it changes). */
+        /** True when a reading is due at [now] (not before [STABLE_MS] after the last one). */
+        fun due(now: Long) = !done && tries < MAX_TRIES && now - lastTry >= STABLE_MS
+
+        /** One reading: [service] from the configuration service, [raw] the byte already turned into its value. The value made sure of, or null. */
+        fun step(now: Long, service: Int?, raw: Int?): Int? {
+            lastTry = now; tries++
+            val agreed = if (service != null && service == raw) service else null
+            Log.i(TAG, "heating declared $name: try $tries at ${now / 1000} s since boot, service $service, byte $raw")
+            if (agreed == null) { candidate = null; if (tries >= MAX_TRIES) done = true; return null }
+            if (candidate == agreed && now - candidateAt >= STABLE_MS) { done = true; return agreed }
+            if (candidate != agreed) { candidate = agreed; candidateAt = now }
+            if (tries >= MAX_TRIES) done = true
+            return null
+        }
+
+        companion object {
+            const val STABLE_MS = 20_000L
+            const val MAX_TRIES = 6
+        }
+    }
+
+    /** The seats' byte 0x21704202 as the service gives it (0xff, unreadable, is 2: CarAdapter fetchSeatHeatConfigData). */
+    internal fun seatFromByte(b: Int?): Int? = b?.let { val v = it and 0xff; if (v == 0xff) 2 else v }
+    /** The wheel's byte 0x21704211 (CAL_AUDIO in the SDK, read for the wheel by CarAdapter fetchSteeringWheelHeatConfigData). */
+    internal fun wheelFromByte(b: Int?): Int? = b
+
+    private val seatProbe = DeclaredProbe("seats")
+    private val wheelProbe = DeclaredProbe("wheel")
+
+    /** The equipment the car declares, made sure of over the existing refreshes, kept (written only when it changes). */
     private fun detectHeatEquipment() {
-        if (heatDeclaredChecked || BuildConfig.MOCK || Firmware.gen !in DECLARED_HEAT_FIRMWARES) return
+        if (BuildConfig.MOCK || Firmware.gen !in DECLARED_HEAT_FIRMWARES) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!seatProbe.due(now) && !wheelProbe.due(now)) return
         val ctx = appContext ?: return
         if (app.mg4dash.system.Maintenance.blocks(ctx, "HeatEquipment")) return
-        val (seat, wheel) = heatingConfig()
-        if (seat == null && wheel == null) return   // not ready yet: asked again at the next refresh
-        heatDeclaredChecked = true
+        val (seatSvc, wheelSvc) = heatingConfig()
+        fun byte(id: Int) = CarProps.readBytesArea(id, 0x1000000)?.firstOrNull()?.toInt()
         val sp = app.mg4dash.system.Prefs(ctx).raw
-        val e = sp.edit(); var changed = false
-        if (seat != null && sp.getInt(PREF_HEAT_SEAT, -1) != seat) { e.putInt(PREF_HEAT_SEAT, seat); changed = true }
-        if (wheel != null && sp.getInt(PREF_HEAT_WHEEL, -1) != wheel) { e.putInt(PREF_HEAT_WHEEL, wheel); changed = true }
-        if (changed) e.apply()
-        Log.i(TAG, "heating declared: seats $seat, wheel $wheel${if (changed) " (kept)" else ""}")
+        fun keep(key: String, v: Int) {
+            if (sp.getInt(key, -1) != v) { sp.edit().putInt(key, v).apply(); Log.i(TAG, "heating declared kept: $key = $v") }
+        }
+        if (seatProbe.due(now)) seatProbe.step(now, seatSvc, seatFromByte(byte(0x21704202)))?.let { keep(PREF_HEAT_SEAT, it) }
+        if (wheelProbe.due(now)) wheelProbe.step(now, wheelSvc, wheelFromByte(byte(0x21704211)))?.let { keep(PREF_HEAT_WHEEL, it) }
+    }
+
+    /** For the compatibility report: yes / no / unknown for what is kept. */
+    fun heatDeclaredText(context: Context): String {
+        val p = app.mg4dash.system.Prefs(context)
+        fun yn(b: Boolean) = if (b) "yes" else "no"
+        val declared = Firmware.gen in DECLARED_HEAT_FIRMWARES
+        fun one(key: String, shown: Boolean) = if (declared && declaredHeat(p, key) != null) yn(shown) else "unknown→${yn(shown)}"
+        val model = try { adapter?.queryClient(2)?.let { ConfigService(it).carModelConfig } } catch (_: Exception) { null }
+        return "model ${model ?: "—"}; kept seats ${one(PREF_HEAT_SEAT, seatsShown(context))} wheel ${one(PREF_HEAT_WHEEL, wheelShown(context))}"
     }
 
     /** Firmwares whose cars all have heated seats and wheel, whatever the battery chosen (#195: SWI165 hid them). */
