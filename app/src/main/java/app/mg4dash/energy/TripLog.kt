@@ -96,6 +96,19 @@ object TripLog {
         sp.edit().apply { if (trip == null) remove(CURRENT) else putString(CURRENT, trip.encode()) }.apply()
     }
 
+    /**
+     * #205: MG4Dash restarted during a drive (crash, update, rescue) is no new start. The trip saved before is taken
+     * up again when it was saved during this boot of the head unit, a few minutes ago at most, and the odometer
+     * carries on from it; a car turned off since restarts the unit, so its next drive stays a trip of its own.
+     */
+    internal fun resumable(saved: Trip?, now: Long, bootAt: Long, km: Int?): Trip? = saved?.takeIf {
+        km != null && it.end > bootAt && now - it.end in 0L..RESUME_MS && km >= it.endKm && km - it.endKm <= RESUME_KM
+    }
+    private const val RESUME_MS = 10 * 60_000L
+    private const val RESUME_KM = 30
+
+    fun saved(sp: SharedPreferences): Trip? = sp.getString(CURRENT, null)?.let { Trip.decode(it) }
+
     /** At a new start: the trip saved before it goes to the list. */
     fun closeCurrent(sp: SharedPreferences) {
         sp.getString(CURRENT, null)?.let { Trip.decode(it) }?.let { add(sp, it) }
