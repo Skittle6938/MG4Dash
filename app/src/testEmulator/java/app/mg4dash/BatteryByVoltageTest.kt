@@ -324,4 +324,21 @@ class BatteryByVoltageTest {
         BatteryStore.choose(c, 64)
         assertEquals("64;manual;dash", sp.getString(BatteryStore.COPY, null))
     }
+
+    @Test fun resetInTheSameRunDetectsAgain() {
+        val bridge = app.mg4dash.car.CarBridge
+        var reads = 0
+        val lfp = { reads++; app.mg4dash.car.CarBridge.VoltageReading(50f, 345f, 1f, 0, false) }
+        var t = 1_000_000L
+        repeat(3) { bridge.voltageStep(c, t, lfp); t += 20_000 }
+        assertEquals("51;auto;dash", key()); assertEquals(3, reads)
+        repeat(3) { bridge.voltageStep(c, t, lfp); t += 20_000 }
+        assertEquals(3, reads)                                   // decided: nothing probed again
+        setKey("64;manual;link"); BatteryStore.follow(c)
+        bridge.voltageStep(c, t, lfp); t += 20_000; assertEquals(3, reads)
+        setKey(null); BatteryStore.follow(c)                     // "Auto" in MG4Link
+        assertTrue(BatteryStore.mayDetect(c))
+        repeat(3) { bridge.voltageStep(c, t, lfp); t += 20_000 }
+        assertEquals(6, reads); assertEquals("51;auto;dash", key())
+    }
 }
