@@ -880,6 +880,8 @@ object CarBridge {
         try {
             ctx.registerReceiver(object : android.content.BroadcastReceiver() {
                 override fun onReceive(c: Context?, i: android.content.Intent?) {
+                    // Lit by someone else (a touch, a key, the car): nothing left for a relaunch to undo (#203)
+                    markDisplayOff(rangePrefs(), false)
                     if (_state.value.hvacOn == true) watchPageFor(SCREEN_ON_WATCH_MS, "screen on, climate on")
                 }
             }, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON))
@@ -1061,13 +1063,23 @@ object CarBridge {
     /** Set while MG4Dash holds the screen off, so a relaunch knows it has to turn it back on (#203). */
     internal const val PREF_DISPLAY_OFF = "dash_display_off"
 
-    /** Remembers whether MG4Dash turned the screen off; written only when it changes. */
-    internal fun markDisplayOff(p: android.content.SharedPreferences?, off: Boolean) {
-        if (p != null && p.getBoolean(PREF_DISPLAY_OFF, false) != off) p.edit().putBoolean(PREF_DISPLAY_OFF, off).apply()
+    /** The head unit's boot the flag was set in: it only holds for that boot (the unit restarts at each start of the car). */
+    internal const val PREF_DISPLAY_OFF_BOOT = "dash_display_off_boot"
+
+    /** Settings.Global.BOOT_COUNT, -1 when unreadable. */
+    private fun bootCount(): Int = try {
+        appContext?.let { android.provider.Settings.Global.getInt(it.contentResolver, android.provider.Settings.Global.BOOT_COUNT) } ?: -1
+    } catch (_: Exception) { -1 }
+
+    /** Remembers whether MG4Dash turned the screen off, with the boot it did; written only when it changes. */
+    internal fun markDisplayOff(p: android.content.SharedPreferences?, off: Boolean, boot: Int = bootCount()) {
+        if (p == null || p.getBoolean(PREF_DISPLAY_OFF, false) == off && (!off || p.getInt(PREF_DISPLAY_OFF_BOOT, -1) == boot)) return
+        p.edit().putBoolean(PREF_DISPLAY_OFF, off).putInt(PREF_DISPLAY_OFF_BOOT, boot).apply()
     }
 
-    /** At startup: the screen is turned back on only when MG4Dash had left it off (#203). */
-    internal fun restoreDisplayAtStart(p: android.content.SharedPreferences?): Boolean = p?.getBoolean(PREF_DISPLAY_OFF, false) == true
+    /** At startup: the screen is turned back on only when MG4Dash had left it off, in this same boot (#203). */
+    internal fun restoreDisplayAtStart(p: android.content.SharedPreferences?, boot: Int = bootCount()): Boolean =
+        p?.getBoolean(PREF_DISPLAY_OFF, false) == true && p.getInt(PREF_DISPLAY_OFF_BOOT, -2) == boot
 
     /**
      * SWI68 / SWI133 (#79): no screen command in the general service, but SystemUI receives the same orders
