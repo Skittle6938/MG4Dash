@@ -213,7 +213,20 @@ object EnergyMonitor {
                 distance.step(km, s.speedKmh, dt, chargeDist, tripDist)
 
                 // New start: long pause (car in standby) or first pass
-                if (dt > SLEEP_GAP_MS || startKm < 0) {
+                val resumed = if (startKm < 0 && dt <= SLEEP_GAP_MS)
+                    TripLog.resumable(TripLog.saved(hist), now, now - tick, km) else null
+                if (resumed != null && km != null) {
+                    // #205: MG4Dash restarted during the drive: the same trip goes on (energy without its breakdown)
+                    Log.i(TAG, "trip resumed after a restart (${resumed.km} km so far)")
+                    startKm = resumed.startKm; tripSoc = resumed.startSoc ?: soc
+                    tripTick = tick - (now - resumed.start).coerceAtLeast(0L)
+                    tripDist.restart(); tripDist.anchorKm = resumed.endKm; tripDist.anchorDist = resumed.km
+                    window.clear(); _lastKm.value = null
+                    _sinceStart.value = Totals(outKwh = resumed.kwh, km = km - startKm)
+                    _tripStartSoc.value = tripSoc
+                    tripStartedAt = resumed.start; tripStartedTick = tripTick
+                    tripSeq++
+                } else if (dt > SLEEP_GAP_MS || startKm < 0) {
                     // The trip before it goes to the list (also after a restart of MG4Dash during it)
                     TripLog.closeCurrent(hist)
                     tripTick = tick; tripSoc = soc
