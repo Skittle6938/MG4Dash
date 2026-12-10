@@ -128,7 +128,8 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
         AUTO, AC, RECIRC, CLIMATE_ECO, FRONT_DEFROST -> s.hvacOn == true
         TEMPERATURE -> s.hvacOn == true && v in options()
         FAN, AIRFLOW -> s.hvacOn == true && s.autoOn == false
-        SEAT_LEFT, SEAT_RIGHT, WHEEL -> CarBridge.heatingShown(c)
+        SEAT_LEFT, SEAT_RIGHT -> CarBridge.seatsShown(c)
+        WHEEL -> CarBridge.wheelShown(c)
         else -> true
     }
 
@@ -234,7 +235,8 @@ object ProfileVehicle {
             PresetField.AUTO_VOLUME -> exp(PresetField.HVAC) == 1
             PresetField.TEMPERATURE -> exp(PresetField.HVAC) == 1 && (v == null || v in f.options())
             PresetField.FAN, PresetField.AIRFLOW -> exp(PresetField.HVAC) == 1 && exp(PresetField.AUTO) == 0
-            PresetField.SEAT_LEFT, PresetField.SEAT_RIGHT, PresetField.WHEEL -> c == null || CarBridge.heatingShown(c)
+            PresetField.SEAT_LEFT, PresetField.SEAT_RIGHT -> c == null || CarBridge.seatsShown(c)
+            PresetField.WHEEL -> c == null || CarBridge.wheelShown(c)
             else -> true
         }
     }

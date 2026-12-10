@@ -419,10 +419,67 @@ object CarBridge {
     }
 
     /** Heated seats / wheel to show: setting, otherwise 64 / 77 kWh versions whose car exposes them, and SWI165. */
-    fun heatingShown(context: Context): Boolean {
+    /** Seats or wheel shown: the climate blocks that hold both. */
+    fun heatingShown(context: Context): Boolean = seatsShown(context) || wheelShown(context)
+
+    fun seatsShown(context: Context): Boolean {
         val p = app.mg4dash.system.Prefs(context)
-        return heatingShown(p.heatedSeats, p.batteryModel, app.mg4dash.system.Firmware.gen,
-            _state.value.seatHeatL != null || p.raw.getBoolean("heat_seen", false))
+        return seatsShown(p.heatedSeats, p.batteryModel, Firmware.gen, heatExposed(p), declaredHeat(p, PREF_HEAT_SEAT))
+    }
+
+    fun wheelShown(context: Context): Boolean {
+        val p = app.mg4dash.system.Prefs(context)
+        return wheelShown(p.heatedSeats, p.batteryModel, Firmware.gen, heatExposed(p), declaredHeat(p, PREF_HEAT_WHEEL))
+    }
+
+    /** What the home screen was built with: 1 seats, 2 wheel (a change rebuilds it). */
+    fun heatingKey(context: Context): Int = (if (seatsShown(context)) 1 else 0) + (if (wheelShown(context)) 2 else 0)
+
+    private fun heatExposed(p: app.mg4dash.system.Prefs) = _state.value.seatHeatL != null || p.raw.getBoolean("heat_seen", false)
+    private fun declaredHeat(p: app.mg4dash.system.Prefs, key: String) = p.raw.getInt(key, -1).takeIf { it >= 0 }
+
+    /**
+     * Firmwares whose equipment is taken from what the car declares, with the stock climate's own rules (SAIC
+     * HVAC_eh32 t11_eh32/HvacMainFragment.handleConfigView, the values from CarAdapter's fetchSeatHeatConfigData /
+     * fetchSteeringWheelHeatConfigData, bytes 0x21704202 and 0x21704211; all three in its car models' list).
+     * Not SWI173 (its wheel unsure), not the old SDK, not UNKNOWN: the battery rule there.
+     */
+    internal val DECLARED_HEAT_FIRMWARES = setOf(Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132)
+    internal const val PREF_HEAT_SEAT = "heat_cfg_seat"
+    internal const val PREF_HEAT_WHEEL = "heat_cfg_wheel"
+
+    /** Seats: the stock climate hides them on 2 (0xff unreadable byte, taken as 2 by CarAdapter). */
+    internal fun seatsShown(setting: Int, batteryModel: Int, gen: Firmware.Gen?, exposed: Boolean, declared: Int?): Boolean = when {
+        setting == 1 -> true
+        setting == 2 -> false
+        gen in DECLARED_HEAT_FIRMWARES && declared != null -> (declared and 0xff) !in setOf(2, 0xff)
+        else -> heatingShown(0, batteryModel, gen, exposed)
+    }
+
+    /** Wheel: the stock climate shows it on 0 only. */
+    internal fun wheelShown(setting: Int, batteryModel: Int, gen: Firmware.Gen?, exposed: Boolean, declared: Int?): Boolean = when {
+        setting == 1 -> true
+        setting == 2 -> false
+        gen in DECLARED_HEAT_FIRMWARES && declared != null -> declared == 0
+        else -> heatingShown(0, batteryModel, gen, exposed)
+    }
+
+    @Volatile private var heatDeclaredChecked = false
+
+    /** The equipment the car declares, read once the car is ready, kept (written only when it changes). */
+    private fun detectHeatEquipment() {
+        if (heatDeclaredChecked || BuildConfig.MOCK || Firmware.gen !in DECLARED_HEAT_FIRMWARES) return
+        val ctx = appContext ?: return
+        if (app.mg4dash.system.Maintenance.blocks(ctx, "HeatEquipment")) return
+        val (seat, wheel) = heatingConfig()
+        if (seat == null && wheel == null) return   // not ready yet: asked again at the next refresh
+        heatDeclaredChecked = true
+        val sp = app.mg4dash.system.Prefs(ctx).raw
+        val e = sp.edit(); var changed = false
+        if (seat != null && sp.getInt(PREF_HEAT_SEAT, -1) != seat) { e.putInt(PREF_HEAT_SEAT, seat); changed = true }
+        if (wheel != null && sp.getInt(PREF_HEAT_WHEEL, -1) != wheel) { e.putInt(PREF_HEAT_WHEEL, wheel); changed = true }
+        if (changed) e.apply()
+        Log.i(TAG, "heating declared: seats $seat, wheel $wheel${if (changed) " (kept)" else ""}")
     }
 
     /** Firmwares whose cars all have heated seats and wheel, whatever the battery chosen (#195: SWI165 hid them). */
@@ -520,7 +577,7 @@ object CarBridge {
     }
 
     private fun refreshHvac() {
-        if (hvac != null) detectTempRange()
+        if (hvac != null) { detectTempRange(); detectHeatEquipment() }
         val h = hvac ?: run {
             if (Firmware.family != Firmware.Family.A9) {
                 val reading = _state.begin()

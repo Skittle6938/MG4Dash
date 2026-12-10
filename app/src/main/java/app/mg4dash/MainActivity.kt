@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // to show their buttons, instead of waiting for a return to the home screen (#19).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                CarBridge.state.collect { if (!builtHeating && CarBridge.heatingShown(this@MainActivity)) recreate() }
+                CarBridge.state.collect { if (CarBridge.heatingKey(this@MainActivity) != builtHeating) recreate() }
             }
         }
         if (prefs.homeStyle == 1) {
@@ -98,7 +98,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             builtRight = Dock.rightSide(this)
             builtShortcuts = prefs.shortcutsMenu
             builtHideTitles = prefs.hideTitles
-            builtHeating = CarBridge.heatingShown(this)
+            builtHeating = CarBridge.heatingKey(this)
             builtConnections = prefs.connectionIcons
             val sh = SimpleHome(this)
             simple = sh
@@ -1030,7 +1030,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.system.HomeConfirm.show(this)
         // Home layout changed in the settings: rebuild the screen
         if ((prefs.homeStyle == 1) != simpleMode || (!simpleMode && HomeSlots.layoutOf(prefs) != slotLayout) || Dock.vertical(this) != builtVertical || (builtVertical && Dock.rightSide(this) != builtRight) || prefs.shortcutsMenu != builtShortcuts || prefs.hideTitles != builtHideTitles ||
-            CarBridge.heatingShown(this) != builtHeating || (!simpleMode && cardPower != builtCardPower) || (!simpleMode && prefs.cardsOff != builtCardsOff) ||
+            CarBridge.heatingKey(this) != builtHeating || (!simpleMode && cardPower != builtCardPower) || (!simpleMode && prefs.cardsOff != builtCardsOff) ||
             prefs.connectionIcons != builtConnections ||
             app.mg4dash.ui.Themes.signature(this) != themeSig) { app.mg4dash.ui.Themes.recreateSmooth(this); return }
         // Map app uninstalled in the meantime (#54): back to the OpenStreetMap map
@@ -1145,7 +1145,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         builtRight = Dock.rightSide(this)
         builtShortcuts = prefs.shortcutsMenu
         builtHideTitles = prefs.hideTitles
-        builtHeating = CarBridge.heatingShown(this)
+        builtHeating = CarBridge.heatingKey(this)
     }
 
     private var builtVertical = false
@@ -1153,7 +1153,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var builtRight = false
     private var builtShortcuts = true
     private var builtHideTitles = false
-    private var builtHeating = false
+    private var builtHeating = 0
 
 
     // ── Clim ─────────────────────────────────────────────────────────────────
@@ -1186,10 +1186,12 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             }, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = (8 * d).toInt() })
             setOnClickListener { onClick() }
         }
-        heatSeatL = chip(R.drawable.ic_seat_heat_0, false) { CarBridge.stepSeatHeat(true) }
-        heatWheel = chip(R.drawable.ic_wheel_heat, false) { CarBridge.toggleWheelHeat() }
-        heatSeatR = chip(R.drawable.ic_seat_heat_0, true) { CarBridge.stepSeatHeat(false) }
-        listOf(heatSeatL, heatWheel, heatSeatR).forEachIndexed { i, v ->
+        // Only what the car has (a wheel without seats, seats without a wheel)
+        val seats = CarBridge.seatsShown(this); val wheel = CarBridge.wheelShown(this)
+        heatSeatL = if (seats) chip(R.drawable.ic_seat_heat_0, false) { CarBridge.stepSeatHeat(true) } else null
+        heatWheel = if (wheel) chip(R.drawable.ic_wheel_heat, false) { CarBridge.toggleWheelHeat() } else null
+        heatSeatR = if (seats) chip(R.drawable.ic_seat_heat_0, true) { CarBridge.stepSeatHeat(false) } else null
+        listOfNotNull(heatSeatL, heatWheel, heatSeatR).forEachIndexed { i, v ->
             header.addView(v, LinearLayout.LayoutParams((96 * d).toInt(), (40 * d).toInt()).apply { if (i > 0) leftMargin = (10 * d).toInt() })
         }
     }

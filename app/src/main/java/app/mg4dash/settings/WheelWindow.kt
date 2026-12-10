@@ -83,7 +83,7 @@ internal class WheelWindow(private val a: Activity) {
         if (CarWindows.available) ids += windows.mapNotNull(WheelShortcuts::windowLabel)
         // Heated seats and wheel (#162): equipped cars only
         val heat = listOf(WheelShortcuts.SEAT_HEAT_L, WheelShortcuts.SEAT_HEAT_R, WheelShortcuts.WHEEL_HEAT)
-        if (app.mg4dash.car.CarBridge.heatingShown(a)) ids += heat.mapNotNull(WheelShortcuts::heatLabel)
+        ids += heat.filter { WheelShortcuts.heatOffered(a, it) }.mapNotNull(WheelShortcuts::heatLabel)
         Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
             when (val id = ids[i]) {
                 R.string.wh_none -> set(null)

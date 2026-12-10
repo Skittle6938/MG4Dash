@@ -127,9 +127,9 @@ object ShortcutTiles {
             // DRVNG_PTC_HEAT: read 0 = on, 1 = off (found on the car on 2026-10-15)
             Tile.BATTERY_HEAT -> onOff(CarProps.getInt(CarProps.DRVNG_PTC_HEAT)?.let { if (it in 0..1) it == 0 else null })
             // Equipped cars only (#162): the home's heating buttons' rule, and the car's reading
-            Tile.SEAT_HEAT_L -> if (!CarBridge.heatingShown(context)) Shown("", false, false) else seat(context, s.seatHeatL)
-            Tile.SEAT_HEAT_R -> if (!CarBridge.heatingShown(context)) Shown("", false, false) else seat(context, s.seatHeatR)
-            Tile.WHEEL_HEAT -> if (!CarBridge.heatingShown(context)) Shown("", false, false) else onOff(s.wheelHeat?.let { it > 0 })
+            Tile.SEAT_HEAT_L -> if (!CarBridge.seatsShown(context)) Shown("", false, false) else seat(context, s.seatHeatL)
+            Tile.SEAT_HEAT_R -> if (!CarBridge.seatsShown(context)) Shown("", false, false) else seat(context, s.seatHeatR)
+            Tile.WHEEL_HEAT -> if (!CarBridge.wheelShown(context)) Shown("", false, false) else onOff(s.wheelHeat?.let { it > 0 })
             Tile.DOORS -> CarBridge.doorsLocked()?.let { Shown(t(if (it) R.string.sc_locked else R.string.sc_unlocked), !it) } ?: Shown("", false, false)
             Tile.CHARGE_LOCK -> CarBridge.chargeLockLocked()?.let { Shown(t(if (it) R.string.sc_locked else R.string.sc_unlocked), it) } ?: Shown("", false, false)
             Tile.V2L -> if (!CarBridge.chargeControl) Shown("", false, false) else onOff(VehicleState.isDischarging(s))
