@@ -36,4 +36,18 @@ class HeatingShownTest {
             assertTrue(CarBridge.heatingShown(ctx))
         } finally { cached.set(Firmware, null); p.raw.edit().remove("battery_model").commit() }
     }
+
+    /** #206: a fresh install (no battery chosen) per firmware, then heating in automatic mode with the car read. */
+    @Test fun freshInstallPerFirmware() {
+        val expected = mapOf(
+            Firmware.Gen.SWI68 to true, Firmware.Gen.SWI133 to true, Firmware.Gen.SWI165 to true,
+            Firmware.Gen.SWI69 to false, Firmware.Gen.SWI131 to false, Firmware.Gen.SWI132 to false, Firmware.Gen.SWI173 to false,
+            Firmware.Gen.UNKNOWN to false)
+        for ((gen, shown) in expected) {
+            val battery = app.mg4dash.system.Prefs.defaultBatteryModel(gen)
+            assertEquals("$gen", shown, CarBridge.heatingShown(0, battery, gen, exposed = true))
+            // An update keeps the battery chosen before: 64 shows them everywhere
+            assertTrue("$gen updated", CarBridge.heatingShown(0, 64, gen, exposed = true))
+        }
+    }
 }
