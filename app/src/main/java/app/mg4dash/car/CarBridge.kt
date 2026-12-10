@@ -536,16 +536,25 @@ object CarBridge {
     private fun detectBatteryByVoltage() {
         if (BuildConfig.MOCK) return
         val ctx = appContext ?: return
-        val now = android.os.SystemClock.elapsedRealtime()
+        voltageStep(ctx, android.os.SystemClock.elapsedRealtime()) {
+            VoltageReading(CarProps.readFloatArea(0x2160f404, 0x1000000), CarProps.readFloatArea(0x2160f406, 0x1000000),
+                CarProps.readFloatArea(0x2160f407, 0x1000000), CarProps.readIntArea(0x2140f409, 0x1000000),
+                VehicleState.isCharging(_state.value.chargeStatus))
+        }
+    }
+
+    internal data class VoltageReading(val soc: Float?, val volts: Float?, val amps: Float?, val chargeState: Int?, val charging: Boolean)
+
+    /**
+     * One step of the voltage detection at [now], [read] called only when a reading is due. Nothing left to tell
+     * (key present, a hand choice): the probe is let go, so a reset later in the same run starts from a fresh one.
+     */
+    internal fun voltageStep(ctx: Context, now: Long, read: () -> VoltageReading) {
+        if (!app.mg4dash.system.BatteryStore.mayDetect(ctx)) { voltageProbe = null; return }
         voltageProbe?.let { if (!it.due(now)) return }
-        if (!app.mg4dash.system.BatteryStore.mayDetect(ctx)) return
         if (app.mg4dash.system.Maintenance.blocks(ctx, "BatteryByVoltage")) return
         val probe = voltageProbe ?: app.mg4dash.energy.BatteryByVoltage.Probe(app.mg4dash.system.BatteryStore.nmcSeen(ctx)).also { voltageProbe = it }
-        val soc = CarProps.readFloatArea(0x2160f404, 0x1000000)
-        val volts = CarProps.readFloatArea(0x2160f406, 0x1000000)
-        val amps = CarProps.readFloatArea(0x2160f407, 0x1000000)
-        val chargeState = CarProps.readIntArea(0x2140f409, 0x1000000)
-        val charging = VehicleState.isCharging(_state.value.chargeStatus)
+        val (soc, volts, amps, chargeState, charging) = read()
         val judged = app.mg4dash.energy.BatteryByVoltage.judge(soc, volts, amps, charging, chargeState)
         val gap = if (soc != null && volts != null) " (%+.1f V)".format(java.util.Locale.US, app.mg4dash.energy.BatteryByVoltage.gap(soc, volts)) else ""
         lastVoltageReading = "$soc % $volts V $amps A charge $chargeState = ${judged ?: "-"}$gap"
