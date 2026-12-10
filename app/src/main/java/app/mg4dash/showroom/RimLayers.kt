@@ -12,7 +12,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Separate the XPower's five silver-tipped spokes from the brake disc and caliper visible behind them. */
+/** Prepare the moving wheel faces and the layers that stay fixed on the car. */
 internal object RimLayers {
     class Layers(val spokes: Bitmap, val still: Bitmap)
 
@@ -280,6 +280,64 @@ internal object RimLayers {
     private fun isCaliper(p: Int): Boolean {
         val r = Color.red(p)
         return r - Color.blue(p) > 18 && r > Color.green(p) * 1.35f && r > Color.blue(p) * 1.6f
+    }
+
+    /**
+     * The Luxury face is closed and its silver spokes carry the lighting of the three-quarter render.
+     * Lift that lighting out of the mutable wheel cut and return it as a stationary translucent black overlay.
+     * This runs once per wheel on the cutter, before the neutral face is used for both rotation and blur.
+     */
+    fun extractLuxuryShade(face: Bitmap): Bitmap? {
+        val n = face.width
+        val r = n / 2f
+        val pixels = IntArray(n * n).also { face.getPixels(it, 0, n, 0, 0, n, n) }
+        val sectors = 10 // two 36° sectors per spoke pitch
+        val binsPerRadian = (sectors / (2 * Math.PI)).toFloat()
+        val metalBand = (.25f * r)..(.88f * r)
+        val hist = Array(sectors) { IntArray(256) }
+        val azimuth = FloatArray(pixels.size)
+        val radius = FloatArray(pixels.size)
+        for (i in pixels.indices) {
+            val x = i % n + .5f - r
+            val y = i / n + .5f - r
+            radius[i] = hypot(x, y)
+            azimuth[i] = ((atan2(y, x) + Math.PI.toFloat()) * binsPerRadian) % sectors
+            // Read the metal between the badge and the outer lip.
+            if (radius[i] in metalBand && Color.alpha(pixels[i]) >= 128)
+                hist[azimuth[i].toInt()][Color.green(pixels[i])]++
+        }
+        // A whole spoke pitch at each sample: its 95th percentile follows the silver, clear of the dark openings.
+        val light = IntArray(sectors) { i ->
+            val left = hist[(i + sectors - 1) % sectors]
+            val right = hist[i]
+            val fivePercent = (left.sum() + right.sum()) / 20
+            var count = 0
+            (255 downTo 1).firstOrNull { level ->
+                count += left[level] + right[level]
+                count > fivePercent
+            } ?: 0
+        }
+        val peak = light.max()
+        val dimmest = light.min()
+        if (dimmest == 0 || dimmest == peak) return null
+        val shadow = IntArray(pixels.size)
+        for (i in pixels.indices) {
+            val coverage = (r - radius[i] + .5f).coerceIn(0f, 1f)
+            if (coverage == 0f) continue
+            val sector = azimuth[i].toInt()
+            val fraction = azimuth[i] - sector
+            val level = light[sector] + fraction * (light[(sector + 1) % sectors] - light[sector])
+            // Fade the angular gradient to a single value at the centre of the hub.
+            val shade = ((1f - level / peak) * (radius[i] / (.2f * r)).coerceAtMost(1f) * 255).roundToInt()
+            val transmission = (255 - shade).coerceAtLeast(1)
+            fun lift(channel: Int) = ((channel * 255 + transmission / 2) / transmission).coerceAtMost(255)
+            val p = pixels[i]
+            val alpha = Color.alpha(p)
+            pixels[i] = Color.argb(alpha, lift(Color.red(p)), lift(Color.green(p)), lift(Color.blue(p)))
+            shadow[i] = (shade * coverage * alpha / 255f).roundToInt() shl 24
+        }
+        face.setPixels(pixels, 0, n, 0, 0, n, n)
+        return Bitmap.createBitmap(shadow, n, n, Bitmap.Config.ARGB_8888)
     }
 
     /** Average the turning pixels around the axle. Open spokes keep their coverage so the fixed brake shows through. */

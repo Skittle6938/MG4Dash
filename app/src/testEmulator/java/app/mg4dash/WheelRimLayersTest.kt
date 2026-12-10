@@ -215,6 +215,57 @@ class WheelRimLayersTest {
                 }
     }
 
+    /** Compare the silver faces on the lit side (lower right) and under the arch (upper left).
+     * A 72° sector includes a complete spoke pitch wherever the wheel is in its turn. */
+    private fun luxuryLightContrast(image: Bitmap, rim: CarMotion.Companion.Rim, scale: Float): Double {
+        val map = CarMotion.rimMatrix(rim).apply { postScale(scale, scale) }
+        fun silver(direction: Int): Int {
+            val samples = ArrayList<Int>()
+            val point = FloatArray(2)
+            for (degrees in direction - 36 until direction + 36 step 2) {
+                val angle = Math.toRadians(degrees.toDouble())
+                for (radius in 30..85 step 3) {
+                    point[0] = (radius * .01 * Math.cos(angle)).toFloat()
+                    point[1] = (radius * .01 * Math.sin(angle)).toFloat()
+                    map.mapPoints(point)
+                    samples += Color.green(image.getPixel(point[0].toInt(), point[1].toInt()))
+                }
+            }
+            samples.sort()
+            return samples[samples.size * 95 / 100]
+        }
+        val lit = silver(45)
+        val shade = silver(225)
+        return (lit - shade).toDouble() / (lit + shade)
+    }
+
+    @Test fun luxuryThreeQuarterLightingStaysWithTheCar() {
+        val phases = listOf(-36f, -108f, -180f, -252f)
+        val failures = mutableListOf<String>()
+        for (scale in listOf(1f, .32f)) for (speed in listOf(20f, 40f, 65f)) {
+            val s = shoot(PaintShop.View.Q34, PaintShop.Wheel.LUX18, phases, speedKmh = speed, scale = scale)
+            for ((axle, rim) in s.rims.withIndex()) {
+                val parked = luxuryLightContrast(s.car, rim, scale)
+                val turning = s.frames.map { luxuryLightContrast(it, rim, scale) }
+                if (parked < .035 || turning.any { it < parked * .45 })
+                    failures += "axle $axle, scale $scale, $speed km/h: parked $parked, turning $turning"
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test @org.junit.experimental.categories.Category(Screenshot::class)
+    fun luxuryLightingFrames() {
+        val folder = java.io.File("build/screenshots/luxury-light/frames").apply { mkdirs() }
+        val scale = .75f
+        val shot = shoot(PaintShop.View.Q34, PaintShop.Wheel.LUX18, (0 until 48).map { -7.5f * it }, speedKmh = 20f, scale = scale)
+        for ((i, frame) in shot.frames.withIndex()) for ((axle, rim) in shot.rims.withIndex()) {
+            val r = (maxOf(rim.a, rim.b) * scale * 1.65f).toInt()
+            val crop = Bitmap.createBitmap(frame, (rim.ex * scale).toInt() - r, (rim.ey * scale).toInt() - r, 2 * r, 2 * r)
+            java.io.File(folder, "${axle}_$i.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun theShadowedRearSpokesLeaveTheBrakeWhenTheyTurn() {
         val s = shoot(PaintShop.View.Q34, PaintShop.Wheel.XP18, listOf(-36f), spokes = false)
         val p = FloatArray(2)
