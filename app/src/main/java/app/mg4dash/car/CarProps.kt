@@ -317,6 +317,19 @@ object CarProps {
     private val areaCache =java.util.concurrent.ConcurrentHashMap<Int, Int>()
 
     /** Byte property (type 0x0070…), or null; areas tried: global then 0x1000000. */
+    /** The whole byte array of [id] in [area] only (the compatibility report shows each area apart). */
+    fun readBytesArea(id: Int, area: Int): ByteArray? {
+        if (!declares(id) || BuildConfig.MOCK) return null
+        val m = cpm ?: return null
+        return bounded(id) {
+            try {
+                val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                    .invoke(m, ByteArray::class.java, id, area)
+                pv?.javaClass?.getMethod("getValue")?.invoke(pv) as? ByteArray
+            } catch (_: Throwable) { null }
+        }
+    }
+
     fun readBytes(id: Int): ByteArray? {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return null
