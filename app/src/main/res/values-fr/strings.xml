@@ -566,6 +566,8 @@
     <string name="st_map_offline_switch_desc">Sans connexion data, sauf si toute la carte affichée est dans le cache hors ligne</string>
     <string name="st_map_radar">Radar de pluie</string>
     <string name="st_map_radar_desc">La pluie sur la carte, par RainViewer, rafraîchie toutes les 10 min quand la carte est affichée (un peu de données mobiles).</string>
+    <string name="st_map_guidance">Panneau de guidage</string>
+    <string name="st_map_guidance_desc">La prochaine manœuvre sur la carte pendant un itinéraire. Désactivé, la carte garde toute sa place ; le guidage reste affiché ailleurs.</string>
     <string name="st_use_location">Utiliser ma position</string>
     <string name="st_wx_model">Modèle météo : %1$s</string>
     <string name="wx_model_auto">Automatique (recommandé)</string>

@@ -566,6 +566,8 @@
     <string name="st_map_offline_switch_desc">Without data connection, unless all of the displayed map is in the offline cache</string>
     <string name="st_map_radar">Rain radar</string>
     <string name="st_map_radar_desc">Rain over the map, from RainViewer, refreshed every 10 min while the map is shown (a little mobile data).</string>
+    <string name="st_map_guidance">Guidance panel</string>
+    <string name="st_map_guidance_desc">The next turn over the map during a route. Off, the map keeps all its room; the guidance still shows elsewhere.</string>
     <string name="st_use_location">Use my position</string>
     <string name="st_wx_model">Weather model: %1$s</string>
     <string name="wx_model_auto">Automatic (recommended)</string>

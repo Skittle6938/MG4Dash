@@ -566,6 +566,8 @@
     <string name="st_map_offline_switch_desc">Ohne Datenverbindung, außer die gesamte angezeigte Karte ist im Offline-Cache</string>
     <string name="st_map_radar">Regenradar</string>
     <string name="st_map_radar_desc">Regen auf der Karte, von RainViewer, alle 10 Min. aktualisiert, solange die Karte angezeigt wird (etwas mobile Daten).</string>
+    <string name="st_map_guidance">Navigationsanzeige</string>
+    <string name="st_map_guidance_desc">Das nächste Abbiegen auf der Karte während einer Route. Aus: Die Karte behält ihren ganzen Platz, die Navigation bleibt anderswo sichtbar.</string>
     <string name="st_use_location">Meine Position verwenden</string>
     <string name="st_wx_model">Wettermodell: %1$s</string>
     <string name="wx_model_auto">Automatisch (empfohlen)</string>

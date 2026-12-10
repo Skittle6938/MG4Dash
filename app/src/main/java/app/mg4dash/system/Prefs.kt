@@ -164,6 +164,8 @@ class Prefs(context: Context) {
     var mapOfflineSwitch by bool("map_offline_switch", true)
     /** Rain radar over the OpenStreetMap map (#200, RainViewer), off by default. */
     var mapRadar by bool("map_radar", false)
+    /** The guidance panel over the OpenStreetMap map (10/12, Marc): off, the map keeps all its room; the guidance goes on elsewhere. */
+    var mapGuidance by bool("map_guidance", true)
 
     /**
      * The radar switched (#200, Marc 09/12): on, the map comes out to [RADAR_ZOOM] where showers show (RainViewer

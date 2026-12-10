@@ -54,4 +54,7 @@ class MapOptionsShots {
     }
 
     @Test fun radarOnLight() { shot(act(2), { it.switchRadar(true) }, "map_options_radar_on_light.png") }
+
+    /** 10/12: the guidance panel switch, turned off. */
+    @Test fun guidanceOff() { shot(act(1), { it.mapGuidance = false }, "map_options_guidance_off.png") }
 }
