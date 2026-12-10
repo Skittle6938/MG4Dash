@@ -31,6 +31,33 @@ import java.net.URLEncoder
  * a few car measurements (battery, range, climate). No position, VIN or account.
  */
 object Compat {
+    /** The car's configuration bytes compared between versions: 0x21704200 to 0x2170427f. */
+    internal val CALIBRATION = 0x21704200..0x2170427f
+
+    /**
+     * Never in the report, which ends in public issues: the car's identifiers (ECU_HN, BT MAC, WiFi MAC, part
+     * number, software number, versions).
+     */
+    internal val CALIBRATION_PRIVATE = setOf(0x21704254, 0x21704256, 0x21704258, 0x2170425d, 0x2170425e) + (0x2170427b..0x2170427e)
+
+    /**
+     * "4202=02 4211=01 …" for the declared ids, private ones left out; arrays longer than two bytes give only
+     * their length ("len 17"). [read] gives the global area's array, null when unreadable.
+     */
+    internal fun calibrationText(declared: (Int) -> Boolean, read: (Int) -> ByteArray?): String =
+        CALIBRATION.filter { it !in CALIBRATION_PRIVATE && declared(it) }.mapNotNull { id ->
+            val b = read(id) ?: return@mapNotNull null
+            val v = if (b.size <= 2) b.joinToString("") { String.format("%02x", it) } else "len ${b.size}"
+            "${String.format("%04x", id and 0xffff)}=$v"
+        }.joinToString(" ").ifEmpty { "—" }
+
+    /** [calibrationText] on a thread of its own, 3 s at most (a stalled car read leaves "timeout"). */
+    private fun calibrationOffMain(declared: (Int) -> Boolean): String {
+        val task = java.util.concurrent.FutureTask { calibrationText(declared) { CarProps.readBytesArea(it, 0x1000000) } }
+        Thread(task, "compat-calibration").apply { isDaemon = true }.start()
+        return try { task.get(3, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { "timeout" }
+    }
+
     private const val ISSUES = "https://github.com/Skittle6938/MG4Dash/issues/new"
 
     fun report(a: Activity): String {
@@ -71,6 +98,7 @@ object Compat {
             fun hexArea(id: Int, area: Int) = CarProps.readBytesArea(id, area)?.let { b -> "[" + b.joinToString(" ") { String.format("%02x", it) } + "]" } ?: "—"
             fun cfg(id: Int) = "${hexArea(id, 0x1000000)}/${hexArea(id, 0)}"
             appendLine("Equipment bytes: seats ${cfg(0x21704202)} · wheel ${cfg(0x21704211)} · keys ${cfg(0x21704246)} · battery ${cfg(0x21704244)} (model used ${app.mg4dash.system.Prefs(a).batteryModel})")
+            appendLine("Calibration: " + calibrationOffMain { id -> CarProps.listed(id) != false && CarProps.declares(id) })
             appendLine("Drive side: ${CarProps.readBytes(CarProps.CAL_DRIVE_HDL_TYPE)?.joinToString("") { String.format("%02x", it) } ?: "—"} (${when (CarProps.rightHandDrive()) { true -> "right-hand"; false -> "left-hand"; null -> "?" }})")
             // Wipers and rain sensor (read only): equipment and current state
             fun ints(vararg p: Pair<String, Int>) = p.joinToString(" · ") { (n, id) -> "$n ${CarProps.getInt(id) ?: "—"}" }
