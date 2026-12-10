@@ -2,6 +2,24 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta2 (2026-12-10)
+
+## What's new
+
+- **Battery detected by itself**: until you choose one, MG4Dash tells the 51, 64 or 77 kWh battery from the pack voltage at rest, once, and shares it with MG4Link. A choice made by hand in either app switches the other.
+- **Heated seats and steering wheel (#206)**: on SWI69, SWI131 and SWI132 they follow what the car declares, like the stock climate screen. An SWI133 is taken for a 64 kWh until a battery is known, so they show on a fresh install.
+- **Screen turning on with the car locked (#203)**: MG4Dash only turns the screen back on at start if it had turned it off itself.
+- **Trip split in two (#205)**: a restart of MG4Dash during a drive no longer splits the trip.
+- **Steering wheel stars (#207)**: a star can open Android Auto (the same as the bar's button).
+- **Window calibration (#198)**: no longer needs the lever read in P.
+- **Energy flow card (#197)**: a new home card showing where the energy goes.
+- **OpenStreetMap map**: the guidance panel can be turned off.
+- **Climate pop-up**: the calibrated set point is shown at the first opening after a start too.
+- **Car views**: rear wheels turn in the three-quarter view (#202), XPower wheels and brakes fixed, Luxury 18-inch wheel lighting fixed, cable animated when plugged in.
+- **Compatibility report**: the car's equipment and configuration bytes and the battery detection, to recognise more cars.
+- **Smaller app**: 21.3 MB to 16.1 MB, nothing removed.
+- **Reliability**: installs, downloads, climate commands, window closing and the SAIC overlays at start made sturdier.
+
 ## 1.9.2-beta1 (2026-12-09)
 
 ## What's new
