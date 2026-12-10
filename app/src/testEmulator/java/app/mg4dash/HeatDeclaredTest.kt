@@ -112,4 +112,17 @@ class HeatDeclaredTest {
         assertEquals(2, CarBridge.seatFromByte(0xff)); assertEquals(2, CarBridge.seatFromByte(-1)); assertEquals(4, CarBridge.seatFromByte(4))
         assertEquals(null, CarBridge.seatFromByte(null))
     }
+
+    @Test fun wheelByteFf() {
+        // SAIC keeps the signed byte (-1 for 0xff); both sides from 0 to 255 here
+        assertEquals(255, CarBridge.wheelFromByte(-1)); assertEquals(255, CarBridge.wheelFromService(255)); assertEquals(255, CarBridge.wheelFromService(-1))
+        val p = probe()
+        assertEquals(null, p.step(0, CarBridge.wheelFromService(255), CarBridge.wheelFromByte(-1)))
+        assertEquals(255, p.step(S, CarBridge.wheelFromService(-1), CarBridge.wheelFromByte(-1)))
+        // Kept 0xff: wheel hidden, even set on 64 kWh
+        assertFalse(CarBridge.wheelShown(0, 64, Firmware.Gen.SWI69, true, 255))
+        // 0: shown, as before
+        assertEquals(0, CarBridge.wheelFromByte(0))
+        assertTrue(CarBridge.wheelShown(0, 51, Firmware.Gen.SWI69, true, 0))
+    }
 }

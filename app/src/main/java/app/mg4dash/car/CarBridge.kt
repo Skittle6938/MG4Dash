@@ -499,8 +499,13 @@ object CarBridge {
 
     /** The seats' byte 0x21704202 as the service gives it (0xff, unreadable, is 2: CarAdapter fetchSeatHeatConfigData). */
     internal fun seatFromByte(b: Int?): Int? = b?.let { val v = it and 0xff; if (v == 0xff) 2 else v }
-    /** The wheel's byte 0x21704211 (CAL_AUDIO in the SDK, read for the wheel by CarAdapter fetchSteeringWheelHeatConfigData). */
-    internal fun wheelFromByte(b: Int?): Int? = b
+    /**
+     * The wheel's byte 0x21704211 (CAL_AUDIO in the SDK, read for the wheel by CarAdapter fetchSteeringWheelHeatConfigData
+     * l. 887-898: the first byte as it is, signed, so 0xff gives -1; an empty array or an error leaves its default 1).
+     * Kept from 0 to 255 here, the service's value too ([wheelFromService]): a stable 0xff is kept and hides the wheel.
+     */
+    internal fun wheelFromByte(b: Int?): Int? = b?.and(0xff)
+    internal fun wheelFromService(v: Int?): Int? = v?.and(0xff)
 
     private val seatProbe = DeclaredProbe("seats")
     private val wheelProbe = DeclaredProbe("wheel")
@@ -519,17 +524,19 @@ object CarBridge {
             if (sp.getInt(key, -1) != v) { sp.edit().putInt(key, v).apply(); Log.i(TAG, "heating declared kept: $key = $v") }
         }
         if (seatProbe.due(now)) seatProbe.step(now, seatSvc, seatFromByte(byte(0x21704202)))?.let { keep(PREF_HEAT_SEAT, it) }
-        if (wheelProbe.due(now)) wheelProbe.step(now, wheelSvc, wheelFromByte(byte(0x21704211)))?.let { keep(PREF_HEAT_WHEEL, it) }
+        if (wheelProbe.due(now)) wheelProbe.step(now, wheelFromService(wheelSvc), wheelFromByte(byte(0x21704211)))?.let { keep(PREF_HEAT_WHEEL, it) }
     }
 
-    /** For the compatibility report: yes / no / unknown for what is kept. */
+    /** For the compatibility report: the car model, the values kept, what is shown, the setting. */
     fun heatDeclaredText(context: Context): String {
         val p = app.mg4dash.system.Prefs(context)
         fun yn(b: Boolean) = if (b) "yes" else "no"
         val declared = Firmware.gen in DECLARED_HEAT_FIRMWARES
-        fun one(key: String, shown: Boolean) = if (declared && declaredHeat(p, key) != null) yn(shown) else "unknown→${yn(shown)}"
+        fun kept(key: String) = (if (declared) declaredHeat(p, key) else null)?.toString() ?: "—"
         val model = try { adapter?.queryClient(2)?.let { ConfigService(it).carModelConfig } } catch (_: Exception) { null }
-        return "model ${model ?: "—"}; kept seats ${one(PREF_HEAT_SEAT, seatsShown(context))} wheel ${one(PREF_HEAT_WHEEL, wheelShown(context))}"
+        val setting = when (p.heatedSeats) { 1 -> "shown"; 2 -> "hidden"; else -> "auto" }
+        return "model ${model ?: "—"}; kept seat=${kept(PREF_HEAT_SEAT)} wheel=${kept(PREF_HEAT_WHEEL)}; " +
+            "shown seats ${yn(seatsShown(context))} wheel ${yn(wheelShown(context))}; setting $setting"
     }
 
     /** Firmwares whose cars all have heated seats and wheel, whatever the battery chosen (#195: SWI165 hid them). */
