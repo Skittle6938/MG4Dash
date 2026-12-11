@@ -13,6 +13,8 @@ import android.os.SystemClock
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
+import app.mg4dash.system.Prefs
+import app.mg4dash.ui.PowerBar
 import app.mg4dash.ui.Themes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.min
@@ -40,7 +42,6 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     private val metal = ColorUtils.blendARGB(dark, bright, .44f)
     private val rubber = ColorUtils.blendARGB(dark, metal, .36f)
     private val green = Themes.energy(context)
-    private val blue = colour(R.color.accent_cold)
     private val amber = colour(R.color.accent_heat)
     private val tyreFinish = LinearGradient(0f, -32f, 0f, 32f, intArrayOf(metal, rubber, dark, rubber), null, Shader.TileMode.CLAMP)
     private val motorFinish = LinearGradient(-45f, 0f, 45f, 0f, intArrayOf(rubber, metal, bright, metal, rubber), null, Shader.TileMode.CLAMP)
@@ -50,10 +51,14 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     /** The flow's colour on strokes, outlines and pads: lifted 25 % towards [bright] to stand out on the card. */
     private fun lit(ink: Int) = ColorUtils.blendARGB(ink, bright, .25f)
 
-    fun ink(mode: EnergyFlow): Int = when (mode) {
-        EnergyFlow.REGEN -> blue
+    /** The flow's colour: driving takes the Energy card's power bar colour for this car's range, regen and charging green. */
+    fun ink(frame: FlowFrame): Int = when (frame.mode) {
+        EnergyFlow.REGEN, EnergyFlow.CHARGE -> green
         EnergyFlow.V2L -> amber
-        EnergyFlow.AWD, EnergyFlow.REAR, EnergyFlow.CHARGE -> green
+        EnergyFlow.AWD, EnergyFlow.REAR -> {
+            val p = Prefs(context)
+            PowerBar.drawColor(context, frame.kw ?: 0f, PowerBar.continuousFor(p.batteryModel, p.xpower), PowerBar.peakFor(p.batteryModel, p.xpower))
+        }
         else -> colour(R.color.text_sub)
     }
 
@@ -70,7 +75,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
         val mode = frame.mode
         val animated = live && mode.animates && ValueAnimator.areAnimatorsEnabled()
         val phase = if (animated) (SystemClock.uptimeMillis() % 1280) / 1280f else .5f
-        val ink = ink(mode)
+        val ink = ink(frame)
         canvas.save()
         canvas.translate(width / 2f, height / 2f)
         canvas.scale(s, s)

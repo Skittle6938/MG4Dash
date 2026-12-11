@@ -192,7 +192,7 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
             null -> ""
         }
         status.setText(frame.label)
-        dot.setColor(diagram.ink(frame.mode))
+        dot.setColor(diagram.ink(frame))
         power.text = frame.kw?.let {
             val sign = when { it >= .05f -> "+"; it <= -.05f -> "−"; else -> "" }
             "$sign${ChargeText.kw(abs(it))} kW"
