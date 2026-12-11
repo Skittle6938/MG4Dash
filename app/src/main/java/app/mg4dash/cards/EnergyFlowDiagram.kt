@@ -29,11 +29,12 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
         set(value) { if (field != value) { field = value; invalidate() } }
 
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val photo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = 50 }
-    private val photoBox = RectF(0f, 0f, 720f, 1200f)
-    private val arrow = Path().apply { moveTo(-12f, -10f); lineTo(0f, 0f); lineTo(-12f, 10f) }
     private fun colour(id: Int) = Themes.color(context, id)
     private val light = Themes.isLight(context)
+    // The see-through car: fainter on a light card, stronger on a dark one where it would fade away
+    internal val photo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = if (light) 50 else 89 }
+    private val photoBox = RectF(0f, 0f, 720f, 1200f)
+    private val arrow = Path().apply { moveTo(-12f, -10f); lineTo(0f, 0f); lineTo(-12f, 10f) }
     private val dark = colour(if (light) R.color.text_value else R.color.bg_top)
     private val bright = colour(if (light) R.color.bg_top else R.color.text_value)
     private val metal = ColorUtils.blendARGB(dark, bright, .44f)
@@ -151,7 +152,14 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     }
 
     private fun battery(c: Canvas, ink: Int, phase: Float) {
-        box(c, 425f, 202f, 392f, 116f, 16f, metal)
+        // The frame takes the flow's colour, like the tyres and motors, whenever energy goes in or out
+        val active = frame.mode.animates
+        if (active) {
+            pen.style = Paint.Style.STROKE
+            pen.color = ColorUtils.setAlphaComponent(ink, 89); pen.strokeWidth = 26f
+            c.drawRoundRect(425f, 202f, 817f, 318f, 16f, 16f, pen)
+        }
+        box(c, 425f, 202f, 392f, 116f, 16f, if (active) lit(ink) else metal)
         box(c, 433f, 209f, 376f, 102f, 10f, dark)
         val level = frame.soc
         val step = 354f / 14
