@@ -47,6 +47,8 @@ class MediaStyle private constructor(
     private lateinit var texts: List<TextView>
     private lateinit var skips: List<ImageView>
     private var plain: Boolean? = null
+    /** An FM logo shown (12/12, Marc): texts placed as on a picture, in the theme's colours, nothing darkened. */
+    private var themed = false
     /** The card's panel, whose outline is only shown without an image (#36). */
     private var panel: LinearLayout? = null
     private lateinit var radioLine: TextView
@@ -225,22 +227,36 @@ class MediaStyle private constructor(
         progress?.progressBackgroundTintList = ColorStateList.valueOf(if (bare) Themes.color(a, R.color.gauge_off) else 0x55FFFFFF)
     }
 
+    /** The texts of [styleTexts] (false), in the theme's colours: no shadow, no darkening (an FM logo, 12/12). */
+    private fun themeTexts() {
+        themed = true
+        val (title, artist) = texts
+        val main = Themes.color(a, R.color.text_value)
+        title.setTextColor(main); title.setShadowLayer(0f, 0f, 0f, 0)
+        artist.setTextColor(Themes.color(a, R.color.text_sub)); artist.setShadowLayer(0f, 0f, 0f, 0)
+        radioLine.setTextColor(main); radioLine.setShadowLayer(0f, 0f, 0f, 0)
+        headTitle?.setTextColor(Themes.color(a, R.color.text_title))
+        skips.forEach { it.imageTintList = ColorStateList.valueOf(main) }
+        shade.visibility = View.GONE
+        progress?.progressBackgroundTintList = ColorStateList.valueOf(Themes.color(a, R.color.gauge_off))
+    }
+
     /** FM or AM radio, after [update]: smaller, greyed frequency, then the RDS text line. */
     fun radioLines(analog: Boolean, text: String) {
         if (!::frame.isInitialized) return
         val bare = plain == true
         val artist = texts[1]
-        val sub = if (bare) Themes.color(a, R.color.text_sub) else 0xFFE6E6E6.toInt()
+        val sub = if (bare || themed) Themes.color(a, R.color.text_sub) else 0xFFE6E6E6.toInt()
         artist.textSize = if (bare) (if (analog) 21f else 26f) else (if (analog) 18f else 22f)
-        artist.setTextColor(if (analog && bare) Themes.color(a, R.color.text_disabled) else sub)
+        artist.setTextColor(if (analog && (bare || themed)) Themes.color(a, R.color.text_disabled) else sub)
         // FM / AM: the RDS name is the title and the frequency the line under it, as in 1.8.1-beta3; it only goes where
         // the card has no room for it (29/11, Marc: a Grand affichage half), measured by the column ([fitStep])
         this.analog = analog
         artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
         radioLine.put(text)
         radioLine.textSize = if (bare) 26f else 22f
-        // Over a picture (DAB or an FM logo) the RDS text in white, easier to read than grey (11/12, Marc)
-        radioLine.setTextColor(if (bare) sub else Color.WHITE)
+        // With an FM logo the RDS text as clear as the station's name (12/12, Marc)
+        radioLine.setTextColor(if (themed) Themes.color(a, R.color.text_value) else sub)
         radioLine.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
     }
 
@@ -255,6 +271,7 @@ class MediaStyle private constructor(
         val prepared = if (logo) source?.let { logo(it, Themes.color(a, R.color.bg_top)) } else null
         val art = if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
         logoShown = prepared != null
+        if (!logoShown) { picture.imageAlpha = 255; if (themed) { themed = false; plain = null } }
         logoEdge = prepared?.edge
         logoAccent = prepared?.let { vividColor(it.trimmed) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
@@ -262,11 +279,12 @@ class MediaStyle private constructor(
         showOutline(art == null || logoShown)
         insetInsideOutline(logoShown)
         if (logoShown && art != null) {
-            // A station logo, see-through or not: the card's panel and outline kept, the logo smaller on the right; the
-            // texts as on a DAB picture, near the buttons, white over the same darkening (11/12, Marc); the source line in
-            // the theme's colour (the darkening is light at the top); the button in the logo's colour
+            // A station logo, see-through or not: the card's panel and outline kept, the logo smaller on the right and
+            // toned down ([LOGO_ALPHA]); the texts placed as on a DAB picture, near the buttons, in the theme's colours,
+            // nothing darkened (12/12, Marc); the button in the logo's colour
             styleTexts(false)
-            headTitle?.setTextColor(Themes.color(a, R.color.text_title))
+            themeTexts()
+            picture.imageAlpha = LOGO_ALPHA
             lastArt = art; shownFor = 0
             frame.setBackgroundColor(Color.TRANSPARENT)
             picture.imageTintList = null
@@ -343,6 +361,8 @@ class MediaStyle private constructor(
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (11/12, Marc chose C on the mock-up, 70 %). */
         internal const val LOGO_SCALE = 0.70f
+        /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
+        internal const val LOGO_ALPHA = 217
 
         fun apply(a: Activity, b: ActivityMainBinding): MediaStyle? = try {
             MediaStyle(a, b.mediaPlay, b.mediaProgress).apply {

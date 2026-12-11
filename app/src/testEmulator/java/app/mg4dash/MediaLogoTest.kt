@@ -177,14 +177,14 @@ class MediaLogoTest {
                 a.findViewById<android.widget.TextView>(R.id.mediaTitle).text = "Radio Fictive"
                 ms.radioLines(true, "Le direct")
             }
-            // Texts as on a DAB picture (11/12): white
-            assertEquals("title ($look)", Color.WHITE, a.findViewById<android.widget.TextView>(R.id.mediaTitle).currentTextColor)
+            // Texts in the theme's colours (12/12)
+            assertEquals("title ($look)", Themes.color(a, R.color.text_value), a.findViewById<android.widget.TextView>(R.id.mediaTitle).currentTextColor)
             a.finish()
         }
     }
 
     /** The texts' places, colours and the darkening of a card showing [now]. */
-    private data class Look(val title: Int, val sub: Int, val rds: Int, val titleColour: Int, val rdsColour: Int, val shade: Int)
+    private data class Look(val title: Int, val sub: Int, val rds: Int, val titleColour: Int, val rdsColour: Int, val shade: Int, val alpha: Int, val value: Int)
     private fun look(theme: Int, now: MediaHub.NowPlaying): Look {
         val app = RuntimeEnvironment.getApplication()
         Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).commit()
@@ -204,12 +204,13 @@ class MediaLogoTest {
         fun y(v: View) = IntArray(2).also { v.getLocationInWindow(it) }[1]
         val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
         val shade = MediaStyle::class.java.getDeclaredField("shade").apply { isAccessible = true }.get(ms) as View
-        val out = Look(y(title), y(sub), y(rds), title.currentTextColor, rds.currentTextColor, shade.visibility)
+        val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
+        val out = Look(y(title), y(sub), y(rds), title.currentTextColor, rds.currentTextColor, shade.visibility, picture.imageAlpha, Themes.color(a, R.color.text_value))
         a.finish()
         return out
     }
 
-    /** An FM logo (11/12, Marc): the texts placed and coloured as on a DAB picture, over the same darkening. */
+    /** An FM logo (12/12, Marc): texts placed as on a DAB picture, in the theme's colours; only the logo toned down. */
     @Test fun logoTextsSitAsOnADabPicture() {
         val cover = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7A5C3A.toInt()) }
         for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
@@ -220,13 +221,19 @@ class MediaLogoTest {
             assertEquals("title as on a picture ($name)", dab.title, logo.title)
             assertEquals("frequency as on a picture ($name)", dab.sub, logo.sub)
             assertEquals("RDS line as on a picture ($name)", dab.rds, logo.rds)
-            assertEquals("white title ($name)", Color.WHITE, logo.titleColour)
-            assertEquals("white RDS ($name)", Color.WHITE, logo.rdsColour)
-            assertEquals("darkening ($name)", View.VISIBLE, logo.shade)
-            assertEquals("same darkening as a picture ($name)", dab.shade, logo.shade)
+            assertEquals("title in the theme's colour ($name)", logo.value, logo.titleColour)
+            assertEquals("RDS as the title ($name)", logo.titleColour, logo.rdsColour)
+            assertEquals("no darkening with a logo ($name)", View.GONE, logo.shade)
+            assertEquals("logo toned down ($name)", MediaStyle.LOGO_ALPHA, logo.alpha)
+            // DAB picture unchanged: white title, light grey RDS, darkening, full picture
+            assertEquals("DAB title ($name)", Color.WHITE, dab.titleColour)
+            assertEquals("DAB RDS ($name)", 0xFFE6E6E6.toInt(), dab.rdsColour)
+            assertEquals("DAB darkening ($name)", View.VISIBLE, dab.shade)
+            assertEquals("DAB picture ($name)", 255, dab.alpha)
             // Without a logo: the no-picture look, unchanged
             val bare = look(theme, base)
             assertEquals("no logo, no darkening ($name)", View.GONE, bare.shade)
+            assertEquals("no logo, full alpha ($name)", 255, bare.alpha)
         }
     }
 
