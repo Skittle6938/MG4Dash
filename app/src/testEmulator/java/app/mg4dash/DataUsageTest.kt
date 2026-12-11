@@ -75,6 +75,50 @@ class DataUsageTest {
         assertTrue(Use.values().filter { it != Use.WEB }.all { it.tag != 0 })
     }
 
+    // ── MG4Radio (Radio Dash's FM logos, its own tag) ──
+
+    @Test fun mg4RadioIsLastWithItsOwnTag() {
+        assertEquals(0x4D47000A, DataUsage.MG4RADIO_TAG)
+        assertEquals(DataUsage.MG4RADIO_TAG, Use.MG4RADIO.tag)
+        assertEquals("last: the days stored keep their order", Use.values().last(), Use.MG4RADIO)
+        assertEquals(Use.MG4LINK.ordinal + 1, Use.MG4RADIO.ordinal)
+        val colours = Use.values().filter { it != Use.MG4RADIO }.map { it.colorRes }
+        assertFalse("a colour of its own", Use.MG4RADIO.colorRes in colours)
+    }
+
+    @Test fun daysStoredBeforeMg4RadioReadTheSameAndZeroForIt() {
+        // A day stored by 1.9.2-beta4: nine values, MG4Link last
+        val old = DataUsage.parse("5000000,40000000,1000000,370000,300000,200000,400000,0,12000000")
+        assertEquals(Use.values().size, old.size)
+        assertEquals(5_000_000L, old[Use.MAP.ordinal]); assertEquals(40_000_000L, old[Use.UPDATES.ordinal])
+        assertEquals(12_000_000L, old[Use.MG4LINK.ordinal])
+        assertEquals(0L, old[Use.MG4RADIO.ordinal])
+        assertEquals(59_270_000L, old.sum())
+        assertArrayEquals(LongArray(Use.values().size), DataUsage.parse(null))
+        val now = DataUsage.parse("1,2,3,4,5,6,7,8,9,10")
+        assertEquals(10L, now[Use.MG4RADIO.ordinal])
+    }
+
+    @Test fun mg4RadioCountsInTheQuotaOnItsOwnLine() {
+        val n = Use.values().size
+        val g = LongArray(n).also { it[Use.MG4RADIO.ordinal] = 2 * mb; it[Use.MAP.ordinal] = 5 * mb }
+        val w = LongArray(n).also { it[Use.MG4RADIO.ordinal] = 1 * mb }
+        val s = Snapshot(listOf(Day(20261211, g, w)), true)
+        assertEquals("in the quota and the alert", 7 * mb, s.total)
+        assertEquals(2 * mb, s.of(Use.MG4RADIO))
+        assertEquals(1 * mb, s.of(Use.MG4RADIO, g = false, w = true))
+        assertEquals(3 * mb, s.of(Use.MG4RADIO, g = true, w = true))
+        assertEquals("never in another line", 0L, s.of(Use.MG4LINK, g = true, w = true))
+        assertEquals(s.total, Use.values().sumOf { s.of(it) })
+    }
+
+    @Test fun mg4RadioLineOnlyWithRadioDashOrBytes() {
+        assertFalse(DataUsage.shows(Use.MG4RADIO, 0L, radioInstalled = false))
+        assertTrue(DataUsage.shows(Use.MG4RADIO, 0L, radioInstalled = true))
+        assertTrue("bytes left after an uninstall", DataUsage.shows(Use.MG4RADIO, 1L, radioInstalled = false))
+        assertTrue("the others always", Use.values().filter { it != Use.MG4RADIO }.all { DataUsage.shows(it, 0L, false) })
+    }
+
     // ── Quota bar and thresholds ──
 
     @Test fun quotaScaleGrowsPastTheLimit() {

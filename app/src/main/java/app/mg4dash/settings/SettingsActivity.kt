@@ -713,6 +713,9 @@ class SettingsActivity : AppCompatActivity() {
         }
         netRow.addView(detailTotal)
         total.addView(netRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        val shareLines = HashMap<DataUsage.Use, View>()
+        val legendItems = HashMap<DataUsage.Use, List<View>>()
+        val radioInstalled = app.mg4dash.system.RadioDashUpdater.installed(this)
         val shares = DataUsage.Use.values().map { u ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             line.addView(TextView(pageContext).apply {
@@ -726,6 +729,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             line.addView(value, LinearLayout.LayoutParams(dp(160), -2))
             total.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+            shareLines[u] = line
             Triple(u, bar, value)
         }
         val note = text(total, "", R.color.text_title).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) }
@@ -739,12 +743,15 @@ class SettingsActivity : AppCompatActivity() {
         val legend = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         DataUsage.Use.values().forEach { u ->
             val useColor = color(u.colorRes)
-            legend.addView(View(this).apply {
+            val dot = View(this).apply {
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(3).toFloat(); setColor(useColor) }
-            }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(8) })
-            legend.addView(TextView(pageContext).apply {
+            }
+            legend.addView(dot, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(8) })
+            val name = TextView(pageContext).apply {
                 text = getString(u.label); setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); maxLines = 1
-            }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(18) })
+            }
+            legend.addView(name, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(18) })
+            legendItems[u] = listOf(dot, name)
         }
         daily.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(legend) },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
@@ -782,6 +789,10 @@ class SettingsActivity : AppCompatActivity() {
             amount.text = DataUsage.format(this, s.total)
             quota.used = s.total; quota.threshold = DataUsage.threshold(this)
             val max = DataUsage.Use.values().maxOf { s.of(it, g, w) }.coerceAtLeast(1L)
+            for (u in DataUsage.Use.values()) {
+                val v = if (DataUsage.shows(u, s.of(u, true, true), radioInstalled)) View.VISIBLE else View.GONE
+                shareLines[u]?.visibility = v; legendItems[u]?.forEach { it.visibility = v }
+            }
             shares.forEach { (u, bar, value) ->
                 val b = s.of(u, g, w)
                 bar.fraction = b.toFloat() / max

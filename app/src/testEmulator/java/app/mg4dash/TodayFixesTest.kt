@@ -72,7 +72,7 @@ class TodayFixesTest {
         assertEquals(DataUsage.MG4LINK_TAG, Use.MG4LINK.tag)
         val tags = Use.values().map { it.tag }.filter { it != 0 }
         assertEquals("every tag its own line", tags.size, tags.toSet().size)
-        assertEquals("added last: the days stored keep their order", Use.values().last(), Use.MG4LINK)
+        assertEquals("added after the others: the days stored keep their order", Use.values().size - 2, Use.MG4LINK.ordinal)
         val n = Use.values().size
         val g = LongArray(n).also { it[Use.MG4LINK.ordinal] = 12_000_000L; it[Use.MAP.ordinal] = 5_000_000L }
         val w = LongArray(n).also { it[Use.MG4LINK.ordinal] = 3_000_000L }

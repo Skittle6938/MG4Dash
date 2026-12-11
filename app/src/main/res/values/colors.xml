@@ -26,5 +26,7 @@
     <color name="accent_battery">#FFB388FF</color>
     <color name="accent_action">#FF40C4FF</color>
     <color name="accent_danger">#FFFF5252</color>
+    <!-- MG4Radio's line in the data counter: apart from every other line's colour -->
+    <color name="du_radio">#FFFF4F9A</color>
     <color name="gauge_off">#FF262D3D</color>
 </resources>
