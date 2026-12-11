@@ -101,6 +101,21 @@ class EnergyFlowCardTest {
         assertEquals(listOf(false, false, false), changes(EnergyFlow.AWD, true, live = false))
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun uprightTheBatteryFillsFromTheBottom() {
+        fun greenness(portrait: Boolean, x: Int, y: Int): Int {
+            val (w, h) = if (portrait) 277 to 600 else 600 to 277
+            val diagram = EnergyFlowDiagram(RuntimeEnvironment.getApplication()).apply {
+                this.portrait = portrait; layout(0, 0, w, h); frame = FlowFrame(EnergyFlow.CONNECTED, false, 10f)
+            }
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { diagram.draw(Canvas(it)) }
+            return bmp.getPixel(x, y).let { android.graphics.Color.green(it) - android.graphics.Color.red(it) }
+        }
+        // First and last cell centres: landscape left/right, upright top/bottom (x runs downwards once turned).
+        assertTrue(greenness(false, 228, 138) > greenness(false, 391, 138) + 20)
+        assertTrue(greenness(true, 138, 391) > greenness(true, 138, 228) + 20)
+    }
+
     @Test fun cardUsesTheFrameAndChangesOrientationWithItsPlace() {
         val ctx = RuntimeEnvironment.getApplication()
         val card = HomeCards.create(HomeSlots.Card.ENERGY_FLOW, ctx) as EnergyFlowCard

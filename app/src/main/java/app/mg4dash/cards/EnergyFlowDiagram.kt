@@ -75,7 +75,8 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
         canvas.scale(s, s)
         if (portrait) canvas.rotate(90f)
         canvas.translate(-600f, -260f)
-        axle(canvas, 271f, frame.dual == true, frame.frontLit, ink, phase)
+        // Only an all-wheel-drive car gets a front axle: the see-through car already shows its wheels
+        if (frame.dual == true) axle(canvas, 271f, true, frame.frontLit, ink, phase)
         axle(canvas, 978f, true, frame.rearLit, ink, phase)
         battery(canvas, ink, phase)
         body?.let {
@@ -114,10 +115,9 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     }
 
     private fun axle(c: Canvas, x: Float, motor: Boolean, active: Boolean, ink: Int, phase: Float) {
-        val halfMotor = if (motor) 77f else 0f
-        shaft(c, x, 260f - halfMotor, -90f, 164f - halfMotor, active, ink, phase)
-        shaft(c, x, 260f + halfMotor, 90f, 164f - halfMotor, active, ink, phase)
         if (motor) {
+            shaft(c, x, 183f, -90f, 87f, active, ink, phase)
+            shaft(c, x, 337f, 90f, 87f, active, ink, phase)
             val front = x < 600f
             shaft(c, if (front) 427f else 815f, 260f, if (front) 180f else 0f,
                 if (front) 112f else 119f, active, ink, phase)
@@ -159,14 +159,16 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
             val x = 444f + step * i
             val w = step - 4f
             box(c, x, 219f, w, 82f, 4f, rubber)
-            val fraction = ((level ?: 0f) * .14f - i).coerceIn(0f, 1f)
+            // Upright, x runs downwards: fill from the far end so the green rises from the bottom
+            val fraction = ((level ?: 0f) * .14f - (if (portrait) 13 - i else i)).coerceIn(0f, 1f)
             if (fraction > 0) {
-                c.save(); c.clipRect(x, 219f, x + fraction * w, 301f)
+                c.save()
+                if (portrait) c.clipRect(x + (1 - fraction) * w, 219f, x + w, 301f) else c.clipRect(x, 219f, x + fraction * w, 301f)
                 box(c, x, 219f, w, 82f, 4f, green, cellFinish); c.restore()
             }
         }
         if (frame.mode == EnergyFlow.CHARGE || frame.mode == EnergyFlow.V2L || (frame.mode == EnergyFlow.REGEN && frame.dual == null)) {
-            val travel = if (frame.mode == EnergyFlow.V2L) 1f - phase else phase
+            val travel = if ((frame.mode == EnergyFlow.V2L) != portrait) 1f - phase else phase
             // A wide sweep over the cells (8 above and below them), lifted towards bright, on a halo of the flow's colour
             val x = 444f + (354f - 44f) * travel
             val alpha = (255 * sin(Math.PI * phase)).toInt().coerceIn(0, 255)
