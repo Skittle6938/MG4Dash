@@ -131,6 +131,7 @@ class MediaStyle private constructor(
     private fun placeFade() {
         val w = frame.width; val h = frame.height
         val art = lastArt
+        if (logoShown) { placeLogo(); return }
         if (w == 0 || h == 0 || art == null) { fade.visibility = View.GONE; return }
         if (shownFor != w * 10000 + h) {
             shownFor = w * 10000 + h
@@ -152,6 +153,62 @@ class MediaStyle private constructor(
         fade.visibility = if (imgW < w) View.VISIBLE else View.GONE
     }
     private var shownFor = 0
+
+    /**
+     * A station logo (#210, 11/12, Marc: size C): [LOGO_SCALE] of the largest size that fits inside the outline,
+     * raised to the top right corner, the same margin at the top and on the right (under the source's header when
+     * it would overlap it). When the texts on the left would still run over it, it gets smaller to stay above them,
+     * never under [LOGO_MIN_SCALE] (a narrow card: the texts then go over its lower part).
+     */
+    private fun placeLogo() {
+        fade.visibility = View.GONE
+        val w = picture.width; val h = picture.height
+        val d = picture.drawable ?: return
+        if (w == 0 || h == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return
+        val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
+        val fit = minOf(w / iw, h / ih)
+        val m = dp(LOGO_MARGIN_DP).toFloat()
+        // Everything below in the picture's coordinates (the picture is inset by the outline)
+        val inset = dp(OUTLINE_INSET_DP).toFloat()
+        val head = headTitle?.parent as? ViewGroup
+        // The source's name fills the header's width: only its text counts, and the source chips when shown
+        fun extent(v: View): Float = if (v is TextView && v.layout != null && v.layout.lineCount > 0)
+            v.left + v.paddingLeft + (0 until v.layout.lineCount).maxOf { v.layout.getLineWidth(it) } else v.right.toFloat()
+        val headRight = head?.let { g -> (0 until g.childCount).map { g.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.maxOfOrNull { extent(it) }?.plus(locIn(g, frame).first) }?.minus(inset) ?: 0f
+        val headBottom = head?.let { locIn(it, frame).second + it.height - inset } ?: 0f
+        // The texts' block: its top and how far right its lines go
+        val lines = (texts + radioLine).filter { it.visibility == View.VISIBLE && !it.text.isNullOrEmpty() && it.layout != null }
+        val textTop = lines.minOfOrNull { locIn(it, frame).second - inset + it.paddingTop } ?: h.toFloat()
+        val textRight = lines.maxOfOrNull { t -> locIn(t, frame).first - inset + t.paddingLeft + (0 until t.layout.lineCount).maxOf { t.layout.getLineWidth(it) } } ?: 0f
+        // The buttons' row: never reached
+        val row = play.parent as? View
+        val rowTop = row?.let { locIn(it, frame).second - inset } ?: h.toFloat()
+        fun top(left: Float) = if (headRight > left) maxOf(m, headBottom + m / 2) else m
+        var k = minOf(fit * LOGO_SCALE, (rowTop - m / 2 - m) / ih)
+        var left = w - iw * k - m
+        if (left < textRight + m && top(left) + ih * k > textTop - m / 2) {
+            // Over the texts: as large as fits above them, or beside them, whichever is larger
+            val above = (textTop - m / 2 - top(left)) / ih
+            val beside = minOf((w - m - textRight - m) / iw, (rowTop - m / 2 - top(w - m - (w - m - textRight - m))) / ih)
+            k = maxOf(fit * LOGO_MIN_SCALE, minOf(fit * LOGO_SCALE, maxOf(above, beside)))
+            left = w - iw * k - m
+        }
+        val lw = iw * k; val lh = ih * k
+        val y = maxOf(0f, minOf(top(left), h - lh))
+        if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
+        picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, y) }
+        logoBox = android.graphics.RectF(left + inset, y + inset, left + lw + inset, y + lh + inset)
+    }
+
+    /** Where the logo is drawn in the card's frame (tests). */
+    internal var logoBox: android.graphics.RectF? = null
+
+    /** [v]'s position inside [root] (one of its ancestors). */
+    private fun locIn(v: View, root: View): Pair<Int, Int> {
+        var x = 0; var y = 0; var c: View? = v
+        while (c != null && c !== root) { x += c.left; y += c.top; c = c.parent as? View }
+        return x to y
+    }
 
     /**
      * Panel outline only without an image (FM radio): under a cover, its line stayed visible
@@ -223,9 +280,21 @@ class MediaStyle private constructor(
         logoAccent = prepared?.let { vividColor(it.trimmed) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
         // like FM radio (#36), instead of a solid background with a music note
-        val seeThrough = logoEdge == Color.TRANSPARENT
-        showOutline(art == null || seeThrough)
-        insetInsideOutline(seeThrough && art != null)
+        showOutline(art == null || logoShown)
+        insetInsideOutline(logoShown)
+        if (logoShown && art != null) {
+            // A station logo, see-through or not: the card as without a picture (panel, outline, texts in the theme's
+            // colours, no darkening or fade), the logo smaller at the top right, the button in its colour (11/12, Marc)
+            styleTexts(true)
+            lastArt = art; shownFor = 0
+            frame.setBackgroundColor(Color.TRANSPARENT)
+            picture.imageTintList = null
+            picture.setImageBitmap(art)
+            accent = logoAccent ?: Themes.color(a, R.color.accent_action)
+            placeLogo()
+            paintAccent()
+            return
+        }
         if (art == null) {
             styleTexts(true)
             lastArt = null; shownFor = 0
@@ -291,6 +360,12 @@ class MediaStyle private constructor(
         private const val LINE_GAP_DP = 10
         /** Just inside the card's outline (1.5 dp line): a see-through logo never covers it. */
         private const val OUTLINE_INSET_DP = 3
+        /** A logo's size: this share of the largest that fits (11/12, Marc chose C on the mock-up, 70 %). */
+        internal const val LOGO_SCALE = 0.70f
+        /** Smallest a logo gets to stay off the texts: this share of the largest that fits. */
+        internal const val LOGO_MIN_SCALE = 0.40f
+        /** The logo's margin at the top and on the right, inside the outline. */
+        private const val LOGO_MARGIN_DP = 14
 
         fun apply(a: Activity, b: ActivityMainBinding): MediaStyle? = try {
             MediaStyle(a, b.mediaPlay, b.mediaProgress).apply {
