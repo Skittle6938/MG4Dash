@@ -4,8 +4,8 @@
     <string name="wc_energy_flow">Energiestroom</string>
     <string name="flow_pack_power">Accuvermogen</string>
     <string name="flow_model_rear">Achterwielaandrijving</string>
-    <string name="flow_awd">Vierwielaandrijving actief</string>
-    <string name="flow_rear">Achterwielaandrijving actief</string>
+    <string name="flow_awd">Vierwielaandrijving</string>
+    <string name="flow_rear">Achterwielaandrijving</string>
     <string name="flow_regen">Terugwinning</string>
     <string name="flow_regen_total">Totale terugwinning</string>
     <string name="flow_stopped">In stilstand</string>

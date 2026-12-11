@@ -4,8 +4,8 @@
     <string name="wc_energy_flow">Energy flow</string>
     <string name="flow_pack_power">Battery power</string>
     <string name="flow_model_rear">RWD</string>
-    <string name="flow_awd">AWD active</string>
-    <string name="flow_rear">Rear wheels driving</string>
+    <string name="flow_awd">All-wheel drive</string>
+    <string name="flow_rear">Rear-wheel drive</string>
     <string name="flow_regen">Regeneration</string>
     <string name="flow_regen_total">Overall regeneration</string>
     <string name="flow_stopped">At rest</string>
