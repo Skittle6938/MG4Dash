@@ -1833,4 +1833,15 @@
     <string name="st_fm_country_desc">Pro loga stanic FM v MG4Radio</string>
     <string name="st_fm_country_auto">Automaticky</string>
     <string name="st_fm_country_auto_found">Automaticky (%1$s)</string>
+    <string name="st_media_cat_playback">Přehrávání</string>
+    <string name="st_media_cat_display">Zobrazení</string>
+    <string name="st_media_cat_radio">Rádio</string>
+    <string name="st_media_cat_logos">Loga stanic FM</string>
+    <string name="st_fm_logo_layout">Rozložení loga</string>
+    <string name="st_fm_logo_right">Vpravo</string>
+    <string name="st_fm_logo_watermark">Jako vodoznak</string>
+    <string name="st_fm_logos_download">Stahovat loga stanic FM</string>
+    <string name="st_fm_logos_download_desc">Již uložená loga zůstanou zobrazena</string>
+    <string name="st_fm_logos_kept">Uložená loga: %1$d, %2$s</string>
+    <string name="st_fm_logos_clear">Vymazat vše</string>
 </resources>

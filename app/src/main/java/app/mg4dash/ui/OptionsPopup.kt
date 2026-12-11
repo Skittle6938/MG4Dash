@@ -70,6 +70,20 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
         return this
     }
 
+    /** A line whose text is refreshed with the window ([text] null hides it), with a button at its end. */
+    fun liveAction(text: () -> String?, button: String, run: () -> Unit): OptionsPopup {
+        val b = Rows.actionButton(a, button) { run() }
+        val row = Rows.row(a, text() ?: "", null, b, null)
+        val title = (0 until row.childCount).map { row.getChildAt(it) }.firstNotNullOfOrNull { v ->
+            (v as? TextView) ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).map { g.getChildAt(it) }.firstOrNull { it is TextView } as? TextView }
+        }
+        fun paint() { val t = text(); row.visibility = if (t == null) View.GONE else View.VISIBLE; if (t != null) title?.text = t }
+        repaints += { paint() }
+        paint()
+        target += row
+        return this
+    }
+
     /**
      * A value set with a slider (0 to [max]): its title and the value in the theme's colour on one line, the slider
      * under them; [label] writes the value, [set] is called when the finger lets go.

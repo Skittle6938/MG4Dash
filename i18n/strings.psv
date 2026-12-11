@@ -1839,3 +1839,14 @@ st_fm_country|FM radio country|Pays de la radio FM|Land des UKW-Radios|País de 
 st_fm_country_desc|For the FM station logos in MG4Radio|Pour les logos des stations FM dans MG4Radio|Für die Logos der UKW-Sender in MG4Radio|Para los logotipos de las emisoras FM en MG4Radio|Per i loghi delle stazioni FM in MG4Radio|Voor de logo's van FM-zenders in MG4Radio|MG4Radio'daki FM istasyon logoları için|Pro loga stanic FM v MG4Radio
 st_fm_country_auto|Automatic|Automatique|Automatisch|Automático|Automatico|Automatisch|Otomatik|Automaticky
 st_fm_country_auto_found|Automatic (%1$s)|Automatique (%1$s)|Automatisch (%1$s)|Automático (%1$s)|Automatico (%1$s)|Automatisch (%1$s)|Otomatik (%1$s)|Automaticky (%1$s)
+st_media_cat_playback|Playback|Lecture|Wiedergabe|Reproducción|Riproduzione|Afspelen|Oynatma|Přehrávání
+st_media_cat_display|Display|Affichage|Anzeige|Pantalla|Visualizzazione|Weergave|Görünüm|Zobrazení
+st_media_cat_radio|Radio|Radio|Radio|Radio|Radio|Radio|Radyo|Rádio
+st_media_cat_logos|FM station logos|Logos des stations FM|Logos der UKW-Sender|Logotipos de las emisoras FM|Loghi delle stazioni FM|Logo's van FM-zenders|FM istasyon logoları|Loga stanic FM
+st_fm_logo_layout|Logo layout|Agencement du logo|Logo-Anordnung|Disposición del logotipo|Disposizione del logo|Indeling van het logo|Logo yerleşimi|Rozložení loga
+st_fm_logo_right|On the right|À droite|Rechts|A la derecha|A destra|Rechts|Sağda|Vpravo
+st_fm_logo_watermark|As a watermark|En filigrane|Als Wasserzeichen|Como marca de agua|In filigrana|Als watermerk|Filigran olarak|Jako vodoznak
+st_fm_logos_download|Download the FM station logos|Télécharger les logos des stations FM|Logos der UKW-Sender herunterladen|Descargar los logotipos de las emisoras FM|Scarica i loghi delle stazioni FM|Logo's van FM-zenders downloaden|FM istasyon logolarını indir|Stahovat loga stanic FM
+st_fm_logos_download_desc|Logos already kept stay shown|Les logos déjà gardés restent affichés|Bereits gespeicherte Logos bleiben sichtbar|Los logotipos ya guardados se siguen mostrando|I loghi già salvati restano visibili|Al bewaarde logo's blijven zichtbaar|Kaydedilmiş logolar gösterilmeye devam eder|Již uložená loga zůstanou zobrazena
+st_fm_logos_kept|Logos kept: %1$d, %2$s|Logos gardés : %1$d, %2$s|Gespeicherte Logos: %1$d, %2$s|Logotipos guardados: %1$d, %2$s|Loghi salvati: %1$d, %2$s|Bewaarde logo's: %1$d, %2$s|Kaydedilen logolar: %1$d, %2$s|Uložená loga: %1$d, %2$s
+st_fm_logos_clear|Clear all|Tout effacer|Alle löschen|Borrar todo|Cancella tutto|Alles wissen|Tümünü sil|Vymazat vše
