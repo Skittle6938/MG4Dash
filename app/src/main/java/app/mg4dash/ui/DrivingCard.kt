@@ -125,8 +125,10 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     private val feel get() = listOf(s(R.string.cf_comfort), s(R.string.dm_normal), s(R.string.dm_sport))
     private fun steeringRow(h: Int, sp: Float) = choices("steering", feel, h, sp) { CarBridge.setSteering(it); show() }
     private fun pedalRow(h: Int, sp: Float) = choices("pedal", feel, h, sp) { CarBridge.setBrakePedal(it); show() }
-    private fun laneRow(h: Int, sp: Float) = choices("lane", listOf(s(R.string.st_off), s(R.string.alert), s(R.string.assist), s(R.string.emergency)), h, sp) {
-        CarBridge.setLaneMode(DriveSettings.LANE_MODES[it]); show()
+    /** The lane modes this car offers ([app.mg4dash.car.LaneModes]); known from the start, from an earlier session. */
+    private fun laneRow(h: Int, sp: Float): LinearLayout {
+        val modes = app.mg4dash.car.LaneModes.current()
+        return choices("lane", modes.map { VehicleState.lasLabel(it) }, h, sp) { CarBridge.setLaneMode(modes[it]); show() }
     }
     private fun fcwRow(h: Int, sp: Float) = choices("fcw", listOf(s(R.string.st_off), s(R.string.alert), s(R.string.aeb_alert_brake)), h, sp) {
         CarBridge.setFcw(it); show()
@@ -220,7 +222,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
             paint(key, DriveSettings.customIndex(setting, v), custom && v != null, if (v == null) na else if (!custom) s(R.string.dv_custom_only) else "")
         feelRow("steering", DriveSettings.Custom.STEERING, st.steeringMode)
         feelRow("pedal", DriveSettings.Custom.PEDAL, st.brakePedalMode)
-        paint("lane", st.lasMode?.let { DriveSettings.LANE_MODES.indexOf(it) }?.takeIf { it >= 0 }, st.lasMode != null, if (st.lasMode == null) na else "")
+        paint("lane", st.lasMode?.let { app.mg4dash.car.LaneModes.current().indexOf(it) }?.takeIf { it >= 0 }, st.lasMode != null, if (st.lasMode == null) na else "")
         val fcw = when (st.fcwState) { 1 -> 0; 2 -> st.fcwBrakeMode?.takeIf { it in 1..2 } ?: 1; else -> null }
         paint("fcw", fcw, st.fcwState != null, if (st.fcwState == null) na else "")
         summary?.text = listOf(s(R.string.vh_lane) + " " + VehicleState.lasLabel(st.lasMode), s(R.string.vh_aeb) + " " + VehicleState.aebLabel(st.fcwState, st.fcwBrakeMode))

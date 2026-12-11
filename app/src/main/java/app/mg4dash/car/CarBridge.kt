@@ -471,7 +471,7 @@ object CarBridge {
      * kept only when the service and the raw byte agree, twice, [STABLE_MS] apart; [MAX_TRIES] readings at most
      * per process, then the kept value (or the battery rule) stays.
      */
-    internal class DeclaredProbe(private val name: String) {
+    internal class DeclaredProbe(private val name: String, private val what: String = "heating declared") {
         private var candidate: Int? = null
         private var candidateAt = 0L
         private var lastTry = Long.MIN_VALUE / 2
@@ -485,7 +485,7 @@ object CarBridge {
         fun step(now: Long, service: Int?, raw: Int?): Int? {
             lastTry = now; tries++
             val agreed = if (service != null && service == raw) service else null
-            Log.i(TAG, "heating declared $name: try $tries at ${now / 1000} s since boot, service $service, byte $raw")
+            Log.i(TAG, "$what $name: try $tries at ${now / 1000} s since boot, service $service, byte $raw")
             if (agreed == null) { candidate = null; if (tries >= MAX_TRIES) done = true; return null }
             if (candidate == agreed && now - candidateAt >= STABLE_MS) { done = true; return agreed }
             if (candidate != agreed) { candidate = agreed; candidateAt = now }
@@ -508,6 +508,47 @@ object CarBridge {
      */
     internal fun wheelFromByte(b: Int?): Int? = b?.and(0xff)
     internal fun wheelFromService(v: Int?): Int? = v?.and(0xff)
+
+    private val ldwProbe = DeclaredProbe("LDW byte", "lane config")
+    private val modelProbe = DeclaredProbe("car model", "lane config")
+
+    internal fun lanePrefs() = if (BuildConfig.MOCK) null else appContext?.let { app.mg4dash.system.Prefs(it).raw }
+
+    /**
+     * The lane keeping configuration as the stock settings app reads it ([LaneModes]): the LDW byte from the service and
+     * from the property agreeing, the car model stable; kept (written only when it changes), an earlier session's kept.
+     */
+    private fun detectLaneConfig() {
+        if (BuildConfig.MOCK || Firmware.gen !in DECLARED_HEAT_FIRMWARES) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!ldwProbe.due(now) && !modelProbe.due(now)) return
+        val ctx = appContext ?: return
+        if (app.mg4dash.system.Maintenance.blocks(ctx, "LaneConfig")) return
+        val cfg = try { adapter?.queryClient(2)?.let { ConfigService(it) } } catch (_: Exception) { null }
+        val sp = app.mg4dash.system.Prefs(ctx).raw
+        fun keep(key: String, v: Int) {
+            if (sp.getInt(key, -1) != v) {
+                sp.edit().putInt(key, v).apply()
+                Log.i(TAG, "lane config kept: $key = $v, modes ${LaneModes.load(sp).joinToString()}")
+            }
+        }
+        if (ldwProbe.due(now)) {
+            val service = try { cfg?.adasLdwConfig?.and(0xff) } catch (_: Exception) { null }
+            val byte = CarProps.readBytesArea(0x21704204, 0x1000000)?.firstOrNull()?.toInt()?.and(0xff)
+            ldwProbe.step(now, service, byte)?.let { keep(LaneModes.PREF_LDW, it) }
+        }
+        if (modelProbe.due(now)) {
+            val model = try { cfg?.carModelConfig } catch (_: Exception) { null }
+            modelProbe.step(now, model, model)?.let { keep(LaneModes.PREF_MODEL, it) }
+        }
+    }
+
+    /** For the compatibility report: the lane keeping configuration kept and the modes offered. */
+    fun laneModesText(): String {
+        val p = lanePrefs()
+        fun kept(key: String) = p?.getInt(key, -1)?.takeIf { it >= 0 }?.toString() ?: "—"
+        return "LDW byte ${kept(LaneModes.PREF_LDW)}, model ${kept(LaneModes.PREF_MODEL)}, modes ${LaneModes.current().joinToString(",")}"
+    }
 
     private val seatProbe = DeclaredProbe("seats")
     private val wheelProbe = DeclaredProbe("wheel")
@@ -680,7 +721,7 @@ object CarBridge {
     }
 
     private fun refreshHvac() {
-        if (hvac != null) { detectTempRange(); detectHeatEquipment() }
+        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig() }
         val h = hvac ?: run {
             if (Firmware.family != Firmware.Family.A9) {
                 val reading = _state.begin()

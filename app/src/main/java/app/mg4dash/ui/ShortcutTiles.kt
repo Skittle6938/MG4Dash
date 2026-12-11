@@ -446,7 +446,7 @@ object ShortcutTiles {
     /** Driving aid switched from the list; the mode turned off is kept to be put back. */
     fun setLane(context: Context, on: Boolean) {
         val p = Prefs(context)
-        if (on) CarBridge.setLaneMode(p.shortcutLaneMode)
+        if (on) CarBridge.setLaneMode(app.mg4dash.car.LaneModes.equivalent(p.shortcutLaneMode))
         else { CarBridge.state.value.lasMode?.takeIf { it != 1 }?.let { p.shortcutLaneMode = it }; CarBridge.setLaneMode(1) }
     }
 
