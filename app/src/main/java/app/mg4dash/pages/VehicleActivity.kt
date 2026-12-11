@@ -301,10 +301,10 @@ class VehicleActivity : PageActivity() {
         }
     }
 
-    /** Off → warning → assist → emergency → off. */
+    /** The modes this car offers in turn (off → warning → assist → off on an MG4), from the one shown. */
     private fun nextLane() {
-        val order = listOf(1, 2, 3, 5)
-        CarBridge.setLaneMode(order[(order.indexOf(last.lasMode ?: 1) + 1).mod(order.size)])
+        val order = app.mg4dash.car.LaneModes.current().toList()
+        CarBridge.setLaneMode(order[(order.indexOf(app.mg4dash.car.LaneModes.equivalent(last.lasMode ?: 1)) + 1).mod(order.size)])
     }
 
     /** Off → warning → warning + braking → off. */

@@ -334,7 +334,8 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             // Only what can apply with the profile's own choices (28/11, Marc): steering and pedal in Custom, climate
             // settings with the climate on…; shown again as soon as a choice makes them possible
             fields.filter { (it.availableIn(state) || it in draft) && app.mg4dash.system.ProfileVehicle.appliesWith(a, it, draft, state) }.forEach { f ->
-                val choice = draft[f]
+                // A lane mode this car does not offer shows its equivalent; the profile keeps its value until saved
+                val choice = draft[f]?.let { if (f == PresetField.LANE) app.mg4dash.car.LaneModes.equivalent(it) else it }
                 val available = f.availableIn(state)
                 val options = if (available) (f.optionsFor(state) + listOfNotNull(choice)).distinct() else emptyList()
                 val note = when (f) {

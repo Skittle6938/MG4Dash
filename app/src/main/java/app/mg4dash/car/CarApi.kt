@@ -123,6 +123,8 @@ class VehicleSettingService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi
 /** Vehicle configuration (queryClient 2): fitted equipment (codes found in the SAIC climate app). */
 class ConfigService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi.config.ICarConfigService") {
     val seatHeatingConfig get() = int(23)
+    /** Lane keeping equipment (getAdasLdwConfigData): byte 0 of 0x21704204; 3 to 5 lane keeping, 4 the ELK variant. */
+    val adasLdwConfig get() = int(3)
     val steeringWheelHeatConfig get() = int(52)
     /** Car model code (getCarModelConfigData): 69 MG4, 132 EU/UK MY24, 198 Israel MY24, 200 Turkey MY24… */
     val carModelConfig get() = int(8)

@@ -57,7 +57,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
 
     fun options(): List<Int> = if (this == TEMPERATURE) (0 until CarBridge.tempSlots).map {
         (CarBridge.tempForSlot(it, CarBridge.tempSlots) * 2).roundToInt()
-    }.distinct() else choices.toList()
+    }.distinct() else if (this == LANE) app.mg4dash.car.LaneModes.current().toList() else choices.toList()
 
     // Keep set points across an offline boot or a restore onto a car with different HVAC limits.
     fun accepts(v: Int) = if (this == TEMPERATURE) v in 20..80 else v in choices || (this == REGEN && v == 5)
@@ -121,7 +121,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
     }
 
     fun permitted(c: Context, s: VehicleState, v: Int): Boolean = when (this) {
-        LANE_SENSITIVITY, LANE_SOUND, LANE_VIBRATION -> s.lasMode in listOf(2, 3, 5)
+        LANE_SENSITIVITY, LANE_SOUND, LANE_VIBRATION -> s.lasMode in 2..5
         FCW_SENSITIVITY -> s.fcwState == 2
         DROWSINESS_SENSITIVITY -> s.udw == 1
         STEERING, PEDAL -> s.driveMode == 7
@@ -227,7 +227,7 @@ object ProfileVehicle {
         fun exp(x: PresetField) = targets[x] ?: x.read(s)
         val v = targets[f]
         return when (f) {
-            PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION -> exp(PresetField.LANE) in listOf(2, 3, 5)
+            PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION -> exp(PresetField.LANE) in 2..5
             PresetField.FCW_SENSITIVITY -> exp(PresetField.FCW) in 1..2
             PresetField.DROWSINESS_SENSITIVITY -> exp(PresetField.DROWSINESS) == 1
             PresetField.STEERING, PresetField.PEDAL -> exp(PresetField.MODE) == 7
@@ -291,7 +291,12 @@ object ProfileVehicle {
         val own = order.filter { Profiles.enabled(c, id, it) }
             .flatMap { Profiles.values(c, id, it).entries }.associate { it.toPair() }
         // #179: the climate as it was left, while it is being put back (never over the profile's own settings)
-        val targets = (ClimateAtStop.pending(c, id).filterKeys { it !in own } + own).filterKeys { it.supported() }
+        val targets = (ClimateAtStop.pending(c, id).filterKeys { it !in own } + own).filterKeys { it.supported() }.mapValues { (f, v) ->
+            // A lane mode this car does not offer: its equivalent, as the stock app maps it; the profile keeps its own value
+            if (f != PresetField.LANE) v else app.mg4dash.car.LaneModes.equivalent(v).also {
+                if (it != v) Log.i("Profiles", "profile $id: lane mode $v not offered on this car (${app.mg4dash.car.LaneModes.current().joinToString()}), $it sent")
+            }
+        }
         if (targets.isEmpty()) { dashboard?.invoke(); return }
         // What is sent and what the car says now (05/12: the start profile's settings lost before the car link was up)
         Log.i("Profiles", "profile $id: ${targets.size} setting(s) to apply, car link ${if (CarBridge.state.value.connected) "up" else "down"}: " +
