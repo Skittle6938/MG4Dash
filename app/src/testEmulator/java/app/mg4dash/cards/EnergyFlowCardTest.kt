@@ -117,6 +117,34 @@ class EnergyFlowCardTest {
         assertTrue(greenness(true, 138, 391) > greenness(true, 138, 228) + 20)
     }
 
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun batteryFrameTakesTheFlowColourAndTheCarShowsMoreOnDark() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val prefs = app.mg4dash.system.Prefs(ctx)
+        val saved = prefs.themeMode
+        try {
+            for ((theme, alpha) in listOf(1 to 89, 2 to 50)) {
+                prefs.themeMode = theme
+                val diagram = EnergyFlowDiagram(ctx).apply { layout(0, 0, 600, 277) }
+                assertEquals(alpha, diagram.photo.alpha)
+                // Top edge of the battery frame (render 620, 205), between the car's lines
+                fun frame(mode: EnergyFlow): Int {
+                    diagram.frame = FlowFrame(mode, false, 50f)
+                    val bmp = Bitmap.createBitmap(600, 277, Bitmap.Config.ARGB_8888).also { diagram.draw(Canvas(it)) }
+                    return bmp.getPixel(310, 111)
+                }
+                val idle = frame(EnergyFlow.CONNECTED)
+                for (mode in listOf(EnergyFlow.CHARGE, EnergyFlow.V2L, EnergyFlow.REAR, EnergyFlow.REGEN)) {
+                    val ink = diagram.ink(mode)
+                    val lit = frame(mode)
+                    fun distance(a: Int, b: Int) = listOf(android.graphics.Color::red, android.graphics.Color::green, android.graphics.Color::blue)
+                        .sumOf { kotlin.math.abs(it(a) - it(b)) }
+                    assertTrue("$mode on theme $theme", distance(lit, ink) < distance(idle, ink) - 60)
+                }
+            }
+        } finally { prefs.themeMode = saved }
+    }
+
     @Test fun cardUsesTheFrameAndChangesOrientationWithItsPlace() {
         val ctx = RuntimeEnvironment.getApplication()
         val card = HomeCards.create(HomeSlots.Card.ENERGY_FLOW, ctx) as EnergyFlowCard
