@@ -46,7 +46,7 @@
     <string name="wh_double">Doble pulsación</string>
     <string name="wh_none">Sin acción</string>
     <string name="wh_page">Abrir una página</string>
-    <string name="wh_projection">Abrir Android Auto</string>
+    <string name="wh_projection">Alternar Android Auto</string>
     <string name="wh_profile">Aplicar un perfil</string>
     <string name="wh_open_windows">Abrir todas las ventanillas</string>
     <string name="wh_close_windows">Cerrar todas las ventanillas</string>
