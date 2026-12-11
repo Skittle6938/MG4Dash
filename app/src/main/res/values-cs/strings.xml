@@ -1356,6 +1356,7 @@
     <string name="ly_cleared">Mezipaměť textů vymazána</string>
     <string name="du_lyrics">Synchronizované texty</string>
     <string name="du_mg4link">MG4Link</string>
+    <string name="du_mg4radio">MG4Radio</string>
     <string name="lyrics_shortcut_short">Překryv textu</string>
     <string name="lyrics_shortcut_long">Překryv synchronizovaných textů</string>
     <string name="lyrics_mg4control_title">Zkratka MG4Control (Broadcast)</string>

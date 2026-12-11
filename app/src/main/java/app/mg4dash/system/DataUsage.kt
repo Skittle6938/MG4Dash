@@ -42,7 +42,16 @@ object DataUsage {
          * apart only by this tag, which MG4Link puts on its connections ([MG4LINK_TAG], the contract between the two).
          */
         MG4LINK(MG4LINK_TAG, R.string.du_mg4link, R.color.accent_energy_light),
+        /**
+         * Radio Dash's own traffic (11/12, Marc: the FM station logos it fetches): it shares the system uid too, so it is
+         * told apart only by this tag, which Radio Dash puts on its connections ([MG4RADIO_TAG], the contract between the
+         * two). Last, the days stored before it keep their order and read 0 here.
+         */
+        MG4RADIO(MG4RADIO_TAG, R.string.du_mg4radio, R.color.du_radio),
     }
+
+    /** Whether [use]'s line is shown: MG4Radio's only when Radio Dash is installed or it has bytes this month. */
+    fun shows(use: Use, bytes: Long, radioInstalled: Boolean): Boolean = use != Use.MG4RADIO || radioInstalled || bytes > 0
 
     /** Months of history kept, the current one included. */
     const val MONTHS = 12
@@ -53,6 +62,8 @@ object DataUsage {
     const val DEFAULT_THRESHOLD = 750_000_000L
     /** The tag MG4Link puts on its internet connections (TrafficStats.setThreadStatsTag), counted as [Use.MG4LINK]. */
     const val MG4LINK_TAG = 0x4D470009
+    /** The tag Radio Dash puts on its internet connections (TrafficStats.setThreadStatsTag), counted as [Use.MG4RADIO]. */
+    const val MG4RADIO_TAG = 0x4D47000A
     /** Scale of the quota bar: 1 GB, then 2, 5 and 10 GB when it is exceeded. */
     fun scale(bytes: Long): Long = longArrayOf(1, 2, 5, 10, 20).map { it * 1_000_000_000L }.firstOrNull { bytes <= it } ?: 50_000_000_000L
 
@@ -201,11 +212,17 @@ object DataUsage {
     fun month(context: Context, month: Int): Snapshot {
         if (BuildConfig.MOCK) return Snapshot(daysOf(month).mapIndexed { i, d -> if (d > ymd(now())) Day(d, LongArray(Use.values().size)) else mockDay(i, d) }, true, month)
         val sp = sp(context)
-        fun stored(key: String): LongArray {
-            val v = sp.getString(key, null)?.split(',')?.map { it.toLongOrNull() ?: 0L }
-            return LongArray(Use.values().size) { v?.getOrNull(it) ?: 0L }
-        }
+        fun stored(key: String): LongArray = parse(sp.getString(key, null))
         return Snapshot(daysOf(month).map { d -> Day(d, stored("d$d"), stored("w$d")) }, last?.available ?: true, month)
+    }
+
+    /**
+     * A stored day ("12,0,3…", [Use] order) as one value per use: a day stored before a use was added is shorter,
+     * the uses after its end read 0; a missing day reads 0 everywhere.
+     */
+    internal fun parse(stored: String?): LongArray {
+        val v = stored?.split(',')?.map { it.toLongOrNull() ?: 0L }
+        return LongArray(Use.values().size) { v?.getOrNull(it) ?: 0L }
     }
 
     /** Days kept: those of the last [MONTHS] months (the current one included). */
@@ -246,10 +263,7 @@ object DataUsage {
             Log.w(TAG, "counters unavailable: ${t.javaClass.simpleName} ${t.message}")
             false
         }
-        fun stored(key: String): LongArray {
-            val v = sp.getString(key, null)?.split(',')?.map { it.toLongOrNull() ?: 0L }
-            return LongArray(Use.values().size) { v?.getOrNull(it) ?: 0L }
-        }
+        fun stored(key: String): LongArray = parse(sp.getString(key, null))
         val days = daysOf(month).map { d -> Day(d, stored("d$d"), stored("w$d")) }
         return Snapshot(days, available, month)
     }
@@ -286,8 +300,8 @@ object DataUsage {
         return Day(date, longArrayOf(
             if (drive) ((2 + r.nextFloat() * 11) * mb).toLong() else 0L, upd * mb,
             if (drive) ((0.5f + r.nextFloat() * 3) * mb).toLong() else 0L, 370_000L, 300_000L, 200_000L, if (drive) 400_000L else 0L, 0L,
-            if (i == 9) 12 * mb else 0L),
-            longArrayOf((r.nextFloat() * 4 * mb).toLong(), if (i % 9 == 4) 36 * mb else 0L, (r.nextFloat() * 6 * mb).toLong(), 200_000L, 900_000L, 100_000L, 0L, 0L, 0L))
+            if (i == 9) 12 * mb else 0L, if (drive) 60_000L else 0L),
+            longArrayOf((r.nextFloat() * 4 * mb).toLong(), if (i % 9 == 4) 36 * mb else 0L, (r.nextFloat() * 6 * mb).toLong(), 200_000L, 900_000L, 100_000L, 0L, 0L, 0L, 0L))
     }
 
     /**

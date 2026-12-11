@@ -1356,6 +1356,7 @@
     <string name="ly_cleared">Songteksten-cache gewist</string>
     <string name="du_lyrics">Gesynchroniseerde songteksten</string>
     <string name="du_mg4link">MG4Link</string>
+    <string name="du_mg4radio">MG4Radio</string>
     <string name="lyrics_shortcut_short">Songtekst-overlay</string>
     <string name="lyrics_shortcut_long">Overlay gesynchroniseerde songteksten</string>
     <string name="lyrics_mg4control_title">MG4Control-snelkoppeling (Broadcast)</string>

@@ -1356,6 +1356,7 @@
     <string name="ly_cleared">Lyrics cache cleared</string>
     <string name="du_lyrics">Synchronized lyrics</string>
     <string name="du_mg4link">MG4Link</string>
+    <string name="du_mg4radio">MG4Radio</string>
     <string name="lyrics_shortcut_short">Lyrics overlay</string>
     <string name="lyrics_shortcut_long">Synchronized lyrics overlay</string>
     <string name="lyrics_mg4control_title">MG4Control Shortcut (Broadcast)</string>
