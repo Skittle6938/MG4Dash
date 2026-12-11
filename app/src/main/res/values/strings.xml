@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">Without MG4Dash Rescue, nothing puts the SAIC home back on its own if MG4Dash freezes, and neither the USB stick file nor the steering wheel stars work.</string>
     <string name="st_replace_anyway">Replace anyway</string>
     <string name="st_back_no_rescue">Without it, nothing puts the SAIC home back on its own if MG4Dash freezes (no USB stick file, no steering wheel stars). To go back anyway, tap again within 30 s.</string>
+    <string name="st_fm_country">FM radio country</string>
+    <string name="st_fm_country_desc">For the FM station logos in MG4Radio</string>
+    <string name="st_fm_country_auto">Automatic</string>
+    <string name="st_fm_country_auto_found">Automatic (%1$s)</string>
 </resources>

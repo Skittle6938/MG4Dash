@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">Bez MG4Dash Rescue nic samo neobnoví domovskou obrazovku SAIC, pokud MG4Dash zamrzne, a nefunguje ani soubor na USB disku, ani hvězdičky na volantu.</string>
     <string name="st_replace_anyway">Přesto nahradit</string>
     <string name="st_back_no_rescue">Bez něj nic samo neobnoví domovskou obrazovku SAIC, pokud MG4Dash zamrzne (žádný soubor na USB disku, žádné hvězdičky na volantu). Chcete-li se přesto vrátit, klepněte znovu do 30 s.</string>
+    <string name="st_fm_country">Země rádia FM</string>
+    <string name="st_fm_country_desc">Pro loga stanic FM v MG4Radio</string>
+    <string name="st_fm_country_auto">Automaticky</string>
+    <string name="st_fm_country_auto_found">Automaticky (%1$s)</string>
 </resources>
