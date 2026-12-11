@@ -92,7 +92,7 @@ class MediaLogoTest {
         assertEquals(20, l.art.width); assertEquals(40, l.art.height)
         val hollow = Bitmap.createBitmap(60, 60, Bitmap.Config.ARGB_8888).apply { for (x in 0 until 60) for (y in 0 until 60) if (x < 6 || y < 6 || x > 53 || y > 53) setPixel(x, y, Color.RED) }
         val hl = MediaStyle.logo(hollow, 0xFF06090F.toInt())
-        assertEquals(0xFF06090F.toInt(), hl.edge); assertEquals(0xFF06090F.toInt(), hl.art.getPixel(30, 30))
+        assertEquals("see-through: the panel shows", Color.TRANSPARENT, hl.edge); assertEquals(0, Color.alpha(hl.art.getPixel(30, 30)))
     }
 
     @Test fun buttonColourFromALogoStaysReadable() {
@@ -104,6 +104,58 @@ class MediaLogoTest {
         // Black, white or grey only (a see-through monochrome logo on the dark background): no colour, the theme's accent
         val grey = Bitmap.createBitmap(60, 20, Bitmap.Config.ARGB_8888).apply { for (x in 0 until 30) for (y in 0 until 20) setPixel(x, y, Color.WHITE) }
         assertNull(MediaStyle.vividColor(MediaStyle.onBackground(grey, 0xFF0B0E14.toInt())))
+    }
+
+    /** Home render with [now]; the media card's bounds on the screen. */
+    private fun home(theme: Int, now: MediaHub.NowPlaying): Pair<Bitmap, android.graphics.Rect> {
+        val app = RuntimeEnvironment.getApplication()
+        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).commit()
+        val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = now
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val root = a.window.decorView
+        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1920, 720)
+        val bmp = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bmp))
+        val card = a.findViewById<View>(R.id.mediaCard)
+        val at = IntArray(2); card.getLocationInWindow(at)
+        a.finish()
+        return bmp to android.graphics.Rect(at[0], at[1], at[0] + card.width, at[1] + card.height)
+    }
+
+    /** See-through red letters, RTL-like, filling the picture edge to edge. */
+    private fun seeThroughLetters(): Bitmap = Bitmap.createBitmap(398, 258, Bitmap.Config.ARGB_8888).also { b ->
+        val c = Canvas(b); val p = Paint(); p.color = 0xFFE00D1D.toInt()
+        c.drawRect(0f, 0f, 120f, 258f, p); c.drawRect(140f, 0f, 260f, 40f, p); c.drawRect(180f, 0f, 220f, 258f, p); c.drawRect(278f, 0f, 318f, 258f, p); c.drawRect(278f, 218f, 398f, 258f, p)
+    }
+
+    /** A see-through logo keeps the card's outline exactly as with no picture; an opaque one is a cover. */
+    @Test fun seeThroughLogoKeepsTheCardOutline() {
+        for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
+            val base = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "RTL", artist = "FM 104.30", playing = true, analog = true)
+            val (bare, r) = home(theme, base)
+            val (logo, r2) = home(theme, base.copy(art = seeThroughLetters(), artLogo = true))
+            File(File("build/screenshots").apply { mkdirs() }, "media_logo_outline_$look.png").outputStream().use {
+                Bitmap.createBitmap(logo, r2.left, r2.top, r2.width(), r2.height()).compress(Bitmap.CompressFormat.PNG, 100, it) }
+            assertEquals(r, r2)
+            // The outline's line: one pixel in from each side, sampled all round
+            var differ = 0; var n = 0
+            fun same(x: Int, y: Int) { n++; if (bare.getPixel(x, y) != logo.getPixel(x, y)) differ++ }
+            for (x in r.left + 20 until r.right - 20 step 6) { same(x, r.top + 1); same(x, r.bottom - 2) }
+            for (y in r.top + 20 until r.bottom - 20 step 6) { same(r.left + 1, y); same(r.right - 2, y) }
+            assertEquals("outline as without a picture ($look)", 0, differ)
+            // And the logo is drawn: its red inside the card
+            var red = 0
+            for (x in r.left until r.right step 4) for (y in r.top until r.bottom step 4) logo.getPixel(x, y).let { if (Color.red(it) > 150 && Color.green(it) < 60) red++ }
+            assertTrue("logo drawn ($look)", red > 100)
+            // An opaque logo: a cover, the outline hidden under it
+            val opaque = Bitmap.createBitmap(398, 258, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2050C0.toInt()) }
+            val (cover, _) = home(theme, base.copy(art = opaque, artLogo = true))
+            assertTrue("opaque logo over the outline ($look)", (r.left + 40 until r.right - 40 step 10).any { cover.getPixel(it, r.top + 1) != bare.getPixel(it, r.top + 1) })
+        }
     }
 
     /** A wide see-through logo on the home media card, dark and light: build/screenshots/media_logo_<theme>.png. */

@@ -223,7 +223,9 @@ class MediaStyle private constructor(
         logoAccent = prepared?.let { vividColor(it.trimmed) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
         // like FM radio (#36), instead of a solid background with a music note
-        showOutline(art == null)
+        val seeThrough = logoEdge == Color.TRANSPARENT
+        showOutline(art == null || seeThrough)
+        insetInsideOutline(seeThrough && art != null)
         if (art == null) {
             styleTexts(true)
             lastArt = null; shownFor = 0
@@ -264,6 +266,18 @@ class MediaStyle private constructor(
         paintAccent()
     }
 
+    /**
+     * A see-through logo (#210) sits inside the card's outline, which stays as without a picture: the logo and the
+     * darkening under the texts (kept, the white texts may be over the logo) stop just inside the line.
+     */
+    private fun insetInsideOutline(on: Boolean) {
+        val m = if (on) dp(OUTLINE_INSET_DP) else 0
+        for (v in listOf(picture, shade)) {
+            val lp = v.layoutParams as FrameLayout.LayoutParams
+            if (lp.leftMargin != m) { lp.setMargins(m, m, m, m); v.layoutParams = lp }
+        }
+    }
+
     private var paintedAccent: Int? = null
 
     private fun paintAccent() {
@@ -275,6 +289,8 @@ class MediaStyle private constructor(
 
     companion object {
         private const val LINE_GAP_DP = 10
+        /** Just inside the card's outline (1.5 dp line): a see-through logo never covers it. */
+        private const val OUTLINE_INSET_DP = 3
 
         fun apply(a: Activity, b: ActivityMainBinding): MediaStyle? = try {
             MediaStyle(a, b.mediaPlay, b.mediaProgress).apply {
@@ -318,7 +334,7 @@ class MediaStyle private constructor(
             return Bitmap.createBitmap(b, 0, cutTop, w, newH)
         }
 
-        /** A logo ready to show: its see-through margins removed, over [edge] (the theme's background) when see-through. */
+        /** A logo ready to show: its see-through margins removed; [edge] transparent when see-through (the panel shows). */
         class Logo(val art: Bitmap, val trimmed: Bitmap, val edge: Int?)
         private var logoSrc: Bitmap? = null
         private var logoReady: Logo? = null
@@ -328,7 +344,8 @@ class MediaStyle private constructor(
             if (src === logoSrc && bg == logoReadyBg) logoReady?.let { return it }
             val trimmed = trimTransparent(src)
             val seeThrough = trimmed.hasAlpha() && hasTransparency(trimmed)
-            val out = Logo(if (seeThrough) onBackground(trimmed, bg) else trimmed, trimmed, if (seeThrough) bg else null)
+            // See-through: drawn as it is on the card's own panel, its outline kept as without a picture
+            val out = Logo(trimmed, trimmed, if (seeThrough) Color.TRANSPARENT else null)
             logoSrc = src; logoReady = out; logoReadyBg = bg
             return out
         }
