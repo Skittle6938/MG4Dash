@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta3 (2026-12-11)
+
+## What's new
+
+- **Lane departure warning in profiles (#209)**: a profile's lane warning sound and vibration are applied even when the car reports its lane settings late at start; a setting the car never reports is sent again at the next READY.
+- **Energy flow card (#197)**: easier to see, in the light theme too (fainter car, bolder wheels, shafts, arrows and charge sweep); only the rear wheels light up when regenerating, XPower included; no front axle drawn on a rear-wheel-drive car; upright, the battery fills from the bottom; "Rear-wheel drive" and "All-wheel drive" labels.
+- **Steering wheel stars (#207)**: the Android Auto action is now a toggle: it opens Android Auto, or goes back to MG4Dash's home when Android Auto is already in front.
+
 ## 1.9.2-beta2 (2026-12-10)
 
 ## What's new
