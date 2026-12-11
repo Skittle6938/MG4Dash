@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta4 (2026-12-11)
+
+## What's new
+
+- **FM station logos (#210)**: when MG4Radio sends the logo of the FM station playing, the media card shows it like a DAB picture or a cover, whole, with the play button in its colour; a see-through logo keeps the card's outline. Needs the MG4Radio version with FM logos.
+- **FM radio country (#210)**: in the media card's options (long press), when MG4Radio is installed: Automatic (found from the position) or any country, for the station logos.
+- **Energy flow card (#197)**: when driving, the flow takes the Energy card's power bar colours for your version's range (blue, then orange, red near the maximum; XPower scale), green when regenerating or charging; the battery's frame lights up like the wheels and motors; the car shows more on the dark theme.
+
 ## 1.9.2-beta3 (2026-12-11)
 
 ## What's new
