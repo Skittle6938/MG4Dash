@@ -241,6 +241,23 @@ object ProfileVehicle {
         }
     }
 
+    /** For the aids, the setting [appliesWith] judges [f] on: unknown on both the profile and the car, [f] waits. */
+    internal fun gates(f: PresetField): List<PresetField> = when (f) {
+        PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION -> listOf(PresetField.LANE)
+        PresetField.FCW_SENSITIVITY -> listOf(PresetField.FCW)
+        PresetField.DROWSINESS_SENSITIVITY -> listOf(PresetField.DROWSINESS)
+        // Driving and comfort keep their rules (a climate setting with the climate state unknown is skipped)
+        else -> emptyList()
+    }
+
+    /** #209: a setting judged on a value nobody knows yet waits for it; unknown never means "does not apply". */
+    internal fun gateUnknown(f: PresetField, targets: Map<PresetField, Int>, s: VehicleState) =
+        gates(f).any { (targets[it] ?: it.read(s)) == null }
+
+    /** How long the aids still unknown when the profile is written are waited for (#209). */
+    private const val LATE_MS = 120_000L
+    private const val LATE_POLL_MS = 1_000L
+
     /** One-pedal driving depends on the battery's charge (Marc, 28/11): sent, never checked nor reported. */
     internal fun unchecked(f: PresetField, v: Int?) = f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL
 
@@ -283,6 +300,8 @@ object ProfileVehicle {
             if (f == PresetField.SEAT_LEFT || f == PresetField.SEAT_RIGHT) repeat(seatPresses(actual ?: 0, v)) { send(f, v) } else send(f, v)
         }
         val queue = targets.keys.sortedBy { order.indexOf(it.category) }.toMutableList()
+        /** #209: aids the car had not told yet when the writing ended: sent once it tells them. */
+        val late = mutableListOf<PresetField>()
         val sentAt = mutableMapOf<PresetField, Long>()
         /** Added to the next gap: one-pedal still to come after strong regeneration. */
         var hold = 0L
@@ -291,9 +310,12 @@ object ProfileVehicle {
         fun write(f: PresetField): Boolean {
             val s = state()
             val v = targets.getValue(f)
+            if (gateUnknown(f, targets, s)) return false
             if (!appliesWith(c, f, targets, s)) return true
             val actual = f.read(s)
             if (actual == v) return true
+            // An aid is never sent blind (#209): the car drops a lane warning it has not told yet
+            if (actual == null && f.assist != null) return false
             // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind
             if (actual == null && (f in toggles || SystemClock.uptimeMillis() - started < WAIT_KNOWN_MS)) return false
             // One-pedal (29/11, Marc): strong regeneration first, so that if the car refuses one-pedal (battery too
@@ -311,6 +333,56 @@ object ProfileVehicle {
             sendAll(f, v, actual)
             sentAt[f] = SystemClock.uptimeMillis()
             return true
+        }
+
+        /**
+         * 4. #209: the aids the car told late, polled in memory for [LATE_MS] at most (or until READY ends): sent once
+         * told, read back, sent once more; never told, sent again at the next READY. No message either way.
+         */
+        fun watchLate() {
+            val lateJob = kotlinx.coroutines.Job()
+            commands = lateJob
+            val until = SystemClock.uptimeMillis() + LATE_MS
+            val lateSent = mutableMapOf<PresetField, Long>()
+            val retried = mutableSetOf<PresetField>()
+            fun lateSend(f: PresetField, v: Int) {
+                if (sendHook?.invoke(f, v) == false) return
+                CarBridge.withProfileRequest(lateJob, ::current) { f.send(v) }
+            }
+            val step = object : Runnable {
+                override fun run() {
+                    if (!current()) return
+                    if (readyAtStart && readyNow() == false) {
+                        Log.i("Profiles", "profile $id: READY ended before the car told ${late.joinToString { it.name }}, sent again at the next READY")
+                        resendAtReady = id; pending = null; lateJob.complete(); return
+                    }
+                    val s = state()
+                    val now = SystemClock.uptimeMillis()
+                    for (f in late.toList()) {
+                        val v = targets.getValue(f)
+                        if (gateUnknown(f, targets, s)) continue
+                        if (!appliesWith(c, f, targets, s)) { late.remove(f); continue }
+                        val actual = f.read(s) ?: continue
+                        val at = lateSent[f]
+                        when {
+                            actual == v -> { late.remove(f); if (at != null) Log.i("Profiles", "${f.name}: taken after the car told it") }
+                            at == null -> { Log.i("Profiles", "${f.name}: told by the car ($actual), $v sent"); lateSend(f, v); lateSent[f] = now }
+                            now - at < SETTLE_MS -> Unit
+                            f !in retried -> { Log.i("Profiles", "${f.name}: $actual instead of $v, sent again"); lateSend(f, v); retried += f; lateSent[f] = now }
+                            else -> { Log.w("Profiles", "${f.name}: $actual instead of $v, refused by the car"); late.remove(f) }
+                        }
+                    }
+                    if (late.isEmpty()) { pending = null; lateJob.complete(); return }
+                    if (now > until) {
+                        Log.i("Profiles", "profile $id: ${late.joinToString { it.name }} not told by the car in ${LATE_MS / 1000} s, sent again at the next READY")
+                        resendAtReady = id; pending = null; lateJob.complete(); return
+                    }
+                    pending = this
+                    main.postDelayed(this, LATE_POLL_MS)
+                }
+            }
+            pending = step
+            main.post(step)
         }
 
         fun finish() {
@@ -333,6 +405,7 @@ object ProfileVehicle {
             if (readyAtStart && readyNow() == true) resendAtReady = null
             commandJob.complete()
             pending = null
+            if (late.isNotEmpty()) watchLate()
         }
 
         // 3. The last read after the retry
@@ -379,8 +452,13 @@ object ProfileVehicle {
                 }
                 // The layout as soon as aids and driving are written, not after the check (28/11, Marc: it lagged)
                 if (next.category == ProfileCategory.COMFORT) showDashboard()
-                if (write(next) || now - started > WAIT_KNOWN_MS) {
+                val written = write(next)
+                if (written || now - started > WAIT_KNOWN_MS) {
                     queue.remove(next)
+                    if (!written && next.assist != null) {
+                        late += next
+                        Log.i("Profiles", "${next.name}: not told by the car yet, waiting for it")
+                    }
                     val gap = if (!sentAt.containsKey(next)) 0L
                         else if (targets.keys.any { next in it.dependencies() }) GAP_AFTER_DEPENDENCY_MS else GAP_MS
                     main.postDelayed(this, gap + hold)
