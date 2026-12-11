@@ -1349,7 +1349,7 @@ object CarBridge {
                 else -> { pending.remove(f); refused = f; s.drive(f, got ?: s.drive(f)) }
             }
         }
-        return s to refused
+        return s.copy(assistUnknown = read.assistUnknown) to refused
     }
 
     /** Until when a choice sent now waits for the car. */
@@ -1434,7 +1434,8 @@ object CarBridge {
 
     fun setAssist(option: DriveSettings.Assist, value: Int) {
         if (value !in option.levels || (!BuildConfig.MOCK && !option.supported(Firmware.gen))) return
-        if (option.isLaneWarning && option !in _state.value.assist) return
+        // Unreadable: never sent. Unknown (#209): the car tells it only once written, as the stock settings app does
+        if (option.isLaneWarning && option !in _state.value.assist && option !in _state.value.assistUnknown) return
         drive(option.name, mapOf(option.name to value)) { DriveSettings.setAssist(option, value) }
     }
 
