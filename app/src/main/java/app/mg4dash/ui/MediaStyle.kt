@@ -239,7 +239,8 @@ class MediaStyle private constructor(
         artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
         radioLine.put(text)
         radioLine.textSize = if (bare) 26f else 22f
-        radioLine.setTextColor(sub)
+        // Over a picture (DAB or an FM logo) the RDS text in white, easier to read than grey (11/12, Marc)
+        radioLine.setTextColor(if (bare) sub else Color.WHITE)
         radioLine.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
     }
 
@@ -261,9 +262,11 @@ class MediaStyle private constructor(
         showOutline(art == null || logoShown)
         insetInsideOutline(logoShown)
         if (logoShown && art != null) {
-            // A station logo, see-through or not: the card as without a picture (panel, outline, texts in the theme's
-            // colours, no darkening or fade), the logo smaller at the top right, the button in its colour (11/12, Marc)
-            styleTexts(true)
+            // A station logo, see-through or not: the card's panel and outline kept, the logo smaller on the right; the
+            // texts as on a DAB picture, near the buttons, white over the same darkening (11/12, Marc); the source line in
+            // the theme's colour (the darkening is light at the top); the button in the logo's colour
+            styleTexts(false)
+            headTitle?.setTextColor(Themes.color(a, R.color.text_title))
             lastArt = art; shownFor = 0
             frame.setBackgroundColor(Color.TRANSPARENT)
             picture.imageTintList = null

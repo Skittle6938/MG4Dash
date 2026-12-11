@@ -177,9 +177,56 @@ class MediaLogoTest {
                 a.findViewById<android.widget.TextView>(R.id.mediaTitle).text = "Radio Fictive"
                 ms.radioLines(true, "Le direct")
             }
-            // The no-picture look: texts in the theme's colours
-            assertEquals("title ($look)", Themes.color(a, R.color.text_value), a.findViewById<android.widget.TextView>(R.id.mediaTitle).currentTextColor)
+            // Texts as on a DAB picture (11/12): white
+            assertEquals("title ($look)", Color.WHITE, a.findViewById<android.widget.TextView>(R.id.mediaTitle).currentTextColor)
             a.finish()
+        }
+    }
+
+    /** The texts' places, colours and the darkening of a card showing [now]. */
+    private data class Look(val title: Int, val sub: Int, val rds: Int, val titleColour: Int, val rdsColour: Int, val shade: Int)
+    private fun look(theme: Int, now: MediaHub.NowPlaying): Look {
+        val app = RuntimeEnvironment.getApplication()
+        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).commit()
+        val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = now
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val root = a.window.decorView
+        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1920, 720)
+        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val title = a.findViewById<android.widget.TextView>(R.id.mediaTitle)
+        val column = title.parent as android.view.ViewGroup
+        val sub = column.getChildAt(column.indexOfChild(title) + 1)
+        val rds = column.getChildAt(column.indexOfChild(title) + 2) as android.widget.TextView
+        fun y(v: View) = IntArray(2).also { v.getLocationInWindow(it) }[1]
+        val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
+        val shade = MediaStyle::class.java.getDeclaredField("shade").apply { isAccessible = true }.get(ms) as View
+        val out = Look(y(title), y(sub), y(rds), title.currentTextColor, rds.currentTextColor, shade.visibility)
+        a.finish()
+        return out
+    }
+
+    /** An FM logo (11/12, Marc): the texts placed and coloured as on a DAB picture, over the same darkening. */
+    @Test fun logoTextsSitAsOnADabPicture() {
+        val cover = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7A5C3A.toInt()) }
+        for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
+            val base = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
+                artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true)
+            val logo = look(theme, base.copy(art = seeThroughLetters(), artLogo = true))
+            val dab = look(theme, base.copy(art = cover, artLogo = false))
+            assertEquals("title as on a picture ($name)", dab.title, logo.title)
+            assertEquals("frequency as on a picture ($name)", dab.sub, logo.sub)
+            assertEquals("RDS line as on a picture ($name)", dab.rds, logo.rds)
+            assertEquals("white title ($name)", Color.WHITE, logo.titleColour)
+            assertEquals("white RDS ($name)", Color.WHITE, logo.rdsColour)
+            assertEquals("darkening ($name)", View.VISIBLE, logo.shade)
+            assertEquals("same darkening as a picture ($name)", dab.shade, logo.shade)
+            // Without a logo: the no-picture look, unchanged
+            val bare = look(theme, base)
+            assertEquals("no logo, no darkening ($name)", View.GONE, bare.shade)
         }
     }
 
