@@ -477,7 +477,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         }
         val art = m.art.takeUnless { prefs.mediaHideArt }   // the media card's option (#36)
         mediaArt.setImageBitmap(art)
-        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio")
+        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio", m.artLogo)
         mediaPlay.setImageResource(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play)
         mediaPlay.isEnabled = m.available
     }

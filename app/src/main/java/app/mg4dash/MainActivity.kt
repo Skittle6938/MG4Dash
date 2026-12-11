@@ -1656,7 +1656,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // The card's option (#36, 05/12): no cover, the card see-through as without one, title and artist kept
         val art = m.art.takeUnless { prefs.mediaHideArt }
         if (shownArt !== art) { shownArt = art; b.mediaArt.setImageBitmap(art) }
-        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio")
+        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio", m.artLogo)
         mediaStyle?.radioLines(m.analog, m.radioText)
         b.mediaArtPlaceholder.visibility = if (art == null) View.VISIBLE else View.INVISIBLE
         b.mediaPlay.putImage(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play)

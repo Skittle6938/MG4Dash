@@ -207,11 +207,12 @@ class MediaStyle private constructor(
     /**
      * New cover: image, extension and vivid colour recomputed (once per image).
      * [radio]: radio source; without an image (FM, station with no logo), only the text and buttons.
+     * [logo]: an FM station's logo (#210), sized like any cover; see-through parts get the theme's background.
      */
-    fun update(source: Bitmap?, radio: Boolean = false) {
+    fun update(source: Bitmap?, radio: Boolean = false, logo: Boolean = false) {
         if (!::frame.isInitialized) return
-        // All black image (station with no cover): treated as no image
-        val art = source?.takeIf { !isBlank(it) }
+        // All black image (station with no cover): treated as no image. A logo is always shown, on the theme's background
+        val art = if (logo) source?.let { onBackground(it) } else source?.takeIf { !isBlank(it) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
         // like FM radio (#36), instead of a solid background with a music note
         showOutline(art == null)
@@ -253,6 +254,8 @@ class MediaStyle private constructor(
         placeFade()
         paintAccent()
     }
+
+    private fun onBackground(b: Bitmap) = onBackground(b, Themes.color(a, R.color.bg_top))
 
     private var paintedAccent: Int? = null
 
@@ -306,6 +309,18 @@ class MediaStyle private constructor(
             val cut = h - newH
             val cutTop = minOf(top, Math.round(cut * top / (top + bottom).toFloat()))
             return Bitmap.createBitmap(b, 0, cutTop, w, newH)
+        }
+
+        /** The logo over the theme's background, once per logo (the same bitmap comes back at each publish). */
+        private var logoIn: Bitmap? = null
+        private var logoOut: Bitmap? = null
+        private var logoBg = 0
+        internal fun onBackground(b: Bitmap, bg: Int): Bitmap {
+            if (b === logoIn && bg == logoBg) logoOut?.let { return it }
+            val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(out).apply { drawColor(bg); drawBitmap(b, 0f, 0f, null) }
+            logoIn = b; logoOut = out; logoBg = bg
+            return out
         }
 
         /** Almost uniformly black image. */
