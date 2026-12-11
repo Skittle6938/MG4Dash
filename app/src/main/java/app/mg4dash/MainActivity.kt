@@ -1312,6 +1312,14 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
         if (app.mg4dash.system.RadioDashUpdater.installed(this)) {
             popup.toggle(getString(R.string.st_radio_bands), getString(R.string.st_radio_bands_desc), { prefs.radioDashBands }) { prefs.radioDashBands = it }
+            // FM reception country for the station logos (#210): automatic (with the country found) or any country
+            val fm = app.mg4dash.system.FmCountry
+            val countries = fm.countries()
+            fun auto() = fm.name(fm.current(this) ?: fm.detected(this))?.let { getString(R.string.st_fm_country_auto_found, it) } ?: getString(R.string.st_fm_country_auto)
+            popup.choice(getString(R.string.st_fm_country), { getString(R.string.st_fm_country_desc) }, { listOf(auto()) + countries.map { it.second } },
+                { fm.manual(this).let { m -> if (m.isEmpty()) 0 else countries.indexOfFirst { it.first == m } + 1 } }) { i ->
+                fm.setManual(this, if (i == 0) "" else countries[i - 1].first)
+            }
             if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
                 popup.toggle(getString(R.string.st_radio_am), getString(R.string.st_radio_am_desc), { prefs.radioDashAm }) { prefs.radioDashAm = it; app.mg4dash.ui.Themes.publish(this) }
             // Trial (MG4Radio #6): the stock radio switched off, the wheel's keys then only reach Radio Dash (LEGACY only)
