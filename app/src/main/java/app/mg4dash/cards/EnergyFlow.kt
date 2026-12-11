@@ -26,7 +26,8 @@ internal data class FlowFrame(
     val soc: Float? = null,
     val kw: Float? = null,
 ) {
-    val frontLit get() = mode == EnergyFlow.AWD || (mode == EnergyFlow.REGEN && dual == true)
+    /** The front motor only drives: even on an XPower, only the rear wheels regenerate (#197, photos of 11/12). */
+    val frontLit get() = mode == EnergyFlow.AWD
     val rearLit get() = mode.moving && (mode != EnergyFlow.REGEN || dual != null)
     val label get() = if (mode == EnergyFlow.REGEN && dual != false) R.string.flow_regen_total else mode.label
 
