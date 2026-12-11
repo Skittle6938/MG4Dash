@@ -4,7 +4,7 @@
     <string name="wc_energy_flow">Tok energie</string>
     <string name="flow_pack_power">Výkon baterie</string>
     <string name="flow_model_rear">Zadní pohon</string>
-    <string name="flow_awd">Pohon všech kol aktivní</string>
+    <string name="flow_awd">Pohon všech kol</string>
     <string name="flow_rear">Pohon zadních kol</string>
     <string name="flow_regen">Rekuperace</string>
     <string name="flow_regen_total">Celková rekuperace</string>

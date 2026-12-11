@@ -29,7 +29,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
         set(value) { if (field != value) { field = value; invalidate() } }
 
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val photo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = 89 }
+    private val photo = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = 50 }
     private val photoBox = RectF(0f, 0f, 720f, 1200f)
     private val arrow = Path().apply { moveTo(-12f, -10f); lineTo(0f, 0f); lineTo(-12f, 10f) }
     private fun colour(id: Int) = Themes.color(context, id)
@@ -45,6 +45,9 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     private val motorFinish = LinearGradient(-45f, 0f, 45f, 0f, intArrayOf(rubber, metal, bright, metal, rubber), null, Shader.TileMode.CLAMP)
     private val cellFinish = LinearGradient(0f, 219f, 0f, 301f,
         ColorUtils.blendARGB(green, bright, .35f), ColorUtils.blendARGB(green, dark, .32f), Shader.TileMode.CLAMP)
+
+    /** The flow's colour on strokes, outlines and pads: lifted 25 % towards [bright] to stand out on the card. */
+    private fun lit(ink: Int) = ColorUtils.blendARGB(ink, bright, .25f)
 
     fun ink(mode: EnergyFlow): Int = when (mode) {
         EnergyFlow.REGEN -> blue
@@ -98,14 +101,14 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     /** A run along a shaft, in its local positive x direction. Recovery reverses both travel and arrowheads. */
     private fun shaft(c: Canvas, x: Float, y: Float, angle: Float, length: Float, active: Boolean, ink: Int, phase: Float) {
         c.save(); c.translate(x, y); c.rotate(angle)
-        line(c, 0f, 0f, length, 0f, dark, 13f)
-        line(c, 0f, 0f, length, 0f, if (active) ink else metal, 5f)
+        line(c, 0f, 0f, length, 0f, dark, if (active) 17f else 13f)
+        line(c, 0f, 0f, length, 0f, if (active) lit(ink) else metal, if (active) 9f else 5f)
         if (active) {
             val reverse = frame.mode == EnergyFlow.REGEN
             c.translate(10f + (length - 20f) * (if (reverse) 1f - phase else phase), 0f)
             if (reverse) c.rotate(180f)
-            pen.strokeWidth = 12f; pen.color = dark; c.drawPath(arrow, pen)
-            pen.strokeWidth = 8f; pen.color = ink; c.drawPath(arrow, pen)
+            pen.strokeWidth = 16f; pen.color = dark; c.drawPath(arrow, pen)
+            pen.strokeWidth = 12f; pen.color = lit(ink); c.drawPath(arrow, pen)
         }
         c.restore()
     }
@@ -123,7 +126,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
             box(c, -47f, -52f, 94f, 104f, 16f, dark)
             box(c, -43f, -48f, 86f, 96f, 13f, metal, motorFinish)
             for (y in -32..32 step 13) line(c, -28f, y.toFloat(), 24f, y.toFloat(), metal, 4f)
-            box(c, 25f, -30f, 22f, 60f, 6f, if (active) ink else metal)
+            box(c, 21f, -36f, 30f, 72f, 7f, if (active) lit(ink) else metal)
             c.restore()
         }
         tyre(c, x, 64f, active, ink)
@@ -137,7 +140,12 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
             line(c, i.toFloat(), -25f, i + 10f, -11f, rubber, 3f)
             line(c, i.toFloat(), 25f, i + 10f, 11f, rubber, 3f)
         }
-        pen.style = Paint.Style.STROKE; pen.color = if (active) ink else dark; pen.strokeWidth = if (active) 8f else 4f
+        pen.style = Paint.Style.STROKE
+        if (active) {
+            pen.color = ColorUtils.setAlphaComponent(ink, 89); pen.strokeWidth = 26f
+            c.drawRoundRect(-77f, -32f, 77f, 32f, 16f, 16f, pen)
+        }
+        pen.color = if (active) lit(ink) else dark; pen.strokeWidth = if (active) 14f else 4f
         c.drawRoundRect(-77f, -32f, 77f, 32f, 16f, 16f, pen)
         c.restore()
     }
@@ -159,8 +167,11 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
         }
         if (frame.mode == EnergyFlow.CHARGE || frame.mode == EnergyFlow.V2L || (frame.mode == EnergyFlow.REGEN && frame.dual == null)) {
             val travel = if (frame.mode == EnergyFlow.V2L) 1f - phase else phase
-            val x = 444f + 341f * travel
-            box(c, x, 219f, 12f, 82f, 4f, ColorUtils.setAlphaComponent(ink, (215 * sin(Math.PI * phase)).toInt()))
+            // A wide sweep over the cells (8 above and below them), lifted towards bright, on a halo of the flow's colour
+            val x = 444f + (354f - 44f) * travel
+            val alpha = (255 * sin(Math.PI * phase)).toInt().coerceIn(0, 255)
+            box(c, x - 10f, 211f, 64f, 98f, 12f, ColorUtils.setAlphaComponent(ink, alpha * 40 / 100))
+            box(c, x, 211f, 44f, 98f, 8f, ColorUtils.setAlphaComponent(ColorUtils.blendARGB(ink, bright, .45f), alpha))
         }
     }
 }

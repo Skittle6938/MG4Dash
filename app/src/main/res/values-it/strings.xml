@@ -4,8 +4,8 @@
     <string name="wc_energy_flow">Flusso di energia</string>
     <string name="flow_pack_power">Potenza batteria</string>
     <string name="flow_model_rear">Trazione posteriore</string>
-    <string name="flow_awd">Trazione integrale attiva</string>
-    <string name="flow_rear">Trazione posteriore attiva</string>
+    <string name="flow_awd">Trazione integrale</string>
+    <string name="flow_rear">Trazione posteriore</string>
     <string name="flow_regen">Recupero</string>
     <string name="flow_regen_total">Recupero complessivo</string>
     <string name="flow_stopped">Da ferma</string>

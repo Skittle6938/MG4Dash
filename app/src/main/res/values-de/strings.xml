@@ -4,8 +4,8 @@
     <string name="wc_energy_flow">Energiefluss</string>
     <string name="flow_pack_power">Batterieleistung</string>
     <string name="flow_model_rear">Heckantrieb</string>
-    <string name="flow_awd">Allrad aktiv</string>
-    <string name="flow_rear">Heckantrieb aktiv</string>
+    <string name="flow_awd">Allradantrieb</string>
+    <string name="flow_rear">Heckantrieb</string>
     <string name="flow_regen">Rekuperation</string>
     <string name="flow_regen_total">Gesamtrekuperation</string>
     <string name="flow_stopped">Im Stand</string>

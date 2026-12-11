@@ -4,8 +4,8 @@
     <string name="wc_energy_flow">Flux d’énergie</string>
     <string name="flow_pack_power">Puissance batterie</string>
     <string name="flow_model_rear">Propulsion</string>
-    <string name="flow_awd">Intégrale active</string>
-    <string name="flow_rear">Traction arrière</string>
+    <string name="flow_awd">Quatre roues motrices</string>
+    <string name="flow_rear">Propulsion</string>
     <string name="flow_regen">Récupération</string>
     <string name="flow_regen_total">Récupération globale</string>
     <string name="flow_stopped">À l’arrêt</string>
