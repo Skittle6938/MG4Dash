@@ -386,8 +386,8 @@ object DriveSettings {
     }
 
     /** MG4Control's ELK, FCW and UDW settings. The SDK returns a different sentinel for each family. */
-    private fun readAssist(option: Assist): Int? {
-        if (option.isLaneWarning) return laneWarning(option)?.value
+    private fun readAssist(option: Assist, lanes: Map<Assist, LaneWarningSwitch?>): Int? {
+        if (option.isLaneWarning) return lanes[option]?.value
         if (!option.supported(Firmware.gen)) return null
         val getter = "get" + option.method(route)
         val value = when {
@@ -415,6 +415,7 @@ object DriveSettings {
     /** Every setting into the vehicle state; a setting that does not answer stays null (greyed on the card). */
     fun read(s: VehicleState): VehicleState {
         val regen = regenLevel()
+        val lanes = Assist.values().filter { it.isLaneWarning }.associateWith { laneWarning(it) }
         return s.copy(
             driveMode = driveMode(), regenLevel = regen, onePedal = onePedal(regen),
             enduranceMode = (when (route) {
@@ -424,7 +425,8 @@ object DriveSettings {
             } as? Int)?.takeIf { it in 0..1 },
             steeringMode = custom(Custom.STEERING), brakePedalMode = custom(Custom.PEDAL),
             lasMode = laneMode(), fcwState = fcwState(), fcwBrakeMode = fcwMode(),
-            assist = Assist.values().mapNotNull { option -> readAssist(option)?.let { option to it } }.toMap(),
+            assist = Assist.values().mapNotNull { option -> readAssist(option, lanes)?.let { option to it } }.toMap(),
+            assistUnknown = lanes.filterValues { it?.unknown == true }.keys,
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },
         )
     }

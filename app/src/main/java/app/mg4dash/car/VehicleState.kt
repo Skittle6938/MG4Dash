@@ -57,6 +57,8 @@ data class VehicleState(
     val fcwState: Int? = null,
     val fcwBrakeMode: Int? = null,
     val assist: Map<DriveSettings.Assist, Int> = emptyMap(),
+    /** #209: the lane warnings the car says it does not know yet (SWI69 100), as last read; never from a command. */
+    val assistUnknown: Set<DriveSettings.Assist> = emptySet(),
     /** Traffic sign recognition: 1 on, 0 off. */
     val tsr: Int? = null,
     /** Drowsiness warning: 1 on, 0 off. */

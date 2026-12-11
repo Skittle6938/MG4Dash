@@ -340,7 +340,8 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
                 val note = when (f) {
                     PresetField.STEERING, PresetField.PEDAL -> label(R.string.dv_custom_only)
                     PresetField.ECONOMY -> if (!app.mg4dash.car.DriveSettings.enduranceSettable) label(R.string.dv_unavailable) else null
-                    else -> if (!available || (state.connected && f.read(state) == null)) label(R.string.dv_unavailable) else null
+                    else -> if (!available || (state.connected && f.read(state) == null && !app.mg4dash.system.ProfileVehicle.carUnknown(f, state)))
+                        label(R.string.dv_unavailable) else null
                 }
                 Rows.add(group, Rows.row(a, label(f.title), note, Rows.value(a, choice?.let { f.label(a, it) } ?: label(R.string.pf_keep))) {
                     val labels = listOf(label(R.string.pf_keep)) + options.map { f.label(a, it) }

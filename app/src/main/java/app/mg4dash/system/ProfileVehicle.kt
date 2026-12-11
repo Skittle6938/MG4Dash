@@ -52,7 +52,8 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
 
     fun supported() = assist == null || app.mg4dash.BuildConfig.MOCK || assist.supported(Firmware.gen)
 
-    fun availableIn(s: VehicleState) = supported() && (assist?.isLaneWarning != true || assist in s.assist)
+    // A lane warning the car reports as unknown (#209) is offered: the profile writes it as the stock settings app does
+    fun availableIn(s: VehicleState) = supported() && (assist?.isLaneWarning != true || assist in s.assist || assist in s.assistUnknown)
 
     fun options(): List<Int> = if (this == TEMPERATURE) (0 until CarBridge.tempSlots).map {
         (CarBridge.tempForSlot(it, CarBridge.tempSlots) * 2).roundToInt()
@@ -257,6 +258,19 @@ object ProfileVehicle {
     /** How long the aids still unknown when the profile is written are waited for (#209). */
     private const val LATE_MS = 120_000L
     private const val LATE_POLL_MS = 1_000L
+    /** #209: a lane warning written on "unknown" is confirmed in about 0.5 s on the SWI69 (11/12); not by then, once more. */
+    internal const val CONFIRM_MS = 3_000L
+    /** #209: how many times a lane warning the car puts back during the watch is written again. */
+    internal const val MAX_REWRITES = 3
+
+    /**
+     * #209: the car answers "unknown" (SWI69 100) for this lane warning: it tells it only once something writes it. Not
+     * the same as unreadable (no service, -1), which is never written blind.
+     */
+    internal fun carUnknown(f: PresetField, s: VehicleState) = f.assist?.isLaneWarning == true && f.assist in s.assistUnknown
+
+    /** #209: a lane warning written on "unknown", watched in memory until the end of the watch. */
+    private class Blind(var sentAt: Long, val firstAt: Long = sentAt, var resent: Boolean = false, var kept: Boolean = false, var rewrites: Int = 0)
 
     /** One-pedal driving depends on the battery's charge (Marc, 28/11): sent, never checked nor reported. */
     internal fun unchecked(f: PresetField, v: Int?) = f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL
@@ -302,6 +316,8 @@ object ProfileVehicle {
         val queue = targets.keys.sortedBy { order.indexOf(it.category) }.toMutableList()
         /** #209: aids the car had not told yet when the writing ended: sent once it tells them. */
         val late = mutableListOf<PresetField>()
+        /** #209: lane warnings the car did not know, written as the stock settings app does and watched. */
+        val blind = mutableMapOf<PresetField, Blind>()
         val sentAt = mutableMapOf<PresetField, Long>()
         /** Added to the next gap: one-pedal still to come after strong regeneration. */
         var hold = 0L
@@ -312,9 +328,15 @@ object ProfileVehicle {
             val v = targets.getValue(f)
             if (gateUnknown(f, targets, s)) return false
             if (!appliesWith(c, f, targets, s)) return true
+            // #209: "unknown" on the car (not unreadable), lane keeping on: written as the stock settings app does
+            if (carUnknown(f, s)) {
+                Log.i("Profiles", "${f.name}: unknown on the car (100), lane mode ${targets[PresetField.LANE] ?: s.lasMode}, $v written")
+                send(f, v); blind[f] = Blind(SystemClock.uptimeMillis())
+                return true
+            }
             val actual = f.read(s)
             if (actual == v) return true
-            // An aid is never sent blind (#209): the car drops a lane warning it has not told yet
+            // An unreadable aid is never sent blind (#209)
             if (actual == null && f.assist != null) return false
             // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind
             if (actual == null && (f in toggles || SystemClock.uptimeMillis() - started < WAIT_KNOWN_MS)) return false
@@ -349,12 +371,27 @@ object ProfileVehicle {
                 if (sendHook?.invoke(f, v) == false) return
                 CarBridge.withProfileRequest(lateJob, ::current) { f.send(v) }
             }
+            /** #209, end of the watch: a lane warning the car never kept is reported now, and only now. */
+            fun endBlind() {
+                val kept = blind.filterValues { it.kept }.keys
+                val never = blind.filterValues { !it.kept }.keys
+                if (kept.isNotEmpty()) Log.i("Profiles", "${kept.joinToString { it.name }}: kept by the car until the end of the watch")
+                if (never.isNotEmpty()) {
+                    Log.w("Profiles", "profile $id: ${never.joinToString { it.name }} never kept by the car in ${LATE_MS / 1000} s, refused")
+                    Toasts.show(c, c.getString(R.string.pf_partial, never.joinToString(", ") { c.getString(it.title) }), long = true)
+                }
+                blind.clear()
+            }
             val step = object : Runnable {
                 override fun run() {
                     if (!current()) return
                     if (readyAtStart && readyNow() == false) {
-                        Log.i("Profiles", "profile $id: READY ended before the car told ${late.joinToString { it.name }}, sent again at the next READY")
-                        resendAtReady = id; pending = null; lateJob.complete(); return
+                        val never = blind.filterValues { !it.kept }.keys
+                        if (late.isNotEmpty() || never.isNotEmpty()) {
+                            Log.i("Profiles", "profile $id: READY ended before the car told or kept ${(late + never).joinToString { it.name }}, sent again at the next READY")
+                            resendAtReady = id
+                        }
+                        blind.clear(); pending = null; lateJob.complete(); return
                     }
                     val s = state()
                     val now = SystemClock.uptimeMillis()
@@ -362,6 +399,10 @@ object ProfileVehicle {
                         val v = targets.getValue(f)
                         if (gateUnknown(f, targets, s)) continue
                         if (!appliesWith(c, f, targets, s)) { late.remove(f); continue }
+                        if (carUnknown(f, s)) {
+                            Log.i("Profiles", "${f.name}: unknown on the car (100), lane mode ${targets[PresetField.LANE] ?: s.lasMode}, $v written")
+                            lateSend(f, v); blind[f] = Blind(now); late.remove(f); continue
+                        }
                         val actual = f.read(s) ?: continue
                         val at = lateSent[f]
                         when {
@@ -372,10 +413,34 @@ object ProfileVehicle {
                             else -> { Log.w("Profiles", "${f.name}: $actual instead of $v, refused by the car"); late.remove(f) }
                         }
                     }
-                    if (late.isEmpty()) { pending = null; lateJob.complete(); return }
+                    // #209: the lane warnings written on "unknown", judged on the car's own reading (not the value shown
+                    // while a command waits): confirmed, once more if not, again each time the car puts the other value back
+                    for ((f, b) in blind.toList()) {
+                        val v = targets.getValue(f)
+                        if (!appliesWith(c, f, targets, s)) { Log.i("Profiles", "${f.name}: lane mode now ${s.lasMode}, no longer watched"); blind.remove(f); continue }
+                        val raw = f.observation()?.state ?: s
+                        val actual = if (carUnknown(f, raw)) null else f.read(raw)
+                        val since = now - b.sentAt
+                        when {
+                            actual == v -> if (!b.kept) { b.kept = true; Log.i("Profiles", "${f.name}: $v confirmed by the car $since ms after the write") }
+                            actual == null -> if (!b.resent && since >= CONFIRM_MS) {
+                                Log.i("Profiles", "${f.name}: ${if (carUnknown(f, raw)) "still unknown" else "unreadable"} $since ms after the write, $v sent once more")
+                                lateSend(f, v); b.resent = true; b.sentAt = now
+                            }
+                            since < CONFIRM_MS -> Unit
+                            b.rewrites < MAX_REWRITES -> {
+                                Log.i("Profiles", "${f.name}: the car went to $actual${if (b.kept) " after keeping $v" else ""}, $v sent again")
+                                lateSend(f, v); b.rewrites++; b.sentAt = now
+                            }
+                            else -> Unit
+                        }
+                    }
+                    if (late.isEmpty() && blind.isEmpty()) { pending = null; lateJob.complete(); return }
                     if (now > until) {
-                        Log.i("Profiles", "profile $id: ${late.joinToString { it.name }} not told by the car in ${LATE_MS / 1000} s, sent again at the next READY")
-                        resendAtReady = id; pending = null; lateJob.complete(); return
+                        if (late.isNotEmpty())
+                            Log.i("Profiles", "profile $id: ${late.joinToString { it.name }} not told by the car in ${LATE_MS / 1000} s, sent again at the next READY")
+                        endBlind(); if (late.isNotEmpty()) resendAtReady = id
+                        pending = null; lateJob.complete(); return
                     }
                     pending = this
                     main.postDelayed(this, LATE_POLL_MS)
@@ -390,7 +455,7 @@ object ProfileVehicle {
             if (!current()) return
             val s = state()
             val refused = targets.keys.filter { f ->
-                !unchecked(f, targets[f]) && appliesWith(c, f, targets, s) && f.read(s).let { it != null && it != targets[f] }
+                f !in blind && !unchecked(f, targets[f]) && appliesWith(c, f, targets, s) && f.read(s).let { it != null && it != targets[f] }
             }
             val ms = SystemClock.uptimeMillis() - started
             if (refused.isNotEmpty() && readyAtStart && readyNow() == false) {
@@ -405,7 +470,7 @@ object ProfileVehicle {
             if (readyAtStart && readyNow() == true) resendAtReady = null
             commandJob.complete()
             pending = null
-            if (late.isNotEmpty()) watchLate()
+            if (late.isNotEmpty() || blind.isNotEmpty()) watchLate()
         }
 
         // 3. The last read after the retry

@@ -60,6 +60,22 @@ class LaneWarningSwitchTest {
         assertEquals(0, sound()!!.value)
     }
 
+    /** #209: the SWI69 answers 100 until the car is told: a switch whose value is unknown, which writes. */
+    @Test fun a9UnknownIsNotUnreadable() {
+        val car = A9()
+        car.sound = LaneWarningSwitch.UNKNOWN
+        val unknown = LaneWarningSwitch.read(car, LANE_SOUND, Route.A9)!!
+        assertTrue(unknown.unknown)
+        assertNull(unknown.value)
+        assertTrue(unknown.set(1))
+        assertEquals(listOf(1), car.writes)
+        car.vibration = -1
+        assertNull(LaneWarningSwitch.read(car, LANE_VIBRATION, Route.A9))
+        // Only the SWI69 means "unknown" by 100
+        val legacy = Legacy().apply { sound = LaneWarningSwitch.UNKNOWN }
+        assertNull(LaneWarningSwitch.read(legacy, LANE_SOUND, Route.VSM_68))
+    }
+
     @Test fun sdkNormalizesOneAndTwoAndRejectsReservedReadings() {
         for (route in listOf(Route.VSM_68, Route.VPM_133)) {
             val car = Legacy()
