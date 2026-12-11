@@ -37,6 +37,10 @@ class MediaStyle private constructor(
     private lateinit var picture: ImageView
     private lateinit var fade: View
     private var lastArt: Bitmap? = null
+    /** The shown image is a station logo (#210): never cropped; [logoEdge] fills the rest when it was see-through. */
+    private var logoShown = false
+    private var logoEdge: Int? = null
+    private var logoAccent: Int? = null
     private var headTitle: TextView? = null
     private var accent = 0
     private lateinit var shade: View
@@ -130,9 +134,9 @@ class MediaStyle private constructor(
         if (w == 0 || h == 0 || art == null) { fade.visibility = View.GONE; return }
         if (shownFor != w * 10000 + h) {
             shownFor = w * 10000 + h
-            val img = cropBars(art, w, h)
+            val img = if (logoShown) art else cropBars(art, w, h)
             picture.setImageBitmap(img)
-            val edge = edgeColor(img)
+            val edge = logoEdge ?: edgeColor(img)
             frame.setBackgroundColor(edge)
             fade.background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(edge, edge and 0x00FFFFFF))
         }
@@ -212,7 +216,11 @@ class MediaStyle private constructor(
     fun update(source: Bitmap?, radio: Boolean = false, logo: Boolean = false) {
         if (!::frame.isInitialized) return
         // All black image (station with no cover): treated as no image. A logo is always shown, on the theme's background
-        val art = if (logo) source?.let { onBackground(it) } else source?.takeIf { !isBlank(it) }
+        val prepared = if (logo) source?.let { logo(it, Themes.color(a, R.color.bg_top)) } else null
+        val art = if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
+        logoShown = prepared != null
+        logoEdge = prepared?.edge
+        logoAccent = prepared?.let { vividColor(it.trimmed) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
         // like FM radio (#36), instead of a solid background with a music note
         showOutline(art == null)
@@ -244,8 +252,9 @@ class MediaStyle private constructor(
         } else {
             picture.imageTintList = null
             picture.scaleType = ImageView.ScaleType.FIT_END
-            edge = edgeColor(art)
-            accent = vividColor(art) ?: Themes.color(a, R.color.accent_action)
+            edge = logoEdge ?: edgeColor(art)
+            // A logo's colour from the logo itself, not the background put behind it
+            accent = (if (logoShown) logoAccent else vividColor(art)) ?: Themes.color(a, R.color.accent_action)
         }
         frame.setBackgroundColor(edge)
         fade.background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(edge, edge and 0x00FFFFFF))
@@ -254,8 +263,6 @@ class MediaStyle private constructor(
         placeFade()
         paintAccent()
     }
-
-    private fun onBackground(b: Bitmap) = onBackground(b, Themes.color(a, R.color.bg_top))
 
     private var paintedAccent: Int? = null
 
@@ -309,6 +316,44 @@ class MediaStyle private constructor(
             val cut = h - newH
             val cutTop = minOf(top, Math.round(cut * top / (top + bottom).toFloat()))
             return Bitmap.createBitmap(b, 0, cutTop, w, newH)
+        }
+
+        /** A logo ready to show: its see-through margins removed, over [edge] (the theme's background) when see-through. */
+        class Logo(val art: Bitmap, val trimmed: Bitmap, val edge: Int?)
+        private var logoSrc: Bitmap? = null
+        private var logoReady: Logo? = null
+        private var logoReadyBg = 0
+        /** Once per logo (the same bitmap comes back at each publish). */
+        fun logo(src: Bitmap, bg: Int): Logo {
+            if (src === logoSrc && bg == logoReadyBg) logoReady?.let { return it }
+            val trimmed = trimTransparent(src)
+            val seeThrough = trimmed.hasAlpha() && hasTransparency(trimmed)
+            val out = Logo(if (seeThrough) onBackground(trimmed, bg) else trimmed, trimmed, if (seeThrough) bg else null)
+            logoSrc = src; logoReady = out; logoReadyBg = bg
+            return out
+        }
+
+        /** The bitmap without its fully see-through margins (the box of its visible pixels). */
+        fun trimTransparent(b: Bitmap): Bitmap {
+            if (!b.hasAlpha()) return b
+            val w = b.width; val h = b.height
+            val row = IntArray(w)
+            var top = -1; var bottom = -1; var left = w; var right = -1
+            for (y in 0 until h) {
+                b.getPixels(row, 0, w, 0, y, w, 1)
+                var any = false
+                for (x in 0 until w) if (row[x] ushr 24 != 0) { any = true; if (x < left) left = x; if (x > right) right = x }
+                if (any) { if (top < 0) top = y; bottom = y }
+            }
+            if (top < 0) return b
+            if (left == 0 && top == 0 && right == w - 1 && bottom == h - 1) return b
+            return Bitmap.createBitmap(b, left, top, right - left + 1, bottom - top + 1)
+        }
+
+        private fun hasTransparency(b: Bitmap): Boolean {
+            val step = maxOf(1, minOf(b.width, b.height) / 40)
+            for (x in 0 until b.width step step) for (y in 0 until b.height step step) if (b.getPixel(x, y) ushr 24 < 250) return true
+            return false
         }
 
         /** The logo over the theme's background, once per logo (the same bitmap comes back at each publish). */
