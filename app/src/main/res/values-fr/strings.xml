@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">Sans MG4Dash Rescue, rien ne remet l\'accueil SAIC tout seul si MG4Dash se bloque, et ni le fichier sur clé USB ni les étoiles du volant ne fonctionnent.</string>
     <string name="st_replace_anyway">Remplacer quand même</string>
     <string name="st_back_no_rescue">Sans lui, rien ne remet l\'accueil SAIC tout seul si MG4Dash se bloque (ni fichier sur clé USB, ni étoiles du volant). Pour revenir quand même, touchez à nouveau dans les 30 s.</string>
+    <string name="st_fm_country">Pays de la radio FM</string>
+    <string name="st_fm_country_desc">Pour les logos des stations FM dans MG4Radio</string>
+    <string name="st_fm_country_auto">Automatique</string>
+    <string name="st_fm_country_auto_found">Automatique (%1$s)</string>
 </resources>

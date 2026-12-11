@@ -76,7 +76,7 @@ object LocationRepo {
             if (cur != null && location.provider != "fused" && cur.provider == "fused" &&
                 location.time - cur.time < 5_000) return
             _location.value = location
-            appContext?.let { app.mg4dash.weather.WeatherRepo.onLocation(it) }
+            appContext?.let { app.mg4dash.weather.WeatherRepo.onLocation(it); app.mg4dash.system.FmCountry.onLocation(it, location) }
             if (System.currentTimeMillis() - lastLog > 60_000) {
                 lastLog = System.currentTimeMillis()
                 Log.i(TAG, "location received (${location.provider}, ${Math.round(location.speed * 3.6f)} km/h)")

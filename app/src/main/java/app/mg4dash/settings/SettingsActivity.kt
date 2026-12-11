@@ -225,6 +225,15 @@ class SettingsActivity : AppCompatActivity() {
             languageAndFormats { (formatsRow.getChildAt(0) as? LinearLayout)?.let { (it.getChildAt(0) as? TextView)?.text = formatsSummary() } }
         }
         app.mg4dash.ui.Rows.add(formats, formatsRow)
+        // FM reception country for MG4Radio's station logos (#210): only with Radio Dash installed
+        if (app.mg4dash.system.RadioDashUpdater.installed(this)) {
+            val fm = panel(genL, "MG4Radio")
+            lateinit var fmRow: LinearLayout
+            fmRow = app.mg4dash.ui.Rows.row(pageContext, getString(R.string.st_fm_country), fmCountrySummary(), app.mg4dash.ui.Rows.chevron(pageContext)) {
+                fmCountry { ((fmRow.getChildAt(0) as? LinearLayout)?.getChildAt(1) as? TextView)?.text = fmCountrySummary() }
+            }
+            app.mg4dash.ui.Rows.add(fm, fmRow)
+        }
         // Heated seats and wheel, climate hold, SAIC climate window: in the climate card's options (24/11)
         // Drive mode and regeneration by profile: in the profiles' window (24/11)
         val typing = panel(genL, getString(R.string.st_input))
@@ -1370,6 +1379,28 @@ class SettingsActivity : AppCompatActivity() {
         val miles = app.mg4dash.system.Units.miles(this)
         val pressure = listOf("bar", "psi", "kPa")[(prefs.pressureUnit.let { if (it == 0) (if (miles) 2 else 1) else it } - 1).coerceIn(0, 2)]
         return listOf(lang, app.mg4dash.system.Units.distUnit(this), pressure, if (prefs.clock12) "12 h" else "24 h").joinToString(" · ")
+    }
+
+    /** "Automatique (France)" or the country chosen. */
+    private fun fmCountrySummary(): String {
+        val F = app.mg4dash.system.FmCountry
+        val manual = F.manual(this)
+        if (manual.isNotEmpty()) return F.name(manual) ?: manual
+        return F.name(F.current(this) ?: F.detected(this))?.let { getString(R.string.st_fm_country_auto_found, it) } ?: getString(R.string.st_fm_country_auto)
+    }
+
+    /** Automatic (with the country found) or any country, by its name in MG4Dash's language. */
+    private fun fmCountry(refresh: () -> Unit) {
+        val F = app.mg4dash.system.FmCountry
+        val all = F.countries()
+        val auto = F.name(F.current(this) ?: F.detected(this))?.let { getString(R.string.st_fm_country_auto_found, it) } ?: getString(R.string.st_fm_country_auto)
+        val manual = F.manual(this)
+        val selected = if (manual.isEmpty()) 0 else all.indexOfFirst { it.first == manual } + 1
+        app.mg4dash.ui.Windows.pick(this, getString(R.string.st_fm_country), listOf<CharSequence>(auto) + all.map { it.second },
+            selected = selected, sub = getString(R.string.st_fm_country_desc)) { i ->
+            F.setManual(this, if (i == 0) "" else all[i - 1].first)
+            refresh()
+        }
     }
 
     /** The Language and formats window; a new language: MG4Dash shown again in it (home rebuilt, Settings reopened). */

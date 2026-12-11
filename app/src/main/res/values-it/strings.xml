@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">Senza MG4Dash Rescue, nulla ripristina da solo la home SAIC se MG4Dash si blocca, e né il file sulla chiavetta USB né le stelle del volante funzionano.</string>
     <string name="st_replace_anyway">Sostituisci comunque</string>
     <string name="st_back_no_rescue">Senza di esso, nulla ripristina da solo la home SAIC se MG4Dash si blocca (né file sulla chiavetta USB, né stelle del volante). Per tornare comunque, tocca di nuovo entro 30 s.</string>
+    <string name="st_fm_country">Paese della radio FM</string>
+    <string name="st_fm_country_desc">Per i loghi delle stazioni FM in MG4Radio</string>
+    <string name="st_fm_country_auto">Automatico</string>
+    <string name="st_fm_country_auto_found">Automatico (%1$s)</string>
 </resources>

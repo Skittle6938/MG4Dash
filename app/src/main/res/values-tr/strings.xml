@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">MG4Dash Rescue olmadan, MG4Dash donarsa hiçbir şey SAIC ana ekranını kendiliğinden geri getirmez; ne USB bellekteki dosya ne de direksiyondaki yıldız tuşları çalışır.</string>
     <string name="st_replace_anyway">Yine de değiştir</string>
     <string name="st_back_no_rescue">O olmadan, MG4Dash donarsa hiçbir şey SAIC ana ekranını kendiliğinden geri getirmez (USB bellek dosyası yok, direksiyon yıldızları yok). Yine de dönmek için 30 sn içinde tekrar dokunun.</string>
+    <string name="st_fm_country">FM radyo ülkesi</string>
+    <string name="st_fm_country_desc">MG4Radio\'daki FM istasyon logoları için</string>
+    <string name="st_fm_country_auto">Otomatik</string>
+    <string name="st_fm_country_auto_found">Otomatik (%1$s)</string>
 </resources>

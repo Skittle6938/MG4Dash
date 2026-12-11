@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">Ohne MG4Dash Rescue stellt nichts den SAIC-Startbildschirm von selbst wieder her, wenn MG4Dash hängt, und weder die Datei auf dem USB-Stick noch die Sterntasten am Lenkrad funktionieren.</string>
     <string name="st_replace_anyway">Trotzdem ersetzen</string>
     <string name="st_back_no_rescue">Ohne es stellt nichts den SAIC-Startbildschirm von selbst wieder her, wenn MG4Dash hängt (keine Datei auf dem USB-Stick, keine Sterntasten am Lenkrad). Um trotzdem zurückzukehren, innerhalb von 30 s erneut tippen.</string>
+    <string name="st_fm_country">Land des UKW-Radios</string>
+    <string name="st_fm_country_desc">Für die Logos der UKW-Sender in MG4Radio</string>
+    <string name="st_fm_country_auto">Automatisch</string>
+    <string name="st_fm_country_auto_found">Automatisch (%1$s)</string>
 </resources>

@@ -1828,4 +1828,8 @@
     <string name="st_replace_no_rescue_msg">Zonder MG4Dash Rescue zet niets het SAIC-startscherm vanzelf terug als MG4Dash vastloopt, en werken het bestand op de USB-stick en de sterren op het stuur niet.</string>
     <string name="st_replace_anyway">Toch vervangen</string>
     <string name="st_back_no_rescue">Zonder dat zet niets het SAIC-startscherm vanzelf terug als MG4Dash vastloopt (geen bestand op de USB-stick, geen sterren op het stuur). Om toch terug te gaan, tik binnen 30 s opnieuw.</string>
+    <string name="st_fm_country">Land van de FM-radio</string>
+    <string name="st_fm_country_desc">Voor de logo\'s van FM-zenders in MG4Radio</string>
+    <string name="st_fm_country_auto">Automatisch</string>
+    <string name="st_fm_country_auto_found">Automatisch (%1$s)</string>
 </resources>

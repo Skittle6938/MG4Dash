@@ -295,6 +295,8 @@ object WeatherRepo {
             c.setRequestProperty("User-Agent", "MG4Dash (github.com/Skittle6938/MG4Dash)")
             val body = try { if (c.responseCode != 200) return cached; c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
             val a = JSONObject(body).optJSONObject("address") ?: return cached
+            // The country of the same answer: Radio Dash's FM logos (#210), no request of its own while the weather runs
+            app.mg4dash.system.FmCountry.answer(context, lat, lon, a.optString("country_code"))
             val name = listOf("city", "town", "village", "municipality", "county").map { a.optString(it) }.firstOrNull { it.isNotBlank() } ?: return cached
             sp.edit().putString("city_name", name).putFloat("city_lat", lat.toFloat()).putFloat("city_lon", lon.toFloat()).putString("city_lang", lang).apply()
             cityAt = lat to lon
