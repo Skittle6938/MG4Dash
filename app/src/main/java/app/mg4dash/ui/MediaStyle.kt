@@ -155,10 +155,9 @@ class MediaStyle private constructor(
     private var shownFor = 0
 
     /**
-     * A station logo (#210, 11/12, Marc: size C): [LOGO_SCALE] of the largest size that fits inside the outline,
-     * raised to the top right corner, the same margin at the top and on the right (under the source's header when
-     * it would overlap it). When the texts on the left would still run over it, it gets smaller to stay above them,
-     * never under [LOGO_MIN_SCALE] (a narrow card: the texts then go over its lower part).
+     * A station logo (#210, 11/12, Marc: size C): always [LOGO_SCALE] of the largest size that fits inside the outline,
+     * aligned right as on the mock-up, a little raised: centred in the height above the buttons' row, not the card's.
+     * Its place depends only on the card and that row, never on the texts.
      */
     private fun placeLogo() {
         fade.visibility = View.GONE
@@ -166,35 +165,14 @@ class MediaStyle private constructor(
         val d = picture.drawable ?: return
         if (w == 0 || h == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return
         val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
-        val fit = minOf(w / iw, h / ih)
-        val m = dp(LOGO_MARGIN_DP).toFloat()
-        // Everything below in the picture's coordinates (the picture is inset by the outline)
-        val inset = dp(OUTLINE_INSET_DP).toFloat()
-        val head = headTitle?.parent as? ViewGroup
-        // The source's name fills the header's width: only its text counts, and the source chips when shown
-        fun extent(v: View): Float = if (v is TextView && v.layout != null && v.layout.lineCount > 0)
-            v.left + v.paddingLeft + (0 until v.layout.lineCount).maxOf { v.layout.getLineWidth(it) } else v.right.toFloat()
-        val headRight = head?.let { g -> (0 until g.childCount).map { g.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.maxOfOrNull { extent(it) }?.plus(locIn(g, frame).first) }?.minus(inset) ?: 0f
-        val headBottom = head?.let { locIn(it, frame).second + it.height - inset } ?: 0f
-        // The texts' block: its top and how far right its lines go
-        val lines = (texts + radioLine).filter { it.visibility == View.VISIBLE && !it.text.isNullOrEmpty() && it.layout != null }
-        val textTop = lines.minOfOrNull { locIn(it, frame).second - inset + it.paddingTop } ?: h.toFloat()
-        val textRight = lines.maxOfOrNull { t -> locIn(t, frame).first - inset + t.paddingLeft + (0 until t.layout.lineCount).maxOf { t.layout.getLineWidth(it) } } ?: 0f
-        // The buttons' row: never reached
-        val row = play.parent as? View
-        val rowTop = row?.let { locIn(it, frame).second - inset } ?: h.toFloat()
-        fun top(left: Float) = if (headRight > left) maxOf(m, headBottom + m / 2) else m
-        var k = minOf(fit * LOGO_SCALE, (rowTop - m / 2 - m) / ih)
-        var left = w - iw * k - m
-        if (left < textRight + m && top(left) + ih * k > textTop - m / 2) {
-            // Over the texts: as large as fits above them, or beside them, whichever is larger
-            val above = (textTop - m / 2 - top(left)) / ih
-            val beside = minOf((w - m - textRight - m) / iw, (rowTop - m / 2 - top(w - m - (w - m - textRight - m))) / ih)
-            k = maxOf(fit * LOGO_MIN_SCALE, minOf(fit * LOGO_SCALE, maxOf(above, beside)))
-            left = w - iw * k - m
-        }
+        val k = minOf(w / iw, h / ih) * LOGO_SCALE
         val lw = iw * k; val lh = ih * k
-        val y = maxOf(0f, minOf(top(left), h - lh))
+        val left = w - lw
+        val inset = dp(OUTLINE_INSET_DP).toFloat()
+        // The space above the buttons' row (the whole height when there is none)
+        val row = play.parent as? View
+        val free = row?.takeIf { it.visibility == View.VISIBLE && it.height > 0 }?.let { locIn(it, frame).second - inset }?.coerceIn(lh, h.toFloat()) ?: h.toFloat()
+        val y = maxOf(0f, (free - lh) / 2)
         if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
         picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, y) }
         logoBox = android.graphics.RectF(left + inset, y + inset, left + lw + inset, y + lh + inset)
@@ -362,10 +340,6 @@ class MediaStyle private constructor(
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (11/12, Marc chose C on the mock-up, 70 %). */
         internal const val LOGO_SCALE = 0.70f
-        /** Smallest a logo gets to stay off the texts: this share of the largest that fits. */
-        internal const val LOGO_MIN_SCALE = 0.40f
-        /** The logo's margin at the top and on the right, inside the outline. */
-        private const val LOGO_MARGIN_DP = 14
 
         fun apply(a: Activity, b: ActivityMainBinding): MediaStyle? = try {
             MediaStyle(a, b.mediaPlay, b.mediaProgress).apply {
