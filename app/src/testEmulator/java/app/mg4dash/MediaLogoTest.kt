@@ -127,7 +127,7 @@ class MediaLogoTest {
         return bmp to android.graphics.Rect(at[0], at[1], at[0] + card.width, at[1] + card.height)
     }
 
-    /** Size C at the top right, the card as without a picture, nothing written over the logo on the wide card (11/12). */
+    /** Size C (always 70 %) on the right, centred above the buttons, the card as without a picture (11/12). */
     @Test fun logoIsSizeCAtTheTopRightUnderNoText() {
         val square = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawCircle(150f, 150f, 148f, Paint().apply { color = 0xFF1E88E5.toInt() }) }
         val opaque = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF6A1B9A.toInt()) }
@@ -158,23 +158,24 @@ class MediaLogoTest {
                 File(File("build/screenshots").apply { mkdirs() }, "media_logo_c_${look}_${name}_${if (wide) "wide" else "narrow"}.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 val box = ms.logoBox!!
                 val frame = (a.findViewById<View>(R.id.mediaTitle).parent as View).parent as View
-                val inset = 3f; val m = 14f
+                val inset = 3f
                 val fw = frame.width - 2 * inset; val fh = frame.height - 2 * inset
                 val fit = minOf(fw / logo.width, fh / logo.height)
                 val tag = "$look $name ${if (wide) "wide" else "narrow"}"
-                assertTrue("70 % at most, 40 % at least ($tag)", box.width() <= logo.width * fit * MediaStyle.LOGO_SCALE + 1.5f && box.width() >= logo.width * fit * MediaStyle.LOGO_MIN_SCALE - 1.5f)
-                println("$tag: ${(box.width() / (logo.width * fit) * 100).toInt()} %, box $box, frame ${frame.width}x${frame.height}, card ${card.width}")
-                assertEquals("right margin ($tag)", frame.width - inset - m, box.right, 1.5f)
-                assertTrue("raised ($tag)", box.top < (frame.height - box.height()) / 2)
-                if (wide) for (id in listOf(R.id.mediaTitle, R.id.mediaArtist, R.id.mediaPlay, R.id.mediaPrev, R.id.mediaNext)) {
-                    val v = a.findViewById<View>(id)
-                    if (v.visibility != View.VISIBLE) continue
-                    val at = IntArray(2); v.getLocationInWindow(at); val fa = IntArray(2); frame.getLocationInWindow(fa)
-                    val x0 = (at[0] - fa[0]).toFloat(); val y0 = (at[1] - fa[1]).toFloat()
-                    val x1 = if (v is android.widget.TextView && v.layout != null) x0 + v.paddingLeft + (0 until v.layout.lineCount).maxOf { v.layout.getLineWidth(it) } else x0 + v.width
-                    val over = x0 < box.right && x1 > box.left && y0 < box.bottom && y0 + v.height > box.top
-                    assertFalse("${a.resources.getResourceEntryName(id)} over the logo ($tag)", over)
-                }
+                assertEquals("always 70 % ($tag)", logo.width * fit * MediaStyle.LOGO_SCALE, box.width(), 1.5f)
+                assertEquals("aligned right as on the mock-up ($tag)", frame.width - inset, box.right, 1.5f)
+                val row = a.findViewById<View>(R.id.mediaPlay).parent as View
+                val ra = IntArray(2); row.getLocationInWindow(ra); val fa0 = IntArray(2); frame.getLocationInWindow(fa0)
+                val rowTop = (ra[1] - fa0[1]).toFloat()
+                assertEquals("centred above the buttons ($tag)", (inset + rowTop) / 2, box.centerY(), 1.5f)
+                // The same whatever the texts: a long name, no RDS text
+                val before = android.graphics.RectF(box)
+                a.findViewById<android.widget.TextView>(R.id.mediaTitle).text = "Une station au nom vraiment très long pour voir"
+                ms.radioLines(true, "")
+                place(); shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS); place()
+                assertEquals("same box with other texts ($tag)", before, ms.logoBox)
+                a.findViewById<android.widget.TextView>(R.id.mediaTitle).text = "Radio Fictive"
+                ms.radioLines(true, "Le direct")
             }
             // The no-picture look: texts in the theme's colours
             assertEquals("title ($look)", Themes.color(a, R.color.text_value), a.findViewById<android.widget.TextView>(R.id.mediaTitle).currentTextColor)
