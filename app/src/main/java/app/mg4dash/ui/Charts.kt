@@ -373,6 +373,10 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         const val XPOWER_DETECT_KW = 257f
         /** Model's maximum power (reference for the animation's 80 %). */
         fun peakFor(batteryModel: Int, xpower: Boolean) = when { xpower -> XPOWER_PEAK_KW; batteryModel == 51 -> 125f; else -> 150f }
+        fun continuousFor(batteryModel: Int, xpower: Boolean) = if (!xpower && batteryModel == 51) 54f else 68f
+        /** Colour of a draw of [kw]: blue up to continuous power, orange beyond, red from 80 % of the maximum. */
+        fun drawColor(c: Context, kw: Float, continuousKw: Float, peakKw: Float): Int = app.mg4dash.ui.Themes.color(c,
+            when { kw >= peakKw * 0.8f -> R.color.accent_danger; kw > continuousKw -> R.color.accent_heat; else -> R.color.accent_action })
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -383,9 +387,6 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private val off = app.mg4dash.ui.Themes.color(context, R.color.gauge_off)
     private val regen = app.mg4dash.ui.Themes.color(context, R.color.accent_energy)
     private val cold = app.mg4dash.ui.Themes.color(context, R.color.accent_cold)
-    private val draw = app.mg4dash.ui.Themes.color(context, R.color.accent_action)
-    private val heat = app.mg4dash.ui.Themes.color(context, R.color.accent_heat)
-    private val danger = app.mg4dash.ui.Themes.color(context, R.color.accent_danger)
     private val tick = app.mg4dash.ui.Themes.color(context, R.color.text_sub)
 
     private var shown = 0f          // displayed value (animated towards kw)
@@ -406,7 +407,7 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
      * 125 kW max, others 68 / 150 (#16), XPower 320 kW (435 hp); scale with a margin for losses.
      */
     fun configureFor(batteryModel: Int, xpower: Boolean) {
-        continuousKw = if (!xpower && batteryModel == 51) 54f else 68f
+        continuousKw = continuousFor(batteryModel, xpower)
         peakKw = peakFor(batteryModel, xpower)
         maxDrawKw = when { xpower -> 350f; batteryModel == 77 -> 200f; batteryModel == 64 -> 170f; else -> 140f }
     }
@@ -456,7 +457,7 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         val end = xFor(shown)
         if (shown > 0.05f) {
             // Blue up to continuous power, orange beyond, red from 80 % of the maximum
-            val endCol = when { shown >= peakKw * 0.8f -> danger; shown > continuousKw -> heat; else -> draw }
+            val endCol = drawColor(context, shown, continuousKw, peakKw)
             paint.shader = LinearGradient(zero, 0f, maxOf(end, zero + barH), 0f, intArrayOf(cold, endCol), null, Shader.TileMode.CLAMP)
             fill(zero, top, maxOf(end, zero + barH), bottom, roundRight = true); canvas.drawPath(path, paint)
         } else if (shown < -0.05f) {
@@ -467,7 +468,7 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
         // Dot at the end, with a halo
         if (kotlin.math.abs(shown) > 0.05f) {
-            val col = if (shown > 0f) (when { shown >= peakKw * 0.8f -> danger; shown > continuousKw -> heat; else -> draw }) else regen
+            val col = if (shown > 0f) (drawColor(context, shown, continuousKw, peakKw)) else regen
             val cy = (top + bottom) / 2f
             paint.color = col; paint.alpha = 70; canvas.drawCircle(end, cy, barH * 0.95f, paint)
             paint.alpha = 255; paint.color = 0xFFFFFFFF.toInt(); canvas.drawCircle(end, cy, barH * 0.42f, paint)
