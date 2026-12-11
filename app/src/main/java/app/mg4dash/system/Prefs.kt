@@ -87,6 +87,10 @@ class Prefs(context: Context) {
 
     /** The media card without its cover (#36, 05/12), the home picture seen through it; a home card setting, so per profile. */
     var mediaHideArt by bool("card_media_hide_art", false)
+    /** An FM station logo on the media card: 0 on the right (default), 1 as a watermark (12/12, Marc). */
+    var fmLogoStyle by int("fm_logo_style", 0)
+    /** Radio Dash downloads the FM station logos ([FmLogos]); on by default. */
+    var fmLogosDownload by bool("fm_logos_download", true)
 
     /** Calibration of the displayed set point, in degrees (−5 to +5): display only, the car receives its value. */
     var tempOffset: Int

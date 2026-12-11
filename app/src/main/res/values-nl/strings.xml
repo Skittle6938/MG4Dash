@@ -1833,4 +1833,15 @@
     <string name="st_fm_country_desc">Voor de logo\'s van FM-zenders in MG4Radio</string>
     <string name="st_fm_country_auto">Automatisch</string>
     <string name="st_fm_country_auto_found">Automatisch (%1$s)</string>
+    <string name="st_media_cat_playback">Afspelen</string>
+    <string name="st_media_cat_display">Weergave</string>
+    <string name="st_media_cat_radio">Radio</string>
+    <string name="st_media_cat_logos">Logo\'s van FM-zenders</string>
+    <string name="st_fm_logo_layout">Indeling van het logo</string>
+    <string name="st_fm_logo_right">Rechts</string>
+    <string name="st_fm_logo_watermark">Als watermerk</string>
+    <string name="st_fm_logos_download">Logo\'s van FM-zenders downloaden</string>
+    <string name="st_fm_logos_download_desc">Al bewaarde logo\'s blijven zichtbaar</string>
+    <string name="st_fm_logos_kept">Bewaarde logo\'s: %1$d, %2$s</string>
+    <string name="st_fm_logos_clear">Alles wissen</string>
 </resources>

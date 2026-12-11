@@ -167,10 +167,19 @@ class MediaStyle private constructor(
         val d = picture.drawable ?: return
         if (w == 0 || h == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return
         val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
+        val inset = dp(OUTLINE_INSET_DP).toFloat()
+        if (watermark()) {
+            // As a watermark (12/12, Marc chose D on the mock-up): large, centred in the card, faint
+            val k = minOf(w / iw, h / ih) * WATERMARK_SCALE
+            val left = (w - iw * k) / 2; val top = (h - ih * k) / 2
+            if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
+            picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, top) }
+            logoBox = android.graphics.RectF(left + inset, top + inset, left + iw * k + inset, top + ih * k + inset)
+            return
+        }
         val k = minOf(w / iw, h / ih) * LOGO_SCALE
         val lw = iw * k; val lh = ih * k
         val left = w - lw
-        val inset = dp(OUTLINE_INSET_DP).toFloat()
         // The space above the buttons' row (the whole height when there is none)
         val row = play.parent as? View
         val free = row?.takeIf { it.visibility == View.VISIBLE && it.height > 0 }?.let { locIn(it, frame).second - inset }?.coerceIn(lh, h.toFloat()) ?: h.toFloat()
@@ -179,6 +188,9 @@ class MediaStyle private constructor(
         picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, y) }
         logoBox = android.graphics.RectF(left + inset, y + inset, left + lw + inset, y + lh + inset)
     }
+
+    /** The owner's FM logo layout ([app.mg4dash.system.Prefs.fmLogoStyle]): true for the watermark. */
+    private fun watermark() = app.mg4dash.system.Prefs(a).fmLogoStyle == 1
 
     /** Where the logo is drawn in the card's frame (tests). */
     internal var logoBox: android.graphics.RectF? = null
@@ -284,7 +296,7 @@ class MediaStyle private constructor(
             // nothing darkened (12/12, Marc); the button in the logo's colour
             styleTexts(false)
             themeTexts()
-            picture.imageAlpha = LOGO_ALPHA
+            picture.imageAlpha = if (watermark()) WATERMARK_ALPHA else LOGO_ALPHA
             lastArt = art; shownFor = 0
             frame.setBackgroundColor(Color.TRANSPARENT)
             picture.imageTintList = null
@@ -363,6 +375,9 @@ class MediaStyle private constructor(
         internal const val LOGO_SCALE = 0.70f
         /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
         internal const val LOGO_ALPHA = 217
+        /** The watermark layout: this share of the largest that fits, centred, 20 % opacity (the mock-up's D). */
+        internal const val WATERMARK_SCALE = 0.90f
+        internal const val WATERMARK_ALPHA = 51
 
         fun apply(a: Activity, b: ActivityMainBinding): MediaStyle? = try {
             MediaStyle(a, b.mediaPlay, b.mediaProgress).apply {

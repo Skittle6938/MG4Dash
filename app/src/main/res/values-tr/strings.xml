@@ -1833,4 +1833,15 @@
     <string name="st_fm_country_desc">MG4Radio\'daki FM istasyon logoları için</string>
     <string name="st_fm_country_auto">Otomatik</string>
     <string name="st_fm_country_auto_found">Otomatik (%1$s)</string>
+    <string name="st_media_cat_playback">Oynatma</string>
+    <string name="st_media_cat_display">Görünüm</string>
+    <string name="st_media_cat_radio">Radyo</string>
+    <string name="st_media_cat_logos">FM istasyon logoları</string>
+    <string name="st_fm_logo_layout">Logo yerleşimi</string>
+    <string name="st_fm_logo_right">Sağda</string>
+    <string name="st_fm_logo_watermark">Filigran olarak</string>
+    <string name="st_fm_logos_download">FM istasyon logolarını indir</string>
+    <string name="st_fm_logos_download_desc">Kaydedilmiş logolar gösterilmeye devam eder</string>
+    <string name="st_fm_logos_kept">Kaydedilen logolar: %1$d, %2$s</string>
+    <string name="st_fm_logos_clear">Tümünü sil</string>
 </resources>

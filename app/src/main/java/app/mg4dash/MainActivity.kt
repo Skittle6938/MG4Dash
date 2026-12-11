@@ -1303,14 +1303,21 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** The media card's options (28/11, from Settings › Media and sound): what plays when MG4Dash starts. */
     internal fun mediaOptions() {
         val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_media), R.drawable.ic_music)
+        // By category (12/12, Marc): playback, display, then Radio Dash's radio and FM station logos
+        popup.section(getString(R.string.st_media_cat_playback))
         val sources = listOf(getString(R.string.st_src_auto), getString(R.string.st_src_car), "Radio", "Bluetooth", "USB", "CarPlay / Android Auto")
         popup.choice(getString(R.string.st_start_source), getString(R.string.st_start_source_desc), sources, { prefs.startSource }) { prefs.startSource = it }
         popup.choice(getString(R.string.st_start_playback), null,
             listOf(getString(R.string.st_play_resume), getString(R.string.st_play_pause), getString(R.string.st_play_play)), { prefs.startPlayback }) { prefs.startPlayback = it }
         popup.toggle(getString(R.string.st_pause_ready), getString(R.string.st_pause_ready_desc), { prefs.pauseOutOfReady }) { prefs.pauseOutOfReady = it }
+        popup.section(getString(R.string.st_media_cat_display))
         popup.toggle(getString(R.string.st_media_hide_art), null, { prefs.mediaHideArt }) { prefs.mediaHideArt = it; renderMedia(MediaHub.now.value) }
         // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
+        var watch: android.database.ContentObserver? = null
         if (app.mg4dash.system.RadioDashUpdater.installed(this)) {
+            // Too tall for the screen in one column: Radio Dash's two categories in columns of their own
+            popup.column()
+            popup.section(getString(R.string.st_media_cat_radio))
             popup.toggle(getString(R.string.st_radio_bands), getString(R.string.st_radio_bands_desc), { prefs.radioDashBands }) { prefs.radioDashBands = it }
             // FM reception country for the station logos (#210): automatic (with the country found) or any country
             val fm = app.mg4dash.system.FmCountry
@@ -1326,8 +1333,21 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (app.mg4dash.system.StockRadioSwitch.offered(this))
                 popup.toggle(getString(R.string.st_stock_radio_off), getString(R.string.st_stock_radio_off_desc),
                     { app.mg4dash.system.StockRadioSwitch.option(this) }) { on -> Thread({ app.mg4dash.system.StockRadioSwitch.setOption(this, on) }, "stock-radio").start() }
+            // FM station logos (#210, 12/12, Marc): layout, download, what Radio Dash keeps
+            val logos = app.mg4dash.system.FmLogos
+            popup.column()
+            popup.section(getString(R.string.st_media_cat_logos))
+            popup.choice(getString(R.string.st_fm_logo_layout), null, listOf(getString(R.string.st_fm_logo_right), getString(R.string.st_fm_logo_watermark)),
+                { prefs.fmLogoStyle }) { prefs.fmLogoStyle = it; renderMedia(MediaHub.now.value) }
+            popup.toggle(getString(R.string.st_fm_logos_download), getString(R.string.st_fm_logos_download_desc), { prefs.fmLogosDownload }) { logos.setDownload(this, it) }
+            popup.liveAction({ logos.cache(this)?.let { (n, b) -> getString(R.string.st_fm_logos_kept, n, android.text.format.Formatter.formatShortFileSize(this, b)) } },
+                getString(R.string.st_fm_logos_clear)) { logos.clear(this) }
+            // The kept logos' line follows Radio Dash while the window is open
+            watch = object : android.database.ContentObserver(handler) { override fun onChange(self: Boolean) = popup.refresh() }.also {
+                try { contentResolver.registerContentObserver(android.provider.Settings.Global.getUriFor(logos.KEY_CACHE), false, it) } catch (_: Exception) {}
+            }
         }
-        popup.show()
+        popup.show { watch?.let { try { contentResolver.unregisterContentObserver(it) } catch (_: Exception) {} } }
     }
 
     /** The shortcuts card's options (24/11): Home Assistant, which its shortcuts use. */

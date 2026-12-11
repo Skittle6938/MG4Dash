@@ -1833,4 +1833,15 @@
     <string name="st_fm_country_desc">Für die Logos der UKW-Sender in MG4Radio</string>
     <string name="st_fm_country_auto">Automatisch</string>
     <string name="st_fm_country_auto_found">Automatisch (%1$s)</string>
+    <string name="st_media_cat_playback">Wiedergabe</string>
+    <string name="st_media_cat_display">Anzeige</string>
+    <string name="st_media_cat_radio">Radio</string>
+    <string name="st_media_cat_logos">Logos der UKW-Sender</string>
+    <string name="st_fm_logo_layout">Logo-Anordnung</string>
+    <string name="st_fm_logo_right">Rechts</string>
+    <string name="st_fm_logo_watermark">Als Wasserzeichen</string>
+    <string name="st_fm_logos_download">Logos der UKW-Sender herunterladen</string>
+    <string name="st_fm_logos_download_desc">Bereits gespeicherte Logos bleiben sichtbar</string>
+    <string name="st_fm_logos_kept">Gespeicherte Logos: %1$d, %2$s</string>
+    <string name="st_fm_logos_clear">Alle löschen</string>
 </resources>

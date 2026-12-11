@@ -237,6 +237,42 @@ class MediaLogoTest {
         }
     }
 
+    /** The watermark layout (12/12, Marc chose D): 90 % of the fit, centred in the card, 20 % opacity; texts as in A. */
+    @Test fun watermarkLayout() {
+        val app = RuntimeEnvironment.getApplication()
+        for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
+            val base = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
+                artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true, art = seeThroughLetters(), artLogo = true)
+            val right = look(theme, base)
+            Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).putInt("fm_logo_style", 1).commit()
+            val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = base
+            val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            val root = a.window.decorView
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 1920, 720)
+            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
+            val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
+            val title = a.findViewById<android.widget.TextView>(R.id.mediaTitle)
+            val frame = (title.parent as View).parent as View
+            val box = ms.logoBox!!
+            val logo = seeThroughLetters()
+            val inset = 3f
+            val fit = minOf((frame.width - 2 * inset) / logo.width, (frame.height - 2 * inset) / logo.height)
+            assertEquals("faint ($name)", MediaStyle.WATERMARK_ALPHA, picture.imageAlpha)
+            assertEquals("90 % ($name)", logo.width * fit * MediaStyle.WATERMARK_SCALE, box.width(), 1.5f)
+            assertEquals("centred across ($name)", frame.width / 2f, box.centerX(), 1.5f)
+            assertEquals("centred down ($name)", frame.height / 2f, box.centerY(), 1.5f)
+            assertEquals("texts as on the right ($name)", right.title, IntArray(2).also { title.getLocationInWindow(it) }[1])
+            assertEquals("theme colour ($name)", Themes.color(a, R.color.text_value), title.currentTextColor)
+            a.finish()
+        }
+        Prefs(app).raw.edit().remove("fm_logo_style").commit()
+    }
+
     /** See-through red letters, RTL-like, filling the picture edge to edge. */
     private fun seeThroughLetters(): Bitmap = Bitmap.createBitmap(398, 258, Bitmap.Config.ARGB_8888).also { b ->
         val c = Canvas(b); val p = Paint(); p.color = 0xFFE00D1D.toInt()
