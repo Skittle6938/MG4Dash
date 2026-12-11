@@ -35,6 +35,10 @@ class ProfileCategoriesTest {
         records.edit().clear().commit()
         prefs.edit().clear().commit()
         Profiles.list(c)
+        // CarBridge is shared by every test class of the run: an application left running and the climate state another
+        // class left behind (climate off) made the comfort settings depend on the order of the classes
+        ProfileVehicle.cancel(); ProfileVehicle.sendHook = null; ProfileVehicle.resendAtReady = null
+        CarBridge.testState { it.copy(hvacOn = true, autoOn = false) }
     }
 
     @Test fun disabledDashboardPreservesItsOwnerAndLiveWidgetEdits() {
