@@ -1244,6 +1244,12 @@ nav_battery_short|≈ %1$d %%|≈ %1$d %%|≈ %1$d %%|≈ %1$d %%|≈ %1$d %%|�
 nav_on_arrival|on arrival|à l'arrivée|bei Ankunft|al llegar|all'arrivo|bij aankomst|varışta|při příjezdu
 nav_arrival_at|arrival %1$s|arrivée %1$s|Ankunft %1$s|llegada %1$s|arrivo %1$s|aankomst %1$s|varış %1$s|příjezd %1$s
 nav_then|then|puis|dann|luego|poi|daarna|sonra|pak
+nav_route|Route|Parcours|Route|Ruta|Percorso|Route|Rota|Trasa
+nav_stop_charge|Charging stop|Recharge|Ladestopp|Parada de recarga|Sosta di ricarica|Laadstop|Şarj molası|Nabíjení
+nav_stop_destination|Destination|Destination|Ziel|Destino|Destinazione|Bestemming|Varış noktası|Cíl
+nav_stop_charging|charge %1$s|charge %1$s|Laden %1$s|carga %1$s|ricarica %1$s|laden %1$s|şarj %1$s|nabíjení %1$s
+nav_more_stop|1 more stop|1 autre étape|1 weiterer Halt|1 parada más|1 altra tappa|1 andere stop|1 durak daha|1 další zastávka
+nav_more_stops|%1$d more stops|%1$d autres étapes|%1$d weitere Halte|%1$d paradas más|%1$d altre tappe|%1$d andere stops|%1$d durak daha|%1$d další zastávky
 un_button|Uninstall MG4Dash, MG4Radio or MG4Link…|Désinstaller MG4Dash, MG4Radio ou MG4Link…|MG4Dash, MG4Radio oder MG4Link deinstallieren…|Desinstalar MG4Dash, MG4Radio o MG4Link…|Disinstalla MG4Dash, MG4Radio o MG4Link…|MG4Dash, MG4Radio of MG4Link verwijderen…|MG4Dash, MG4Radio veya MG4Link'i kaldır…|Odinstalovat MG4Dash, MG4Radio nebo MG4Link…
 un_title|Uninstall|Désinstaller|Deinstallieren|Desinstalar|Disinstalla|Verwijderen|Kaldır|Odinstalovat
 un_do|Uninstall|Désinstaller|Deinstallieren|Desinstalar|Disinstalla|Verwijderen|Kaldır|Odinstalovat

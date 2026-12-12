@@ -59,7 +59,37 @@ object NavRepo {
          * same figure as its drop on the Android Auto card and the cluster. Null when MG4Link has none (-1) or is older.
          */
         val arrivalBattery: Int? = null,
+        /** The stops Maps plans, in order, the destination last (MG4Link "route_stops", 12/12); empty without a forecast. */
+        val stops: List<Stop> = emptyList(),
     )
+
+    /**
+     * One stop of the route: its leg from the stop before, the battery on arrival, a charge at chargers only. Every
+     * field but [destination] may be missing. [name] and [address] are never logged.
+     */
+    data class Stop(val legMeters: Long?, val legSeconds: Long?, val arrivalPercent: Int?, val destination: Boolean,
+                    val name: String?, val address: String?, val charge: Charge?)
+    data class Charge(val departurePercent: Int?, val chargeSeconds: Long?, val maxPowerKw: Int?)
+
+    /** MG4Link's "route_stops" JSON (version 1); empty when blank, of another version or unreadable. */
+    internal fun parseStops(json: String?): List<Stop> {
+        if (json.isNullOrBlank()) return emptyList()
+        return try {
+            val o = org.json.JSONObject(json)
+            if (o.optInt("v", 0) != 1) return emptyList()
+            val a = o.optJSONArray("stops") ?: return emptyList()
+            fun org.json.JSONObject.long(k: String) = if (has(k) && !isNull(k)) optLong(k, -1L).takeIf { it >= 0 } else null
+            fun org.json.JSONObject.pct(k: String) = if (has(k) && !isNull(k)) optInt(k, -1).takeIf { it in 0..100 } else null
+            fun org.json.JSONObject.text(k: String) = if (has(k) && !isNull(k)) optString(k).trim().takeIf { it.isNotEmpty() } else null
+            (0 until a.length()).mapNotNull { i ->
+                val s = a.optJSONObject(i) ?: return@mapNotNull null
+                val c = s.optJSONObject("charge")
+                Stop(s.long("leg_meters"), s.long("leg_seconds"), s.pct("arrival_percent"), s.optBoolean("destination", false),
+                    s.text("name"), s.text("address"),
+                    c?.let { Charge(it.pct("departure_percent"), it.long("charge_seconds"), it.optInt("max_power_kw", -1).takeIf { k -> k > 0 }) })
+            }
+        } catch (e: Exception) { Log.w(TAG, "route stops unreadable (${e.javaClass.simpleName})"); emptyList() }
+    }
 
     /** A following manoeuvre: as [Nav]'s eventType, side, exitNumber and angle, and its road. */
     data class Then(val eventType: Int, val side: Int?, val exitNumber: Int?, val angle: Int?, val road: String)
@@ -123,6 +153,7 @@ object NavRepo {
                 },
                 roundaboutDirection = int("roundabout_direction")?.takeIf { it in 0..2 } ?: 0,
                 arrivalBattery = int("arrival_battery_percent")?.takeIf { it in 0..100 },
+                stops = parseStops((x.get("route_stops") as? CharSequence)?.toString()),
             )
     }
 

@@ -1246,6 +1246,12 @@
     <string name="nav_on_arrival">bij aankomst</string>
     <string name="nav_arrival_at">aankomst %1$s</string>
     <string name="nav_then">daarna</string>
+    <string name="nav_route">Route</string>
+    <string name="nav_stop_charge">Laadstop</string>
+    <string name="nav_stop_destination">Bestemming</string>
+    <string name="nav_stop_charging">laden %1$s</string>
+    <string name="nav_more_stop">1 andere stop</string>
+    <string name="nav_more_stops">%1$d andere stops</string>
     <string name="un_button">MG4Dash, MG4Radio of MG4Link verwijderen…</string>
     <string name="un_title">Verwijderen</string>
     <string name="un_do">Verwijderen</string>

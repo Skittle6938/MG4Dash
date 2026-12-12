@@ -1246,6 +1246,12 @@
     <string name="nav_on_arrival">varışta</string>
     <string name="nav_arrival_at">varış %1$s</string>
     <string name="nav_then">sonra</string>
+    <string name="nav_route">Rota</string>
+    <string name="nav_stop_charge">Şarj molası</string>
+    <string name="nav_stop_destination">Varış noktası</string>
+    <string name="nav_stop_charging">şarj %1$s</string>
+    <string name="nav_more_stop">1 durak daha</string>
+    <string name="nav_more_stops">%1$d durak daha</string>
     <string name="un_button">MG4Dash, MG4Radio veya MG4Link\'i kaldır…</string>
     <string name="un_title">Kaldır</string>
     <string name="un_do">Kaldır</string>

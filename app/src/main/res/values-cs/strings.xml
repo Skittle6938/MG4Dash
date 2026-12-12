@@ -1246,6 +1246,12 @@
     <string name="nav_on_arrival">při příjezdu</string>
     <string name="nav_arrival_at">příjezd %1$s</string>
     <string name="nav_then">pak</string>
+    <string name="nav_route">Trasa</string>
+    <string name="nav_stop_charge">Nabíjení</string>
+    <string name="nav_stop_destination">Cíl</string>
+    <string name="nav_stop_charging">nabíjení %1$s</string>
+    <string name="nav_more_stop">1 další zastávka</string>
+    <string name="nav_more_stops">%1$d další zastávky</string>
     <string name="un_button">Odinstalovat MG4Dash, MG4Radio nebo MG4Link…</string>
     <string name="un_title">Odinstalovat</string>
     <string name="un_do">Odinstalovat</string>

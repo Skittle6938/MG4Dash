@@ -1246,6 +1246,12 @@
     <string name="nav_on_arrival">à l\'arrivée</string>
     <string name="nav_arrival_at">arrivée %1$s</string>
     <string name="nav_then">puis</string>
+    <string name="nav_route">Parcours</string>
+    <string name="nav_stop_charge">Recharge</string>
+    <string name="nav_stop_destination">Destination</string>
+    <string name="nav_stop_charging">charge %1$s</string>
+    <string name="nav_more_stop">1 autre étape</string>
+    <string name="nav_more_stops">%1$d autres étapes</string>
     <string name="un_button">Désinstaller MG4Dash, MG4Radio ou MG4Link…</string>
     <string name="un_title">Désinstaller</string>
     <string name="un_do">Désinstaller</string>
