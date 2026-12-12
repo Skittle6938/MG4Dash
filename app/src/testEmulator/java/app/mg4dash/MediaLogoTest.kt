@@ -260,7 +260,11 @@ class MediaLogoTest {
             val bg = (frame.background as? android.graphics.drawable.ColorDrawable)?.color
             assertEquals("opaque ($name)", 255, picture.imageAlpha)
             assertEquals("on black as in Radio Dash ($name)", 0xFF0B0E14.toInt(), MediaStyle.solidBehind(seeThroughLetters()))
-            assertEquals("right, full height as a DAB picture ($name)", android.widget.ImageView.ScaleType.FIT_END, picture.scaleType)
+            assertEquals("placed by matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, picture.scaleType)
+            val v = FloatArray(9).also { picture.imageMatrix.getValues(it) }
+            val dw = picture.drawable.intrinsicWidth * v[android.graphics.Matrix.MSCALE_X]
+            assertEquals("aligned top ($name)", 0f, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
+            assertEquals("aligned right ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
             assertEquals("dark bottom ($name)", View.VISIBLE, shade.visibility)
             assertEquals("black around the logo ($name)", 0xFF0B0E14.toInt(), bg)
             assertEquals("texts as with a picture ($name)", right.title, IntArray(2).also { title.getLocationInWindow(it) }[1])
@@ -270,6 +274,52 @@ class MediaLogoTest {
             File(File("build/screenshots").apply { mkdirs() }, "media_logo_watermark_$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             a.finish()
         }
+        Prefs(app).raw.edit().remove("fm_logo_style").commit()
+    }
+
+    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, at the top; shorter fade. */
+    @Test fun watermarkShapes() {
+        val app = RuntimeEnvironment.getApplication()
+        fun logo(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val p = Paint()
+            p.color = 0xFFFFFFFF.toInt(); c.drawRect(0f, 0f, w * 0.6f, h.toFloat(), p)
+            p.color = 0xFFE6007E.toInt(); c.drawRect(w * 0.6f, 0f, w.toFloat(), h.toFloat(), p)
+        }
+        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", 1).putInt("fm_logo_style", 1).commit()
+        val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val flow = f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>
+        fun now(art: Bitmap) = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
+            artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true, art = art, artLogo = true)
+        flow.value = now(logo(600, 150))
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val root = a.window.decorView
+        fun settle() {
+            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 1920, 720)
+            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        }
+        val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
+        val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
+        val fade = MediaStyle::class.java.getDeclaredField("fade").apply { isAccessible = true }.get(ms) as View
+        for ((name, art) in listOf("wide" to logo(600, 150), "tall" to logo(150, 400), "square" to logo(320, 320))) {
+            flow.value = now(art)
+            settle()
+            val v = FloatArray(9).also { picture.imageMatrix.getValues(it) }
+            val k = v[android.graphics.Matrix.MSCALE_X]
+            val dw = picture.drawable.intrinsicWidth * k; val dh = picture.drawable.intrinsicHeight * k
+            assertEquals("matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, picture.scaleType)
+            assertEquals("top ($name)", 0f, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
+            assertEquals("right edge ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
+            assertTrue("largest that fits ($name)", Math.abs(dw - picture.width) < 1.5f || Math.abs(dh - picture.height) < 1.5f)
+            if (dw < picture.width - 1) assertEquals("fade a fifth of the logo ($name)", (Math.round(dw) / MediaStyle.WATERMARK_FADE).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
+            val frame = picture.parent as View
+            val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
+            Canvas(shot).apply { (frame.parent as View).draw(this) }
+            File(File("build/screenshots").apply { mkdirs() }, "media_logo_watermark_$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        a.finish()
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
 

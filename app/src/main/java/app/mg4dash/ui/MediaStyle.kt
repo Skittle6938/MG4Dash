@@ -144,10 +144,20 @@ class MediaStyle private constructor(
             fade.background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(edge, edge and 0x00FFFFFF))
         }
         val d = picture.drawable ?: return
-        if (picture.scaleType != ImageView.ScaleType.FIT_END) picture.scaleType = ImageView.ScaleType.FIT_END
-        val imgW = minOf(w, (h.toLong() * d.intrinsicWidth / d.intrinsicHeight.coerceAtLeast(1)).toInt())
+        val imgW: Int
+        if (watermarkShown && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
+            // Watermark (12/12, Marc): the largest size that fits, aligned top right (a wide logo no longer sits at the bottom)
+            val k = minOf(w.toFloat() / d.intrinsicWidth, h.toFloat() / d.intrinsicHeight)
+            imgW = minOf(w, Math.round(d.intrinsicWidth * k))
+            if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
+            picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(w - d.intrinsicWidth * k, 0f) }
+        } else {
+            if (picture.scaleType != ImageView.ScaleType.FIT_END) picture.scaleType = ImageView.ScaleType.FIT_END
+            imgW = minOf(w, (h.toLong() * d.intrinsicWidth / d.intrinsicHeight.coerceAtLeast(1)).toInt())
+        }
         val lp = fade.layoutParams as FrameLayout.LayoutParams
-        val fw = imgW * 2 / 5
+        // A shorter fade on a watermark logo (12/12, Marc: less faded), 2/5 of the picture otherwise
+        val fw = if (watermarkShown) imgW / WATERMARK_FADE else imgW * 2 / 5
         if (lp.leftMargin != w - imgW || lp.width != fw) {
             lp.leftMargin = w - imgW; lp.width = fw
             frame.post { fade.layoutParams = lp }
@@ -155,6 +165,8 @@ class MediaStyle private constructor(
         fade.visibility = if (imgW < w) View.VISIBLE else View.GONE
     }
     private var shownFor = 0
+    /** An FM logo shown in the watermark layout (as a picture, aligned top right). */
+    private var watermarkShown = false
 
     /**
      * A station logo (#210, 11/12, Marc: size C): always [LOGO_SCALE] of the largest size that fits inside the outline,
@@ -277,6 +289,7 @@ class MediaStyle private constructor(
         val prepared = ready?.takeIf { !asPicture }
         val art = if (asPicture) onBackground(ready!!.trimmed, solidBehind(ready.trimmed)) else if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
         logoShown = prepared != null
+        watermarkShown = asPicture
         if (!logoShown) { picture.imageAlpha = 255; if (themed) { themed = false; plain = null } }
         // Watermark: the logo's solid background also fills the rest of the card (black, 12/12, Marc)
         logoEdge = if (asPicture) solidBehind(ready!!.trimmed) else prepared?.edge
@@ -368,6 +381,8 @@ class MediaStyle private constructor(
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (12/12, Marc: 50 %, was 70 %). */
         internal const val LOGO_SCALE = 0.50f
+        /** The watermark logo's left fade: this fraction of its width (12/12, Marc: less faded, half a picture's 2/5). */
+        internal const val WATERMARK_FADE = 5
         /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
         internal const val LOGO_ALPHA = 217
         /**
