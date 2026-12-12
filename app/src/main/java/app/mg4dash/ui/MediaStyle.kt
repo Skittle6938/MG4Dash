@@ -168,28 +168,17 @@ class MediaStyle private constructor(
         if (w == 0 || h == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return
         val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
         val inset = dp(OUTLINE_INSET_DP).toFloat()
-        if (watermark()) {
-            // As a watermark (12/12, Marc chose D on the mock-up): large, centred in the card, faint
-            val k = minOf(w / iw, h / ih) * WATERMARK_SCALE
-            val left = (w - iw * k) / 2; val top = (h - ih * k) / 2
-            if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
-            picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, top) }
-            logoBox = android.graphics.RectF(left + inset, top + inset, left + iw * k + inset, top + ih * k + inset)
-            return
-        }
         val k = minOf(w / iw, h / ih) * LOGO_SCALE
         val lw = iw * k; val lh = ih * k
-        val left = w - lw
-        // The space above the buttons' row (the whole height when there is none)
-        val row = play.parent as? View
-        val free = row?.takeIf { it.visibility == View.VISIBLE && it.height > 0 }?.let { locIn(it, frame).second - inset }?.coerceIn(lh, h.toFloat()) ?: h.toFloat()
-        val y = maxOf(0f, (free - lh) / 2)
+        // Top right, the card's usual inner margin (where its texts start) from the top and from the right (12/12, Marc)
+        val y = maxOf(0f, locIn(texts[0], frame).first - inset)
+        val left = w - lw - y
         if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
         picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, y) }
         logoBox = android.graphics.RectF(left + inset, y + inset, left + lw + inset, y + lh + inset)
     }
 
-    /** The owner's FM logo layout ([app.mg4dash.system.Prefs.fmLogoStyle]): true for the watermark. */
+    /** The owner's FM logo layout ([app.mg4dash.system.Prefs.fmLogoStyle]): true for the watermark (shown as a picture). */
     private fun watermark() = app.mg4dash.system.Prefs(a).fmLogoStyle == 1
 
     /** Where the logo is drawn in the card's frame (tests). */
@@ -280,11 +269,17 @@ class MediaStyle private constructor(
     fun update(source: Bitmap?, radio: Boolean = false, logo: Boolean = false) {
         if (!::frame.isInitialized) return
         // All black image (station with no cover): treated as no image. A logo is always shown, on the theme's background
-        val prepared = if (logo) source?.let { logo(it, Themes.color(a, R.color.bg_top)) } else null
-        val art = if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
+        val ready = if (logo) source?.let { logo(it, Themes.color(a, R.color.bg_top)) } else null
+        // The watermark layout (12/12, Marc): the logo shown as Radio Dash's FM player does, on a solid background
+        // (black, white under a dark logo) and then exactly like a DAB picture: right, full height, left extension in
+        // its edge colour, dark bottom, white texts
+        val asPicture = ready != null && watermark()
+        val prepared = ready?.takeIf { !asPicture }
+        val art = if (asPicture) onBackground(ready!!.trimmed, solidBehind(ready.trimmed)) else if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
         logoShown = prepared != null
         if (!logoShown) { picture.imageAlpha = 255; if (themed) { themed = false; plain = null } }
-        logoEdge = prepared?.edge
+        // Watermark: the logo's solid background also fills the rest of the card (black, 12/12, Marc)
+        logoEdge = if (asPicture) solidBehind(ready!!.trimmed) else prepared?.edge
         logoAccent = prepared?.let { vividColor(it.trimmed) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
         // like FM radio (#36), instead of a solid background with a music note
@@ -296,7 +291,7 @@ class MediaStyle private constructor(
             // nothing darkened (12/12, Marc); the button in the logo's colour
             styleTexts(false)
             themeTexts()
-            picture.imageAlpha = if (watermark()) WATERMARK_ALPHA else LOGO_ALPHA
+            picture.imageAlpha = LOGO_ALPHA
             lastArt = art; shownFor = 0
             frame.setBackgroundColor(Color.TRANSPARENT)
             picture.imageTintList = null
@@ -371,13 +366,24 @@ class MediaStyle private constructor(
         private const val LINE_GAP_DP = 10
         /** Just inside the card's outline (1.5 dp line): a see-through logo never covers it. */
         private const val OUTLINE_INSET_DP = 3
-        /** A logo's size: this share of the largest that fits (11/12, Marc chose C on the mock-up, 70 %). */
-        internal const val LOGO_SCALE = 0.70f
+        /** A logo's size: this share of the largest that fits (12/12, Marc: 50 %, was 70 %). */
+        internal const val LOGO_SCALE = 0.50f
         /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
         internal const val LOGO_ALPHA = 217
-        /** The watermark layout: this share of the largest that fits, centred, 20 % opacity (the mock-up's D). */
-        internal const val WATERMARK_SCALE = 0.90f
-        internal const val WATERMARK_ALPHA = 51
+        /**
+         * The solid background behind a logo shown as a picture, as Radio Dash's FM player (Immersive.background):
+         * white under a dark logo (average brightness of its visible pixels under 70), almost black otherwise.
+         */
+        internal fun solidBehind(logo: Bitmap): Int {
+            var lum = 0L; var n = 0L
+            val step = maxOf(1, logo.width / 40)
+            for (x in 0 until logo.width step step) for (y in 0 until logo.height step step) {
+                val c = logo.getPixel(x, y)
+                if (Color.alpha(c) < 128) continue
+                lum += (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100; n++
+            }
+            return if (n > 0 && lum / n < 70) Color.WHITE else 0xFF0B0E14.toInt()
+        }
 
         fun apply(a: Activity, b: ActivityMainBinding): MediaStyle? = try {
             MediaStyle(a, b.mediaPlay, b.mediaProgress).apply {

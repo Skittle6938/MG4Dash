@@ -162,12 +162,10 @@ class MediaLogoTest {
                 val fw = frame.width - 2 * inset; val fh = frame.height - 2 * inset
                 val fit = minOf(fw / logo.width, fh / logo.height)
                 val tag = "$look $name ${if (wide) "wide" else "narrow"}"
-                assertEquals("always 70 % ($tag)", logo.width * fit * MediaStyle.LOGO_SCALE, box.width(), 1.5f)
-                assertEquals("aligned right as on the mock-up ($tag)", frame.width - inset, box.right, 1.5f)
-                val row = a.findViewById<View>(R.id.mediaPlay).parent as View
-                val ra = IntArray(2); row.getLocationInWindow(ra); val fa0 = IntArray(2); frame.getLocationInWindow(fa0)
-                val rowTop = (ra[1] - fa0[1]).toFloat()
-                assertEquals("centred above the buttons ($tag)", (inset + rowTop) / 2, box.centerY(), 1.5f)
+                assertEquals("always 50 % ($tag)", logo.width * fit * MediaStyle.LOGO_SCALE, box.width(), 1.5f)
+                assertEquals("as far from the right edge as from the top ($tag)", box.top, frame.width - box.right, 1.5f)
+                val ta = IntArray(2); a.findViewById<View>(R.id.mediaTitle).getLocationInWindow(ta); val fa0 = IntArray(2); frame.getLocationInWindow(fa0)
+                assertEquals("top right, the card's text margin from the top ($tag)", (ta[0] - fa0[0]).toFloat(), box.top, 1.5f)
                 // The same whatever the texts: a long name, no RDS text
                 val before = android.graphics.RectF(box)
                 a.findViewById<android.widget.TextView>(R.id.mediaTitle).text = "Une station au nom vraiment très long pour voir"
@@ -237,7 +235,7 @@ class MediaLogoTest {
         }
     }
 
-    /** The watermark layout (12/12, Marc chose D): 90 % of the fit, centred in the card, 20 % opacity; texts as in A. */
+    /** The watermark layout (12/12, Marc): the logo on black as in Radio Dash, then exactly as a DAB picture. */
     @Test fun watermarkLayout() {
         val app = RuntimeEnvironment.getApplication()
         for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
@@ -258,16 +256,18 @@ class MediaLogoTest {
             val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
             val title = a.findViewById<android.widget.TextView>(R.id.mediaTitle)
             val frame = (title.parent as View).parent as View
-            val box = ms.logoBox!!
-            val logo = seeThroughLetters()
-            val inset = 3f
-            val fit = minOf((frame.width - 2 * inset) / logo.width, (frame.height - 2 * inset) / logo.height)
-            assertEquals("faint ($name)", MediaStyle.WATERMARK_ALPHA, picture.imageAlpha)
-            assertEquals("90 % ($name)", logo.width * fit * MediaStyle.WATERMARK_SCALE, box.width(), 1.5f)
-            assertEquals("centred across ($name)", frame.width / 2f, box.centerX(), 1.5f)
-            assertEquals("centred down ($name)", frame.height / 2f, box.centerY(), 1.5f)
-            assertEquals("texts as on the right ($name)", right.title, IntArray(2).also { title.getLocationInWindow(it) }[1])
-            assertEquals("theme colour ($name)", Themes.color(a, R.color.text_value), title.currentTextColor)
+            val shade = MediaStyle::class.java.getDeclaredField("shade").apply { isAccessible = true }.get(ms) as View
+            val bg = (frame.background as? android.graphics.drawable.ColorDrawable)?.color
+            assertEquals("opaque ($name)", 255, picture.imageAlpha)
+            assertEquals("on black as in Radio Dash ($name)", 0xFF0B0E14.toInt(), MediaStyle.solidBehind(seeThroughLetters()))
+            assertEquals("right, full height as a DAB picture ($name)", android.widget.ImageView.ScaleType.FIT_END, picture.scaleType)
+            assertEquals("dark bottom ($name)", View.VISIBLE, shade.visibility)
+            assertEquals("black around the logo ($name)", 0xFF0B0E14.toInt(), bg)
+            assertEquals("texts as with a picture ($name)", right.title, IntArray(2).also { title.getLocationInWindow(it) }[1])
+            assertEquals("white title ($name)", Color.WHITE, title.currentTextColor)
+            val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
+            Canvas(shot).apply { (frame.parent as View).draw(this) }
+            File(File("build/screenshots").apply { mkdirs() }, "media_logo_watermark_$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
             a.finish()
         }
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
