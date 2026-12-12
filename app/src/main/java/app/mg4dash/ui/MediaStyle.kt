@@ -157,8 +157,16 @@ class MediaStyle private constructor(
             imgW = minOf(w, (h.toLong() * d.intrinsicWidth / d.intrinsicHeight.coerceAtLeast(1)).toInt())
         }
         val lp = fade.layoutParams as FrameLayout.LayoutParams
-        // A shorter fade on a watermark logo (12/12, Marc: less faded), 2/5 of the picture otherwise
-        val fw = if (watermarkShown) imgW / WATERMARK_FADE else imgW * 2 / 5
+        if (watermarkShown) {
+            // No fade on a watermark logo (12/12, Marc): a dark veil over it from the left, as dark as the bottom one
+            // and wider, so the texts stay readable where the logo runs behind them
+            if (fade.background !== veil) fade.background = veil
+            val vw = Math.round(w * WATERMARK_VEIL)
+            if (lp.leftMargin != 0 || lp.width != vw) { lp.leftMargin = 0; lp.width = vw; frame.post { fade.layoutParams = lp } }
+            fade.visibility = View.VISIBLE
+            return
+        }
+        val fw = imgW * 2 / 5
         if (lp.leftMargin != w - imgW || lp.width != fw) {
             lp.leftMargin = w - imgW; lp.width = fw
             frame.post { fade.layoutParams = lp }
@@ -166,8 +174,10 @@ class MediaStyle private constructor(
         fade.visibility = if (imgW < w) View.VISIBLE else View.GONE
     }
     private var shownFor = 0
-    /** An FM logo shown in the watermark layout (as a picture, aligned top right). */
+    /** An FM logo shown in the watermark layout (as a picture, on the right edge, centred in the height). */
     private var watermarkShown = false
+    /** The watermark's left veil: the bottom darkening's colours, from the left edge. */
+    private val veil = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xC0000000.toInt(), 0x44000000, 0x00000000))
 
     /**
      * A station logo (#210, 11/12, Marc: size C): always [LOGO_SCALE] of the largest size that fits inside the outline,
@@ -382,8 +392,8 @@ class MediaStyle private constructor(
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (12/12, Marc: 50 %, was 70 %). */
         internal const val LOGO_SCALE = 0.50f
-        /** The watermark logo's left fade: this fraction of its width (12/12, Marc: lighter still, a tenth). */
-        internal const val WATERMARK_FADE = 10
+        /** The watermark's left veil: this share of the card's width (12/12, Marc: wider than the bottom one). */
+        internal const val WATERMARK_VEIL = 0.60f
         /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
         internal const val LOGO_ALPHA = 217
         /**

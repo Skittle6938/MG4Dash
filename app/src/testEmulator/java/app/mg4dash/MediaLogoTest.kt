@@ -277,7 +277,7 @@ class MediaLogoTest {
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
 
-    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, centred in the height; shorter fade. */
+    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, centred in the height; a dark veil from the left instead of a fade. */
     @Test fun watermarkShapes() {
         val app = RuntimeEnvironment.getApplication()
         fun logo(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
@@ -313,7 +313,11 @@ class MediaLogoTest {
             assertEquals("centred in the height ($name)", (picture.height - dh) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
             assertEquals("right edge ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
             assertTrue("largest that fits ($name)", Math.abs(dw - picture.width) < 1.5f || Math.abs(dh - picture.height) < 1.5f)
-            if (dw < picture.width - 1) assertEquals("fade a tenth of the logo ($name)", (Math.round(dw) / MediaStyle.WATERMARK_FADE).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
+            assertEquals("left veil, no fade ($name)", View.VISIBLE, fade.visibility)
+            assertEquals("veil from the left edge ($name)", 0, (fade.layoutParams as android.widget.FrameLayout.LayoutParams).leftMargin)
+            assertEquals("veil width ($name)", Math.round(picture.width * MediaStyle.WATERMARK_VEIL).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
+            val g = fade.background as android.graphics.drawable.GradientDrawable
+            assertEquals("veil dark at the left, clear at its end ($name)", listOf(0xC0000000.toInt(), 0x44000000, 0), g.colors!!.toList())
             val frame = picture.parent as View
             val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
             Canvas(shot).apply { (frame.parent as View).draw(this) }
