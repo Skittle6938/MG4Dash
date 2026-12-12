@@ -30,6 +30,8 @@ class CallBannerTest {
     private val present = CallBanner.present
     private val top = CallBanner.topPackage
     private val inCall = Fullscreen.inCall
+    private val calling = CallBanner.calling
+    private val projecting = CallBanner.projecting
     private val end = CallBanner.endCall
     private val number = CallBanner.number
     private val nameOf = CallBanner.nameOf
@@ -39,10 +41,11 @@ class CallBannerTest {
         CallBanner.reset()
     }
 
-    @Before fun start() { CallBanner.topPackage = { "app.mg4dash" }; Fullscreen.inCall = { false } }
+    @Before fun start() { CallBanner.topPackage = { "app.mg4dash" }; Fullscreen.inCall = { false }; CallBanner.calling = { false }; CallBanner.projecting = { false } }
     @After fun end() {
         CallBanner.present = present; CallBanner.topPackage = top; Fullscreen.inCall = inCall; CallBanner.reset()
         CallBanner.endCall = end; CallBanner.number = number; CallBanner.nameOf = nameOf
+        CallBanner.calling = calling; CallBanner.projecting = projecting
     }
 
     @Test fun onlyOnHmiBtcallFirmwares() {
@@ -75,12 +78,12 @@ class CallBannerTest {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get()
         CallBanner.attach(a); CallBanner.attach(a)
         fun banner(): View = a.window.decorView.findViewWithTag("call_banner")
-        fun idle() = shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        fun idle() = repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS); Thread.sleep(60) }
         idle(); assertEquals("no call: hidden", View.GONE, banner().visibility)
-        Fullscreen.inCall = { true }; idle(); assertEquals("call: shown", View.VISIBLE, banner().visibility)
+        CallBanner.calling = { true }; idle(); assertEquals("call: shown", View.VISIBLE, banner().visibility)
         banner().performClick()
         assertEquals("a touch opens the call screen", Apps.BT_CALL, shadowOf(ctx).nextStartedActivity.component)
-        Fullscreen.inCall = { false }; idle(); assertEquals("call over: hidden", View.GONE, banner().visibility)
+        CallBanner.calling = { false }; idle(); assertEquals("call over: hidden", View.GONE, banner().visibility)
         val decor = a.window.decorView as android.view.ViewGroup
         assertEquals("attached once", 1, (0 until decor.childCount).count { decor.getChildAt(it).tag == "call_banner" })
     }
@@ -90,8 +93,8 @@ class CallBannerTest {
         var ended = 0
         CallBanner.endCall = { ended++; true }
         val a = Robolectric.buildActivity(Activity::class.java).setup().get()
-        CallBanner.attach(a); Fullscreen.inCall = { true }
-        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        CallBanner.attach(a); CallBanner.calling = { true }
+        repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS); Thread.sleep(60) }
         val hang = a.window.decorView.findViewWithTag<View>(CallBanner.HANG_UP_TAG)
         hang.performClick()
         assertEquals("endCall asked", 1, ended)
@@ -124,11 +127,40 @@ class CallBannerTest {
         phones(btcall = true, btphone = false)
         CallBanner.number = { "+33612345678" }; CallBanner.nameOf = { _, _ -> "Claire Martin" }
         val a = Robolectric.buildActivity(Activity::class.java).setup().get()
-        CallBanner.attach(a); Fullscreen.inCall = { true }
+        CallBanner.attach(a); CallBanner.calling = { true }
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS); Thread.sleep(50) }
         val peer = a.window.decorView.findViewWithTag<android.widget.TextView>("call_peer")
         assertEquals("Claire Martin", peer.text.toString())
         assertEquals(View.VISIBLE, peer.visibility)
+    }
+
+    @Test fun notOverAndroidAuto() {
+        phones(btcall = true, btphone = false)
+        CallBanner.projecting = { true }
+        assertFalse("Android Auto or CarPlay shows the call", CallBanner.open(ctx))
+        assertNull(shadowOf(ctx).nextStartedActivity)
+    }
+
+    @Test fun onlyARealCall() {
+        assertFalse("the phone says no call: an assistant's audio mode is not a call", CallBanner.realCall(0) { true })
+        assertTrue(CallBanner.realCall(1) { false })
+        assertTrue("profile not reachable yet: the audio mode", CallBanner.realCall(null) { true })
+        assertFalse(CallBanner.realCall(null) { false })
+    }
+
+    @Test fun noPollingOffScreen() {
+        phones(btcall = true, btphone = false)
+        var reads = 0
+        CallBanner.calling = { reads++; false }
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get()
+        CallBanner.attach(a)
+        repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS); Thread.sleep(60) }
+        assertTrue("polled while on screen", reads > 0)
+        CallBanner.pause(a)
+        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS); Thread.sleep(60) }
+        val after = reads
+        repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS); Thread.sleep(60) }
+        assertEquals("no reading once paused", after, reads)
     }
 
     @Test fun noBannerOnTheA9Phone() {

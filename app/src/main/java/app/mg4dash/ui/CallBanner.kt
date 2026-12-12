@@ -32,6 +32,18 @@ object CallBanner {
     private const val POLL_MS = 1_500L
     private const val BANNER_TAG = "call_banner"
 
+    /** A phone projected (tests replace it). */
+    internal var projecting: () -> Boolean = { app.mg4dash.media.MediaHub.phoneProjecting }
+
+    /**
+     * A real call: the hands-free profile's calls when it answers (an assistant or an app's ring also put the audio
+     * in call mode), the audio mode only while that profile is not reachable yet. Tests replace it.
+     */
+    internal var calling: (Context) -> Boolean = { c -> realCall(HfpCalls.count(c)) { Fullscreen.inCall(c) } }
+
+    /** [hfpCalls] when the profile answered (null: not reachable), else the audio mode. */
+    internal fun realCall(hfpCalls: Int?, audioInCall: () -> Boolean): Boolean = hfpCalls?.let { it > 0 } ?: audioInCall()
+
     /** Whether a component is installed (tests replace it). */
     internal var present: (Context, ComponentName) -> Boolean = { c, n -> Apps.available(c, n) }
     /** The package in front (tests replace it). */
@@ -54,6 +66,8 @@ object CallBanner {
     fun open(c: Context): Boolean {
         if (!applies(c)) return false
         if (topPackage(c) == PKG) return false
+        // As pullUpPhone: with Android Auto or CarPlay connected, the call is shown by the projection
+        if (projecting()) { Log.i(TAG, "projection connected: no call screen"); return false }
         return try { c.startActivity(intent()); Log.i(TAG, "call screen opened"); true }
         catch (e: Exception) { Log.w(TAG, "call screen: ${e.message}"); false }
     }
@@ -73,32 +87,47 @@ object CallBanner {
     }
 
     /** Whether the banner shows: such a phone, and a call in progress (MG4Dash's screen is the one in front). */
-    fun shown(c: Context): Boolean = applies(c) && Fullscreen.inCall(c)
+    fun shown(c: Context): Boolean = applies(c) && calling(c)
 
-    /** Puts the banner on [activity]'s window (once) and keeps it in step with the calls. */
+    /** One background worker for the readings (calls, caller), never a thread per tick. */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "CallBanner").apply { isDaemon = true } }
+
+    /** Puts the banner on [activity]'s window (once) and polls while the activity is resumed ([pause] stops it). */
     fun attach(activity: Activity) {
         if (!applies(activity)) return
         val decor = activity.window.decorView as? FrameLayout ?: return
-        if (decor.findViewWithTag<View>(BANNER_TAG) != null) return
-        val v = build(activity).apply { tag = BANNER_TAG; visibility = View.GONE }
-        decor.addView(v, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(activity, 12f) })
-        val tick = object : Runnable {
+        val v = decor.findViewWithTag<View>(BANNER_TAG) ?: build(activity).apply { tag = BANNER_TAG; visibility = View.GONE }.also {
+            decor.addView(it, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(activity, 12f) })
+        }
+        val tick = (v.getTag(R.id.call_banner_tick) as? Runnable) ?: object : Runnable {
             override fun run() {
-                if (!v.isAttachedToWindow) return
-                val want = shown(activity)
-                if ((v.visibility == View.VISIBLE) != want) {
-                    v.visibility = if (want) View.VISIBLE else View.GONE
-                    Log.i(TAG, if (want) "call in progress: banner shown" else "call over: banner hidden")
+                if (!v.isAttachedToWindow || v.getTag(R.id.call_banner_tick) == null) return
+                worker.execute {
+                    val want = shown(activity)
+                    val who = if (want) peer(activity) else null
+                    v.post {
+                        if ((v.visibility == View.VISIBLE) != want) {
+                            // A new call: the last caller's name never shown before this one's is read
+                            if (want) showPeer(v, null)
+                            v.visibility = if (want) View.VISIBLE else View.GONE
+                            Log.i(TAG, if (want) "call in progress: banner shown" else "call over: banner hidden")
+                        }
+                        if (want) showPeer(v, who)
+                        if (v.getTag(R.id.call_banner_tick) === this) v.postDelayed(this, POLL_MS)
+                    }
                 }
-                if (want) Thread { val who = peer(activity); v.post { showPeer(v, who) } }.start()
-                v.postDelayed(this, POLL_MS)
             }
         }
-        v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(x: View) { v.removeCallbacks(tick); v.post(tick) }
-            override fun onViewDetachedFromWindow(x: View) { v.removeCallbacks(tick) }
-        })
-        if (v.isAttachedToWindow) v.post(tick)
+        v.removeCallbacks(tick)
+        v.setTag(R.id.call_banner_tick, tick)
+        v.post(tick)
+    }
+
+    /** The activity left the screen: no more polling until [attach] again. */
+    fun pause(activity: Activity) {
+        val v = (activity.window.decorView as? FrameLayout)?.findViewWithTag<View>(BANNER_TAG) ?: return
+        (v.getTag(R.id.call_banner_tick) as? Runnable)?.let { v.removeCallbacks(it) }
+        v.setTag(R.id.call_banner_tick, null)
     }
 
     private fun dp(c: Context, v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.resources.displayMetrics).toInt()
@@ -189,13 +218,22 @@ private object HfpCalls {
     @Volatile private var proxy: Any? = null
     @Volatile private var asked = false
 
+    /** The calls of the connected phones, or null while the profile is not reachable. */
     @android.annotation.SuppressLint("MissingPermission")
-    fun number(c: Context): String? {
+    private fun calls(c: Context): List<Any>? {
         val p = proxy ?: run { ask(c); return null }
         return try {
             val devices = p.javaClass.getMethod("getConnectedDevices").invoke(p) as? List<*> ?: return null
-            val calls = devices.flatMap { d -> (p.javaClass.getMethod("getCurrentCalls", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? List<*>).orEmpty() }
+            devices.flatMap { d -> (p.javaClass.getMethod("getCurrentCalls", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? List<*>).orEmpty() }
                 .filterNotNull()
+        } catch (_: Throwable) { null }
+    }
+
+    fun count(c: Context): Int? = calls(c)?.size
+
+    fun number(c: Context): String? {
+        val calls = calls(c) ?: return null
+        return try {
             fun state(x: Any) = try { x.javaClass.getMethod("getState").invoke(x) as Int } catch (_: Exception) { -1 }
             // CALL_STATE_ACTIVE = 0 first, then any other (dialling, alerting, incoming)
             val call = calls.firstOrNull { state(it) == 0 } ?: calls.firstOrNull() ?: return null

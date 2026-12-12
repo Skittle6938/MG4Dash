@@ -3,6 +3,7 @@
     <!-- Blink animation of the A/C button during the intermittent cycle (#34) -->
     <item name="tag_ac_cycle" type="id" />
     <item name="fullscreen_focus" type="id" />
+    <item name="call_banner_tick" type="id" />
     <item name="home_panel" type="id" />
     <!-- A home card showing another app or a picture: its background stays opaque over a home picture (images-fond) -->
     <item name="card_opaque" type="id" />

@@ -61,6 +61,7 @@ abstract class PageActivity : AppCompatActivity() {
     protected var closedForMaintenance = false
 
     override fun onPause() {
+        CallBanner.pause(this)
         super.onPause()
         if (!closedForMaintenance) body.removeCallbacks(themeWatch)
     }

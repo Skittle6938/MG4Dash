@@ -105,9 +105,14 @@ object Themes {
             if (side.isNotEmpty() && side != "0" && side != "false") return true
             val mode = app.mg4dash.car.CarProps.readIntArea(DAY_NIGHT, 0x1000000)
             if (mode == null && app.mg4dash.car.CarProps.unanswered(DAY_NIGHT)) return null
+            // Neither the side lights nor the day/night mode on this firmware: Android's night mode, as before #212
+            if (side.isEmpty() && mode == null) return androidNight(context)
             mode == 3
         } catch (_: Exception) { false }
     }
+
+    private fun androidNight(context: Context) =
+        context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
 
     /** The compatibility report's line: each input of the automatic theme and the result (#212). */
     fun nightReport(context: Context): String {

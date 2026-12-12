@@ -27,15 +27,16 @@ import java.util.concurrent.TimeUnit
 class CallBannerShots {
     private val present = CallBanner.present
     private val inCall = Fullscreen.inCall
+    private val calling = CallBanner.calling
     private val number = CallBanner.number
     private val nameOf = CallBanner.nameOf
-    @After fun restore() { CallBanner.present = present; Fullscreen.inCall = inCall; CallBanner.reset(); CallBanner.number = number; CallBanner.nameOf = nameOf }
+    @After fun restore() { CallBanner.present = present; Fullscreen.inCall = inCall; CallBanner.reset(); CallBanner.number = number; CallBanner.nameOf = nameOf; CallBanner.calling = calling }
 
     private fun shoot(name: String, light: Boolean) {
         Prefs(RuntimeEnvironment.getApplication()).raw.edit().clear().putBoolean("tutorial_shortcuts_seen", true)
             .putInt("theme_mode", if (light) 2 else 1).putInt("home_style", 0).commit()
         CallBanner.present = { _, n -> n == Apps.BT_CALL }; CallBanner.reset()
-        Fullscreen.inCall = { true }
+        Fullscreen.inCall = { true }; CallBanner.calling = { true }
         CallBanner.number = { "+33612345678" }; CallBanner.nameOf = { _, _ -> "Claire Martin" }
         val ctl = Robolectric.buildActivity(MainActivity::class.java).setup()
         CallBanner.attach(ctl.get())

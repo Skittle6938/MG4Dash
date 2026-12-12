@@ -79,4 +79,21 @@ class DrivingCardTest {
         card.show()
         assertFalse(chip(R.string.assist).isEnabled)
     }
+
+    /** Built before the car's lane modes were read (all four): the row follows them once known, 5 lit as Assist on a car with three. */
+    @Test fun laneRowFollowsTheCarsModes() {
+        val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        try {
+            app.mg4dash.car.LaneModes.setForTest(null, null)
+            state { it.copy(lasMode = 5) }
+            val card = DrivingCard(act).apply { form = DrivingCard.Form.FULL }
+            card.show()
+            assertEquals("all four before the car is read", 1, chips(card).count { it.text.toString() == act.getString(R.string.emergency) })
+            app.mg4dash.car.LaneModes.setForTest(1, 3)
+            card.show()
+            assertEquals("three modes on this car", 0, chips(card).count { it.text.toString() == act.getString(R.string.emergency) })
+            val assist = chips(card).first { it.text.toString() == act.getString(R.string.assist) }
+            assertEquals("5 shown as its equivalent", app.mg4dash.ui.Themes.select(act), assist.currentTextColor)
+        } finally { app.mg4dash.car.LaneModes.setForTest(null, null) }
+    }
 }

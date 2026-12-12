@@ -1066,6 +1066,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
 
     override fun onPause() {
+        app.mg4dash.ui.CallBanner.pause(this)
         if (closedForMaintenance) { super.onPause(); return }
         super.onPause()
         app.mg4dash.system.Profiles.offSwitch(onProfileSwitch)

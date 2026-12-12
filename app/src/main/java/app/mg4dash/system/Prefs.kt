@@ -403,7 +403,8 @@ class Prefs(context: Context) {
             if (sp.contains("trip_default")) return sp.getBoolean("trip_default", true)
             val v = try {
                 val pi = appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)
-                pi.firstInstallTime < pi.lastUpdateTime
+                // Any difference: an update (the head unit's clock can sit at 2019 at an update, before the time is set)
+                pi.firstInstallTime != pi.lastUpdateTime
             } catch (_: Exception) { true }
             sp.edit().putBoolean("trip_default", v).apply()
             return v
