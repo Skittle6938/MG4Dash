@@ -57,7 +57,10 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
 
     fun options(): List<Int> = if (this == TEMPERATURE) (0 until CarBridge.tempSlots).map {
         (CarBridge.tempForSlot(it, CarBridge.tempSlots) * 2).roundToInt()
-    }.distinct() else if (this == LANE) app.mg4dash.car.LaneModes.current().toList() else choices.toList()
+    }.distinct() else if (this == LANE) app.mg4dash.car.LaneModes.current().toList()
+    // One-pedal driving only on a car that offers it (#213)
+    else if (this == REGEN && !app.mg4dash.car.OnePedalConfig.offered()) choices.filter { it != DriveSettings.REGEN_ONE_PEDAL }
+    else choices.toList()
 
     // Keep set points across an offline boot or a restore onto a car with different HVAC limits.
     fun accepts(v: Int) = if (this == TEMPERATURE) v in 20..80 else v in choices || (this == REGEN && v == 5)
@@ -293,7 +296,9 @@ object ProfileVehicle {
         // #179: the climate as it was left, while it is being put back (never over the profile's own settings)
         val targets = (ClimateAtStop.pending(c, id).filterKeys { it !in own } + own).filterKeys { it.supported() }.mapValues { (f, v) ->
             // A lane mode this car does not offer: its equivalent, as the stock app maps it; the profile keeps its own value
-            if (f != PresetField.LANE) v else app.mg4dash.car.LaneModes.equivalent(v).also {
+            if (f == PresetField.REGEN && v == DriveSettings.REGEN_ONE_PEDAL && !app.mg4dash.car.OnePedalConfig.offered())
+                DriveSettings.REGEN_STRONG.also { Log.i("Profiles", "profile $id: one-pedal not fitted on this car, strong sent") }
+            else if (f != PresetField.LANE) v else app.mg4dash.car.LaneModes.equivalent(v).also {
                 if (it != v) Log.i("Profiles", "profile $id: lane mode $v not offered on this car (${app.mg4dash.car.LaneModes.current().joinToString()}), $it sent")
             }
         }

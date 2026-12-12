@@ -119,9 +119,14 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     private fun modeRow(h: Int, sp: Float) = choices("mode", listOf(s(R.string.dm_snow), s(R.string.dm_eco), s(R.string.dm_normal), s(R.string.dm_sport), s(R.string.dm_custom)), h, sp) {
         CarBridge.setDriveMode(DriveSettings.DRIVE_MODES[it]); show()
     }
-    private fun regenRow(h: Int, sp: Float) = choices("regen", listOf(s(R.string.rg_low), s(R.string.rg_medium), s(R.string.rg_high), s(R.string.rg_adaptive), s(R.string.rg_one_pedal)), h, sp) {
-        if (it == 4) CarBridge.setOnePedal() else CarBridge.setRegenLevel(it); show()
+    /** Regeneration: one-pedal driving only on a car that offers it (#213). */
+    private fun regenRow(h: Int, sp: Float): LinearLayout {
+        onePedalShown = app.mg4dash.car.OnePedalConfig.offered()
+        val labels = listOf(s(R.string.rg_low), s(R.string.rg_medium), s(R.string.rg_high), s(R.string.rg_adaptive)) +
+            (if (onePedalShown == true) listOf(s(R.string.rg_one_pedal)) else emptyList())
+        return choices("regen", labels, h, sp) { if (it == 4) CarBridge.setOnePedal() else CarBridge.setRegenLevel(it); show() }
     }
+    private var onePedalShown: Boolean? = null
     private val feel get() = listOf(s(R.string.cf_comfort), s(R.string.dm_normal), s(R.string.dm_sport))
     private fun steeringRow(h: Int, sp: Float) = choices("steering", feel, h, sp) { CarBridge.setSteering(it); show() }
     private fun pedalRow(h: Int, sp: Float) = choices("pedal", feel, h, sp) { CarBridge.setBrakePedal(it); show() }
@@ -218,6 +223,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     fun show(st: VehicleState = CarBridge.state.value) {
         // Built before the car's lane modes were known (all four), the row no longer matched them: built again
         if (rows.containsKey("lane") && laneModes?.contentEquals(app.mg4dash.car.LaneModes.current()) == false) { build(); return }
+        if (rows.containsKey("regen") && onePedalShown != null && onePedalShown != app.mg4dash.car.OnePedalConfig.offered()) { build(); return }
         val na = s(R.string.dv_unavailable)
         paint("mode", st.driveMode?.let { DriveSettings.DRIVE_MODES.indexOf(it) }?.takeIf { it >= 0 }, st.driveMode != null, if (st.driveMode == null) na else "")
         val regen = when { st.onePedal == 1 || st.regenLevel == DriveSettings.REGEN_ONE_PEDAL -> 4; st.regenLevel in 0..3 -> st.regenLevel; else -> null }

@@ -69,6 +69,7 @@ class VehicleActivity : PageActivity() {
     private lateinit var regenValue: TextView
     private lateinit var regenGauge: SegmentedGauge
     private lateinit var onePedal: MiniSwitch
+    private var onePedalRow: View? = null
     private var savingSwitch: MiniSwitch? = null
     private var savingText: TextView? = null
     private lateinit var savingRow: View
@@ -256,6 +257,7 @@ class VehicleActivity : PageActivity() {
         regen.addView(regenGauge, kit.lp(-1, kit.dp(if (tight) 30 else 36), t = if (tight) 6 else 10))
         val (pRow, p) = sk.switchRow(getString(R.string.vh_one_pedal)) { CarBridge.toggleOnePedal() }
         onePedal = p
+        onePedalRow = pRow
         regen.addView(pRow, kit.lp(-1, -2, t = 6))
         // Energy saving (Range+): a switch where the car takes the command (MG4Control's), a plain value elsewhere
         val sRow: LinearLayout
@@ -433,6 +435,8 @@ class VehicleActivity : PageActivity() {
         regenGauge.value = if (s.onePedal == 1) 4 else VehicleState.regenGauge(s.regenLevel)
         regenValue.text = VehicleState.regenLabel(s.regenLevel, s.onePedal)
         onePedal.on = s.onePedal == 1
+        // Not fitted on this car (#213): hidden, as in the stock settings app
+        onePedalRow?.visibility = if (app.mg4dash.car.OnePedalConfig.offered()) View.VISIBLE else View.GONE
         savingRow.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
         savingSwitch?.on = s.enduranceMode == 1
         savingText?.text = VehicleState.onOff(s.enduranceMode)

@@ -44,7 +44,7 @@ class ProfileOnePedalTest {
         ProfileVehicle.sendHook = { f, v -> if (f == PresetField.REGEN) sent += v to SystemClock.uptimeMillis(); !(f == PresetField.REGEN && v in refuse) }
     }
 
-    @After fun unhook() { ProfileVehicle.sendHook = null; ProfileVehicle.cancel(); app.mg4dash.ui.Toasts.clear() }
+    @After fun unhook() { app.mg4dash.car.OnePedalConfig.setForTest(null); ProfileVehicle.sendHook = null; ProfileVehicle.cancel(); app.mg4dash.ui.Toasts.clear() }
 
     private fun startFrom(regen: Int, onePedal: Boolean = false, target: Int = DriveSettings.REGEN_ONE_PEDAL) {
         val id = Profiles.create(c, "Hiver", false).first!!.id
@@ -75,6 +75,14 @@ class ProfileOnePedalTest {
     @Test fun fromLow() = strongThenOnePedal(0)
     @Test fun fromMedium() = strongThenOnePedal(1)
     @Test fun fromAdaptive() = strongThenOnePedal(3)
+
+    /** A car without one-pedal driving (#213): the profile's one-pedal becomes strong regeneration, one-pedal never sent. */
+    @Test fun notFittedStrongInstead() {
+        app.mg4dash.car.OnePedalConfig.setForTest(1)
+        startFrom(0)
+        assertEquals(listOf(DriveSettings.REGEN_STRONG), values())
+        assertEquals(DriveSettings.REGEN_STRONG, CarBridge.state.value.regenLevel)
+    }
 
     @Test fun alreadyStrongOnlyOnePedal() {
         startFrom(DriveSettings.REGEN_STRONG)

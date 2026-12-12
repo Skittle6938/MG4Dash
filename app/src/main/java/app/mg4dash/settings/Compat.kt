@@ -93,6 +93,7 @@ object Compat {
             fun hv(id: Int) = CarProps.readIntArea(id, 0x75)?.toString() ?: "—"
             val (seatCfg, wheelCfg) = CarBridge.heatingConfig()
             appendLine("Lane modes: ${CarBridge.laneModesText()}")
+            appendLine("One pedal: ${CarBridge.onePedalText()}")
             appendLine("Theme night: ${app.mg4dash.ui.Themes.nightReport(a)}")
             appendLine("Heating: config seat=${seatCfg ?: "—"} wheel=${wheelCfg ?: "—"}; props seatL=${hv(0x15402513)} seatR=${hv(0x15402514)} wheel=${hv(0x1540253a)}; ${CarBridge.heatDeclaredText(a)}")
             // Equipment declared by the car (stock climate and charge apps' configuration bytes, read by MG4Control):

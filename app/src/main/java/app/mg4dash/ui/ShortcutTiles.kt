@@ -122,7 +122,8 @@ object ShortcutTiles {
             Tile.DEFROST -> onOff(s.defrostRear)
             Tile.MODE -> s.driveMode?.let { Shown(VehicleState.driveModeLabel(it), false, level = it) } ?: Shown("", false, false)
             Tile.REGEN -> s.regenLevel?.let { Shown(VehicleState.regenLabel(it, s.onePedal), false, level = it.takeIf { _ -> s.onePedal != 1 }) } ?: Shown("", false, false)
-            Tile.ONE_PEDAL -> onOff(s.onePedal?.let { it == 1 })
+            // Not fitted on this car (#213): as an unequipped wheel
+            Tile.ONE_PEDAL -> if (!app.mg4dash.car.OnePedalConfig.offered()) Shown("", false, false) else onOff(s.onePedal?.let { it == 1 })
             Tile.CLIMATE -> climate(context, s)
             // DRVNG_PTC_HEAT: read 0 = on, 1 = off (found on the car on 2026-10-15)
             Tile.BATTERY_HEAT -> onOff(CarProps.getInt(CarProps.DRVNG_PTC_HEAT)?.let { if (it in 0..1) it == 0 else null })

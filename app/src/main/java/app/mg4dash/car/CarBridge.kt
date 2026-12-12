@@ -543,6 +543,29 @@ object CarBridge {
         }
     }
 
+    private val onePedalProbe = DeclaredProbe("byte", "one pedal config")
+
+    /** One-pedal driving fitted ([OnePedalConfig]): the byte stable over [DeclaredProbe.STABLE_MS], kept. All firmwares. */
+    private fun detectOnePedal() {
+        if (BuildConfig.MOCK) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!onePedalProbe.due(now)) return
+        val ctx = appContext ?: return
+        if (app.mg4dash.system.Maintenance.blocks(ctx, "OnePedalConfig")) return
+        val byte = OnePedalConfig.fromBytes(CarProps.readBytes(OnePedalConfig.ID))
+        onePedalProbe.step(now, byte, byte)?.let { v ->
+            val sp = app.mg4dash.system.Prefs(ctx).raw
+            if (sp.getInt(OnePedalConfig.PREF, -1) != v) { sp.edit().putInt(OnePedalConfig.PREF, v).apply(); Log.i(TAG, "one pedal config kept: $v") }
+            OnePedalConfig.kept(v)
+        }
+    }
+
+    /** For the compatibility report: the one-pedal byte now and kept, and whether it is offered. */
+    fun onePedalText(): String {
+        val now = try { CarProps.readBytes(OnePedalConfig.ID)?.joinToString(",") { (it.toInt() and 0xff).toString() } } catch (_: Exception) { null }
+        return "byte ${now ?: "—"}, kept ${OnePedalConfig.value() ?: "—"}, offered ${OnePedalConfig.offered()}"
+    }
+
     /** For the compatibility report: the lane keeping configuration kept and the modes offered. */
     fun laneModesText(): String {
         val p = lanePrefs()
@@ -721,7 +744,7 @@ object CarBridge {
     }
 
     private fun refreshHvac() {
-        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig() }
+        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig(); detectOnePedal() }
         val h = hvac ?: run {
             if (Firmware.family != Firmware.Family.A9) {
                 val reading = _state.begin()
@@ -1451,6 +1474,7 @@ object CarBridge {
 
     /** One-pedal driving: toggle (long press on the KERS gauge). */
     fun toggleOnePedal() {
+        if (!OnePedalConfig.offered()) return
         val on = _state.value.onePedal != 1
         drive("one pedal $on", mapOf("onePedal" to if (on) 1 else 0)) { DriveSettings.setOnePedal(on) }
     }
