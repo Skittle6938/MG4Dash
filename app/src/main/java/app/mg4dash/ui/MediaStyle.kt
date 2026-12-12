@@ -329,7 +329,8 @@ class MediaStyle private constructor(
         // its edge colour, dark bottom, white texts
         val asPicture = ready != null && watermark()
         val prepared = ready?.takeIf { !asPicture }
-        val art = if (asPicture) onBackground(ready!!.trimmed, solidBehind(ready.trimmed)) else if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
+        // A solid logo's few see-through pixels (rounded corners) take its left edge's colour, not black
+        val art = if (asPicture) onBackground(ready!!.trimmed, if (ready.edge == null) opaqueEdge(ready.trimmed) else solidBehind(ready.trimmed)) else if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
         logoShown = prepared != null
         logoPicture = asPicture
         watermarkShown = asPicture && ready!!.edge != null
@@ -522,10 +523,28 @@ class MediaStyle private constructor(
             return Bitmap.createBitmap(b, left, top, right - left + 1, bottom - top + 1)
         }
 
-        private fun hasTransparency(b: Bitmap): Boolean {
+        /**
+         * See-through: at least [SEE_THROUGH_SHARE] of the samples below alpha 250. A solid logo with rounded or
+         * anti-aliased corners (Voltage: 4.9 % of the samples at 320 px) is not; real see-through logos are 20 % and more.
+         */
+        internal fun hasTransparency(b: Bitmap): Boolean {
             val step = maxOf(1, minOf(b.width, b.height) / 40)
-            for (x in 0 until b.width step step) for (y in 0 until b.height step step) if (b.getPixel(x, y) ushr 24 < 250) return true
-            return false
+            var n = 0; var low = 0
+            for (x in 0 until b.width step step) for (y in 0 until b.height step step) { n++; if (b.getPixel(x, y) ushr 24 < 250) low++ }
+            return n > 0 && low >= n * SEE_THROUGH_SHARE
+        }
+        internal const val SEE_THROUGH_SHARE = 0.10f
+
+        /** A solid logo's left edge colour, from its opaque pixels only (its rounded corners left out). */
+        internal fun opaqueEdge(b: Bitmap): Int {
+            var r = 0L; var g = 0L; var bl = 0L; var n = 0L
+            val w = maxOf(1, b.width / 12)
+            for (x in 0 until w step 2) for (y in 0 until b.height step 3) {
+                val c = b.getPixel(x, y)
+                if (Color.alpha(c) < 250) continue
+                r += Color.red(c); g += Color.green(c); bl += Color.blue(c); n++
+            }
+            return if (n == 0L) 0xFF0B0E14.toInt() else Color.rgb((r / n).toInt(), (g / n).toInt(), (bl / n).toInt())
         }
 
         /** The logo over the theme's background, once per logo (the same bitmap comes back at each publish). */

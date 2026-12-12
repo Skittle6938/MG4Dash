@@ -434,6 +434,38 @@ class MediaLogoTest {
         }
     }
 
+    /** A solid logo with rounded corners (Voltage-like) is solid; its corners take its left edge's colour (12/12, Marc). */
+    @Test fun roundedSolidLogoIsSolid() {
+        // 320 px red square, corners of radius 56 px see-through: about 5 % of the samples, as Voltage's file
+        val rounded = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888).also { b ->
+            Canvas(b).drawRoundRect(0f, 0f, 320f, 320f, 56f, 56f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD0101C.toInt() })
+        }
+        assertTrue("rounded square solid", !MediaStyle.hasTransparency(rounded))
+        assertTrue("see-through letters stay see-through", MediaStyle.hasTransparency(seeThroughLetters()))
+        fun near(a: Int, b: Int) = Math.abs(Color.red(a) - Color.red(b)) <= 3 && Math.abs(Color.green(a) - Color.green(b)) <= 3 && Math.abs(Color.blue(a) - Color.blue(b)) <= 3
+        assertTrue("edge colour from its opaque pixels", near(0xFFD0101C.toInt(), MediaStyle.opaqueEdge(rounded)))
+        val app = RuntimeEnvironment.getApplication()
+        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", 1).putInt("fm_logo_style", 1).commit()
+        val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = MediaHub.NowPlaying(available = true,
+            packageName = "com.saicmotor.radio", source = "Radio FM", title = "Voltage", artist = "FM 96.90", playing = true, analog = true, art = rounded, artLogo = true)
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val root = a.window.decorView
+        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1920, 720)
+        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
+        val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
+        val bg = ((picture.parent as View).background as android.graphics.drawable.ColorDrawable).color
+        assertTrue("left of the card red, not black: ${Integer.toHexString(bg)}", near(0xFFD0101C.toInt(), bg))
+        val shown = (picture.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+        assertTrue("corner filled with the edge colour: ${Integer.toHexString(shown.getPixel(0, 0))}", near(0xFFD0101C.toInt(), shown.getPixel(0, 0)))
+        a.finish()
+        Prefs(app).raw.edit().remove("fm_logo_style").commit()
+    }
+
     /** See-through red letters, RTL-like, filling the picture edge to edge. */
     private fun seeThroughLetters(): Bitmap = Bitmap.createBitmap(398, 258, Bitmap.Config.ARGB_8888).also { b ->
         val c = Canvas(b); val p = Paint(); p.color = 0xFFE00D1D.toInt()
