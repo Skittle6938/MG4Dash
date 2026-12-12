@@ -284,7 +284,15 @@ object HomeSlots {
     private fun key(layout: Layout) = "slots_" + layout.key
 
     /** The layout's defaults: the home screen as it always was, the web app left out. */
-    fun defaults(layout: Layout): Config = decode(layout, layout.defaults)
+    fun defaults(layout: Layout, prefs: Prefs? = null): Config = withoutTrip(decode(layout, layout.defaults), prefs)
+
+    /** The trip card left out of a default home on a new install ([Prefs.tripByDefault]). */
+    private fun withoutTrip(c: Config, prefs: Prefs?): Config {
+        if (prefs == null || prefs.tripByDefault) return c
+        var out = c
+        c.layout.slots.forEach { s -> val f = c.fill(s.id); if (f is Fill.Cards && Card.TRIP in f.cards) out = out.with(s.id, Fill.Cards(f.cards - Card.TRIP)) }
+        return out
+    }
 
     /** Places of [layout], never a place of cards without one ([unavailable]: cards that cannot be shown now). */
     fun load(prefs: Prefs, layout: Layout, unavailable: Set<Card> = emptySet()): Config {
@@ -298,7 +306,7 @@ object HomeSlots {
 
     /** Back to the defaults (edit mode's button); the cards shown start again from the first. */
     fun reset(prefs: Prefs, layout: Layout) {
-        val e = prefs.raw.edit().putString(key(layout), defaults(layout).encode())
+        val e = prefs.raw.edit().putString(key(layout), defaults(layout, prefs).encode())
         layout.slots.forEach { e.remove(nowKey(layout, it.id)) }
         e.apply()
     }
@@ -337,7 +345,7 @@ object HomeSlots {
      */
     private fun legacy(prefs: Prefs, layout: Layout): Config {
         // The six newer layouts (#38) came after: their defaults
-        if (layout != Layout.FULL && layout != Layout.MAP) return defaults(layout)
+        if (layout != Layout.FULL && layout != Layout.MAP) return defaults(layout, prefs)
         fun stored(widget: String, all: List<String>, def: List<String>): List<String> {
             val s = prefs.raw.getString("wc_$widget", null) ?: return def
             return all.filter { it in s.split(',') }.ifEmpty { listOf(all.first()) }
@@ -354,7 +362,7 @@ object HomeSlots {
             val bottom = stored("bottom", listOf("trip", "power", "phone"), listOf("trip", "power", "phone"))
             "tl=climate;tc=${map.joinToString(",")};tr=media;bl=energy;bc=${weather.joinToString(",")};br=${bottom.joinToString(",")}"
         }
-        return decode(layout, spec)
+        return withoutTrip(decode(layout, spec), prefs)
     }
 
     /** Each place of cards gets one it can show, if it has none. */

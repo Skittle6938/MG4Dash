@@ -664,7 +664,7 @@
     <string name="wc_shortcuts">Shortcuts</string>
     <string name="wc_web">Web app</string>
     <string name="wc_energy">Energy</string>
-    <string name="wc_trip">Trip</string>
+    <string name="wc_trip">Energy use</string>
     <string name="wc_power">Power</string>
     <string name="wc_phone">Phone</string>
     <string name="wc_hourly">By hour</string>

@@ -664,7 +664,7 @@
     <string name="wc_shortcuts">Snelkoppelingen</string>
     <string name="wc_web">Web-app</string>
     <string name="wc_energy">Energie</string>
-    <string name="wc_trip">Rit</string>
+    <string name="wc_trip">Energiegebruik</string>
     <string name="wc_power">Vermogen</string>
     <string name="wc_phone">Telefoon</string>
     <string name="wc_hourly">Per uur</string>

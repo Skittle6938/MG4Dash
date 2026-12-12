@@ -664,7 +664,7 @@
     <string name="wc_shortcuts">Accesos directos</string>
     <string name="wc_web">Web app</string>
     <string name="wc_energy">Energía</string>
-    <string name="wc_trip">Trayecto</string>
+    <string name="wc_trip">Uso de energía</string>
     <string name="wc_power">Potencia</string>
     <string name="wc_phone">Teléfono</string>
     <string name="wc_hourly">Por horas</string>

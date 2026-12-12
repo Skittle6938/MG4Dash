@@ -393,9 +393,25 @@ class Prefs(context: Context) {
     /** Power card: voltage and current (current, min / max) under the bar; off by default. */
     var powerVa by bool("power_va", false)
 
+    /**
+     * The trip card (now "Energy use", the trip's consumption split) among the home's defaults and ticked in Cards
+     * offered: kept for the installs updated to this version, not for new ones (owner 12/12: it was mistaken for the
+     * Recent trips). Decided once, on the first read: a new install has its first install time equal to its last update.
+     */
+    val tripByDefault: Boolean
+        get() {
+            if (sp.contains("trip_default")) return sp.getBoolean("trip_default", true)
+            val v = try {
+                val pi = appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)
+                pi.firstInstallTime < pi.lastUpdateTime
+            } catch (_: Exception) { true }
+            sp.edit().putBoolean("trip_default", v).apply()
+            return v
+        }
+
     /** Cards switched off in Settings › Home › Cards offered (their ids): out of the edit mode and of the home screen. */
     var cardsOff: Set<String>
-        get() = sp.getStringSet("cards_off", null)?.toSet() ?: emptySet()
+        get() = sp.getStringSet("cards_off", null)?.toSet() ?: if (tripByDefault) emptySet() else setOf("trip")
         set(v) = sp.edit().putStringSet("cards_off", v.toSet()).apply()
 
     var energyCardPower by bool("energy_card_power", false)

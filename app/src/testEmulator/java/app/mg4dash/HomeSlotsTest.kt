@@ -18,6 +18,9 @@ import org.robolectric.RuntimeEnvironment
 class HomeSlotsTest {
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
 
+    /** An install updated from before the trip card left the new installs' defaults: the home as it always was. */
+    @org.junit.Before fun updatedInstall() { prefs.raw.edit().putBoolean("trip_default", true).commit() }
+
     @Test fun defaultsAreTheHomeScreenAsBefore() {
         val full = HomeSlots.load(prefs, Layout.FULL)
         assertEquals("tl=climate;bl=energy;tc=map,consumption,shortcuts;bc=hourly,daily;tr=media;br=trip,power,phone", full.encode())

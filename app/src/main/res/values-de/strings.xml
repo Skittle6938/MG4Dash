@@ -664,7 +664,7 @@
     <string name="wc_shortcuts">Verknüpfungen</string>
     <string name="wc_web">Web-App</string>
     <string name="wc_energy">Energie</string>
-    <string name="wc_trip">Fahrt</string>
+    <string name="wc_trip">Energiebilanz</string>
     <string name="wc_power">Leistung</string>
     <string name="wc_phone">Telefon</string>
     <string name="wc_hourly">Stündlich</string>

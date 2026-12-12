@@ -662,7 +662,7 @@ wc_consumption|Consumption|Consommation|Verbrauch|Consumo|Consumi|Verbruik|Tüke
 wc_shortcuts|Shortcuts|Raccourcis|Verknüpfungen|Accesos directos|Scorciatoie|Snelkoppelingen|Kısayollar|Zkratky
 wc_web|Web app|Web app|Web-App|Web app|Web app|Web-app|Web uygulaması|Webová aplikace
 wc_energy|Energy|Énergie|Energie|Energía|Energia|Energie|Enerji|Energie
-wc_trip|Trip|Trajet|Fahrt|Trayecto|Viaggio|Rit|Yolculuk|Jízda
+wc_trip|Energy use|Bilan conso|Energiebilanz|Uso de energía|Uso energia|Energiegebruik|Enerji kullanımı|Využití energie
 wc_power|Power|Puissance|Leistung|Potencia|Potenza|Vermogen|Güç|Výkon
 wc_phone|Phone|Téléphone|Telefon|Teléfono|Telefono|Telefoon|Telefon|Telefon
 wc_hourly|By hour|Par heure|Stündlich|Por horas|Per ora|Per uur|Saatlik|Po hodinách

@@ -23,6 +23,9 @@ import org.robolectric.RuntimeEnvironment
 class HomeSlotsMoveTest {
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
 
+    /** An install updated from before the trip card left the new installs' defaults: the home as it always was. */
+    @org.junit.Before fun updatedInstall() { prefs.raw.edit().putBoolean("trip_default", true).commit() }
+
     /** A card in one place at most, every place of cards with one, the media once, alone, in a medium place. */
     private fun assertValid(c: HomeSlots.Config, unavailable: Set<Card> = emptySet()) {
         val all = c.layout.slots.flatMap { c.cards(it.id) }

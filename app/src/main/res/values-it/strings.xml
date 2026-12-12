@@ -664,7 +664,7 @@
     <string name="wc_shortcuts">Scorciatoie</string>
     <string name="wc_web">Web app</string>
     <string name="wc_energy">Energia</string>
-    <string name="wc_trip">Viaggio</string>
+    <string name="wc_trip">Uso energia</string>
     <string name="wc_power">Potenza</string>
     <string name="wc_phone">Telefono</string>
     <string name="wc_hourly">Per ora</string>
