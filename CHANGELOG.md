@@ -2,6 +2,10 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta6 (2026-12-12)
+
+- One-pedal driving is hidden on cars whose configuration says they don't have it: driving card, Vehicle page, long press on the home regeneration gauge, the One pedal shortcut (greyed) and profiles (a profile with one-pedal applies Strong regeneration instead). A manual choice in the driving card's options (long press): Auto / Yes / No. The value is in the compatibility report (#213).
+
 ## 1.9.2-beta5 (2026-12-12)
 
 ## What's new
