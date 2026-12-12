@@ -25,6 +25,7 @@ class MergeProps {
         java.lang.Integer::class.java -> if (k % 5 == 0) null else Math.floorMod(k, 50)
         java.lang.Float::class.java -> if (k % 5 == 0) null else Math.floorMod(k, 50) / 2f
         java.util.Map::class.java -> if (k % 3 == 0) emptyMap<Any, Int>() else mapOf(app.mg4dash.car.DriveSettings.Assist.entries[Math.floorMod(k, app.mg4dash.car.DriveSettings.Assist.entries.size)] to k % 4)
+        java.util.Set::class.java -> if (k % 3 == 0) emptySet<Any>() else setOf(app.mg4dash.car.DriveSettings.Assist.entries[Math.floorMod(k, app.mg4dash.car.DriveSettings.Assist.entries.size)])
         else -> error("${f.name}: ${f.type}")
     }
 

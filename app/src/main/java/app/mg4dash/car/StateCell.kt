@@ -40,7 +40,7 @@ internal class StateCell(initial: VehicleState) {
         write { cur -> then(merge(cur, read) { stamps[it] > r.since }) }
 
     companion object {
-        const val FIELDS = 44
+        const val FIELDS = 45
 
         /** [cur] for the fields [kept], [read] for the others. */
         fun merge(cur: VehicleState, read: VehicleState, kept: (Int) -> Boolean): VehicleState {
@@ -82,14 +82,15 @@ internal class StateCell(initial: VehicleState) {
                 fcwState = p(33, cur.fcwState, read.fcwState),
                 fcwBrakeMode = p(34, cur.fcwBrakeMode, read.fcwBrakeMode),
                 assist = p(35, cur.assist, read.assist),
-                tsr = p(36, cur.tsr, read.tsr),
-                udw = p(37, cur.udw, read.udw),
-                overSpeedSound = p(38, cur.overSpeedSound, read.overSpeedSound),
-                speedLimitSound = p(39, cur.speedLimitSound, read.speedLimitSound),
-                odometerKm = p(40, cur.odometerKm, read.odometerKm),
-                speedKmh = p(41, cur.speedKmh, read.speedKmh),
-                calibrating = p(42, cur.calibrating, read.calibrating),
-                chargeCableConnected = p(43, cur.chargeCableConnected, read.chargeCableConnected),
+                assistUnknown = p(36, cur.assistUnknown, read.assistUnknown),
+                tsr = p(37, cur.tsr, read.tsr),
+                udw = p(38, cur.udw, read.udw),
+                overSpeedSound = p(39, cur.overSpeedSound, read.overSpeedSound),
+                speedLimitSound = p(40, cur.speedLimitSound, read.speedLimitSound),
+                odometerKm = p(41, cur.odometerKm, read.odometerKm),
+                speedKmh = p(42, cur.speedKmh, read.speedKmh),
+                calibrating = p(43, cur.calibrating, read.calibrating),
+                chargeCableConnected = p(44, cur.chargeCableConnected, read.chargeCableConnected),
             )
         }
 
@@ -131,14 +132,15 @@ internal class StateCell(initial: VehicleState) {
             if (a.fcwState != b.fcwState) each(33)
             if (a.fcwBrakeMode != b.fcwBrakeMode) each(34)
             if (a.assist != b.assist) each(35)
-            if (a.tsr != b.tsr) each(36)
-            if (a.udw != b.udw) each(37)
-            if (a.overSpeedSound != b.overSpeedSound) each(38)
-            if (a.speedLimitSound != b.speedLimitSound) each(39)
-            if (a.odometerKm != b.odometerKm) each(40)
-            if (a.speedKmh != b.speedKmh) each(41)
-            if (a.calibrating != b.calibrating) each(42)
-            if (a.chargeCableConnected != b.chargeCableConnected) each(43)
+            if (a.assistUnknown != b.assistUnknown) each(36)
+            if (a.tsr != b.tsr) each(37)
+            if (a.udw != b.udw) each(38)
+            if (a.overSpeedSound != b.overSpeedSound) each(39)
+            if (a.speedLimitSound != b.speedLimitSound) each(40)
+            if (a.odometerKm != b.odometerKm) each(41)
+            if (a.speedKmh != b.speedKmh) each(42)
+            if (a.calibrating != b.calibrating) each(43)
+            if (a.chargeCableConnected != b.chargeCableConnected) each(44)
         }
     }
 }
