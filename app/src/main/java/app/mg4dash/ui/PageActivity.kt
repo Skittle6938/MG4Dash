@@ -108,6 +108,7 @@ abstract class PageActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!app.mg4dash.BuildConfig.MOCK) CallBanner.attach(this)
         if (closedForMaintenance) return
         if (Themes.signature(this) != themeSig || Dock.vertical(this) != builtVertical) { Themes.recreateSmooth(this); return }
         CarBridge.setForeground(true)

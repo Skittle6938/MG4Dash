@@ -405,6 +405,7 @@
     <string name="ph_no_calls">Nessuna chiamata recente (consenti l\'accesso alla cronologia sul telefono).</string>
     <string name="ph_no_contacts">Nessun contatto (consenti la condivisione dei contatti sul telefono).</string>
     <string name="ph_call_failed">Chiamata non riuscita</string>
+    <string name="call_banner">Chiamata in corso</string>
     <string name="title_battery">BATTERIA</string>
     <string name="st_style">STILE DELLA HOME</string>
     <string name="st_style_now">Stile attuale: %1$s</string>

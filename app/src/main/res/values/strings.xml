@@ -405,6 +405,7 @@
     <string name="ph_no_calls">No recent calls (allow call history access on the phone).</string>
     <string name="ph_no_contacts">No contacts (allow contact sharing on the phone).</string>
     <string name="ph_call_failed">Call failed</string>
+    <string name="call_banner">Call in progress</string>
     <string name="title_battery">BATTERY</string>
     <string name="st_style">HOME LAYOUT</string>
     <string name="st_style_now">Current layout: %1$s</string>

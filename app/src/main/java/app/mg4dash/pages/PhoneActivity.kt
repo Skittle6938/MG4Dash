@@ -94,6 +94,8 @@ class PhoneActivity : PageActivity() {
                 val extras = Bundle().apply { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, hfp) }
                 tm.placeCall(Uri.fromParts("tel", n, null), extras)
                 Log.i("Phone", "call started")
+                // hmi.btcall firmwares: its call screen opened as its own call service does for a call it dials (#213)
+                app.mg4dash.ui.CallBanner.open(ctx)
             } catch (e: Exception) {
                 Log.w("Phone", "call: ${e.message}")
                 app.mg4dash.ui.Toasts.show(ctx, R.string.ph_call_failed, long = true)

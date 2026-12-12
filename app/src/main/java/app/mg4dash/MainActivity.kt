@@ -1016,6 +1016,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     override fun onResume() {
+        // hmi.btcall firmwares: a way back to the call screen while a call lasts, maintenance included (#213)
+        if (!BuildConfig.MOCK) app.mg4dash.ui.CallBanner.attach(this)
         if (closedForMaintenance) { super.onResume(); return }
         super.onResume()
         app.mg4dash.system.Profiles.onSwitch(onProfileSwitch)
