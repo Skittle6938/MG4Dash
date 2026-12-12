@@ -267,6 +267,11 @@ class MediaLogoTest {
             assertEquals("aligned right ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
             assertEquals("dark bottom ($name)", View.VISIBLE, shade.visibility)
             assertEquals("black around the logo ($name)", 0xFF0B0E14.toInt(), bg)
+            val veilView = MediaStyle::class.java.getDeclaredField("fade").apply { isAccessible = true }.get(ms) as View
+            assertEquals("left veil ($name)", View.VISIBLE, veilView.visibility)
+            assertEquals("veil from the left edge ($name)", 0, (veilView.layoutParams as android.widget.FrameLayout.LayoutParams).leftMargin)
+            assertEquals("veil width ($name)", Math.round(picture.width * MediaStyle.WATERMARK_VEIL).toFloat(), veilView.layoutParams.width.toFloat(), 1.5f)
+            assertEquals("veil colours ($name)", listOf(0xC0000000.toInt(), 0x44000000, 0), (veilView.background as android.graphics.drawable.GradientDrawable).colors!!.toList())
             assertEquals("texts as with a picture ($name)", right.title, IntArray(2).also { title.getLocationInWindow(it) }[1])
             assertEquals("white title ($name)", Color.WHITE, title.currentTextColor)
             val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
@@ -277,7 +282,7 @@ class MediaLogoTest {
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
 
-    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, centred in the height; a dark veil from the left instead of a fade. */
+    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, centred in the height; opaque ones extended and faded as a DAB picture. */
     @Test fun watermarkShapes() {
         val app = RuntimeEnvironment.getApplication()
         fun logo(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
@@ -313,11 +318,14 @@ class MediaLogoTest {
             assertEquals("centred in the height ($name)", (picture.height - dh) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
             assertEquals("right edge ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
             assertTrue("largest that fits ($name)", Math.abs(dw - picture.width) < 1.5f || Math.abs(dh - picture.height) < 1.5f)
-            assertEquals("left veil, no fade ($name)", View.VISIBLE, fade.visibility)
-            assertEquals("veil from the left edge ($name)", 0, (fade.layoutParams as android.widget.FrameLayout.LayoutParams).leftMargin)
-            assertEquals("veil width ($name)", Math.round(picture.width * MediaStyle.WATERMARK_VEIL).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
-            val g = fade.background as android.graphics.drawable.GradientDrawable
-            assertEquals("veil dark at the left, clear at its end ($name)", listOf(0xC0000000.toInt(), 0x44000000, 0), g.colors!!.toList())
+            val ext = ((picture.parent as View).background as android.graphics.drawable.ColorDrawable).color
+            assertTrue("opaque logo extended in its left edge's colour, white ($name): ${Integer.toHexString(ext)}", Color.red(ext) > 240 && Color.green(ext) > 240 && Color.blue(ext) > 240)
+            // Opaque: the DAB picture's fade (2/5 of the image, from its left edge), no veil
+            if (dw < picture.width - 1) {
+                assertEquals("DAB fade ($name)", View.VISIBLE, fade.visibility)
+                assertEquals("fade 2/5 ($name)", (Math.round(dw) * 2 / 5).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
+                assertTrue("no veil ($name)", (fade.background as android.graphics.drawable.GradientDrawable).colors!![0] == ext)
+            }
             val frame = picture.parent as View
             val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
             Canvas(shot).apply { (frame.parent as View).draw(this) }

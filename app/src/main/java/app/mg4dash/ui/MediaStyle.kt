@@ -145,7 +145,7 @@ class MediaStyle private constructor(
         }
         val d = picture.drawable ?: return
         val imgW: Int
-        if (watermarkShown && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
+        if (logoPicture && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
             // Watermark (12/12, Marc): the largest size that fits, on the right edge and centred in the height (a wide logo
             // no longer sits at the bottom behind the buttons)
             val k = minOf(w.toFloat() / d.intrinsicWidth, h.toFloat() / d.intrinsicHeight)
@@ -174,7 +174,9 @@ class MediaStyle private constructor(
         fade.visibility = if (imgW < w) View.VISIBLE else View.GONE
     }
     private var shownFor = 0
-    /** An FM logo shown in the watermark layout (as a picture, on the right edge, centred in the height). */
+    /** An FM logo shown in the watermark layout, as a picture: on the right edge, centred in the height. */
+    private var logoPicture = false
+    /** That logo is see-through (on black, with the left veil); an opaque one is extended and faded as a DAB picture. */
     private var watermarkShown = false
     /** The watermark's left veil: the bottom darkening's colours, from the left edge. */
     private val veil = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xC0000000.toInt(), 0x44000000, 0x00000000))
@@ -300,10 +302,12 @@ class MediaStyle private constructor(
         val prepared = ready?.takeIf { !asPicture }
         val art = if (asPicture) onBackground(ready!!.trimmed, solidBehind(ready.trimmed)) else if (logo) prepared?.art else source?.takeIf { !isBlank(it) }
         logoShown = prepared != null
-        watermarkShown = asPicture
+        logoPicture = asPicture
+        watermarkShown = asPicture && ready!!.edge != null
         if (!logoShown) { picture.imageAlpha = 255; if (themed) { themed = false; plain = null } }
-        // Watermark: the logo's solid background also fills the rest of the card (black, 12/12, Marc)
-        logoEdge = if (asPicture) solidBehind(ready!!.trimmed) else prepared?.edge
+        // Watermark (12/12, Marc): a see-through logo's solid background (black) fills the rest of the card; an opaque
+        // logo (a red square) is extended from its left edge's colour and faded, as a DAB picture
+        logoEdge = if (asPicture) ready!!.edge?.let { solidBehind(ready.trimmed) } else prepared?.edge
         logoAccent = prepared?.let { vividColor(it.trimmed) }
         // Without an image, whatever the source (or nothing playing): text on the panel and faded outline,
         // like FM radio (#36), instead of a solid background with a music note
