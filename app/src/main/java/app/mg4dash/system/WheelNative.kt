@@ -8,13 +8,13 @@ import app.mg4dash.car.CarBridge
 import java.util.concurrent.Executors
 
 /**
- * The car's own function of each "*", set from the short press chosen in MG4Dash's wheel shortcuts (30/11, owner), the
+ * The car's own function of each "*", set from the short press chosen in MG4Dash's wheel shortcuts (30/11), the
  * only press the car acts on:
  * - "Climate pop-up": the car's Climate function (0), so the car puts the wheel on the climate and SystemUI opens
  *   its popup natively;
  * - another MG4Dash action: no function (-1, read back as 255), so the car no longer acts on the press;
  * - "None" picked on the short press: no function (-1) written once, when picked, so the car really does nothing
- *   (06/12, owner); never written again at the starts;
+ *   (06/12); never written again at the starts;
  * - nothing on the short press otherwise (never set): the car's value is left as it is (set in the car's own settings).
  * No original value is kept nor put back any more (the "Restore" buttons are gone).
  *
@@ -26,7 +26,7 @@ import java.util.concurrent.Executors
 internal object WheelNative {
     /** The car's Climate function: the wheel on the climate and SystemUI's popup. */
     const val CLIMATE_POPUP = 0
-    /** No function: the car does nothing on the press (owner's value; tried on the left, SWI69 R45, 30/11). The car keeps one byte: it reads back 255. */
+    /** No function: the car does nothing on the press (the owner's value; tried on the left, SWI69 R45, 30/11). The car keeps one byte: it reads back 255. */
     const val NONE = -1
     /** Write tries before giving up (the car's services may connect late after a start). */
     private const val TRIES = 5

@@ -25,7 +25,7 @@ class ProfileStartShot {
         val ctx = RuntimeEnvironment.getApplication()
         ctx.getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", 1).commit()
         app.mg4dash.system.Profiles.list(ctx)
-        app.mg4dash.system.Profiles.create(ctx, "owner", fromCurrent = true)
+        app.mg4dash.system.Profiles.create(ctx, "the owner", fromCurrent = true)
         val a = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get()
         app.mg4dash.settings.ProfileManager(a) {}.show()
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }

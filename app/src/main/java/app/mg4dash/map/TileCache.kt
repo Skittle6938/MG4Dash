@@ -5,7 +5,7 @@ import app.mg4dash.system.Log
 import java.io.File
 
 /**
- * The OSM card's tile cache on /data (#111, owner 06/12): 200 MB of tiles at most, and over that the tiles not shown for
+ * The OSM card's tile cache on /data (#111, the owner 06/12): 200 MB of tiles at most, and over that the tiles not shown for
  * the longest time go first (not the oldest downloaded), down to 170 MB. Each tile downloaded stays valid 30 days.
  *
  * - The day each tile was last shown goes in a small table of its own ([SEEN], beside osmdroid's), from the tiles the
@@ -28,7 +28,7 @@ object TileCache {
     /** A file this big gives its free pages back (incremental vacuum, or a copy in mode 0). */
     const val FILE_MAX = MAX + 50L * 1024 * 1024
     /**
-     * A tile downloaded stays valid this long, whatever the server says (06/12, owner: 30 days fixed; OSM's server
+     * A tile downloaded stays valid this long, whatever the server says (06/12: 30 days fixed; OSM's server
      * gives 4 h to 2 days, so a daily trip downloaded its tiles again almost every day). Tiles already in the cache keep
      * the expiry they were saved with.
      */

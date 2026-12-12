@@ -18,10 +18,10 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Calibration of a window without a sensor (29/11, owner, after MG4Control): closed first, then timed down and up,
+ * Calibration of a window without a sensor (29/11, after MG4Control): closed first, then timed down and up,
  * each time ended by the user's touch when the window stops. The times (and half a second each) replace the 5 s
  * of that window, and can be set by hand with the arrows afterwards. A window switch used (the driver's window moving)
- * stops it. No lever condition since 10/12 (owner: not needed; on SWI181 the lever is unreadable and blocked it).
+ * stops it. No lever condition since 10/12 (the owner: not needed; on SWI181 the lever is unreadable and blocked it).
  */
 object WindowCalibration {
     /** The three windows without a sensor, with their names. */

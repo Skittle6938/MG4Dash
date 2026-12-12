@@ -8,7 +8,7 @@ import app.mg4dash.BuildConfig
 /**
  * The steering wheel's climate popup (SystemUI's HvacLargeDialogImplEH32, opened when a "*" puts the wheel on the
  * climate) on a black background, its bottom line telling what MG4Dash adds to the centre button (pressed again in
- * AUTO: manual; held: off, [app.mg4dash.climate.WheelCentre]); 30/11, owner. A resource overlay of SystemUI
+ * AUTO: manual; held: off, [app.mg4dash.climate.WheelCentre]); 30/11, the owner. A resource overlay of SystemUI
  * (app.mg4dash.overlay.hvacpopup, embedded in the car version's assets, platform signed, overlay/hvacpopup).
  *
  * It replaces resources by their names only (the panel's background image, the stars_exit text), no layout: their
@@ -55,7 +55,7 @@ object HvacPopupOverlay {
 
     /**
      * Enabled where it fits, never in maintenance mode, nor with the wheel shortcuts' joystick setting off (the car's own
-     * popup then, 06/12, owner).
+     * popup then, 06/12).
      */
     internal fun wanted(fits: Boolean, maintenance: Boolean, setting: Boolean = true) = fits && !maintenance && setting
     private fun wanted(context: Context) = wanted(fits(context), Maintenance.on(context), Prefs(context).wheelClimateLong)

@@ -16,7 +16,7 @@ import app.mg4dash.R
 
 /**
  * Short messages in MG4Dash style, in a window of our own: always the current theme (light or dark, profile accent),
- * opaque, big enough to read while driving, and long enough to be read (05/12, owner). A new message replaces the one
+ * opaque, big enough to read while driving, and long enough to be read (05/12). A new message replaces the one
  * shown; the window takes no focus and lets touches through. Falls back to a plain Toast when no window can be added.
  */
 object Toasts {

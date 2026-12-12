@@ -22,7 +22,7 @@ object Maintenance {
     fun on(context: Context): Boolean = Prefs(context).valetMode
 
     /**
-     * The one guard of each automatic action (06/12, owner): in maintenance mode MG4Dash acts on nothing (car, system,
+     * The one guard of each automatic action (06/12): in maintenance mode MG4Dash acts on nothing (car, system,
      * SAIC settings) and records nothing (trips, charges, data, map, its own log); only its rescue app and the way out
      * stay. True when [what] must not start; leaving maintenance restarts MG4Dash in full, which starts it again.
      */

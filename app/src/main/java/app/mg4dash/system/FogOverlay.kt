@@ -141,7 +141,7 @@ object FogOverlay {
     }
 
     /**
-     * Maintenance left, whatever the way (07/12, owner: the fog light button back at the car's start): the overlay
+     * Maintenance left, whatever the way (07/12: the fog light button back at the car's start): the overlay
      * follows the setting again at once, instead of waiting for MG4Dash's next start, which comes after SystemUI's.
      */
     fun maintenanceLeft(context: Context, why: String) {

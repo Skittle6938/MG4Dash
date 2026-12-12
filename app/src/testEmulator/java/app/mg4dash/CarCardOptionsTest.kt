@@ -74,8 +74,8 @@ class CarCardOptionsTest {
         assertTrue(Profiles.isPersonal(opts.key(CarCard.TYRE_TEMPS)))
     }
 
-    /** #182 (owner 19:06): the animations are an option, off by default; off, nothing is read nor drawn. */
-    /** owner 19:59: the animations are on by default; switched off, nothing is read. */
+    /** #182 (19:06): the animations are an option, off by default; off, nothing is read nor drawn. */
+    /** the owner 19:59: the animations are on by default; switched off, nothing is read. */
     @Test fun animationsOnByDefault() {
         CarCard.debugTurn = 1
         val c = card()
@@ -104,7 +104,7 @@ class CarCardOptionsTest {
         assertTrue(c.powerRow != null)
     }
 
-    /** owner 19:17: each tyre's temperature under its pressure, "21°", an option on by default. */
+    /** the owner 19:17: each tyre's temperature under its pressure, "21°", an option on by default. */
     @Test fun tyreTemperaturesOnByDefault() {
         val c = card()
         assertEquals(listOf("21°", "22°", "21°", "22°"), c.tempTexts)
@@ -120,7 +120,7 @@ class CarCardOptionsTest {
         finally { app.mg4dash.car.CarProps.setInt(0x2140155b + 1, 22, "test") }
     }
 
-    /** owner 22:13: the stop lights from the brake pedal's pressure, pressed above 300, released under 100. */
+    /** the owner 22:13: the stop lights from the brake pedal's pressure, pressed above 300, released under 100. */
     @Test fun stopLightsFollowThePedal() {
         val m = app.mg4dash.showroom.CarMotion
         assertTrue(m.brakeOf(4425, false)); assertTrue(m.brakeOf(301, false))

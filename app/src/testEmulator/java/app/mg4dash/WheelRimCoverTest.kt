@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 08/12 (owner 10:04, a still part at the top of the front rim in 3/4): the turning disc covers the whole rim. The
+ * 08/12 (10:04, a still part at the top of the front rim in 3/4): the turning disc covers the whole rim. The
  * aero17 rim has five spokes: turned by exactly one spoke's gap (72°), a rim fully covered looks as it does still; a
  * piece left out of the disc stays still while the disc's own copy of it moves, and shows as a difference.
  */

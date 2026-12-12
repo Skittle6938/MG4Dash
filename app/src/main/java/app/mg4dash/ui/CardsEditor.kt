@@ -298,7 +298,7 @@ object CardsEditor {
             else {
                 // Only the cards that suit this place (owner's choice): the list stays short
                 val offered = Card.entries.filter { it !in unavailable && HomeSlots.fits(it, size) }
-                // About four to a third of the screen, more only in a clearly wider place (owner, 29/11)
+                // About four to a third of the screen, more only in a clearly wider place (29/11)
                 val third = resources.displayMetrics.widthPixels / 3f
                 val cols = maxOf(4, (t.view.width / third * 4).toInt())
                 val grid = Grid(context, cols, dp(if (wide) 76 else 58), dp(if (wide) 8 else 6))
@@ -369,7 +369,7 @@ object CardsEditor {
             val fg = when { on -> accent; elsewhere != null -> sub; else -> ink }
             background = if (on) rounded(14, tint, accent) else rounded(14, idle)
             val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 22); setBounds(0, 0, s, s) }
-            // Every size (owner, 29/11): the icon above, the name below over the tile's whole width, on one or two lines;
+            // Every size (29/11): the icon above, the name below over the tile's whole width, on one or two lines;
             // the number and the small map in the corner, beside the icon, never over the name
             addView(WordFit(context, 18f, if (wide) 2 else 1).apply {
                 text = context.getString(card.label); setTextColor(fg); typeface = MEDIUM

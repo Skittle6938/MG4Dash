@@ -275,14 +275,14 @@ object ProfileVehicle {
     /** #209: a lane warning written on "unknown", watched in memory until the end of the watch. */
     private class Blind(var sentAt: Long, val firstAt: Long = sentAt, var resent: Boolean = false, var kept: Boolean = false, var rewrites: Int = 0)
 
-    /** One-pedal driving depends on the battery's charge (owner, 28/11): sent, never checked nor reported. */
+    /** One-pedal driving depends on the battery's charge (28/11): sent, never checked nor reported. */
     internal fun unchecked(f: PresetField, v: Int?) = f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL
 
     /** Seat heating goes down one level per press (3 → 2 → 1 → off → 3): presses from [from] to [to]. */
     internal fun seatPresses(from: Int, to: Int) = ((from - to) % 4 + 4) % 4
 
     /**
-     * Applies a profile (28/11, owner: switching took too long): every setting written one after the other first, in the
+     * Applies a profile (28/11: switching took too long): every setting written one after the other first, in the
      * order aids, driving, comfort; then a single check after a short settle, with one more try for what did not take;
      * a last read reports what the car really refused. Settings that do not apply are skipped, not reported.
      */
@@ -350,7 +350,7 @@ object ProfileVehicle {
             if (actual == null && f.assist != null) return false
             // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind
             if (actual == null && (f in toggles || SystemClock.uptimeMillis() - started < WAIT_KNOWN_MS)) return false
-            // One-pedal (29/11, owner): strong regeneration first, so that if the car refuses one-pedal (battery too
+            // One-pedal (29/11): strong regeneration first, so that if the car refuses one-pedal (battery too
             // full) it stays on strong rather than on what it was
             if (f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL) {
                 if (s.regenLevel != app.mg4dash.car.DriveSettings.REGEN_STRONG) {
@@ -432,7 +432,8 @@ object ProfileVehicle {
                         val actual = if (carUnknown(f, raw)) null else f.read(raw)
                         val since = now - b.sentAt
                         when {
-                            actual == v -> if (!b.kept) { b.kept = true; Log.i("Profiles", "${f.name}: $v confirmed by the car $since ms after the write") }
+                            // Confirmed: the watch of this warning ends (review 12/12), so a change of the driver's afterwards stays
+                            actual == v -> { Log.i("Profiles", "${f.name}: $v confirmed by the car $since ms after the write, no longer watched"); blind.remove(f) }
                             actual == null -> if (!b.resent && since >= CONFIRM_MS) {
                                 Log.i("Profiles", "${f.name}: ${if (carUnknown(f, raw)) "still unknown" else "unreadable"} $since ms after the write, $v sent once more")
                                 lateSend(f, v); b.resent = true; b.sentAt = now
@@ -525,7 +526,7 @@ object ProfileVehicle {
                     showDashboard()
                     pending = check; main.postDelayed(check, if (sentAt.isEmpty()) 0L else SETTLE_MS); return
                 }
-                // The layout as soon as aids and driving are written, not after the check (28/11, owner: it lagged)
+                // The layout as soon as aids and driving are written, not after the check (28/11: it lagged)
                 if (next.category == ProfileCategory.COMFORT) showDashboard()
                 val written = write(next)
                 if (written || now - started > WAIT_KNOWN_MS) {

@@ -15,7 +15,7 @@ import android.view.View
 
 /**
  * Heated seats and steering wheel on the climate page's cabin picture (29/11, the redesign thread's images, validated
- * by owner): white layers whose alpha is the heat, added in the heat colour (picture + alpha × colour × level), placed as
+ * by the owner): white layers whose alpha is the heat, added in the heat colour (picture + alpha × colour × level), placed as
  * cabin_heat.json says in the tall 2400 × 1400 picture. Drawn over the picture, in the same box.
  */
 class CabinHeat(context: Context) : View(context) {
@@ -115,7 +115,7 @@ class CabinHeat(context: Context) : View(context) {
 
 /**
  * A seat's pill: the seat, and three bars for its level (0 to 3). The same look as the climate page's airflow tags
- * (owner, 29/11): their height, their glass, [accent] when on, white when off.
+ * (29/11): their height, their glass, [accent] when on, white when off.
  */
 class SeatPill(context: Context, private val right: Boolean, private val accent: Int) : View(context) {
     var level = 0

@@ -11,17 +11,17 @@ import kotlinx.coroutines.launch
 
 /**
  * The right joystick's centre with the steering wheel on the climate (a "*" set to Climate, wheel function
- * 0x21407b14 = 2): the car turns a press into AUTO, MG4Dash adds what the car does not do (30/11, owner):
+ * 0x21407b14 = 2): the car turns a press into AUTO, MG4Dash adds what the car does not do (30/11):
  * - pressed again with the climate already in AUTO: back to manual, with the fan, direction and recirculation from
  *   before (as the climate card's AUTO button, [CarBridge.toggleAuto]), decided at the release;
- * - held: the climate switched off; from manual, the car's AUTO undone first (02/12, owner: it started again in AUTO).
+ * - held: the climate switched off; from manual, the car's AUTO undone first (02/12: it started again in AUTO).
  * The climate popup's bottom line says so ([app.mg4dash.system.HvacPopupOverlay]).
  *
- * The four directions held (30/11, owner): up the windscreen defrost, down the rear defrost, left the recirculation,
+ * The four directions held (30/11): up the windscreen defrost, down the rear defrost, left the recirculation,
  * right the A/C, each toggled. The car takes a held direction as one short press, applied at the press (about 150 ms
  * after it; the key's repeats add nothing): the state from the press (exact temperature, fan, AUTO) is put back first.
  *
- * On every firmware (06/12, owner), with the same guards (wheel read on the climate, climate on, codes 297 to 301). Only
+ * On every firmware (06/12), with the same guards (wheel read on the climate, climate on, codes 297 to 301). Only
  * the A9 family was tried in a car: elsewhere the car's step is put back only once seen in its state, the centre held
  * just switches the climate off, and each press is written to the log for a first diagnosis.
  */
@@ -99,8 +99,8 @@ object WheelCentre {
     }
 
     /**
-     * Firmwares where the car's step on a press was seen in a car (the A9 family, owner's SWI69): put back at once,
-     * blindly (the car's state reads it back later). Elsewhere (06/12, owner: on every MG4) only a step seen is put back.
+     * Firmwares where the car's step on a press was seen in a car (the A9 family, the owner's SWI69): put back at once,
+     * blindly (the car's state reads it back later). Elsewhere (06/12: on every MG4) only a step seen is put back.
      */
     internal fun tried(family: Firmware.Family) = family == Firmware.Family.A9
 
@@ -215,7 +215,7 @@ object WheelCentre {
         when (what) {
             Held.DEFROST_FRONT -> CarBridge.toggleDefrostFront()
             Held.DEFROST_REAR -> CarBridge.toggleDefrostRear()
-            // Recirculated air and back to automatic, never forced outside air (owner, 30/11); the card's button keeps its three states
+            // Recirculated air and back to automatic, never forced outside air (30/11); the card's button keeps its three states
             Held.RECIRC -> CarBridge.setRecirc(recircHeld(s.recirc))
             Held.AC -> CarBridge.toggleAc()
         }

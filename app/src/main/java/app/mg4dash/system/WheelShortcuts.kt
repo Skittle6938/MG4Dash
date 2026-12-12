@@ -93,7 +93,7 @@ object WheelShortcuts {
         else -> null
     }
     /**
-     * The pop-up, on every firmware (06/12, owner: the same "*" setting on all of them); where MG4Dash cannot set the
+     * The pop-up, on every firmware (06/12: the same "*" setting on all of them); where MG4Dash cannot set the
      * car's function and read it back, the choice says to set it in the car's settings ([WheelNative.manual]).
      */
     fun popupOffered(press: WheelPress) = press == WheelPress.SHORT

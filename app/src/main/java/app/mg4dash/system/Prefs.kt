@@ -87,7 +87,7 @@ class Prefs(context: Context) {
 
     /** The media card without its cover (#36, 05/12), the home picture seen through it; a home card setting, so per profile. */
     var mediaHideArt by bool("card_media_hide_art", false)
-    /** An FM station logo on the media card: 0 on the right (default), 1 as a watermark (12/12, owner). */
+    /** An FM station logo on the media card: 0 on the right (default), 1 as a watermark (12/12). */
     var fmLogoStyle by int("fm_logo_style", 0)
     /** Radio Dash downloads the FM station logos ([FmLogos]); on by default. */
     var fmLogosDownload by bool("fm_logos_download", true)
@@ -164,10 +164,10 @@ class Prefs(context: Context) {
     /** Charge and V2L history (01/12/2026): every session recorded, on by default (energy card's options). */
     var chargeHistory by bool("chg_enabled", true)
 
-    /** The live charge page's curve for fast charges: power by the % (true, owner Q2) or by the time. */
+    /** The live charge page's curve for fast charges: power by the % (true, Q2) or by the time. */
     var chargeBySoc by bool("chg_by_soc", true)
 
-    /** The same for slow charges: by the time (false, owner Q2) or by the %. */
+    /** The same for slow charges: by the time (false, Q2) or by the %. */
     var chargeBySocAc by bool("chg_by_soc_ac", false)
 
     /** #29: the car is switched off when a slow (AC) charger is plugged in (off by default). */
@@ -175,11 +175,11 @@ class Prefs(context: Context) {
     var mapOfflineSwitch by bool("map_offline_switch", true)
     /** Rain radar over the OpenStreetMap map (#200, RainViewer), off by default. */
     var mapRadar by bool("map_radar", false)
-    /** The guidance panel over the OpenStreetMap map (10/12, owner): off, the map keeps all its room; the guidance goes on elsewhere. */
+    /** The guidance panel over the OpenStreetMap map (10/12): off, the map keeps all its room; the guidance goes on elsewhere. */
     var mapGuidance by bool("map_guidance", true)
 
     /**
-     * The radar switched (#200, owner 09/12): on, the map comes out to [RADAR_ZOOM] where showers show (RainViewer
+     * The radar switched (#200, the owner 09/12): on, the map comes out to [RADAR_ZOOM] where showers show (RainViewer
      * stops at zoom 7), its zoom before kept; the driver may then choose another. Off, the zoom before comes back.
      */
     fun switchRadar(on: Boolean) {
@@ -398,7 +398,7 @@ class Prefs(context: Context) {
 
     /**
      * The trip card (now "Energy use", the trip's consumption split) among the home's defaults and ticked in Cards
-     * offered: kept for the installs updated to this version, not for new ones (owner 12/12: it was mistaken for the
+     * offered: kept for the installs updated to this version, not for new ones (12/12: it was mistaken for the
      * Recent trips). Decided once, on the first read: a new install has its first install time equal to its last update.
      */
     val tripByDefault: Boolean

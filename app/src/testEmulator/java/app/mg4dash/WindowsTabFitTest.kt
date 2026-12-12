@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * The Windows tab made denser (30/11, owner): each window on one line (name, down and up under their headings, its
+ * The Windows tab made denser (30/11): each window on one line (name, down and up under their headings, its
  * button), all whole, in every language at 1920 × 720 with the wide bar; a switch and its value on one row, the value never flipping the switch.
  */
 @RunWith(RobolectricTestRunner::class)

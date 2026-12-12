@@ -43,7 +43,7 @@ object PaintShop {
 
     private const val DIR = "showroom/"
     private const val WREF = .8f
-    /** Satin: 75 % matte, 25 % metallic (owner 08/12, Hunter Green on photos: metallic but matt, no sharp reflection; was 40 %). */
+    /** Satin: 75 % matte, 25 % metallic (08/12, Hunter Green on photos: metallic but matt, no sharp reflection; was 40 %). */
     internal var SATIN_MATTE = .75f
 
     /** sRGB byte → linear. */

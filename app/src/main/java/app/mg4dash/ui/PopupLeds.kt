@@ -31,7 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * The live indicators of the steering wheel's climate pop-up (30/11, owner's style A): the overlay's cross image
+ * The live indicators of the steering wheel's climate pop-up (30/11, the owner's style A): the overlay's cross image
  * holds four symbols (windscreen defrost, rear defrost, recirculation, A/C) each with an unlit bar under it; MG4Dash
  * lights the bar of each function that is on, in a window that takes no touch nor focus, shown only while the
  * pop-up is (wheel function 2).
@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
  * The pop-up's panel (1257 × 490) is centred in SystemUI's window, whose frame depends on what is in front and on
  * the top bar: it is read from the window list, not assumed, and followed while the pop-up shows.
  *
- * The set point (04/12, owner): SystemUI writes the car's whole degrees; with a calibration ([VehicleState.tempOffset])
+ * The set point (04/12): SystemUI writes the car's whole degrees; with a calibration ([VehicleState.tempOffset])
  * the same number as MG4Dash's ([VehicleState.tempLabel]) is drawn over SystemUI's, in its style, the "°C" image left
  * as SystemUI draws it. LO, HI and "- -" are SystemUI's own; without a calibration nothing is drawn.
  */
@@ -99,7 +99,7 @@ object PopupLeds {
     private val closeReader = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     /**
-     * 06/12, owner: away "as fast as possible" when the pop-up goes. The window list ([check], every [WATCH_MS], a
+     * 06/12: away "as fast as possible" when the pop-up goes. The window list ([check], every [WATCH_MS], a
      * dumpsys of 100 ms or more) left the drawing up to 0.6 s after the pop-up had gone; the wheel's function, read
      * every [CLOSE_WATCH_MS] while drawn, says it within one read.
      */
@@ -149,7 +149,7 @@ object PopupLeds {
 
     /**
      * SystemUI's number and MG4Dash's to draw over it for [s], null: nothing. Climate off, SystemUI shows "- -"
-     * (updateTemperature(0)); MG4Dash's state keeps the last set point, so its number was drawn there (04/12, owner
+     * (updateTemperature(0)); MG4Dash's state keeps the last set point, so its number was drawn there (04/12, the owner
      * saw 22): nothing drawn unless the climate is on.
      */
     fun drawnOver(s: VehicleState, offset: Int = VehicleState.tempOffset, on: Boolean? = s.hvacOn): Pair<String, String>? {
@@ -277,7 +277,7 @@ object PopupLeds {
     }
 
     /**
-     * A "*" (left or right, the same) set to SystemUI's climate pop-up in MG4Dash (04/12, owner): only then does MG4Dash
+     * A "*" (left or right, the same) set to SystemUI's climate pop-up in MG4Dash (04/12): only then does MG4Dash
      * draw over the pop-up.
      */
     fun armed(c: Context): Boolean = WheelSide.values().any {
@@ -354,14 +354,14 @@ object PopupLeds {
         }, "popup-timing").start()
     }
 
-    // ---- Fast path (04/12, owner), on top of the checks above which stay as the safety ----
+    // ---- Fast path (04/12), on top of the checks above which stay as the safety ----
     /*
      * Measured on the car (20:45, 7 openings, 7 closings): SystemUI reacts to the star's press, not its release. Press →
      * SystemUI's mDialog.show(): 28 to 145 ms (median 98); press → its dismiss: −55 to +83 ms (it often comes before
      * MG4Dash even hears the press). The wheel's function read at the press is already the new one or not yet, either
      * way: not used. Open or not is what MG4Dash knows: its drawing shown, or about to be.
      */
-    /** After the press: 200 ms (06/12, owner, tried on the car: at once, then 100 ms, still came before SystemUI's pop-up). */
+    /** After the press: 200 ms (06/12, tried on the car: at once, then 100 ms, still came before SystemUI's pop-up). */
     internal const val FAST_DELAY_MS = 200L
     /** How long a fast drawing waits for the pop-up to be listed before the checks may take it away. */
     internal const val FAST_GRACE_MS = 1_000L
@@ -497,7 +497,7 @@ object PopupLeds {
             stateJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
                 // The climate switched on or off while the pop-up shows (wheel, button, screen): read at once, not at
                 // the next regular poll (1 to 5 s)
-                // The number also follows what is not in the car's state (10/12, owner: at the first opening after a
+                // The number also follows what is not in the car's state (10/12: at the first opening after a
                 // start the car's own number stayed until the set point changed): the set point range learned from
                 // the car and the calibration, both read after the drawing was made
                 launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS); main.post { v.update(CarBridge.state.value) } } }

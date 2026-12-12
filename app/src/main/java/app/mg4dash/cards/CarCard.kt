@@ -50,7 +50,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private val look = CarLook(context)
     private val light = Themes.isLight(context)
     // A faded outline in both themes so the car does not look stuck on the card; in the dark theme a light on the floor
-    // in the paint's colour, in the light theme only the wheels' contact shadows (owner, 05/12, #178)
+    // in the paint's colour, in the light theme only the wheels' contact shadows (05/12, #178)
     private val car = CarImage(context).apply { reflection = false }
     private val lights = HeadLights(context).apply { dark = !light; car = this@CarCard.car }
     /** #182: the indicators blinking on the car, its wheels turning with its speed. */
@@ -67,7 +67,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     /** The gear engaged (P R N D, the parking telltale in P), hidden when unreadable, or plugged in (the line is the charge's). */
     private val gear = app.mg4dash.showroom.GearView(context, app.mg4dash.ui.Kit(context)).apply { visibility = View.GONE }
     private val tyres = List(4) { tv(R.color.text_value, value = true) }
-    /** Each tyre's temperature under its pressure (owner 19:17), "28°"; an option, on by default. */
+    /** Each tyre's temperature under its pressure (19:17), "28°"; an option, on by default. */
     private val temps = List(4) { tv(R.color.text_sub, value = true).apply { visibility = View.GONE } }
     private val cells = List(4) { i ->
         LinearLayout(context).apply {
@@ -104,9 +104,9 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var hideOpenings = opts.bool(HIDE_OPENINGS, false)
     /** The live power bar under the car (in READY only). */
     private var livePower = opts.bool(LIVE_POWER, false)
-    /** The tyres' temperatures under their pressures (owner 19:17: an option, on by default). */
+    /** The tyres' temperatures under their pressures (19:17: an option, on by default). */
     private var tyreTemps = opts.bool(TYRE_TEMPS, true)
-    /** #182: the indicators and the wheels animated (an option, on by default since owner 19:59). */
+    /** #182: the indicators and the wheels animated (an option, on by default since 19:59). */
     private var animations = opts.bool(ANIMATIONS, true)
     /** The power bar shown now: the option on, READY, and no charge or V2L. */
     private var powerShown = false
@@ -262,7 +262,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // The mock-up's units from the place's width (texts at 20 or more whatever the height); a shorter or wider place
-        // moves the blocks to its edges and only the car gets smaller (owner, 04/12)
+        // moves the blocks to its edges and only the car gets smaller (04/12)
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val u = (w / MOCK_W).coerceIn(1f, 1.2f)
         if (w > 0 && u != unit) {
@@ -471,7 +471,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var tempsNow: List<Int?> = listOf(null, null, null, null)
 
     /**
-     * The temperatures under the pressures, "28°" (owner 19:17): none with the option off or none known; one unknown
+     * The temperatures under the pressures, "28°" (19:17): none with the option off or none known; one unknown
      * leaves its place empty so the others stay under their pressures.
      */
     private fun showTemps(t: List<Int?>) {
@@ -531,14 +531,14 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val PAD_R = 20f
         const val PAD_B = 18f
         const val PAD_L = 22f
-        const val CAR_W = 440f   // the mock-up's 470, a little smaller (owner, 04/12)
+        const val CAR_W = 440f   // the mock-up's 470, a little smaller (04/12)
         /** The car's width with the padlock and windows hidden (#178): 20 % larger. */
         const val CAR_W_ALONE = CAR_W * 1.2f
         /** The live power's row height (#178): the bar without its scale, the value beside it. */
         const val BAR_H = 22f
         const val HIDE_OPENINGS = "hide_openings"
         const val LIVE_POWER = "live_power"
-        /** #182's option: the indicators and wheels animated; on by default (owner 19:59). */
+        /** #182's option: the indicators and wheels animated; on by default (19:59). */
         const val ANIMATIONS = "animations"
         /** The tyres' temperatures under their pressures; on by default. */
         const val TYRE_TEMPS = "tyre_temps"
@@ -559,7 +559,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         const val GEAR_R = 2
         /**
          * The indicators, the speed and the brake pedal's pressure, read off the main thread: the car card's and the
-         * Vehicle page's car (07/12). The brake pedal's pressure (owner 22:13: the stop lights); a property the car does
+         * Vehicle page's car (07/12). The brake pedal's pressure (22:13: the stop lights); a property the car does
          * not list is dropped at its first failed read.
          */
         suspend fun readMotionNow(): Triple<Int?, Float?, Int?> = withContext(Dispatchers.IO) {

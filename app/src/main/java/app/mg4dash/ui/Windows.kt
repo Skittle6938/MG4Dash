@@ -86,7 +86,7 @@ object Windows {
             Rows.add(group, row)
         }
         val scroll = android.widget.ScrollView(a).apply {
-            // A long list: a scroll bar that stays (24/11), no faded edge over the rows (02/12, owner)
+            // A long list: a scroll bar that stays (24/11), no faded edge over the rows (02/12)
             isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
             isVerticalFadingEdgeEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
             addView(group)

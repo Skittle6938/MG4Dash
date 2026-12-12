@@ -79,7 +79,7 @@ class LauncherApp : Application() {
         "rescue" -> app.mg4dash.system.Rescue.start(this)
         // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
         "radio dash off" -> { if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }
-        // What MG4Dash changed stays undone (06/12, owner): these only take back MG4Dash's own changes, if any are left.
+        // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
         "popup overlay off" -> app.mg4dash.system.HvacPopupOverlay.start(this)
         "bars released" -> app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
@@ -204,7 +204,7 @@ class LauncherApp : Application() {
             java.io.File(filesDir, "consumption_map.json").takeIf { it.exists() }?.let { it.delete(); Log.i("App", "old consumption map deleted") }
             java.io.File(applicationInfo.dataDir, "shared_prefs/accel_cal.xml").takeIf { it.exists() }?.delete()
         }.start()
-        // First install: Full layout, full screen and the wide vertical bar on the left by default (wide since 29/11, owner).
+        // First install: Full layout, full screen and the wide vertical bar on the left by default (wide since 29/11).
         // Existing installs keep their settings (the preferences file is not empty).
         if (!BuildConfig.MOCK && firstInstallDefaults(app.mg4dash.system.Prefs(this).raw))
             Log.i("App", "first install: Full layout, full screen, wide vertical bar")
@@ -346,7 +346,7 @@ class LauncherApp : Application() {
         }
 
         /**
-         * All a start in maintenance mode runs (06/12, owner: MG4Dash acts on nothing and records nothing there): the way
+         * All a start in maintenance mode runs (06/12: MG4Dash acts on nothing and records nothing there): the way
          * out (SAIC home known, the three-finger gesture), the rescue app, and what takes back MG4Dash's own changes.
          */
         internal val MAINTENANCE_START = listOf("home", "fog overlay off", "gesture", "rescue", "radio dash off",

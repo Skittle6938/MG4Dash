@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * owner 08/12 15:19: the lamps' light diffuse, "as if it really came out of the lamps". Drawn alone at the renders' size:
+ * the owner 08/12 15:19: the lamps' light diffuse, "as if it really came out of the lamps". Drawn alone at the renders' size:
  * no hard edge anywhere (neighbouring pixels' alpha close), the light strongest on the lamp itself and gone a little
  * way off it, and its colour still the indicators' amber or the stop lights' red.
  */
@@ -60,7 +60,7 @@ class CarLightsSoftTest {
     }
 
     @Test fun theIndicatorsWhereMarcDrewThem() {
-        // owner 08/12 18:46: in profile the rear lamp's first four slats lit, the lower ones dark; in three-quarter a short
+        // the owner 08/12 18:46: in profile the rear lamp's first four slats lit, the lower ones dark; in three-quarter a short
         // bar on the body's edge under the lamp's corner, its former top dark; the front one on the light seam
         val side = lit(false, false)
         for ((x, y) in listOf(1742 to 225, 1736 to 235, 1729 to 246, 1724 to 256))

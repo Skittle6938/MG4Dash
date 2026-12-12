@@ -27,9 +27,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The live charge page (design A3 chosen by owner, 01/12/2026), from the energy card, the Energy page or a plugging in:
+ * The live charge page (design A3 chosen by the owner, 01/12/2026), from the energy card, the Energy page or a plugging in:
  * eight figures on the left, the power curve on the right (by the % for a fast charge, by the time otherwise, a button to
- * switch, owner Q2), the last charge at the same place dashed (Q3), the limit (where the car has one), the price and the
+ * switch, Q2), the last charge at the same place dashed (Q3), the limit (where the car has one), the price and the
  * charge button (Stop or Charge, Stop or Start V2L). Opened from the history ([EXTRA_ID]), or after the charge, it shows
  * that session's summary the same way.
  */
@@ -208,7 +208,7 @@ class ChargeActivity : PageActivity() {
 
     private fun show(s: ChargeSession?) {
         shown = s
-        // The last charge at the same place (fast charge, owner Q3), loaded once
+        // The last charge at the same place (fast charge, Q3), loaded once
         if (s != null && s.kind == ChargeKind.DC && compareFor != s.id) {
             compareFor = s.id
             chart.compare = null
@@ -253,13 +253,13 @@ class ChargeActivity : PageActivity() {
         }
         headTitle.text = when {
             s == null -> getString(R.string.chg_none_yet)
-            // Plugged in but paused or done: the car's state, not "in progress" (owner, 01/12/2026)
+            // Plugged in but paused or done: the car's state, not "in progress" (01/12/2026)
             live && !ChargeLog.flowing(s, car) -> VehicleState.chargeStatusLabel(car.chargeStatus)
             live -> ChargeText.kindLive(this, s.kind)
             else -> ChargeText.kind(this, s.kind) + " · " + ChargeText.date(this, s)
         }
         headPlace.text = s?.let { ChargeLog.placeTitle(it) }?.let { "📍 $it" } ?: ""
-        // Limit: only where the car applies it itself, and changed here (owner's car has none, 01/12/2026)
+        // Limit: only where the car applies it itself, and changed here (the test car has none, 01/12/2026)
         val limit = s?.let { ChargeLog.limitOf(it) }
         limitChip.visibility = if (live && limit != null) View.VISIBLE else View.GONE
         limitChip.text = getString(R.string.chg_limit_chip, limit ?: 100)
@@ -274,7 +274,7 @@ class ChargeActivity : PageActivity() {
         priceChip.setTextColor(kit.color(if (s != null && s.cost == null) R.color.accent_action else R.color.text_value))
         paintAction(car)
 
-        // By the % for fast charges, by the time for slow ones (owner, Q2), each switchable and remembered apart
+        // By the % for fast charges, by the time for slow ones (Q2), each switchable and remembered apart
         val bySoc = when (s?.kind) { ChargeKind.DC -> prefs.chargeBySoc; ChargeKind.AC -> prefs.chargeBySocAc; else -> false }
         switchRow.visibility = if (s != null && s.kind != ChargeKind.V2L) View.VISIBLE else View.GONE
         bySocBtn.isSelected = bySoc; byTimeBtn.isSelected = !bySoc

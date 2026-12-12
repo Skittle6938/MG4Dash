@@ -44,13 +44,13 @@ object Log {
     }
 
     /**
-     * Maintenance mode (06/12, owner): MG4Dash records nothing, its log included. Only errors still reach the file;
+     * Maintenance mode (06/12): MG4Dash records nothing, its log included. Only errors still reach the file;
      * the other lines stay in memory and in logcat.
      */
     @Volatile var quiet = false
 
     /**
-     * Official releases (06/12, owner): only errors reach the file by default, every line still in memory (the log
+     * Official releases (06/12): only errors reach the file by default, every line still in memory (the log
      * window) and in logcat. Betas and -dev builds keep the whole log; the setting log_full brings it back.
      */
     @Volatile var diskErrorsOnly = false

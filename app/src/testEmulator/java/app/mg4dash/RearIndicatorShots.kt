@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** 08/12 (owner 14:27, 15:19): the near indicators lit, then the stop lights, in three-quarter and in profile, over the car at full size and at about the home card's size. */
+/** 08/12 (14:27, 15:19): the near indicators lit, then the stop lights, in three-quarter and in profile, over the car at full size and at about the home card's size. */
 @org.junit.experimental.categories.Category(Screenshot::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

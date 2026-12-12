@@ -5,7 +5,7 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * MG4Dash's language (29/11, owner): the car's, or one of the eight it is written in, chosen in Settings › General ›
+ * MG4Dash's language (29/11): the car's, or one of the eight it is written in, chosen in Settings › General ›
  * Language and formats. A chosen language no longer follows the car's.
  */
 object AppLanguage {

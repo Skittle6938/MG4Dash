@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** MG4Dash draws over the climate pop-up only when a "*" (left or right alike) opens it from MG4Dash (04/12, owner). */
+/** MG4Dash draws over the climate pop-up only when a "*" (left or right alike) opens it from MG4Dash (04/12). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class PopupArmedTest {

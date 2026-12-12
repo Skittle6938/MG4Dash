@@ -26,7 +26,7 @@ object CarWindows {
     const val REPEAT_MS = 120L
     /** The driver's window: the longest it is held, its sensor ending the move at its stop. */
     private const val AUTO_TRAVEL_MS = 6_000L
-    /** A window's time each way until calibrated or set by hand (30/11, owner: no common setting any more). */
+    /** A window's time each way until calibrated or set by hand (30/11: no common setting any more). */
     const val COURSE_DEFAULT_MS = 5_000L
     /** The common time of the versions before 30/11: copied once into the windows not calibrated, then removed. */
     private const val KEY_COURSE = "win_course_ms"
@@ -264,7 +264,7 @@ object CarWindows {
 
     /**
      * On [worker]. One window, the whole way. Every window is held (no auto move): the auto move cannot be stopped
-     * by "stop" on the driver's window (28/11, owner), and SWI133 ignores it for the others (WinClose 1.3).
+     * by "stop" on the driver's window (28/11), and SWI133 ignores it for the others (WinClose 1.3).
      */
     private fun move(w: Win, open: Boolean, done: (Boolean) -> Unit) {
         stop(w, "replaced")

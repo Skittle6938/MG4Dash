@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * The charge and V2L history (owner, 01/12/2026): every charge (AC, DC) and V2L discharge recorded, on by default, off
+ * The charge and V2L history (01/12/2026): every charge (AC, DC) and V2L discharge recorded, on by default, off
  * in the energy card's options. [ChargeRecorder] builds the sessions, [ChargeStore] keeps them, [ChargePlaces] names
  * them. The screens follow [live] (the session in progress) and [history] (the summaries, newest first).
  */
@@ -58,7 +58,7 @@ object ChargeLog {
 
     /**
      * The power flowing now (V2L switched on): only then the energy card gives way to the live curve and the live page
-     * says "in progress" (owner, 01/12/2026). A session waiting plugged in (paused, done) shows the car's state instead.
+     * says "in progress" (01/12/2026). A session waiting plugged in (paused, done) shows the car's state instead.
      */
     fun flowing(s: ChargeSession, car: VehicleState): Boolean = when {
         !s.open -> false
@@ -168,7 +168,7 @@ object ChargeLog {
 
     /**
      * What the recorder does not know, carried from the shown session: its place, a name and a price typed meanwhile,
-     * and at its start the price of the place (the last one paid there) or the default one (owner Q5).
+     * and at its start the price of the place (the last one paid there) or the default one (Q5).
      */
     private fun withDefaults(s: ChargeSession, shown: ChargeSession?): ChargeSession {
         var r = s
@@ -184,7 +184,7 @@ object ChargeLog {
                 r = when {
                     last?.free == true -> r.copy(free = true)
                     last?.pricePerKwh != null -> r.copy(price = last.pricePerKwh)
-                    // Slow charge: the home price; fast charge: asked on the card (owner Q5, Q6)
+                    // Slow charge: the home price; fast charge: asked on the card (Q5, Q6)
                     r.kind == ChargeKind.AC -> r.copy(price = defaultPrice?.takeIf { it > 0f })
                     else -> r
                 }
@@ -213,7 +213,7 @@ object ChargeLog {
 
     private fun readSlow(): Slow = Slow(
         dc = CarProps.readIntArea(0x2140f43f, 0x1000000) == 2,
-        // The limit only where the car applies it (owner's car has none: no limit shown, 01/12/2026)
+        // The limit only where the car applies it (the test car has none: no limit shown, 01/12/2026)
         limit = if (app.mg4dash.system.Firmware.nativeChargeLimit) CarProps.targetSocPercent(CarProps.getInt(CarProps.CHRG_TRGT_SOC)) else null,
         v2lStop = CarProps.v2lPercent(CarProps.getInt(CarProps.V2X_SP_SOC)),
         heat = CarProps.getInt(CarProps.DRVNG_PTC_HEAT) == 0 && EnergyMonitor.batteryHeatPossible,

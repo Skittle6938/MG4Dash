@@ -10,7 +10,7 @@ import android.graphics.Shader
 import android.view.View
 
 /**
- * The headlights' pool on the floor (27/11, owner: far ahead in the car's axis), over the whole Vehicle page: it leaves
+ * The headlights' pool on the floor (27/11: far ahead in the car's axis), over the whole Vehicle page: it leaves
  * the car's stage and falls on the left column, behind its frames ([under]). Added light (additive), never touched.
  */
 class BeamOverlay(context: Context, private val lights: HeadLights, private val under: () -> List<View> = { emptyList() }) : View(context) {
@@ -34,7 +34,7 @@ class BeamOverlay(context: Context, private val lights: HeadLights, private val 
         // With the car, appearing with it (07/12)
         val a = lights.shown()
         if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
-        // Behind the frames (owner, 27/11): their text is never washed out by the light
+        // Behind the frames (27/11): their text is never washed out by the light
         val r = IntArray(2)
         under().forEach { v -> if (v.isShown) { v.getLocationInWindow(r); c.clipOutRect((r[0] - mine[0]).toFloat(), (r[1] - mine[1]).toFloat(), (r[0] - mine[0] + v.width).toFloat(), (r[1] - mine[1] + v.height).toFloat()) } }
         c.translate((at[0] - mine[0]) + b[0], (at[1] - mine[1]) + b[1]); c.rotate(b[4]); c.scale(b[2], b[3])

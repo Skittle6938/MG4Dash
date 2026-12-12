@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 
 /**
- * No text under a floor on a page (04/12, owner: the drive modes' names, 20 sp, are the smallest text of the Vehicle and
+ * No text under a floor on a page (04/12: the drive modes' names, 20 sp, are the smallest text of the Vehicle and
  * Energy pages). Every text of the page is checked whenever it is laid out (rows added later included): one below the
  * floor is raised to it; one fitted to its room ([FitText]) never goes under it. Texts drawn on a canvas (charts) take
  * the floor themselves.

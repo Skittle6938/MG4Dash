@@ -18,7 +18,7 @@ import app.mg4dash.ui.Themes
 /** The redesigned pages' small parts (26/11): cards, state tiles, switches, as in the v4 mock-up. */
 /**
  * [cardAlpha] / [tileAlpha]: the opacity of the frames' and tiles' backgrounds (0 to 255), null for the theme's own.
- * The Vehicle page's are raised (owner, 27/11): its headlights' light passes behind them.
+ * The Vehicle page's are raised (27/11): its headlights' light passes behind them.
  */
 class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: Int? = null, private val tileAlpha: Int? = null) {
     fun dp(v: Int) = kit.dp(v)
@@ -46,7 +46,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
         }
         private val head = kit.row()
         private val dotView = View(c).apply { visibility = View.GONE }
-        // Bigger texts (04/12, owner), fitted to the tile's width in every language
+        // Bigger texts (04/12), fitted to the tile's width in every language
         val title: TextView = kit.text("", 17f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 17f, 13f) }
         val value: TextView = kit.text("—", if (compact) 22f else 24f).apply { app.mg4dash.ui.FitText.apply(this, if (compact) 22f else 24f, 15f) }
         val sub: TextView = kit.text("", 16f, R.color.text_sub).apply { visibility = View.GONE; app.mg4dash.ui.FitText.apply(this, 16f, 13f) }

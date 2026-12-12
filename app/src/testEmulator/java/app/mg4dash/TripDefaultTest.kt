@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** owner 12/12: the trip card ("Energy use") out of a new install's home and Cards offered; updated installs keep it. */
+/** the owner 12/12: the trip card ("Energy use") out of a new install's home and Cards offered; updated installs keep it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "fr")
 class TripDefaultTest {

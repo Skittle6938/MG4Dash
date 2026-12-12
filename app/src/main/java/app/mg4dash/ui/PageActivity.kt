@@ -22,7 +22,7 @@ abstract class PageActivity : AppCompatActivity() {
 
     /**
      * Enlarged in Grand affichage. False for the pages laid out to the screen's exact size (Energy, Vehicle, Climate:
-     * enlarged they went off the screen, owner 28/11). A getter, read before the page's own fields are set.
+     * enlarged they went off the screen, the owner 28/11). A getter, read before the page's own fields are set.
      */
     protected open val enlargedWhenBig: Boolean get() = true
     private val edgeSwipe by lazy { EdgeSwipe(this) }

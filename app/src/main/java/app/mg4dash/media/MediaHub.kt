@@ -2471,7 +2471,7 @@ object MediaHub {
             usbCommand { SaicMedia.usbPause() }
         }
         // Android Auto left while playing: the phone paused first, otherwise its music kept coming and the
-        // Android Auto app took the car's audio back at the end of a guidance announcement (owner 23/11)
+        // Android Auto app took the car's audio back at the end of a guidance announcement (23/11)
         val aa = (listOfNotNull(browserControllers[AA_MBS]) + lastCandidates.filter { isAndroidAuto(it.packageName) })
             .firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
         if (aa != null && pauseAaBeforeSwitch(pkg, aaPlaying = true, carPlay)) {

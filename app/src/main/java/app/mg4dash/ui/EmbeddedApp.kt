@@ -134,7 +134,7 @@ object EmbeddedApp {
      * SurfaceView, which on Android 9 follows only its own visibility and kept its place under MG4Dash's window, so
      * the hidden app came through the card shown at the same place (the Android Auto card). Moved off the screen
      * rather than hidden: its surface and the app's virtual display stay, so the app keeps playing its sound until
-     * another source is chosen (owner), and it comes back at once.
+     * another source is chosen , and it comes back at once.
      */
     fun surfaceShown(v: View, on: Boolean) {
         val sv = (v as? ViewGroup)?.let { g -> (0 until g.childCount).map(g::getChildAt).firstOrNull { it is android.view.SurfaceView } } ?: return
@@ -204,7 +204,7 @@ object EmbeddedApp {
         // The car's package even on the emulator build (app.mg4dash.emu): the key of the common rule
         val self = ImmersivePolicy.MG4DASH
         val prefs = app.mg4dash.system.Prefs(context)
-        // Nothing claimed in maintenance mode: MG4Dash's own entries taken out of policy_control (06/12, owner)
+        // Nothing claimed in maintenance mode: MG4Dash's own entries taken out of policy_control (06/12)
         val wanted = claimsNow(release || releasing || prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }

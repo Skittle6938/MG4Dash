@@ -62,7 +62,7 @@ class ChargeCardTest {
         assertTrue("the card's rows back", rows.any { it.visibility == View.VISIBLE })
     }
 
-    /** owner, 01/12/2026: plugged in, the charge paused (or not started): the card itself, with its Charge button. */
+    /** the owner, 01/12/2026: plugged in, the charge paused (or not started): the card itself, with its Charge button. */
     @Test fun theCardItselfWhileNothingFlows() {
         prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).commit()
         val live = ChargeSamples.liveAc()
@@ -77,7 +77,7 @@ class ChargeCardTest {
         assertEquals(a.getString(R.string.charge_btn), btn.text.toString())
     }
 
-    /** owner, 01/12/2026: the live card's button, large, says what the car is doing and does the other. */
+    /** the owner, 01/12/2026: the live card's button, large, says what the car is doing and does the other. */
     @Test fun theLiveCardsButtonFollowsTheCar() {
         prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).commit()
         ChargeLog.setForTest(ChargeSamples.liveDc(), emptyList())
@@ -105,7 +105,7 @@ class ChargeCardTest {
         assertEquals(a.getString(R.string.v2l_start), a.findViewById<TextView>(R.id.chargeAction).text.toString())
     }
 
-    /** owner, 01/12/2026: on the charge pages, the side bar's Energy button goes back to the Energy page. */
+    /** the owner, 01/12/2026: on the charge pages, the side bar's Energy button goes back to the Energy page. */
     @Test fun theBarsEnergyButtonGoesBackToTheEnergyPage() {
         for (vertical in listOf(false, true)) {
             prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).putBoolean("vertical_dock", vertical).commit()

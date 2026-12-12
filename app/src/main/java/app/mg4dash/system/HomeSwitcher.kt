@@ -283,7 +283,7 @@ object HomeSwitcher {
         "stock radio" to { inRadioOrder { StockRadioSwitch.apply(context, "maintenance") } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
-        // The car's own climate popup, bars and brightness back (06/12, owner: in maintenance MG4Dash acts on nothing)
+        // The car's own climate popup, bars and brightness back (06/12: in maintenance MG4Dash acts on nothing)
         "climate popup overlay" to { Thread { try { HvacPopupOverlay.apply(context) } catch (e: Exception) { Log.w(TAG, "popup overlay: ${e.message}") } }.start() },
         "bars" to { app.mg4dash.ui.EmbeddedApp.refreshImmersive(context) },
         "brightness" to { app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(context) },

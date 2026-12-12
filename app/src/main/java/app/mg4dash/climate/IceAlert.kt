@@ -16,8 +16,8 @@ import java.util.WeakHashMap
 import kotlin.math.cos
 
 /**
- * Risk of ice (07/12, owner, version A): only on the Weather widget and the Vehicle page's outside temperature tile,
- * a small snowflake after the number, in the number's own colour (owner, 19:06), from the car's own sensor. On at 3 °C or below, off again at 5 °C (no flicker around 3 °C).
+ * Risk of ice (07/12, version A): only on the Weather widget and the Vehicle page's outside temperature tile,
+ * a small snowflake after the number, in the number's own colour (19:06), from the car's own sensor. On at 3 °C or below, off again at 5 °C (no flicker around 3 °C).
  * No sound, no window, nothing in maintenance mode. In the first 3 minutes after MG4Dash's start the snowflake blinks
  * softly, then stays still.
  */

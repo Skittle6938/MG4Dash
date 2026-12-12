@@ -80,7 +80,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.memo.MemoRecorder.recover(this)
         app.mg4dash.ui.Themes.apply(this)
         // The car's bars hidden before the first frame: a rebuilt home (profile switch) no longer shows the side bar
-        // for a moment (28/11, owner)
+        // for a moment (28/11)
         Fullscreen.apply(this)
         themeSig = app.mg4dash.ui.Themes.signature(this)
         builtGeneration = app.mg4dash.system.Profiles.generation(this)
@@ -998,13 +998,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** The profiles' generation this home was built with. */
     private var builtGeneration: Any? = null
 
-    /** A profile switch: the new layout at once, not at the next 5 s check, without the fade (28/11, owner). */
+    /** A profile switch: the new layout at once, not at the next 5 s check, without the fade (28/11). */
     private val onProfileSwitch: (app.mg4dash.system.Profiles.Profile) -> Unit = {
         runOnUiThread {
             // Only the home in front (a popup open over it: the 5 s check takes over). Not on the emulator build, whose
             // unit tests keep earlier screens registered across tests
             if (!BuildConfig.MOCK && !isFinishing && !isDestroyed && hasWindowFocus() && app.mg4dash.ui.Themes.signature(this) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this)) {
-                // Straight to the new layout, no fade (28/11, owner: faster)
+                // Straight to the new layout, no fade (28/11: faster)
                 app.mg4dash.ui.Themes.publish(this); recreate()
             } else if (!isFinishing && !isDestroyed && app.mg4dash.ui.Themes.signature(this) == themeSig) {
                 // Same dashboard (06/12): no rebuild, what shows the driver refreshed in place (the profile tile, the
@@ -1306,7 +1306,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** The media card's options (28/11, from Settings › Media and sound): what plays when MG4Dash starts. */
     internal fun mediaOptions() {
         val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_media), R.drawable.ic_music)
-        // By category (12/12, owner): playback, display, then Radio Dash's radio and FM station logos
+        // By category (12/12): playback, display, then Radio Dash's radio and FM station logos
         popup.section(getString(R.string.st_media_cat_playback))
         val sources = listOf(getString(R.string.st_src_auto), getString(R.string.st_src_car), "Radio", "Bluetooth", "USB", "CarPlay / Android Auto")
         popup.choice(getString(R.string.st_start_source), getString(R.string.st_start_source_desc), sources, { prefs.startSource }) { prefs.startSource = it }
@@ -1336,7 +1336,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (app.mg4dash.system.StockRadioSwitch.offered(this))
                 popup.toggle(getString(R.string.st_stock_radio_off), getString(R.string.st_stock_radio_off_desc),
                     { app.mg4dash.system.StockRadioSwitch.option(this) }) { on -> Thread({ app.mg4dash.system.StockRadioSwitch.setOption(this, on) }, "stock-radio").start() }
-            // FM station logos (#210, 12/12, owner): layout, download, what Radio Dash keeps
+            // FM station logos (#210, 12/12): layout, download, what Radio Dash keeps
             val logos = app.mg4dash.system.FmLogos
             popup.column()
             popup.section(getString(R.string.st_media_cat_logos))
@@ -1413,7 +1413,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // In AUTO mode the car reports a meaningless speed (often the maximum):
         // show "AUTO" and a greyed gauge rather than a misleading level.
         val auto = on && s.autoOn == true
-        // Neutral air shown (the option, or close to outside): the fan bar in its colour, not blue (05/12, owner)
+        // Neutral air shown (the option, or close to outside): the fan bar in its colour, not blue (05/12)
         val shownTone = homeAirTone?.let { app.mg4dash.climate.AirTone.shown(it, prefs.airNeutral) }
             ?: app.mg4dash.climate.AirTone.NEUTRAL.takeIf { prefs.airNeutral }
         val neutralAir = app.mg4dash.climate.AirTone.fanBarNeutral(shownTone)
@@ -1423,7 +1423,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             neutralAir -> neutralColour
             else -> color(R.color.accent_cold)
         }
-        // The spinning fan beside it too (05/12, owner)
+        // The spinning fan beside it too (05/12)
         b.fanIcon.imageTintList = android.content.res.ColorStateList.valueOf(if (neutralAir) neutralColour else color(R.color.accent_cold))
         b.fanGauge.value = if (on && !auto) (s.fanSpeed ?: 0) else 0
         spinFan(on && (auto || (s.fanSpeed ?: 0) > 0))
@@ -1572,7 +1572,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (bar!!.width == 0 || ev.width == 0) { ev.post { renderEnergy(CarBridge.state.value, ConsumptionEstimator.average.value) }; return }
             if (!chargeOnBar) chargeTitleVis = title.visibility
             chargeOnBar = true
-            // The card exactly as unplugged (owner 23/11): the same room kept for the bar, the emptied charge row gone,
+            // The card exactly as unplugged (23/11): the same room kept for the bar, the emptied charge row gone,
             // so the %, the km and the battery bar never move when plugging in
             reserveConnections(f!!, true)
             title.visibility = View.GONE
@@ -1659,7 +1659,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // Source at the top left ("Radio ▾"): a touch opens the list of available sources
         listOf(b.srcRadio, b.srcMedia, b.srcAa).forEach { it.visibility = View.GONE }
         app.mg4dash.ui.SourceMenu.attach(this, b.mediaSource)
-        // Its options on a long press, as the other cards (owner, 28/11): the start source and playback, from Settings
+        // Its options on a long press, as the other cards (28/11): the start source and playback, from Settings
         listOf(b.mediaCard, b.mediaInfo).forEach { it.setOnLongClickListener { mediaOptions(); true } }
         b.mediaInfo.setOnClickListener {
             if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
@@ -2450,7 +2450,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.batteryGauge.smallSp = 16f; b.batteryGauge.tickSp = 15f
         // No icon before the km (#29)
         b.rangePlug.visibility = View.GONE
-        // The km always on the % line (owner 23/11): with little height both texts are cut to the row, and the km's
+        // The km always on the % line (23/11): with little height both texts are cut to the row, and the km's
         // logo moved its line down; its baseline is set on the %'s after each layout
         (b.battery.parent as View).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignRange() }
         b.range.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignRange() }

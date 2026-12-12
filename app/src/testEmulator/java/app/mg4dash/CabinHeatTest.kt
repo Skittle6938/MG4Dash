@@ -32,7 +32,7 @@ class CabinHeatTest {
         assertEquals(.36f, CabinHeat.seatStrength(s, 1), 1e-3f)
         assertEquals(.62f, CabinHeat.seatStrength(s, 2), 1e-3f)
         assertEquals(.92f, CabinHeat.seatStrength(s, 3), 1e-3f)
-        // The wheel in the seats' level 1 orange (owner, 29/11)
+        // The wheel in the seats' level 1 orange (29/11)
         assertEquals(.36f, s.wheelLevel, 1e-3f)
     }
 

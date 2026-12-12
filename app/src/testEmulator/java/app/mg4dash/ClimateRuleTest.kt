@@ -53,7 +53,7 @@ class ClimateRuleTest {
         val s = app.mg4dash.car.VehicleState(hvacOn = true, acOn = false, driverTemp = 19f, outsideTemp = 31f)
         val v = ShortcutTiles.climate(ctx, s, 1_000L, null)
         assertEquals(ShortcutTiles.NEUTRAL, v.level)
-        // Neither heating nor cooling: "Ventilation" on the card and the page (owner, 04/12, #34)
+        // Neither heating nor cooling: "Ventilation" on the card and the page (04/12, #34)
         assertEquals(ctx.getString(app.mg4dash.R.string.sc_ventilation), ShortcutTiles.climateMode(ctx, s)?.second)
     }
 

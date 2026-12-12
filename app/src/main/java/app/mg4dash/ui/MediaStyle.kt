@@ -47,7 +47,7 @@ class MediaStyle private constructor(
     private lateinit var texts: List<TextView>
     private lateinit var skips: List<ImageView>
     private var plain: Boolean? = null
-    /** An FM logo shown (12/12, owner): texts placed as on a picture, in the theme's colours, nothing darkened. */
+    /** An FM logo shown (12/12): texts placed as on a picture, in the theme's colours, nothing darkened. */
     private var themed = false
     /** The card's panel, whose outline is only shown without an image (#36). */
     private var panel: LinearLayout? = null
@@ -146,7 +146,7 @@ class MediaStyle private constructor(
         val d = picture.drawable ?: return
         val imgW: Int
         if (logoPicture && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
-            // Watermark (12/12, owner): the largest size that fits, on the right edge and centred in the height (a wide logo
+            // Watermark (12/12): the largest size that fits, on the right edge and centred in the height (a wide logo
             // no longer sits at the bottom behind the buttons)
             val k = minOf(w.toFloat() / d.intrinsicWidth, h.toFloat() / d.intrinsicHeight)
             imgW = minOf(w, Math.round(d.intrinsicWidth * k))
@@ -158,7 +158,7 @@ class MediaStyle private constructor(
         }
         val lp = fade.layoutParams as FrameLayout.LayoutParams
         if (watermarkShown) {
-            // No fade on a watermark logo (12/12, owner): a dark veil over it from the left, as dark as the bottom one
+            // No fade on a watermark logo (12/12): a dark veil over it from the left, as dark as the bottom one
             // and wider, so the texts stay readable where the logo runs behind them
             if (fade.background !== veil) fade.background = veil
             val vw = Math.round(w * WATERMARK_VEIL)
@@ -182,14 +182,14 @@ class MediaStyle private constructor(
     private val veil = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xC0000000.toInt(), 0x44000000, 0x00000000))
 
     /**
-     * A station logo (#210, 11/12, owner: size C): always [LOGO_SCALE] of the largest size that fits inside the outline,
+     * A station logo (#210, 11/12: size C): always [LOGO_SCALE] of the largest size that fits inside the outline,
      * aligned right as on the mock-up, a little raised: centred in the height above the buttons' row, not the card's.
      * Its place depends only on the card and that row, never on the texts.
      */
     private fun placeLogo() {
         fade.visibility = View.GONE
         val w = picture.width; val h = picture.height
-        // A see-through logo on its own tile (12/12, owner: a white logo was lost on the light panel)
+        // A see-through logo on its own tile (12/12: a white logo was lost on the light panel)
         lastArt?.takeIf { logoEdge == Color.TRANSPARENT && w > 0 && h > 0 }?.let { logo ->
             val t = tileFor(logo, w, h)
             if ((picture.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== t) picture.setImageBitmap(t)
@@ -200,7 +200,7 @@ class MediaStyle private constructor(
         val inset = dp(OUTLINE_INSET_DP).toFloat()
         val k = minOf(w / iw, h / ih) * LOGO_SCALE
         val lw = iw * k; val lh = ih * k
-        // Top right, the card's usual inner margin (where its texts start) from the top and from the right (12/12, owner)
+        // Top right, the card's usual inner margin (where its texts start) from the top and from the right (12/12)
         val y = maxOf(0f, locIn(texts[0], frame).first - inset)
         val left = w - lw - y
         if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
@@ -305,12 +305,12 @@ class MediaStyle private constructor(
         artist.textSize = if (bare) (if (analog) 21f else 26f) else (if (analog) 18f else 22f)
         artist.setTextColor(if (analog && (bare || themed)) Themes.color(a, R.color.text_disabled) else sub)
         // FM / AM: the RDS name is the title and the frequency the line under it, as in 1.8.1-beta3; it only goes where
-        // the card has no room for it (29/11, owner: a Grand affichage half), measured by the column ([fitStep])
+        // the card has no room for it (29/11: a Grand affichage half), measured by the column ([fitStep])
         this.analog = analog
         artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
         radioLine.put(text)
         radioLine.textSize = if (bare) 26f else 22f
-        // With an FM logo the RDS text as clear as the station's name (12/12, owner)
+        // With an FM logo the RDS text as clear as the station's name (12/12)
         radioLine.setTextColor(if (themed) Themes.color(a, R.color.text_value) else sub)
         radioLine.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
     }
@@ -324,7 +324,7 @@ class MediaStyle private constructor(
         if (!::frame.isInitialized) return
         // All black image (station with no cover): treated as no image. A logo is always shown, on the theme's background
         val ready = if (logo) source?.let { logo(it, Themes.color(a, R.color.bg_top)) } else null
-        // The watermark layout (12/12, owner): the logo shown as Radio Dash's FM player does, on a solid background
+        // The watermark layout (12/12): the logo shown as Radio Dash's FM player does, on a solid background
         // (black, white under a dark logo) and then exactly like a DAB picture: right, full height, left extension in
         // its edge colour, dark bottom, white texts
         val asPicture = ready != null && watermark()
@@ -335,7 +335,7 @@ class MediaStyle private constructor(
         logoPicture = asPicture
         watermarkShown = asPicture && ready!!.edge != null
         if (!logoShown) { picture.imageAlpha = 255; if (themed) { themed = false; plain = null } }
-        // Watermark (12/12, owner): a see-through logo's solid background (black) fills the rest of the card; an opaque
+        // Watermark (12/12): a see-through logo's solid background (black) fills the rest of the card; an opaque
         // logo (a red square) is extended from its left edge's colour and faded, as a DAB picture
         logoEdge = if (asPicture) ready!!.edge?.let { solidBehind(ready.trimmed) } else prepared?.edge
         logoAccent = prepared?.let { vividColor(it.trimmed) }
@@ -346,7 +346,7 @@ class MediaStyle private constructor(
         if (logoShown && art != null) {
             // A station logo, see-through or not: the card's panel and outline kept, the logo smaller on the right and
             // toned down ([LOGO_ALPHA]); the texts placed as on a DAB picture, near the buttons, in the theme's colours,
-            // nothing darkened (12/12, owner); the button in the logo's colour
+            // nothing darkened (12/12); the button in the logo's colour
             styleTexts(false)
             themeTexts()
             picture.imageAlpha = LOGO_ALPHA
@@ -424,14 +424,14 @@ class MediaStyle private constructor(
         private const val LINE_GAP_DP = 10
         /** Just inside the card's outline (1.5 dp line): a see-through logo never covers it. */
         private const val OUTLINE_INSET_DP = 3
-        /** A logo's size: this share of the largest that fits (12/12, owner: 50 %, was 70 %). */
+        /** A logo's size: this share of the largest that fits (12/12: 50 %, was 70 %). */
         internal const val LOGO_SCALE = 0.50f
         /** A see-through logo's tile: the logo's margin inside it and its corners (the cards' small tiles). */
         internal const val TILE_PAD_DP = 10
         internal const val TILE_RADIUS_DP = 12
-        /** The watermark's left veil: this share of the card's width (12/12, owner: wider than the bottom one). */
+        /** The watermark's left veil: this share of the card's width (12/12: wider than the bottom one). */
         internal const val WATERMARK_VEIL = 0.60f
-        /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, owner: not too much). */
+        /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12: not too much). */
         internal const val LOGO_ALPHA = 217
         /**
          * The solid background behind a logo shown as a picture, as Radio Dash's FM player (Immersive.background):

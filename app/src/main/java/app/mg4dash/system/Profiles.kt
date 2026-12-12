@@ -253,7 +253,7 @@ object Profiles {
     /**
      * At the car's start, before a paired phone is looked at: the chosen profile applied with its categories (driving
      * mode, comfort…; one pedal as ever, strong first) once the car link is ready, or after [START_WAIT_MS] anyway.
-     * Applied at once from MG4Dash's start, the car had read nothing yet and the settings were lost (05/12, owner). A
+     * Applied at once from MG4Dash's start, the car had read nothing yet and the settings were lost (05/12). A
      * paired phone connecting after still switches.
      */
     fun applyAtStart(c: Context, ready: () -> Boolean = { linkReady(app.mg4dash.car.CarBridge.state.value) },
@@ -441,7 +441,7 @@ object Profiles {
         val e = s.edit().putString("current", to).remove("switching")
         if (!load) e.putString("dashboard_owner", owner)
         // The screens rebuild only for a dashboard loaded: without it nothing they draw from the settings changed (06/12,
-        // owner: a black flash at each switch); what shows the driver is refreshed in place ([onSwitch])
+        // the owner: a black flash at each switch); what shows the driver is refreshed in place ([onSwitch])
         if (load) e.putInt("generation", generation(c) + 1)
         e.commit()
     }

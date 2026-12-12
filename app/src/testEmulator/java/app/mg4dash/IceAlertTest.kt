@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** The ice warning (07/12, owner, version A): its thresholds, the gap that keeps it from flickering, the 3 minutes' blink. */
+/** The ice warning (07/12, version A): its thresholds, the gap that keeps it from flickering, the 3 minutes' blink. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class IceAlertTest {
@@ -53,7 +53,7 @@ class IceAlertTest {
         assertTrue(t is Spanned)
         val s = t as Spanned
         assertEquals("a snowflake right after the number", "Extérieur 1° ", s.toString())
-        // owner, 18:27 and 19:06: the number keeps its own colour, the snowflake takes the same one
+        // the owner, 18:27 and 19:06: the number keeps its own colour, the snowflake takes the same one
         assertEquals(0, s.getSpans(0, s.length, ForegroundColorSpan::class.java).size)
         assertEquals(1, s.getSpans(0, s.length, android.text.style.ReplacementSpan::class.java).size)
         // Warm again: the text as it is

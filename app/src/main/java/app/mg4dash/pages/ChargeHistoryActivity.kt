@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 /**
- * The charge history (design D4 chosen by owner, 01/12/2026): the sessions as large cards side by side, the newest in
+ * The charge history (design D4 chosen by the owner, 01/12/2026): the sessions as large cards side by side, the newest in
  * front, moved with the arrows or by sliding them with a finger; rename, delete one, delete all; filtered by kind. The
  * calendar button switches to the month view (design C4): the days with their charges, and the list of the day or month.
  * A touch on a session opens it on the live charge page, with its whole curve and figures.

@@ -39,7 +39,7 @@ class ProfileApplyRulesTest {
         assertTrue(ProfileVehicle.appliesWith(null, PresetField.LANE_SENSITIVITY, mapOf(PresetField.LANE to 3), car))
     }
 
-    /** One-pedal driving depends on the battery's charge: never checked, never reported (owner, 28/11). */
+    /** One-pedal driving depends on the battery's charge: never checked, never reported (28/11). */
     @Test fun onePedalNeverChecked() {
         assertTrue(ProfileVehicle.unchecked(PresetField.REGEN, app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL))
         assertFalse(ProfileVehicle.unchecked(PresetField.REGEN, 2))

@@ -19,7 +19,7 @@ import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** #200: the map's options with the zoom as a −/+ stepper (9 to 18) and the rain radar switch; renders for owner. */
+/** #200: the map's options with the zoom as a −/+ stepper (9 to 18) and the rain radar switch; renders for the owner. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")

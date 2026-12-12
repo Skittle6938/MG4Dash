@@ -26,7 +26,7 @@ class ClimateActivity : PageActivity() {
         const val K = 1808f / 2400f
         /** The tall picture shown from this line of its 1400 (the mock-up's framing, 29/11). */
         const val TALL_FROM = 230f
-        /** The seats' pills: the airflow tags' height (66 dp, owner 29/11). */
+        /** The seats' pills: the airflow tags' height (66 dp, the owner 29/11). */
         const val PILL_W = 140
         const val PILL_H = 66
         const val FADE = .12f
@@ -74,7 +74,7 @@ class ClimateActivity : PageActivity() {
 
     override fun buildBody() {
         // Header: outside temperature + on/off
-        outside = kit.text("", 36f, R.color.text_sub)   // twice as large (owner, 28/11)
+        outside = kit.text("", 36f, R.color.text_sub)   // twice as large (28/11)
         header.addView(outside, kit.lp(-2, -2, r = 20))
         power = kit.roundButton(R.drawable.ic_power, 76) { CarBridge.togglePower() }
             .apply { setOnLongClickListener { if (app.mg4dash.system.Prefs(context).climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(context as android.app.Activity); true } else false } }
@@ -104,7 +104,7 @@ class ClimateActivity : PageActivity() {
         stage.addView(air, android.widget.FrameLayout.LayoutParams(0, 0))
         // Touch zones on the picture: windscreen, face, feet
         zones = listOf(2, 0, 1).map { k -> android.view.View(this).apply { setOnClickListener { toggleFlow(k) } }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(0, 0)) } }
-        // The wheel: no button, a touch anywhere on it (its hub included) turns its heat on or off (owner, 29/11)
+        // The wheel: no button, a touch anywhere on it (its hub included) turns its heat on or off (29/11)
         wheelTouch = object : View(this) {
             override fun onTouchEvent(e: android.view.MotionEvent) = heat.onTouchEvent(e)
             override fun performClick(): Boolean { super.performClick(); return true }
@@ -191,7 +191,7 @@ class ClimateActivity : PageActivity() {
         // Stock climate settings (#65), hidden if the car does not give them
         defLink = kit.toggleTile(getString(R.string.cl_defrost_link)) { CarBridge.setDefrostLinked(CarBridge.state.value.defrostLinked != true) }
         ecoLink = kit.toggleTile(getString(R.string.cl_eco_link)) { CarBridge.setEcoLinked(CarBridge.state.value.ecoLinked != true) }
-        // Bigger words, filling the tiles (owner, 28/11), on two lines where they need it
+        // Bigger words, filling the tiles (28/11), on two lines where they need it
         listOf(auto, ac, eco, recirc, defFront, defRear).forEach { it.textSize = 23f; it.maxLines = 2 }
         listOf(defLink, ecoLink).forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f); it.maxLines = 2 }
         listOf(auto, ac, eco, recirc, defFront, defRear, defLink, ecoLink).forEach {
@@ -262,7 +262,7 @@ class ClimateActivity : PageActivity() {
             }
             val fv = minOf(f, rect.height() * .3f)
             edge(rect.left, 0f, rect.left + f, 0f); edge(rect.right, 0f, rect.right - f, 0f)
-            // Tall picture: the same short fade at the top and at the bottom of the seats (owner, 29/11)
+            // Tall picture: the same short fade at the top and at the bottom of the seats (29/11)
             if (tall) { edge(0f, rect.top, 0f, rect.top + fv * .45f); edge(0f, rect.bottom, 0f, rect.bottom - fv * .45f) }
             else { edge(0f, rect.top, 0f, rect.top + fv); edge(0f, rect.bottom, 0f, rect.bottom - fv) }
             mask.shader = null
@@ -352,7 +352,7 @@ class ClimateActivity : PageActivity() {
     private val GLASS_TITLE get() = if (day) DAY_TITLE else NIGHT_TITLE
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
 
-    /** A glass' heading (driver's temperature, fan, modes): half as large again, only its first letter capital (owner, 28/11). */
+    /** A glass' heading (driver's temperature, fan, modes): half as large again, only its first letter capital (28/11). */
     private fun label(t: String) = kit.text(t, 27f, R.color.text_title).apply { letterSpacing = .02f; setTextColor(GLASS_TITLE) }
 
     /** A glass panel over the picture. */
@@ -382,7 +382,7 @@ class ClimateActivity : PageActivity() {
         parent.addView(this, android.widget.FrameLayout.LayoutParams(-2, kit.dp(66)))
     }
 
-    /** Heating, cooling (also when unknown) or neutral: the airflow tags take the streams' colour (owner, 29/11; #34). */
+    /** Heating, cooling (also when unknown) or neutral: the airflow tags take the streams' colour (29/11; #34). */
     private var airTone: app.mg4dash.climate.AirTone? = null
     /** The tone shown (the card's always-neutral option included): the tags, the bars (05/12). */
     private var shownTone: app.mg4dash.climate.AirTone? = null
@@ -581,7 +581,7 @@ class ClimateActivity : PageActivity() {
         shownTone = tone
         val k = app.mg4dash.showroom.AirFlow.colour(tone, day)
         // The set point's bar: orange only while the air is shown heating, else blue like the card's bars (#34, 05/12)
-        // Neutral air: the bars in its colour too, not blue (05/12, owner)
+        // Neutral air: the bars in its colour too, not blue (05/12)
         val neutralBar = app.mg4dash.showroom.AirFlow.colour(app.mg4dash.climate.AirTone.NEUTRAL, day)
         tempGauge.onColor = app.mg4dash.climate.AirTone.barColour(tone)?.let { kit.color(it) } ?: neutralBar
         fanGauge.onColor = when {

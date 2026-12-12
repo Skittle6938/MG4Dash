@@ -6,7 +6,7 @@ import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.ChargeSession
 
 /**
- * A session's price (owner Q5, Q6, 01/12/2026): one default price (the Trips page's kWh price) for slow charges, and for
+ * A session's price (Q5, Q6, 01/12/2026): one default price (the Trips page's kWh price) for slow charges, and for
  * a given session its own: a price per kWh, the total paid, or free. Asked on the card from the start of a fast charge.
  */
 object ChargePrice {

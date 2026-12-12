@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 /**
- * Trial (MG4Radio #6, 04/12, owner "Oui essayons ça"): on the older firmwares (LEGACY family) Radio Dash runs beside the
+ * Trial (MG4Radio #6, 04/12, the owner "Oui essayons ça"): on the older firmwares (LEGACY family) Radio Dash runs beside the
  * car's own radio app, and a press of the wheel's right joystick reaches both (Radio Dash through MG4Dash's relay, the
  * stock radio through the SAIC launcher): two radios steering one tuner, the DAB restarting. With this option on, the
  * stock radio app (com.saicmotor.hmi.radio) is switched off (Android's "disabled" state, nothing uninstalled), so the

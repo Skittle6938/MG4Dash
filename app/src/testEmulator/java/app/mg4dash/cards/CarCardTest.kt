@@ -102,14 +102,14 @@ class CarCardTest {
                 val v = PlugData.get(ctx).views.getValue(view)
                 val k = card.carBox.width() / v.w
                 val u = (w / CarCard.MOCK_W).coerceIn(1f, 1.2f)
-                // The film may go on behind the column (owner, 04/12), drawn under it, never out of the card
+                // The film may go on behind the column (04/12), drawn under it, never out of the card
                 val filmRight = card.carBox.left + v.box.right * k
                 assertTrue("$view $w×$h: film to $filmRight, card $w", filmRight <= w)
                 assertTrue("$view $w×$h: the column over the car and its film", card.indexOfChild(card.columnView!!) > card.indexOfChild(card.carView))
                 assertTrue("$view $w×$h: pressures left of the column", card.rearPressures.right <= card.columnView!!.left)
                 assertTrue("$view $w×$h: the car at most its size", ((if (q) 1442f - 166f else 1782f - 61f)) * k <= CarCard.CAR_W * u + 1f)
                 assertTrue("$view $w×$h: car on the card", card.carBox.left + (if (q) 166f else 61f) * k >= 0f)
-                // Centred between the inner left edge and the column (owner, 04/12)
+                // Centred between the inner left edge and the column (04/12)
                 val (vl, vr) = if (q) 166f to 1442f else 61f to 1782f
                 val mid = card.carBox.left + (vl + vr) / 2f * k
                 assertEquals("$view $w×$h: centred", (CarCard.PAD_L * u + card.columnBounds!!.left) / 2f, mid, 1.5f)

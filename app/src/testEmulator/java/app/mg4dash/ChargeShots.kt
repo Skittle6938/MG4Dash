@@ -22,7 +22,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * The charge history's screens (01/12/2026, designs A1, A2, A3, D4 and C4 chosen by owner), with sample sessions:
+ * The charge history's screens (01/12/2026, designs A1, A2, A3, D4 and C4 chosen by the owner), with sample sessions:
  * build/screenshots/charge_*.png.
  */
 @org.junit.experimental.categories.Category(Screenshot::class)
@@ -79,7 +79,7 @@ class ChargeShots {
             Triple("dc", ChargeSamples.liveDc(), charging),
             Triple("ac", ChargeSamples.liveAc(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 1, chargeRemainMin = 210)),
             Triple("v2l", ChargeSamples.liveV2l(), charging.copy(batteryPercent = 78, socPrecise = 78.2f, chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1)),
-            // Plugged in waiting for its hours, and a charge stopped: the card itself, with its Charge button (owner, 01/12/2026)
+            // Plugged in waiting for its hours, and a charge stopped: the card itself, with its Charge button (01/12/2026)
             Triple("waiting", null, charging.copy(batteryPercent = 52, socPrecise = 52.0f, chargeStatus = 9, chargeCtrl = 2, chargeRemainMin = null)),
             Triple("paused", ChargeSamples.liveAcPaused(), charging.copy(batteryPercent = 65, socPrecise = 65.0f, chargeStatus = 8, chargeCtrl = 2, chargeRemainMin = null)),
         )) {

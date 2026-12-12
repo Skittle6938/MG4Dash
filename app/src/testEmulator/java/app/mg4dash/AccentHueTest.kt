@@ -31,7 +31,7 @@ class AccentHueTest {
         assertTrue("hue gaps: $bad", bad.isEmpty())
     }
 
-    /** Light look (05/12, owner): switches and menus in the buttons' colour, readable on the white panel (3:1 at least). */
+    /** Light look (05/12): switches and menus in the buttons' colour, readable on the white panel (3:1 at least). */
     @Test fun lightSelectionReadableOnWhite() {
         val bad = Themes.ACCENTS_LIGHT.mapNotNull { style ->
             val c = androidx.core.graphics.ColorUtils.calculateContrast(colour(style, R.attr.mgSelect), 0xFFFFFFFF.toInt())

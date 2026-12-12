@@ -59,7 +59,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     /** The home card's column: everything at the scale of its buttons. */
     private val k = compact?.let { it.buttonPx / (BUTTON_DP * d) } ?: 1f
     private fun dp(v: Float) = v * d * k
-    /** The buttons and their drawings, 25 % bigger than the validated mock-up (owner, 28/11). */
+    /** The buttons and their drawings, 25 % bigger than the validated mock-up (28/11). */
     private fun sz(v: Float) = v * d * SCALE * k
     private val light = Themes.isLight(context)
     private val accent = Themes.select(context)
@@ -117,7 +117,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         chevron(canvas, cx, toggleBottom - chevronH / 2 - dp(4f), up = false, color = icon)
         // C, under up (04/12, as on the home card)
         if (memory != null) drawC(canvas, cx, toggleTop + chevronH + cH / 2, icon, border)
-        // Stop, between the chevrons (28/11, owner): a filled square, in the accent colour while a window moves
+        // Stop, between the chevrons (28/11): a filled square, in the accent colour while a window moves
         val sq = sz(14f); val sy = toggleTop + chevronH + cH + tilesH / 2
         fill.color = if (moving) accent else icon
         r.set(cx - sq / 2, sy - sq / 2, cx + sq / 2, sy + sq / 2)
@@ -131,7 +131,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         line.color = color; line.strokeWidth = sz(1.8f); line.strokeCap = Paint.Cap.ROUND
         r.set(cx - sz(8f), cy - sz(2f), cx + sz(8f), cy + sz(10f)); c.drawRoundRect(r, sz(2.5f), sz(2.5f), line)
         path.reset()
-        // Open: the shackle lifted and swung out to the left, only its left leg left in the body (28/11, owner)
+        // Open: the shackle lifted and swung out to the left, only its left leg left in the body (28/11)
         val lift = if (open) sz(4f) else 0f
         val swing = if (open) -sz(3f) else 0f
         val sx = cx - sz(5f) + swing; val ex = cx + sz(5f) + swing; val base = cy - sz(2f); val topY = cy - sz(10f) - lift
@@ -254,7 +254,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
 
     companion object {
         const val SCALE = 1.25f
-        /** The padlock button's diameter and the windows toggle's width, the same (owner, 28/11), in dp. */
+        /** The padlock button's diameter and the windows toggle's width, the same (28/11), in dp. */
         const val BUTTON_DP = 58f * SCALE
         /** The padlock drawn open when the doors are unlocked, closed when locked or unknown. */
         fun padlockOpen(locked: Boolean?) = locked == false

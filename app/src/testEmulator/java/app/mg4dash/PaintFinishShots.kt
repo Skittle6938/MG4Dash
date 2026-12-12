@@ -14,7 +14,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * 08/12 (owner, photos of the real car: Fizzy Orange and Brighton Blue are solid, Hunter Green metallic but matt): each
+ * 08/12 (photos of the real car: Fizzy Orange and Brighton Blue are solid, Hunter Green metallic but matt): each
  * paint before and after, dark and light grounds, and the median colour of the door, the hood and the wing in a table.
  */
 @org.junit.experimental.categories.Category(Screenshot::class)

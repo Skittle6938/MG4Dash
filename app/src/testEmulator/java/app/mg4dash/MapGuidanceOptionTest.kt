@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
-/** The OpenStreetMap map's "Guidance panel" option (10/12, owner): on by default, off hides the panel, kept on restart. */
+/** The OpenStreetMap map's "Guidance panel" option (10/12): on by default, off hides the panel, kept on restart. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
 class MapGuidanceOptionTest {

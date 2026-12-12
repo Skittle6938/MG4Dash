@@ -8,16 +8,16 @@ import kotlin.math.abs
  * feeds it, the tests feed it a simulated car.
  *
  * - A session starts when the charge really starts (the power flowing for [SURE] samples) or V2L is switched on, not
- *   at the plugging in: a car plugged in waiting for its charging hours shows and records nothing (owner, 01/12/2026).
+ *   at the plugging in: a car plugged in waiting for its charging hours shows and records nothing (01/12/2026).
  *   It ends when the cable is seen unplugged, at the last moment the power flowed: a charge stopped and restarted, or
  *   paused, stays one session; the time after it, the car left plugged in, is not part of it.
  * - Every second, power = battery voltage × current (negative while charging), added up into kWh. A point of the
  *   curve every [DC_STEP_MS] (fast charge), [V2L_STEP_MS] (V2L) or [AC_STEP_MS] (slow charge), every [IDLE_STEP_MS]
  *   while nothing flows, and where the power stops or starts again.
- * - The screen slept (more than [GAP_MS] without a sample, owner Q7): the kWh of that time come from the % gained and the
+ * - The screen slept (more than [GAP_MS] without a sample, Q7): the kWh of that time come from the % gained and the
  *   battery's capacity, the curve goes straight there, dashed. Charged while it slept with no session (plugged in
  *   waiting, charged at night): the session comes afterwards, estimated the same way.
- * - Less than [MIN_KWH] at the end (a test, a moment's charge): not kept (owner Q9).
+ * - Less than [MIN_KWH] at the end (a test, a moment's charge): not kept (Q9).
  */
 class ChargeRecorder(private val capacityKwh: () -> Float) {
     companion object {
@@ -156,7 +156,7 @@ class ChargeRecorder(private val capacityKwh: () -> Float) {
                 return Event.Started(chargedAsleep(from, x, kind))
             }
         }
-        // Plugged in, the charge not started (its hours not come, V2L not switched on): nothing yet (owner, 01/12/2026)
+        // Plugged in, the charge not started (its hours not come, V2L not switched on): nothing yet (01/12/2026)
         against = if (flows(kind, x)) against + 1 else 0
         if (against < SURE) return null
         asleepFrom = null

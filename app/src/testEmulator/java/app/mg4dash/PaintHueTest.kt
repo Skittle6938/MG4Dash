@@ -13,8 +13,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 08/12 (owner's photos of the real car): the front door's median colour in profile matches the photos' in hue and
- * saturation, and is at most 15 % darker. Hunter Green is left out: owner kept its own colour, only more matt.
+ * 08/12 (the owner's photos of the real car): the front door's median colour in profile matches the photos' in hue and
+ * saturation, and is at most 15 % darker. Hunter Green is left out: the owner kept its own colour, only more matt.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

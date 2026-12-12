@@ -21,11 +21,11 @@ class CarPaint(
         /** The varnish's faint, even reflection taken off the solid orange and blue (linear light): its sharp ones stay. */
         private const val VEIL = .011f
 
-        // owner 08/12, with photos of real cars: Brighton Blue and Fizzy Orange are solid, glossy, not metallic at all, the
+        // the owner 08/12, with photos of real cars: Brighton Blue and Fizzy Orange are solid, glossy, not metallic at all, the
         // orange a yellower, purer orange; Hunter Green metallic but matt. The orange's and the blue's [linear] is fitted so
         // that the front door's median on the profile render matches the photos' (orange 215,88,2; blue 1,135,209): above 1
         // where the render's light is dimmer than the sun's. Their varnish's faint reflection is taken off ([VEIL], about 30
-        // out of 255), else it kept 30 or so in the missing channel and made them pale. Hunter Green keeps its colour (owner
+        // out of 255), else it kept 30 or so in the missing channel and made them pale. Hunter Green keeps its colour (the owner
         // 14:09, the one fitted on the photos was too light): only its finish is more matt (see PaintShop.SATIN_MATTE).
         val OFFICIAL = listOf(
             CarPaint("white", "Dover White", 0xE9EBEA, PaintShop.Finish.SOLID),

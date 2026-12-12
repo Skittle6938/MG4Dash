@@ -2,7 +2,7 @@ name: Publish beta
 run-name: Publish MG4Dash ${{ inputs.version }} (${{ inputs.dry_run && 'dry run' || 'publish' }})
 # Two jobs (docs/RELEASE.md). "build" checks that main is still at the commit given, builds, tests, signs and
 # prepares the version commit (CHANGELOG, README, versionCode) without pushing it; a real run then puts the
-# release up as a draft. "publish" waits for owner's approval on GitHub ("publish" environment), then pushes the
+# release up as a draft. "publish" waits for the owner's approval on GitHub ("publish" environment), then pushes the
 # version commit and makes the release visible: nothing is pushed or tagged before that, so a failure leaves at
 # most a draft, invisible to the cars' updater, which the next run replaces.
 on:
@@ -188,7 +188,7 @@ jobs:
   publish:
     needs: build
     if: ${{ !inputs.dry_run }}
-    # Waits for owner's approval on GitHub ("publish" environment, required reviewer)
+    # Waits for the owner's approval on GitHub ("publish" environment, required reviewer)
     environment: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -228,7 +228,7 @@ jobs:
           URL="$(gh release view "v$VERSION" --json url --jq .url)"
           echo "## Published MG4Dash $VERSION" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
-          # An official version: each open issue waiting in a beta is told; owner closes them himself
+          # An official version: each open issue waiting in a beta is told; the owner closes them
           case "$VERSION" in *-beta*) ;; *)
             for n in $(gh issue list --label in-beta --state open --limit 200 --json number --jq '.[].number'); do
               gh issue comment "$n" --body "Fixed in $VERSION: $URL"

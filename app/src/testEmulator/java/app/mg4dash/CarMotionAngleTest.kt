@@ -13,7 +13,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 
 /**
- * #182 (owner 19:23): the wheels turn evenly, with no jump at a turn or a spoke. Their angle is a running total: each
+ * #182 (19:23): the wheels turn evenly, with no jump at a turn or a spoke. Their angle is a running total: each
  * frame adds the turning speed × the real time since the last one; it is never set back, and a new speed read changes
  * only the turning speed.
  */

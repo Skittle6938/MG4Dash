@@ -15,8 +15,8 @@ import app.mg4dash.energy.ChargeSession
 import java.util.Locale
 
 /**
- * A charge's power curve (01/12/2026, designs A1 and A3 chosen by owner): the power by the battery's % (fast charges,
- * owner Q2) or by the time, filled under the line in the kind's colour; the time the screen slept dashed (Q7); the last
+ * A charge's power curve (01/12/2026, designs A1 and A3 chosen by the owner): the power by the battery's % (fast charges,
+ * Q2) or by the time, filled under the line in the kind's colour; the time the screen slept dashed (Q7); the last
  * charge at the same place dashed in grey (Q3); the limit, the 10 → 80 % range and where it is heading. Live, the
  * newest point pulses. [mini]: the home card's small curve, the last minutes only, no axes.
  */

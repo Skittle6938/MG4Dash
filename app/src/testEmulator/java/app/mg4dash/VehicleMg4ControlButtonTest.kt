@@ -13,7 +13,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The Vehicle page's "Open MG4 Control" button, only when MG4Control is on the car (28/11, owner). */
+/** The Vehicle page's "Open MG4 Control" button, only when MG4Control is on the car (28/11). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
 class VehicleMg4ControlButtonTest {

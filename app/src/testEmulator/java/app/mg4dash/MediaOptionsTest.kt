@@ -26,7 +26,7 @@ import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** The media card's options by category (12/12, owner), with Radio Dash: its radio and FM station logos. */
+/** The media card's options by category (12/12), with Radio Dash: its radio and FM station logos. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")

@@ -245,7 +245,7 @@ object Download {
     class NoInternet(what: String, cause: Throwable?) : IOException("$what: no network resolves names (no internet)", cause)
 
     /**
-     * The time a name may take to resolve before the next network is tried: 10 s (02/12, owner: just after the phone's
+     * The time a name may take to resolve before the next network is tried: 10 s (02/12: just after the phone's
      * hotspot came up, 5 s gave "no internet" while the Wi-Fi and the 4G both worked a moment later).
      */
     const val DNS_MS = 10_000L

@@ -52,7 +52,7 @@ class SettingsBackupTest {
         SoundTriggerSettings.soundDir(c).listFiles()?.forEach { it.delete() }
     }
 
-    /** The stick seen at /storage/<id> and /mnt/media_rw/<id>: each backup listed once (owner 23/11). */
+    /** The stick seen at /storage/<id> and /mnt/media_rw/<id>: each backup listed once (23/11). */
     @Test fun aBackupSeenThroughTwoMountsListedOnce() {
         val shared = File(tmp.root, "storage/0601-E14E").apply { mkdirs() }
         val raw = File(tmp.root, "mnt/media_rw/0601-E14E").apply { mkdirs() }

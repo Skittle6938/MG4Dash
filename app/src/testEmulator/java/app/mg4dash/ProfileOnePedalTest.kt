@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * A profile asking for one-pedal (29/11, owner): strong regeneration first, then one-pedal after the dependency gap, so
+ * A profile asking for one-pedal (29/11): strong regeneration first, then one-pedal after the dependency gap, so
  * that a one-pedal the car refuses (battery too full) leaves it on strong. Never checked, never reported.
  */
 @RunWith(RobolectricTestRunner::class)

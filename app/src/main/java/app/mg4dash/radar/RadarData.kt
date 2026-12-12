@@ -221,7 +221,7 @@ object RadarData {
         app.mg4dash.system.FileWrites.write(File(dir(base), BASELINE), "")
     }
 
-    // ── What the daily cleaning keeps (#111, owner 06/12) ──
+    // ── What the daily cleaning keeps (#111, the owner 06/12) ──
 
     /** The areas that are not protected kept to this much; over it, the least recently used go down to [OTHER_TRIM_BYTES]. */
     const val OTHER_KEEP_BYTES = 100L * 1024 * 1024

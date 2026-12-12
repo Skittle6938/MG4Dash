@@ -6,7 +6,7 @@ import app.mg4dash.BuildConfig
 import app.mg4dash.car.ReadyState
 
 /**
- * 09/12, owner: at that day's 17:14 start, Android started SystemUI 4 ms before it registered the overlays' paths (in
+ * 09/12: at that day's 17:14 start, Android started SystemUI 4 ms before it registered the overlays' paths (in
  * the 45 boots before, the overlays came 40 to 250 ms first), so SystemUI ran the whole trip without them: the car's
  * own fog light button and climate popup, both overlays still enabled. Seen in this boot's log (its two lines), with
  * one of our overlays enabled: SystemUI restarted once, in P and out of a call, so that it loads them (the system bar

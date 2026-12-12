@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 08/12 (owner 13:29, the logo of the xp18 off-centre in three-quarter view): on every wheel, in both views, the logo at
+ * 08/12 (13:29, the logo of the xp18 off-centre in three-quarter view): on every wheel, in both views, the logo at
  * the hub turns on itself. Its round outline (the octagon, the ring around the badge) is symmetric through its centre:
  * that centre is found in each frame of a whole turn, and must not move.
  */

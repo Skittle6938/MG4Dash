@@ -318,7 +318,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     internal fun state(on: Boolean, w: Int, h: Int, reason: Int? = null) {
         linkShowing = on
         main.removeCallbacks(waitRun)
-        // Shown as it comes (owner, 29/11): MG4Dash asks for exactly its card's size, MG4Link sends a picture of exactly
+        // Shown as it comes (29/11): MG4Dash asks for exactly its card's size, MG4Link sends a picture of exactly
         // that size; nothing resized here
         if (on && w > 0 && h > 0 && (w != sentW || h != sentH)) Log.w(TAG, "MG4Link draws ${w}x$h, the card asked ${sentW}x$sentH")
         // An older MG4Link's whole main picture instead of the extra map: the face, not a cut picture

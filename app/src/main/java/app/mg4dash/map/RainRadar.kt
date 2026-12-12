@@ -106,6 +106,8 @@ class RainRadar(private val context: Context) : Overlay() {
         if (loop?.isActive == true) return
         mapView = map
         val s = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scope = it }
+        // A frame kept from before the pause: its credit again, the tiles the view now needs
+        frame?.takeIf { !due(frameAt, System.currentTimeMillis()) }?.let { f -> map.post { onCredit?.invoke(credit(f)) }; map.post { moved() } }
         loop = s.launch {
             // Checked every [TICK_MS]: a map shown again gets its radar soon, a hidden one asks nothing
             while (isActive) {
@@ -115,9 +117,14 @@ class RainRadar(private val context: Context) : Overlay() {
         }
     }
 
-    fun stop() {
+    /**
+     * Stops fetching. [free] (the option off): the tiles and the frame dropped. Otherwise (the map paused, back on the
+     * home screen) they stay, so the next [start] within [REFRESH_MS] asks nothing again (review 12/12).
+     */
+    fun stop(free: Boolean = true) {
         scope?.cancel()
         scope = null; loop = null; fetching = null; mapView = null
+        if (!free) return
         synchronized(bitmaps) { bitmaps.clear() }
         frame = null; frameAt = 0L
         onCredit?.invoke(null)

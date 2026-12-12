@@ -13,7 +13,7 @@ import app.mg4dash.R
 import app.mg4dash.ui.Themes
 
 /**
- * A Home Assistant command marked "ask first" (28/11, owner: a garage door opened by mistake): a big window over
+ * A Home Assistant command marked "ask first" (28/11: a garage door opened by mistake): a big window over
  * whatever is on screen, the command's name and two large buttons. Nothing is sent unless Confirm is pressed.
  */
 class HaConfirmActivity : Activity() {
@@ -69,7 +69,7 @@ class HaConfirmActivity : Activity() {
         }
         box.isClickable = true
         setContentView(root)
-        // Dash's full screen over this window too: without it the SAIC side bar came back with it (04/12, owner)
+        // Dash's full screen over this window too: without it the SAIC side bar came back with it (04/12)
         app.mg4dash.ui.Fullscreen.apply(this)
     }
 

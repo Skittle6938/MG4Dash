@@ -92,7 +92,7 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
             val light = Themes.isLight(c)
             if (app.mg4dash.system.Backgrounds.home(c, light) == null) return 0
             val a = Math.round(app.mg4dash.system.Backgrounds.opacity(c) * 2.55f)
-            // Black in the dark look, white in the light one (owner, 03/12)
+            // Black in the dark look, white in the light one (03/12)
             return (a shl 24) or (if (light) 0xFFFFFF else 0x000000)
         }
 

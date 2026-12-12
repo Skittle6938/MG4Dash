@@ -26,7 +26,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
     internal val plug = PlugAnimation(car, dashScale = 1f)
     /** The lamps over the car (27/11): daytime strips always, lit with the lights on in the dark theme. */
     val lights = HeadLights(context).apply { dark = !app.mg4dash.ui.Themes.isLight(context); car = this@CarStage.car }
-    /** The indicators, stop lights and turning wheels, as on the home's car card (#182, owner 07/12). */
+    /** The indicators, stop lights and turning wheels, as on the home's car card (#182, the owner 07/12). */
     val motion = CarMotion(context).apply { picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; car.followers.add(this) }
     /** The gear engaged, top right (27/11), with the parking brake telltale in P; hidden while unreadable. */
     private val gearView = GearView(context, kit)
@@ -194,14 +194,14 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
         val below = front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
-        // As with the bottom dock whatever the bar (owner 27/11); with the side bar the car comes down by half the rest
+        // As with the bottom dock whatever the bar (27/11); with the side bar the car comes down by half the rest
         val sh = (height - below - app.mg4dash.ui.Dock.bottomRoomPx(context)) / (groundAt1 + 40f)
         val s = app.mg4dash.ui.Dock.CAR_SCALE * if (height > 0 && sh > 0f) minOf(sw, sh) else sw
         val dy = if (height > 0) ((height - below - s * (groundAt1 + 40f)) / 2f).coerceAtLeast(0f) else 0f
         // Placed as in the mock-up (a 956 px wide stage): the three-quarter car is bigger and goes beyond the sides
         val cw = if (q) 1196f * s else 952f * s
         val k = cw / m.w
-        // The doors and windows' column on the right: the car centred in the room left of it (owner, 28/11)
+        // The doors and windows' column on the right: the car centred in the room left of it (28/11)
         val shift = openings?.let { kit.dp(OpeningsColumn.WIDTH_DP.toInt()) / 2f } ?: 0f
         val cx = (if (q) (w - 1606f * k) / 2 else (w - cw) / 2) - shift
         val top = (if (q) 42f * s - 78f * k else 58f * s) + dy

@@ -101,7 +101,7 @@ class WindowCalibrationTest {
         assertTrue("up $up", up in 5_700L..6_100L)
     }
 
-    /** 10/12 (owner): no lever condition; SWI181's unreadable lever had blocked it (#198). Here the lever reads as unknown. */
+    /** 10/12 : no lever condition; SWI181's unreadable lever had blocked it (#198). Here the lever reads as unknown. */
     @Test fun startsWhateverTheLever() {
         wizard()
         assertEquals("closing: held up", CarWindows.UP, sent.last { it.first == Win.REAR_RIGHT }.second)

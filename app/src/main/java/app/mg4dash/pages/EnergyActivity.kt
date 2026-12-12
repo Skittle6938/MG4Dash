@@ -31,7 +31,7 @@ class EnergyActivity : PageActivity() {
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_energy)
-    /** No text smaller than the Vehicle page's drive modes (04/12, owner). */
+    /** No text smaller than the Vehicle page's drive modes (04/12). */
     override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
     override val page = app.mg4dash.ui.Dock.Page.ENERGY
 
@@ -108,7 +108,7 @@ class EnergyActivity : PageActivity() {
     /** Smaller chips whose row is as tall as they are, plus room for the selected outline (26/11: cut at top and bottom). */
     private fun fitChips(row: LinearLayout, byText: Boolean = false) {
         row.setPadding(0, kit.dp(2), 0, kit.dp(2)); row.clipToPadding = false; row.clipChildren = false
-        // Bigger (04/12, owner), fitted to each chip in every language: two lines where a label is long (the tabs)
+        // Bigger (04/12), fitted to each chip in every language: two lines where a label is long (the tabs)
         row.children().forEach { v -> (v as TextView); v.setPadding(kit.dp(10), kit.dp(3), kit.dp(10), kit.dp(3)); app.mg4dash.ui.FitText.apply(v, 20f, 13f, lines = 2); v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(50) } }
         // Each chip as wide as its label needs on two lines (a long "since the last charge" next to "Charges"), never under
         // its longest word: the long languages are then not cut
@@ -133,7 +133,7 @@ class EnergyActivity : PageActivity() {
         // Sized by the width, and by the height left above the actions as with the bottom dock, whatever the bar:
         // with that dock the car ran under the charge button (#141). From its top to the ground: 307 units of s.
         // With the side bar, the height left over is shared above and below the car. About the size of the
-        // Vehicle page's car in profile (owner 27/11).
+        // Vehicle page's car in profile (27/11).
         // The actions' usual height (charge button and current), not their current one: the car keeps its size when
         // V2L hides the current and the charge button
         val room = actions.bottom - maxOf(actions.height, kit.dp(ACTIONS_DP)) - kit.dp(8) - top0
@@ -341,7 +341,7 @@ class EnergyActivity : PageActivity() {
         setPeriod = pSet
         period = prefs.consumptionPeriod.coerceIn(0, 2)
         pSet(period)
-        // Two rows of two (04/12, owner: no text under 20 sp): each tab's name on one line, whatever the language
+        // Two rows of two (04/12: no text under 20 sp): each tab's name on one line, whatever the language
         val tabs = pRow.children(); pRow.removeAllViews()
         val pGrid = kit.column()
         tabs.chunked(2).forEachIndexed { r, pair ->
@@ -459,7 +459,7 @@ class EnergyActivity : PageActivity() {
                 cornerRadius = kit.dp(14).toFloat(); setColor((c and 0x00FFFFFF) or (0x1E shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x70 shl 24))
             }
             liveTitle.setTextColor(c)
-            // Plugged in but paused or done: the car's state, not "in progress" (owner, 01/12/2026)
+            // Plugged in but paused or done: the car's state, not "in progress" (01/12/2026)
             val car = CarBridge.state.value
             liveTitle.text = if (app.mg4dash.energy.ChargeLog.flowing(live, car)) getString(R.string.chg_now_kind, app.mg4dash.ui.ChargeText.badge(live.kind))
                 else app.mg4dash.ui.ChargeText.badge(live.kind) + " · " + app.mg4dash.car.VehicleState.chargeStatusLabel(car.chargeStatus)
@@ -629,7 +629,7 @@ class EnergyActivity : PageActivity() {
             Triple(getString(R.string.en_battery_heat), heat, violet).takeIf { showHeat },
             Triple(getString(R.string.en_accessories), acc, orange))
         // Built again only when its lines change (battery heating shown or not); else only the figures are written:
-        // rebuilt at every refresh, the figures blinked (04/12, owner)
+        // rebuilt at every refresh, the figures blinked (04/12)
         val names = rows.map { it.first }
         if (names != legendNames) {
             legendNames = names; legendValues.clear(); legend.removeAllViews()

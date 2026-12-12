@@ -51,7 +51,7 @@ class BigDockTest {
         assertTrue("six buttons: ${clickable(bar)}", clickable(bar) >= 6)
     }
 
-    /** The wide bar is Grand affichage's bar (28/11, owner), and adds nothing to it in that mode: the same pixels both ways. */
+    /** The wide bar is Grand affichage's bar (28/11), and adds nothing to it in that mode: the same pixels both ways. */
     @Test fun wideBarIsGrandAffichagesBar() {
         prefs.raw.edit().putBoolean("vertical_dock", true).putBoolean("wide_bar", true).putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", Prefs.STYLE_BIG).commit()
         val bigAndWide = home().findViewById<View>(R.id.dock).layoutParams.width

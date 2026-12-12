@@ -83,7 +83,7 @@ object WebEngine {
     const val NEEDED = 2 * SIZE + 150_000_000L
 
     /**
-     * The installer's answer waited for this long before saying it did not come (owner's car, 07/11: 3 s from the
+     * The installer's answer waited for this long before saying it did not come (the test car, 07/11: 3 s from the
      * commit to INSTALL_SUCCEEDED); a confirmation window shown meanwhile counts in it. A later answer still shows.
      */
     const val ANSWER_MS = 15 * 60_000L

@@ -9,7 +9,7 @@ import android.util.TypedValue
 import android.widget.TextView
 
 /**
- * A text as big as its room allows (04/12, owner: no text as small as before on the Vehicle and Energy pages): from
+ * A text as big as its room allows (04/12: no text as small as before on the Vehicle and Energy pages): from
  * [max] sp down to [min] sp, the largest size whose text holds in the view's width on at most its lines, whatever the
  * language. Followed when the text or the width changes. The view's width must be set by its parent (a weight, a fixed
  * width, match_parent), not by its own text.

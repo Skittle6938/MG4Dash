@@ -38,7 +38,7 @@ class PopupTempTest {
     }
 
     /**
-     * 10/12 (owner): at the first opening after a start the car's own number stayed until the set point changed. The
+     * 10/12 : at the first opening after a start the car's own number stayed until the set point changed. The
      * set point range is learned after the drawing was made, outside the car's state: the same state read again then
      * draws the calibrated number, and the shown pop-up reads it again at each refresh.
      */

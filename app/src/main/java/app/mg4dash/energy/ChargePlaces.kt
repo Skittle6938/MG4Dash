@@ -11,7 +11,7 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * Where a charge took place (owner Q4, 01/12/2026), from its position at plugging in:
+ * Where a charge took place (Q4, 01/12/2026), from its position at plugging in:
  * 1. a place the driver already named, within [NEAR_M] (a session renamed there: "Maison", "Travail");
  * 2. the nearest charging station on OpenStreetMap, within [NEAR_M] (Overpass: its name, else its operator);
  * 3. the street address (Nominatim, as the weather's town);
@@ -31,14 +31,14 @@ object ChargePlaces {
         return sessions.filter { it.id != except && !it.name.isNullOrBlank() && near(it, lat, lon) }.maxByOrNull { it.start }?.name
     }
 
-    /** The last price used near there for the same kind of charge (owner: proposed again the next time). */
+    /** The last price used near there for the same kind of charge (the owner: proposed again the next time). */
     fun lastPriceNear(sessions: List<ChargeSession>, lat: Double?, lon: Double?, kind: ChargeKind, except: Long = -1): ChargeSession? {
         if (lat == null || lon == null || kind == ChargeKind.V2L) return null
         return sessions.filter { it.id != except && it.kind == kind && near(it, lat, lon) && (it.price != null || it.paid != null || it.free) }
             .maxByOrNull { it.start }
     }
 
-    /** The last session at the same place (within [NEAR_M]) of the same kind: the dashed comparison (owner Q3). */
+    /** The last session at the same place (within [NEAR_M]) of the same kind: the dashed comparison (Q3). */
     fun previousAt(sessions: List<ChargeSession>, s: ChargeSession): ChargeSession? {
         val lat = s.lat ?: return null; val lon = s.lon ?: return null
         return sessions.filter { it.id != s.id && it.kind == s.kind && it.start < s.start && near(it, lat, lon) }.maxByOrNull { it.start }

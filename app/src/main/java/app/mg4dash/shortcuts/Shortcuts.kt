@@ -415,7 +415,7 @@ object Shortcuts {
     }
 
     /**
-     * The chosen HA command's last step (28/11, owner): a box "Ask for confirmation first" (for a garage door, a gate…),
+     * The chosen HA command's last step (28/11): a box "Ask for confirmation first" (for a garage door, a gate…),
      * the shortcut kept only with the usual OK button.
      */
     private fun confirmChoice(activity: Activity, prefs: Prefs, slot: Slot.Ha, onPick: (Slot.Ha) -> Unit) {
@@ -465,7 +465,7 @@ object Shortcuts {
             setPadding(kit.dp(20), 0, kit.dp(20), 0)
             addView(search, LinearLayout.LayoutParams(-1, -2))
             // An explicit height: the head unit's dialog layout does not give a weight the free space. Exactly the
-            // window's room under the search field (02/12, owner: the list was taller, and the window's scrolling area
+            // window's room under the search field (02/12: the list was taller, and the window's scrolling area
             // drew its faded edge over the last rows)
             search.measure(android.view.View.MeasureSpec.UNSPECIFIED, android.view.View.MeasureSpec.UNSPECIFIED)
             val room = app.mg4dash.ui.Rows.contentRoom(activity) - search.measuredHeight - kit.dp(SEARCH_LIST_MARGIN_DP)
@@ -505,7 +505,7 @@ object Shortcuts {
         else -> "homeassistant/toggle"
     }
 
-    /** Commands sent only after a big confirmation window (28/11, owner: a garage door, a gate). */
+    /** Commands sent only after a big confirmation window (28/11: a garage door, a gate). */
     private const val KEY_CONFIRM = "ha_confirm"
 
     fun asksFirst(prefs: Prefs, entityId: String) = entityId in (prefs.raw.getStringSet(KEY_CONFIRM, null) ?: emptySet())

@@ -331,7 +331,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
         fun paint() {
             group.removeAllViews()
             val state = CarBridge.state.value
-            // Only what can apply with the profile's own choices (28/11, owner): steering and pedal in Custom, climate
+            // Only what can apply with the profile's own choices (28/11): steering and pedal in Custom, climate
             // settings with the climate on…; shown again as soon as a choice makes them possible
             fields.filter { (it.availableIn(state) || it in draft) && app.mg4dash.system.ProfileVehicle.appliesWith(a, it, draft, state) }.forEach { f ->
                 // A lane mode this car does not offer shows its equivalent; the profile keeps its value until saved
@@ -379,7 +379,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             addView(Rows.titleBar(a, null, p.name + " · " + label(category.title)) { d.dismiss() })
             addView(scroll(group).apply {
                 isScrollbarFadingEnabled = false
-                // No faded edge over the last rows (02/12, owner): the scroll bar says there is more
+                // No faded edge over the last rows (02/12): the scroll bar says there is more
                 isVerticalFadingEdgeEnabled = false
             }, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(LinearLayout(a).apply {

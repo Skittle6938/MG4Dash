@@ -834,15 +834,38 @@ object CarBridge {
     /** A climate command of MG4Dash's (the driver's) since the limits test began: the test stops, the driver's setting kept. */
     private class ProbeStopped : Exception("a command of the driver's: test stopped")
     private fun driverSinceProbe() = ownCommandAt > probeStartedAt
+    /** A set point of the driver's (through MG4Dash) since the test began: the car keeps it, nothing is put back. */
+    private fun driverTempSinceProbe() = ownTempAt > probeStartedAt
+
+    /**
+     * After the limits test, stopped or not (review 12/12): the set point the test began from is sent back when the car
+     * still reads one of the test's own values and the driver set none since, so a fan or power touch during the test
+     * never leaves 15.5 or 31.5 as the set point.
+     */
+    internal fun restoreAfterProbe(read: Float?, testValues: Collection<Float>, driverTemp: Boolean): Boolean =
+        !driverTemp && read != null && testValues.any { Math.abs(read - it) <= 0.51f }
 
     private suspend fun probe(legacy: Boolean, orig: Float) {
-        fun send(v: Float) {
-            if (driverSinceProbe()) throw ProbeStopped()
+        val tested = mutableListOf<Float>()
+        fun write(v: Float) {
             try { if (legacy) LegacyCar.temp(Math.round(v)) else hvac?.setDriverTemperature(v) }
             catch (e: Exception) { Log.i(TAG, "set point limits test: $v refused (${e.message})") }
         }
+        fun send(v: Float) {
+            if (driverSinceProbe()) throw ProbeStopped()
+            tested += v
+            write(v)
+        }
         fun read(): Float? = if (legacy) LegacyCar.drvTempRaw()?.takeIf { it > 0 }?.toFloat()
             else safe { hvac?.driverTemperature }?.takeIf { !it.isNaN() && it > 0f }
+        try { probeSteps(legacy, orig, ::send, ::read) } finally {
+            // Stopped or done: the driver's set point back unless the driver chose one meanwhile
+            val r = read()
+            if (restoreAfterProbe(r, tested, driverTempSinceProbe())) { write(orig); Log.i(TAG, "set point limits test: $orig put back (read $r)") }
+        }
+    }
+
+    private suspend fun probeSteps(legacy: Boolean, orig: Float, send: (Float) -> Unit, read: () -> Float?) {
         Log.i(TAG, "set point limits test (${if (legacy) "old SDK" else "A9"}), set point $orig")
         suspend fun limit(low: Boolean): Float? {
             // From a set point in the middle, so that any change read is the car's answer
@@ -861,7 +884,8 @@ object CarBridge {
         }
         val lo = limit(true)
         val hi = limit(false)
-        send(orig); delay(PROBE_WAIT_MS)
+        if (!driverSinceProbe()) send(orig)
+        delay(PROBE_WAIT_MS)
         // A set point sent turns the climate on: off again, as before the test
         val on = if (legacy) LegacyCar.powerOn() else safe { hvac?.hvacPowerStatus }
         if (probeSwitchesOff(on, driverSince = driverSinceProbe())) {
@@ -1080,6 +1104,8 @@ object CarBridge {
 
     /** Last climate command sent by MG4Dash (elapsedRealtime). */
     @Volatile private var ownCommandAt = 0L
+    /** Last set point sent by MG4Dash (elapsedRealtime). */
+    @Volatile private var ownTempAt = 0L
 
     /** A climate command leaves: noted; one that is not a profile's is the driver's (#179: the climate put back stops). */
     private fun ownCommand() {
@@ -1396,7 +1422,7 @@ object CarBridge {
         _drivePending.value = pending.keys.toSet()
         refused?.let {
             Log.w(TAG, "SET $it not confirmed by the car")
-            // One-pedal driving depends on the battery's charge: the car may rightly not turn it on, no message (owner, 28/11)
+            // One-pedal driving depends on the battery's charge: the car may rightly not turn it on, no message (28/11)
             if (!quietlyRefused(it)) _driveRefused.tryEmit(it)
         }
     }
@@ -1602,7 +1628,7 @@ object CarBridge {
     }
 
     /**
-     * The climate switched off from manual (02/12, owner): the wheel's centre held when the climate was in manual, the
+     * The climate switched off from manual (02/12): the wheel's centre held when the climate was in manual, the
      * car having already put it in AUTO at the press. Back to manual with its settings first, then off, so it starts
      * again in manual next time. Sent whatever the state shown (the car's AUTO is not read back yet).
      */
@@ -1754,7 +1780,7 @@ object CarBridge {
         }.let { t -> if (t < VehicleState.tempFirst) min else if (t > VehicleState.tempLast) max else t }
         if (target == cur) return
         _state.write { it.copy(driverTemp = target) }   // immediate visual feedback
-        holdTemp = target to clock() + HOLD_MS
+        holdTemp = target to clock() + HOLD_MS; ownTempAt = android.os.SystemClock.elapsedRealtime()
         if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }
@@ -1798,7 +1824,7 @@ object CarBridge {
     fun setTempValue(target: Float) {
         if (target == _state.value.driverTemp) return
         _state.write { it.copy(driverTemp = target) }
-        holdTemp = target to clock() + HOLD_MS
+        holdTemp = target to clock() + HOLD_MS; ownTempAt = android.os.SystemClock.elapsedRealtime()
         if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }
@@ -1810,7 +1836,7 @@ object CarBridge {
      */
     fun restoreTemp(target: Float) {
         _state.write { it.copy(driverTemp = target) }
-        holdTemp = target to clock() + HOLD_MS
+        holdTemp = target to clock() + HOLD_MS; ownTempAt = android.os.SystemClock.elapsedRealtime()
         if (useLegacy) legacy("temp=$target") { LegacyCar.temp(Math.round(target)) }
         else { sentTemp(target); command("temp=$target") { it.setDriverTemperature(target) } }
     }

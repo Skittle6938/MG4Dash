@@ -46,7 +46,7 @@ object StyleWindow {
         stage.addView(head, FrameLayout.LayoutParams(-2, -2))
         var profile = false
         val (viewSeg, showView) = sk.segments(listOf(a.getString(R.string.sr_three_quarter), a.getString(R.string.sr_profile)), 16f) { i -> profile = i == 1; place(car, stage, look, profile) }
-        // Random, Three-quarter and Profile together under the car, centred, the same width each (28/11, owner)
+        // Random, Three-quarter and Profile together under the car, centred, the same width each (28/11)
         val under = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         stage.addView(under, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dp(20) })
         root.addView(stage, LinearLayout.LayoutParams(0, -1, 1f))
@@ -58,7 +58,7 @@ object StyleWindow {
         }
         val top = kit.row()
         top.addView(kit.text(a.getString(R.string.sr_style_title), 25f), kit.lp(0, -2, 1f))
-        // A close cross like the settings' windows (28/11, owner)
+        // A close cross like the settings' windows (28/11)
         top.addView(app.mg4dash.ui.Rows.closeButton(a) { dialog?.dismiss() })
         panel.addView(top, kit.lp(-1, -2))
         val content = kit.column()

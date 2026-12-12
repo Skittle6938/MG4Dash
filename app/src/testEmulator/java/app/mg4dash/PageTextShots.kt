@@ -17,7 +17,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * The Vehicle and Energy pages' texts (04/12, owner: none as small as before): both pages, dark and light, in English,
+ * The Vehicle and Energy pages' texts (04/12: none as small as before): both pages, dark and light, in English,
  * French and the longest languages, with the side bar and the bottom one. In build/screenshots/page_texts/.
  */
 @org.junit.experimental.categories.Category(Screenshot::class)

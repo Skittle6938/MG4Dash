@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** A new user gets the wide side bar (29/11, owner); an existing install keeps what it had, and the defaults come once. */
+/** A new user gets the wide side bar (29/11); an existing install keeps what it had, and the defaults come once. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class FirstInstallDefaultsTest {

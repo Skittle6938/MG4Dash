@@ -209,16 +209,16 @@ object Dock {
 
     /**
      * The height the bottom dock takes from a page. The Vehicle and Energy cars are sized as with it whatever the bar
-     * (#141, owner 27/11: the smaller car looks better and leaves room around it), centred in what is left otherwise.
+     * (#141, the owner 27/11: the smaller car looks better and leaves room around it), centred in what is left otherwise.
      */
-    /** A little smaller again than what fits (owner 27/11). */
+    /** A little smaller again than what fits (27/11). */
     const val CAR_SCALE = .88f
 
     fun bottomRoomPx(context: android.content.Context): Int = if (vertical(context)) (96 * context.resources.displayMetrics.density).toInt() else 0
 
     /**
      * The "wide bar" setting (#67) gives exactly Grand affichage's bar, for who keeps the standard home and only wants
-     * bigger menu buttons (28/11, owner). In Grand affichage it adds nothing: the bar is already enlarged there.
+     * bigger menu buttons (28/11). In Grand affichage it adds nothing: the bar is already enlarged there.
      */
     fun barDp(context: android.content.Context): Int = Math.round(BAR_DP * wideFactor(context))
 
@@ -571,7 +571,7 @@ object Dock {
             Page.SETTINGS -> SettingsActivity::class.java
             Page.APPS -> return
         }
-        // A screen under a page (the charge pages under Energy): its button goes back to the page itself (owner, 01/12/2026)
+        // A screen under a page (the charge pages under Energy): its button goes back to the page itself (01/12/2026)
         val under = page == current && !target.isInstance(activity)
         if (page == current && !under) return
         // Home (singleTask) closes the pages above it; between two pages,

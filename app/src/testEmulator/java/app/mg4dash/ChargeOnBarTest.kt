@@ -103,7 +103,7 @@ class ChargeOnBarTest {
     /** The baseline of [id] in the window. */
     private fun baseline(h: Home, id: Int): Int { val v = h.act.findViewById<TextView>(id); val a = IntArray(2); v.getLocationInWindow(a); return a[1] + v.baseline }
 
-    /** owner 23/11: the km always on the % line, plugged or not, in every place; the bar moves, never the km alone. */
+    /** the owner 23/11: the km always on the % line, plugged or not, in every place; the bar moves, never the km alone. */
     @Test fun rangeAlwaysOnThePercentLine() {
         for ((name, h) in listOf(
             "small, bar, scheduled, car range (photo 23/11)" to home(small, "map", "tl", bar = true, status = 9, cons = 3, shot = "range_small_bar_scheduled_car.png"),

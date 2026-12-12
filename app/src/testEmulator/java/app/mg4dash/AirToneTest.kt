@@ -59,7 +59,7 @@ class AirToneTest {
         assertEquals("raw 22, 15 outside: heating", AirTone.HEAT, AirTone.of(22f, 15f, ac = false))
     }
 
-    /** The bars (05/12, owner): orange heating, blue cooling, the neutral air's colour when it is shown neutral. */
+    /** The bars (05/12): orange heating, blue cooling, the neutral air's colour when it is shown neutral. */
     @Test fun setPointBar() {
         val heat = app.mg4dash.R.color.accent_heat; val cold = app.mg4dash.R.color.accent_cold
         assertEquals(heat, AirTone.barColour(AirTone.shown(AirTone.HEAT, alwaysNeutral = false)))

@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** Official releases write errors only to disk by default (06/12, owner); betas and -dev the whole log; the setting brings it back. */
+/** Official releases write errors only to disk by default (06/12); betas and -dev the whole log; the setting brings it back. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class LogOfficialTest {

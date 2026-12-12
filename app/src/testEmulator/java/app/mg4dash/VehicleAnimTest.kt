@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
 
 /**
- * 07/12 (owner): on the Vehicle page nothing comes before the car (its floor, lamps, pool of light, indicators, tyre
+ * 07/12 : on the Vehicle page nothing comes before the car (its floor, lamps, pool of light, indicators, tyre
  * labels), at the opening and at each switch between three-quarter and profile; the car alive as on the home's card,
  * only with the card's Animations option and never in maintenance.
  */

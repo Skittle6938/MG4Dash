@@ -829,7 +829,7 @@ object RadarRepo {
     @Volatile private var sizeAt = 0L
 
     /**
-     * The areas the daily cleaning keeps whatever their size or last use (#111, owner 06/12): each place prepared at the
+     * The areas the daily cleaning keeps whatever their size or last use (#111, the owner 06/12): each place prepared at the
      * radius chosen then (what its preparation downloads), the areas there before this rule, those around the car now.
      * Null while a preparation runs: nothing is trimmed then.
      */

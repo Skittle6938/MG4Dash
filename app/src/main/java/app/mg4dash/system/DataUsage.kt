@@ -11,7 +11,7 @@ import app.mg4dash.R
 import java.util.Calendar
 
 /**
- * Data used by MG4Dash on the car's 4G, by calendar month (02/12, owner: MG's 1 GB a month starts again on the 1st, the
+ * Data used by MG4Dash on the car's 4G, by calendar month (02/12: MG's 1 GB a month starts again on the 1st, the
  * counter does too), by use; the previous months kept a year to look back.
  *
  * The car's 4G is not a "mobile" network for Android: it goes through the T-box interface (tbox0),
@@ -38,12 +38,12 @@ object DataUsage {
         RADARS(0x4D470007, R.string.du_radars, R.color.text_sub),
         LYRICS(0x4D470008, R.string.du_lyrics, R.color.accent_battery),
         /**
-         * MG4Link's own traffic (02/12, owner: its updates mainly): it shares the system uid with MG4Dash, so it is told
+         * MG4Link's own traffic (02/12: its updates mainly): it shares the system uid with MG4Dash, so it is told
          * apart only by this tag, which MG4Link puts on its connections ([MG4LINK_TAG], the contract between the two).
          */
         MG4LINK(MG4LINK_TAG, R.string.du_mg4link, R.color.accent_energy_light),
         /**
-         * Radio Dash's own traffic (11/12, owner: the FM station logos it fetches): it shares the system uid too, so it is
+         * Radio Dash's own traffic (11/12: the FM station logos it fetches): it shares the system uid too, so it is
          * told apart only by this tag, which Radio Dash puts on its connections ([MG4RADIO_TAG], the contract between the
          * two). Last, the days stored before it keep their order and read 0 here.
          */

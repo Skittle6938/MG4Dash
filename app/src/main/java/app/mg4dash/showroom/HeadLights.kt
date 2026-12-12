@@ -8,7 +8,7 @@ import android.graphics.RectF
 import android.view.View
 
 /**
- * The car's lamps on the Vehicle page (27/11, mock-up approved by owner), drawn over the car in its picture's pixels.
+ * The car's lamps on the Vehicle page (27/11, mock-up approved by the owner), drawn over the car in its picture's pixels.
  * The daytime running strips (the row of thin LEDs at the top of each headlight): always, lightly, in both themes.
  * Lights on (VEH_SIDE_LGHT other than 0, a single state) and the dark theme: stronger strips, the projectors and the
  * rear lamp glowing, and a pool of light on the floor far ahead in the car's axis (never at the bumper's foot), drawn by
@@ -69,7 +69,7 @@ class HeadLights(context: Context) : View(context) {
     }
 
     /**
-     * The pool of light on the floor, well ahead in the car's axis (owner, 27/11): its centre, radii and rotation in this
+     * The pool of light on the floor, well ahead in the car's axis (27/11): its centre, radii and rotation in this
      * view's pixels, or null when the lights are not shown on. Drawn by the page over the left column ([BeamOverlay]):
      * this stage clips its children.
      */

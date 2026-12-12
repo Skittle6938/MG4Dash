@@ -114,7 +114,7 @@ object SettingsBackup {
 
     /**
      * One entry per backup: the stick is seen through its shared view (/storage/<id>) and its raw mount
-     * (/mnt/media_rw/<id>), two paths for the same file, so each backup was listed twice (owner 23/11).
+     * (/mnt/media_rw/<id>), two paths for the same file, so each backup was listed twice (23/11).
      * Same name and size: the same backup, the first path kept.
      */
     internal fun distinctBackups(files: List<File>): List<File> = files.distinctBy { it.name to it.length() }

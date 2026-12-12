@@ -48,7 +48,7 @@ class CarImage(context: Context) : View(context) {
     val shown: PaintShop.Config? get() = config
     /** Called when the car shown changes (another view, paint, place): a floor drawn elsewhere follows. */
     var onShown: (() -> Unit)? = null
-    /** The car's outline faded inwards over a few pixels, so it does not look cut out (both themes, owner 05/12, #178). */
+    /** The car's outline faded inwards over a few pixels, so it does not look cut out (both themes, the owner 05/12, #178). */
     var softEdge = true
     var onPainted: (() -> Unit)? = null
     /** Drawn over the settled car (never during its fade): the canvas, the car's picture and its config. */
@@ -59,7 +59,7 @@ class CarImage(context: Context) : View(context) {
     val settled: Boolean get() = image != null && previous == null && !fadeIn
 
     /**
-     * How much of what goes with the car is shown (07/12, owner: the floor, the lamps, the indicators and the tyre labels
+     * How much of what goes with the car is shown (07/12: the floor, the lamps, the indicators and the tyre labels
      * never before the car): 0 while no picture is there (opening, another view being painted), the car's own fade-in
      * while it comes from nothing, 1 once shown (a new paint's cross-fade keeps them shown).
      */

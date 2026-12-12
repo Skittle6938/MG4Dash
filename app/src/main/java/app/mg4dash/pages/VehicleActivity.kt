@@ -53,7 +53,7 @@ class VehicleActivity : PageActivity() {
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
     override val pageTitle get() = getString(R.string.title_vehicle)
-    /** No text smaller than the drive modes' names (04/12, owner). */
+    /** No text smaller than the drive modes' names (04/12). */
     override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
     override val page = app.mg4dash.ui.Dock.Page.VEHICLE
 
@@ -104,13 +104,13 @@ class VehicleActivity : PageActivity() {
     }
 
     override fun buildBody() {
-        // The frames' backgrounds (owner, 27/11): half see-through in the dark theme, the headlights' light passing behind them
+        // The frames' backgrounds (27/11): half see-through in the dark theme, the headlights' light passing behind them
         val dark = !app.mg4dash.ui.Themes.isLight(this)
         sk = ShowroomKit(this, kit, cardAlpha = if (dark) 0xBF else 0xF2, tileAlpha = if (dark) 0xBF else 0xF7)
         look = CarLook(this)
         header.addView(headButton(R.string.vh_sound) { startActivity(android.content.Intent(this, SoundActivity::class.java)) }, kit.lp(-2, -2, r = 12))
         header.addView(headButton(R.string.vh_saic) { Apps.open(this, Apps.stock(this, Apps.VEHICLE, Apps.VEHICLE_HMI), "SAIC") }, kit.lp(-2, -2, r = 12))
-        // MG4Control's button only when it is installed (owner, 28/11)
+        // MG4Control's button only when it is installed (28/11)
         if (mg4ControlInstalled(this)) header.addView(kit.text(getString(R.string.vh_mg4control), 18f, R.color.on_action).apply {
             setPadding(kit.dp(20), kit.dp(12), kit.dp(20), kit.dp(12))
             setBackgroundResource(R.drawable.bg_aa_tile)
@@ -127,7 +127,7 @@ class VehicleActivity : PageActivity() {
             onLock = { val l = openings.locked; lifecycleScope.launch(Dispatchers.IO) { if (l != null) CarBridge.setDoors(!l) else CarBridge.lockDoors() } },
             onWindows = { open -> app.mg4dash.car.CarWindows.all(open, "vehicle page") },
             onStop = { app.mg4dash.car.CarWindows.stopAll("vehicle page") },
-            // C, the windows' stored position, shared with the home card (04/12, owner)
+            // C, the windows' stored position, shared with the home card (04/12)
             onMemory = { store -> app.mg4dash.cards.WindowMemory.press(this, store) { openings.memorySet = true } })
         openings.memorySet = app.mg4dash.cards.WindowMemory.get(this) != null
         stage.mountOpenings(openings)
@@ -148,7 +148,7 @@ class VehicleActivity : PageActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 launch { while (true) { refreshTires(); renderTrips(); kotlinx.coroutines.delay(5_000) } }
-                // The car alive as on the home's card (#182, owner 07/12): indicators, stop lights, wheels; its option is the card's
+                // The car alive as on the home's card (#182, the owner 07/12): indicators, stop lights, wheels; its option is the card's
                 launch {
                     var braking = false
                     try {
@@ -327,7 +327,7 @@ class VehicleActivity : PageActivity() {
         soc = kit.text("", 28f, R.color.accent_energy, light = true)
         big.addView(range, kit.lp(0, -2, 1f)); big.addView(soc)
         r.addView(big, kit.lp(-1, -2, t = 6))
-        // A continuous bar, the Energy card's own (owner, 28/11), its trip start marker without the bubble
+        // A continuous bar, the Energy card's own (28/11), its trip start marker without the bubble
         socGauge = app.mg4dash.ui.SocBar(this).apply { currentBubble = false }
         r.addView(socGauge, kit.lp(-1, kit.dp(if (tight) 24 else 30), t = 6))
         val cr = kit.row()

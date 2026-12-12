@@ -15,11 +15,11 @@ import android.graphics.Shader
  * The windows going down in the car's doors (validated mock-up, 28/11): nothing drawn when closed; the open part cut
  * out of the car with the cabin seen through it, what is left of the glass barely tinted, its top edge a faint line. Masks rendered from the 3D model in the car pictures' frame (`q_win_*` three-quarter, `s_win_*` profile),
  * cropped to each window; the visible side is the left one: f = front left, r = rear left.
- * owner asked twice for it darker: the glass and its line stay barely visible.
+ * the owner asked twice for it darker: the glass and its line stay barely visible.
  */
 class WindowGlass(private val context: Context) {
     /**
-     * Seen through the open windows (owner, 28/11): the cabin rendered from the 3D model (`*_winin_day` light theme,
+     * Seen through the open windows (28/11): the cabin rendered from the 3D model (`*_winin_day` light theme,
      * `*_winin_night` dark), the page showing where it is see-through (the far side's tinted windows).
      */
     private val light = app.mg4dash.ui.Themes.isLight(context)

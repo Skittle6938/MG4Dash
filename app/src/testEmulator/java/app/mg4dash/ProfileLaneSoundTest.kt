@@ -92,7 +92,7 @@ class ProfileLaneSoundTest {
     }
 
     /**
-     * #209 (11/12, owner's car): the car says "unknown" (100) for the sound until something writes it, then confirms in
+     * #209 (11/12, the test car): the car says "unknown" (100) for the sound until something writes it, then confirms in
      * 0.5 s. [carAnswers] is what the car does with each write, given the value sent.
      */
     private fun unknownStart(lasMode: Int?, soundUnknown: Boolean = true, known: Int? = null, ms: Long = 200_000,
@@ -138,16 +138,19 @@ class ProfileLaneSoundTest {
         assertEquals(listOf(0), unknownStart(lasMode = 3, soundUnknown = false, known = 1, ms = 30_000) { _, v -> carSays(v) })
     }
 
-    /** The car keeps the value, then puts "on" back by itself: written once more, kept then. */
-    @Test fun carPuttingTheOtherValueBackGetsItAgain() {
+    /**
+     * The car confirms the value, then it changes (the driver, review 12/12): the watch ended at the confirmation, so
+     * nothing is written over it.
+     */
+    @Test fun aChangeAfterTheConfirmationStays() {
         val sent = unknownStart(lasMode = 2, ms = 10_000) { _, v -> carSays(v) }.toMutableList()
         assertEquals(listOf(0), sent)
         ProfileVehicle.sendHook = { f, v -> if (f == PresetField.LANE_SOUND) { sent += v; carSays(v) }; true }
         carSays(1)
         idle(200_000)
         ProfileVehicle.sendHook = null
-        assertEquals(listOf(0, 0), sent)
-        assertEquals(0, CarBridge.state.value.assist[sound])
+        assertEquals(listOf(0), sent)
+        assertEquals(1, CarBridge.state.value.assist[sound])
         assertEquals(emptyList<String>(), laneToasts())
     }
 

@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 /**
- * The media card on the radio (29/11, owner), in every place that can hold it, in every layout, Grand affichage's
+ * The media card on the radio (29/11), in every place that can hold it, in every layout, Grand affichage's
  * included: either the frequency under the RDS name is shown and nothing is cut, or it is hidden and it would not have
  * fitted. The normal medium, tall, large and wide places show it, as in 1.8.1-beta3.
  */

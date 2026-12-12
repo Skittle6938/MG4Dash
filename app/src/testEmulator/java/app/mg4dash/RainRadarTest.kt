@@ -52,7 +52,7 @@ class RainRadarTest {
         assertTrue("clock moved back", RainRadar.due(t, t - 1))
     }
 
-    /** owner 09/12: on, the map comes out to zoom 11; the driver's choice then kept; off, the zoom before back. */
+    /** the owner 09/12: on, the map comes out to zoom 11; the driver's choice then kept; off, the zoom before back. */
     @Test fun theZoomFollowsTheRadar() {
         val p = Prefs(RuntimeEnvironment.getApplication())
         p.raw.edit().remove("map_radar").remove("map_zoom_before_radar").putInt("map_zoom", 16).commit()

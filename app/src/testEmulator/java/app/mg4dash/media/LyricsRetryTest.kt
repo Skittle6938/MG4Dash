@@ -40,7 +40,7 @@ class LyricsRetryTest {
         assertEquals(Attempt.Done("lyrics"), r); assertEquals(listOf(10_000L, 10_000L), waits)
     }
 
-    /** owner's rule (27/11): a Wi-Fi connected, the Wi-Fi only; none, the mobile network and Android's default. */
+    /** the owner's rule (27/11): a Wi-Fi connected, the Wi-Fi only; none, the mobile network and Android's default. */
     @Test fun wifiOnlyWhenConnectedMobileOtherwise() {
         val wifi = app.mg4dash.system.Download.Pick(null, "Wi-Fi #1", true, wifi = true)
         val mobile = app.mg4dash.system.Download.Pick(null, "mobile #2", true)

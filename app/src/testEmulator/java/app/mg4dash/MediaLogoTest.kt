@@ -210,7 +210,7 @@ class MediaLogoTest {
         return out
     }
 
-    /** An FM logo (12/12, owner): texts placed as on a DAB picture, in the theme's colours; only the logo toned down. */
+    /** An FM logo (12/12): texts placed as on a DAB picture, in the theme's colours; only the logo toned down. */
     @Test fun logoTextsSitAsOnADabPicture() {
         val cover = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7A5C3A.toInt()) }
         for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
@@ -237,7 +237,7 @@ class MediaLogoTest {
         }
     }
 
-    /** The watermark layout (12/12, owner): the logo on black as in Radio Dash, then exactly as a DAB picture. */
+    /** The watermark layout (12/12): the logo on black as in Radio Dash, then exactly as a DAB picture. */
     @Test fun watermarkLayout() {
         val app = RuntimeEnvironment.getApplication()
         for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
@@ -284,7 +284,7 @@ class MediaLogoTest {
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
 
-    /** Watermark with a wide, a tall and a square logo (12/12, owner): always on the right edge, centred in the height; opaque ones extended and faded as a DAB picture. */
+    /** Watermark with a wide, a tall and a square logo (12/12): always on the right edge, centred in the height; opaque ones extended and faded as a DAB picture. */
     @Test fun watermarkShapes() {
         val app = RuntimeEnvironment.getApplication()
         fun logo(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
@@ -387,7 +387,7 @@ class MediaLogoTest {
         val c = Canvas(b); val p = Paint(); c.drawColor(0xFF3050A0.toInt()); p.color = 0xFFE0C020.toInt(); c.drawRect(60f, 40f, 260f, 200f, p)
     }
 
-    /** On the right, a see-through logo on its own tile of Radio Dash's background (12/12, owner); opaque logos as before; FM and DAB+ alike. */
+    /** On the right, a see-through logo on its own tile of Radio Dash's background (12/12); opaque logos as before; FM and DAB+ alike. */
     @Test fun seeThroughLogoOnATile() {
         fun letters(colour: Int) = Bitmap.createBitmap(300, 120, Bitmap.Config.ARGB_8888).also { b ->
             val c = Canvas(b); val p = Paint(); p.color = colour; c.drawRect(0f, 20f, 80f, 100f, p); c.drawRect(110f, 20f, 190f, 100f, p); c.drawRect(220f, 20f, 300f, 100f, p)
@@ -434,7 +434,7 @@ class MediaLogoTest {
         }
     }
 
-    /** A solid logo with rounded corners (Voltage-like) is solid; its corners take its left edge's colour (12/12, owner). */
+    /** A solid logo with rounded corners (Voltage-like) is solid; its corners take its left edge's colour (12/12). */
     @Test fun roundedSolidLogoIsSolid() {
         // 320 px red square, corners of radius 56 px see-through: about 5 % of the samples, as Voltage's file
         val rounded = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888).also { b ->

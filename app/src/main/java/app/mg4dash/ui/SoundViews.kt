@@ -69,7 +69,7 @@ class SoundFieldView(context: Context) : View(context) {
         val w = width.toFloat(); val h = height.toFloat()
         // Photo scaled to the available height, front at the top
         // (the photo has a transparent margin: let it overlap the front / rear labels a little)
-        // 85 % of the height left (owner, 27/11: the render was too big), centred
+        // 85 % of the height left (27/11: the render was too big), centred
         val ch = (h - 16 * d) * .85f
         val ratio = 0.6f   // the render: 720 × 1200, nose at the top
         val cw = ch * ratio

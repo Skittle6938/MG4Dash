@@ -53,7 +53,7 @@ object PlugActions {
                 val status = s.chargeStatus ?: return@collect
                 if (pluggedIn(previous, status)) {
                     if (prefs.plugEnergyPage) {
-                        // The live charge page when the history records it (owner Q8, 01/12/2026), else the Energy page
+                        // The live charge page when the history records it (Q8, 01/12/2026), else the Energy page
                         val page = if (prefs.chargeHistory) ChargeActivity::class.java else EnergyActivity::class.java
                         Log.i(TAG, "plugged in (state $status): ${page.simpleName}")
                         withContext(Dispatchers.Main) {

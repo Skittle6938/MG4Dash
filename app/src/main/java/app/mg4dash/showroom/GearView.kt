@@ -12,7 +12,7 @@ import app.mg4dash.ui.Kit
 import app.mg4dash.ui.Themes
 
 /**
- * The gear lever's position on the Vehicle page (27/11, mock-up approved by owner): the letters P R N D, the one engaged
+ * The gear lever's position on the Vehicle page (27/11, mock-up approved by the owner): the letters P R N D, the one engaged
  * big and underlined; shown, not set (no chip to press). The car gives no parking brake state: the red (P) telltale on
  * the left is lit in P, where the MG4 applies its electric brake by itself.
  */

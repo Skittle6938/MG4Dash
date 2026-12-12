@@ -18,7 +18,7 @@ enum class ChargeKind(val code: String) {
 class ChargePoint(val t: Long, val soc: Float, val kw: Float, val volt: Float, val amp: Float, val kwh: Float, val gap: Boolean = false)
 
 /**
- * One charge (AC or DC) or V2L discharge, from plugging in to unplugging (owner's choices of 01/12/2026, see
+ * One charge (AC or DC) or V2L discharge, from plugging in to unplugging (the owner's choices of 01/12/2026, see
  * ChargeLog). Everything is measured by MG4Dash: the car gives no power and no kWh counter, so the energy is the
  * battery's voltage × current, every second. [name] is the driver's own name for it; otherwise [station] (the
  * charging station found on OpenStreetMap), then [address], then the kind and the date ([title]).

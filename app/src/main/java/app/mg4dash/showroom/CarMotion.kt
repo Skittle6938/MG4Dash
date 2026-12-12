@@ -16,8 +16,8 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * The car card's car alive (#182, owner 07/12, an option on by default): the indicators blink on the drawn car (a short
- * orange stroke with a little glow where owner marked them: the black slot under the headlight, the mirror's seam and the
+ * The car card's car alive (#182, the owner 07/12, an option on by default): the indicators blink on the drawn car (a short
+ * orange stroke with a little glow where the owner marked them: the black slot under the headlight, the mirror's seam and the
  * rear indicator beside the lamp's red bar; 0.4 s on, 0.4 s off), and the wheels turn with the car's speed, backwards in R. Drawn over [CarImage] in its picture's pixels, as
  * [HeadLights]: only this light layer is redrawn, at each blink's edge and, while the wheels turn, 30 times a second;
  * nothing at all while the car stands with its indicators off.
@@ -38,7 +38,7 @@ class CarMotion(context: Context) : View(context) {
     /** The indicator shown now (tests). */
     internal val shownSignal: Signal get() = signal
     private var signalSince = 0L
-    /** The stop lights: lit, steady, while the brake pedal is pressed (owner 22:13). */
+    /** The stop lights: lit, steady, while the brake pedal is pressed (22:13). */
     private var brake = false
     internal val shownBrake: Boolean get() = brake
     /** The wheels' turning speed now, and the one it goes to (a new speed read changes the turning speed, never the angle). */
@@ -130,7 +130,7 @@ class CarMotion(context: Context) : View(context) {
     /**
      * The wheels moved on to [now] (ms): the turning speed goes linearly towards the speed read (at most [ACCEL] °/s²),
      * the angle adds speed × the real time since the last frame. A running total, linear, never set back: no jump at a
-     * turn, a spoke or a new speed read (owner 19:23). Standing, the wheels stay where they are.
+     * turn, a spoke or a new speed read (19:23). Standing, the wheels stay where they are.
      */
     internal fun advance(now: Long) {
         if (degPerSec == 0f && target == 0f) { lastFrame = 0L; return }
@@ -147,7 +147,7 @@ class CarMotion(context: Context) : View(context) {
     // The wheels: each rim cut once from the car's picture as a round disc, then drawn turned over the still one.
     // A rim is a circle seen at an angle: its lip an ellipse, its hub not at the ellipse's centre (the rim is dished and
     // seen in perspective). The disc is put on it by a projective map that keeps the lip on the ellipse and the disc's
-    // centre on the hub, so the turning rim neither wobbles nor drifts (owner 19:06, "not round" in three-quarter view).
+    // centre on the hub, so the turning rim neither wobbles nor drifts (19:06, "not round" in three-quarter view).
 
     /**
      * The moving face in the plane of the wheel. [toRender] projects it onto the car and [still] holds the brake
@@ -401,7 +401,7 @@ class CarMotion(context: Context) : View(context) {
             c.save()
             c.translate(box.left + h.x * k, box.top + h.y * k)
             c.rotate(h.rot)
-            // A soft glow, not a big halo (owner 19:06): a narrow light, a faint spread around it
+            // A soft glow, not a big halo (19:06): a narrow light, a faint spread around it
             haloPaint.alpha = (h.strength * GLOW * 255).toInt()
             c.save(); c.scale(h.rx * k * 1.8f, h.ry * k * 1.3f); c.drawCircle(0f, 0f, 1f, haloPaint); c.restore()
             corePaint.alpha = (h.strength * CORE * 255).toInt()
@@ -426,24 +426,24 @@ class CarMotion(context: Context) : View(context) {
         /** Under this the car stands: the wheels stop at once. */
         const val STILL_KMH = .5f
         const val AMBER = 0xFFFFA21F.toInt()
-        /** The far side's faint halos: the spread and the light itself, both well under full (owner 19:06: not too intense). */
+        /** The far side's faint halos: the spread and the light itself, both well under full (19:06: not too intense). */
         private const val GLOW = .45f
         private const val CORE = .75f
         /**
-         * The near side's strokes, "the middle ground" (owner 19:21): a clear orange at 85 %, a short glow around it. owner
+         * The near side's strokes, "the middle ground" (19:21): a clear orange at 85 %, a short glow around it. the owner
          * 22:14, "a little more halo, but not too much": the glow 1.5 times wider and about 45 % (35 % before).
          */
         const val STROKE = 0xFFFF9F1C.toInt()
         const val STROKE_ALPHA = .85f
         internal val GLOW_PASSES = listOf(5.1f to .22f, 3.3f to .27f)
         /**
-         * owner 08/12 15:19, "more diffuse, less sharp, as if it really came out of the lamps": the indicators' light in
+         * the owner 08/12 15:19, "more diffuse, less sharp, as if it really came out of the lamps": the indicators' light in
          * fourteen passes, from 6 times the stroke's width and faint to its own width and denser (about 88 % in the
          * middle), so its edge fades out with no step, and a thin lighter heart. The stop lights alike, with their own heart.
          */
         internal val SOFT_PASSES = List(14) { i -> 6f * Math.pow(.87, i.toDouble()).toFloat() to .03f + .017f * i }
         /**
-         * owner 08/12 18:46, "more of a halo than a sharp bar, a little more than today, and a little more discreet": the
+         * the owner 08/12 18:46, "more of a halo than a sharp bar, a little more than today, and a little more discreet": the
          * indicators' passes start wider (7.5 times the stroke) and stay a little fainter, their heart dimmer. The stop
          * lights keep [SOFT_PASSES].
          */
@@ -453,7 +453,7 @@ class CarMotion(context: Context) : View(context) {
         const val SOFT_HEART_W = .55f
         const val SOFT_HEART_A = .45f
         const val BRAKE_HEART = 0xFFFF7A60.toInt()
-        /** The stop lights (owner 22:13): a clear red, not pinkish, drawn as the indicators (same stroke, same glow). */
+        /** The stop lights (22:13): a clear red, not pinkish, drawn as the indicators (same stroke, same glow). */
         const val BRAKE = 0xFFFF1A0E.toInt()
         /** The brake pedal's pressure (0x2140159d, seen 4425 to 4500 pressed, 0 released): pressed above, released under. */
         const val BRAKE_ON = 300
@@ -481,11 +481,11 @@ class CarMotion(context: Context) : View(context) {
         /**
          * The three-quarter view's rim lips (aero17), fitted on the render (07/12): centre x, y, half axes along the tilt
          * and across it, tilt in degrees. Its car.json circles (rx, ry, no tilt) left the lip wobbling when turned.
-         * The front one fitted again on 08/12 (owner 10:04, a still piece at the top of the rim): placed so that the rim
+         * The front one fitted again on 08/12 (10:04, a still piece at the top of the rim): placed so that the rim
          * turned by one spoke's gap (72°) matches the still render, its size the lip's inner edge.
          */
         /**
-         * Three-quarter view, the turning centre on each wheel's own render (08/12, owner 13:29: the logo must turn on
+         * Three-quarter view, the turning centre on each wheel's own render (08/12, the owner 13:29: the logo must turn on
          * itself): car.json's hub moved by this (front x, y, rear x, y; render pixels) onto the badge's centre, measured on
          * the render as the point its ring is symmetric about. The 18-inch rims, more dished, have it further off.
          * The xp18's spokes turn about their own centre (fitted by one gap, 72°), its logo apart ([Q34_LOGO]).
@@ -563,10 +563,10 @@ class CarMotion(context: Context) : View(context) {
             return if (reverse) d else -d
         }
 
-        // Where owner marked them on a card's capture (19:21), carried onto the renders by the wheels' centres (s0 1840 × 680,
+        // Where the owner marked them on a card's capture (19:21), carried onto the renders by the wheels' centres (s0 1840 × 680,
         // q0 1600 × 720): the black vertical slot under the headlight, the light seam under the mirror's shell; the rear one
-        // (owner 08/12 14:27) along the lamp's red bar, on its slats in profile and down the tail's edge in three-quarter
-        // owner 08/12 18:46, on the renders: in profile the rear one lights the lamp's first four slats under its corner, each
+        // (08/12 14:27) along the lamp's red bar, on its slats in profile and down the tail's edge in three-quarter
+        // the owner 08/12 18:46, on the renders: in profile the rear one lights the lamp's first four slats under its corner, each
         // along its slat, the lower ones dark; in three-quarter a shorter bar just on the body's edge; the front one along
         // the thin light seam between the two black parts, from under the bend nearly to the tip. One list per lamp.
         private val SIDE_LEFT_LAMPS = listOf(

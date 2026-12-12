@@ -54,7 +54,7 @@ class StartProfileTest {
     private fun bootCount(n: Int) = android.provider.Settings.Global.putInt(ctx.contentResolver, android.provider.Settings.Global.BOOT_COUNT, n)
     private val looper get() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
 
-    /** 05/12, owner: applied before the car link was up, the driving mode was lost. Now it waits for the link. */
+    /** 05/12: applied before the car link was up, the driving mode was lost. Now it waits for the link. */
     @Test fun waitsForTheCarLinkThenApplies() {
         Profiles.list(ctx)
         val (b, _) = Profiles.create(ctx, "Start", fromCurrent = true)

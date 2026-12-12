@@ -373,7 +373,7 @@ public class RescueService extends Service {
     void run(long delay, String mode, long sinceElapsed) throws InterruptedException {
         // A repair cut by a power loss left MG4Dash disabled: first of all, enabled again
         undoInterruptedRepair();
-        // 1.9.1 review: the 5-minute ping writes nothing (owner: no periodic write); marked busy only once it repairs
+        // 1.9.1 review: the 5-minute ping writes nothing (the owner: no periodic write); marked busy only once it repairs
         busy = false;
         if (!MODE_WATCH.equals(mode)) markBusy();
         try {

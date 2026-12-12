@@ -297,7 +297,7 @@ class MapCard(private val context: Context, private val holder: ViewGroup) {
             m.overlays.add(0, r)
             r.onCredit = { text -> credit().apply { this.text = text; visibility = if (text == null) android.view.View.GONE else android.view.View.VISIBLE } }
         }
-        if (resumed) r.start(m) else r.stop()
+        if (resumed) r.start(m) else r.stop(free = false)
     }
 
     /** RainViewer's credit, required by its terms, at the map's bottom left. */
@@ -315,5 +315,5 @@ class MapCard(private val context: Context, private val holder: ViewGroup) {
     }
 
     fun onResume() { map?.onResume(); resumed = true; applyRadar() }
-    fun onPause() { map?.onPause(); resumed = false; radar?.stop() }
+    fun onPause() { map?.onPause(); resumed = false; radar?.stop(free = false) }
 }

@@ -68,7 +68,7 @@ class PowerFx(private val context: Context) : Drawable() {
     var corner = 20 * context.resources.displayMetrics.density
     /**
      * The peak badge at the top centre of the whole screen, twice its former size, under the animation, in the
-     * animation's colour with a light effect of its own (06/12, owner); false: under the widget, as before (the
+     * animation's colour with a light effect of its own (06/12); false: under the widget, as before (the
      * settings' small preview).
      */
     var topBadge = true
@@ -243,14 +243,14 @@ class PowerFx(private val context: Context) : Drawable() {
         return Pair(textPaint.measureText(text) + icon + h * 0.9f, h)
     }
 
-    // ── The peak badge at the top of the screen (06/12, owner) ──
+    // ── The peak badge at the top of the screen (06/12) ──
 
     /** Where the top badge is (for the lightning's aftershock, which ends on it). */
     private val top = RectF()
     private val outline = Path()
     private val measure = android.graphics.PathMeasure()
     private val seg = Path()
-    /** The top badge's chip stays dark in both themes: orange, blue and white read on it (06/12, owner). */
+    /** The top badge's chip stays dark in both themes: orange, blue and white read on it (06/12). */
     private val cNight = 0xFF0E1420.toInt()
     private val sheenShader = LinearGradient(-1f, 0f, 1f, 0f, intArrayOf(0x00FFFFFF, 0x55FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
     private val sheenMatrix = android.graphics.Matrix()

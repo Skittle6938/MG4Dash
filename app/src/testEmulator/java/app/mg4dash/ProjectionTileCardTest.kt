@@ -82,7 +82,7 @@ class ProjectionTileCardTest {
         data.recycle()
     }
 
-    /** The picture is never resized nor cut (owner, 29/11): the surface always fills the card, whatever MG4Link says. */
+    /** The picture is never resized nor cut (29/11): the surface always fills the card, whatever MG4Link says. */
     @Test fun surfaceAlwaysFillsTheCard() {
         val c = card()
         fun lay(): Pair<Int, Int> {

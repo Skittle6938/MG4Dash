@@ -9,13 +9,13 @@ import java.io.File
  * The charge history on disk (01/12/2026): one small file per session in MG4Dash's private folder, plus an index of
  * their summaries for the lists, and the session in progress apart, so that it survives a restart of MG4Dash.
  *
- * Everything is kept (owner, Q10), within [MAX_BYTES]: beyond it, the oldest sessions' curves are thinned (one point out
+ * Everything is kept (Q10), within [MAX_BYTES]: beyond it, the oldest sessions' curves are thinned (one point out
  * of two, their figures untouched), never deleted.
  */
 class ChargeStore(private val dir: File) {
     companion object {
         private const val TAG = "ChargeStore"
-        /** 10 MB (owner, 01/12/2026): about 400 sessions with their whole curves, many more once the oldest are thinned. */
+        /** 10 MB (01/12/2026): about 400 sessions with their whole curves, many more once the oldest are thinned. */
         const val MAX_BYTES = 10L * 1024 * 1024
         /** A curve is never thinned below this many points. */
         const val MIN_POINTS = 60

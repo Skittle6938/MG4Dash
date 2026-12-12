@@ -93,7 +93,7 @@ object Themes {
 
     /**
      * Night from the lights; null when the car service did not answer in time (unknown). Android's night mode is not
-     * read here (#212, 12/12, owner): the car's own display setting can hold it on night all day; it is only a hint
+     * read here (#212, 12/12): the car's own display setting can hold it on night all day; it is only a hint
      * at startup, before the car answers ([isNight]).
      */
     internal fun rawNight(context: Context): Boolean? {
@@ -144,7 +144,7 @@ object Themes {
     }
 
     /**
-     * The dots of the buttons' colour as they look in the current mode (05/12, owner: the dot looked lighter than the
+     * The dots of the buttons' colour as they look in the current mode (05/12: the dot looked lighter than the
      * switches and buttons in the light look): each accent's own button colour, dark or light.
      */
     fun accentDots(context: Context, light: Boolean = isLight(context)): IntArray {
@@ -156,7 +156,7 @@ object Themes {
         }
     }
 
-    /** The buttons' colour of a new install or a profile that never chose one: Sky (5/12, owner, in place of royal blue, which stays offered first). */
+    /** The buttons' colour of a new install or a profile that never chose one: Sky (5/12, in place of royal blue, which stays offered first). */
     const val DEFAULT_ACCENT = 23
 
     /** How many of each are offered first (the rest in the grid). */

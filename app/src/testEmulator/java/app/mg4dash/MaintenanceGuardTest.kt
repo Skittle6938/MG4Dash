@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** Maintenance mode (06/12, owner): MG4Dash acts on nothing and records nothing; everything comes back after it. */
+/** Maintenance mode (06/12): MG4Dash acts on nothing and records nothing; everything comes back after it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class MaintenanceGuardTest {

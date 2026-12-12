@@ -17,9 +17,9 @@ import app.mg4dash.energy.ChargeKind
 import app.mg4dash.energy.ChargeSession
 
 /**
- * The energy card during a charge or V2L (design A1 chosen by owner, 01/12/2026): the kind, the %, the kWh, the power and
- * a small live curve of the last minutes, with the card's own charge button, large (owner: stop without opening the live
- * page; Stop or Charge, Stop or Start V2L, from the car's state) and, for a fast charge without a price, "Price?" (owner
+ * The energy card during a charge or V2L (design A1 chosen by the owner, 01/12/2026): the kind, the %, the kWh, the power and
+ * a small live curve of the last minutes, with the card's own charge button, large (the owner: stop without opening the live
+ * page; Stop or Charge, Stop or Start V2L, from the car's state) and, for a fast charge without a price, "Price?" (the owner
  * Q6: asked from the start, while charging). A touch anywhere else opens the live charge page; a long press, the card's
  * options as before.
  */
@@ -179,7 +179,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
 }
 
 /**
- * The charge button, the same on the energy card, its live curve and the live page (owner, 01/12/2026): Charge or Stop,
+ * The charge button, the same on the energy card, its live curve and the live page (01/12/2026): Charge or Stop,
  * Start or Stop V2L with the V2L adapter in, from the car's state.
  */
 object ChargeButton {
@@ -217,7 +217,7 @@ object ChargeButton {
 /**
  * Puts [ChargeCard] in the energy card while the power flows (a charge or V2L in progress), and the card back as it was
  * otherwise (its rows hidden and shown again, nothing else of the home screen changes): plugged in and waiting, paused
- * or done, the card itself with its charge button (owner, 01/12/2026).
+ * or done, the card itself with its charge button (01/12/2026).
  */
 class ChargeCardMount(private val a: Activity, private val card: ViewGroup, private val alsoHide: () -> List<View?>) {
     private var view: ChargeCard? = null

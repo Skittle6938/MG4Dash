@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** 08/12 (owner 10:04, a still part at the top of the front rim in 3/4): each rim turned, zoomed, with what never moves. */
+/** 08/12 (10:04, a still part at the top of the front rim in 3/4): each rim turned, zoomed, with what never moves. */
 @org.junit.experimental.categories.Category(Screenshot::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

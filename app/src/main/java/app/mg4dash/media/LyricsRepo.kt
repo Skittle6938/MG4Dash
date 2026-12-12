@@ -99,7 +99,7 @@ object LyricsRepo {
         while (true) {
             when (val a = patiently(online = { networkAllowed(ctx) && online(ctx) }, wait = ::waitOrWifi) { lookupOnce(artist, title, durationMs) }) {
                 is Attempt.Done -> return@withContext a.value
-                // Still nothing for this song: tried again when a Wi-Fi connects or gets its internet back (owner, 27/11)
+                // Still nothing for this song: tried again when a Wi-Fi connects or gets its internet back (27/11)
                 Attempt.Failed -> { Log.i(TAG, "lyrics: waiting for the Wi-Fi to come back"); awaitWifi() }
             }
         }
@@ -287,7 +287,7 @@ object LyricsRepo {
 
     private class HttpFailure(val code: Int) : Exception()
     /**
-     * One request to LRCLIB (owner, 27/11): over the Wi-Fi when one is connected, never the mobile network then (a failure
+     * One request to LRCLIB (27/11): over the Wi-Fi when one is connected, never the mobile network then (a failure
      * is tried again on the Wi-Fi when it reconnects or gets its internet back, see [lookup]); with no Wi-Fi, over the
      * mobile network. An HTTP answer (404…) is an answer, not a reason to try another network.
      */

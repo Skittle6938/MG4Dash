@@ -276,7 +276,7 @@ object Rows {
     /**
      * [content] in a scrolling area no taller than [maxPx] (24/11: the driving window did not fit the screen and did
      * not scroll); left as it is when it scrolls by itself already. Its scroll bar says there is more: no faded edge,
-     * it covered the last rows and buttons (02/12, owner).
+     * it covered the last rows and buttons (02/12).
      */
     fun scrolling(c: Context, content: View, maxPx: Int): Bounded {
         (content.parent as? ViewGroup)?.removeView(content)

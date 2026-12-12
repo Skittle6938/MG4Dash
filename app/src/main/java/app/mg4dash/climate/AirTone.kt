@@ -36,7 +36,7 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
         }
 
         /**
-         * The set point compared with the outside (04/12, owner): the one MG4Dash shows, with the calibration [offset]
+         * The set point compared with the outside (04/12): the one MG4Dash shows, with the calibration [offset]
          * ([app.mg4dash.car.VehicleState.tempOffset]); LO, HI and unknown as the car gives them.
          */
         fun setPoint(t: Float?, offset: Int = app.mg4dash.car.VehicleState.tempOffset,
@@ -44,14 +44,14 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
             if (t == null || t.isNaN() || t <= 0f || t <= lo || t >= hi) t else t + offset
 
         /**
-         * The tone the colours take: [tone], or always neutral with the climate card's option (04/12, owner; off by
+         * The tone the colours take: [tone], or always neutral with the climate card's option (04/12; off by
          * default). The mode's word (heating, cooling, ventilation) keeps following [tone].
          */
         fun shown(tone: AirTone, alwaysNeutral: Boolean): AirTone = if (alwaysNeutral) NEUTRAL else tone
 
         /**
          * The Climate page's set-point bar (#34, 05/12): orange while the air is shown heating, blue cooling; null when
-         * it is shown neutral (the option, or close to outside): then the neutral air's colour, like every bar (owner).
+         * it is shown neutral (the option, or close to outside): then the neutral air's colour, like every bar .
          */
         fun barColour(shown: AirTone): Int? = when (shown) {
             HEAT -> app.mg4dash.R.color.accent_heat
@@ -59,7 +59,7 @@ enum class AirTone { HEAT, COOL, NEUTRAL;
             NEUTRAL -> null
         }
 
-        /** The fan bars (page and card): blue as ever, neutral when the air is shown neutral (05/12, owner). */
+        /** The fan bars (page and card): blue as ever, neutral when the air is shown neutral (05/12). */
         fun fanBarNeutral(shown: AirTone?): Boolean = shown == NEUTRAL
     }
 }

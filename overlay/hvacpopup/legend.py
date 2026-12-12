@@ -1,6 +1,6 @@
 """Draws the climate popup's bottom line into the overlay's background, one image per MG4Dash language.
 
-04/12, owner's choice: "★ : Quitter  ·  Appui long : [pad, centre lit] = OFF  [pad, arrows lit] = 2ᵉ symbole", the
+04/12, the owner's choice: "★ : Quitter  ·  Appui long : [pad, centre lit] = OFF  [pad, arrows lit] = 2ᵉ symbole", the
 wheel's pad drawn without frame. SystemUI's own line (stars_exit) is emptied in every language it has, so the line
 appears with the popup, in one piece, never blinking. The texts are the hvacpopup_* rows of i18n/strings.psv.
 

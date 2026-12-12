@@ -93,7 +93,7 @@ class ChargeRecorderTest {
         assertNull(ended(c).tenToEighty)
     }
 
-    /** owner, 01/12/2026: the V2L adapter in, nothing until V2L is switched on; switched off, the session ends there. */
+    /** the owner, 01/12/2026: the V2L adapter in, nothing until V2L is switched on; switched off, the session ends there. */
     @Test fun v2lStartsWhenSwitchedOnAndEndsWhenSwitchedOff() {
         val c = Car(80f)
         c.run(120, 0f, status = 11, draw = 0.3f)    // adapter in, V2L off
@@ -137,7 +137,7 @@ class ChargeRecorderTest {
         assertEquals(1800f, s.durationMs / 1000f, 5f)
     }
 
-    /** owner, 01/12/2026: plugged in outside the charging hours, nothing until the charge starts, then no flat start. */
+    /** the owner, 01/12/2026: plugged in outside the charging hours, nothing until the charge starts, then no flat start. */
     @Test fun aScheduledChargeStartsWhenItsHoursCome() {
         val c = Car(30f)
         c.run(2 * 3600, 0f, status = 9)   // waiting for the night
@@ -240,7 +240,7 @@ class ChargeRecorderTest {
         assertEquals(6f + 7f * 600 / 3600, s.kwh, 0.05f)
     }
 
-    /** owner's slow charges: the car switched off by the option just after the start, woken in the morning. */
+    /** the owner's slow charges: the car switched off by the option just after the start, woken in the morning. */
     @Test fun switchedOffJustAfterTheStart() {
         val c = Car(30f)
         c.run(60, 0f, status = 7)

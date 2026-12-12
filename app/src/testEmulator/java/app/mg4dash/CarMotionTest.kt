@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** #182 (owner, 07/12): the car card's indicators and wheels, from the values the car gives. */
+/** #182 (07/12): the car card's indicators and wheels, from the values the car gives. */
 class CarMotionTest {
     @Test fun indicatorValues() {
         assertEquals(Signal.NONE, CarMotion.signalOf(0))
@@ -68,7 +68,7 @@ class CarMotionTest {
     }
 
     /**
-     * The direction, frozen (owner 19:06): the cars are drawn nose to the left; going forward, the top of a wheel moves
+     * The direction, frozen (19:06): the cars are drawn nose to the left; going forward, the top of a wheel moves
      * towards the nose (left on the screen, anticlockwise), in R towards the tail (clockwise). The canvas's rotation, y
      * down: x' = x cos θ − y sin θ.
      */
