@@ -1749,7 +1749,7 @@ object MediaHub {
         // sends it when the slideshow arrives. Like Radio Dash, take the station's cached image.
         if (bmp == null && artUri == null && c.packageName == "com.saicmotor.radio" && !analog && title.isNotBlank() && key != lastArtKey) {
             lastArtKey = key
-            io.launch { cachedDabArt(title)?.let { a -> if (_now.value.title == title && _now.value.packageName == "com.saicmotor.radio") _now.value = _now.value.copy(art = a, artLogo = false) } }
+            io.launch { cachedDabArt(title)?.let { a -> applyCachedDabArt(title, a) } }
         } else if (bmp == null && artUri != null && (key != lastArtKey || artUri != lastArtUri || (np.art == null && !artPending))) {
             // Bluetooth: the cover is not always readable at once (phone's image link
             // established after the title, or address changing during the track) and it was only retried at
@@ -1777,6 +1777,15 @@ object MediaHub {
      * station name matches the displayed title (avoids a previous DAB station's image on FM).
      * The radio runs as a system uid like MG4Dash: its files are readable.
      */
+    /**
+     * The station's cached image, read in the background: only while the same station shows no image, so a logo or a
+     * slideshow that arrived meanwhile in the session is never covered by the older picture.
+     */
+    internal fun applyCachedDabArt(title: String, art: Bitmap) {
+        val n = _now.value
+        if (n.title == title && n.packageName == "com.saicmotor.radio" && n.art == null) _now.value = n.copy(art = art, artLogo = false)
+    }
+
     private fun cachedDabArt(title: String): Bitmap? = try {
         val db = android.database.sqlite.SQLiteDatabase.openDatabase(
             "/data/data/com.saicmotor.radio/databases/RadioDatabase", null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)

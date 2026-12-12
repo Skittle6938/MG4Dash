@@ -182,10 +182,11 @@ class MediaLogoTest {
     }
 
     /** The texts' places, colours and the darkening of a card showing [now]. */
-    private data class Look(val title: Int, val sub: Int, val rds: Int, val titleColour: Int, val rdsColour: Int, val shade: Int, val alpha: Int, val value: Int)
-    private fun look(theme: Int, now: MediaHub.NowPlaying): Look {
+    private data class Look(val title: Int, val sub: Int, val rds: Int, val titleColour: Int, val rdsColour: Int, val shade: Int, val alpha: Int, val value: Int,
+        val subColour: Int = 0, val subSize: Float = 0f, val titleSize: Float = 0f, val scale: android.widget.ImageView.ScaleType? = null, val logoBox: android.graphics.RectF? = null)
+    private fun look(theme: Int, now: MediaHub.NowPlaying, style: Int = 0): Look {
         val app = RuntimeEnvironment.getApplication()
-        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).commit()
+        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).putInt("fm_logo_style", style).commit()
         val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
         (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = now
@@ -203,7 +204,8 @@ class MediaLogoTest {
         val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
         val shade = MediaStyle::class.java.getDeclaredField("shade").apply { isAccessible = true }.get(ms) as View
         val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
-        val out = Look(y(title), y(sub), y(rds), title.currentTextColor, rds.currentTextColor, shade.visibility, picture.imageAlpha, Themes.color(a, R.color.text_value))
+        val out = Look(y(title), y(sub), y(rds), title.currentTextColor, rds.currentTextColor, shade.visibility, picture.imageAlpha, Themes.color(a, R.color.text_value),
+            (sub as? android.widget.TextView)?.currentTextColor ?: 0, (sub as? android.widget.TextView)?.textSize ?: 0f, title.textSize, picture.scaleType, ms.logoBox?.let { android.graphics.RectF(it) })
         a.finish()
         return out
     }
@@ -333,6 +335,56 @@ class MediaLogoTest {
         }
         a.finish()
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
+    }
+
+    /** The cached DAB picture, loaded in the background, never covers a logo that arrived meanwhile. */
+    @Test fun cachedDabArtNeverCoversALogo() {
+        val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val flow = f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>
+        val base = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "DAB+", title = "FIP", artist = "6A", playing = true)
+        val cached = plainPicture(); val logo = seeThroughLetters()
+        flow.value = base.copy(art = logo, artLogo = true)
+        MediaHub.applyCachedDabArt("FIP", cached)
+        assertTrue("logo kept", flow.value.art === logo && flow.value.artLogo)
+        flow.value = base
+        MediaHub.applyCachedDabArt("FIP", cached)
+        assertTrue("no image yet: the cached one", flow.value.art === cached && !flow.value.artLogo)
+        flow.value = base.copy(title = "Autre")
+        MediaHub.applyCachedDabArt("FIP", cached)
+        assertNull("another station", flow.value.art)
+    }
+
+    /** A DAB+ station's downloaded logo (art_kind = logo, contract section 10): both layouts as in FM; a slideshow as before. */
+    @Test fun dabLogoAsFm() {
+        for (style in listOf(0, 1)) for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
+            val fm = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
+                artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true, art = seeThroughLetters(), artLogo = true)
+            val dab = fm.copy(source = "DAB+", artist = "11B", analog = false)
+            val f = look(theme, fm, style); val d = look(theme, dab, style)
+            val tag = "style $style $name"
+            println("DABTEXT $tag fm sub=${Integer.toHexString(f.subColour)}/${f.subSize} rds=${Integer.toHexString(f.rdsColour)} | dab sub=${Integer.toHexString(d.subColour)}/${d.subSize} rds=${Integer.toHexString(d.rdsColour)}")
+            // The second line (FM frequency vs DAB ensemble) is styled apart: the title sits a little higher in DAB+ (reported)
+            println("DABPLACE $tag fm title=${f.title} dab title=${d.title}")
+            assertEquals("title colour ($tag)", f.titleColour, d.titleColour)
+            assertEquals("title size ($tag)", f.titleSize, d.titleSize, 0.1f)
+            assertEquals("RDS colour ($tag)", f.rdsColour, d.rdsColour)
+            assertEquals("darkening ($tag)", f.shade, d.shade)
+            assertEquals("opacity ($tag)", f.alpha, d.alpha)
+            assertEquals("placement ($tag)", f.scale, d.scale)
+            assertEquals("logo box ($tag)", f.logoBox, d.logoBox)
+            // A slideshow picture (no art_kind): the usual DAB treatment
+            val slide = look(theme, dab.copy(art = plainPicture(), artLogo = false), style)
+            assertEquals("slideshow darkened ($tag)", View.VISIBLE, slide.shade)
+            assertEquals("slideshow opaque ($tag)", 255, slide.alpha)
+            assertEquals("slideshow as a picture ($tag)", android.widget.ImageView.ScaleType.FIT_END, slide.scale)
+            assertEquals("slideshow white title ($tag)", Color.WHITE, slide.titleColour)
+        }
+    }
+
+    /** A slideshow-like picture: opaque, varied (not blank). */
+    private fun plainPicture(): Bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).also { b ->
+        val c = Canvas(b); val p = Paint(); c.drawColor(0xFF3050A0.toInt()); p.color = 0xFFE0C020.toInt(); c.drawRect(60f, 40f, 260f, 200f, p)
     }
 
     /** See-through red letters, RTL-like, filling the picture edge to edge. */
