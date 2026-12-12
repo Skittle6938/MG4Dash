@@ -170,9 +170,18 @@ object MediaHub {
     @Volatile private var sourceTold = false
     internal const val PIN_CONFIRM_MS = 6_000L
 
-    /** The pin [pkg] made at [at], shown at [now]: until the car confirms it or the window ends (then its [source] counts). */
+    /**
+     * The pin [pkg] made at [at], shown at [now]: until the car confirms it or the window ends (then its [source] counts).
+     * The window applies to the car's own sources only: an app of the screen (web app, Spotify…) is never announced by
+     * the car as a source, so its pin stays until the car changes source, as in 1.9.1.
+     */
     internal fun pinShown(pkg: String, at: Long, source: String?, now: Long, sourceTold: Boolean): String? =
-        pkg.takeIf { !sourceTold || source == pkg || now - at < PIN_CONFIRM_MS }
+        pkg.takeIf { !sourceTold || !carSource(pkg) || source == pkg || now - at < PIN_CONFIRM_MS }
+
+    /** A source the car itself announces: radio (FM/DAB), Bluetooth, USB, Android Auto / CarPlay. */
+    internal fun carSource(pkg: String): Boolean =
+        pkg == RADIO || pkg == RADIO_DAB || pkg == "com.android.bluetooth" || pkg == "com.saicmotor.media" ||
+            pkg == AA_MBS || pkg.startsWith("com.allgo.") || isAndroidAuto(pkg)
 
     /**
      * The car also announces Android Auto as the source when only GPS guidance speaks over
