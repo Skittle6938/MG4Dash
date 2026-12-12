@@ -226,6 +226,7 @@ vh_driving|DRIVING|CONDUITE|FAHREN|CONDUCCIÓN|GUIDA|RIJDEN|SÜRÜŞ|JÍZDA
 vh_drive_mode|Drive mode|Mode de conduite|Fahrmodus|Modo de conducción|Modalità di guida|Rijmodus|Sürüş modu|Jízdní režim
 vh_regen|Energy recovery (KERS)|Récupération d'énergie (KERS)|Energierückgewinnung (KERS)|Recuperación de energía (KERS)|Recupero di energia (KERS)|Energieterugwinning (KERS)|Enerji geri kazanımı (KERS)|Rekuperace energie (KERS)
 vh_one_pedal|One-pedal driving|Conduite à une pédale|One-Pedal-Fahren|Conducción con un pedal|Guida con un pedale|Rijden met één pedaal|Tek pedal sürüş|Jízda jedním pedálem
+dv_one_pedal_desc|Auto: as the car says it has it|Auto : selon ce que la voiture déclare|Auto: wie das Fahrzeug es meldet|Auto: según lo que declara el coche|Auto: secondo quanto dichiara l'auto|Auto: zoals de auto het aangeeft|Oto: aracın bildirdiğine göre|Auto: podle toho, co hlásí vůz
 vh_steering|Steering|Direction|Lenkung|Dirección|Sterzo|Stuurinrichting|Direksiyon|Řízení
 vh_brake|Brake pedal|Pédale de frein|Bremspedal|Pedal de freno|Pedale del freno|Rempedaal|Fren pedalı|Brzdový pedál
 vh_endurance|Energy saving|Économie d'énergie|Energiesparmodus|Ahorro de energía|Risparmio energetico|Energiebesparing|Enerji tasarrufu|Úspora energie

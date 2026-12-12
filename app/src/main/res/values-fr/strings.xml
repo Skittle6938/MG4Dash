@@ -228,6 +228,7 @@
     <string name="vh_drive_mode">Mode de conduite</string>
     <string name="vh_regen">Récupération d\'énergie (KERS)</string>
     <string name="vh_one_pedal">Conduite à une pédale</string>
+    <string name="dv_one_pedal_desc">Auto : selon ce que la voiture déclare</string>
     <string name="vh_steering">Direction</string>
     <string name="vh_brake">Pédale de frein</string>
     <string name="vh_endurance">Économie d\'énergie</string>

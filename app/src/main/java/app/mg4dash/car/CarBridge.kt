@@ -80,6 +80,7 @@ object CarBridge {
     fun start(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
+        OnePedalConfig.choice = app.mg4dash.system.Prefs(context).onePedalChoice
         if (BuildConfig.MOCK) {
             MockCar.start(scope, _state)
             return
@@ -563,7 +564,8 @@ object CarBridge {
     /** For the compatibility report: the one-pedal byte now and kept, and whether it is offered. */
     fun onePedalText(): String {
         val now = try { CarProps.readBytes(OnePedalConfig.ID)?.joinToString(",") { (it.toInt() and 0xff).toString() } } catch (_: Exception) { null }
-        return "byte ${now ?: "—"}, kept ${OnePedalConfig.value() ?: "—"}, offered ${OnePedalConfig.offered()}"
+        val choice = when (OnePedalConfig.choice) { 1 -> "shown"; 2 -> "hidden"; else -> "auto" }
+        return "byte ${now ?: "—"}, kept ${OnePedalConfig.value() ?: "—"}, choice $choice, offered ${OnePedalConfig.offered()}"
     }
 
     /** For the compatibility report: the lane keeping configuration kept and the modes offered. */

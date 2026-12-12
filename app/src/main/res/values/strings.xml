@@ -228,6 +228,7 @@
     <string name="vh_drive_mode">Drive mode</string>
     <string name="vh_regen">Energy recovery (KERS)</string>
     <string name="vh_one_pedal">One-pedal driving</string>
+    <string name="dv_one_pedal_desc">Auto: as the car says it has it</string>
     <string name="vh_steering">Steering</string>
     <string name="vh_brake">Brake pedal</string>
     <string name="vh_endurance">Energy saving</string>

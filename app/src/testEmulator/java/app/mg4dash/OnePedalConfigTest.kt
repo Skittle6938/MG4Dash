@@ -40,6 +40,15 @@ class OnePedalConfigTest {
         OnePedalConfig.setForTest(1); assertFalse(OnePedalConfig.offered())
     }
 
+    @Test fun manualChoiceWins() {
+        OnePedalConfig.setForTest(1)
+        OnePedalConfig.choice = 1; assertTrue("shown by hand", OnePedalConfig.offered())
+        OnePedalConfig.setForTest(0)
+        OnePedalConfig.choice = 2; assertFalse("hidden by hand", OnePedalConfig.offered())
+        OnePedalConfig.setForTest(null)
+        OnePedalConfig.choice = 2; assertFalse(OnePedalConfig.offered())
+    }
+
     @Test fun profileChoices() {
         OnePedalConfig.setForTest(0)
         assertTrue(DriveSettings.REGEN_ONE_PEDAL in PresetField.REGEN.options())

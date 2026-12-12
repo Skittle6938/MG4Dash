@@ -228,6 +228,7 @@
     <string name="vh_drive_mode">Sürüş modu</string>
     <string name="vh_regen">Enerji geri kazanımı (KERS)</string>
     <string name="vh_one_pedal">Tek pedal sürüş</string>
+    <string name="dv_one_pedal_desc">Oto: aracın bildirdiğine göre</string>
     <string name="vh_steering">Direksiyon</string>
     <string name="vh_brake">Fren pedalı</string>
     <string name="vh_endurance">Enerji tasarrufu</string>

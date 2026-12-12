@@ -19,7 +19,10 @@ object OnePedalConfig {
         return p.getInt(PREF, -1).takeIf { it in 0..1 }.also { cached = it; loaded = true }
     }
 
-    fun offered(): Boolean = value() != 1
+    /** The user's choice on the driving card (#213): 0 = like the car (the byte), 1 = shown, 2 = hidden. */
+    @Volatile var choice: Int = 0
+
+    fun offered(): Boolean = when (choice) { 1 -> true; 2 -> false; else -> value() != 1 }
 
     /** The byte as read now: 0 or 1, else null. */
     internal fun fromBytes(b: ByteArray?): Int? = b?.firstOrNull()?.toInt()?.takeIf { it in 0..1 }
@@ -27,5 +30,5 @@ object OnePedalConfig {
     internal fun kept(v: Int) { cached = v; loaded = true }
 
     /** For the tests: as if the car had declared [v]; null to forget. */
-    internal fun setForTest(v: Int?) { cached = v; loaded = v != null }
+    internal fun setForTest(v: Int?) { cached = v; loaded = v != null; choice = 0 }
 }

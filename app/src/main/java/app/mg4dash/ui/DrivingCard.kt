@@ -39,6 +39,15 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
 
     private var scope: kotlinx.coroutines.CoroutineScope? = null
 
+    /** A long press: one-pedal driving shown as the car says, always or never (#213: the detection can be corrected). */
+    override fun options(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup =
+        popup.choice(s(R.string.vh_one_pedal), s(R.string.dv_one_pedal_desc), listOf(s(R.string.st_mode_auto_short), s(R.string.yes), s(R.string.no)),
+            { app.mg4dash.car.OnePedalConfig.choice }) {
+            app.mg4dash.system.Prefs(context).onePedalChoice = it
+            app.mg4dash.car.OnePedalConfig.choice = it
+            show()
+        }
+
     /** Shown: the car's state followed (speed and odometer left out: the card does not show them), and the choices pending. */
     override fun shown(on: Boolean) {
         if (on == (scope != null)) return

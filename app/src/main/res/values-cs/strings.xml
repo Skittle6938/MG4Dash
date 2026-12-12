@@ -228,6 +228,7 @@
     <string name="vh_drive_mode">Jízdní režim</string>
     <string name="vh_regen">Rekuperace energie (KERS)</string>
     <string name="vh_one_pedal">Jízda jedním pedálem</string>
+    <string name="dv_one_pedal_desc">Auto: podle toho, co hlásí vůz</string>
     <string name="vh_steering">Řízení</string>
     <string name="vh_brake">Brzdový pedál</string>
     <string name="vh_endurance">Úspora energie</string>

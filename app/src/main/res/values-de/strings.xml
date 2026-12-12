@@ -228,6 +228,7 @@
     <string name="vh_drive_mode">Fahrmodus</string>
     <string name="vh_regen">Energierückgewinnung (KERS)</string>
     <string name="vh_one_pedal">One-Pedal-Fahren</string>
+    <string name="dv_one_pedal_desc">Auto: wie das Fahrzeug es meldet</string>
     <string name="vh_steering">Lenkung</string>
     <string name="vh_brake">Bremspedal</string>
     <string name="vh_endurance">Energiesparmodus</string>

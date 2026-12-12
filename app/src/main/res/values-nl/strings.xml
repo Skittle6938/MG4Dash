@@ -228,6 +228,7 @@
     <string name="vh_drive_mode">Rijmodus</string>
     <string name="vh_regen">Energieterugwinning (KERS)</string>
     <string name="vh_one_pedal">Rijden met één pedaal</string>
+    <string name="dv_one_pedal_desc">Auto: zoals de auto het aangeeft</string>
     <string name="vh_steering">Stuurinrichting</string>
     <string name="vh_brake">Rempedaal</string>
     <string name="vh_endurance">Energiebesparing</string>

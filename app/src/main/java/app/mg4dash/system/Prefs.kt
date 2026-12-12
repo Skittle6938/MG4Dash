@@ -198,6 +198,9 @@ class Prefs(context: Context) {
     /** Heated seats / wheel: 0 = auto (64 / 77 kWh battery), 1 = show, 2 = hide. */
     var heatedSeats by int("heated_seats", 0)
 
+    /** One-pedal driving (#213): 0 = like the car, 1 = shown, 2 = hidden ([app.mg4dash.car.OnePedalConfig.choice]). */
+    var onePedalChoice by int("one_pedal_choice", 0)
+
     /** Units: 0 = like the car, 1 = km, 2 = miles. */
     var units by int("units", 0)
 
