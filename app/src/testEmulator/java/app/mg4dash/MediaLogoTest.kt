@@ -162,7 +162,7 @@ class MediaLogoTest {
                 val fw = frame.width - 2 * inset; val fh = frame.height - 2 * inset
                 val fit = minOf(fw / logo.width, fh / logo.height)
                 val tag = "$look $name ${if (wide) "wide" else "narrow"}"
-                assertEquals("always 50 % ($tag)", logo.width * fit * MediaStyle.LOGO_SCALE, box.width(), 1.5f)
+                assertEquals("always 50 % ($tag)", MediaStyle.LOGO_SCALE, maxOf(box.width() / fw, box.height() / fh), 0.01f)
                 assertEquals("as far from the right edge as from the top ($tag)", box.top, frame.width - box.right, 1.5f)
                 val ta = IntArray(2); a.findViewById<View>(R.id.mediaTitle).getLocationInWindow(ta); val fa0 = IntArray(2); frame.getLocationInWindow(fa0)
                 assertEquals("top right, the card's text margin from the top ($tag)", (ta[0] - fa0[0]).toFloat(), box.top, 1.5f)
@@ -385,6 +385,53 @@ class MediaLogoTest {
     /** A slideshow-like picture: opaque, varied (not blank). */
     private fun plainPicture(): Bitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).also { b ->
         val c = Canvas(b); val p = Paint(); c.drawColor(0xFF3050A0.toInt()); p.color = 0xFFE0C020.toInt(); c.drawRect(60f, 40f, 260f, 200f, p)
+    }
+
+    /** On the right, a see-through logo on its own tile of Radio Dash's background (12/12, Marc); opaque logos as before; FM and DAB+ alike. */
+    @Test fun seeThroughLogoOnATile() {
+        fun letters(colour: Int) = Bitmap.createBitmap(300, 120, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); val p = Paint(); p.color = colour; c.drawRect(0f, 20f, 80f, 100f, p); c.drawRect(110f, 20f, 190f, 100f, p); c.drawRect(220f, 20f, 300f, 100f, p)
+        }
+        val opaque = Bitmap.createBitmap(300, 120, Bitmap.Config.ARGB_8888).also { it.eraseColor(0xFFE00D1D.toInt()) }
+        for ((case, theme, art, tile) in listOf(
+                listOf("white logo, light theme", 2, letters(Color.WHITE), 0xFF0B0E14.toInt()),
+                listOf("dark logo, dark theme", 1, letters(0xFF101418.toInt()), Color.WHITE),
+                listOf("opaque logo", 2, opaque, null))) {
+            for (analog in listOf(true, false)) {
+                val app = RuntimeEnvironment.getApplication()
+                Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme as Int).commit()
+                val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = MediaHub.NowPlaying(available = true,
+                    packageName = "com.saicmotor.radio", source = if (analog) "Radio FM" else "DAB+", title = "Radio Fictive", artist = if (analog) "FM 98.20" else "11B",
+                    radioText = "Le direct", playing = true, analog = analog, art = art as Bitmap, artLogo = true)
+                val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+                repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+                val root = a.window.decorView
+                root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+                root.layout(0, 0, 1920, 720)
+                repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+                val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
+                val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
+                val shown = (picture.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+                val tag = "$case ${if (analog) "FM" else "DAB+"}"
+                if (tile == null) assertTrue("opaque logo unchanged ($tag)", shown.width == 300 && shown.height == 120)
+                else {
+                    assertTrue("on a tile around the trimmed 300 x 80 logo ($tag): ${shown.width}x${shown.height}", shown.width > 300 && shown.height > 80)
+                    assertEquals("tile colour ($tag)", tile, shown.getPixel(shown.width / 2, 4))
+                    assertEquals("rounded corner ($tag)", 0, Color.alpha(shown.getPixel(0, 0)))
+                }
+                val frame = picture.parent as View
+                assertEquals("still 50 % ($tag)", MediaStyle.LOGO_SCALE, maxOf(ms.logoBox!!.width() / (frame.width - 6f), ms.logoBox!!.height() / (frame.height - 6f)), 0.01f)
+                if (case == "white logo, light theme" && analog) {
+                    val card = a.findViewById<View>(R.id.mediaCard)
+                    val shot = Bitmap.createBitmap(card.width, card.height, Bitmap.Config.ARGB_8888)
+                    Canvas(shot).apply { drawColor(0xFFE9EDF2.toInt()); card.draw(this) }
+                    File(File("build/screenshots").apply { mkdirs() }, "media_logo_tile_white_light.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+                a.finish()
+            }
+        }
     }
 
     /** See-through red letters, RTL-like, filling the picture edge to edge. */

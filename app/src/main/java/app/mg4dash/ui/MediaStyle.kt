@@ -189,6 +189,11 @@ class MediaStyle private constructor(
     private fun placeLogo() {
         fade.visibility = View.GONE
         val w = picture.width; val h = picture.height
+        // A see-through logo on its own tile (12/12, Marc: a white logo was lost on the light panel)
+        lastArt?.takeIf { logoEdge == Color.TRANSPARENT && w > 0 && h > 0 }?.let { logo ->
+            val t = tileFor(logo, w, h)
+            if ((picture.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap !== t) picture.setImageBitmap(t)
+        }
         val d = picture.drawable ?: return
         if (w == 0 || h == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return
         val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
@@ -202,6 +207,30 @@ class MediaStyle private constructor(
         picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, y) }
         logoBox = android.graphics.RectF(left + inset, y + inset, left + lw + inset, y + lh + inset)
     }
+
+    /**
+     * A see-through logo on a rounded tile of Radio Dash's background ([solidBehind]: white under a dark logo, almost
+     * black otherwise), the tile at the logo's place (its size, [LOGO_SCALE], margins), the logo inside it with a
+     * [TILE_PAD_DP] margin; corners of [TILE_RADIUS_DP]. Once per logo and card size.
+     */
+    private fun tileFor(logo: Bitmap, w: Int, h: Int): Bitmap {
+        if (logo === tileSrc && tileSize == w * 10000 + h) tileOut?.let { return it }
+        val iw = logo.width.toFloat(); val ih = logo.height.toFloat()
+        var k = minOf(w / iw, h / ih) * LOGO_SCALE
+        var pad = dp(TILE_PAD_DP) / k
+        repeat(2) { k = minOf(w / (iw + 2 * pad), h / (ih + 2 * pad)) * LOGO_SCALE; pad = dp(TILE_PAD_DP) / k }
+        val tw = Math.round(iw + 2 * pad); val th = Math.round(ih + 2 * pad)
+        val out = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        val r = dp(TILE_RADIUS_DP) / k
+        c.drawRoundRect(0f, 0f, tw.toFloat(), th.toFloat(), r, r, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = solidBehind(logo) })
+        c.drawBitmap(logo, (tw - iw) / 2, (th - ih) / 2, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        tileSrc = logo; tileSize = w * 10000 + h; tileOut = out
+        return out
+    }
+    private var tileSrc: Bitmap? = null
+    private var tileOut: Bitmap? = null
+    private var tileSize = 0
 
     /** The owner's FM logo layout ([app.mg4dash.system.Prefs.fmLogoStyle]): true for the watermark (shown as a picture). */
     private fun watermark() = app.mg4dash.system.Prefs(a).fmLogoStyle == 1
@@ -396,6 +425,9 @@ class MediaStyle private constructor(
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (12/12, Marc: 50 %, was 70 %). */
         internal const val LOGO_SCALE = 0.50f
+        /** A see-through logo's tile: the logo's margin inside it and its corners (the cards' small tiles). */
+        internal const val TILE_PAD_DP = 10
+        internal const val TILE_RADIUS_DP = 12
         /** The watermark's left veil: this share of the card's width (12/12, Marc: wider than the bottom one). */
         internal const val WATERMARK_VEIL = 0.60f
         /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
