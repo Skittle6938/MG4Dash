@@ -406,6 +406,7 @@
     <string name="ph_no_contacts">Geen contacten (sta het delen van contacten toe op de telefoon).</string>
     <string name="ph_call_failed">Oproep mislukt</string>
     <string name="call_banner">Lopend gesprek</string>
+    <string name="call_hang_up">Ophangen</string>
     <string name="title_battery">ACCU</string>
     <string name="st_style">STIJL STARTSCHERM</string>
     <string name="st_style_now">Huidige stijl: %1$s</string>

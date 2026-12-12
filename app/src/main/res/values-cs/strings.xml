@@ -406,6 +406,7 @@
     <string name="ph_no_contacts">Žádné kontakty (povolte v telefonu sdílení kontaktů).</string>
     <string name="ph_call_failed">Hovor se nezdařil</string>
     <string name="call_banner">Probíhající hovor</string>
+    <string name="call_hang_up">Zavěsit</string>
     <string name="title_battery">BATERIE</string>
     <string name="st_style">ROZLOŽENÍ DOMOVSKÉ OBRAZOVKY</string>
     <string name="st_style_now">Aktuální rozložení: %1$s</string>

@@ -406,6 +406,7 @@
     <string name="ph_no_contacts">Keine Kontakte (Kontaktfreigabe am Telefon erlauben).</string>
     <string name="ph_call_failed">Anruf fehlgeschlagen</string>
     <string name="call_banner">Laufender Anruf</string>
+    <string name="call_hang_up">Auflegen</string>
     <string name="title_battery">BATTERIE</string>
     <string name="st_style">STARTSEITENSTIL</string>
     <string name="st_style_now">Aktueller Stil: %1$s</string>

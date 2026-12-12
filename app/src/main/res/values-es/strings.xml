@@ -406,6 +406,7 @@
     <string name="ph_no_contacts">Sin contactos (permita compartir contactos en el teléfono).</string>
     <string name="ph_call_failed">Error en la llamada</string>
     <string name="call_banner">Llamada en curso</string>
+    <string name="call_hang_up">Colgar</string>
     <string name="title_battery">BATERÍA</string>
     <string name="st_style">ESTILO DE INICIO</string>
     <string name="st_style_now">Estilo actual: %1$s</string>

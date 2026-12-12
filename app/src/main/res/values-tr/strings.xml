@@ -406,6 +406,7 @@
     <string name="ph_no_contacts">Kişi yok (telefonda kişi paylaşımına izin verin).</string>
     <string name="ph_call_failed">Arama başarısız</string>
     <string name="call_banner">Devam eden arama</string>
+    <string name="call_hang_up">Kapat</string>
     <string name="title_battery">BATARYA</string>
     <string name="st_style">ANA EKRAN DÜZENİ</string>
     <string name="st_style_now">Mevcut düzen: %1$s</string>

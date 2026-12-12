@@ -404,6 +404,7 @@ ph_no_calls|No recent calls (allow call history access on the phone).|Aucun appe
 ph_no_contacts|No contacts (allow contact sharing on the phone).|Aucun contact (autorisez le partage des contacts sur le téléphone).|Keine Kontakte (Kontaktfreigabe am Telefon erlauben).|Sin contactos (permita compartir contactos en el teléfono).|Nessun contatto (consenti la condivisione dei contatti sul telefono).|Geen contacten (sta het delen van contacten toe op de telefoon).|Kişi yok (telefonda kişi paylaşımına izin verin).|Žádné kontakty (povolte v telefonu sdílení kontaktů).
 ph_call_failed|Call failed|Échec de l'appel|Anruf fehlgeschlagen|Error en la llamada|Chiamata non riuscita|Oproep mislukt|Arama başarısız|Hovor se nezdařil
 call_banner|Call in progress|Appel en cours|Laufender Anruf|Llamada en curso|Chiamata in corso|Lopend gesprek|Devam eden arama|Probíhající hovor
+call_hang_up|Hang up|Raccrocher|Auflegen|Colgar|Riaggancia|Ophangen|Kapat|Zavěsit
 title_battery|BATTERY|BATTERIE|BATTERIE|BATERÍA|BATTERIA|ACCU|BATARYA|BATERIE
 st_style|HOME LAYOUT|STYLE D'ACCUEIL|STARTSEITENSTIL|ESTILO DE INICIO|STILE DELLA HOME|STIJL STARTSCHERM|ANA EKRAN DÜZENİ|ROZLOŽENÍ DOMOVSKÉ OBRAZOVKY
 st_style_now|Current layout: %1$s|Style actuel : %1$s|Aktueller Stil: %1$s|Estilo actual: %1$s|Stile attuale: %1$s|Huidige stijl: %1$s|Mevcut düzen: %1$s|Aktuální rozložení: %1$s
