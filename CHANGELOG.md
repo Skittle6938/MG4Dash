@@ -2,6 +2,17 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta5 (2026-12-12)
+
+## What's new
+
+- **Calls on SWI68 and similar firmwares (#213)**: a call started from MG4Dash (Phone page or a contact shortcut) now opens the car's own call screen. While a call is in progress, a red banner at the top of the home screen and MG4Dash's pages shows the caller's name (or number) with a hang-up button; touch the banner to go back to the call screen, also for an incoming call after going home.
+- **Automatic theme (#212)**: the car's own day/night display setting no longer keeps MG4Dash dark all day. It is only used at start-up, until the lights are read; then the lights and the sun (if the option is on) decide. The compatibility report shows why the theme is dark or light.
+- **Lane warning sound in profiles (#209)**: when the car has not reported the lane departure warning sound and vibration yet, MG4Dash now writes the profile's setting, checks the car keeps it and only warns if it does not hold. The profile editor offers only the lane keeping modes your car has.
+- **Station logos on the media card (#210)**: in the media card's options (long press), FM station logos can be shown on the right or as a watermark like in MG4Radio, their download can be switched off, and the logos kept can be cleared. Solid and see-through logos are both shown cleanly, and DAB+ station logos sent by MG4Radio use the same layouts.
+- **"Trip" card renamed "Energy use"**, so it is no longer mistaken for Recent trips. On a new install it is no longer on the default home screen (existing home screens are unchanged).
+- **Data counter**: MG4Radio's own traffic (station logos) has its own line.
+
 ## 1.9.2-beta4 (2026-12-11)
 
 ## What's new
