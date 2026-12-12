@@ -163,6 +163,9 @@ object CarBridge {
      */
     fun setHvac(on: Boolean) { showAtOnce(Toggle.POWER, on); power(on) }
 
+    /** The legacy power command is skipped only when [read] is already [on] (unread: sent). */
+    internal fun legacyPowerSkip(read: Boolean?, on: Boolean) = read == on
+
     /** Doors locked? (stock SystemUI: 0 = open, 1 to 4 = locked). */
     fun doorsLocked(): Boolean? = lockedFrom(CarProps.readIntArea(VEHICLE_LOCK, 0x1000000))
 
@@ -1326,6 +1329,8 @@ object CarBridge {
     /** Remembers whether MG4Dash turned the screen off, with the boot it did; written only when it changes. */
     internal fun markDisplayOff(p: android.content.SharedPreferences?, off: Boolean, boot: Int = bootCount()) {
         if (p == null || p.getBoolean(PREF_DISPLAY_OFF, false) == off && (!off || p.getInt(PREF_DISPLAY_OFF_BOOT, -1) == boot)) return
+        // Maintenance mode records nothing (the same file holds its flag)
+        if (p.getBoolean("valet_mode", false)) return
         p.edit().putBoolean(PREF_DISPLAY_OFF, off).putInt(PREF_DISPLAY_OFF_BOOT, boot).apply()
     }
 
@@ -1593,7 +1598,8 @@ object CarBridge {
     private fun Boolean?.asInt(): Int? = this?.let { if (it) 1 else 0 }
 
     fun togglePower() { val on = _state.value.hvacOn != true; showAtOnce(Toggle.POWER, on); power(on) }
-    private fun power(on: Boolean) { if (useLegacy) legacy("power") { LegacyCar.power(on) } else cycleTo("power", if (on) 1 else 0, 2,
+    // SWI68 (legacy): nothing sent when the car already reads the state asked (review 12/12); cycleTo checks it itself
+    private fun power(on: Boolean) { if (useLegacy) legacy("power") { if (legacyPowerSkip(LegacyCar.powerOn(), on)) true else LegacyCar.power(on) } else cycleTo("power", if (on) 1 else 0, 2,
         { it.hvacPowerStatus.asInt() }, { it.switchHvacPowerStatus() }) }
     fun toggleAc() { val on = _state.value.acOn != true; showAtOnce(Toggle.AC, on); if (useLegacy) legacy("ac") { LegacyCar.ac(on) } else cycleTo("ac", if (on) 1 else 0, 2,
         { it.acStatus.asInt() }, { it.switchACStatus() }) }

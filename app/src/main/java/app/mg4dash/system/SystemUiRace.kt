@@ -103,7 +103,7 @@ object SystemUiRace {
     private fun done(c: Context, boot: Int) = Settings.Global.getString(c.contentResolver, KEY) == boot.toString()
 
     private fun readLog(): Lines? = try {
-        val p = ProcessBuilder("logcat", "-d", "-b", "main,events", "-v", "monotonic", "-s", "ActivityManager:I", "commit_sys_config_file:I")
+        val p = ProcessBuilder("logcat", "-d", "-b", "main,system,events", "-v", "monotonic", "-s", "ActivityManager:I", "commit_sys_config_file:I")
             .redirectErrorStream(true).start()
         val l = p.inputStream.bufferedReader().useLines { parse(it) }
         p.waitFor(); l

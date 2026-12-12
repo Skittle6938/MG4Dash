@@ -317,7 +317,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         fun install(r: app.mg4dash.system.Updater.Release) {
-            if (!U.start(this, r)) updState.text = getString(if (app.mg4dash.system.InstallGate.updateAllowed(this)) R.string.st_update_busy else R.string.st_update_error)
+            if (!U.start(this, r)) updState.text = getString(if (app.mg4dash.system.InstallGate.allowed(this)) R.string.st_update_busy else R.string.st_update_error)
         }
         updButton.setOnClickListener {
             // After a failure: the same release again, at once, if it is still newer; otherwise a new check (02/12:
@@ -1007,8 +1007,8 @@ class SettingsActivity : AppCompatActivity() {
                                 val apk = withContext(Dispatchers.IO) {
                                     A.download(this@SettingsActivity, r) { pct -> runOnUiThread { state.text = getString(R.string.st_update_downloading, pct) } }
                                 }
-                                // Downloaded while driving: installed only once stopped (asked again then)
-                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { release(); state.text = getString(R.string.st_update_parked); return@launch }
+                                // Maintenance mode turned on during the download: not installed
+                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { release(); state.text = getString(R.string.valet_banner_title); return@launch }
                                 state.text = getString(R.string.st_aa_installing)
                                 A.listener = { ok -> runOnUiThread {
                                     cur = A.installedVersion(this@SettingsActivity) ?: cur
@@ -1080,7 +1080,7 @@ class SettingsActivity : AppCompatActivity() {
                                 val apk = withContext(Dispatchers.IO) {
                                     R2.download(this@SettingsActivity, r) { pct -> runOnUiThread { state.text = getString(R.string.st_update_downloading, pct) } }
                                 }
-                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { state.text = getString(R.string.st_update_parked); return@launch }
+                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { state.text = getString(R.string.valet_banner_title); return@launch }
                                 state.text = getString(R.string.st_rd_installing)
                                 R2.listener = { ok -> runOnUiThread {
                                     showState()

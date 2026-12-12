@@ -409,7 +409,8 @@ class Prefs(context: Context) {
                 // Any difference: an update (the head unit's clock can sit at 2019 at an update, before the time is set)
                 pi.firstInstallTime != pi.lastUpdateTime
             } catch (_: Exception) { true }
-            sp.edit().putBoolean("trip_default", v).apply()
+            // Maintenance mode writes nothing: decided again outside it
+            if (!valetMode) sp.edit().putBoolean("trip_default", v).apply()
             return v
         }
 

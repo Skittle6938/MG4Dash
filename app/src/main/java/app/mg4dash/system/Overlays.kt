@@ -41,10 +41,24 @@ internal object Overlays {
         om.javaClass.getMethod("setEnabled", String::class.java, Boolean::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(om, pkg, on, USER)
     }
 
-    /** True if [pkg] is installed at [version] or newer; otherwise starts installing [asset], the answer going to [result]. */
+    /** Installs started (package to uptimeMillis): one at a time per overlay, never the same cache file twice at once. */
+    private val installing = HashMap<String, Long>()
+    internal const val INSTALL_WAIT_MS = 120_000L
+
+    /** Whether an install of [pkg] started at [startedAt] still runs at [now]. */
+    internal fun stillInstalling(startedAt: Long?, now: Long) = startedAt != null && now - startedAt in 0 until INSTALL_WAIT_MS
+
+    /**
+     * True if [pkg] is installed at [version] or newer; otherwise starts installing [asset], the answer going to [result].
+     * Serialised (review 12/12): two threads asking together start one install only.
+     */
+    @Synchronized
     fun ensureInstalled(context: Context, pkg: String, asset: String, version: Long, result: Class<*>, tag: String): Boolean {
         val installed = try { context.packageManager.getPackageInfo(pkg, 0).longVersionCode } catch (_: Exception) { -1L }
-        if (installed >= version) return true
+        if (installed >= version) { installing.remove(pkg); return true }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (stillInstalling(installing[pkg], now)) { Log.i(tag, "overlay $version already being installed"); return false }
+        installing[pkg] = now
         val apk = File(context.cacheDir, asset)
         context.assets.open(asset).use { i -> apk.outputStream().use { o -> i.copyTo(o) } }
         InstallSession.install(context, pkg, apk) { InstallSession.broadcast(context, it, Intent(context, result)) }

@@ -50,6 +50,10 @@ class RainRadar(private val context: Context) : Overlay() {
         private const val TICK_MS = 30_000L
         /** A new radar frame to ask for: none yet, or the last one older than [REFRESH_MS] (or the clock moved back). */
         internal fun due(frameAt: Long, now: Long): Boolean = frameAt == 0L || now - frameAt !in 0 until REFRESH_MS
+
+        /** After [failures] failed lists in a row: the wait before the next one, doubling from [TICK_MS] up to [REFRESH_MS]. */
+        internal fun backoff(failures: Int): Long =
+            if (failures <= 0) 0L else (TICK_MS shl (failures - 1).coerceAtMost(8)).coerceAtMost(REFRESH_MS)
         /** Tiles kept in RAM (256 × 256, 256 kB each at most). */
         const val MAX_TILES = 12
         /** Opacity of the rain over the map (0-255). */
@@ -91,6 +95,9 @@ class RainRadar(private val context: Context) : Overlay() {
     private val bitmaps = LinkedHashMap<Tile, Bitmap>(16, 0.75f, true)
     @Volatile private var frame: Frame? = null
     @Volatile private var frameAt = 0L
+    /** Failed lists in a row, and when the next may go (review 12/12: no new try every 30 s on a dead network). */
+    @Volatile private var failures = 0
+    @Volatile private var retryAt = 0L
     private var scope: CoroutineScope? = null
     private var loop: Job? = null
     private var fetching: Job? = null
@@ -111,7 +118,8 @@ class RainRadar(private val context: Context) : Overlay() {
         loop = s.launch {
             // Checked every [TICK_MS]: a map shown again gets its radar soon, a hidden one asks nothing
             while (isActive) {
-                if (due(frameAt, System.currentTimeMillis()) && map.isShown && !app.mg4dash.system.Maintenance.blocks(context, TAG)) refresh(map)
+                val now = System.currentTimeMillis()
+                if (due(frameAt, now) && now >= retryAt && map.isShown && !app.mg4dash.system.Maintenance.blocks(context, TAG)) refresh(map)
                 delay(TICK_MS)
             }
         }
@@ -126,7 +134,7 @@ class RainRadar(private val context: Context) : Overlay() {
         scope = null; loop = null; fetching = null; mapView = null
         if (!free) return
         synchronized(bitmaps) { bitmaps.clear() }
-        frame = null; frameAt = 0L
+        frame = null; frameAt = 0L; failures = 0; retryAt = 0L
         onCredit?.invoke(null)
     }
 
@@ -139,10 +147,14 @@ class RainRadar(private val context: Context) : Overlay() {
     }
 
     private suspend fun refresh(map: MapView) {
-        val f = try { frame(get(API)) } catch (e: Exception) { Log.w(TAG, "list: ${e.message}"); null } ?: return
+        val f = try { frame(get(API)) } catch (e: Exception) { Log.w(TAG, "list: ${e.message}"); null }
+        // Stopped while the request ran (review 12/12): its answer is dropped, no credit shown with the radar off
+        if (!kotlinx.coroutines.currentCoroutineContext().isActive) return
+        if (f == null) { failures++; retryAt = System.currentTimeMillis() + backoff(failures); return }
+        failures = 0; retryAt = 0L
         if (f.path != frame?.path) synchronized(bitmaps) { bitmaps.clear() }
         frame = f; frameAt = System.currentTimeMillis()
-        map.post { onCredit?.invoke(credit(f)) }
+        map.post { if (scope != null) onCredit?.invoke(credit(f)) }
         fetchMissing(map)
     }
 

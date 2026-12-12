@@ -33,6 +33,11 @@ import kotlinx.coroutines.launch
 object EnergyMonitor {
     private const val TAG = "EnergyMon"
     private const val SLEEP_GAP_MS = 10 * 60_000L
+    /** #205: how long the first pass waits for the odometer before deciding the trip without it. */
+    internal const val KM_WAIT_MS = 60_000L
+
+    /** #205: still waiting for the odometer, first unread at [since] (null: this pass), now [now]. */
+    internal fun waitForKm(since: Long?, now: Long): Boolean = since == null || now - since < KM_WAIT_MS
     /** % rise (points) that marks a charge; regeneration downhill stays below it. */
     const val RECHARGE_PCT = 3
 
@@ -164,6 +169,7 @@ object EnergyMonitor {
             var monthKm = -1   // odometer at the last pass
             var pendingKm = 0  // km driven not yet counted in the current month
             var startKm = -1
+            var kmWaitFrom = -1L
             // Lowest % of the current period (before 1.1.4: last % seen, "em_last_soc")
             var lowSoc = sp.getInt("em_c_low", sp.getInt("em_last_soc", -1))
             Log.i(TAG, "since charge: start ${sp.getInt("em_c_soc0", -1)} % at $chargeKm km, lowest $lowSoc %, " +
@@ -212,8 +218,12 @@ object EnergyMonitor {
 
                 distance.step(km, s.speedKmh, dt, chargeDist, tripDist)
 
+                // #205: first pass with the odometer not read yet: the saved trip is neither resumed nor closed until it
+                // is (at most [KM_WAIT_MS]), so a restart during a drive does not cut the trip in two
+                val waitKm = startKm < 0 && dt <= SLEEP_GAP_MS && km == null &&
+                    waitForKm(kmWaitFrom.takeIf { it >= 0 }, tick).also { if (kmWaitFrom < 0) kmWaitFrom = tick }
                 // New start: long pause (car in standby) or first pass
-                val resumed = if (startKm < 0 && dt <= SLEEP_GAP_MS)
+                val resumed = if (waitKm) null else if (startKm < 0 && dt <= SLEEP_GAP_MS)
                     TripLog.resumable(TripLog.saved(hist), now, now - tick, km) else null
                 if (resumed != null && km != null) {
                     // #205: MG4Dash restarted during the drive: the same trip goes on (energy without its breakdown)
@@ -226,7 +236,7 @@ object EnergyMonitor {
                     _tripStartSoc.value = tripSoc
                     tripStartedAt = resumed.start; tripStartedTick = tripTick
                     tripSeq++
-                } else if (dt > SLEEP_GAP_MS || startKm < 0) {
+                } else if (!waitKm && (dt > SLEEP_GAP_MS || startKm < 0)) {
                     // The trip before it goes to the list (also after a restart of MG4Dash during it)
                     TripLog.closeCurrent(hist)
                     tripTick = tick; tripSoc = soc

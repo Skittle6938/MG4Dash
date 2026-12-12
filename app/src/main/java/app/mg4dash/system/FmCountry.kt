@@ -85,12 +85,21 @@ object FmCountry {
     internal var radioInstalled: (Context) -> Boolean = { RadioDashUpdater.installed(it) }
 
     @Volatile private var triedAt = 0L
+    /** Last full check (settings, Radio Dash installed): positions come every second, the check runs every [CHECK_MS]. */
+    @Volatile private var checkedAt = 0L
+    internal const val CHECK_MS = 30_000L
+
+    /** Whether a position at [now] is checked, the last check at [checkedAt] (0: none yet). */
+    internal fun checkDue(checkedAt: Long, now: Long) = checkedAt == 0L || now - checkedAt !in 0 until CHECK_MS
 
     /** A fresh position from the receiver (never the last known one at start: the car may have moved while off). */
     fun onLocation(c: Context, loc: Location) {
         if (!loc.hasAccuracy() || loc.accuracy > 2000f) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (triedAt != 0L && now - triedAt < RETRY_MS) return
+        // Review 12/12: no settings or PackageManager read at each GPS fix
+        if (!checkDue(checkedAt, now)) return
+        checkedAt = now
         val sp = Prefs(c).raw
         val last = if (sp.contains(AT_LAT)) sp.getFloat(AT_LAT, 0f).toDouble() to sp.getFloat(AT_LON, 0f).toDouble() else null
         if (!needsLookup(current(c).isNullOrEmpty(), manual(c).isNotEmpty(), last?.first, last?.second, loc.latitude, loc.longitude)) return

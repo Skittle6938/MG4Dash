@@ -278,7 +278,9 @@ object Updater {
         if (local.endsWith(DEV)) { val base = local.removeSuffix(DEV); return remote == base || isNewer(remote, base) }
         // A tag that is not a version is never offered
         val r = Version.parse(remote) ?: return false
-        val l = Version.parse(local) ?: return false
+        // The installed side is read leniently (review 12/12): a local name such as "2.2.5-beta9-debug" or
+        // "2.3.0.dev" is still offered the releases after its leading version
+        val l = Version.parse(local) ?: Version.parseLeading(local) ?: return false
         return r > l
     }
 
@@ -302,6 +304,13 @@ object Updater {
             private val LABELS = listOf("alpha", "beta", "rc")
             private fun rank(l: String) = LABELS.indexOf(l).let { if (it < 0) LABELS.size else it }
             /** Null when [s] is not a version (or a number too large): such a tag is skipped, never read as 0. */
+            /** The leading version of a non-standard installed name ("2.2.5-beta9-debug" is 2.2.5-beta9); null without one. */
+            fun parseLeading(s: String): Version? {
+                val m = LEADING.find(s.trim())?.takeIf { it.range.first == 0 } ?: return null
+                return parse(m.value)
+            }
+            private val LEADING = Regex("""[vV]?\d+(?:\.\d+)*(?:-(?:alpha|beta|rc)\.?\d*)?""", RegexOption.IGNORE_CASE)
+
             fun parse(s: String): Version? {
                 val m = FORM.matchEntire(s.trim()) ?: return null
                 val core = m.groupValues[1].split('.').map { it.toIntOrNull() ?: return null }
@@ -366,9 +375,9 @@ object Updater {
      * Downloads and installs [r], whichever screen asked, out of its life: leaving Settings no longer stops it.
      * false if one is already running (the screens show it instead).
      */
-    /** False when refused: one already running, or maintenance mode ([InstallGate.updateAllowed]). */
+    /** False when refused: one already running, or maintenance mode ([InstallGate.allowed]). */
     fun start(context: Context, r: Release): Boolean {
-        if (!InstallGate.updateAllowed(context)) { Log.i(TAG, "update refused: maintenance mode"); return false }
+        if (!InstallGate.allowed(context)) { Log.i(TAG, "update refused: maintenance mode"); return false }
         if (!begin()) return false
         val app = context.applicationContext
         installing = r
