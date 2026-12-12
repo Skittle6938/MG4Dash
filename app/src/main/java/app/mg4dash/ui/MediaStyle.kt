@@ -146,11 +146,12 @@ class MediaStyle private constructor(
         val d = picture.drawable ?: return
         val imgW: Int
         if (watermarkShown && d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
-            // Watermark (12/12, Marc): the largest size that fits, aligned top right (a wide logo no longer sits at the bottom)
+            // Watermark (12/12, Marc): the largest size that fits, on the right edge and centred in the height (a wide logo
+            // no longer sits at the bottom behind the buttons)
             val k = minOf(w.toFloat() / d.intrinsicWidth, h.toFloat() / d.intrinsicHeight)
             imgW = minOf(w, Math.round(d.intrinsicWidth * k))
             if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
-            picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(w - d.intrinsicWidth * k, 0f) }
+            picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(w - d.intrinsicWidth * k, (h - d.intrinsicHeight * k) / 2) }
         } else {
             if (picture.scaleType != ImageView.ScaleType.FIT_END) picture.scaleType = ImageView.ScaleType.FIT_END
             imgW = minOf(w, (h.toLong() * d.intrinsicWidth / d.intrinsicHeight.coerceAtLeast(1)).toInt())
@@ -381,8 +382,8 @@ class MediaStyle private constructor(
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (12/12, Marc: 50 %, was 70 %). */
         internal const val LOGO_SCALE = 0.50f
-        /** The watermark logo's left fade: this fraction of its width (12/12, Marc: less faded, half a picture's 2/5). */
-        internal const val WATERMARK_FADE = 5
+        /** The watermark logo's left fade: this fraction of its width (12/12, Marc: lighter still, a tenth). */
+        internal const val WATERMARK_FADE = 10
         /** A logo toned down a little into the card's panel, both themes: 85 % opacity (12/12, Marc: not too much). */
         internal const val LOGO_ALPHA = 217
         /**

@@ -263,7 +263,7 @@ class MediaLogoTest {
             assertEquals("placed by matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, picture.scaleType)
             val v = FloatArray(9).also { picture.imageMatrix.getValues(it) }
             val dw = picture.drawable.intrinsicWidth * v[android.graphics.Matrix.MSCALE_X]
-            assertEquals("aligned top ($name)", 0f, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
+            assertEquals("centred in the height ($name)", (picture.height - picture.drawable.intrinsicHeight * v[android.graphics.Matrix.MSCALE_Y]) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
             assertEquals("aligned right ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
             assertEquals("dark bottom ($name)", View.VISIBLE, shade.visibility)
             assertEquals("black around the logo ($name)", 0xFF0B0E14.toInt(), bg)
@@ -277,7 +277,7 @@ class MediaLogoTest {
         Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
 
-    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, at the top; shorter fade. */
+    /** Watermark with a wide, a tall and a square logo (12/12, Marc): always on the right edge, centred in the height; shorter fade. */
     @Test fun watermarkShapes() {
         val app = RuntimeEnvironment.getApplication()
         fun logo(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
@@ -310,10 +310,10 @@ class MediaLogoTest {
             val k = v[android.graphics.Matrix.MSCALE_X]
             val dw = picture.drawable.intrinsicWidth * k; val dh = picture.drawable.intrinsicHeight * k
             assertEquals("matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, picture.scaleType)
-            assertEquals("top ($name)", 0f, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
+            assertEquals("centred in the height ($name)", (picture.height - dh) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
             assertEquals("right edge ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
             assertTrue("largest that fits ($name)", Math.abs(dw - picture.width) < 1.5f || Math.abs(dh - picture.height) < 1.5f)
-            if (dw < picture.width - 1) assertEquals("fade a fifth of the logo ($name)", (Math.round(dw) / MediaStyle.WATERMARK_FADE).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
+            if (dw < picture.width - 1) assertEquals("fade a tenth of the logo ($name)", (Math.round(dw) / MediaStyle.WATERMARK_FADE).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
             val frame = picture.parent as View
             val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
             Canvas(shot).apply { (frame.parent as View).draw(this) }
