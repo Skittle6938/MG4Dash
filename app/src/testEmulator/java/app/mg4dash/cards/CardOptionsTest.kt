@@ -138,7 +138,7 @@ class CardOptionsTest {
     private fun cardsOfferedShots(sfx: String) {
         for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
             prefs.raw.edit().clear().putInt("theme_mode", theme).commit()
-            prefs.cardsOff = setOf("radar", "web", "nav")
+            prefs.cardsOff = setOf("trip")   // a new install: Energy use unticked, everything else offered
             val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
             SettingsActivity::class.java.getDeclaredMethod("cardsOffered").apply { isAccessible = true }.invoke(s); idle(2)
             val d = ShadowDialog.getLatestDialog()

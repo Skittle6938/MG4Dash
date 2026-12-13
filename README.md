@@ -12,7 +12,7 @@
 
 MG4Dash replaces the home screen of the **MG4** with a full-screen dashboard made for its 1920 × 720 screen: climate, battery and range, a map or the app of your choice, weather and media on one screen, plus pages for climate, energy, vehicle, sound and phone. Every card can be moved or swapped, and the whole look follows the car's lights in dark, light or automatic mode.
 
-It runs on every MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165), in English, French, German, Spanish, Italian, Dutch, Turkish and Czech, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
+It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), in English, French, German, Spanish, Italian, Dutch, Turkish and Czech, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
 
 > [!NOTE]
 > Latest stable version: **1.9.1** ([releases](https://github.com/Skittle6938/MG4Dash/releases)). This page describes the current version on `main`; what comes after 1.9.1 is first published as betas, which the app offers by default; turn off *Include beta versions (MG4Dash and MG4Radio)* in Settings › **System** to get only stable versions ([Updates](#updates-backups-and-companion-apps)).
@@ -49,15 +49,17 @@ It runs on every MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, S
 | An MG4 with the 1920 × 720 head unit | The layout is made for that screen. |
 | A data connection in the car (4G or Wi-Fi) | Only for the map, weather, updates and the speed camera data. Everything about the car works offline. |
 
-**Firmware support**: MG4Dash reads the firmware at startup (`ro.build.mt2712.version`) and talks to the car the way that firmware allows. A feature the firmware does not expose is hidden instead of failing.
+**Firmware support**: MG4Dash reads the firmware version at startup and talks to the car the way that firmware allows. A feature the firmware does not expose is hidden instead of failing.
 
 | Firmware | Status | Notes |
 |---|---|---|
-| SWI69 | Tested daily by the author | Everything works, including [MG4Radio](https://github.com/Skittle6938/MG4Radio). |
+| SWI69 | Tested daily by the author | Everything works, including [MG4Radio](https://github.com/Skittle6938/MG4Radio), which replaces the stock radio. |
 | SWI131, SWI132, SWI173 | Beta, same car access as SWI69 | SWI173 reported in [#33](https://github.com/Skittle6938/MG4Dash/issues/33) and [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
-| SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. No MG4Radio. |
-| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. No MG4Radio. |
-| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. No MG4Radio. |
+| SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. MG4Radio offered after a warning, beside the stock radio. |
+| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68. |
+| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. MG4Radio tested on SWI165 R11, beside the stock radio. |
+| SWI181 | Reported by a user ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Not identified by name yet: each feature is used if the car answers it; the climate answers through the old SDK, as on SWI68. |
+| Others | Not tested | Send the compatibility report (below) to help support it. |
 
 <details>
 <summary>What differs between firmwares, and how to help support yours</summary>
@@ -65,10 +67,10 @@ It runs on every MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, S
 - **Charge limit**: shown only where the car applies it itself. MG4Dash cannot stop a charge for the car: it is shut down when the car is locked.
 - **Connection bars** (mobile network) need a readable T-box, so they are missing on older firmwares.
 - **Old firmwares** (SWI68, SWI133, SWI165): the stock launcher opens its own climate screen; MG4Dash can come back in front of it (climate card options).
-- **MG4Radio** only works on SWI69, where it replaces the stock radio.
-- **Recent web engine** (for the web app card) needs Android 9, 64-bit, with the WebView signed with the AOSP test key.
+- **MG4Radio** replaces the stock radio on SWI69; on SWI68, SWI133 and SWI165 it runs beside the stock radio, which takes over again in maintenance mode. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
+- **Recent web engine** (for the web app card): offered on the firmwares where it can replace the car's own.
 
-All MG4 firmwares share the screen and the AOSP platform key, so the same APK installs on every one of them.
+All known MG4 firmwares share the screen and the system signature, so the same APK installs on every one of them.
 
 To help support your firmware, open Settings › **System** › *Diagnostics* › *Run the test*, then scan the QR code with your phone. It opens a pre-filled [compatibility issue](https://github.com/Skittle6938/MG4Dash/issues/new?template=compatibility.md) with a short report: versions, which car services answer and a few readings. It contains no position, VIN or account, and nothing is sent automatically.
 
@@ -76,14 +78,14 @@ To help support your firmware, open Settings › **System** › *Diagnostics* �
 
 ## Install MG4Dash
 
-1. **The first install**: copy the latest `MG4Dash-<version>.apk` from the [releases](https://github.com/Skittle6938/MG4Dash/releases) onto a USB stick, plug it into the car, open the head unit's Android system and install the APK from the stick. How to reach the Android system depends on your MG4's version: Ciro “Kankunen” Cunato's [video](https://youtu.be/vcSrf5ON90U) shows it (also linked in [MG4Link's README](https://github.com/Skittle6938/MG4Link#updating-an-older-infotainment-firmware)). After that, everything goes through the app's buttons.
+1. **The first install**: copy the latest `MG4Dash-<version>.apk` from the [releases](https://github.com/Skittle6938/MG4Dash/releases) onto a USB stick, plug it into the car, open the head unit's Android system through its developer mode, and install the APK from the stick. How to turn developer mode on depends on your MG4's version: Ciro “Kankunen” Cunato's video [Find and re-enable developer mode](https://youtu.be/vcSrf5ON90U) shows it; on an older firmware, [Update the MG4 firmware using a USB stick](https://youtu.be/Vxz-bg7UuNo) first (both are also linked in [MG4Link's README](https://github.com/Skittle6938/MG4Link#updating-an-older-infotainment-firmware)). When the install ends, tap **Open** in the installer, or open MG4Dash from the list of apps. After that, everything goes through the app's buttons.
 2. **Make it the home screen**: in MG4Dash, tap the **gear** on the bar, open the **System** tab and tap **Replace SAIC home** and confirm with **Replace**, then answer *Keep MG4Dash as the home screen?* with **Yes, keep it** within 30 seconds (without that tap, the SAIC home comes back on its own). MG4Dash now opens at startup and with the car's Home button.
 3. **Updates** then come from the app itself: it checks for them automatically, or tap Settings › **System** › *Check*, then *Install* ([Updates](#updates-backups-and-companion-apps)).
 
 **Nothing is uninstalled.** *Replace SAIC home* only stops the SAIC home screen from being the home screen. The SAIC launcher app stays installed, and its service keeps running the camera, the audio sources and the system bar. You can go back at any time with [Maintenance mode](#maintenance-mode-and-going-back-to-the-saic-home).
 
 > [!IMPORTANT]
-> **MG4Dash Rescue**, a tiny companion app, is installed by MG4Dash itself. If MG4Dash is your home screen and does not start, freezes or keeps crashing, even right after the car starts, Rescue relaunches it, and puts the SAIC home back within one or two minutes if that is not enough. You can always get the SAIC home back yourself too, even with a frozen screen: see [Going back to the SAIC home without the screen](#maintenance-mode-and-going-back-to-the-saic-home). While it optimizes MG4Dash after an update, it shows an *Updating MG4Dash…* screen in your theme's colours (from Rescue 9). If MG4Dash is not your home screen, Rescue does nothing.
+> **MG4Dash Rescue**, a tiny companion app, is installed by MG4Dash itself. If MG4Dash is your home screen and does not start, freezes or keeps crashing, even right after the car starts, Rescue relaunches it, and puts the SAIC home back within one or two minutes if that is not enough. You can always get the SAIC home back yourself too, even with a frozen screen: see [Going back to the SAIC home without the screen](#maintenance-mode-and-going-back-to-the-saic-home). While it optimizes MG4Dash after an update, it shows an *Updating MG4Dash…* screen in your theme's colours. If MG4Dash is not your home screen, Rescue does nothing.
 
 ## First steps
 
@@ -93,7 +95,7 @@ To help support your firmware, open Settings › **System** › *Diagnostics* �
 - **Slide one finger down from the top** of the screen for the shortcuts menu (fog light, ESP, driving aids, brightness…).
 - **Settings** are behind the gear on the bar; a long press on the gear opens the car's own settings.
 
-> Screenshots on this page are rendered on a PC with simulated data and the default settings, unless stated otherwise.
+> Screenshots on this page are rendered on a PC with simulated data and the default settings, unless stated otherwise, with two exceptions: the cards are picked to show as many as possible, and the side bar is the narrow one (*Wide side bar*, on by default on a new install, makes it a third wider).
 
 ## The home screen
 
@@ -103,7 +105,7 @@ The default home screen (*Standard* style, *Full* layout) shows, from left to ri
 
 - **The bar**: Settings, Android Auto, Phone, Energy, Vehicle and Home, vertical on the driver's side by default (the bottom bar adds Climate). Each icon also has a long press or a double tap, see [Gestures](#gestures).
 - **Climate**: set temperature and outside temperature (with a snowflake at 3 °C or below: risk of ice), fan, power, A/C, AUTO, ECO, air directions and recirculation, and heated seats and wheel on equipped cars.
-- **Energy**: battery % to the tenth, range, average consumption, drive mode and the regeneration gauge.
+- **Energy**: battery % to the tenth, range, average consumption, drive mode and the regeneration gauge (*KERS*).
 - **App card**: the OpenStreetMap map following the car, or another app of your choice.
 - **Weather**: forecast for the car's position, by hour or by day, with the connection icons.
 - **Media**: the source playing, with its picture (with MG4Radio, the FM station's logo).
@@ -584,7 +586,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 <details>
 <summary>"Phone is starting…" after an update</summary>
 
-That is Android's own waiting screen, shown while MG4Dash is stopped and optimized after an update (about 50 seconds). From MG4Dash Rescue 9, an *Updating MG4Dash…* screen replaces it. MG4Dash comes back by itself.
+That is Android's own waiting screen, shown while MG4Dash is stopped and optimized after an update (about 50 seconds). An *Updating MG4Dash…* screen replaces it. MG4Dash comes back by itself.
 
 </details>
 
@@ -787,7 +789,7 @@ Release builds are shrunk, optimised and renamed with R8; what is looked up by n
 - `app/src/emulator/`: build without the system uid, with simulated data
 - `rescue/`: MG4Dash Rescue, the safety net
 - `web/`: MG4Dash Web, which shows the web app card's page on the car
-- `overlay/`: the SystemUI overlays that hide MG's fog light button and restyle the climate pop-up, built apart (`build.sh`) into `app/src/car/assets/`
+- `overlay/`: the SystemUI overlays that hide MG's fog light button and restyle the climate pop-up, each built apart by its own `build.sh` (`overlay/nofog/`, `overlay/hvacpopup/`) into `app/src/car/assets/`
 - `i18n/`: translations (`strings.psv`) and their generator
 - `keys/`: the AOSP platform test certificate
 

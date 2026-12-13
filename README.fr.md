@@ -12,7 +12,7 @@
 
 MG4Dash remplace l'écran d'accueil de la **MG4** par un tableau de bord plein écran conçu pour son écran 1920 × 720 : climatisation, batterie et autonomie, une carte ou l'appli de votre choix, la météo et les médias sur un seul écran, plus des pages Climatisation, Énergie, Véhicule, Son et Téléphone. Chaque carte peut être déplacée ou remplacée, et tout l'affichage suit les feux de la voiture, en mode sombre, clair ou automatique.
 
-Il fonctionne sur tous les firmwares d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165), en français, anglais, allemand, espagnol, italien, néerlandais, turc et tchèque, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
+Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), en français, anglais, allemand, espagnol, italien, néerlandais, turc et tchèque, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
 
 > [!NOTE]
 > Dernière version stable : **1.9.1** ([versions](https://github.com/Skittle6938/MG4Dash/releases)). Cette page décrit la version actuelle de `main` ; ce qui arrive après la 1.9.1 sort d'abord en bêtas, que l'appli propose par défaut ; désactivez *Inclure les versions bêta (MG4Dash et MG4Radio)* dans Réglages › **Système** pour n'avoir que les versions stables ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
@@ -49,15 +49,17 @@ Il fonctionne sur tous les firmwares d'autoradio de la MG4 (SWI69, SWI131/132/17
 | Une MG4 avec l'autoradio 1920 × 720 | L'affichage est conçu pour cet écran. |
 | Une connexion de données dans la voiture (4G ou Wi-Fi) | Seulement pour la carte, la météo, les mises à jour et les données radars. Tout ce qui concerne la voiture marche hors ligne. |
 
-**Firmwares pris en charge** : MG4Dash lit le firmware au démarrage (`ro.build.mt2712.version`) et parle à la voiture comme ce firmware le permet. Une fonction que le firmware n'expose pas est masquée au lieu d'échouer.
+**Firmwares pris en charge** : MG4Dash lit la version du firmware au démarrage et parle à la voiture comme ce firmware le permet. Une fonction que le firmware n'expose pas est masquée au lieu d'échouer.
 
 | Firmware | État | Remarques |
 |---|---|---|
-| SWI69 | Testé chaque jour par l'auteur | Tout fonctionne, y compris [MG4Radio](https://github.com/Skittle6938/MG4Radio). |
+| SWI69 | Testé chaque jour par l'auteur | Tout fonctionne, y compris [MG4Radio](https://github.com/Skittle6938/MG4Radio), qui remplace la radio d'origine. |
 | SWI131, SWI132, SWI173 | Bêta, même accès voiture que SWI69 | SWI173 signalé dans [#33](https://github.com/Skittle6938/MG4Dash/issues/33) et [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
-| SWI68 | Bêta, testé par des utilisateurs ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Clim, charge, V2L, radio et aides à la conduite via le SDK du launcher d'origine. Pas de MG4Radio. |
-| SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. Pas de MG4Radio. |
-| SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. Pas de MG4Radio. |
+| SWI68 | Bêta, testé par des utilisateurs ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Clim, charge, V2L, radio et aides à la conduite via le SDK du launcher d'origine. MG4Radio proposée après un avertissement, à côté de la radio d'origine. |
+| SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. MG4Radio comme sur SWI68. |
+| SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. MG4Radio testée sur SWI165 R11, à côté de la radio d'origine. |
+| SWI181 | Signalé par un utilisateur ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Pas encore reconnu par son nom : chaque fonction sert si la voiture y répond ; la clim répond par l'ancien SDK, comme sur SWI68. |
+| Autres | Non testé | Envoyez le rapport de compatibilité (ci-dessous) pour aider à le prendre en charge. |
 
 <details>
 <summary>Ce qui change d'un firmware à l'autre, et comment aider à prendre en charge le vôtre</summary>
@@ -65,10 +67,10 @@ Il fonctionne sur tous les firmwares d'autoradio de la MG4 (SWI69, SWI131/132/17
 - **Limite de charge** : affichée seulement là où la voiture l'applique elle-même. MG4Dash ne peut pas arrêter une charge à la place de la voiture : il est éteint quand la voiture est verrouillée.
 - **Barres de réseau mobile** : il faut une T-box lisible, elles manquent donc sur les anciens firmwares.
 - **Anciens firmwares** (SWI68, SWI133, SWI165) : le launcher d'origine ouvre son propre écran clim ; MG4Dash peut revenir devant (réglages de la carte clim).
-- **MG4Radio** ne fonctionne que sur SWI69, où elle remplace la radio d'origine.
-- **Moteur web récent** (pour la carte Web app) : Android 9, 64 bits, avec la WebView signée avec la clé de test AOSP.
+- **MG4Radio** remplace la radio d'origine sur SWI69 ; sur SWI68, SWI133 et SWI165, elle tourne à côté de la radio d'origine, qui reprend la main en mode Entretien. Elle n'est refusée que là où Android ne peut pas l'accepter (une radio plus récente, ou signée avec une autre clé).
+- **Moteur web récent** (pour la carte Web app) : proposé sur les firmwares où il peut remplacer celui de la voiture.
 
-Tous les firmwares MG4 partagent l'écran et la clé plateforme AOSP : le même APK s'installe sur chacun.
+Tous les firmwares MG4 connus partagent l'écran et la signature système : le même APK s'installe sur chacun.
 
 Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système** › *Diagnostic* › *Lancer le test*, puis scannez le QR code avec votre téléphone. Il ouvre une [issue de compatibilité](https://github.com/Skittle6938/MG4Dash/issues/new?template=compatibility.md) pré-remplie avec un court rapport : versions, services de la voiture qui répondent et quelques mesures. Elle ne contient ni position, ni VIN, ni compte, et rien n'est envoyé automatiquement.
 
@@ -76,14 +78,14 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 
 ## Installer MG4Dash
 
-1. **La première installation** : copiez le dernier `MG4Dash-<version>.apk` des [versions](https://github.com/Skittle6938/MG4Dash/releases) sur une clé USB, branchez-la dans la voiture, ouvrez le système Android de l'autoradio et installez l'APK depuis la clé. L'accès au système Android dépend de la version de votre MG4 : la [vidéo](https://youtu.be/vcSrf5ON90U) de Ciro « Kankunen » Cunato le montre (aussi citée dans le [README de MG4Link](https://github.com/Skittle6938/MG4Link#updating-an-older-infotainment-firmware)). Ensuite, tout passe par les boutons de l'appli.
+1. **La première installation** : copiez le dernier `MG4Dash-<version>.apk` des [versions](https://github.com/Skittle6938/MG4Dash/releases) sur une clé USB, branchez-la dans la voiture, ouvrez le système Android de l'autoradio par son mode développeur et installez l'APK depuis la clé. L'activation du mode développeur dépend de la version de votre MG4 : la vidéo de Ciro « Kankunen » Cunato [Find and re-enable developer mode](https://youtu.be/vcSrf5ON90U) la montre ; sur un firmware ancien, faites d'abord la [mise à jour du firmware par clé USB](https://youtu.be/Vxz-bg7UuNo) (les deux vidéos sont aussi citées dans le [README de MG4Link](https://github.com/Skittle6938/MG4Link#updating-an-older-infotainment-firmware)). À la fin de l'installation, touchez **Ouvrir** dans l'installateur, ou ouvrez MG4Dash depuis la liste des applis. Ensuite, tout passe par les boutons de l'appli.
 2. **Faites-en l'écran d'accueil** : dans MG4Dash, touchez la **roue dentée** de la barre, ouvrez l'onglet **Système** et touchez **Remplacer l'accueil SAIC** et confirmez avec **Remplacer**, puis répondez **Oui, garder** à *Garder MG4Dash comme accueil ?* dans les 30 secondes (sans ce toucher, l'accueil SAIC revient tout seul). MG4Dash s'ouvre maintenant au démarrage et avec le bouton Accueil de la voiture.
 3. **Les mises à jour** viennent ensuite de l'appli elle-même : elle les cherche automatiquement, ou touchez Réglages › **Système** › *Vérifier*, puis *Installer* ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
 
 **Rien n'est désinstallé.** *Remplacer l'accueil SAIC* empêche seulement l'accueil SAIC d'être l'écran d'accueil. L'appli du launcher SAIC reste installée, et son service continue de gérer la caméra, les sources audio et la barre système. Vous pouvez revenir en arrière à tout moment avec le [Mode Entretien](#mode-entretien-et-retour-à-laccueil-saic).
 
 > [!IMPORTANT]
-> **MG4Dash Rescue**, une petite appli compagnon, est installée par MG4Dash lui-même. Si MG4Dash est votre écran d'accueil et ne démarre pas après un démarrage ou une mise à jour, Rescue le recompile et le relance, et remet l'accueil SAIC si cela ne suffit pas. Pendant qu'il optimise MG4Dash après une mise à jour, il affiche un écran *Mise à jour de MG4Dash…* aux couleurs de votre thème (à partir de Rescue 9). Si MG4Dash n'est pas votre écran d'accueil, Rescue ne fait rien.
+> **MG4Dash Rescue**, une petite appli compagnon, est installée par MG4Dash lui-même. Si MG4Dash est votre écran d'accueil et ne démarre pas après un démarrage ou une mise à jour, Rescue le recompile et le relance, et remet l'accueil SAIC si cela ne suffit pas. Pendant qu'il optimise MG4Dash après une mise à jour, il affiche un écran *Mise à jour de MG4Dash…* aux couleurs de votre thème. Si MG4Dash n'est pas votre écran d'accueil, Rescue ne fait rien.
 
 ## Premiers pas
 
@@ -93,7 +95,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 - **Glissez un doigt vers le bas depuis le haut** de l'écran pour le menu de raccourcis (antibrouillard, ESP, aides à la conduite, luminosité…).
 - **Les réglages** sont derrière la roue dentée de la barre ; un appui long dessus ouvre les réglages de la voiture.
 
-> Les captures de cette page sont rendues sur PC avec des données simulées et les réglages par défaut, sauf mention contraire. Elles montrent l'appli en anglais.
+> Les captures de cette page sont rendues sur PC avec des données simulées et les réglages par défaut, sauf mention contraire, à deux exceptions près : les cartes sont choisies pour en montrer le plus possible, et la barre latérale est l'étroite (*Barre latérale large*, activée par défaut sur une nouvelle installation, l'élargit d'un tiers). Elles montrent l'appli en anglais.
 
 ## L'écran d'accueil
 
@@ -103,7 +105,7 @@ L'accueil par défaut (style *Standard*, disposition *Complète*) affiche, de ga
 
 - **La barre** : Réglages, Android Auto, Téléphone, Énergie, Véhicule et Accueil, verticale côté conducteur par défaut (la barre du bas ajoute Climatisation). Chaque icône a aussi un appui long ou un double appui, voir [Gestes](#gestes).
 - **Climatisation** : température de consigne et température extérieure, ventilation, marche, A/C, AUTO, ECO, diffusion de l'air et recyclage, et sièges et volant chauffants sur les voitures équipées.
-- **Énergie** : % de batterie au dixième, autonomie, consommation moyenne, mode de conduite et jauge de régénération.
+- **Énergie** : % de batterie au dixième, autonomie, consommation moyenne, mode de conduite et jauge de régénération (*KERS*).
 - **Application** : la carte OpenStreetMap qui suit la voiture, ou une autre appli de votre choix.
 - **Météo** : prévisions pour la position de la voiture, par heure ou par jour, avec les icônes de connexion.
 - **Média** : la source en cours, avec son image (avec MG4Radio, le logo de la station FM).
@@ -576,7 +578,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 <details>
 <summary>« Phone is starting… » après une mise à jour</summary>
 
-C'est l'écran d'attente d'Android lui-même, affiché pendant que MG4Dash est arrêté et optimisé après une mise à jour (environ 50 secondes). À partir de MG4Dash Rescue 9, un écran *Mise à jour de MG4Dash…* le remplace. MG4Dash revient tout seul.
+C'est l'écran d'attente d'Android lui-même, affiché pendant que MG4Dash est arrêté et optimisé après une mise à jour (environ 50 secondes). Un écran *Mise à jour de MG4Dash…* le remplace. MG4Dash revient tout seul.
 
 </details>
 
@@ -779,7 +781,7 @@ Les versions publiées sont réduites, optimisées et renommées avec R8 ; ce qu
 - `app/src/emulator/` : version sans l'uid système, avec des données simulées
 - `rescue/` : MG4Dash Rescue, le filet de sécurité
 - `web/` : MG4Dash Web, qui affiche la page de la carte Web app dans la voiture
-- `overlay/` : les surcouches SystemUI qui cachent le bouton antibrouillard de MG et habillent la pop-up clim, compilées à part (`build.sh`) dans `app/src/car/assets/`
+- `overlay/` : les surcouches SystemUI qui cachent le bouton antibrouillard de MG et habillent la pop-up clim, compilées chacune à part par son propre `build.sh` (`overlay/nofog/`, `overlay/hvacpopup/`) dans `app/src/car/assets/`
 - `i18n/` : les traductions (`strings.psv`) et leur générateur
 - `keys/` : le certificat de test de la plateforme AOSP
 

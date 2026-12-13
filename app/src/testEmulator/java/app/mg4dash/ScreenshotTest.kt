@@ -336,12 +336,17 @@ class ScreenshotTest {
         lines(true, "settings_updates_available_fr_light.png", theme = 2)
     }
 
-    /** Settings tabs in English, for the README. */
+    /** Settings tabs in English, for the README: on a simulated SWI69, the author's firmware, not "UNKNOWN". */
     @Test fun settingsTabsEn() {
-        for (t in 0..5) {
-            org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putBoolean("settings_tabs_v2", true).putInt("settings_tab", t).commit()
-            shoot(SettingsActivity::class.java, "settings_en_tab$t.png")
-        }
+        val cached = app.mg4dash.system.Firmware::class.java.getDeclaredField("cached").apply { isAccessible = true }
+        val raw = app.mg4dash.system.Firmware::class.java.getDeclaredField("raw").apply { isAccessible = true }
+        cached.set(app.mg4dash.system.Firmware, app.mg4dash.system.Firmware.Gen.SWI69); raw.set(app.mg4dash.system.Firmware, "SWI69-12345-1300R45")
+        try {
+            for (t in 0..5) {
+                org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putBoolean("settings_tabs_v2", true).putInt("settings_tab", t).commit()
+                shoot(SettingsActivity::class.java, "settings_en_tab$t.png")
+            }
+        } finally { cached.set(app.mg4dash.system.Firmware, null); raw.set(app.mg4dash.system.Firmware, null) }
     }
 
     /** Update popup: still there after home is rebuilt (light / dark change). */
