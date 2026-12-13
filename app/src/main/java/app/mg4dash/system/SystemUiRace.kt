@@ -11,7 +11,14 @@ import app.mg4dash.car.ReadyState
  * own fog light button and climate popup, both overlays still enabled. Seen in this boot's log (its two lines), with
  * one of our overlays enabled: SystemUI restarted once, in P and out of a call, so that it loads them (the system bar
  * blinks a second). Never in maintenance, at most once per boot (one write, the boot's number), nothing when the log
- * does not say; not in P within [WAIT_P_MS]: given up for this boot.
+ * does not say.
+ *
+ * 13/12 (fog light button and the car's popup back after a pre-heat, and now and then without): the restart waited
+ * 5 min at most for P, then gave up for the whole boot. A pre-heat (not READY, the gear maybe unreadable) or a drive
+ * started at once lasted longer, and the driver had the trip without the overlays. Now the race found is kept for the
+ * boot ([RACE_KEY]: a later MG4Dash start in it no longer depends on a log that rotated) and the restart waits as
+ * long as it takes, for the first safe moment: in P, or not READY (the car cannot move), out of a call, never in
+ * maintenance. Read every [POLL_MS] for [WAIT_P_MS], then every [SLOW_POLL_MS].
  *
  * In MG4Dash rather than the rescue: both have the system uid (the log, the restart), both start with the car, and
  * only MG4Dash reads the gear and the calls; a new link between the two apps would need both updated together.
@@ -21,8 +28,11 @@ object SystemUiRace {
     /** Settings.Global: the boot count of this boot's one restart. */
     const val KEY = "mg4dash_sysui_restart"
     private const val SYSUI = "com.android.systemui"
+    /** Settings.Global: the boot count whose log showed the race. */
+    const val RACE_KEY = "mg4dash_sysui_race"
     internal const val WAIT_P_MS = 5 * 60_000L
-    private const val POLL_MS = 5_000L
+    internal const val POLL_MS = 5_000L
+    internal const val SLOW_POLL_MS = 30_000L
     private const val VERIFY_MS = 15_000L
 
     /** Seconds since the boot of SystemUI's first start and of the overlays' registration; null when not in the log. */
@@ -55,21 +65,23 @@ object SystemUiRace {
         return s < c
     }
 
-    enum class Step { NOTHING, WAIT, RESTART, GIVE_UP }
+    enum class Step { NOTHING, WAIT, RESTART }
 
     /**
      * [loaded]: our overlay seen in SystemUI's memory (null: unreadable), a race the log shows that did no harm;
-     * [parked]: the lever in P (null: unreadable, not P).
+     * [parked]: the lever in P, [ready]: READY on (null: unreadable, neither counts as safe).
      */
     internal fun decide(
         raced: Boolean?, anyOverlayOn: Boolean, loaded: Boolean?, doneThisBoot: Boolean, maintenance: Boolean,
-        parked: Boolean?, inCall: Boolean, waitedMs: Long,
+        parked: Boolean?, ready: Boolean?, inCall: Boolean,
     ): Step = when {
         raced != true || !anyOverlayOn || loaded == true || doneThisBoot || maintenance -> Step.NOTHING
-        parked == true && !inCall -> Step.RESTART
-        waitedMs >= WAIT_P_MS -> Step.GIVE_UP
+        !inCall && (parked == true || ready == false) -> Step.RESTART
         else -> Step.WAIT
     }
+
+    /** The pause before the next look: quick at first, then slow for as long as it takes. */
+    internal fun pause(waitedMs: Long) = if (waitedMs < WAIT_P_MS) POLL_MS else SLOW_POLL_MS
 
     /** At MG4Dash's start: looked at once for this boot, off the main thread. */
     fun start(context: Context) {
@@ -81,21 +93,31 @@ object SystemUiRace {
     private fun run(c: Context) {
         val boot = Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, -1)
         if (boot < 0 || done(c, boot)) return
-        val lines = readLog() ?: run { Log.i(TAG, "log unreadable: nothing"); return }
-        val raced = raced(lines) ?: return
-        if (!raced) return
-        val on = enabledOverlays()
-        Log.i(TAG, "SystemUI started at ${lines.sysuiStart} s, the overlays registered at ${lines.overlaysCommit} s; enabled: $on")
+        // Kept for the boot: a later MG4Dash start in it does not read a log that may have rotated
+        val known = Settings.Global.getString(c.contentResolver, RACE_KEY) == boot.toString()
+        if (!known) {
+            val lines = readLog() ?: run { Log.i(TAG, "log unreadable: nothing"); return }
+            val raced = raced(lines) ?: return
+            if (!raced) return
+            Settings.Global.putString(c.contentResolver, RACE_KEY, boot.toString())
+            Log.i(TAG, "SystemUI started at ${lines.sysuiStart} s, the overlays registered at ${lines.overlaysCommit} s")
+        } else Log.i(TAG, "race of this boot already found (boot $boot)")
         val began = android.os.SystemClock.elapsedRealtime()
+        var last: String? = null
         while (true) {
             val waited = android.os.SystemClock.elapsedRealtime() - began
+            val on = enabledOverlays()
             val parked = ReadyState.inPark()
+            val ready = ReadyState.ready()
             val call = try { app.mg4dash.ui.Fullscreen.inCall(c) } catch (_: Exception) { true }
-            when (decide(true, on.isNotEmpty(), loaded(on), done(c, boot), Maintenance.on(c), parked, call, waited)) {
-                Step.NOTHING -> { Log.i(TAG, "no restart (overlays loaded, maintenance or already done)"); return }
-                Step.GIVE_UP -> { Log.i(TAG, "not in P (or in a call) for ${WAIT_P_MS / 60_000} min: no restart in this boot"); return }
-                Step.WAIT -> Thread.sleep(POLL_MS)
+            when (decide(true, on.isNotEmpty(), loaded(on), done(c, boot), Maintenance.on(c), parked, ready, call)) {
+                Step.NOTHING -> { Log.i(TAG, "no restart (overlays loaded or off, maintenance or already done)"); return }
                 Step.RESTART -> { restart(c, boot, on); return }
+                Step.WAIT -> {
+                    val why = "waiting: P $parked, READY $ready, call $call, enabled $on"
+                    if (why != last) { Log.i(TAG, why); last = why }
+                    Thread.sleep(pause(waited))
+                }
             }
         }
     }
