@@ -159,6 +159,18 @@ object Compat {
         return "$ISSUES?labels=compatibility&title=${enc(title)}&body=${enc(body)}"
     }
 
+    /** The URL the QR code carries: the report with plain ASCII marks ("—" takes 9 characters once encoded), and without
+     *  its "Apps:" line when that is still too long for a QR code. The dialog keeps the report as it is. */
+    fun qrUrl(report: String): String {
+        val plain = report.replace("—", "-").replace(" · ", " / ").replace("→", "->")
+        return issueUrl(plain).let { u ->
+            if (u.length <= QR_MAX) u else issueUrl(plain.lines().filterNot { it.startsWith("Apps:") }.joinToString("\n"))
+        }
+    }
+
+    /** Longest URL kept for the QR code (binary mode, correction L holds 2953 bytes). */
+    const val QR_MAX = 2800
+
     private fun qr(text: String, size: Int): Bitmap? = try {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size,
             mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L, EncodeHintType.MARGIN to 2))
@@ -170,9 +182,7 @@ object Compat {
     /** Report + QR code; "Open" shows the GitHub page (MG4Dash Web on the car, otherwise the browser). */
     fun show(a: Activity) {
         val text = report(a)
-        val url = issueUrl(text).let { u ->
-            if (u.length <= 2800) u else issueUrl(text.lines().filterNot { it.startsWith("Apps:") }.joinToString("\n"))
-        }
+        val url = qrUrl(text)
         val d = a.resources.displayMetrics.density
         val box = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding((24 * d).toInt(), (8 * d).toInt(), (24 * d).toInt(), 0) }
         box.addView(ScrollView(a).apply {

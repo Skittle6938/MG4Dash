@@ -883,7 +883,7 @@
     <string name="tu_home_1">SAIC ana ekranını değiştir: MG4Dash açılışta ve Ana ekran tuşuyla açılır. Hiçbir şey kaldırılmaz.</string>
     <string name="tu_home_2">Bakım modu, aynı yerde: orijinal ana ekran tek dokunuşla geri gelir.</string>
     <string name="tu_layouts_t">Ana ekran yerleşimi</string>
-    <string name="tu_layouts_1">Ayarlar › Ana ekran: Standart, Büyük ekran (her şey üçte bir daha büyük) veya Basit (üç büyük panel), her biri kendi yerleşimleriyle.</string>
+    <string name="tu_layouts_1">Ayarlar › Ekran: Standart, Büyük ekran (her şey üçte bir daha büyük) veya Basit (üç büyük panel), her biri kendi yerleşimleriyle.</string>
     <string name="tu_layouts_2">Her yerin widget\'larını seçmek için ana ekranı kıstırın.</string>
     <string name="tu_bar_t">Yan çubuk</string>
     <string name="tu_bar_bottom_t">Alt çubuk</string>
@@ -909,7 +909,7 @@
     <string name="tu_widget_2">Değiştirmek için bir telefon kısayoluna uzun basın.</string>
     <string name="tu_widget_3">Ayarlar için widget üzerine uzun basın (radar, uygulama, web uygulaması, klima, enerji).</string>
     <string name="tu_end_t">Bu kadar!</string>
-    <string name="tu_end_1">Bu turu Ayarlar › Sistem\'de tekrar görebilirsiniz.</string>
+    <string name="tu_end_1">Bu turu Ayarlar › Ekran\'da tekrar görebilirsiniz.</string>
     <string name="tu_skip">Atla</string>
     <string name="tu_next">İleri</string>
     <string name="tu_prev">Geri</string>
@@ -1420,7 +1420,7 @@
     <string name="bk_restore_ok">Geri yükle</string>
     <string name="bk_confirm_title">Tüm ayarlar değiştirilsin mi?</string>
     <string name="bk_confirm">%1$s tarihli yedeğin ayarları, profilleri, açılış sesi ve web adresleri mevcut olanların yerini alır. Ardından MG4Dash yeniden başlar.</string>
-    <string name="bk_confirm_token">Home Assistant tokeni yedekte yoktu: eksikse Ayarlar › Bağlantılar bölümünde yeniden girin.</string>
+    <string name="bk_confirm_token">Home Assistant tokeni yedekte yoktu: eksikse Ayarlar › Genel bölümünde yeniden girin.</string>
     <string name="bk_confirm_ok">Değiştir ve yeniden başlat</string>
     <string name="card_no_data">Henüz veri yok</string>
     <string name="st_cards_offered">Sunulan kartlar…</string>

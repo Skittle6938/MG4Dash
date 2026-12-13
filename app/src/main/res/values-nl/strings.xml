@@ -883,7 +883,7 @@
     <string name="tu_home_1">SAIC-start vervangen: MG4Dash opent bij het starten en met de Home-toets. Er wordt niets verwijderd.</string>
     <string name="tu_home_2">Onderhoudsmodus, op dezelfde plek: het originele startscherm terug met één tik.</string>
     <string name="tu_layouts_t">Indeling van het startscherm</string>
-    <string name="tu_layouts_1">Instellingen › Start: Standaard, Groot scherm (alles een derde groter) of Eenvoudig (drie grote panelen), elk met eigen indelingen.</string>
+    <string name="tu_layouts_1">Instellingen › Scherm: Standaard, Groot scherm (alles een derde groter) of Eenvoudig (drie grote panelen), elk met eigen indelingen.</string>
     <string name="tu_layouts_2">Knijp het startscherm samen om de widgets van elke plek te kiezen.</string>
     <string name="tu_bar_t">Zijbalk</string>
     <string name="tu_bar_bottom_t">Onderbalk</string>
@@ -909,7 +909,7 @@
     <string name="tu_widget_2">Telefoonsnelkoppeling lang drukken om hem te wijzigen.</string>
     <string name="tu_widget_3">Houd een widget ingedrukt voor instellingen (radar, app, webapp, klimaat, energie).</string>
     <string name="tu_end_t">Dat was het!</string>
-    <string name="tu_end_1">Je vindt deze rondleiding terug in Instellingen › Systeem.</string>
+    <string name="tu_end_1">Je vindt deze rondleiding terug in Instellingen › Scherm.</string>
     <string name="tu_skip">Overslaan</string>
     <string name="tu_next">Volgende</string>
     <string name="tu_prev">Vorige</string>
@@ -1420,7 +1420,7 @@
     <string name="bk_restore_ok">Terugzetten</string>
     <string name="bk_confirm_title">Alle instellingen vervangen?</string>
     <string name="bk_confirm">De instellingen, profielen, het opstartgeluid en de webadressen van de back-up van %1$s vervangen de huidige. Daarna start MG4Dash opnieuw.</string>
-    <string name="bk_confirm_token">Het Home Assistant-token zat niet in de back-up: voer het zo nodig opnieuw in bij Instellingen › Verbindingen.</string>
+    <string name="bk_confirm_token">Het Home Assistant-token zat niet in de back-up: voer het zo nodig opnieuw in bij Instellingen › Algemeen.</string>
     <string name="bk_confirm_ok">Vervangen en herstarten</string>
     <string name="card_no_data">Nog geen gegevens</string>
     <string name="st_cards_offered">Aangeboden kaarten…</string>

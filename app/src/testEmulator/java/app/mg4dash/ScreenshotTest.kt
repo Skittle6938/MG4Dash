@@ -620,9 +620,9 @@ class ScreenshotTest {
     @Test fun compatReport() {
         val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         val report = app.mg4dash.settings.Compat.report(activity)
-        val url = app.mg4dash.settings.Compat.issueUrl(report)
+        val url = app.mg4dash.settings.Compat.qrUrl(report)
         println(report); println("URL length: ${url.length}")
-        org.junit.Assert.assertTrue("URL trop longue pour un QR code", url.length < 2500)
+        org.junit.Assert.assertTrue("URL too long for a QR code", url.length <= app.mg4dash.settings.Compat.QR_MAX)
         app.mg4dash.settings.Compat.show(activity)
         repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
