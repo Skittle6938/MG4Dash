@@ -360,24 +360,32 @@ object ProfileVehicle {
 
     /**
      * At start, towing mode not read yet (#209's rule: unknown never means off): the held aids wait for the reading;
-     * off, they are sent; on, they wait for the tile to turn it off ([afterTowing]).
+     * off, they are sent; on, they wait for the tile to turn it off ([afterTowing]). Still unread after
+     * [TOWING_WAIT_MS] (a firmware where it never reads): sent all the same, as before towing mode existed.
      */
     private fun whenTowingKnown(c: Context, id: String, epoch: Long) {
         val still = stillFor(c, id, epoch)
         Thread {
             try {
-                val until = SystemClock.uptimeMillis() + TOWING_WAIT_MS
-                while (still() && SystemClock.uptimeMillis() < until) {
-                    when (towingNow()) {
-                        false -> { Log.i("Profiles", "towing mode read off: held aids sent"); sendTowingAids(c, id, still); return@Thread }
-                        true -> { Log.i("Profiles", "towing mode read on: held aids wait for it to end"); return@Thread }
-                        null -> Thread.sleep(2_000L)
-                    }
-                }
-                Log.i("Profiles", "towing mode still unread: held aids not sent")
+                if (awaitTowing(::towingNow, still, TOWING_WAIT_MS, TOWING_STEP_MS) { Thread.sleep(it) }) sendTowingAids(c, id, still)
             } catch (e: Exception) { Log.w("Profiles", "towing wait: ${e.message}") }
         }.start()
     }
+
+    /** True when the held aids are to be sent now: towing read off, or never read within [waitMs]; false if on or no longer wanted. */
+    internal fun awaitTowing(read: () -> Boolean?, still: () -> Boolean, waitMs: Long, stepMs: Long, sleep: (Long) -> Unit): Boolean {
+        var waited = 0L
+        while (still()) {
+            when (read()) {
+                false -> { Log.i("Profiles", "towing mode read off: held aids sent"); return true }
+                true -> { Log.i("Profiles", "towing mode read on: held aids wait for it to end"); return false }
+                null -> if (waited >= waitMs) { Log.i("Profiles", "towing mode still unread after ${waitMs / 1000} s: held aids sent"); return true }
+                    else { sleep(stepMs); waited += stepMs }
+            }
+        }
+        return false
+    }
+    private const val TOWING_STEP_MS = 2_000L
 
     /**
      * Applies a profile (28/11: switching took too long): every setting written one after the other first, in the

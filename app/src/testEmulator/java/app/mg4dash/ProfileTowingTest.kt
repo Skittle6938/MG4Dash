@@ -92,4 +92,16 @@ class ProfileTowingTest {
         ProfileVehicle.sendTowingAids(c, id) { false }
         assertTrue(sent.isEmpty())
     }
+
+    @Test fun startWaitForTheReading() {
+        fun run(reads: List<Boolean?>, still: Boolean = true): Pair<Boolean, Int> {
+            var i = 0; var slept = 0
+            val r = ProfileVehicle.awaitTowing({ reads.getOrElse(i++) { null } }, { still }, waitMs = 6, stepMs = 2) { slept++ }
+            return r to slept
+        }
+        assertEquals("read off after a while: sent", true to 2, run(listOf(null, null, false)))
+        assertEquals("read on: kept for the tile", false to 1, run(listOf(null, true)))
+        assertEquals("never read: sent at the end of the wait, as before", true to 3, run(emptyList()))
+        assertEquals("profile no longer current: nothing", false to 0, run(listOf(false), still = false))
+    }
 }
