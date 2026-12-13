@@ -2,6 +2,19 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta7 (2026-12-13)
+
+## What's new
+
+- **Maps stops on the guidance card**: when MG4Link sends the stops Google Maps plans, the guidance card shows them under the guidance, with the battery on arrival and at departure, the charging time and the arrival times. Tall place: every stop. Medium place: the next charger, a line for the stops left out, and the destination. Small place: the next stop. A touch on the small or medium card opens the whole route. Needs the MG4Link version with route stops.
+- **Updates while driving**: updates of MG4Dash, MG4Link and Radio Dash are no longer blocked while driving; only maintenance mode blocks them.
+- **Media card**: an app chosen on the card (web app, Spotify…) no longer switches back to the car's source after 6 s.
+- **Lane warning in profiles (#209)**: once the car confirms the profile's value, MG4Dash no longer writes it again, so a change you make during the drive stays.
+- **Climate**: the set temperature no longer stays on a test value (15.5 or 31.5 °C) when a climate key interrupts the temperature range check.
+- **Rain radar**: no new download each time you come back to the home screen (at most every 10 minutes), and a growing wait after network errors.
+- **Trips (#205)**: a restart of MG4Dash while driving no longer splits the trip in two when the odometer is read late.
+- **Other fixes**: the detection of the start-up race with the system bar works again; maintenance mode writes nothing more; the FM country is checked less often; overlays install one at a time; update offers also for unusual installed version names.
+
 ## 1.9.2-beta6 (2026-12-12)
 
 - One-pedal driving is hidden on cars whose configuration says they don't have it: driving card, Vehicle page, long press on the home regeneration gauge, the One pedal shortcut (greyed) and profiles (a profile with one-pedal applies Strong regeneration instead). A manual choice in the driving card's options (long press): Auto / Yes / No. The value is in the compatibility report (#213).
