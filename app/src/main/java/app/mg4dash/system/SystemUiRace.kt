@@ -69,14 +69,15 @@ object SystemUiRace {
 
     /**
      * [loaded]: our overlay seen in SystemUI's memory (null: unreadable), a race the log shows that did no harm;
-     * [parked]: the lever in P, [ready]: READY on (null: unreadable, neither counts as safe).
+     * [parked]: the lever in P, [ready]: READY on. Only values read count: null (a read that failed, a slow car link)
+     * is never safe; not READY is not safe either with the lever read out of P.
      */
     internal fun decide(
         raced: Boolean?, anyOverlayOn: Boolean, loaded: Boolean?, doneThisBoot: Boolean, maintenance: Boolean,
         parked: Boolean?, ready: Boolean?, inCall: Boolean,
     ): Step = when {
         raced != true || !anyOverlayOn || loaded == true || doneThisBoot || maintenance -> Step.NOTHING
-        !inCall && (parked == true || ready == false) -> Step.RESTART
+        !inCall && (parked == true || (ready == false && parked != false)) -> Step.RESTART
         else -> Step.WAIT
     }
 

@@ -85,6 +85,14 @@ class SystemUiRaceTest {
         assertEquals(SystemUiRace.SLOW_POLL_MS, SystemUiRace.pause(20 * 60_000L))
     }
 
+    @Test fun unreadableWhileDrivingNeverRestarts() {
+        // A read that failed (slow car link, bounded read expired) is never "not READY" nor "in P"
+        assertEquals(Step.WAIT, step(parked = false, ready = null))
+        assertEquals(Step.WAIT, step(parked = null, ready = null))
+        assertEquals(Step.WAIT, step(parked = null, ready = true))
+        assertEquals("lever read out of P: not safe whatever READY says", Step.WAIT, step(parked = false, ready = false))
+    }
+
     @Test fun neverDuringACall() {
         assertEquals(Step.WAIT, step(call = true))
         assertEquals(Step.WAIT, step(call = true, parked = null, ready = false))
