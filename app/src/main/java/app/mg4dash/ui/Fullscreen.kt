@@ -148,4 +148,108 @@ object Fullscreen {
             ?.split(':')?.filter { it.isNotBlank() }?.map { it.substringBefore('/') }?.distinct().orEmpty()
         "overlay=" + (list.joinToString(" ").ifEmpty { "—" }) + "; accessibility=" + (a11y.joinToString(" ").ifEmpty { "—" })
     } catch (e: Throwable) { "? (${e.javaClass.simpleName})" }
+
+    // ── Old firmwares: SAIC's dock left over home (#215) ──
+
+    /**
+     * #215 (SWI68 R46): SAIC's left dock and top bar were on screen over home at start and after SAIC's climate page,
+     * and Android never told home (no "SAIC bars shown" in 7 days of log), so they stayed until the Home key. There,
+     * home hides them again itself, at those two moments: only on the older firmwares (where that dock is), never in
+     * maintenance mode, only with full screen on. A9 firmwares: nothing changes.
+     */
+    internal fun redoWanted(legacy: Boolean, maintenance: Boolean, fullscreen: Boolean) = legacy && !maintenance && fullscreen
+
+    private fun redoWanted(c: android.content.Context): Boolean = try {
+        redoWanted(app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY,
+            app.mg4dash.system.Maintenance.on(c), Prefs(c).fullscreen)
+    } catch (_: Exception) { false }
+
+    /** The home activity that last had the focus (weak: never kept alive by this). */
+    @Volatile private var home: java.lang.ref.WeakReference<Activity>? = null
+    @Volatile private var startDone = false
+    internal const val AFTER_PAGE_MS = 600L
+
+    /** Home has the focus: remembered; the first time in this process, the bars hidden again at once where wanted. */
+    fun homeFocused(activity: Activity) {
+        home = java.lang.ref.WeakReference(activity)
+        if (startDone) return
+        startDone = true
+        logBars(activity, "start", delayMs = 2_000L)
+        if (redoWanted(activity)) { Log.i("Bars", "start on an older firmware: SAIC bars hidden again"); force(activity) }
+    }
+
+    /** A climate command of MG4Dash's sent (older firmwares): one "Bars" line once SAIC's windows have had time to show. */
+    fun afterClimateAction(why: String) {
+        val a = home?.get() ?: return
+        if (a.isFinishing || a.isDestroyed) return
+        logBars(a, why, delayMs = 1_500L)
+    }
+
+    /** SAIC's climate page just closed by MG4Dash: once it is gone and home has the focus back, the bars hidden again. */
+    fun afterSaicPage(why: String) {
+        val a = home?.get() ?: return
+        a.window.decorView.postDelayed({
+            if (a.isFinishing || a.isDestroyed) return@postDelayed
+            logBars(a, why)
+            if (redoWanted(a) && a.hasWindowFocus()) { Log.i("Bars", "$why: SAIC bars hidden again"); force(a) }
+        }, AFTER_PAGE_MS)
+    }
+
+    /** As [restore], without asking Android whether the bars are shown (on these firmwares it does not say). */
+    @Suppress("DEPRECATION")
+    private fun force(activity: Activity) {
+        val decor = activity.window.decorView
+        restores++
+        selfChange = true
+        decor.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        decor.post { selfChange = false; apply(activity) }
+    }
+
+    /**
+     * One "Bars" line for [moment]: home's own state of the bars, then SystemUI's visible windows (title, type, size),
+     * from the window state, off the main thread (#215: which SAIC window stays over home).
+     */
+    @Suppress("DEPRECATION")
+    fun logBars(activity: Activity, moment: String, delayMs: Long = 0L) {
+        val decor = activity.window.decorView
+        decor.postDelayed({
+            val vis = decor.windowSystemUiVisibility
+            Thread({
+                val wins = try { systemUiWindows() } catch (e: Throwable) { "unreadable: ${e.message}" }
+                Log.i("Bars", "$moment: home flags 0x${Integer.toHexString(vis)} (bars ${if (vis and View.SYSTEM_UI_FLAG_FULLSCREEN == 0) "shown" else "hidden"}), SystemUI windows: $wins")
+            }, "bars-log").start()
+        }, delayMs)
+    }
+
+    /** "title type WxH" of each visible SystemUI window in "dumpsys window windows". */
+    private fun systemUiWindows(): String {
+        val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
+        val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
+        return parseSystemUiWindows(lines).ifEmpty { listOf("none") }.joinToString(" | ")
+    }
+
+    private val WINDOW = Regex("""Window #\d+ Window\{\w+ u\d+ (.+)\}:""")
+    private val TYPE = Regex("""\bty=(\w+)""")
+    private val FRAME = Regex("""mFrame=\[(-?\d+),(-?\d+)]\[(-?\d+),(-?\d+)]""")
+
+    /** The visible windows of com.android.systemui in a window dump: title, type and size. */
+    internal fun parseSystemUiWindows(lines: List<String>): List<String> {
+        val out = mutableListOf<String>()
+        var title: String? = null; var sysui = false; var type = "?"; var size = "?"; var visible = false
+        fun flush() { if (title != null && sysui && visible) out += "$title $type $size"; title = null; sysui = false; type = "?"; size = "?"; visible = false }
+        for (raw in lines) {
+            val l = raw.trim()
+            WINDOW.find(l)?.let { flush(); title = it.groupValues[1]; return@let }
+            if (title == null) continue
+            if (l.contains("package=com.android.systemui")) sysui = true
+            TYPE.find(l)?.let { type = it.groupValues[1] }
+            FRAME.find(l)?.let { m ->
+                val (x1, y1, x2, y2) = m.destructured.toList().map(String::toInt)
+                size = "${x2 - x1}x${y2 - y1}@$x1,$y1"
+            }
+            if (l.contains("isOnScreen=true")) visible = true
+        }
+        flush()
+        return out
+    }
 }

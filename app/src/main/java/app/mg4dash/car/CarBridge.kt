@@ -1072,6 +1072,8 @@ object CarBridge {
             Log.i(TAG, "SET $label (old SDK) → $ok")
             // #112 (lopezjm2001, SWI165): a command of ours (intermittent A/C resumed at start…) can open the page again
             if (ok) watchPageFor(OWN_COMMAND_WATCH_MS, "after a climate command from MG4Dash")
+            // #215: which SAIC windows that command brought over home
+            android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterClimateAction("after climate command $label") }
             delay(300); refreshHvac(); keepFront(front)
             delay(700); refreshHvac(); keepFront(front)
             delay(1000); keepFront(front)
@@ -1235,7 +1237,8 @@ object CarBridge {
         logHvacWindow("shown")
         val ctx = appContext ?: return true
         if (!app.mg4dash.system.Prefs(ctx).hideSaicClimate) return true
-        return SaicHvacPage.close(ctx)   // back to the previous screen, as asked by lopezjm2001 (#62)
+        // Back to the previous screen, as asked by lopezjm2001 (#62); SAIC's dock it brought back hidden again (#215)
+        return SaicHvacPage.close(ctx).also { if (it) android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") } }
     }
 
     private fun watchSaicClimate(ctx: Context) {

@@ -1061,7 +1061,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (closedForMaintenance) { super.onWindowFocusChanged(hasFocus); return }
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) Fullscreen.focusBack(this)
+        if (hasFocus) { Fullscreen.focusBack(this); Fullscreen.homeFocused(this) }
     }
 
 
