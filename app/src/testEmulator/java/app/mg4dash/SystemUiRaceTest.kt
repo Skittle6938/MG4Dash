@@ -13,9 +13,8 @@ class SystemUiRaceTest {
     private val commit = "     10.104  2672  2720 I commit_sys_config_file: [overlays,9]"
     private val other = "     10.050  2672  2707 I ActivityManager: Start proc 2700:com.android.phone/1001 for added application"
 
-    private fun step(raced: Boolean? = true, on: Boolean = true, loaded: Boolean? = null, done: Boolean = false, maintenance: Boolean = false,
-                     parked: Boolean? = true, ready: Boolean? = true, call: Boolean = false) =
-        SystemUiRace.decide(raced, on, loaded, done, maintenance, parked, ready, call)
+    private fun step(raced: Boolean? = true, on: Boolean = true, loaded: Boolean? = null, done: Boolean = false, maintenance: Boolean = false) =
+        SystemUiRace.decide(raced, on, loaded, done, maintenance)
 
     @Test fun theRaceIsReadFromTheTwoLines() {
         val l = SystemUiRace.parse(sequenceOf(other, sysui, commit))
@@ -65,37 +64,10 @@ class SystemUiRaceTest {
 
     @Test fun neverInMaintenance() = assertEquals(Step.NOTHING, step(maintenance = true))
 
-    @Test fun notInPWaitsThenRestartsInP() {
-        assertEquals(Step.WAIT, step(parked = false))
-        assertEquals(Step.WAIT, step(parked = null))
-        assertEquals(Step.RESTART, step(parked = true))
+    @Test fun raceFoundWhileDrivingOrInACallRestartsAtOnce() {
+        // 13/12, the owner: as soon as possible, no need for P; nothing about the gear, READY or a call is read
+        assertEquals(Step.RESTART, step())
     }
 
-    @Test fun preHeatNotReadyGearUnreadableRestarts() {
-        // 13/12: pre-heat, the car not READY and the gear unreadable: it cannot move, a safe moment
-        assertEquals(Step.RESTART, step(parked = null, ready = false))
-        assertEquals("READY unreadable too: wait", Step.WAIT, step(parked = null, ready = null))
-    }
-
-    @Test fun drivingAwayInDThenPLongAfter() {
-        // Gone in D at once: never given up, restarted at the first P, 20 min later or more
-        assertEquals(Step.WAIT, step(parked = false, ready = true))
-        assertEquals(Step.RESTART, step(parked = true, ready = true))
-        assertEquals(SystemUiRace.POLL_MS, SystemUiRace.pause(0))
-        assertEquals(SystemUiRace.SLOW_POLL_MS, SystemUiRace.pause(20 * 60_000L))
-    }
-
-    @Test fun unreadableWhileDrivingNeverRestarts() {
-        // A read that failed (slow car link, bounded read expired) is never "not READY" nor "in P"
-        assertEquals(Step.WAIT, step(parked = false, ready = null))
-        assertEquals(Step.WAIT, step(parked = null, ready = null))
-        assertEquals(Step.WAIT, step(parked = null, ready = true))
-        assertEquals("lever read out of P: not safe whatever READY says", Step.WAIT, step(parked = false, ready = false))
-    }
-
-    @Test fun neverDuringACall() {
-        assertEquals(Step.WAIT, step(call = true))
-        assertEquals(Step.WAIT, step(call = true, parked = null, ready = false))
-        assertEquals(Step.RESTART, step(call = false))
-    }
+    @Test fun secondTimeInTheSameBootDoesNothing() = assertEquals(Step.NOTHING, step(done = true))
 }
