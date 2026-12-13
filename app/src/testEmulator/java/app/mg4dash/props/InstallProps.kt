@@ -12,6 +12,7 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** E2: an update is only started with the car known to be stopped, outside maintenance mode. */
+/** E2: an update is started outside maintenance mode only, whatever the speed (12/12: updates install while driving). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class InstallProps {
@@ -27,7 +28,7 @@ class InstallProps {
     private val attempt = Download.attempt
     @After fun restore() { Download.attempt = attempt; Prefs(c).valetMode = false }
 
-    @Test fun startedOnlyStoppedAndOutOfMaintenance() = runBlocking<Unit> {
+    @Test fun startedOutOfMaintenanceWhateverTheSpeed() = runBlocking<Unit> {
         // Nothing really fetched: every try fails at once
         Download.attempt = { _, _, _, _, _, _ -> throw Download.Failure(Download.Reason.HTTP) }
         checkAll(Props.config(1_000), Arb.float(0f, 130f).orNull(0.2), Arb.boolean()) { speed, maintenance ->
@@ -37,7 +38,8 @@ class InstallProps {
             val deadline = System.currentTimeMillis() + 5_000
             while (Updater.state.value.busy && System.currentTimeMillis() < deadline) Thread.sleep(2)
             Updater.end()
-            assertTrue("speed $speed km/h, maintenance $maintenance: update started", !started || (speed != null && speed <= 1f && !maintenance))
+            // 12/12: an update installs while driving too; only maintenance mode refuses it
+            assertEquals("speed $speed km/h, maintenance $maintenance", !maintenance, started)
         }
     }
 }
