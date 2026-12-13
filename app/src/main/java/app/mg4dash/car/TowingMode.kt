@@ -80,6 +80,8 @@ object TowingMode {
     fun set(on: Boolean) {
         val rda = hasRda()
         for ((id, v) in writes(on, rda)) CarProps.setInt(id, v, "towing mode ${if (on) "on" else "off"} (${Integer.toHexString(id)}=$v)")
+        // The profile's lane keeping and collision warning held back meanwhile (#214)
+        if (!on) app.mg4dash.system.ProfileVehicle.afterTowing()
     }
 
     /** For the tests: as if the car had declared [v]; null to forget. */
