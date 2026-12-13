@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta8 (2026-12-13)
+
+## What's new
+
+- **Towing mode (#214)**: a new tile in the shortcuts menu (swipe down from the top of the screen). It is not shown by default: add it with a long press on the menu, and it is then in every profile. Like the car's own settings, it switches off the parking sensors, and the rear drive assist where fitted; the car's own service then limits the driving aids as it does for its towing mode. The tile shows the state read back from the car, so it is still on after a restart if the car kept the mode. It is offered on the same cars as the stock switch, and greyed while the car handles an attached trailer itself. The compatibility report has a new "Towing" line.
+- **Profiles in towing mode**: while towing mode is on, a profile applies all its driving aids except the lane keeping mode and the collision warning, which towing mode manages, and their settings (sensitivity, sound, vibration). When the tile switches towing mode off, the current profile's lane keeping and collision warning are sent again. At start, a profile waits until the car says whether towing mode is on (2 minutes at most).
+- **Fixes**: three texts name the right settings tab again (end of the gesture tour, layouts, Home Assistant token after a restore); the compatibility QR code holds the whole report again.
+
 ## 1.9.2-beta7 (2026-12-13)
 
 ## What's new
