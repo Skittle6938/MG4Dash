@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 class TowingModeTest {
     @After fun forget() = TowingMode.setForTest(null)
 
-    @Test fun towBarByte() {
+    @Test fun configByte() {
         assertEquals(0, TowingMode.fromBytes(byteArrayOf(0)))
         assertEquals(1, TowingMode.fromBytes(byteArrayOf(1, 7)))
         assertNull(TowingMode.fromBytes(byteArrayOf(-1)))
@@ -27,7 +27,7 @@ class TowingModeTest {
         assertNull(TowingMode.fromBytes(null))
     }
 
-    @Test fun offeredOnlyWithATowBar() {
+    @Test fun offeredOnlyWithParkingSensors() {
         TowingMode.setForTest(null); assertFalse("unknown: hidden", TowingMode.offered())
         TowingMode.setForTest(1); assertFalse(TowingMode.offered())
         TowingMode.setForTest(0); assertTrue(TowingMode.offered())
@@ -67,7 +67,7 @@ class TowingModeTest {
     @Test fun tile() {
         val ctx = RuntimeEnvironment.getApplication()
         TowingMode.setForTest(1)
-        assertFalse("no tow bar: not offered", ShortcutTiles.read(ctx, ShortcutTiles.Tile.TOWING).available)
+        assertFalse("no parking sensors: not offered", ShortcutTiles.read(ctx, ShortcutTiles.Tile.TOWING).available)
         TowingMode.setForTest(0, rda = false)
         assertFalse("PDC unread: not offered", ShortcutTiles.read(ctx, ShortcutTiles.Tile.TOWING).available)
         val on = ShortcutTiles.flipped(ctx, ShortcutTiles.Tile.TOWING, ShortcutTiles.Shown("Désactivé", false))!!

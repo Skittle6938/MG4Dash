@@ -44,7 +44,7 @@ object ShortcutTiles {
         BIG("big", R.drawable.ic_sc_big, R.string.sc_big),
         /** The profiles (step 11): with two, a touch goes to the other; from three, it opens the list. */
         PROFILE("profile", R.drawable.ic_sc_profile, R.string.sc_profile),
-        /** Towing mode (#214): only on a car with a tow bar, as the stock settings app ([app.mg4dash.car.TowingMode]). */
+        /** Towing mode (#214): only on a car with parking sensors, as the stock settings app ([app.mg4dash.car.TowingMode]). */
         TOWING("towing", R.drawable.ic_sc_towing, R.string.sc_towing),
     }
 

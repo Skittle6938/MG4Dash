@@ -3,15 +3,16 @@ package app.mg4dash.car
 /**
  * Towing mode (#214), as the stock settings app handles it (VehicleSettings EhMgPilotFragment / TowingModeModel,
  * CarAdapter ParkingAssistance and Setting managers):
- * - offered only when byte 0 of CAL_MECHANICAL_COUP_COMP (0x2170426e) is 0, a tow bar fitted (SystemUI reads the same
- *   byte, "1: NOT EQUIPPED"). Kept once made sure of; unread or any other value: not offered.
+ * - offered only when byte 0 of 0x2170426e is 0: named CAL_MECHANICAL_COUP_COMP, but it is the parking sensors'
+ *   configuration (SystemUI fetchPdcConfigData reads the same byte, "1: NOT EQUIPPED"), not a tow bar: the stock
+ *   switch shows on cars without one. Kept once made sure of; unread or any other value: not offered.
  * - the mode is not a property of its own: it is park distance control switched off (PDC 0x2140b912 at 0) and, on a
  *   car with rear drive assist (RDA byte 0x21704222 in 0, 1, 3, 4, 14), RDA switched off too. The car's ECUs then
  *   limit the other aids themselves (the stock text: ACC, ICA, lane keeping off, front collision assist limited).
  * - the stock switch is locked while the car sees a trailer it handles itself (TDM available and trailer connected).
  */
 object TowingMode {
-    /** CAL_MECHANICAL_COUP_COMP: 0 = tow bar fitted (CarAdapter fetchMechanicalCoupCompConfigData). */
+    /** CAL_MECHANICAL_COUP_COMP: 0 = parking sensors fitted (CarAdapter fetchMechanicalCoupCompConfigData, SystemUI fetchPdcConfigData). */
     const val CONFIG = 0x2170426e
     /** Rear drive assist configuration (CarAdapter fetchRdaConfigData). */
     const val RDA_CONFIG = 0x21704222
@@ -34,7 +35,7 @@ object TowingMode {
         return p.getInt(PREF, -1).takeIf { it in 0..1 }.also { cached = it; loaded = true }
     }
 
-    /** Offered only on a car that declared a tow bar; unknown: hidden. */
+    /** Offered only on a car that declared its parking sensors; unknown: hidden. */
     fun offered(): Boolean = value() == 0
 
     /** The byte as read now: 0 or 1, else null. */

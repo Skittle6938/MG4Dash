@@ -564,9 +564,9 @@ object CarBridge {
         }
     }
 
-    private val towingProbe = DeclaredProbe("byte", "tow bar config")
+    private val towingProbe = DeclaredProbe("byte", "towing config")
 
-    /** Tow bar fitted ([TowingMode]): the byte stable over [DeclaredProbe.STABLE_MS], kept. All firmwares. */
+    /** Towing mode offered ([TowingMode], parking sensors fitted): the byte stable over [DeclaredProbe.STABLE_MS], kept. All firmwares. */
     private fun detectTowing() {
         if (BuildConfig.MOCK) return
         val now = android.os.SystemClock.elapsedRealtime()
@@ -576,12 +576,12 @@ object CarBridge {
         val byte = TowingMode.fromBytes(CarProps.readBytes(TowingMode.CONFIG))
         towingProbe.step(now, byte, byte)?.let { v ->
             val sp = app.mg4dash.system.Prefs(ctx).raw
-            if (sp.getInt(TowingMode.PREF, -1) != v) { sp.edit().putInt(TowingMode.PREF, v).apply(); Log.i(TAG, "tow bar config kept: $v") }
+            if (sp.getInt(TowingMode.PREF, -1) != v) { sp.edit().putInt(TowingMode.PREF, v).apply(); Log.i(TAG, "towing config kept: $v") }
             TowingMode.kept(v)
         }
     }
 
-    /** For the compatibility report: the tow bar byte now and kept, the RDA byte, PDC and RDA readings. */
+    /** For the compatibility report: the towing (PDC) byte now and kept, the RDA byte, PDC and RDA readings. */
     fun towingText(): String {
         fun bytes(id: Int) = (try { CarProps.readBytes(id)?.joinToString(",") { (it.toInt() and 0xff).toString() } } catch (_: Exception) { null }) ?: "—"
         return "byte ${bytes(TowingMode.CONFIG)}, kept ${TowingMode.value() ?: "—"}, rda byte ${bytes(TowingMode.RDA_CONFIG)}, " +
