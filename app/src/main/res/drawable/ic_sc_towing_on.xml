@@ -1,43 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shortcuts menu tile icon (line drawing, tinted by the code): towing mode on, the car and its trailer -->
+<!-- Shortcuts menu tile icon (line drawing, tinted by the code): towing mode on, the same MG4 with its trailer hitched behind the tailgate -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateY="6.95">
+        <path
+            android:pathData="M7.6,16.4H16.85M21.45,16.4H22.3V12.6Q22.4,10.7 21.6,10.1L19.4,8.4Q16,7.9 14.2,8Q12,8.1 10.9,8.5L6.6,11Q3.4,11.6 2.2,12.4Q1.1,13.2 1.1,14.4V16.4H3.1"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M5.35,16.4m-2.05,0a2.05,2.05 0 1,0 4.1,0a2.05,2.05 0 1,0 -4.1,0"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M19.15,16.4m-2.05,0a2.05,2.05 0 1,0 4.1,0a2.05,2.05 0 1,0 -4.1,0"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
     <path
-        android:pathData="M2.6,16.5H1.8a0.8,0.8 0 0,1 -0.8,-0.8v-2.4l1.7,-3.3h5.6l2.3,3.3h1.4a1.2,1.2 0 0,1 1.2,1.2v2h-1.3M5.8,16.5h2.9"
+        android:pathData="M13.8,16.1H16.4M16.4,10.8h5.6a1,1 0 0,1 1,1v4.4h-6.6z"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M4.2,16.5m-1.5,0a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
+        android:pathData="M19.7,17.3m-1.3,0a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0 -2.6,0"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M10.2,16.5m-1.5,0a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M12.6,14.5h2.6M15.2,10h7.3v5.5h-7.3z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M18.8,17m-1.5,0a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
+        android:pathData="M14.9,16.1m-0.85,0a0.85,0.85 0 1,0 1.7,0a0.85,0.85 0 1,0 -1.7,0"
+        android:fillColor="#FFFFFFFF" />
 </vector>

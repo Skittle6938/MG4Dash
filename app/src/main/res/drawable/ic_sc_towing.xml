@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shortcuts menu tile icon (line drawing, tinted by the code): towing mode off, the car alone -->
+<!-- Shortcuts menu tile icon (line drawing, tinted by the code): towing mode off, the MG4 in profile (front on the left, tailgate on the right) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M4.5,16.5H3a1,1 0 0,1 -1,-1v-3l2.5,-4.5h8.5l3.5,4.5H20a2,2 0 0,1 2,2v2h-2.5M9,16.5h6"
+        android:pathData="M7.6,16.4H16.85M21.45,16.4H22.3V12.6Q22.4,10.7 21.6,10.1L19.4,8.4Q16,7.9 14.2,8Q12,8.1 10.9,8.5L6.6,11Q3.4,11.6 2.2,12.4Q1.1,13.2 1.1,14.4V16.4H3.1"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M6.75,16.5m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0"
+        android:pathData="M5.35,16.4m-2.05,0a2.05,2.05 0 1,0 4.1,0a2.05,2.05 0 1,0 -4.1,0"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M17.25,16.5m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0"
+        android:pathData="M19.15,16.4m-2.05,0a2.05,2.05 0 1,0 4.1,0a2.05,2.05 0 1,0 -4.1,0"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
