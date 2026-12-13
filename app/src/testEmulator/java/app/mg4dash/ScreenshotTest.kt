@@ -1361,6 +1361,21 @@ class ScreenshotTest {
     @Test fun shortcutsMenuLight() = shortcutsMenu(2, "shortcuts_menu_light.png")
     @Test fun shortcutsMenuHalf() = shortcutsMenu(2, "shortcuts_menu_half.png", release = false)
 
+    /** Towing mode tile (#214) in the shortcuts menu: off, on and locked by a trailer, dark and light, in French. */
+    @Test @Config(qualifiers = "fr-w1920dp-h720dp-land-mdpi") fun towingTile() {
+        val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
+        sp.edit().putString("shortcut_tiles", "fog,power,esp,aids,defrost,mode,towing").commit()
+        try {
+            for ((state, locked, tag) in listOf(Triple(false, false, "off"), Triple(true, false, "on"), Triple(true, true, "locked"))) {
+                for ((theme, look) in listOf(1 to "dark", 2 to "light")) {
+                    app.mg4dash.car.TowingMode.setForTest(0, rda = false)
+                    app.mg4dash.car.TowingMode.stateForTest = state; app.mg4dash.car.TowingMode.lockedForTest = locked
+                    shortcutsMenu(theme, "towing_${tag}_$look.png")
+                }
+            }
+        } finally { app.mg4dash.car.TowingMode.setForTest(null) }
+    }
+
     private fun shortcutsMenu(theme: Int, name: String, release: Boolean = true) {
         val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
         sp.edit().putInt("theme_mode", theme).putBoolean("fullscreen", false).putBoolean("tutorial_shortcuts_seen", true).commit()   // the screen's own gesture (outside full screen)

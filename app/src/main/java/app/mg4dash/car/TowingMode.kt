@@ -68,9 +68,13 @@ object TowingMode {
     fun hasRda(): Boolean = rdaKnown ?: CarProps.readBytes(RDA_CONFIG).let { b -> rdaFitted(b).also { if (b != null) rdaKnown = it } }
 
     /** The mode now, read from the car. */
-    fun read(): Boolean? = on(CarProps.getInt(PDC), CarProps.getInt(RDA), hasRda())
+    fun read(): Boolean? = stateForTest ?: on(CarProps.getInt(PDC), CarProps.getInt(RDA), hasRda())
 
-    fun lockedNow(): Boolean = locked(CarProps.getInt(TDM_AVAILABLE), CarProps.getInt(TRAILER_CONNECTED))
+    fun lockedNow(): Boolean = lockedForTest ?: locked(CarProps.getInt(TDM_AVAILABLE), CarProps.getInt(TRAILER_CONNECTED))
+
+    /** For the screenshot tests: the car's readings. */
+    @Volatile internal var stateForTest: Boolean? = null
+    @Volatile internal var lockedForTest: Boolean? = null
 
     /** Switches the mode as the stock switch does. */
     fun set(on: Boolean) {
@@ -79,5 +83,5 @@ object TowingMode {
     }
 
     /** For the tests: as if the car had declared [v]; null to forget. */
-    internal fun setForTest(v: Int?, rda: Boolean? = null) { cached = v; loaded = v != null; rdaKnown = rda }
+    internal fun setForTest(v: Int?, rda: Boolean? = null) { cached = v; loaded = v != null; rdaKnown = rda; stateForTest = null; lockedForTest = null }
 }

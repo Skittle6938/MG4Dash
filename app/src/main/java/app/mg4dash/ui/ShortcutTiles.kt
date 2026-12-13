@@ -143,7 +143,7 @@ object ShortcutTiles {
             Tile.AA -> app.mg4dash.system.ConnectionToggle.isOff(context).let { Shown(t(if (it) R.string.sc_cut else R.string.sc_connected), it) }
             Tile.TOWING -> if (!app.mg4dash.car.TowingMode.offered()) Shown("", false, false) else onOff(app.mg4dash.car.TowingMode.read()).let { s ->
                 // A trailer the car handles itself: the stock switch is locked
-                if (s.available && app.mg4dash.car.TowingMode.lockedNow()) Shown(t(R.string.sc_trailer_attached), false, disabled = true) else s
+                if (s.available && app.mg4dash.car.TowingMode.lockedNow()) Shown(t(R.string.sc_trailer_attached), true, disabled = true) else s
             }
         }
     }
@@ -195,6 +195,8 @@ object ShortcutTiles {
             Tile.CHARGE_LOCK -> if (on) tile.icon else R.drawable.ic_sc_charge_lock_open
             Tile.V2L -> if (on) R.drawable.ic_sc_v2l_on else tile.icon
             Tile.ADB -> if (on) R.drawable.ic_sc_adb_on else tile.icon
+            // The car alone when off, with its trailer when on
+            Tile.TOWING -> if (on) R.drawable.ic_sc_towing_on else tile.icon
             else -> tile.icon
         }
     }
