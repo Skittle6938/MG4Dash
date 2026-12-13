@@ -65,7 +65,7 @@ object Profiles {
         "rhd_cached", "force_rhd", "popup_frame", "heat_seen", "heat_cfg_seat", "heat_cfg_wheel", "dash_display_off", "dash_display_off_boot", "hvac", "manual_dir", "manual_fan", "manual_recirc", "cap_current", "cap_current_drop",
         "cap_samples", "soh_drop", "soh_km", "soh_kwh", "last_soc", "ref_km", "ref_low", "ref_soc", "power_cons_source", "power_scale_kw",
         // The shortcuts menu itself (MG's fog button), its aids memory
-        "shortcuts_menu", "shortcut_fcw", "shortcut_lane_mode",
+        "shortcuts_menu", "shortcut_fcw", "shortcut_lane_mode", "towing_tile",
         // The system: updates, ADB, maintenance mode, Settings' tab, the option of the drive mode per profile
         "update_auto", "update_beta", "update_skipped", "upd_checked_at", "upd_new_app", "upd_new_rd", "radio_dash_pending", "radio_dash_version",
         "adb_at_start", "saic_log_off", "log_full", "climate_at_start", "climate_restore", "valet_mode", "valet_auto", "settings_tab", "settings_tabs_v2", "settings_tabs_v3", "settings_tabs_v4", "settings_tabs_v5", "app_language", "diag_mode", "radar_prepared_at", "defaults_v1", "fell_back", "stock_home", "alive_at",

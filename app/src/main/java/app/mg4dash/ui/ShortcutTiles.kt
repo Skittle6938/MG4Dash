@@ -51,8 +51,17 @@ object ShortcutTiles {
     /** By default only the first row (13/11): the users add the others. */
     val DEFAULT = listOf(Tile.FOG, Tile.POWER, Tile.ESP, Tile.AIDS, Tile.DEFROST, Tile.MODE)
 
-    /** Tiles chosen, in order; unknown ids (older or newer version) are skipped. */
-    fun chosen(prefs: Prefs): List<Tile> = order(prefs.shortcutTiles)
+    /**
+     * Tiles chosen, in order; unknown ids (older or newer version) are skipped. The towing mode tile follows its
+     * own shared choice (#214): in every profile once added, at its place where the profile has one, else at the end.
+     */
+    fun chosen(prefs: Prefs): List<Tile> = withTowing(order(prefs.shortcutTiles), prefs.towingTile)
+
+    internal fun withTowing(tiles: List<Tile>, towing: Boolean): List<Tile> = when {
+        !towing -> tiles - Tile.TOWING
+        Tile.TOWING in tiles -> tiles
+        else -> tiles + Tile.TOWING
+    }
 
     internal fun order(ids: List<String>?): List<Tile> =
         ids?.mapNotNull { id -> Tile.values().firstOrNull { it.id == id } }?.distinct() ?: DEFAULT
@@ -60,7 +69,7 @@ object ShortcutTiles {
     /** [tile] added at the end, or removed. */
     internal fun toggled(current: List<Tile>, tile: Tile): List<Tile> = if (tile in current) current - tile else current + tile
 
-    fun choose(prefs: Prefs, tiles: List<Tile>) { prefs.shortcutTiles = tiles.map { it.id } }
+    fun choose(prefs: Prefs, tiles: List<Tile>) { prefs.towingTile = Tile.TOWING in tiles; prefs.shortcutTiles = tiles.map { it.id } }
 
     // ── States (read off the main thread) ──
 

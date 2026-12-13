@@ -551,6 +551,9 @@ class Prefs(context: Context) {
      */
     var shortcutsMenu by bool("shortcuts_menu", true)
 
+    /** Towing mode tile added to the shortcuts menu (#214): shared by every profile, unlike the other tiles. */
+    var towingTile by bool("towing_tile", false)
+
     /** Tiles shown in the shortcuts menu, in order (ids of [app.mg4dash.ui.ShortcutTiles.Tile]); null = the default first row. */
     var shortcutTiles: List<String>?
         get() = sp.getString("shortcut_tiles", null)?.split(',')?.filter { it.isNotBlank() }

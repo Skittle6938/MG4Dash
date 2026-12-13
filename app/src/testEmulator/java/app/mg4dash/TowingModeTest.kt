@@ -2,6 +2,7 @@ package app.mg4dash
 
 import app.mg4dash.car.TowingMode
 import app.mg4dash.ui.ShortcutTiles
+import app.mg4dash.ui.ShortcutTiles.Tile as T
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,5 +76,18 @@ class TowingModeTest {
         assertTrue(on.inverted)
         assertTrue(ShortcutTiles.lit(ShortcutTiles.Tile.TOWING, on))
         assertEquals("Mode remorque", ctx.getString(ShortcutTiles.Tile.TOWING.label))
+    }
+
+    @Test fun towingTileInEveryProfile() {
+        assertEquals(listOf(T.FOG, T.ESP, T.TOWING), ShortcutTiles.withTowing(listOf(T.FOG, T.ESP), towing = true))
+        assertEquals("kept at its place in this profile", listOf(T.TOWING, T.FOG), ShortcutTiles.withTowing(listOf(T.TOWING, T.FOG), towing = true))
+        assertEquals("removed in another profile: gone from all", listOf(T.FOG), ShortcutTiles.withTowing(listOf(T.TOWING, T.FOG), towing = false))
+        val prefs = app.mg4dash.system.Prefs(RuntimeEnvironment.getApplication())
+        ShortcutTiles.choose(prefs, listOf(T.FOG, T.TOWING))
+        assertTrue(prefs.towingTile)
+        prefs.shortcutTiles = listOf("esp")   // as another profile's own list
+        assertEquals(listOf(T.ESP, T.TOWING), ShortcutTiles.chosen(prefs))
+        ShortcutTiles.choose(prefs, listOf(T.ESP))
+        assertFalse(prefs.towingTile)
     }
 }
