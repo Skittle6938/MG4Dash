@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Trasy, úložiště</string>
     <string name="rp_tab_data_prep">Příprava %1$d / %2$d</string>
     <string name="rp_osm_box">Limity a radary: © přispěvatelé OpenStreetMap, ODbL. Vždy platí dopravní značení.</string>
+    <string name="rp_sources">Zdroje radarů</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">Radary zmapované přispěvateli OpenStreetMap, se směrem</string>
+    <string name="rp_src_fr">Oficiální seznam (Francie)</string>
+    <string name="rp_src_fr_sub">Pevné radary zveřejněné francouzským ministerstvem vnitra, stahované jednou měsíčně. Bez směru jízdy: radar jen z tohoto seznamu se hlásí v obou směrech. Radar v obou zdrojích se hlásí jen jednou.</string>
+    <string name="rp_fr_box">Oficiální seznam: Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Prahy</string>
     <string name="rp_threshold_unit">Prahy v</string>
     <string name="rp_display">Zobrazení</string>

@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Trayectos, almacenamiento</string>
     <string name="rp_tab_data_prep">Preparando %1$d / %2$d</string>
     <string name="rp_osm_box">Límites y radares: © colaboradores de OpenStreetMap, ODbL. La señalización siempre prevalece.</string>
+    <string name="rp_sources">Fuentes de radares</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">Radares cartografiados por los colaboradores de OpenStreetMap, con su sentido</string>
+    <string name="rp_src_fr">Lista oficial (Francia)</string>
+    <string name="rp_src_fr_sub">Radares fijos publicados por el Ministerio del Interior francés, descargados una vez al mes. Sin sentido de circulación: un radar que solo figura ahí se avisa en ambos sentidos. Un radar presente en las dos fuentes se avisa una sola vez.</string>
+    <string name="rp_fr_box">Lista oficial: Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Umbrales</string>
     <string name="rp_threshold_unit">Umbrales en</string>
     <string name="rp_display">Visualización</string>

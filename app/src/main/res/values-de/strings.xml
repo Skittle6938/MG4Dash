@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Fahrten, Speicher</string>
     <string name="rp_tab_data_prep">Vorbereitung %1$d / %2$d</string>
     <string name="rp_osm_box">Tempolimits und Blitzer: © OpenStreetMap-Mitwirkende, ODbL. Es gelten immer die Verkehrszeichen.</string>
+    <string name="rp_sources">Blitzer-Quellen</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">Von OpenStreetMap-Mitwirkenden erfasste Blitzer, mit Fahrtrichtung</string>
+    <string name="rp_src_fr">Offizielle Liste (Frankreich)</string>
+    <string name="rp_src_fr_sub">Vom französischen Innenministerium veröffentlichte feste Blitzer, einmal im Monat geladen. Ohne Fahrtrichtung: ein nur dort bekannter Blitzer wird in beiden Richtungen gemeldet. Ein Blitzer in beiden Quellen wird nur einmal gemeldet.</string>
+    <string name="rp_fr_box">Offizielle Liste: Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Schwellen</string>
     <string name="rp_threshold_unit">Schwellen in</string>
     <string name="rp_display">Anzeige</string>

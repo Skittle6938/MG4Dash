@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Ritten, opslag</string>
     <string name="rp_tab_data_prep">Voorbereiden %1$d / %2$d</string>
     <string name="rp_osm_box">Limieten en flitsers: © OpenStreetMap-bijdragers, ODbL. De verkeersborden gaan altijd voor.</string>
+    <string name="rp_sources">Bronnen van flitsers</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">Flitsers in kaart gebracht door OpenStreetMap-bijdragers, met hun richting</string>
+    <string name="rp_src_fr">Officiële lijst (Frankrijk)</string>
+    <string name="rp_src_fr_sub">Vaste flitsers gepubliceerd door het Franse ministerie van Binnenlandse Zaken, eens per maand gedownload. Zonder rijrichting: een flitser die alleen daar staat wordt in beide richtingen gemeld. Een flitser in beide bronnen wordt maar één keer gemeld.</string>
+    <string name="rp_fr_box">Officiële lijst: Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Drempels</string>
     <string name="rp_threshold_unit">Drempels in</string>
     <string name="rp_display">Weergave</string>

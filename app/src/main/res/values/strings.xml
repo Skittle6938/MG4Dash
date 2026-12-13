@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Trips, storage</string>
     <string name="rp_tab_data_prep">Preparing %1$d / %2$d</string>
     <string name="rp_osm_box">Speed limits and cameras: © OpenStreetMap contributors, ODbL. The road signs always come first.</string>
+    <string name="rp_sources">Speed camera sources</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">Cameras mapped by the OpenStreetMap contributors, with their direction</string>
+    <string name="rp_src_fr">Official list (France)</string>
+    <string name="rp_src_fr_sub">Fixed cameras published by the French Ministry of the Interior, downloaded once a month. No direction given: a camera found only there is announced both ways. A camera in both sources is announced once.</string>
+    <string name="rp_fr_box">Official list: Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Thresholds</string>
     <string name="rp_threshold_unit">Thresholds in</string>
     <string name="rp_display">Display</string>

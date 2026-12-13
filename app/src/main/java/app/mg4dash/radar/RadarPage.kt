@@ -249,6 +249,14 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
             // One button: Stop while it runs, Prepare otherwise (preparing again goes on where it stopped)
             main.text = a.getString(if (running) R.string.rp_stop else R.string.st_rad_prepare)
         }
+        // Camera sources: OpenStreetMap and/or the official French list, merged without counting one twice
+        val sources = section(column, a.getString(R.string.rp_sources))
+        toggleRow(sources, a.getString(R.string.rp_src_osm), a.getString(R.string.rp_src_osm_sub), { prefs.radarSourceOsm }) {
+            prefs.radarSourceOsm = it; RadarRepo.sourcesChanged(a)
+        }
+        toggleRow(sources, a.getString(R.string.rp_src_fr), a.getString(R.string.rp_src_fr_sub), { prefs.radarSourceFrance }) {
+            prefs.radarSourceFrance = it; RadarRepo.sourcesChanged(a)
+        }
         // While driving
         val driving = section(column, a.getString(R.string.rp_driving))
         toggleRow(driving, a.getString(R.string.st_rad_wifi), a.getString(R.string.rp_wifi_sub), { prefs.radarWifiOnly }) { prefs.radarWifiOnly = it }
@@ -274,6 +282,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         }
         Rows.add(storage, Rows.row(a, a.getString(R.string.st_rad_clear), null, clear, null))
         column.addView(text(a.getString(R.string.rp_osm_box), 14f, R.color.text_sub).apply { setPadding(dp(4), dp(12), dp(4), 0) })
+        column.addView(text(a.getString(R.string.rp_fr_box), 14f, R.color.text_sub).apply { setPadding(dp(4), dp(6), dp(4), 0) })
         return column
     }
 }

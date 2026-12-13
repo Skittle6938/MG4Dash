@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Trajets, stockage</string>
     <string name="rp_tab_data_prep">Préparation %1$d / %2$d</string>
     <string name="rp_osm_box">Limitations et radars : © contributeurs OpenStreetMap, ODbL. La signalisation prime toujours.</string>
+    <string name="rp_sources">Sources des radars</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">Radars cartographiés par les contributeurs OpenStreetMap, avec leur sens</string>
+    <string name="rp_src_fr">Liste officielle (France)</string>
+    <string name="rp_src_fr_sub">Radars fixes publiés par le Ministère de l\'Intérieur, téléchargés une fois par mois. Sans sens de circulation : un radar présent seulement dans cette liste est signalé dans les deux sens. Un radar présent dans les deux sources n\'est signalé qu\'une fois.</string>
+    <string name="rp_fr_box">Liste officielle : Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Seuils</string>
     <string name="rp_threshold_unit">Seuils en</string>
     <string name="rp_display">Affichage</string>

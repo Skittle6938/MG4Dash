@@ -380,6 +380,7 @@ object RadarRepo {
             fetch(c, group, want.first().second)
         }
         if (changed || loadedKeys != tiles.keys) rebuild()
+        officialCheck(c)
     }
 
     /** Look-ahead: about this long of driving in the direction of travel (18/11: at 130 km/h the next tile came too late). */
@@ -479,7 +480,86 @@ object RadarRepo {
     private fun rebuild() {
         val r = HashMap<Long, Road>(); val cams = HashMap<Long, Camera>()
         tiles.values.forEach { t -> t.roads.forEach { r[it.id] = it }; t.cameras.forEach { cams[it.id] = it } }
-        roads = r.values; cameras = cams.values; graph = Ahead.Graph(roads); loadedKeys = tiles.keys.toSet()
+        roads = r.values; cameras = withSources(cams.values, roads, tiles.keys); graph = Ahead.Graph(roads); loadedKeys = tiles.keys.toSet()
+    }
+
+    /** Counts of the last merge logged, so the same line is not written at every tile. */
+    private var mergeLogged: Triple<Int, Int, Int>? = null
+
+    /**
+     * The cameras of the sources chosen in the settings: OpenStreetMap's ([osm]) and/or the official French list,
+     * merged without counting one twice (OfficialRadars.merge). The roads always come from OpenStreetMap.
+     */
+    private fun withSources(osm: Collection<Camera>, roads: Collection<Road>, keys: Set<RadarData.Key>): Collection<Camera> {
+        val c = ctx ?: return osm
+        val p = Prefs(c)
+        val fromOsm = if (p.radarSourceOsm) osm else emptyList()
+        if (!p.radarSourceFrance || keys.isEmpty()) return fromOsm
+        val s = keys.minOf { it.south }; val w = keys.minOf { it.west }
+        val n = keys.maxOf { it.south } + RadarData.TILE; val e = keys.maxOf { it.west } + RadarData.TILE
+        val official = OfficialRadars.inBox(OfficialRadars.load(c.filesDir), s, w, n, e)
+        if (official.isEmpty()) return fromOsm
+        val m = OfficialRadars.merge(fromOsm, official, roads)
+        Triple(m.official, m.merged, m.added).takeIf { it != mergeLogged }?.let {
+            mergeLogged = it
+            Log.i(TAG, "official list: ${m.official} cameras here, ${m.merged} merged with OSM, ${m.added} added")
+        }
+        return m.cameras
+    }
+
+    /** The sources changed in the settings: the cameras merged again from what is loaded. */
+    fun sourcesChanged(context: Context) {
+        if (job == null) return
+        worker.post { rebuild(); officialAt = 0L; officialCheck(context.applicationContext) }
+    }
+
+    /** Last try of the official list's download (worker thread): one try per [OFFICIAL_RETRY_MS] at most. */
+    private var officialAt = 0L
+    private const val OFFICIAL_RETRY_MS = 3_600_000L
+
+    /**
+     * The official French list downloaded when it is chosen and its monthly check is due, with the same network rule
+     * as the tiles (Wi-Fi only respected); a failure keeps the file there. Runs on the worker thread.
+     */
+    private fun officialCheck(c: Context) {
+        if (!Prefs(c).radarSourceFrance) return
+        val now = System.currentTimeMillis()
+        val elapsed = android.os.SystemClock.elapsedRealtime()
+        if (officialAt != 0L && elapsed - officialAt < OFFICIAL_RETRY_MS) return
+        if (!OfficialRadars.due(c.filesDir, now) || !netAllowed(c)) return
+        officialAt = elapsed
+        Thread {
+            val ok = DataUsage.tag(DataUsage.Use.RADARS) { downloadOfficial(c, now) }
+            if (ok) worker.post { rebuild() }
+        }.apply { name = "radar-official" }.start()
+    }
+
+    private fun downloadOfficial(c: Context, now: Long): Boolean {
+        val agent = Overpass.USER_AGENT
+        for (route in Overpass.routes(wifi(), Prefs(c).radarWifiOnly)) {
+            try {
+                val api = httpGet(URL(OfficialRadars.API), agent, route) ?: continue
+                val csv = OfficialRadars.latestCsv(api.toString(Charsets.UTF_8)) ?: run { Log.w(TAG, "official list: no CSV in the dataset"); return false }
+                val raw = httpGet(URL(csv), agent, route) ?: continue
+                return OfficialRadars.store(c.filesDir, raw, now)
+            } catch (e: Exception) {
+                Log.w(TAG, "official list (${if (route != null) "Wi-Fi" else "default network"}): ${e.message}")
+            }
+        }
+        return false
+    }
+
+    /** A GET's body (200 only), through Conscrypt when it loads, else Android's own TLS. */
+    private fun httpGet(url: URL, agent: String, route: android.net.Network?, hops: Int = 3): ByteArray? {
+        if (RadarHttp.tls13) {
+            val r = RadarHttp.get(url, agent, route, 15_000, 60_000)
+            if (r.code in 300..399 && hops > 0) return r.headers["location"]?.let { httpGet(URL(url, it), agent, route, hops - 1) }
+            return r.body.takeIf { r.code == 200 }
+        }
+        val conn = (route?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
+        conn.connectTimeout = 15_000; conn.readTimeout = 60_000
+        conn.setRequestProperty("User-Agent", agent)
+        return try { if (conn.responseCode == 200) conn.inputStream.use { it.readBytes() } else null } finally { conn.disconnect() }
     }
 
     /** A live request covers at most this many tiles across (0.08°): one request instead of one per tile. */

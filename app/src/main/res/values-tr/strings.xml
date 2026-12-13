@@ -1161,6 +1161,12 @@
     <string name="rp_tab_data_sub">Yolculuklar, depolama</string>
     <string name="rp_tab_data_prep">Hazırlanıyor %1$d / %2$d</string>
     <string name="rp_osm_box">Sınırlar ve radarlar: © OpenStreetMap katkıda bulunanlar, ODbL. Trafik işaretleri her zaman önceliklidir.</string>
+    <string name="rp_sources">Radar kaynakları</string>
+    <string name="rp_src_osm">OpenStreetMap</string>
+    <string name="rp_src_osm_sub">OpenStreetMap katkıda bulunanlarının işaretlediği radarlar, yönleriyle</string>
+    <string name="rp_src_fr">Resmi liste (Fransa)</string>
+    <string name="rp_src_fr_sub">Fransa İçişleri Bakanlığı\'nın yayımladığı sabit radarlar, ayda bir indirilir. Yön bilgisi yok: yalnızca bu listede olan bir radar iki yönde de bildirilir. İki kaynakta da olan bir radar bir kez bildirilir.</string>
+    <string name="rp_fr_box">Resmi liste: Ministère de l\'Intérieur, data.gouv.fr, Licence Ouverte.</string>
     <string name="rp_thresholds">Eşikler</string>
     <string name="rp_threshold_unit">Eşik birimi</string>
     <string name="rp_display">Görüntü</string>

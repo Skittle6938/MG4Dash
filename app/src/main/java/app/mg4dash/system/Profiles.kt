@@ -74,7 +74,7 @@ object Profiles {
         "backup_history", "backup_token",
         // The data
         "energy_log", "source_history", "stop_frozen", "trip_rd_end", "trip_rd_km", "trip_rd_km1", "trip_rd_t", "radar_isa_fallback",
-        "radar_isa_log", "radar_isa_write", "radar_refresh_hours", "radar_wifi_only", "sun_lat", "sun_lon", "city_lang", "city_lat",
+        "radar_isa_log", "radar_isa_write", "radar_refresh_hours", "radar_wifi_only", "radar_src_osm", "radar_src_fr", "sun_lat", "sun_lon", "city_lang", "city_lat",
         "city_lon", "city_name", "weather_code",
         // The climate: keep climate on, its cycles, the SAIC climate hidden
         "climhold_enabled", "climhold_fan", "climhold_gap_min", "climhold_lock_sec", "climhold_max_min", "climhold_run_min", "climhold_runs",
