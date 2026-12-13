@@ -482,6 +482,10 @@ object PopupLeds {
                 p.update(CarBridge.state.value)
                 plp.x = 0
                 (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(p, plp)
+                // 13/12: a window moved without a size change is not drawn again; what was drawn while parked (at
+                // x 10 000, the number and lamps placed off the canvas) stayed on screen, SystemUI's own number
+                // showing until a set point change redrew it
+                p.invalidate()
                 v = p
             } else {
                 v = LampsView(c, x, y)
