@@ -22,14 +22,15 @@ class TowingModeTest {
     @Test fun configByte() {
         assertEquals(0, TowingMode.fromBytes(byteArrayOf(0)))
         assertEquals(1, TowingMode.fromBytes(byteArrayOf(1, 7)))
-        assertNull(TowingMode.fromBytes(byteArrayOf(-1)))
+        assertEquals(255, TowingMode.fromBytes(byteArrayOf(-1)))
         assertNull(TowingMode.fromBytes(byteArrayOf()))
         assertNull(TowingMode.fromBytes(null))
     }
 
     @Test fun offeredOnlyWithParkingSensors() {
-        TowingMode.setForTest(null); assertFalse("unknown: hidden", TowingMode.offered())
+        TowingMode.setForTest(null); assertTrue("unknown: shown, CarAdapter's default 0", TowingMode.offered())
         TowingMode.setForTest(1); assertFalse(TowingMode.offered())
+        TowingMode.setForTest(2); assertFalse("any other value: hidden", TowingMode.offered())
         TowingMode.setForTest(0); assertTrue(TowingMode.offered())
     }
 

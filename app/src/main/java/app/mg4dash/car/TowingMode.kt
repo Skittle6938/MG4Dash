@@ -5,7 +5,8 @@ package app.mg4dash.car
  * CarAdapter ParkingAssistance and Setting managers):
  * - offered only when byte 0 of 0x2170426e is 0: named CAL_MECHANICAL_COUP_COMP, but it is the parking sensors'
  *   configuration (SystemUI fetchPdcConfigData reads the same byte, "1: NOT EQUIPPED"), not a tow bar: the stock
- *   switch shows on cars without one. Kept once made sure of; unread or any other value: not offered.
+ *   switch shows on cars without one. CarAdapter keeps 0 when the read fails, so the stock switch then shows too:
+ *   same here, hidden only once a byte other than 0 is made sure of (the tile still needs PDC readable).
  * - the mode is not a property of its own: it is park distance control switched off (PDC 0x2140b912 at 0) and, on a
  *   car with rear drive assist (RDA byte 0x21704222 in 0, 1, 3, 4, 14), RDA switched off too. The car's ECUs then
  *   limit the other aids themselves (the stock text: ACC, ICA, lane keeping off, front collision assist limited).
@@ -28,18 +29,18 @@ object TowingMode {
     @Volatile private var cached: Int? = null
     @Volatile private var loaded = false
 
-    /** The byte kept (0 or 1), or null. */
+    /** The byte kept (0 to 255), or null. */
     fun value(): Int? {
         if (loaded) return cached
         val p = CarBridge.lanePrefs() ?: return null
-        return p.getInt(PREF, -1).takeIf { it in 0..1 }.also { cached = it; loaded = true }
+        return p.getInt(PREF, -1).takeIf { it in 0..255 }.also { cached = it; loaded = true }
     }
 
-    /** Offered only on a car that declared its parking sensors; unknown: hidden. */
-    fun offered(): Boolean = value() == 0
+    /** As the stock app: offered when the byte is 0, or not known (CarAdapter's default 0). */
+    fun offered(): Boolean = value()?.let { it == 0 } ?: true
 
-    /** The byte as read now: 0 or 1, else null. */
-    internal fun fromBytes(b: ByteArray?): Int? = b?.firstOrNull()?.toInt()?.takeIf { it in 0..1 }
+    /** The byte as read now (0 to 255), or null. */
+    internal fun fromBytes(b: ByteArray?): Int? = b?.firstOrNull()?.toInt()?.and(0xff)
 
     internal fun kept(v: Int) { cached = v; loaded = true }
 
