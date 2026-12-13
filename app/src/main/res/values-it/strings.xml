@@ -1852,4 +1852,7 @@
     <string name="st_fm_logos_download_desc">I loghi già salvati restano visibili</string>
     <string name="st_fm_logos_kept">Loghi salvati: %1$d, %2$s</string>
     <string name="st_fm_logos_clear">Cancella tutto</string>
+    <string name="sc_towing">Modalità traino</string>
+    <string name="sc_trailer_attached">Rimorchio agganciato</string>
+    <string name="sc_towing_locked">Gestita dall\'auto finché è agganciato un rimorchio</string>
 </resources>

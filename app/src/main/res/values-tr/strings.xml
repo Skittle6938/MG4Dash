@@ -1852,4 +1852,7 @@
     <string name="st_fm_logos_download_desc">Kaydedilmiş logolar gösterilmeye devam eder</string>
     <string name="st_fm_logos_kept">Kaydedilen logolar: %1$d, %2$s</string>
     <string name="st_fm_logos_clear">Tümünü sil</string>
+    <string name="sc_towing">Çekme modu</string>
+    <string name="sc_trailer_attached">Römork bağlı</string>
+    <string name="sc_towing_locked">Römork bağlıyken araç tarafından ayarlanır</string>
 </resources>

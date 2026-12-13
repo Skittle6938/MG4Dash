@@ -44,6 +44,8 @@ object ShortcutTiles {
         BIG("big", R.drawable.ic_sc_big, R.string.sc_big),
         /** The profiles (step 11): with two, a touch goes to the other; from three, it opens the list. */
         PROFILE("profile", R.drawable.ic_sc_profile, R.string.sc_profile),
+        /** Towing mode (#214): only on a car with a tow bar, as the stock settings app ([app.mg4dash.car.TowingMode]). */
+        TOWING("towing", R.drawable.ic_sc_towing, R.string.sc_towing),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -139,6 +141,10 @@ object ShortcutTiles {
             Tile.BIG -> onOff(Prefs(context).homeStyle == Prefs.STYLE_BIG)
             Tile.PROFILE -> Shown(app.mg4dash.system.Profiles.current(context).name, false)
             Tile.AA -> app.mg4dash.system.ConnectionToggle.isOff(context).let { Shown(t(if (it) R.string.sc_cut else R.string.sc_connected), it) }
+            Tile.TOWING -> if (!app.mg4dash.car.TowingMode.offered()) Shown("", false, false) else onOff(app.mg4dash.car.TowingMode.read()).let { s ->
+                // A trailer the car handles itself: the stock switch is locked
+                if (s.available && app.mg4dash.car.TowingMode.lockedNow()) Shown(t(R.string.sc_trailer_attached), false, disabled = true) else s
+            }
         }
     }
 
@@ -229,7 +235,7 @@ object ShortcutTiles {
         val inv = cur.inverted
         return when (tile) {
             // inverted = on
-            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG ->
+            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG, Tile.TOWING ->
                 Shown(t(if (!inv) R.string.sc_on else R.string.sc_off), !inv)
             // inverted = off (unusual)
             Tile.ESP -> Shown(t(if (inv) R.string.sc_active else R.string.sc_inactive), !inv)
@@ -266,6 +272,7 @@ object ShortcutTiles {
         Log.i(TAG, "tile ${tile.id} (state ${shown?.state})")
         if (shown?.disabled == true) {
             if (tile == Tile.FOG) Toasts.show(activity, R.string.sc_lights_needed)
+            if (tile == Tile.TOWING) Toasts.show(activity, R.string.sc_towing_locked)
             return null
         }
         val next = flipped(activity, tile, shown)?.let { n -> if (tile == Tile.CLIMATE && n.inverted) predicted(activity, s, n) else n }
@@ -287,6 +294,7 @@ object ShortcutTiles {
                 }
             }
             Tile.ESP -> background { CarBridge.toggleEsc() }
+            Tile.TOWING -> { val on = shown?.inverted ?: return null; background { app.mg4dash.car.TowingMode.set(!on) } }
             Tile.DEFROST -> CarBridge.toggleDefrostRear()
             Tile.MODE -> {
                 val target = nextDriveMode(modeTarget ?: s.driveMode)

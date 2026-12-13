@@ -1852,4 +1852,7 @@
     <string name="st_fm_logos_download_desc">Al bewaarde logo\'s blijven zichtbaar</string>
     <string name="st_fm_logos_kept">Bewaarde logo\'s: %1$d, %2$s</string>
     <string name="st_fm_logos_clear">Alles wissen</string>
+    <string name="sc_towing">Aanhangermodus</string>
+    <string name="sc_trailer_attached">Aanhanger gekoppeld</string>
+    <string name="sc_towing_locked">Door de auto ingesteld zolang er een aanhanger gekoppeld is</string>
 </resources>

@@ -1852,4 +1852,7 @@
     <string name="st_fm_logos_download_desc">Bereits gespeicherte Logos bleiben sichtbar</string>
     <string name="st_fm_logos_kept">Gespeicherte Logos: %1$d, %2$s</string>
     <string name="st_fm_logos_clear">Alle löschen</string>
+    <string name="sc_towing">Anhängermodus</string>
+    <string name="sc_trailer_attached">Anhänger angekuppelt</string>
+    <string name="sc_towing_locked">Vom Fahrzeug gesteuert, solange ein Anhänger angekuppelt ist</string>
 </resources>

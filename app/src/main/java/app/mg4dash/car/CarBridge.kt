@@ -564,6 +564,30 @@ object CarBridge {
         }
     }
 
+    private val towingProbe = DeclaredProbe("byte", "tow bar config")
+
+    /** Tow bar fitted ([TowingMode]): the byte stable over [DeclaredProbe.STABLE_MS], kept. All firmwares. */
+    private fun detectTowing() {
+        if (BuildConfig.MOCK) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!towingProbe.due(now)) return
+        val ctx = appContext ?: return
+        if (app.mg4dash.system.Maintenance.blocks(ctx, "TowingMode")) return
+        val byte = TowingMode.fromBytes(CarProps.readBytes(TowingMode.CONFIG))
+        towingProbe.step(now, byte, byte)?.let { v ->
+            val sp = app.mg4dash.system.Prefs(ctx).raw
+            if (sp.getInt(TowingMode.PREF, -1) != v) { sp.edit().putInt(TowingMode.PREF, v).apply(); Log.i(TAG, "tow bar config kept: $v") }
+            TowingMode.kept(v)
+        }
+    }
+
+    /** For the compatibility report: the tow bar byte now and kept, the RDA byte, PDC and RDA readings. */
+    fun towingText(): String {
+        fun bytes(id: Int) = (try { CarProps.readBytes(id)?.joinToString(",") { (it.toInt() and 0xff).toString() } } catch (_: Exception) { null }) ?: "—"
+        return "byte ${bytes(TowingMode.CONFIG)}, kept ${TowingMode.value() ?: "—"}, rda byte ${bytes(TowingMode.RDA_CONFIG)}, " +
+            "pdc ${CarProps.getInt(TowingMode.PDC) ?: "—"}, rda ${CarProps.getInt(TowingMode.RDA) ?: "—"}"
+    }
+
     /** For the compatibility report: the one-pedal byte now and kept, and whether it is offered. */
     fun onePedalText(): String {
         val now = try { CarProps.readBytes(OnePedalConfig.ID)?.joinToString(",") { (it.toInt() and 0xff).toString() } } catch (_: Exception) { null }
@@ -749,7 +773,7 @@ object CarBridge {
     }
 
     private fun refreshHvac() {
-        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig(); detectOnePedal() }
+        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig(); detectOnePedal(); detectTowing() }
         val h = hvac ?: run {
             if (Firmware.family != Firmware.Family.A9) {
                 val reading = _state.begin()

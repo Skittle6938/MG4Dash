@@ -1852,4 +1852,7 @@
     <string name="st_fm_logos_download_desc">Los logotipos ya guardados se siguen mostrando</string>
     <string name="st_fm_logos_kept">Logotipos guardados: %1$d, %2$s</string>
     <string name="st_fm_logos_clear">Borrar todo</string>
+    <string name="sc_towing">Modo remolque</string>
+    <string name="sc_trailer_attached">Remolque enganchado</string>
+    <string name="sc_towing_locked">Lo gestiona el coche mientras haya un remolque enganchado</string>
 </resources>

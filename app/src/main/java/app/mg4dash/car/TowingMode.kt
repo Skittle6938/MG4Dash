@@ -1,0 +1,81 @@
+package app.mg4dash.car
+
+/**
+ * Towing mode (#214), as the stock settings app handles it (VehicleSettings EhMgPilotFragment / TowingModeModel,
+ * CarAdapter ParkingAssistance and Setting managers):
+ * - offered only when byte 0 of CAL_MECHANICAL_COUP_COMP (0x2170426e) is 0, a tow bar fitted (SystemUI reads the same
+ *   byte, "1: NOT EQUIPPED"). Kept once made sure of; unread or any other value: not offered.
+ * - the mode is not a property of its own: it is park distance control switched off (PDC 0x2140b912 at 0) and, on a
+ *   car with rear drive assist (RDA byte 0x21704222 in 0, 1, 3, 4, 14), RDA switched off too. The car's ECUs then
+ *   limit the other aids themselves (the stock text: ACC, ICA, lane keeping off, front collision assist limited).
+ * - the stock switch is locked while the car sees a trailer it handles itself (TDM available and trailer connected).
+ */
+object TowingMode {
+    /** CAL_MECHANICAL_COUP_COMP: 0 = tow bar fitted (CarAdapter fetchMechanicalCoupCompConfigData). */
+    const val CONFIG = 0x2170426e
+    /** Rear drive assist configuration (CarAdapter fetchRdaConfigData). */
+    const val RDA_CONFIG = 0x21704222
+    /** PDC_CHANGE: read and written as is, 0 = off (towing), 1 = on (CarAdapter setPdcStatus). */
+    const val PDC = 0x2140b912
+    /** AAD_REAR_DRIVE_ASST_SYS_RDA: write 1 = off, 2 = on; read 0 = on, 1 or 2 = off (CarAdapter set/getRdaState). */
+    const val RDA = 0x2140a10c
+    /** TDM available (1) and trailer connected (TRLR_CNCT_STS, 1): the stock switch is locked. */
+    const val TDM_AVAILABLE = 0x2140b914
+    const val TRAILER_CONNECTED = 0x2140b915
+    internal const val PREF = "towing_config"
+
+    @Volatile private var cached: Int? = null
+    @Volatile private var loaded = false
+
+    /** The byte kept (0 or 1), or null. */
+    fun value(): Int? {
+        if (loaded) return cached
+        val p = CarBridge.lanePrefs() ?: return null
+        return p.getInt(PREF, -1).takeIf { it in 0..1 }.also { cached = it; loaded = true }
+    }
+
+    /** Offered only on a car that declared a tow bar; unknown: hidden. */
+    fun offered(): Boolean = value() == 0
+
+    /** The byte as read now: 0 or 1, else null. */
+    internal fun fromBytes(b: ByteArray?): Int? = b?.firstOrNull()?.toInt()?.takeIf { it in 0..1 }
+
+    internal fun kept(v: Int) { cached = v; loaded = true }
+
+    /** RDA fitted, by the stock app's list of RDA bytes; unread: not fitted (PDC alone, as the stock app then does). */
+    internal fun rdaFitted(b: ByteArray?): Boolean = b?.firstOrNull()?.toInt() in RDA_BYTES
+    private val RDA_BYTES = setOf(0, 1, 3, 4, 14)
+
+    /** On as the stock switch shows it: PDC off, and RDA off on a car that has it; null if PDC is not read. */
+    internal fun on(pdc: Int?, rda: Int?, hasRda: Boolean): Boolean? = when {
+        pdc == null || pdc !in 0..2 -> null
+        !hasRda -> pdc == 0
+        else -> pdc == 0 && rda in 1..2
+    }
+
+    /** Locked by the car: TDM available and a trailer connected. */
+    internal fun locked(tdm: Int?, trailer: Int?): Boolean = tdm == 1 && trailer == 1
+
+    /** The writes for [on], in the stock app's order (RDA first): property to value. */
+    internal fun writes(on: Boolean, hasRda: Boolean): List<Pair<Int, Int>> =
+        (if (hasRda) listOf(RDA to if (on) 1 else 2) else emptyList()) + (PDC to if (on) 0 else 1)
+
+    @Volatile private var rdaKnown: Boolean? = null
+
+    /** RDA fitted, read once from the car. */
+    fun hasRda(): Boolean = rdaKnown ?: CarProps.readBytes(RDA_CONFIG).let { b -> rdaFitted(b).also { if (b != null) rdaKnown = it } }
+
+    /** The mode now, read from the car. */
+    fun read(): Boolean? = on(CarProps.getInt(PDC), CarProps.getInt(RDA), hasRda())
+
+    fun lockedNow(): Boolean = locked(CarProps.getInt(TDM_AVAILABLE), CarProps.getInt(TRAILER_CONNECTED))
+
+    /** Switches the mode as the stock switch does. */
+    fun set(on: Boolean) {
+        val rda = hasRda()
+        for ((id, v) in writes(on, rda)) CarProps.setInt(id, v, "towing mode ${if (on) "on" else "off"} (${Integer.toHexString(id)}=$v)")
+    }
+
+    /** For the tests: as if the car had declared [v]; null to forget. */
+    internal fun setForTest(v: Int?, rda: Boolean? = null) { cached = v; loaded = v != null; rdaKnown = rda }
+}

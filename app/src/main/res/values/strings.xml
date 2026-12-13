@@ -1852,4 +1852,7 @@
     <string name="st_fm_logos_download_desc">Logos already kept stay shown</string>
     <string name="st_fm_logos_kept">Logos kept: %1$d, %2$s</string>
     <string name="st_fm_logos_clear">Clear all</string>
+    <string name="sc_towing">Towing mode</string>
+    <string name="sc_trailer_attached">Trailer attached</string>
+    <string name="sc_towing_locked">Set by the car while a trailer is attached</string>
 </resources>
