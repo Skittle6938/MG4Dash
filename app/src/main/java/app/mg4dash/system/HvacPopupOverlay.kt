@@ -30,8 +30,19 @@ object HvacPopupOverlay {
     internal fun fits(family: Firmware.Family, hasBackground: Boolean) = family == Firmware.Family.A9 && hasBackground
 
     @Volatile private var fits: Boolean? = null
+    /** Tests: SystemUI's popup background read (true / false), or a throw for an unreadable SystemUI. */
+    @Volatile internal var readForTest: (() -> Boolean)? = null
 
-    fun fits(context: Context): Boolean {
+    /** [fitsOrNull], unknown counting as not fitting (nothing installed then). */
+    fun fits(context: Context): Boolean = fitsOrNull(context) ?: false
+
+    /**
+     * Whether the overlay is for this SystemUI; null while it cannot be read (a cold start), never kept: read again
+     * next time. 13/12: a passing failure kept as "does not fit" switched the overlay off until the next start, and
+     * the car's own popup came back at the one after (the fog light's fix of 08/12, not done here).
+     */
+    fun fitsOrNull(context: Context): Boolean? {
+        readForTest?.let { return try { fits(Firmware.Family.A9, it()) } catch (_: Exception) { null } }
         if (BuildConfig.MOCK) return true
         fits?.let { return it }
         val r = try {
@@ -41,7 +52,7 @@ object HvacPopupOverlay {
             fits(Firmware.family, bg).also {
                 Log.i(TAG, "SystemUI climate popup: background ${if (bg) "yes" else "no"}, bottom line ${if (line) "yes" else "no"} → overlay ${if (it) "fits" else "not for this SystemUI"}")
             }
-        } catch (e: Exception) { Log.w(TAG, "SystemUI unreadable: ${e.message}"); false }
+        } catch (e: Exception) { Log.w(TAG, "SystemUI unreadable for now: ${e.message}"); return null }
         fits = r
         return r
     }
@@ -50,7 +61,7 @@ object HvacPopupOverlay {
     fun start(context: Context) {
         if (BuildConfig.MOCK) return
         // In maintenance mode: only switched off, never installed
-        Thread { try { if (!wanted(context) || ensureInstalled(context)) apply(context) } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") } }.start()
+        Thread { try { startNow(context, 0) } catch (e: Exception) { Log.w(TAG, "start: ${e.message}") } }.start()
     }
 
     /**
@@ -58,18 +69,34 @@ object HvacPopupOverlay {
      * popup then, 06/12).
      */
     internal fun wanted(fits: Boolean, maintenance: Boolean, setting: Boolean = true) = fits && !maintenance && setting
-    private fun wanted(context: Context) = wanted(fits(context), Maintenance.on(context), Prefs(context).wheelClimateLong)
+    /** Null while SystemUI cannot be read: the overlay is then left as it is. */
+    private fun wanted(context: Context): Boolean? =
+        if (Maintenance.on(context) || !Prefs(context).wheelClimateLong) false
+        else fitsOrNull(context)?.let { wanted(it, maintenance = false) }
 
     /** [apply] off the main thread (the joystick setting changed). */
     fun applyAsync(context: Context) {
         if (BuildConfig.MOCK) return
         val app = context.applicationContext
-        Thread { try { if (!wanted(app) || ensureInstalled(app)) apply(app) } catch (e: Exception) { Log.w(TAG, "apply: ${e.message}") } }.start()
+        Thread { try { startNow(app, 0) } catch (e: Exception) { Log.w(TAG, "apply: ${e.message}") } }.start()
     }
 
-    /** Enabled or disabled as [wanted] says (maintenance mode entered or left). Off the main thread. */
+    /** Installed if wanted, then [apply]; SystemUI unreadable for now: read again every 10 s, 6 times at most. */
+    private fun startNow(context: Context, tries: Int) {
+        val w = wanted(context)
+        if (w == null) {
+            if (tries >= RETRIES) { Log.w(TAG, "SystemUI still unreadable: overlay left as it is"); return }
+            Log.w(TAG, "SystemUI unreadable for now: overlay left as it is, read again in ${retryMs / 1000} s")
+            Thread.sleep(retryMs); startNow(context, tries + 1); return
+        }
+        if (!w || ensureInstalled(context)) apply(context)
+    }
+    @Volatile internal var retryMs = 10_000L
+    private const val RETRIES = 6
+
+    /** Enabled or disabled as [wanted] says (maintenance mode entered or left); never switched off on an unknown. Off the main thread. */
     fun apply(context: Context) {
-        val on = wanted(context)
+        val on = wanted(context) ?: run { Log.w(TAG, "SystemUI unreadable: overlay left as it is"); return }
         val om = Overlays.manager() ?: return
         try {
             val cur = Overlays.enabled(om, PKG)
