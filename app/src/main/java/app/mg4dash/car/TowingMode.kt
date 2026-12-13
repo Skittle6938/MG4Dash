@@ -52,6 +52,8 @@ object TowingMode {
     internal fun on(pdc: Int?, rda: Int?, hasRda: Boolean): Boolean? = when {
         pdc == null || pdc !in 0..2 -> null
         !hasRda -> pdc == 0
+        // RDA not read: by PDC alone
+        rda == null -> pdc == 0
         else -> pdc == 0 && rda in 1..2
     }
 
@@ -76,12 +78,13 @@ object TowingMode {
     @Volatile internal var stateForTest: Boolean? = null
     @Volatile internal var lockedForTest: Boolean? = null
 
-    /** Switches the mode as the stock switch does. */
-    fun set(on: Boolean) {
+    /** Switches the mode as the stock switch does; true if every write was taken. */
+    fun set(context: android.content.Context, on: Boolean): Boolean {
         val rda = hasRda()
-        for ((id, v) in writes(on, rda)) CarProps.setInt(id, v, "towing mode ${if (on) "on" else "off"} (${Integer.toHexString(id)}=$v)")
-        // The profile's lane keeping and collision warning held back meanwhile (#214)
-        if (!on) app.mg4dash.system.ProfileVehicle.afterTowing()
+        val ok = writes(on, rda).all { (id, v) -> CarProps.setInt(id, v, "towing mode ${if (on) "on" else "off"} (${Integer.toHexString(id)}=$v)") }
+        // Turned off: the current profile's lane keeping and collision warning, held meanwhile
+        if (!on && ok) app.mg4dash.system.ProfileVehicle.afterTowing(context)
+        return ok
     }
 
     /** For the tests: as if the car had declared [v]; null to forget. */

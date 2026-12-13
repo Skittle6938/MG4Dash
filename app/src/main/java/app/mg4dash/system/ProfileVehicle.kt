@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import app.mg4dash.car.CarProps
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.DriveSettings
@@ -281,40 +282,108 @@ object ProfileVehicle {
     /** Seat heating goes down one level per press (3 → 2 → 1 → off → 3): presses from [from] to [to]. */
     internal fun seatPresses(from: Int, to: Int) = ((from - to) % 4 + 4) % 4
 
+    // ── Towing mode (#214) ──
+
+    /**
+     * The aids towing mode itself writes (stock VehicleSettingService.openOrCloseTowingMode: the lane keeping mode and
+     * the collision warning, put back to 5 or 3 and 2 when it ends): a profile does not write them while it is on.
+     */
+    internal val TOWING_CUT = setOf(PresetField.LANE, PresetField.FCW)
+
+    /**
+     * Held with them: their settings, judged on them ([appliesWith]: lane sensitivity, sound and vibration with a lane
+     * mode on, FCW sensitivity with the warning on), sent right after them. Every other aid applies as usual.
+     */
+    internal val TOWING_HELD = listOf(PresetField.LANE, PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION,
+        PresetField.FCW, PresetField.FCW_SENSITIVITY)
+
+    /** Whether [f] is written now: [towing] on, or not read yet (null, the car link starting), holds [TOWING_HELD]. */
+    internal fun applies(f: PresetField, towing: Boolean?) = towing == false || f !in TOWING_HELD
+
+    /**
+     * Towing mode as read from the car now: false where it is not offered; null while PDC cannot be read yet on a car
+     * that may have it (its property list unknown or holding it), false on a car whose list lacks it (never readable).
+     */
+    internal fun towingNow(): Boolean? = try {
+        if (!app.mg4dash.car.TowingMode.offered()) false
+        else app.mg4dash.car.TowingMode.read() ?: if (app.mg4dash.BuildConfig.MOCK) false else unread(CarProps.listed(app.mg4dash.car.TowingMode.PDC))
+    } catch (_: Exception) { false }
+
+    /** PDC unread: waited for (null) unless the car's property list says it has none. */
+    internal fun unread(listed: Boolean?): Boolean? = if (listed == false) false else null
+
+    /** The profile [id]'s held aids, as they are sent (a lane mode this car does not offer: its equivalent). */
+    internal fun towingAids(c: Context, id: String): Map<PresetField, Int> = order.filter { Profiles.enabled(c, id, it) }
+        .flatMap { Profiles.values(c, id, it).entries }.associate { it.toPair() }
+        .filterKeys { it in TOWING_HELD && it.supported() }
+        .mapValues { (f, v) -> if (f == PresetField.LANE) app.mg4dash.car.LaneModes.equivalent(v) else v }
+
+    /**
+     * Sends the profile [id]'s held aids, in order (lane mode, its settings, then the warning and its sensitivity),
+     * each only if it applies with the profile's own values, while [still] holds (profile current, no valet mode).
+     */
+    internal fun sendTowingAids(c: Context, id: String, still: () -> Boolean) {
+        val v = towingAids(c, id)
+        val s = CarBridge.state.value
+        for (f in TOWING_HELD) {
+            val x = v[f] ?: continue
+            if (!still()) { Log.i("Profiles", "towing aids: profile $id no longer current, stopped"); return }
+            if (!appliesWith(c, f, v, s)) continue
+            Log.i("Profiles", "towing mode off: ${f.name} $x sent")
+            if (sendHook?.invoke(f, x) == false) continue
+            f.send(x)
+            if (f in TOWING_CUT) Thread.sleep(TOWING_GAP_MS)
+        }
+    }
+
+    /** Waits for the settings that follow a lane mode or warning just written. */
+    internal var TOWING_GAP_MS = 500L
+    internal const val TOWING_SETTLE_MS = 2_000L
+    private const val TOWING_WAIT_MS = 120_000L
+
+    private fun stillFor(c: Context, id: String, epoch: Long): () -> Boolean =
+        { activation == epoch && !Prefs(c).valetMode && Profiles.current(c).id == id }
+
+    /**
+     * Towing mode turned off from the tile, its writes done: once the stock service has put its own values back, the
+     * current profile's lane keeping and collision warning (whether or not they were held back).
+     */
+    fun afterTowing(context: Context) {
+        val c = context.applicationContext
+        if (Prefs(c).valetMode) return
+        val id = Profiles.current(c).id
+        val still = stillFor(c, id, activation)
+        Thread {
+            try { Thread.sleep(TOWING_SETTLE_MS); sendTowingAids(c, id, still) } catch (e: Exception) { Log.w("Profiles", "after towing: ${e.message}") }
+        }.start()
+    }
+
+    /**
+     * At start, towing mode not read yet (#209's rule: unknown never means off): the held aids wait for the reading;
+     * off, they are sent; on, they wait for the tile to turn it off ([afterTowing]).
+     */
+    private fun whenTowingKnown(c: Context, id: String, epoch: Long) {
+        val still = stillFor(c, id, epoch)
+        Thread {
+            try {
+                val until = SystemClock.uptimeMillis() + TOWING_WAIT_MS
+                while (still() && SystemClock.uptimeMillis() < until) {
+                    when (towingNow()) {
+                        false -> { Log.i("Profiles", "towing mode read off: held aids sent"); sendTowingAids(c, id, still); return@Thread }
+                        true -> { Log.i("Profiles", "towing mode read on: held aids wait for it to end"); return@Thread }
+                        null -> Thread.sleep(2_000L)
+                    }
+                }
+                Log.i("Profiles", "towing mode still unread: held aids not sent")
+            } catch (e: Exception) { Log.w("Profiles", "towing wait: ${e.message}") }
+        }.start()
+    }
+
     /**
      * Applies a profile (28/11: switching took too long): every setting written one after the other first, in the
      * order aids, driving, comfort; then a single check after a short settle, with one more try for what did not take;
      * a last read reports what the car really refused. Settings that do not apply are skipped, not reported.
      */
-    /**
-     * The aids towing mode itself writes (#214, stock VehicleSettingService.openOrCloseTowingMode: the lane keeping
-     * mode and the collision warning, put back to 5 or 3 and 2 when it ends): not applied by a profile while the
-     * mode is on, kept and sent once it is turned off. The other aids (sensitivities, sound, signs…) apply as usual.
-     */
-    internal val TOWING_CUT = setOf(PresetField.LANE, PresetField.FCW)
-
-    /** A profile's values held back by towing mode, sent when the tile turns it off. */
-    @Volatile internal var towingPending: Map<PresetField, Int> = emptyMap()
-
-    /** Towing mode turned off from the tile: after the stock service has put its values back, the profile's own. */
-    fun afterTowing() {
-        val held = towingPending.takeIf { it.isNotEmpty() } ?: return
-        towingPending = emptyMap()
-        Thread {
-            try {
-                Thread.sleep(TOWING_SETTLE_MS)
-                for ((f, v) in held) { Log.i("Profiles", "towing mode off: ${f.name} $v sent again"); f.send(v) }
-            } catch (e: Exception) { Log.w("Profiles", "after towing: ${e.message}") }
-        }.start()
-    }
-    internal const val TOWING_SETTLE_MS = 2_000L
-
-    /** Whether [f] is applied by a profile, towing mode being on or not. */
-    internal fun applies(f: PresetField, towing: Boolean) = !(towing && f in TOWING_CUT)
-
-    /** Towing mode on, as read from the car now; unknown: off. */
-    internal fun towingNow(): Boolean = try { app.mg4dash.car.TowingMode.offered() && app.mg4dash.car.TowingMode.read() == true } catch (_: Exception) { false }
-
     fun apply(context: Context, id: String, dashboard: (() -> Unit)?) {
         val c = context.applicationContext
         cancel()
@@ -323,13 +392,13 @@ object ProfileVehicle {
         val own = order.filter { Profiles.enabled(c, id, it) }
             .flatMap { Profiles.values(c, id, it).entries }.associate { it.toPair() }
         // #179: the climate as it was left, while it is being put back (never over the profile's own settings)
-        // #214: towing mode on, the aids the car cuts for it are left as they are
+        // #214: towing mode on (or not read yet), the aids it writes and their settings are held
         val towing = towingNow()
         val all = (ClimateAtStop.pending(c, id).filterKeys { it !in own } + own).filterKeys { it.supported() }
-        towingPending = if (towing) all.filterKeys { !applies(it, true) }
-            .mapValues { (f, v) -> if (f == PresetField.LANE) app.mg4dash.car.LaneModes.equivalent(v) else v }
-            .also { if (it.isNotEmpty()) Log.i("Profiles", "profile $id: towing mode on, ${it.keys.joinToString { k -> k.name }} held until it ends") }
-            else emptyMap()
+        all.keys.filter { !applies(it, towing) }.takeIf { it.isNotEmpty() }?.let { held ->
+            Log.i("Profiles", "profile $id: towing mode ${if (towing == null) "not read yet" else "on"}, ${held.joinToString { it.name }} held")
+            if (towing == null) whenTowingKnown(c, id, epoch)
+        }
         val targets = all.filterKeys { applies(it, towing) }.mapValues { (f, v) ->
             // A lane mode this car does not offer: its equivalent, as the stock app maps it; the profile keeps its own value
             if (f == PresetField.REGEN && v == DriveSettings.REGEN_ONE_PEDAL && !app.mg4dash.car.OnePedalConfig.offered())

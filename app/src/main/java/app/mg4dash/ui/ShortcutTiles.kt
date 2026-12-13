@@ -305,7 +305,7 @@ object ShortcutTiles {
                 }
             }
             Tile.ESP -> background { CarBridge.toggleEsc() }
-            Tile.TOWING -> { val on = shown?.inverted ?: return null; background { app.mg4dash.car.TowingMode.set(!on) } }
+            Tile.TOWING -> { val on = shown?.inverted ?: return null; background { app.mg4dash.car.TowingMode.set(activity, !on) } }
             Tile.DEFROST -> CarBridge.toggleDefrostRear()
             Tile.MODE -> {
                 val target = nextDriveMode(modeTarget ?: s.driveMode)

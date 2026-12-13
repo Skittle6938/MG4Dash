@@ -45,6 +45,7 @@ class TowingModeTest {
         assertEquals(true, TowingMode.on(pdc = 0, rda = null, hasRda = false))
         assertEquals(false, TowingMode.on(pdc = 1, rda = null, hasRda = false))
         assertNull(TowingMode.on(pdc = null, rda = 1, hasRda = true))
+        assertEquals("RDA not read: PDC alone", true, TowingMode.on(pdc = 0, rda = null, hasRda = true))
         // RDA read 0 = on: not towing; 1 or 2 = off
         assertEquals(false, TowingMode.on(pdc = 0, rda = 0, hasRda = true))
         assertEquals(true, TowingMode.on(pdc = 0, rda = 1, hasRda = true))
