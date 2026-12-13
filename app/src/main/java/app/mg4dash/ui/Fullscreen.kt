@@ -247,7 +247,7 @@ object Fullscreen {
                 val (x1, y1, x2, y2) = m.destructured.toList().map(String::toInt)
                 size = "${x2 - x1}x${y2 - y1}@$x1,$y1"
             }
-            if (l.contains("isOnScreen=true")) visible = true
+            if ("isOnScreen=true" in l) visible = true
         }
         flush()
         return out
