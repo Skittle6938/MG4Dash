@@ -397,6 +397,32 @@ object MediaHub {
 
     /** Last time an Android Auto (AllGo) player played real music, and whether the usages could be read. */
     @Volatile private var aaMediaAt: Long? = null
+    /** Last time real music came out of an AllGo player by its audio usage only (never the session's state, #36). */
+    @Volatile private var aaUsageMusicAt = 0L
+    /** Android Auto's reconnection time: its music this recent keeps it a source whatever AllGo says. */
+    internal const val AA_MUSIC_HOLD_MS = 15_000L
+
+    /**
+     * No phone on Android Auto: AllGo says none ([live] false) and no AllGo player has played music for
+     * [AA_MUSIC_HOLD_MS]. 14/12: after AllGo was force-stopped and restarted (an MG4Link install), its "active
+     * device" stayed empty while Android Auto played, and its source was gone from the card for the whole trip.
+     * Not on the session's state alone: once unplugged, the RemoteUI player keeps its last title and state (#36).
+     */
+    internal fun aaNoPhone(live: Boolean?, musicAt: Long, now: Long): Boolean =
+        live == false && (musicAt <= 0L || now - musicAt >= AA_MUSIC_HOLD_MS)
+
+    private var aaFallbackLogged = false
+    /** [aaNoPhone] now, with a log line when Android Auto's music overrides AllGo's "no phone". */
+    private fun aaGone(): Boolean {
+        val gone = aaNoPhone(projectionLive, aaUsageMusicAt, android.os.SystemClock.uptimeMillis())
+        val fallback = projectionLive == false && !gone
+        if (fallback != aaFallbackLogged) {
+            aaFallbackLogged = fallback
+            Log.i(TAG, if (fallback) "Android Auto plays music while AllGo says no phone: kept as a source"
+                       else "Android Auto: back to AllGo's answer (${if (projectionLive == false) "no phone" else "phone or unknown"})")
+        }
+        return gone
+    }
     @Volatile private var aaUsagesRead = true
     @Volatile private var androidAutoSpeaking = false
     private var aaUsagesSeen: List<Int>? = null
@@ -416,7 +442,7 @@ object MediaHub {
             androidAutoSpeaking = speaking
             publish()
         }
-        if (usages.any(::realMediaUsage)) aaMediaAt = now
+        if (usages.any(::realMediaUsage)) { aaMediaAt = now; aaUsageMusicAt = now }
     }
 
     /** Usages of the started players of the AllGo processes (Android Auto, CarPlay), sorted; null if unreadable. */
@@ -900,7 +926,7 @@ object MediaHub {
 
     /** Player to discard: projection or Bluetooth with no phone connected. */
     private fun gone(pkg: String?): Boolean =
-        (projectionLive == false && isAndroidAuto(pkg)) || (btLive == false && pkg == "com.android.bluetooth")
+        (isAndroidAuto(pkg) && aaGone()) || (btLive == false && pkg == "com.android.bluetooth")
 
     private fun watchProjection(ctx: Context) {
         io.launch {
@@ -944,7 +970,7 @@ object MediaHub {
     }
 
     fun androidAutoAvailable(): Boolean {
-        if (projectionLive == false) return false
+        if (aaGone()) return false
         val c = browserControllers[AA_MBS] ?: return false
         val st = c.playbackState?.state ?: PlaybackState.STATE_NONE
         return st != PlaybackState.STATE_NONE || c.metadata != null || sourcePkg == AA_MBS
