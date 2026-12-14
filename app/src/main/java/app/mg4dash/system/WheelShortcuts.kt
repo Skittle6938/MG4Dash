@@ -82,6 +82,8 @@ object WheelShortcuts {
     const val SEAT_HEAT_L = "heat/seat_l"
     const val SEAT_HEAT_R = "heat/seat_r"
     const val WHEEL_HEAT = "heat/wheel"
+    /** MG4Zorst's engine sound on / off (its issue #1), with MG4Zorst 0.2.10 or later; its answer told by a message. */
+    const val ZORST = "zorst/toggle"
     /** The seats' commands where the car has the seats, the wheel's where it has the wheel. */
     fun heatOffered(c: android.content.Context, target: String?): Boolean = when (target) {
         SEAT_HEAT_L, SEAT_HEAT_R -> app.mg4dash.car.CarBridge.seatsShown(c)
@@ -170,6 +172,7 @@ object WheelShortcuts {
         }
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
+        if (target == ZORST) return c.getString(R.string.zs_wheel)
         if (target == HVAC_POPUP) return c.getString(R.string.wh_hvac_popup)
         if (target == PROJECTION) return c.getString(R.string.wh_projection)
         return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: heatLabel(target) ?: R.string.wh_none)
@@ -208,6 +211,7 @@ object WheelShortcuts {
                     .setComponent(HomeSwitcher.ours(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
             } else c.startActivity(Intent(c, app.mg4dash.ui.OpenProjectionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            target == ZORST -> Zorst.wheel(c)
             // Set earlier on a car without them: nothing
             heatLabel(target) != null -> if (heatOffered(c, target)) when (target) {
                 SEAT_HEAT_L -> app.mg4dash.car.CarBridge.stepSeatHeat(true)

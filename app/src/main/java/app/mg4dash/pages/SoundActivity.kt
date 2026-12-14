@@ -31,6 +31,8 @@ class SoundActivity : PageActivity() {
     private var audio: AudioService? = null
     /** Offset between our values (−7…+7) and the service's (0…14, 7 = centre / neutral). */
     private var fieldOffset = 7
+    /** MG4Zorst's panel, when MG4Zorst is installed; its STATE listened to while the page is in front. */
+    private var zorstControls: app.mg4dash.ui.ZorstControls? = null
 
     /** Chips → SAIC preset number (2 Classic, 3 Pop, 4 Vocal, 5 Jazz, 6 Rock, 7 User). */
     private val presetIds = intArrayOf(USER, 2, 5, 3, 6, 4)
@@ -52,7 +54,9 @@ class SoundActivity : PageActivity() {
         fRow.addView(kit.toggleTile(getString(R.string.snd_center)) { field.balance = 0; field.fader = 0; showField(0, 0); sendField(0, 0) }
             .apply { textSize = 16f }, kit.lp(kit.dp(130), kit.dp(48)))
         fPanel.addView(fRow, kit.lp(-1, -2, t = 8))
-        body.addView(fPanel, kit.lp(0, -1, 34f))
+        // MG4Zorst installed (0.2.10 or later): its engine sound beside the equaliser
+        val zorst = app.mg4dash.system.Zorst.offered(this)
+        body.addView(fPanel, kit.lp(0, -1, if (zorst) 25f else 34f))
 
         // ── Equaliser ──
         val ePanel = kit.panel(getString(R.string.snd_eq))
@@ -77,7 +81,13 @@ class SoundActivity : PageActivity() {
             val flat = IntArray(5); eq.set(flat); curves[USER] = flat; pickPreset(0); sendUserEq(flat)
         }.apply { textSize = 16f }, kit.lp(kit.dp(160), kit.dp(48), l = 10))
         ePanel.addView(bRow, kit.lp(-1, -2, t = 8))
-        body.addView(ePanel, kit.lp(0, -1, 66f, l = 12))
+        body.addView(ePanel, kit.lp(0, -1, if (zorst) 43f else 66f, l = 12))
+        if (zorst) {
+            val zPanel = kit.panel(getString(R.string.zs_panel))
+            zorstControls = app.mg4dash.ui.ZorstControls(this, { app.mg4dash.ui.Themes.color(this, it) }, app.mg4dash.ui.Themes.color(this, R.color.accent_action),
+                withProfiles = true, stacked = true, columns = 3, rowDp = 68).also { zPanel.addView(it, kit.lp(-1, -2, t = 6)) }
+            body.addView(zPanel, kit.lp(0, -1, 32f, l = 12))
+        }
 
         if (BuildConfig.MOCK) { field.balance = -2; field.fader = 3; showField(-2, 3); show(6, false); loudness.isSelected = true }
         else { showField(0, 0); show(USER, false); load() }
@@ -163,6 +173,8 @@ class SoundActivity : PageActivity() {
     override fun onResume() {
         super.onResume()
         if (closedForMaintenance) return
+        // Asked again at each return (sleep included): the panel shows nothing new before MG4Zorst answers
+        zorstControls?.let { z -> app.mg4dash.system.Zorst.listen(this, this) { z.show() }; z.show() }
         if (BuildConfig.MOCK) { eq.spectrum = FloatArray(BARS) { k -> (0.75f - 0.5f * k / BARS + 0.2f * kotlin.math.sin(k * 0.9f)).coerceIn(0.05f, 1f) }; return }
         try {
             val v = android.media.audiofx.Visualizer(0)
@@ -183,6 +195,7 @@ class SoundActivity : PageActivity() {
     override fun onPause() {
         super.onPause()
         if (closedForMaintenance) return
+        if (zorstControls != null) app.mg4dash.system.Zorst.unlisten(this)
         try { visualizer?.enabled = false; visualizer?.release() } catch (_: Throwable) {}
         visualizer = null
     }

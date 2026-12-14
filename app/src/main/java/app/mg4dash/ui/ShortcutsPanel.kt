@@ -241,6 +241,11 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         private var editing = false
         val editMode get() = editing
         private val tileViews = HashMap<Tile, TileView>()
+        // MG4Zorst: declared before init, whose render() already uses them
+        private var zorstListening = false
+        private var zorstControls: ZorstControls? = null
+        private var zorstState: TextView? = null
+        private var zorstIcon: ImageView? = null
 
         init {
             val vertical = Dock.vertical(ctx); val right = Dock.rightSide(ctx)
@@ -315,6 +320,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
         fun remove() {
             main.removeCallbacks(tick)
+            if (zorstListening) { zorstListening = false; app.mg4dash.system.Zorst.unlisten(this) }
             try { decor.removeView(root) } catch (_: Exception) {}
             onRemoved()
         }
@@ -357,6 +363,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
                 text = ctx.getString(R.string.sc_edit_hint); setTextColor(c(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             })
             if (progress > 0f) root.post { setProgress(progress) }
+            syncZorst()
         }
 
         private fun edit(on: Boolean) {
@@ -381,7 +388,47 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         }
 
         private fun longPressed(tile: Tile) {
+            if (tile == Tile.ZORST) { zorstBox(); return }
             edit(true)
+        }
+
+        // ── MG4Zorst's engine sound: its STATE listened to while its tile or window is shown ──
+
+
+        private fun syncZorst() {
+            val wanted = (Tile.ZORST in ShortcutTiles.chosen(prefs) || zorstControls != null) && app.mg4dash.system.Zorst.offered(ctx)
+            if (wanted && !zorstListening) { zorstListening = true; app.mg4dash.system.Zorst.listen(ctx, this) { zorstChanged() } }
+            else if (!wanted && zorstListening) { zorstListening = false; app.mg4dash.system.Zorst.unlisten(this) }
+        }
+
+        /** A STATE (or its timeout): the tile and the window follow it at once. */
+        private fun zorstChanged() {
+            if (panel !== this) return
+            val now = ShortcutTiles.zorst(ctx)
+            if (now.available) { lastShown[Tile.ZORST] = now; tileViews[Tile.ZORST]?.show(now) }
+            zorstControls?.show()
+            zorstState?.text = now.state
+            zorstIcon?.let { it.setImageResource(ShortcutTiles.icon(Tile.ZORST, now)); it.setColorFilter(if (ShortcutTiles.lit(Tile.ZORST, now)) accent else c(R.color.text_value)) }
+        }
+
+        /** Long press on the engine sound's tile: its window, MG4Zorst's settings (engine, volume, induction, lift-off). */
+        private fun zorstBox() {
+            val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val icon = ImageView(ctx)
+            head.addView(icon, LinearLayout.LayoutParams(kit.dp(44), kit.dp(44)))
+            head.addView(boxTitle(R.string.zs_title), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = kit.dp(14) })
+            val state = TextView(ctx).apply { setTextColor(c(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f) }
+            head.addView(state)
+            box.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = kit.dp(14) })
+            val controls = ZorstControls(ctx, { c(it) }, accent, withProfiles = false, stacked = false, columns = 4, rowDp = 74)
+            box.addView(controls, LinearLayout.LayoutParams(-1, -2))
+            box.addView(buttons(boxButton(R.string.zs_open) { if (app.mg4dash.system.Zorst.open(ctx)) close(now = false) },
+                boxButton(R.string.sc_close) { closeBox() }), LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(22) })
+            showBox(box, 1000)
+            zorstControls = controls; zorstState = state; zorstIcon = icon
+            syncZorst()
+            zorstChanged()
         }
 
         @SuppressLint("ViewConstructor")
@@ -660,7 +707,10 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             box = content
         }
 
-        private fun closeBox() { box?.let { root.removeView(it) }; box = null; aidsRefresh = null }
+        private fun closeBox() {
+            box?.let { root.removeView(it) }; box = null; aidsRefresh = null
+            if (zorstControls != null) { zorstControls = null; zorstState = null; zorstIcon = null; syncZorst() }
+        }
 
         private fun boxTitle(text: Int) = TextView(ctx).apply {
             this.text = ctx.getString(text); setTextColor(c(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)

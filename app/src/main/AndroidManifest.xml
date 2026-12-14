@@ -60,6 +60,9 @@
     <!-- MG4Link's signature permission (declared by MG4Link, same platform key): lets MG4Dash ask it to disconnect
          (three fingers from the top strip). Harmless without MG4Link: the permission is then unknown and nothing is sent. -->
     <uses-permission android:name="com.allgo.app.androidauto.permission.USER_DISCONNECT" />
+    <!-- MG4Zorst's signature permission (its issue #1, MG4Zorst 0.2.10): its engine sound's commands and STATE.
+         Harmless without MG4Zorst: nothing is offered nor sent. -->
+    <uses-permission android:name="com.mg4.zorst.permission.CONTROL" />
 
     <application
         android:name=".LauncherApp"

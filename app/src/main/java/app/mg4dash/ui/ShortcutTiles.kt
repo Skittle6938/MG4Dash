@@ -46,6 +46,8 @@ object ShortcutTiles {
         PROFILE("profile", R.drawable.ic_sc_profile, R.string.sc_profile),
         /** Towing mode (#214): only on a car with parking sensors, as the stock settings app ([app.mg4dash.car.TowingMode]). */
         TOWING("towing", R.drawable.ic_sc_towing, R.string.sc_towing),
+        /** MG4Zorst's engine sound (its issue #1): only with MG4Zorst 0.2.10 or later, its state as MG4Zorst gives it. */
+        ZORST("zorst", R.drawable.ic_sc_zorst, R.string.sc_zorst),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -154,7 +156,18 @@ object ShortcutTiles {
                 // A trailer the car handles itself: the stock switch is locked
                 if (s.available && app.mg4dash.car.TowingMode.lockedNow()) Shown(t(R.string.sc_trailer_attached), true, disabled = true) else s
             }
+            Tile.ZORST -> zorst(context)
         }
+    }
+
+    /**
+     * The engine sound's tile: absent without MG4Zorst 0.2.10 or in maintenance mode; lit while MG4Zorst says the sound
+     * plays. Never changed before its answer (no hold): a touch shows nothing new until its STATE.
+     */
+    internal fun zorst(context: Context): Shown {
+        if (!app.mg4dash.system.Zorst.offered(context)) return Shown("", false, false)
+        val st = app.mg4dash.system.Zorst.status()
+        return Shown(ZorstControls.stateText(context, st), st == app.mg4dash.system.Zorst.Status.RUNNING)
     }
 
     /** A heated seat's tile for its [level] (0 to 3): "Off" or "Level n", on (lit) above 0; unavailable if unread. */
@@ -206,6 +219,7 @@ object ShortcutTiles {
             Tile.ADB -> if (on) R.drawable.ic_sc_adb_on else tile.icon
             // The car alone when off, with its trailer when on
             Tile.TOWING -> if (on) R.drawable.ic_sc_towing_on else tile.icon
+            Tile.ZORST -> if (on) tile.icon else R.drawable.ic_sc_zorst_off
             else -> tile.icon
         }
     }
@@ -347,6 +361,8 @@ object ShortcutTiles {
                 } else app.mg4dash.system.Profiles.switchTo(activity, next ?: cur.id, "tile")
                 return null
             }
+            // Its state stays MG4Zorst's: nothing held, the tile follows its answer
+            Tile.ZORST -> { app.mg4dash.system.Zorst.toggle(activity); return null }
             Tile.POWER, Tile.AIDS -> {}
         }
         return next?.let { hold(tile, it) }

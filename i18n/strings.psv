@@ -1867,3 +1867,39 @@ st_fm_logos_clear|Clear all|Tout effacer|Alle löschen|Borrar todo|Cancella tutt
 sc_towing|Towing mode|Mode remorque|Anhängermodus|Modo remolque|Modalità traino|Aanhangermodus|Çekme modu|Režim tažení
 sc_trailer_attached|Trailer attached|Remorque attelée|Anhänger angekuppelt|Remolque enganchado|Rimorchio agganciato|Aanhanger gekoppeld|Römork bağlı|Přívěs připojen
 sc_towing_locked|Set by the car while a trailer is attached|Réglé par la voiture tant qu'une remorque est attelée|Vom Fahrzeug gesteuert, solange ein Anhänger angekuppelt ist|Lo gestiona el coche mientras haya un remolque enganchado|Gestita dall'auto finché è agganciato un rimorchio|Door de auto ingesteld zolang er een aanhanger gekoppeld is|Römork bağlıyken araç tarafından ayarlanır|Nastavuje vůz, dokud je připojen přívěs
+sc_zorst|Engine sound|Son moteur|Motorsound|Sonido del motor|Suono motore|Motorgeluid|Motor sesi|Zvuk motoru
+zs_title|Engine sound · MG4Zorst|Son moteur · MG4Zorst|Motorsound · MG4Zorst|Sonido del motor · MG4Zorst|Suono motore · MG4Zorst|Motorgeluid · MG4Zorst|Motor sesi · MG4Zorst|Zvuk motoru · MG4Zorst
+zs_panel|ENGINE SOUND · MG4ZORST|SON MOTEUR · MG4ZORST|MOTORSOUND · MG4ZORST|SONIDO DEL MOTOR · MG4ZORST|SUONO MOTORE · MG4ZORST|MOTORGELUID · MG4ZORST|MOTOR SESİ · MG4ZORST|ZVUK MOTORU · MG4ZORST
+zs_running|Playing|En marche|Läuft|En marcha|In funzione|Aan|Çalışıyor|Běží
+zs_stopped|Stopped|Arrêté|Gestoppt|Detenido|Fermo|Gestopt|Durduruldu|Zastaveno
+zs_stopping|Stopping…|Arrêt en cours…|Wird gestoppt…|Deteniéndose…|Arresto in corso…|Wordt gestopt…|Durduruluyor…|Zastavuje se…
+zs_waiting|Waiting…|En attente…|Warten…|Esperando…|In attesa…|Wachten…|Bekleniyor…|Čekání…
+zs_unavailable|Unavailable|Indisponible|Nicht verfügbar|No disponible|Non disponibile|Niet beschikbaar|Kullanılamıyor|Nedostupné
+zs_not_allowed|To allow|À autoriser|Freigeben|Por autorizar|Da autorizzare|Toe te staan|İzin gerekli|K povolení
+zs_no_answer_title|MG4Zorst is not answering|MG4Zorst ne répond pas|MG4Zorst antwortet nicht|MG4Zorst no responde|MG4Zorst non risponde|MG4Zorst reageert niet|MG4Zorst yanıt vermiyor|MG4Zorst neodpovídá
+zs_no_answer_body|No answer within 2 s. Check that MG4Zorst 0.2.10 or later is installed and has been opened once, then try again.|Aucune réponse en 2 s. Vérifier que MG4Zorst 0.2.10 ou plus récent est installé et a été ouvert une fois, puis réessayer.|Keine Antwort innerhalb von 2 s. Prüfen, ob MG4Zorst 0.2.10 oder neuer installiert ist und einmal geöffnet wurde, dann erneut versuchen.|Sin respuesta en 2 s. Compruebe que MG4Zorst 0.2.10 o posterior está instalado y se ha abierto una vez, y vuelva a intentarlo.|Nessuna risposta entro 2 s. Verificare che MG4Zorst 0.2.10 o successivo sia installato e sia stato aperto una volta, poi riprovare.|Geen antwoord binnen 2 s. Controleer of MG4Zorst 0.2.10 of nieuwer is geïnstalleerd en een keer is geopend, en probeer het opnieuw.|2 sn içinde yanıt yok. MG4Zorst 0.2.10 veya üstünün yüklü olduğunu ve bir kez açıldığını kontrol edip tekrar deneyin.|Žádná odpověď do 2 s. Ověřte, že je nainstalován MG4Zorst 0.2.10 nebo novější a že byl jednou otevřen, a zkuste to znovu.
+zs_allow_title|Control to allow in MG4Zorst|Contrôle à autoriser dans MG4Zorst|Steuerung in MG4Zorst freigeben|Control por autorizar en MG4Zorst|Controllo da autorizzare in MG4Zorst|Bediening toestaan in MG4Zorst|Kontrole MG4Zorst'ta izin verilmeli|Ovládání je třeba povolit v MG4Zorst
+zs_allow_path|In MG4Zorst: Startup > Allow external app control.|Dans MG4Zorst : Startup > Allow external app control.|In MG4Zorst: Startup > Allow external app control.|En MG4Zorst: Startup > Allow external app control.|In MG4Zorst: Startup > Allow external app control.|In MG4Zorst: Startup > Allow external app control.|MG4Zorst'ta: Startup > Allow external app control.|V MG4Zorst: Startup > Allow external app control.
+zs_allow_body|MG4Dash cannot switch it on itself.|MG4Dash ne peut pas l'activer lui-même.|MG4Dash kann sie nicht selbst einschalten.|MG4Dash no puede activarlo por sí mismo.|MG4Dash non può attivarlo da solo.|MG4Dash kan dit niet zelf inschakelen.|MG4Dash bunu kendisi açamaz.|MG4Dash jej nemůže zapnout sám.
+zs_engine|Engine|Moteur|Motor|Motor|Motore|Motor|Motor|Motor
+zs_choose_engine|Choose the engine|Choisir le moteur|Motor wählen|Elegir el motor|Scegli il motore|Kies de motor|Motoru seçin|Zvolte motor
+zs_volume|Volume|Volume|Lautstärke|Volumen|Volume|Volume|Ses|Hlasitost
+zs_induction|Forced induction|Suralimentation|Aufladung|Sobrealimentación|Sovralimentazione|Drukvulling|Aşırı besleme|Přeplňování
+zs_na|Natural|Atmo|Sauger|Atmosférico|Aspirato|Atmosferisch|Atmosferik|Atmosférický
+zs_turbo|Turbo|Turbo|Turbo|Turbo|Turbo|Turbo|Turbo|Turbo
+zs_super|Supercharger|Compresseur|Kompressor|Compresor|Compressore|Compressor|Süperşarj|Kompresor
+zs_style|Style: %1$s|Style : %1$s|Stil: %1$s|Estilo: %1$s|Stile: %1$s|Stijl: %1$s|Stil: %1$s|Styl: %1$s
+zs_overrun|Lift-off|Lever de pied|Gas weg|Levantar el pie|Rilascio|Gas los|Gaz kesme|Uvolnění plynu
+zs_subtle|Subtle|Léger|Dezent|Suave|Leggero|Subtiel|Hafif|Jemný
+zs_sport|Sport|Sport|Sport|Sport|Sport|Sport|Spor|Sport
+zs_aggressive|Aggressive|Agressif|Aggressiv|Agresivo|Aggressivo|Agressief|Agresif|Agresivní
+zs_profiles|Drive profiles|Profils de conduite|Fahrprofile|Perfiles de conducción|Profili di guida|Rijprofielen|Sürüş profilleri|Jízdní profily
+zs_profile_eco|Eco / Snow|Éco / Neige|Eco / Schnee|Eco / Nieve|Eco / Neve|Eco / Sneeuw|Eko / Kar|Eco / Sníh
+zs_profile_normal|Normal / Custom|Normal / Perso|Normal / Individuell|Normal / Personal|Normale / Personale|Normaal / Eigen|Normal / Özel|Normální / Vlastní
+zs_profile_sport|Sport|Sport|Sport|Sport|Sport|Sport|Spor|Sport
+zs_open|Open MG4Zorst|Ouvrir MG4Zorst|MG4Zorst öffnen|Abrir MG4Zorst|Apri MG4Zorst|MG4Zorst openen|MG4Zorst'u aç|Otevřít MG4Zorst
+zs_retry|Try again|Réessayer|Erneut versuchen|Reintentar|Riprova|Opnieuw|Tekrar dene|Zkusit znovu
+zs_call|Engine sound: not during a call|Son moteur : pas pendant un appel|Motorsound: nicht während eines Anrufs|Sonido del motor: no durante una llamada|Suono motore: non durante una chiamata|Motorgeluid: niet tijdens een gesprek|Motor sesi: arama sırasında olmaz|Zvuk motoru: ne během hovoru
+zs_toast_on|Engine sound on · %1$s|Son moteur en marche · %1$s|Motorsound an · %1$s|Sonido del motor activado · %1$s|Suono motore attivo · %1$s|Motorgeluid aan · %1$s|Motor sesi açık · %1$s|Zvuk motoru zapnut · %1$s
+zs_toast_off|Engine sound off|Son moteur arrêté|Motorsound aus|Sonido del motor desactivado|Suono motore spento|Motorgeluid uit|Motor sesi kapalı|Zvuk motoru vypnut
+zs_wheel|Engine sound (MG4Zorst) · on / off|Son moteur (MG4Zorst) · marche / arrêt|Motorsound (MG4Zorst) · an / aus|Sonido del motor (MG4Zorst) · activar / desactivar|Suono motore (MG4Zorst) · on / off|Motorgeluid (MG4Zorst) · aan / uit|Motor sesi (MG4Zorst) · aç / kapat|Zvuk motoru (MG4Zorst) · zap. / vyp.

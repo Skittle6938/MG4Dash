@@ -84,11 +84,14 @@ internal class WheelWindow(private val a: Activity) {
         // Heated seats and wheel (#162): equipped cars only
         val heat = listOf(WheelShortcuts.SEAT_HEAT_L, WheelShortcuts.SEAT_HEAT_R, WheelShortcuts.WHEEL_HEAT)
         ids += heat.filter { WheelShortcuts.heatOffered(a, it) }.mapNotNull(WheelShortcuts::heatLabel)
+        // MG4Zorst's engine sound: with MG4Zorst 0.2.10 or later
+        if (app.mg4dash.system.Zorst.offered(a)) ids += R.string.zs_wheel
         Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
             when (val id = ids[i]) {
                 R.string.wh_none -> set(null)
                 R.string.wh_hvac_popup -> set(WheelShortcuts.HVAC_POPUP)
                 R.string.wh_projection -> set(WheelShortcuts.PROJECTION)
+                R.string.zs_wheel -> set(WheelShortcuts.ZORST)
                 R.string.wh_profile -> {
                     val profiles = Profiles.list(a)
                     Windows.pick(a, s(R.string.wh_profile), profiles.map { it.name }, selected = profiles.indexOfFirst { current == "profile/" + it.id }) { set("profile/" + profiles[it].id) }
