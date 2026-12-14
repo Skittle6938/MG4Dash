@@ -267,4 +267,12 @@ class ZorstTest {
         idle(10)
         assertTrue("rebuilt once the touch is over", slider(z) !== sl && slider(z) != null)
     }
+    /** 14/12: the volume let go stays shown until MG4Zorst confirms it, instead of jumping back for an instant. */
+    @Test fun volumeLetGoIsHeldUntilConfirmed() {
+        val shown = app.mg4dash.ui.ZorstControls.Companion::shownVolume
+        assertEquals("not confirmed yet", 70, shown(40, 70, 1000, 1500))
+        assertEquals("confirmed", 70, shown(70, 70, 1000, 1500))
+        assertEquals("no answer in time: MG4Zorst's", 40, shown(40, 70, 1000, 1000 + app.mg4dash.ui.ZorstControls.HOLD_MS))
+        assertEquals("nothing sent", 40, shown(40, -1, 0, 1500))
+    }
 }
