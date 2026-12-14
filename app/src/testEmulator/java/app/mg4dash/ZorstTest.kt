@@ -248,4 +248,23 @@ class ZorstTest {
         assertFalse(Zorst.listening)
         assertEquals(listOf("GET_STATE"), commands())
     }
+    /** 14/12: the volume let go rebuilt the controls while the slider's own touch was dispatched, and MG4Dash crashed. */
+    @Test fun volumeReleaseRebuildsAfterTheTouch() {
+        val z = app.mg4dash.ui.ZorstControls(ctx, { 0xFF808080.toInt() }, 0xFF00D2FF.toInt(), withProfiles = false, stacked = false, columns = 4, rowDp = 74)
+        Zorst.listen(ctx, "page") { z.show() }
+        answer(state(running = true)); idle(10)
+        z.measure(android.view.View.MeasureSpec.makeMeasureSpec(1200, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+        z.layout(0, 0, 1200, z.measuredHeight)
+        fun slider(v: android.view.View): android.view.View? = if (v.javaClass.simpleName == "Slider") v
+            else (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { slider(g.getChildAt(it)) } }
+        val sl = slider(z)!!
+        clearSent()
+        fun touch(a: Int) = android.view.MotionEvent.obtain(0, 0, a, sl.width * 0.75f, sl.height / 2f, 0).also { sl.dispatchTouchEvent(it); it.recycle() }
+        touch(android.view.MotionEvent.ACTION_DOWN)
+        touch(android.view.MotionEvent.ACTION_UP)
+        assertEquals(listOf("SET_VOLUME"), commands())
+        assertTrue("still in place while its touch ends", slider(z) === sl)
+        idle(10)
+        assertTrue("rebuilt once the touch is over", slider(z) !== sl && slider(z) != null)
+    }
 }

@@ -30,13 +30,25 @@ class ZorstControls(c: Context, private val col: (Int) -> Int, private val accen
     private var slider: Slider? = null
     private val kit = Kit(c)
 
-    init { orientation = VERTICAL; show() }
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val rebuild = Runnable { build() }
+
+    init { orientation = VERTICAL; build() }
 
     private fun dp(v: Int) = kit.dp(v)
     private fun s(r: Int) = context.getString(r)
 
-    /** Rebuilt from MG4Zorst's last STATE; the volume slider is left alone while a finger moves it. */
-    fun show() {
+    /**
+     * Rebuilt from MG4Zorst's last STATE, after the event being handled: a command sent from a touch tells the
+     * listeners at once, and the slider's release used to remove every view while its own touch was being dispatched,
+     * which crashed MG4Dash in the next layout pass (14/12, both the shortcuts window and the Sound page).
+     */
+    fun show() { ui.removeCallbacks(rebuild); ui.post(rebuild) }
+
+    override fun onDetachedFromWindow() { ui.removeCallbacks(rebuild); super.onDetachedFromWindow() }
+
+    /** The volume slider is left alone while a finger moves it. */
+    internal fun build() {
         if (slider?.dragging == true) return
         removeAllViews(); slider = null
         val st = Zorst.status()
