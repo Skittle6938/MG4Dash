@@ -2,6 +2,13 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta12 (2026-12-14)
+
+## What's new
+
+- **Station logos on the media card**: a downloaded station logo (FM or DAB+) now sits on its own colour only when it is a plate: a solid square or rectangle with straight edges and one colour all around. Any other logo sits on the theme's background, with no white or black tile ("On the right" layout) and no black or white card ("As a watermark" layout). It only gets a white or almost black background when at least half of its edge would be lost on the theme's background, whichever of the two stands out more.
+- **DAB+ pictures**: a slideshow picture is no longer kept more than 5 minutes after it arrived, since an older cover no longer matches what is on air. After that, the card shows the station's logo, or no picture.
+
 ## 1.9.2-beta11 (2026-12-14)
 
 ## What's new
