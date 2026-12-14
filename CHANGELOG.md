@@ -2,6 +2,17 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta9 (2026-12-14)
+
+## What's new
+
+- **Engine sound with MG4Zorst (MG4Zorst #1)**: with MG4Zorst 0.2.10 or later, MG4Dash can switch its engine sound on and off and set it. A new "Engine sound" tile in the shortcuts menu (not shown by default: add it with a long press on the menu) switches it on or off with a tap, and a long press opens its controls: engine, volume, forced induction and its style, lift-off. A steering-wheel star can switch it on or off too, and the Sound page has an "Engine sound" panel. MG4Zorst must allow it first: in MG4Zorst, Startup > Allow external app control. During a call it can be switched off, not on. Nothing is shown without MG4Zorst 0.2.10, or in maintenance mode.
+- **Towing mode on the older firmwares (#214)**: on SWI68, SWI133 and SWI165, the tile now sets the car's own towing mode switch, as Settings > MG Pilot does, and the car then switches off the parking sensors and limits the driving aids itself. Before, it only switched off the parking sensors there. The tile reads its state from that switch, and the compatibility report shows it. Other firmwares unchanged.
+- **Speed cameras: the official French list**: Settings > Speed cameras has one switch per source: OpenStreetMap (on) and the official list of fixed speed cameras in France (off by default; Ministère de l'Intérieur, data.gouv.fr, Licence Ouverte). The official list is downloaded with the same network rule as the zones (Wi-Fi only respected), checked once a month and used offline. A camera in both lists is announced once, with the official speed limit when OpenStreetMap has none; an official camera alone is announced in both directions.
+- **Fog light button and climate popup at start**: they could be missing for a whole trip after a pre-heat or a quick start. When the car's system interface starts too close to MG4Dash's overlays, MG4Dash now reloads it at once (once per start, never in maintenance mode), and a failed read at start no longer switches the climate popup off. The climate popup's set point is drawn again after a pre-heat or a cold start.
+- **Android Auto music**: the Android Auto source stays on the media card while Android Auto plays music, even when Android Auto's status says no phone is connected (seen after its service was restarted).
+- **Older firmwares (#215)**: on SWI68 R46, SAIC's left dock and top bar no longer stay over the home screen at start and after MG4Dash closes SAIC's climate page (full screen).
+
 ## 1.9.2-beta8 (2026-12-13)
 
 ## What's new
