@@ -278,23 +278,7 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
                     addView(gap(4f)); trip = text(24f).also { addView(it) }
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
-            Form.TALL -> if (stops.isNotEmpty()) LinearLayout(context).apply {
-                // With Maps' stops (13/12): the guidance on top, compact, then every stop
-                orientation = LinearLayout.VERTICAL; setPadding(dp(20f), dp(18f), dp(22f), dp(18f))
-                addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    arrow = glyph(150f).also { addView(it) }
-                    addView(LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL; setPadding(dp(16f), 0, 0, 0)
-                        distance = text(60f, true).also { addView(it) }
-                        addView(gap(2f)); exit = text(26f, true).also { addView(it) }
-                        addView(gap(2f)); road = text(24f).also { addView(it) }
-                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                })
-                addView(gap(8f)); trip = text(23f, color = R.color.text_sub).also { addView(it) }
-                addView(rule(false))
-                addView(stopsBoxOf(ALL))
-            } else LinearLayout(context).apply {
+            Form.TALL -> if (stops.isNotEmpty()) tallStops() else LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(20f), dp(22f), dp(20f), dp(22f))
                 arrow = glyph(280f).also { addView(it) }
                 addView(gap(8f)); distance = text(80f, true, center = true).also { addView(it) }
@@ -330,6 +314,71 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
         builtStops = guided && stops.isNotEmpty() && f != Form.WIDE
         // Small and medium places show some stops: a touch opens the whole route
         if (builtStops && f != Form.TALL) setOnClickListener { openRoute() } else { setOnClickListener(null); isClickable = false }
+    }
+
+    /**
+     * Tall place with Maps' stops (#216): the stops that fit at the bottom, the guidance above them taking all the
+     * height they leave, bigger as it grows ([tall]: the size and the number of stops, from the place's height).
+     */
+    private fun tallStops(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(dp(20f), dp(18f), dp(22f), dp(18f))
+        val (tier, limit) = tall
+        val top: View = when (tier) {
+            Tier.BIG -> LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                arrow = glyph(220f).also { addView(it) }
+                addView(gap(6f)); distance = text(80f, true, center = true).also { addView(it) }
+                exit = text(32f, true, center = true).also { addView(it) }
+                addView(gap(2f)); road = text(28f, center = true).also { addView(it) }
+                addView(then(26f, 60f), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(gap(12f)); trip = text(28f, color = R.color.text_sub, center = true).also { addView(it) }
+            }
+            Tier.LARGE -> LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    arrow = glyph(190f).also { addView(it) }
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL; setPadding(dp(18f), 0, 0, 0)
+                        distance = text(72f, true).also { addView(it) }
+                        addView(gap(2f)); exit = text(30f, true).also { addView(it) }
+                        addView(gap(2f)); road = text(26f).also { addView(it) }
+                        addView(then(24f, 56f))
+                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                })
+                addView(gap(12f)); trip = text(26f, color = R.color.text_sub).also { addView(it) }
+            }
+            Tier.COMPACT -> LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    arrow = glyph(150f).also { addView(it) }
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL; setPadding(dp(16f), 0, 0, 0)
+                        distance = text(60f, true).also { addView(it) }
+                        addView(gap(2f)); exit = text(26f, true).also { addView(it) }
+                        addView(gap(2f)); road = text(24f).also { addView(it) }
+                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                })
+                addView(gap(8f)); trip = text(23f, color = R.color.text_sub).also { addView(it) }
+            }
+        }
+        addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(rule(false))
+        addView(stopsBoxOf(limit))
+    }
+
+    enum class Tier { COMPACT, LARGE, BIG }
+    /** The tall place's guidance size and stops shown, for its height (set in [onMeasure]). */
+    private var tall: Pair<Tier, Int> = Tier.COMPACT to ALL
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val h = MeasureSpec.getSize(heightMeasureSpec)
+        if (form == Form.TALL && nav != null && stops.isNotEmpty() && h > 0) {
+            val t = tallFor(h / resources.displayMetrics.density, stops.size)
+            if (t != tall) { tall = t; built = null; render() }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     /** Compact guidance row: arrow [px], distance [big], street. */
@@ -391,6 +440,26 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
         }
 
         private val ROUNDABOUTS = setOf(NavRepo.Turn.ROUNDABOUT, NavRepo.Turn.ROUNDABOUT_ENTER, NavRepo.Turn.ROUNDABOUT_EXIT)
+
+        /** A stop's row and its separator, dp; the padding and rule around the list; each guidance size's height. */
+        private const val ROW_DP = 74f
+        private const val FRAME_DP = 62f
+        private const val COMPACT_DP = 190f
+        private const val LARGE_DP = 290f
+        private const val BIG_DP = 430f
+
+        /**
+         * Tall place of [heightDp] with [count] stops: the guidance's size and the stops shown. As many stops as fit
+         * under the compact guidance (the rest as "⋯ N more stops" before the destination), then the biggest guidance
+         * the height left allows.
+         */
+        internal fun tallFor(heightDp: Float, count: Int): Pair<Tier, Int> {
+            val fit = ((heightDp - FRAME_DP - COMPACT_DP) / ROW_DP).toInt().coerceAtLeast(1)
+            val limit = if (count <= fit) ALL else (fit - 1).coerceAtLeast(1)
+            val rows = if (count <= fit) count else fit
+            val left = heightDp - FRAME_DP - rows * ROW_DP
+            return (if (left >= BIG_DP) Tier.BIG else if (left >= LARGE_DP) Tier.LARGE else Tier.COMPACT) to limit
+        }
 
         /** The layout for a place of [size]: the large place as the wide one (its height adds nothing to read). */
         fun formFor(size: HomeSlots.Size?): Form = when (size?.form) {

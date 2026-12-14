@@ -111,4 +111,33 @@ class NavStopsTest {
         val (medium, _) = texts(NavCard.Form.MEDIUM, 594, 410, four.drop(1))
         assertTrue("1 autre étape" in medium)
     }
+    /** #216: the tall place's guidance grows into the height the stops leave; many stops keep today's size. */
+    @Test fun tallPlaceSizesTheGuidanceByTheStops() {
+        val all = Int.MAX_VALUE
+        assertEquals(NavCard.Tier.BIG to all, NavCard.tallFor(696f, 1))
+        assertEquals(NavCard.Tier.BIG to all, NavCard.tallFor(696f, 2))
+        assertEquals(NavCard.Tier.LARGE to all, NavCard.tallFor(696f, 4))
+        val (tier, limit) = NavCard.tallFor(696f, 7)
+        assertEquals(NavCard.Tier.COMPACT, tier)
+        assertTrue("some stops left out for \"⋯ N more\"", limit in 1 until 7)
+        // Fewer stops never give a smaller guidance
+        for (h in listOf(516f, 696f)) for (n in 1..8) assertTrue(NavCard.tallFor(h, n).first >= NavCard.tallFor(h, n + 1).first)
+    }
+
+    /** #216: with many stops, the destination's row stays inside the tall place (it was cut at the bottom). */
+    @Test fun tallPlaceKeepsTheDestinationInside() {
+        val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
+        val charge = NavRepo.Stop(90000, 3000, 25, false, "Aire", null, NavRepo.Charge(60, 1200, 150))
+        val dest = NavRepo.Stop(4000, 600, 31, true, "Destination", null, null)
+        val nav = NavRepo.Nav(2400, 40, "N13", NavRepo.Turn.ROUNDABOUT, "", 2, 2, 180, 312000, 13500L, "23:03")
+        val card = NavCard(act).apply { form = NavCard.Form.TALL; show(nav, 31, List(6) { charge } + dest) }
+        card.measure(View.MeasureSpec.makeMeasureSpec(595, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(696, View.MeasureSpec.EXACTLY))
+        card.layout(0, 0, 595, 696)
+        fun texts(v: View): List<android.widget.TextView> = (v as? android.widget.TextView)?.let { listOf(it) }
+            ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { texts(g.getChildAt(it)) } }.orEmpty()
+        val d = texts(card).last { it.text.toString() == "Destination" }
+        val at = IntArray(2); d.getLocationInWindow(at); val top = IntArray(2); card.getLocationInWindow(top)
+        assertTrue("destination inside", at[1] - top[1] + d.height <= 696)
+    }
 }
