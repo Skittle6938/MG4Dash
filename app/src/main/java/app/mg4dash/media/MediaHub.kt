@@ -407,6 +407,12 @@ object MediaHub {
      * [AA_MUSIC_HOLD_MS]. 14/12: after AllGo was force-stopped and restarted (an MG4Link install), its "active
      * device" stayed empty while Android Auto played, and its source was gone from the card for the whole trip.
      * Not on the session's state alone: once unplugged, the RemoteUI player keeps its last title and state (#36).
+     *
+     * Left on AllGo's answer alone, on purpose (rare case, finely tuned paths; the cause fixed in MG4Link's install
+     * script), and wrong that morning: [autoSource] giving source 70 to the shown or wheel-key app (DiAuto case); the
+     * car source listener ignoring AllGo's -1 and giving 70 to a DiAuto candidate; [projecting] false (Bluetooth
+     * offered and back during Android Auto, radio instead of the projection when Bluetooth or USB goes, #99/#137,
+     * the call banner over Android Auto, the edge swipe); Dock.openProjection opening MG4Link's screen.
      */
     internal fun aaNoPhone(live: Boolean?, musicAt: Long, now: Long): Boolean =
         live == false && (musicAt <= 0L || now - musicAt >= AA_MUSIC_HOLD_MS)
