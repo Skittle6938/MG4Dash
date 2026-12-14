@@ -11,6 +11,9 @@ package app.mg4dash.car
  *   car with rear drive assist (RDA byte 0x21704222 in 0, 1, 3, 4, 14), RDA switched off too. The car's ECUs then
  *   limit the other aids themselves (the stock text: ACC, ICA, lane keeping off, front collision assist limited).
  * - the stock switch is locked while the car sees a trailer it handles itself (TDM available and trailer connected).
+ * - on the old SDK's firmwares (SWI68, SWI165) the mode is a switch of its own (VehicleSettingManager
+ *   get/setTowingModeSwitch): Dash sets only that switch, and the car's own system switches off the parking sensors,
+ *   rear drive assist and the other aids, as with the stock switch. PDC and RDA are not written there.
  */
 object TowingMode {
     /** CAL_MECHANICAL_COUP_COMP: 0 = parking sensors fitted (CarAdapter fetchMechanicalCoupCompConfigData, SystemUI fetchPdcConfigData). */
@@ -70,7 +73,14 @@ object TowingMode {
     fun hasRda(): Boolean = rdaKnown ?: CarProps.readBytes(RDA_CONFIG).let { b -> rdaFitted(b).also { if (b != null) rdaKnown = it } }
 
     /** The mode now, read from the car. */
-    fun read(): Boolean? = stateForTest ?: on(CarProps.getInt(PDC), CarProps.getInt(RDA), hasRda())
+    fun read(): Boolean? = stateForTest ?: on(CarProps.getInt(PDC), CarProps.getInt(RDA), hasRda()).let { if (legacy()) legacyOn(LegacyCar.towingSwitch(), it) else it }
+
+    /** Old SDK: the towing switch says it; unread, PDC and RDA as elsewhere. */
+    internal fun legacyOn(switch: Int?, byPdc: Boolean?): Boolean? = when (switch) { 1 -> true; 0 -> false; else -> byPdc }
+
+    /** The old SDK's firmwares, where the mode has its own switch. */
+    internal fun legacy(): Boolean = legacyForTest ?: (app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY)
+    @Volatile internal var legacyForTest: Boolean? = null
 
     fun lockedNow(): Boolean = lockedForTest ?: locked(CarProps.getInt(TDM_AVAILABLE), CarProps.getInt(TRAILER_CONNECTED))
 
@@ -80,13 +90,18 @@ object TowingMode {
 
     /** Switches the mode as the stock switch does; true if every write was taken. */
     fun set(context: android.content.Context, on: Boolean): Boolean {
-        val rda = hasRda()
-        val ok = writes(on, rda).all { (id, v) -> CarProps.setInt(id, v, "towing mode ${if (on) "on" else "off"} (${Integer.toHexString(id)}=$v)") }
+        val ok = if (legacy()) setSwitch(on)
+            else writes(on, hasRda()).all { (id, v) -> CarProps.setInt(id, v, "towing mode ${if (on) "on" else "off"} (${Integer.toHexString(id)}=$v)") }
         // Turned off: the current profile's lane keeping and collision warning, held meanwhile
         if (!on && ok) app.mg4dash.system.ProfileVehicle.afterTowing(context)
         return ok
     }
 
+    /** Old SDK: the car's own towing switch, and nothing else. */
+    private fun setSwitch(on: Boolean): Boolean =
+        (switchForTest?.invoke(on) ?: LegacyCar.setTowingSwitch(on)).also { app.mg4dash.system.Log.i("BMS", "SET towing switch ${if (on) 1 else 0}: $it") }
+    @Volatile internal var switchForTest: ((Boolean) -> Boolean)? = null
+
     /** For the tests: as if the car had declared [v]; null to forget. */
-    internal fun setForTest(v: Int?, rda: Boolean? = null) { cached = v; loaded = v != null; rdaKnown = rda; stateForTest = null; lockedForTest = null }
+    internal fun setForTest(v: Int?, rda: Boolean? = null) { cached = v; loaded = v != null; rdaKnown = rda; stateForTest = null; lockedForTest = null; legacyForTest = null; switchForTest = null }
 }

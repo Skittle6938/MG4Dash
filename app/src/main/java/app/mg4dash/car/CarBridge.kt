@@ -585,7 +585,8 @@ object CarBridge {
     fun towingText(): String {
         fun bytes(id: Int) = (try { CarProps.readBytes(id)?.joinToString(",") { (it.toInt() and 0xff).toString() } } catch (_: Exception) { null }) ?: "—"
         return "byte ${bytes(TowingMode.CONFIG)}, kept ${TowingMode.value() ?: "—"}, rda byte ${bytes(TowingMode.RDA_CONFIG)}, " +
-            "pdc ${CarProps.getInt(TowingMode.PDC) ?: "—"}, rda ${CarProps.getInt(TowingMode.RDA) ?: "—"}"
+            "pdc ${CarProps.getInt(TowingMode.PDC) ?: "—"}, rda ${CarProps.getInt(TowingMode.RDA) ?: "—"}" +
+            (if (TowingMode.legacy()) ", switch ${LegacyCar.towingSwitch() ?: "—"}" else "")
     }
 
     /** For the compatibility report: the one-pedal byte now and kept, and whether it is offered. */

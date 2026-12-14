@@ -60,6 +60,26 @@ class TowingModeTest {
         assertEquals(listOf(TowingMode.RDA to 2, TowingMode.PDC to 1), TowingMode.writes(on = false, hasRda = true))
     }
 
+    @Test fun oldSdkSwitchSaysTheState() {
+        // SWI68/165: the towing switch (signal 2128) is the mode; PDC off alone is not
+        assertEquals(true, TowingMode.legacyOn(switch = 1, byPdc = false))
+        assertEquals(false, TowingMode.legacyOn(switch = 0, byPdc = true))
+        assertEquals("switch unread: PDC and RDA", true, TowingMode.legacyOn(switch = null, byPdc = true))
+        assertNull(TowingMode.legacyOn(switch = null, byPdc = null))
+    }
+
+    @Test fun oldSdkSetsOnlyTheSwitch() {
+        // SWI68/165: the car's own towing switch alone; the car switches off PDC, RDA and the aids itself
+        val ctx = RuntimeEnvironment.getApplication()
+        val set = mutableListOf<Boolean>()
+        TowingMode.legacyForTest = true
+        TowingMode.switchForTest = { set += it; true }
+        assertTrue(TowingMode.set(ctx, true))
+        TowingMode.switchForTest = { set += it; false }
+        assertFalse("switch refused", TowingMode.set(ctx, false))
+        assertEquals(listOf(true, false), set)
+    }
+
     @Test fun lockedWithATrailerTheCarHandles() {
         assertTrue(TowingMode.locked(1, 1))
         assertFalse(TowingMode.locked(0, 1))

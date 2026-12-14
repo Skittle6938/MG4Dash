@@ -277,6 +277,16 @@ object LegacyCar {
         return try { c.javaClass.getMethod("setHvacCustomSwitch", Int::class.javaPrimitiveType).invoke(c, v); true } catch (_: Exception) { false }
     }
 
+    /**
+     * Towing mode switch (SDK signal 2128, #214), the car's own towing mode on these firmwares: 1 on, 0 off.
+     * The car's system then handles the parking sensors, rear drive assist and the other aids itself.
+     */
+    fun towingSwitch(): Int? = vsInt("getTowingModeSwitch")?.takeIf { it in 0..1 }
+    fun setTowingSwitch(on: Boolean): Boolean {
+        val c = settingManager() ?: return false
+        return try { c.javaClass.getMethod("setTowingModeSwitch", Int::class.javaPrimitiveType).invoke(c, if (on) 1 else 0); true } catch (_: Exception) { false }
+    }
+
     /** Range+ (the driving settings themselves are read by [DriveSettings]). */
     fun readDriving(s: VehicleState): VehicleState =
         s.copy(enduranceMode = vsInt("getLongerEndurance")?.takeIf { it in 0..1 })
