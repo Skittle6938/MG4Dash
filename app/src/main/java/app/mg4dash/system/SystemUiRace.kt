@@ -18,6 +18,14 @@ import app.mg4dash.BuildConfig
  * READY or a call; only never in maintenance, and once per boot. The race found is kept for the boot ([RACE_KEY]):
  * a later MG4Dash start in it no longer depends on a log that rotated.
  *
+ * 14/12: the trip of 13/12 16:51 ran without the overlays with SystemUI started 4 ms AFTER their registration
+ * (the 15 boots of 13-14/12: 4, 19, 37, then 66 to 172 ms; 19 unknown, 37 and over never a complaint). Android
+ * reads SystemUI's ApplicationInfo just before its "Start proc" line, so a few ms either way is a race: SystemUI
+ * started before the registration or less than [MARGIN_MS] after it counts. A blink of the bar on a false alarm costs less than a trip without the overlays.
+ * The times of "-v monotonic" go negative on this car once the clock is set (2019 → 2026, about 2.5e8 s): their
+ * difference stays right, so both negative are read relative to each other, never one of each sign.
+ * SystemUI's memory map (loaded) is unreadable to MG4Dash on the car (always null): logged, never a condition.
+ *
  * In MG4Dash rather than the rescue: both have the system uid (the log, the restart), both start with the car, and
  * only MG4Dash reads the gear and the calls; a new link between the two apps would need both updated together.
  */
@@ -51,20 +59,37 @@ object SystemUiRace {
 
     /** Both lines this early or they are not the boot's (a buffer that rotated keeps only a later commit). */
     internal const val BOOT_S = 120.0
+    /** The boot's two lines come within a second of each other; further apart, one of them is not the boot's. */
+    internal const val MAX_GAP_S = 10.0
+    /** SystemUI started less than this after the overlays' registration: a race too (13/12, 4 ms after). */
+    internal const val MARGIN_MS = 25L
 
-    /** True: SystemUI started before the overlays were registered; null: the log does not say. */
+    /** SystemUI's start after the overlays' registration, in ms (negative: before); null when [raced] cannot say. */
+    internal fun gapMs(l: Lines): Long? {
+        if (raced(l) == null) return null
+        return Math.round((l.sysuiStart!! - l.overlaysCommit!!) * 1000)
+    }
+
+    /**
+     * True: SystemUI started before the overlays were registered or less than [MARGIN_MS] after; null: the log does
+     * not say (a line missing, not the boot's, or times that do not fit together).
+     */
     internal fun raced(l: Lines): Boolean? {
         val s = l.sysuiStart ?: return null
         val c = l.overlaysCommit ?: return null
-        if (s > BOOT_S || c > BOOT_S) return null
-        return s < c
+        // Both after the boot, or both shifted by the clock being set; one of each sign: unreadable
+        if ((s < 0) != (c < 0)) return null
+        if (s >= 0 && (s > BOOT_S || c > BOOT_S)) return null
+        if (kotlin.math.abs(s - c) > MAX_GAP_S) return null
+        // In whole ms: the log's times have three decimals, a double difference would make 25 ms 24.99…
+        return Math.round((s - c) * 1000) < MARGIN_MS
     }
 
     enum class Step { NOTHING, RESTART }
 
-    /** [loaded]: our overlay seen in SystemUI's memory (null: unreadable), a race the log shows that did no harm. */
-    internal fun decide(raced: Boolean?, anyOverlayOn: Boolean, loaded: Boolean?, doneThisBoot: Boolean, maintenance: Boolean): Step =
-        if (raced != true || !anyOverlayOn || loaded == true || doneThisBoot || maintenance) Step.NOTHING else Step.RESTART
+    /** SystemUI's memory map is no condition (unreadable on the car, 14/12): only logged. */
+    internal fun decide(raced: Boolean?, anyOverlayOn: Boolean, doneThisBoot: Boolean, maintenance: Boolean): Step =
+        if (raced != true || !anyOverlayOn || doneThisBoot || maintenance) Step.NOTHING else Step.RESTART
 
     /** At MG4Dash's start: looked at once for this boot, off the main thread. */
     fun start(context: Context) {
@@ -80,13 +105,16 @@ object SystemUiRace {
         val known = Settings.Global.getString(c.contentResolver, RACE_KEY) == boot.toString()
         if (!known) {
             val lines = readLog() ?: run { Log.i(TAG, "log unreadable: nothing"); return }
-            val raced = raced(lines) ?: return
-            if (!raced) return
+            val raced = raced(lines)
+            // Every boot (14/12): the gap logged, race or not, to tune the margin later
+            Log.i(TAG, "SystemUI started ${gapMs(lines)?.let { "$it ms after the overlays' registration" } ?: "at an unreadable time"} " +
+                "(${lines.sysuiStart} s, ${lines.overlaysCommit} s): ${when (raced) { true -> "race"; false -> "no race"; null -> "unknown" }}")
+            if (raced != true) return
             Settings.Global.putString(c.contentResolver, RACE_KEY, boot.toString())
-            Log.i(TAG, "SystemUI started at ${lines.sysuiStart} s, the overlays registered at ${lines.overlaysCommit} s")
         } else Log.i(TAG, "race of this boot already found (boot $boot)")
         val on = enabledOverlays()
-        when (decide(true, on.isNotEmpty(), loaded(on), done(c, boot), Maintenance.on(c))) {
+        Log.i(TAG, "overlays enabled: $on, seen in SystemUI's memory: ${loaded(on)}")
+        when (decide(true, on.isNotEmpty(), done(c, boot), Maintenance.on(c))) {
             Step.NOTHING -> Log.i(TAG, "no restart (overlays loaded or off, maintenance or already done)")
             Step.RESTART -> restart(c, boot, on)
         }
