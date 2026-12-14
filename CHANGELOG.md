@@ -2,6 +2,15 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta11 (2026-12-14)
+
+## What's new
+
+- **Guidance widget in the tall slots (#216)**: in the tall slot of the home screen, and in the tall slot of Large display, the guidance now takes all the height that the route's stops leave free. With the destination alone or one charging stop, the arrow and the distance are large and centred; with three charging stops, a little smaller; with more, the usual size. When not all the stops fit, the list ends with "⋯ N more stops" and then the destination, which is no longer cut off. The other slots are unchanged.
+- **Take the radio back from the stock radio (trial)**: on the older firmwares, with Radio Dash installed, a new switch just under "Switch off the stock radio (trial)" in Settings lets Radio Dash take the sound back when the stock radio takes it (SAIC's home widget or card, the source key, voice), at most once every 10 seconds, and bring its own screen back in front of the stock one. Off by default, and off in maintenance mode. Works with Radio Dash 1.6.5-beta.10 or later.
+- **DAB pictures**: a DAB station keeps its picture while the radio text changes, until the new song's slideshow arrives, instead of showing no picture for a few seconds in between.
+- **Engine sound with MG4Zorst**: MG4Dash no longer crashes when the volume slider is let go, in the shortcuts menu's window or on the Sound page. A setting changed there (volume, engine, forced induction and its style, lift-off, profiles) shows at once and stays for up to a second while MG4Zorst confirms it, instead of jumping back to the old value for an instant.
+
 ## 1.9.2-beta10 (2026-12-14)
 
 ## What's new
