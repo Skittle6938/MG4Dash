@@ -1751,7 +1751,7 @@ object MediaHub {
         val artist = if (swap) rawTitle.trim() else rawArtist
         val album = md?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         val (bmp, logo) = sessionArt(md)
-        val (shownArt, shownLogo) = keptArt(bmp, logo, _now.value, lastArtKey == "$title|$artist")
+        val (shownArt, shownLogo) = keptArt(bmp, logo, _now.value, samePicture(c.packageName, analog, _now.value, title, artist, lastArtKey))
         val rawDuration = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         val np = NowPlaying(
             available = true,
@@ -1868,6 +1868,15 @@ object MediaHub {
             ?: md?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON))?.takeUnless { !logo && blank(it) }
         return bmp to (bmp != null && logo)
     }
+
+    /**
+     * Whether the previous picture may stay while the session shows none. DAB: the station (title) alone, as the
+     * radio text (artist) changes with each song and the radio drops the picture until the new song's slideshow
+     * arrives, a few seconds later: the logo stays meanwhile instead of an empty square. Elsewhere the same track.
+     */
+    internal fun samePicture(pkg: String, analog: Boolean, before: NowPlaying, title: String, artist: String, lastKey: String?): Boolean =
+        if (pkg == RADIO && !analog) before.packageName == RADIO && !before.analog && title.isNotBlank() && before.title == title
+        else lastKey == "$title|$artist"
 
     /** Picture shown: the new one, else the previous one while the track stays the same, with its logo flag. */
     internal fun keptArt(bmp: Bitmap?, logo: Boolean, before: NowPlaying, sameTrack: Boolean): Pair<Bitmap?, Boolean> = when {

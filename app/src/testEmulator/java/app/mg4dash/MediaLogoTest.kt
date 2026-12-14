@@ -64,6 +64,17 @@ class MediaLogoTest {
         assertEquals(cover to false, MediaHub.keptArt(cover, false, before, sameTrack = true))
     }
 
+    @Test fun aDabStationKeepsItsPictureWhenTheRadioTextChanges() {
+        val radio = "com.saicmotor.radio"
+        val before = MediaHub.NowPlaying(available = true, packageName = radio, title = "STATION", artist = "Song A", art = plain(Color.RED), artLogo = true)
+        assertTrue(MediaHub.samePicture(radio, false, before, "STATION", "Song B", "STATION|Song A"))
+        assertFalse("another station", MediaHub.samePicture(radio, false, before, "OTHER", "Song B", "STATION|Song A"))
+        assertFalse("FM keeps the track rule", MediaHub.samePicture(radio, true, before.copy(analog = true), "STATION", "Song B", "STATION|Song A"))
+        assertFalse("from another source", MediaHub.samePicture(radio, false, before.copy(packageName = "x"), "STATION", "Song B", null))
+        assertTrue("same track elsewhere", MediaHub.samePicture("x", false, before, "T", "A", "T|A"))
+        assertFalse(MediaHub.samePicture("x", false, before, "T", "B", "T|A"))
+    }
+
     @Test fun seeThroughPartsTakeTheBackground() {
         val logo = Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888).apply { setPixel(5, 5, Color.RED) }
         val out = MediaStyle.onBackground(logo, Color.BLUE)
