@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta10 (2026-12-14)
+
+## What's new
+
+- **Guidance widget in the tall slots (#216)**: in the tall slot of the home screen, and in the tall slot of Large display, the guidance now takes all the height that the route's stops leave free. With the destination alone or one charging stop, the arrow and the distance are large and centred; with three charging stops, a little smaller; with more, the usual size. When not all the stops fit, the list ends with "⋯ N more stops" and then the destination, which is no longer cut off. The other slots are unchanged.
+- **DAB pictures**: a DAB station keeps its picture while the radio text changes, until the new song's slideshow arrives, instead of showing no picture for a few seconds in between.
+- **Engine sound with MG4Zorst**: MG4Dash no longer crashes when the volume slider is let go, in the shortcuts menu's window or on the Sound page. A setting changed there (volume, engine, forced induction and its style, lift-off, profiles) shows at once and stays for up to a second while MG4Zorst confirms it, instead of jumping back to the old value for an instant.
+
 ## 1.9.2-beta9 (2026-12-14)
 
 ## What's new
