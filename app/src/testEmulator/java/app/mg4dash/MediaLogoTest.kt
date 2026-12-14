@@ -94,17 +94,28 @@ class MediaLogoTest {
 
     @Test fun aLogoLosesItsEmptyMarginsAndIsNeverCropped() {
         val src = rtlLike()
-        val logo = MediaStyle.logo(src, Color.BLACK)
+        val logo = MediaStyle.logo(src)
         assertEquals(320, logo.art.width); assertEquals(320 * 1288 / 1991, logo.art.height)
-        assertNull("no see-through part left: no background put behind", logo.edge)
-        assertSame("once per logo", logo, MediaStyle.logo(src, Color.BLACK))
-        // A see-through letter: the background goes behind it, and the button colour comes from the logo, not the background
+        assertNull("green corner marks: not one colour all around, not a plate", logo.shape.plate)
+        assertSame("once per logo", logo, MediaStyle.logo(src))
         val letters = Bitmap.createBitmap(100, 50, Bitmap.Config.ARGB_8888).apply { for (x in 10 until 30) for (y in 5 until 45) setPixel(x, y, 0xFFE00D1D.toInt()) }
-        val l = MediaStyle.logo(letters, 0xFF06090F.toInt())
+        val l = MediaStyle.logo(letters)
         assertEquals(20, l.art.width); assertEquals(40, l.art.height)
+        // A hollow logo keeps its see-through middle: the panel shows there
         val hollow = Bitmap.createBitmap(60, 60, Bitmap.Config.ARGB_8888).apply { for (x in 0 until 60) for (y in 0 until 60) if (x < 6 || y < 6 || x > 53 || y > 53) setPixel(x, y, Color.RED) }
-        val hl = MediaStyle.logo(hollow, 0xFF06090F.toInt())
-        assertEquals("see-through: the panel shows", Color.TRANSPARENT, hl.edge); assertEquals(0, Color.alpha(hl.art.getPixel(30, 30)))
+        assertEquals(0, Color.alpha(MediaStyle.logo(hollow).art.getPixel(30, 30)))
+    }
+
+    /** The background chosen with LogoBack on the panel's colour (14/12): plate, the panel, white or almost black. */
+    @Test fun backingKinds() {
+        val panel = 0xFF0A1024.toInt()
+        val plate = Bitmap.createBitmap(200, 120, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFE00D1D.toInt()); for (x in 60 until 140) for (y in 40 until 80) setPixel(x, y, Color.WHITE) }
+        assertEquals(MediaStyle.Companion.Backing.PLATE to 0xFFE00D1D.toInt(), MediaStyle.backing(MediaStyle.logo(plate), panel))
+        assertEquals(MediaStyle.Companion.Backing.THEME to panel, MediaStyle.backing(MediaStyle.logo(seeThroughLetters()), panel))
+        val navy = seeThroughLetters().apply { for (x in 0 until width) for (y in 0 until height) if (Color.alpha(getPixel(x, y)) > 0) setPixel(x, y, 0xFF1A2B5C.toInt()) }
+        assertEquals(MediaStyle.Companion.Backing.SOLID to Color.WHITE, MediaStyle.backing(MediaStyle.logo(navy), panel))
+        val white = seeThroughLetters().apply { for (x in 0 until width) for (y in 0 until height) if (Color.alpha(getPixel(x, y)) > 0) setPixel(x, y, Color.WHITE) }
+        assertEquals(MediaStyle.Companion.Backing.SOLID to 0xFF0B0E14.toInt(), MediaStyle.backing(MediaStyle.logo(white), Color.WHITE))
     }
 
     @Test fun buttonColourFromALogoStaysReadable() {
@@ -248,104 +259,124 @@ class MediaLogoTest {
         }
     }
 
-    /** The watermark layout (12/12): the logo on black as in Radio Dash, then exactly as a DAB picture. */
-    @Test fun watermarkLayout() {
-        val app = RuntimeEnvironment.getApplication()
-        for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
-            val base = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
-                artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true, art = seeThroughLetters(), artLogo = true)
-            val right = look(theme, base)
-            Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).putInt("fm_logo_style", 1).commit()
-            val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
-            @Suppress("UNCHECKED_CAST")
-            (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = base
-            val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-            repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-            val root = a.window.decorView
-            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
-            root.layout(0, 0, 1920, 720)
-            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-            val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
-            val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
-            val title = a.findViewById<android.widget.TextView>(R.id.mediaTitle)
-            val frame = (title.parent as View).parent as View
-            val shade = MediaStyle::class.java.getDeclaredField("shade").apply { isAccessible = true }.get(ms) as View
-            val bg = (frame.background as? android.graphics.drawable.ColorDrawable)?.color
-            assertEquals("opaque ($name)", 255, picture.imageAlpha)
-            assertEquals("on black as in Radio Dash ($name)", 0xFF0B0E14.toInt(), MediaStyle.solidBehind(seeThroughLetters()))
-            assertEquals("placed by matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, picture.scaleType)
-            val v = FloatArray(9).also { picture.imageMatrix.getValues(it) }
-            val dw = picture.drawable.intrinsicWidth * v[android.graphics.Matrix.MSCALE_X]
-            assertEquals("centred in the height ($name)", (picture.height - picture.drawable.intrinsicHeight * v[android.graphics.Matrix.MSCALE_Y]) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
-            assertEquals("aligned right ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
-            assertEquals("dark bottom ($name)", View.VISIBLE, shade.visibility)
-            assertEquals("black around the logo ($name)", 0xFF0B0E14.toInt(), bg)
-            val veilView = MediaStyle::class.java.getDeclaredField("fade").apply { isAccessible = true }.get(ms) as View
-            assertEquals("left veil ($name)", View.VISIBLE, veilView.visibility)
-            assertEquals("veil from the left edge ($name)", 0, (veilView.layoutParams as android.widget.FrameLayout.LayoutParams).leftMargin)
-            assertEquals("veil width ($name)", Math.round(picture.width * MediaStyle.WATERMARK_VEIL).toFloat(), veilView.layoutParams.width.toFloat(), 1.5f)
-            assertEquals("veil colours ($name)", listOf(0xC0000000.toInt(), 0x44000000, 0), (veilView.background as android.graphics.drawable.GradientDrawable).colors!!.toList())
-            assertEquals("texts as with a picture ($name)", right.title, IntArray(2).also { title.getLocationInWindow(it) }[1])
-            assertEquals("white title ($name)", Color.WHITE, title.currentTextColor)
-            val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-            Canvas(shot).apply { (frame.parent as View).draw(this) }
-            File(File("build/screenshots").apply { mkdirs() }, "media_logo_watermark_$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            a.finish()
+    /** A home with [now] in the layout [style], dark (1) or light (2); its media card set out at 1920 x 720. */
+    private class Card(val a: MainActivity, val ms: MediaStyle) {
+        fun <T> field(name: String): T = MediaStyle::class.java.getDeclaredField(name).apply { isAccessible = true }.get(ms) as T
+        val picture get() = field<android.widget.ImageView>("picture")
+        val fade get() = field<View>("fade")
+        val shade get() = field<View>("shade")
+        val title get() = a.findViewById<android.widget.TextView>(R.id.mediaTitle)
+        val frame get() = picture.parent as View
+        val panel get() = a.findViewById<View>(R.id.mediaCard)
+        fun colours(v: View) = (v.background as android.graphics.drawable.GradientDrawable).colors!!.toList()
+        fun shot(name: String) {
+            val card = panel
+            val b = Bitmap.createBitmap(card.width, card.height, Bitmap.Config.ARGB_8888)
+            Canvas(b).apply { drawColor(MediaStyle.panelColor(a)); card.draw(this) }
+            File(File("build/screenshots").apply { mkdirs() }, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
-
-    /** Watermark with a wide, a tall and a square logo (12/12): always on the right edge, centred in the height; opaque ones extended and faded as a DAB picture. */
-    @Test fun watermarkShapes() {
+    private fun card(theme: Int, style: Int, now: MediaHub.NowPlaying): Card {
         val app = RuntimeEnvironment.getApplication()
-        fun logo(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
-            val c = Canvas(b); val p = Paint()
-            p.color = 0xFFFFFFFF.toInt(); c.drawRect(0f, 0f, w * 0.6f, h.toFloat(), p)
-            p.color = 0xFFE6007E.toInt(); c.drawRect(w * 0.6f, 0f, w.toFloat(), h.toFloat(), p)
-        }
-        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", 1).putInt("fm_logo_style", 1).commit()
+        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme).putInt("fm_logo_style", style).commit()
         val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        val flow = f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>
-        fun now(art: Bitmap) = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
-            artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true, art = art, artLogo = true)
-        flow.value = now(logo(600, 150))
+        (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = now
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         val root = a.window.decorView
-        fun settle() {
-            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
-            root.layout(0, 0, 1920, 720)
-            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1920, 720)
+        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        return Card(a, MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle)
+    }
+    private fun fm(art: Bitmap) = MediaHub.NowPlaying(available = true, packageName = "com.saicmotor.radio", source = "Radio FM", title = "Radio Fictive",
+        artist = "FM 98.20", radioText = "Le direct", playing = true, analog = true, art = art, artLogo = true)
+    private fun recolour(b: Bitmap, c: Int) = b.copy(Bitmap.Config.ARGB_8888, true).apply {
+        for (x in 0 until width) for (y in 0 until height) if (Color.alpha(getPixel(x, y)) > 0) setPixel(x, y, c) }
+    private fun alphaOf(c: Int, rgb: Int) = (c shl 24) or (rgb and 0xFFFFFF)
+
+    /** Watermark, a logo that shows on the panel (14/12): panel and outline as without a picture, veil and bottom in the panel's colour, theme texts. */
+    @Test fun watermarkOnThePanel() {
+        for ((theme, name) in listOf(1 to "dark", 2 to "light")) {
+            val c = card(theme, 1, fm(seeThroughLetters()))
+            val panel = MediaStyle.panelColor(c.a)
+            assertNotNull("outline as without a picture ($name)", c.panel.background)
+            assertEquals("no colour around the logo ($name)", Color.TRANSPARENT, (c.frame.background as android.graphics.drawable.ColorDrawable).color)
+            assertEquals("opaque ($name)", 255, c.picture.imageAlpha)
+            assertEquals("placed by matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, c.picture.scaleType)
+            val v = FloatArray(9).also { c.picture.imageMatrix.getValues(it) }
+            val dw = c.picture.drawable.intrinsicWidth * v[android.graphics.Matrix.MSCALE_X]
+            val dh = c.picture.drawable.intrinsicHeight * v[android.graphics.Matrix.MSCALE_Y]
+            assertEquals("right edge ($name)", c.picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
+            assertEquals("centred in the height ($name)", (c.picture.height - dh) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
+            assertTrue("largest size ($name)", Math.abs(dw - c.picture.width) < 1.5f || Math.abs(dh - c.picture.height) < 1.5f)
+            assertEquals("inside the outline ($name)", 3, (c.picture.layoutParams as android.widget.FrameLayout.LayoutParams).leftMargin)
+            assertEquals("veil in the panel's colour ($name)", listOf(alphaOf(0xC0, panel), alphaOf(0x44, panel), alphaOf(0, panel)), c.colours(c.fade))
+            assertEquals("veil width ($name)", Math.round(c.picture.width * MediaStyle.WATERMARK_VEIL).toFloat(), c.fade.layoutParams.width.toFloat(), 1.5f)
+            assertEquals("bottom in the panel's colour ($name)", listOf(alphaOf(0x22, panel), alphaOf(0x44, panel), alphaOf(0xC0, panel)), c.colours(c.shade))
+            assertEquals("bottom shown ($name)", View.VISIBLE, c.shade.visibility)
+            assertEquals("theme title ($name)", Themes.color(c.a, R.color.text_value), c.title.currentTextColor)
+            c.shot("media_logo_watermark_panel_$name")
+            c.a.finish()
         }
-        val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
-        val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
-        val fade = MediaStyle::class.java.getDeclaredField("fade").apply { isAccessible = true }.get(ms) as View
-        for ((name, art) in listOf("wide" to logo(600, 150), "tall" to logo(150, 400), "square" to logo(320, 320))) {
-            flow.value = now(art)
-            settle()
-            val v = FloatArray(9).also { picture.imageMatrix.getValues(it) }
+    }
+
+    /** Watermark, a logo lost on the panel (14/12): the whole card white or almost black, veil and bottom in it. */
+    @Test fun watermarkOnWhiteOrAlmostBlack() {
+        // White letters on the light look: almost black card, white texts
+        val b = card(2, 1, fm(recolour(seeThroughLetters(), Color.WHITE)))
+        assertEquals(0xFF0B0E14.toInt(), (b.frame.background as android.graphics.drawable.ColorDrawable).color)
+        assertEquals(listOf(0xC00B0E14.toInt(), 0x440B0E14, 0x000B0E14), b.colours(b.fade))
+        assertEquals(listOf(0x220B0E14, 0x440B0E14, 0xC00B0E14.toInt()), b.colours(b.shade))
+        assertEquals("white title", Color.WHITE, b.title.currentTextColor)
+        b.shot("media_logo_watermark_black_light")
+        b.a.finish()
+        // Navy letters on the dark look: white card, the light look's dark texts
+        val w = card(1, 1, fm(recolour(seeThroughLetters(), 0xFF1A2B5C.toInt())))
+        assertEquals(Color.WHITE, (w.frame.background as android.graphics.drawable.ColorDrawable).color)
+        assertEquals(listOf(0xC0FFFFFF.toInt(), 0x44FFFFFF, 0x00FFFFFF), w.colours(w.fade))
+        assertEquals(listOf(0x22FFFFFF, 0x44FFFFFF, 0xC0FFFFFF.toInt()), w.colours(w.shade))
+        val light = android.view.ContextThemeWrapper(w.a, R.style.Theme_MG4Launcher).apply { theme.applyStyle(Themes.BACKGROUNDS_LIGHT[0], true) }
+        assertEquals("the light look's title on white", Themes.color(light, R.color.text_value), w.title.currentTextColor)
+        assertTrue(androidx.core.graphics.ColorUtils.calculateLuminance(w.title.currentTextColor) < 0.1)
+        w.shot("media_logo_watermark_white_dark")
+        w.a.finish()
+    }
+
+    /** Watermark, plates of every shape (12/12, 14/12): right edge, centred, extended and faded in the plate's colour as a DAB picture. */
+    @Test fun watermarkPlates() {
+        val magenta = 0xFFE6007E.toInt()
+        fun plate(w: Int, h: Int) = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b); c.drawColor(magenta); c.drawRect(w * 0.25f, h * 0.25f, w * 0.75f, h * 0.75f, Paint().apply { color = Color.WHITE })
+        }
+        for ((theme, look) in listOf(1 to "dark", 2 to "light")) for ((name, art) in listOf("wide" to plate(600, 150), "tall" to plate(150, 400), "square" to plate(320, 320))) {
+            val c = card(theme, 1, fm(art))
+            val tag = "$look $name"
+            val v = FloatArray(9).also { c.picture.imageMatrix.getValues(it) }
             val k = v[android.graphics.Matrix.MSCALE_X]
-            val dw = picture.drawable.intrinsicWidth * k; val dh = picture.drawable.intrinsicHeight * k
-            assertEquals("matrix ($name)", android.widget.ImageView.ScaleType.MATRIX, picture.scaleType)
-            assertEquals("centred in the height ($name)", (picture.height - dh) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
-            assertEquals("right edge ($name)", picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
-            assertTrue("largest that fits ($name)", Math.abs(dw - picture.width) < 1.5f || Math.abs(dh - picture.height) < 1.5f)
-            val ext = ((picture.parent as View).background as android.graphics.drawable.ColorDrawable).color
-            assertTrue("opaque logo extended in its left edge's colour, white ($name): ${Integer.toHexString(ext)}", Color.red(ext) > 240 && Color.green(ext) > 240 && Color.blue(ext) > 240)
-            // Opaque: the DAB picture's fade (2/5 of the image, from its left edge), no veil
-            if (dw < picture.width - 1) {
-                assertEquals("DAB fade ($name)", View.VISIBLE, fade.visibility)
-                assertEquals("fade 2/5 ($name)", (Math.round(dw) * 2 / 5).toFloat(), fade.layoutParams.width.toFloat(), 1.5f)
-                assertTrue("no veil ($name)", (fade.background as android.graphics.drawable.GradientDrawable).colors!![0] == ext)
+            val dw = c.picture.drawable.intrinsicWidth * k; val dh = c.picture.drawable.intrinsicHeight * k
+            assertEquals("matrix ($tag)", android.widget.ImageView.ScaleType.MATRIX, c.picture.scaleType)
+            assertEquals("centred in the height ($tag)", (c.picture.height - dh) / 2, v[android.graphics.Matrix.MTRANS_Y], 0.5f)
+            assertEquals("right edge ($tag)", c.picture.width.toFloat(), v[android.graphics.Matrix.MTRANS_X] + dw, 1f)
+            assertEquals("extended in the plate's colour ($tag)", magenta, (c.frame.background as android.graphics.drawable.ColorDrawable).color)
+            if (dw < c.picture.width - 1) {
+                assertEquals("DAB fade ($tag)", View.VISIBLE, c.fade.visibility)
+                assertEquals("fade 2/5 ($tag)", (Math.round(dw) * 2 / 5).toFloat(), c.fade.layoutParams.width.toFloat(), 1.5f)
+                assertEquals("fade in the plate's colour ($tag)", magenta, c.colours(c.fade)[0])
             }
-            val frame = picture.parent as View
-            val shot = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-            Canvas(shot).apply { (frame.parent as View).draw(this) }
-            File(File("build/screenshots").apply { mkdirs() }, "media_logo_watermark_$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            assertEquals("white title ($tag)", Color.WHITE, c.title.currentTextColor)
+            assertEquals("dark bottom ($tag)", listOf(0x22000000, 0x44000000, 0xC0000000.toInt()), c.colours(c.shade))
+            if (theme == 1) c.shot("media_logo_watermark_plate_$name")
+            c.a.finish()
         }
-        a.finish()
-        Prefs(app).raw.edit().remove("fm_logo_style").commit()
+        // A plate's barely rounded corners filled with its colour
+        val soft = Bitmap.createBitmap(320, 200, Bitmap.Config.ARGB_8888).also { Canvas(it).drawRoundRect(0f, 0f, 320f, 200f, 4f, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD0101C.toInt() }) }
+        val c = card(1, 1, fm(soft))
+        val shown = (c.picture.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+        assertEquals("corner filled", 0xFFD0101C.toInt(), shown.getPixel(0, 0))
+        c.a.finish()
+        Prefs(RuntimeEnvironment.getApplication()).raw.edit().remove("fm_logo_style").commit()
     }
 
     /** The cached DAB picture, loaded in the background, never covers a logo that arrived meanwhile. */
@@ -407,7 +438,8 @@ class MediaLogoTest {
         for ((case, theme, art, tile) in listOf(
                 listOf("white logo, light theme", 2, letters(Color.WHITE), 0xFF0B0E14.toInt()),
                 listOf("dark logo, dark theme", 1, letters(0xFF101418.toInt()), Color.WHITE),
-                listOf("opaque logo", 2, opaque, null))) {
+                listOf("opaque logo", 2, opaque, null),
+                listOf("red logo, dark theme", 1, letters(0xFFE00D1D.toInt()), null))) {
             for (analog in listOf(true, false)) {
                 val app = RuntimeEnvironment.getApplication()
                 Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", theme as Int).commit()
@@ -426,7 +458,7 @@ class MediaLogoTest {
                 val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
                 val shown = (picture.drawable as android.graphics.drawable.BitmapDrawable).bitmap
                 val tag = "$case ${if (analog) "FM" else "DAB+"}"
-                if (tile == null) assertTrue("opaque logo unchanged ($tag)", shown.width == 300 && shown.height == 120)
+                if (tile == null) assertTrue("no tile, the logo as it is ($tag)", shown.width == 300 && shown.height <= 120)
                 else {
                     assertTrue("on a tile around the trimmed 300 x 80 logo ($tag): ${shown.width}x${shown.height}", shown.width > 300 && shown.height > 80)
                     assertEquals("tile colour ($tag)", tile, shown.getPixel(shown.width / 2, 4))
@@ -443,38 +475,6 @@ class MediaLogoTest {
                 a.finish()
             }
         }
-    }
-
-    /** A solid logo with rounded corners (Voltage-like) is solid; its corners take its left edge's colour (12/12). */
-    @Test fun roundedSolidLogoIsSolid() {
-        // 320 px red square, corners of radius 56 px see-through: about 5 % of the samples, as Voltage's file
-        val rounded = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888).also { b ->
-            Canvas(b).drawRoundRect(0f, 0f, 320f, 320f, 56f, 56f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFD0101C.toInt() })
-        }
-        assertTrue("rounded square solid", !MediaStyle.hasTransparency(rounded))
-        assertTrue("see-through letters stay see-through", MediaStyle.hasTransparency(seeThroughLetters()))
-        fun near(a: Int, b: Int) = Math.abs(Color.red(a) - Color.red(b)) <= 3 && Math.abs(Color.green(a) - Color.green(b)) <= 3 && Math.abs(Color.blue(a) - Color.blue(b)) <= 3
-        assertTrue("edge colour from its opaque pixels", near(0xFFD0101C.toInt(), MediaStyle.opaqueEdge(rounded)))
-        val app = RuntimeEnvironment.getApplication()
-        Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", 1).putInt("fm_logo_style", 1).commit()
-        val f = MediaHub::class.java.getDeclaredField("_now").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        (f.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = MediaHub.NowPlaying(available = true,
-            packageName = "com.saicmotor.radio", source = "Radio FM", title = "Voltage", artist = "FM 96.90", playing = true, analog = true, art = rounded, artLogo = true)
-        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-        val root = a.window.decorView
-        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 1920, 720)
-        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-        val ms = MainActivity::class.java.getDeclaredField("mediaStyle").apply { isAccessible = true }.get(a) as MediaStyle
-        val picture = MediaStyle::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(ms) as android.widget.ImageView
-        val bg = ((picture.parent as View).background as android.graphics.drawable.ColorDrawable).color
-        assertTrue("left of the card red, not black: ${Integer.toHexString(bg)}", near(0xFFD0101C.toInt(), bg))
-        val shown = (picture.drawable as android.graphics.drawable.BitmapDrawable).bitmap
-        assertTrue("corner filled with the edge colour: ${Integer.toHexString(shown.getPixel(0, 0))}", near(0xFFD0101C.toInt(), shown.getPixel(0, 0)))
-        a.finish()
-        Prefs(app).raw.edit().remove("fm_logo_style").commit()
     }
 
     /** See-through red letters, RTL-like, filling the picture edge to edge. */

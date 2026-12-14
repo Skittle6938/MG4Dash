@@ -1751,7 +1751,15 @@ object MediaHub {
         val artist = if (swap) rawTitle.trim() else rawArtist
         val album = md?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         val (bmp, logo) = sessionArt(md)
-        val (shownArt, shownLogo) = keptArt(bmp, logo, _now.value, samePicture(c.packageName, analog, _now.value, title, artist, lastArtKey))
+        // DAB+ slideshow (14/12): a picture kept for the station is no longer shown SLIDE_MAX_MS after it first arrived
+        val dab = c.packageName == RADIO && !analog
+        val clock = android.os.SystemClock.elapsedRealtime()
+        if (dab && bmp != null && !logo) slideArrived(bmp, clock)
+        val before = _now.value
+        val keptSlide = dab && bmp == null && before.art != null && !before.artLogo
+        val slideAge = if (keptSlide) clock - slideArrived(before.art!!, clock) else 0L
+        val (shownArt, shownLogo) = keptArt(bmp, logo, before, samePicture(c.packageName, analog, before, title, artist, lastArtKey), slideAge)
+        slideExpiryAt(if (keptSlide && shownArt != null) slideSince + SLIDE_MAX_MS else null, clock)
         val rawDuration = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         val np = NowPlaying(
             available = true,
@@ -1790,7 +1798,7 @@ object MediaHub {
         // sends it when the slideshow arrives. Like Radio Dash, take the station's cached image.
         if (bmp == null && artUri == null && c.packageName == "com.saicmotor.radio" && !analog && title.isNotBlank() && key != lastArtKey) {
             lastArtKey = key
-            io.launch { cachedDabArt(title)?.let { a -> applyCachedDabArt(title, a) } }
+            io.launch { cachedDabArt(title)?.let { (a, age) -> main.post { applyCachedDabArt(title, a, age) } } }
         } else if (bmp == null && artUri != null && (key != lastArtKey || artUri != lastArtUri || (np.art == null && !artPending))) {
             // Bluetooth: the cover is not always readable at once (phone's image link
             // established after the title, or address changing during the track) and it was only retried at
@@ -1822,12 +1830,62 @@ object MediaHub {
      * The station's cached image, read in the background: only while the same station shows no image, so a logo or a
      * slideshow that arrived meanwhile in the session is never covered by the older picture.
      */
-    internal fun applyCachedDabArt(title: String, art: Bitmap) {
+    internal fun applyCachedDabArt(title: String, art: Bitmap, ageMs: Long = 0L) {
         val n = _now.value
-        if (n.title == title && n.packageName == "com.saicmotor.radio" && n.art == null) _now.value = n.copy(art = art, artLogo = false)
+        if (n.title == title && n.packageName == "com.saicmotor.radio" && n.art == null) {
+            // Its age is the file's: it goes when that reaches SLIDE_MAX_MS, as a slideshow picture
+            val clock = android.os.SystemClock.elapsedRealtime()
+            slideSig = artSig(art); slideSince = clock - ageMs
+            _now.value = n.copy(art = art, artLogo = false)
+            slideExpiryAt(slideSince + SLIDE_MAX_MS, clock)
+        }
     }
 
-    private fun cachedDabArt(title: String): Bitmap? = try {
+    /** A DAB+ slideshow picture is shown at most this long after it first arrived (14/12, as Radio Dash 1557143). */
+    internal const val SLIDE_MAX_MS = 5 * 60_000L
+    /** The last slideshow picture seen (by its content: the session makes a new bitmap at each publish) and since when. */
+    private var slideSig = 0L
+    private var slideSince = 0L
+    private val slideExpiry = Runnable { expireSlide() }
+
+    /** A picture's content in a number: its size and an 8 x 8 grid of its pixels. */
+    internal fun artSig(b: Bitmap): Long {
+        var h = b.width.toLong() * 31 + b.height
+        for (i in 0 until 8) for (j in 0 until 8) h = h * 1_000_003 + b.getPixel((b.width - 1) * i / 7, (b.height - 1) * j / 7)
+        return h
+    }
+
+    /** When the slideshow picture [b] first arrived: [clock] if it is a new one. */
+    internal fun slideArrived(b: Bitmap, clock: Long): Long {
+        val sig = artSig(b)
+        if (sig != slideSig) { slideSig = sig; slideSince = clock }
+        return slideSince
+    }
+
+    /** The shown slideshow picture taken away at [at] (elapsed realtime) even without a new publish; null: none planned. */
+    private fun slideExpiryAt(at: Long?, clock: Long) {
+        main.removeCallbacks(slideExpiry)
+        if (at != null) main.postDelayed(slideExpiry, (at - clock).coerceAtLeast(0L))
+    }
+
+    /** The kept slideshow picture is too old: the card goes without it (the session's logo comes back with its next publish). */
+    internal fun expireSlide(clock: Long = android.os.SystemClock.elapsedRealtime()) {
+        val n = _now.value
+        if (n.packageName != RADIO || n.analog || n.art == null || n.artLogo) return
+        if (clock - slideArrived(n.art, clock) < SLIDE_MAX_MS) { slideExpiryAt(slideSince + SLIDE_MAX_MS, clock); return }
+        _now.value = n.copy(art = null, artLogo = false)
+        if (current != null && !radioShown && !usbShown) publish()
+    }
+
+    /** The cached file's picture and age, only while it is under [SLIDE_MAX_MS] old (an older one is no longer current). */
+    internal fun freshCachedArt(f: java.io.File, now: Long = System.currentTimeMillis()): Pair<Bitmap, Long>? {
+        if (!f.canRead()) return null
+        val age = (now - f.lastModified()).coerceAtLeast(0L)
+        if (age >= SLIDE_MAX_MS) return null
+        return android.graphics.BitmapFactory.decodeFile(f.path)?.let { it to age }
+    }
+
+    private fun cachedDabArt(title: String): Pair<Bitmap, Long>? = try {
         val db = android.database.sqlite.SQLiteDatabase.openDatabase(
             "/data/data/com.saicmotor.radio/databases/RadioDatabase", null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
         val (id, name) = db.use { d ->
@@ -1838,8 +1896,7 @@ object MediaHub {
         fun norm(t: String) = t.uppercase().replace("DAB+", "").replace(Regex("[^A-Z0-9]"), "")
         val a = norm(name); val b = norm(title)
         if (a.isEmpty() || !(b.startsWith(a) || a.startsWith(b))) null
-        else java.io.File("/data/data/com.saicmotor.radio/files/dab_$id.jpg").takeIf { it.canRead() }
-            ?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+        else freshCachedArt(java.io.File("/data/data/com.saicmotor.radio/files/dab_$id.jpg"))
     } catch (e: Exception) {
         Log.w(TAG, "cached DAB image: ${e.message}"); null
     }
@@ -1878,10 +1935,13 @@ object MediaHub {
         if (pkg == RADIO && !analog) before.packageName == RADIO && !before.analog && title.isNotBlank() && before.title == title
         else lastKey == "$title|$artist"
 
-    /** Picture shown: the new one, else the previous one while the track stays the same, with its logo flag. */
-    internal fun keptArt(bmp: Bitmap?, logo: Boolean, before: NowPlaying, sameTrack: Boolean): Pair<Bitmap?, Boolean> = when {
+    /**
+     * Picture shown: the new one, else the previous one while the track stays the same, with its logo flag. A DAB+
+     * slideshow picture kept [slideAge] ms after it first arrived: not past [SLIDE_MAX_MS] (14/12); a logo stays.
+     */
+    internal fun keptArt(bmp: Bitmap?, logo: Boolean, before: NowPlaying, sameTrack: Boolean, slideAge: Long = 0L): Pair<Bitmap?, Boolean> = when {
         bmp != null -> bmp to logo
-        sameTrack && before.art != null -> before.art to before.artLogo
+        sameTrack && before.art != null && (before.artLogo || slideAge < SLIDE_MAX_MS) -> before.art to before.artLogo
         else -> null to false
     }
 
