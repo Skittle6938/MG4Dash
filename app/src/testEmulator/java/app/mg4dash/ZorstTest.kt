@@ -267,12 +267,33 @@ class ZorstTest {
         idle(10)
         assertTrue("rebuilt once the touch is over", slider(z) !== sl && slider(z) != null)
     }
-    /** 14/12: the volume let go stays shown until MG4Zorst confirms it, instead of jumping back for an instant. */
-    @Test fun volumeLetGoIsHeldUntilConfirmed() {
-        val shown = app.mg4dash.ui.ZorstControls.Companion::shownVolume
-        assertEquals("not confirmed yet", 70, shown(40, 70, 1000, 1500))
-        assertEquals("confirmed", 70, shown(70, 70, 1000, 1500))
-        assertEquals("no answer in time: MG4Zorst's", 40, shown(40, 70, 1000, 1000 + app.mg4dash.ui.ZorstControls.HOLD_MS))
-        assertEquals("nothing sent", 40, shown(40, -1, 0, 1500))
+    /** 14/12 (Marc): a setting sent is shown at once and held a second until MG4Zorst confirms it, for every setting. */
+    @Test fun settingsSentAreHeldASecondUntilConfirmed() {
+        data class Case(val name: String, val send: () -> Unit, val read: (Zorst.State) -> Any, val wanted: Any, val confirm: (Intent) -> Unit)
+        val cases = listOf(
+            Case("volume", { Zorst.setVolume(ctx, 70) }, { it.volume }, 70) { it.putExtra("volume", 70) },
+            Case("engine", { Zorst.setEngine(ctx, "r3") }, { it.engine }, "r3") { it.putExtra("engine", "r3"); it.putExtra("name", "") },
+            Case("induction", { Zorst.setInduction(ctx, 2) }, { it.induction }, 2) { it.putExtra("induction", 2) },
+            Case("style", { Zorst.setInduction(ctx, 1, 0) }, { it.style }, 0) { it.putExtra("style", 0) },
+            Case("lift-off", { Zorst.setOverrun(ctx, 3) }, { it.overrun }, 3) { it.putExtra("overrun", 3) },
+            Case("profiles", { Zorst.setProfiles(ctx, false) }, { it.profiles }, false) { it.putExtra("profiles", false) },
+        )
+        Zorst.listen(ctx, "page") {}
+        for (c in cases) {
+            answer(state(running = true)); idle(2_000)
+            val before = c.read(Zorst.last!!)
+            c.send()
+            assertEquals("${c.name}: shown at once", c.wanted, c.read(Zorst.shown()!!))
+            idle(300); answer(state(running = true))
+            assertEquals("${c.name}: an older STATE does not put it back", c.wanted, c.read(Zorst.shown()!!))
+            answer(state(running = true).also(c.confirm))
+            assertEquals("${c.name}: confirmed", c.wanted, c.read(Zorst.shown()!!))
+            // Not confirmed: MG4Zorst's own value after a second
+            answer(state(running = true)); idle(2_000)
+            c.send(); idle(400); answer(state(running = true))
+            assertEquals(c.wanted, c.read(Zorst.shown()!!))
+            idle(600)
+            assertEquals("${c.name}: no confirmation in a second", before, c.read(Zorst.shown()!!))
+        }
     }
 }

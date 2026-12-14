@@ -18,7 +18,8 @@ import app.mg4dash.system.Zorst
 /**
  * MG4Zorst's engine sound controls (its issue #1): the sound on / off with its state, engine, volume, forced induction
  * with its style beside it, lift-off, and optionally MG4Zorst's own drive profiles. Everything shown is MG4Zorst's last
- * STATE: a touch sends one command and the control changes only once MG4Zorst confirms it ([show] on each STATE).
+ * STATE, with a setting just sent shown at once for a second until MG4Zorst confirms it ([Zorst.shown]); the sound's
+ * on / off changes only once MG4Zorst confirms it ([show] on each STATE).
  * The volume is sent when the slider is let go. Used by the shortcuts menu's window and the Sound page.
  * [col] gives the host's colours, [stacked] puts the chips under their name (a narrow panel).
  */
@@ -32,9 +33,6 @@ class ZorstControls(c: Context, private val col: (Int) -> Int, private val accen
 
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val rebuild = Runnable { build() }
-    /** The volume just let go and when: shown until MG4Zorst confirms it, at most [HOLD_MS] (no jump back meanwhile). */
-    private var sentVolume = -1
-    private var sentAt = 0L
 
     init { orientation = VERTICAL; build() }
 
@@ -55,7 +53,7 @@ class ZorstControls(c: Context, private val col: (Int) -> Int, private val accen
         if (slider?.dragging == true) return
         removeAllViews(); slider = null
         val st = Zorst.status()
-        val last = Zorst.last
+        val last = Zorst.shown()
         when {
             st == Zorst.Status.UNAVAILABLE -> note(s(R.string.zs_no_answer_title), s(R.string.zs_no_answer_body))
             st == Zorst.Status.NOT_ALLOWED -> note(s(R.string.zs_allow_title), s(R.string.zs_allow_path) + "\n" + s(R.string.zs_allow_body))
@@ -68,12 +66,6 @@ class ZorstControls(c: Context, private val col: (Int) -> Int, private val accen
 
     /** The state as a word, for the tile and the window's title row. */
     companion object {
-        internal const val HOLD_MS = 1500L
-
-        /** Volume to show: the one just sent while MG4Zorst has not confirmed it and it is recent, else MG4Zorst's. */
-        internal fun shownVolume(reported: Int, sent: Int, sentAt: Long, now: Long): Int =
-            if (sent >= 0 && reported != sent && now - sentAt < HOLD_MS) sent else reported
-
         fun stateText(c: Context, st: Zorst.Status): String = c.getString(when (st) {
             Zorst.Status.RUNNING -> R.string.zs_running
             Zorst.Status.STOPPED -> R.string.zs_stopped
@@ -94,14 +86,8 @@ class ZorstControls(c: Context, private val col: (Int) -> Int, private val accen
         add(line(s(R.string.zs_engine), value(z.engineLabel) to LayoutParams(0, -2, 1f)).apply {
             setOnClickListener { page = Page.ENGINES; show() }
         })
-        val vol = shownVolume(z.volume, sentVolume, sentAt, Zorst.clock())
-        if (vol == z.volume) sentVolume = -1
-        val pct = label(if (vol >= 0) "$vol %" else "—", 22f).apply { gravity = Gravity.END }
-        val sl = Slider(vol.coerceAtLeast(0), { v -> pct.text = "$v %" }) { v ->
-            sentVolume = v; sentAt = Zorst.clock()
-            ui.postDelayed({ if (sentVolume == v) show() }, HOLD_MS + 50)
-            Zorst.setVolume(context, v)
-        }
+        val pct = label(if (z.volume >= 0) "${z.volume} %" else "—", 22f).apply { gravity = Gravity.END }
+        val sl = Slider(z.volume.coerceAtLeast(0), { v -> pct.text = "$v %" }) { v -> Zorst.setVolume(context, v) }
         slider = sl
         add(line(s(R.string.zs_volume), sl to LayoutParams(0, dp(48), 1f), pct to LayoutParams(dp(84), -2)))
         // Forced induction and its style side by side; lift-off. Not on the engines without them.

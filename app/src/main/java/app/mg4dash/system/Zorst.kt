@@ -142,6 +142,29 @@ object Zorst {
         changed()
     }
 
+    // ── Settings just sent: shown at once, for [HOLD_MS] at most, until a STATE confirms them ──
+
+    /** How long a setting sent stays shown without MG4Zorst's confirmation (Marc: one second). */
+    const val HOLD_MS = 1_000L
+    private class Held(val value: (State) -> State, val confirmed: (State) -> Boolean, val at: Long)
+    private val held = LinkedHashMap<String, Held>()
+
+    /**
+     * MG4Zorst's last STATE with the settings just sent laid over it: each one until a STATE confirms it or [HOLD_MS]
+     * has passed, an older STATE meanwhile not putting the previous value back. The sound's on / off is never held.
+     */
+    fun shown(): State? {
+        val s = last ?: return null
+        val now = clock()
+        held.entries.removeAll { (_, h) -> h.confirmed(s) || now - h.at >= HOLD_MS }
+        return held.values.fold(s) { acc, h -> h.value(acc) }
+    }
+
+    private fun hold(key: String, value: (State) -> State, confirmed: (State) -> Boolean) {
+        held[key] = Held(value, confirmed, clock())
+        main.postDelayed({ changed() }, HOLD_MS + 20)
+    }
+
     private fun changed() = owners.values.toList().forEach { try { it() } catch (e: Exception) { Log.w(TAG, "listener: ${e.message}") } }
 
     private val timeout = Runnable { if (status() == Status.UNAVAILABLE) { Log.i(TAG, "no answer in $TIMEOUT_MS ms: unavailable"); last = null; changed() } }
@@ -170,7 +193,7 @@ object Zorst {
         registered?.let { try { it.unregisterReceiver(receiver) } catch (_: Exception) {} }
         registered = null
         main.removeCallbacks(timeout)
-        last = null; lastAt = 0L; askedAt = 0L
+        last = null; lastAt = 0L; askedAt = 0L; held.clear()
     }
 
     internal val listening get() = registered != null
@@ -211,12 +234,28 @@ object Zorst {
 
     // ── Settings: sent alone, shown once MG4Zorst confirms them ──
 
-    fun setEngine(c: Context, id: String) = send(c, "SET_ENGINE", mapOf("engine" to id))
-    fun setInduction(c: Context, induction: Int, style: Int? = null) =
-        send(c, "SET_INDUCTION", if (style != null && induction in 1..2) mapOf("induction" to induction, "style" to style) else mapOf("induction" to induction))
-    fun setOverrun(c: Context, overrun: Int) = send(c, "SET_OVERRUN", mapOf("overrun" to overrun))
-    fun setVolume(c: Context, volume: Int) = send(c, "SET_VOLUME", mapOf("volume" to volume.coerceIn(0, 100)))
-    fun setProfiles(c: Context, on: Boolean) = send(c, "SET_PROFILES", mapOf("profiles" to on))
+    fun setEngine(c: Context, id: String) = held(c, "engine", { it.copy(engine = id, name = "") }, { it.engine == id }) {
+        send(c, "SET_ENGINE", mapOf("engine" to id)) }
+    fun setInduction(c: Context, induction: Int, style: Int? = null): Boolean {
+        val withStyle = style != null && induction in 1..2
+        return held(c, "induction", { if (withStyle) it.copy(induction = induction, style = style!!) else it.copy(induction = induction) },
+            { it.induction == induction && (!withStyle || it.style == style) }) {
+            send(c, "SET_INDUCTION", if (withStyle) mapOf("induction" to induction, "style" to style!!) else mapOf("induction" to induction)) }
+    }
+    fun setOverrun(c: Context, overrun: Int) = held(c, "overrun", { it.copy(overrun = overrun) }, { it.overrun == overrun }) {
+        send(c, "SET_OVERRUN", mapOf("overrun" to overrun)) }
+    fun setVolume(c: Context, volume: Int): Boolean {
+        val v = volume.coerceIn(0, 100)
+        return held(c, "volume", { it.copy(volume = v) }, { it.volume == v }) { send(c, "SET_VOLUME", mapOf("volume" to v)) }
+    }
+    fun setProfiles(c: Context, on: Boolean) = held(c, "profiles", { it.copy(profiles = on) }, { it.profiles == on }) {
+        send(c, "SET_PROFILES", mapOf("profiles" to on)) }
+
+    /** The setting held before [sending] (so the listeners told by [send] show it); dropped if nothing was sent. */
+    private fun held(c: Context, key: String, value: (State) -> State, confirmed: (State) -> Boolean, sending: () -> Boolean): Boolean {
+        hold(key, value, confirmed)
+        return sending().also { if (!it) held.remove(key) }
+    }
 
     /** MG4Zorst's own screen. */
     fun open(c: Context): Boolean = try {
