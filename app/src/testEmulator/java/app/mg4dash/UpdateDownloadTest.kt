@@ -54,7 +54,8 @@ class UpdateDownloadTest {
     }
 
     private val defaults = Triple(Download.networks, Download.awaitValidated, Download.attempt)
-    @org.junit.After fun restore() { Download.networks = defaults.first; Download.awaitValidated = defaults.second; Download.attempt = defaults.third; Download.sleep = { Thread.sleep(it) } }
+    private val lease = Download.tboxLease
+    @org.junit.After fun restore() { Download.networks = defaults.first; Download.awaitValidated = defaults.second; Download.attempt = defaults.third; Download.sleep = { Thread.sleep(it) }; Download.tboxLease = lease }
 
     private fun out() = java.io.File(RuntimeEnvironment.getApplication().cacheDir, "t.apk").also { it.delete(); java.io.File(it.path + ".part").delete() }
 

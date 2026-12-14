@@ -26,20 +26,38 @@ import org.robolectric.annotation.Config
 class InstallProps {
     private val c = RuntimeEnvironment.getApplication()
     private val attempt = Download.attempt
-    @After fun restore() { Download.attempt = attempt; Prefs(c).valetMode = false }
+    private val networks = Download.networks
+    private val lease = Download.tboxLease
+    private val sleep = Download.sleep
+    private val awaited = Download.awaitValidated
+    @After fun restore() {
+        Download.attempt = attempt; Download.networks = networks; Download.tboxLease = lease; Download.sleep = sleep; Download.awaitValidated = awaited
+        Prefs(c).valetMode = false
+    }
 
     @Test fun startedOutOfMaintenanceWhateverTheSpeed() = runBlocking<Unit> {
-        // Nothing really fetched: every try fails at once
+        // Nothing really fetched: every try fails at once, on one plain network. The real list adds the TBox, whose
+        // request Robolectric never answers (an 11 s wait): a task still waiting outlived the test and later called
+        // the Download.attempt of another test class sharing the JVM (OneWriterProps counted it as a second writer).
         Download.attempt = { _, _, _, _, _, _ -> throw Download.Failure(Download.Reason.HTTP) }
+        Download.networks = { listOf(Download.Pick(null, "default", true)) }
+        Download.tboxLease = { null }
+        Download.sleep = {}
+        // No wait for Android to validate a network (its callback needs the main looper, held by runBlocking here)
+        Download.awaitValidated = { _, _ -> true }
         checkAll(Props.config(1_000), Arb.float(0f, 130f).orNull(0.2), Arb.boolean()) { speed, maintenance ->
             CarBridge.testState { it.copy(speedKmh = speed) }
             Prefs(c).valetMode = maintenance
             val started = Updater.start(c, Updater.Release("9.9.9", "https://example.org/x.apk", 10, ""))
-            val deadline = System.currentTimeMillis() + 5_000
-            while (Updater.state.value.busy && System.currentTimeMillis() < deadline) Thread.sleep(2)
-            Updater.end()
             // 12/12: an update installs while driving too; only maintenance mode refuses it
             assertEquals("speed $speed km/h, maintenance $maintenance", !maintenance, started)
+            if (started) {
+                // The task really over before the next try (Failed is set once it has released the update)
+                val deadline = System.currentTimeMillis() + 30_000
+                while (Updater.state.value !is Updater.State.Failed && System.currentTimeMillis() < deadline) Thread.sleep(2)
+                assertTrue("task finished: ${Updater.state.value}", Updater.state.value is Updater.State.Failed)
+                Updater.forget()
+            }
         }
     }
 }
@@ -61,6 +79,8 @@ class OneWriterProps {
         checkAll(Props.config(300), io.kotest.property.Arb.long(0, 20), io.kotest.property.Arb.long(1, 20)) { gap, work ->
             val inside = java.util.concurrent.atomic.AtomicInteger(); val most = java.util.concurrent.atomic.AtomicInteger()
             Download.attempt = { _, _, part, _, _, _ ->
+                // Only this test's own file: a task left by another test class must never be counted
+                if (part.name != "same.apk.part") throw Download.Failure(Download.Reason.HTTP)
                 most.accumulateAndGet(inside.incrementAndGet(), ::maxOf)
                 Thread.sleep(work); part.appendBytes(ByteArray(10)); inside.decrementAndGet()
             }
