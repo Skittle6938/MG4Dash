@@ -1336,6 +1336,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (app.mg4dash.system.StockRadioSwitch.offered(this))
                 popup.toggle(getString(R.string.st_stock_radio_off), getString(R.string.st_stock_radio_off_desc),
                     { app.mg4dash.system.StockRadioSwitch.option(this) }) { on -> Thread({ app.mg4dash.system.StockRadioSwitch.setOption(this, on) }, "stock-radio").start() }
+            // Trial: Radio Dash takes the radio back from the stock radio's service (LEGACY only)
+            if (app.mg4dash.system.StockRadioTakeover.offered(this))
+                popup.toggle(getString(R.string.st_stock_radio_takeover), getString(R.string.st_stock_radio_takeover_desc),
+                    { app.mg4dash.system.StockRadioTakeover.option(this) }) { on -> Thread({ app.mg4dash.system.StockRadioTakeover.setOption(this, on) }, "stock-radio").start() }
             // FM station logos (#210, 12/12): layout, download, what Radio Dash keeps
             val logos = app.mg4dash.system.FmLogos
             popup.column()

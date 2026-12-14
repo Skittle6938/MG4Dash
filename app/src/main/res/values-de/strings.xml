@@ -867,6 +867,8 @@
     <string name="st_radio_am_desc">Zeigt den AM-Tab in MG4Radio und nimmt AM in den Bandwechsel auf, wenn das Autoradio es hat. Wenig getestet, standardmäßig aus.</string>
     <string name="st_stock_radio_off">Originalradio ausschalten (Test)</string>
     <string name="st_stock_radio_off_desc">Die Lenkradtasten gehen dann nur an Radio Dash. Im Wartungsmodus oder ohne Radio Dash kommt sie von selbst zurück.</string>
+    <string name="st_stock_radio_takeover">Radio von der Originalradio zurückholen (Test)</string>
+    <string name="st_stock_radio_takeover_desc">Radio Dash holt sich den Tuner zurück, wenn der Radiodienst des Autos ihn steuern will. Im Wartungsmodus von selbst aus.</string>
     <string name="st_start_playback">Wiedergabe beim Start</string>
     <string name="st_play_resume">Wie beim Ausschalten</string>
     <string name="st_play_pause">Immer pausiert</string>

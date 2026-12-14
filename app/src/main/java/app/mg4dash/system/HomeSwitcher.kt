@@ -125,6 +125,7 @@ object HomeSwitcher {
             try { RadioDashGuard.maintenanceOff(app) } catch (e: Exception) { Log.w(TAG, "Radio Dash back: ${e.message}") }
             if (Prefs(app).valetMode) { Log.i(TAG, "radios: maintenance again, the stock radio left as it is"); return@execute }
             try { StockRadioSwitch.apply(app, "maintenance left") } catch (e: Exception) { Log.w(TAG, "stock radio: ${e.message}") }
+            try { StockRadioTakeover.apply(app, "maintenance left") } catch (e: Exception) { Log.w(TAG, "takeover: ${e.message}") }
         }
     }
 
@@ -281,6 +282,7 @@ object HomeSwitcher {
         "radio dash" to { if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) } },
         // The car keeps its own radio in maintenance mode (the trial's switch undone, MG4Radio #6)
         "stock radio" to { inRadioOrder { StockRadioSwitch.apply(context, "maintenance") } },
+        "stock radio takeover" to { inRadioOrder { StockRadioTakeover.apply(context, "maintenance") } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
         // The car's own climate popup, bars and brightness back (06/12: in maintenance MG4Dash acts on nothing)
@@ -296,6 +298,7 @@ object HomeSwitcher {
     fun stockHomeBack(context: Context): Boolean = try {
         RadioDashGuard.maintenanceOff(context)
         StockRadioSwitch.restore(context, "before MG4Dash's uninstall")
+        StockRadioTakeover.restore(context, "before MG4Dash's uninstall")
         try { SaicLog.restoreForUninstall() } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
         // The SAIC bars as the car has them: MG4Dash's entries out of policy_control (MG4Control's kept)
         try { app.mg4dash.ui.EmbeddedApp.releaseAll(context) } catch (e: Exception) { Log.w(TAG, "bars: ${e.message}") }

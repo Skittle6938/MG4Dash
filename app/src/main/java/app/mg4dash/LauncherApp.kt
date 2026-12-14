@@ -127,11 +127,11 @@ class LauncherApp : Application() {
         installCrashGuard()
         // The stock radio switched off or on again as it should be (trial, MG4Radio #6), in maintenance mode too; and
         // again whenever Radio Dash is installed, removed, switched on or off
-        Thread({ app.mg4dash.system.StockRadioSwitch.apply(this, "start") }, "stock-radio").start()
+        Thread({ app.mg4dash.system.StockRadioSwitch.apply(this, "start"); app.mg4dash.system.StockRadioTakeover.apply(this, "start") }, "stock-radio").start()
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
                 if (i.data?.schemeSpecificPart == app.mg4dash.system.StockRadioSwitch.RADIO_DASH)
-                    Thread({ app.mg4dash.system.StockRadioSwitch.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}") }, "stock-radio").start()
+                    Thread({ app.mg4dash.system.StockRadioSwitch.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}"); app.mg4dash.system.StockRadioTakeover.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}") }, "stock-radio").start()
             }
         }, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_PACKAGE_REMOVED); addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
