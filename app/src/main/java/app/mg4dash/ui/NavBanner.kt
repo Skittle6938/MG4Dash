@@ -56,7 +56,7 @@ class NavBanner(context: Context) : LinearLayout(context) {
         road.text = n.road.ifBlank { n.actionText }
         road.visibility = if (road.text.isEmpty()) GONE else VISIBLE
         val left = listOfNotNull(
-            n.totalSeconds?.takeIf { it > 0 }?.let { s -> if (s >= 3600) "${s / 3600} h ${(s % 3600) / 60} min" else "${(s + 59) / 60} min" },
+            n.totalSeconds?.takeIf { it > 0 }?.let { s -> if (s >= 3600) context.getString(R.string.cc_hours, (s / 3600).toInt()) + " " + context.getString(R.string.cc_min, ((s % 3600) / 60).toInt()) else context.getString(R.string.cc_min, ((s + 59) / 60).toInt()) },
             n.totalMeters?.takeIf { it > 0 }?.let { app.mg4dash.system.Units.navDistance(context, it) },
             n.arrival.takeIf { it.isNotBlank() }?.let { "→ $it" },
         )

@@ -1452,7 +1452,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (auto) androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE else androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_UNIFORM)
         b.fanValue.put(when {
             !on -> "0"   // like the empty gauge (#34)
-            auto -> listOfNotNull("AUTO", s.autoAirVolume?.let { getString(listOf(R.string.cl_level_high, R.string.cl_level_medium, R.string.cl_level_low)[it.coerceIn(0, 2)]) })
+            auto -> listOfNotNull(getString(R.string.chip_auto), s.autoAirVolume?.let { getString(listOf(R.string.cl_level_high, R.string.cl_level_medium, R.string.cl_level_low)[it.coerceIn(0, 2)]) })
                 .joinToString("  ·  ")
             else -> s.fanSpeed?.toString() ?: "—"
         })
@@ -1460,7 +1460,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.fanValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (auto) 20f else if (!on) 16f else 20f)
         b.chipAuto.isSelected = s.autoOn == true
         // AUTO flow shows on the fan line: no more bars in the button (#34)
-        if (b.chipAuto.text.toString() != "AUTO") b.chipAuto.text = "AUTO"
+        getString(R.string.chip_auto).let { w -> if (b.chipAuto.text.toString() != w) b.chipAuto.text = w }
         b.chipAc.isSelected = s.acOn == true
         app.mg4dash.climate.AcCycle.paint(b.chipAc)
         // Recirculation: 0 = recirculated, 1 = outside, 2 = auto (the car chooses; real state read separately if it exists)

@@ -766,7 +766,7 @@
     <string name="tr_clear_all_confirm">Yolculuklar ve biten kayıtlar silinsin mi? Süren bir kayıt devam eder.</string>
     <string name="wc_web_count">%1$d adres</string>
     <string name="wc_wake">Sayfa etkin:</string>
-    <string name="wc_wake_s">%1$d s</string>
+    <string name="wc_wake_s">%1$d sn</string>
     <string name="wc_double_tap">Sayfaya çift dokunma</string>
     <string name="wc_double_tap_app">Uygulamaya çift dokunma</string>
     <string name="wc_dt_full">Tam ekran</string>

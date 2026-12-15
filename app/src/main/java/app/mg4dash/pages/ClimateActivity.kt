@@ -180,9 +180,9 @@ class ClimateActivity : PageActivity() {
         // ── Passenger's glass: modes ──
         val mPanel = glass()
         mPanel.addView(label(getString(R.string.cl_modes)))
-        auto = kit.toggleTile("AUTO") { CarBridge.toggleAuto() }
+        auto = kit.toggleTile(getString(R.string.chip_auto)) { CarBridge.toggleAuto() }
         app.mg4dash.climate.AutoAirVolume.attach(this, auto)
-        ac = kit.toggleTile("A/C") { CarBridge.toggleAc() }
+        ac = kit.toggleTile(getString(R.string.chip_ac)) { CarBridge.toggleAc() }
         app.mg4dash.climate.AcCycle.attach(ac)
         eco = kit.toggleTile("ECO") { CarBridge.toggleEco() }
         recirc = kit.toggleTile(getString(R.string.cl_recirc)) { CarBridge.toggleRecirc() }
@@ -567,7 +567,7 @@ class ClimateActivity : PageActivity() {
         val autoOn = on && s.autoOn == true
         // In AUTO the car may give 15, no real speed (26/11)
         val realFan = s.fanSpeed?.takeIf { it in 0..VehicleState.FAN_MAX }
-        fanValue.text = when { !on -> "0"; autoOn || s.fanSpeed != null && realFan == null -> "AUTO"; else -> realFan?.toString() ?: "—" }
+        fanValue.text = when { !on -> "0"; autoOn || s.fanSpeed != null && realFan == null -> getString(R.string.chip_auto); else -> realFan?.toString() ?: "—" }
         // AUTO in the same colour as the temperature (26/11)
         fanValue.setTextColor(if (!on) GLASS_OFF else GLASS_VALUE)
         fanGauge.value = if (on && !autoOn) realFan ?: 0 else 0

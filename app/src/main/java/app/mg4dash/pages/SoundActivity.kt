@@ -116,7 +116,7 @@ class SoundActivity : PageActivity() {
 
     private fun choosePreset(id: Int) {
         show(id, false)
-        io.execute { call("préréglage $id") { it.setEqualizerPreset(id) } }
+        io.execute { call("preset $id") { it.setEqualizerPreset(id) } }
     }
 
     /** Shows a preset (chip + curve). */
@@ -144,7 +144,7 @@ class SoundActivity : PageActivity() {
         if (first) io.execute {
             val e = pendingEq ?: return@execute
             pendingEq = null
-            call("égaliseur ${e.joinToString()}") { a -> a.setUserEq(IntArray(5) { e[it] + EQ_CENTER }).also { if (a.equalizerPreset != USER) a.setEqualizerPreset(USER) } }
+            call("equaliser ${e.joinToString()}") { a -> a.setUserEq(IntArray(5) { e[it] + EQ_CENTER }).also { if (a.equalizerPreset != USER) a.setEqualizerPreset(USER) } }
         }
     }
 

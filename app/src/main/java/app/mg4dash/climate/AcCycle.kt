@@ -98,7 +98,7 @@ object AcCycle {
     fun stop(context: Context) {
         if (!_active.value) return
         Prefs(context.applicationContext).acCycleOn = false
-        finish("toucher sur A/C")
+        finish("AC tile tapped")
         if (CarBridge.state.value.hvacOn == true) setAc(true)
     }
 

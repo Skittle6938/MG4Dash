@@ -1547,7 +1547,7 @@ object MediaHub {
             val empty = try { c.metadata == null && c.playbackState == null } catch (_: Exception) { true }
             if (!empty) { emptySince.remove(pkg); return@forEach }
             val since = emptySince.getOrPut(pkg) { now }
-            if (now - since > 20_000 && (pkg == sourcePkg || pkg == pinnedPkg || pkg == current?.packageName)) reconnectBrowser(pkg, "aucune donnée depuis 20 s")
+            if (now - since > 20_000 && (pkg == sourcePkg || pkg == pinnedPkg || pkg == current?.packageName)) reconnectBrowser(pkg, "no data for 20 s")
         }
     }
 
@@ -1687,7 +1687,7 @@ object MediaHub {
             // The callback does not say which player: restart browsers whose session disappeared.
             browserControllers.toMap().filterKeys { it == RADIO }.forEach { (pkg, c) ->
                 val dead = try { c.playbackState == null && c.metadata == null } catch (_: Exception) { true }
-                if (dead) main.postDelayed({ reconnectBrowser(pkg, "session détruite") }, 1_000)
+                if (dead) main.postDelayed({ reconnectBrowser(pkg, "session destroyed") }, 1_000)
             }
             current = null
             watched.clear()
@@ -2409,7 +2409,7 @@ object MediaHub {
         val ctx = appContext ?: return
         val request = sourceRequest
         val rescue = attempt > 0
-        if (rescue) { Log.i(TAG, "CarPlay : secours #99 (la radio joue encore)"); pauseRadio() }
+        if (rescue) { Log.i(TAG, "CarPlay: rescue #99 (the radio is still playing)"); pauseRadio() }
         val fromRadio = sourcePkg == RADIO || radioShown
         // The car's USB player playing (a stick plugged in): it holds the SAIC top bar, CarPlay's key alone did not
         // take it back (#106). Paused first, unless USB is the driver's source

@@ -19,10 +19,11 @@ object AutoAirVolume {
 
     /** Button text: "AUTO" followed by the bars (nothing if the car does not give the setting). */
     fun paint(chip: TextView, level: Int?) {
-        if (level !in 0..2) { if (chip.text.toString() != "AUTO") chip.text = "AUTO"; return }
-        val bars = 3 - level!!   // bas = 1 barre, moyen = 2, haut = 3
+        val word = chip.context.getString(R.string.chip_auto)
+        if (level !in 0..2) { if (chip.text.toString() != word) chip.text = word; return }
+        val bars = 3 - level!!   // low = 1 bar, medium = 2, high = 3
         val c = chip.context
-        val sb = SpannableStringBuilder("AUTO  ")
+        val sb = SpannableStringBuilder("$word  ")
         listOf("▂", "▄", "▆").forEachIndexed { i, s ->
             val st = sb.length; sb.append(s)
             sb.setSpan(ForegroundColorSpan(Themes.color(c, if (i < bars) R.color.accent_action else R.color.text_disabled)), st, sb.length, 0)

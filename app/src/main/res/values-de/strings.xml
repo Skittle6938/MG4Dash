@@ -734,7 +734,7 @@
     <string name="tr_since_km">Seit %s</string>
     <string name="tr_previous">Vorherige · %s</string>
     <string name="tr_last">Letzte Fahrt %s</string>
-    <string name="tr_duration">%1$d h %2$02d</string>
+    <string name="tr_duration">%1$d Std. %2$02d</string>
     <string name="tr_driving">%s Fahrzeit</string>
     <string name="tr_first_odo">Kilometerstand bei der ersten Abfahrt</string>
     <string name="tr_odo_now">Kilometerstand jetzt</string>

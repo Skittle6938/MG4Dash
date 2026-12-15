@@ -732,7 +732,7 @@ tr_many|%d trips|%d trajets|%d Fahrten|%d trayectos|%d viaggi|%d ritten|%d yolcu
 tr_since_km|Since %s|Depuis %s|Seit %s|Desde %s|Da %s|Sinds %s|Başlangıç %s|Od %s
 tr_previous|Previous · %s|Précédent · %s|Vorherige · %s|Anterior · %s|Precedente · %s|Vorige · %s|Önceki · %s|Předchozí · %s
 tr_last|Last trip %s|Dernier trajet %s|Letzte Fahrt %s|Último trayecto %s|Ultimo viaggio %s|Laatste rit %s|Son yolculuk %s|Poslední jízda %s
-tr_duration|%1$d h %2$02d|%1$d h %2$02d|%1$d h %2$02d|%1$d h %2$02d|%1$d h %2$02d|%1$d u %2$02d|%1$d sa %2$02d|%1$d h %2$02d
+tr_duration|%1$d h %2$02d|%1$d h %2$02d|%1$d Std. %2$02d|%1$d h %2$02d|%1$d h %2$02d|%1$d u %2$02d|%1$d sa %2$02d|%1$d h %2$02d
 tr_driving|%s of driving|%s de conduite|%s Fahrzeit|%s de conducción|%s di guida|%s rijden|%s sürüş|%s jízdy
 tr_first_odo|Odometer at the first start|Odomètre au premier départ|Kilometerstand bei der ersten Abfahrt|Cuentakilómetros en la primera salida|Contachilometri alla prima partenza|Kilometerstand bij het eerste vertrek|İlk çıkıştaki kilometre|Tachometr při prvním spuštění
 tr_odo_now|Odometer now|Odomètre maintenant|Kilometerstand jetzt|Cuentakilómetros ahora|Contachilometri ora|Kilometerstand nu|Şu anki kilometre|Tachometr nyní
@@ -764,7 +764,7 @@ tr_reading_row|Reading|Relevé|Erfassung|Registro|Rilevazione|Registratie|Kayıt
 tr_clear_all_confirm|Clear the trips and the finished readings? A reading in progress goes on.|Effacer les trajets et les relevés terminés ? Un relevé en cours continue.|Fahrten und beendete Erfassungen löschen? Eine laufende Erfassung geht weiter.|¿Borrar los trayectos y los registros terminados? Un registro en curso continúa.|Cancellare i viaggi e le rilevazioni terminate? Una rilevazione in corso continua.|De ritten en de afgeronde registraties wissen? Een lopende registratie gaat door.|Yolculuklar ve biten kayıtlar silinsin mi? Süren bir kayıt devam eder.|Vymazat jízdy a dokončená měření? Probíhající měření pokračuje.
 wc_web_count|%1$d addresses|%1$d adresses|%1$d Adressen|%1$d direcciones|%1$d indirizzi|%1$d adressen|%1$d adres|Adresy: %1$d
 wc_wake|Page awake:|Page réveillée :|Seite wach:|Página activa:|Pagina attiva:|Pagina actief:|Sayfa etkin:|Stránka aktivní:
-wc_wake_s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d s
+wc_wake_s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d s|%1$d sn|%1$d s
 wc_double_tap|Double tap on the page|Double tap sur la page|Doppeltippen auf die Seite|Doble toque en la página|Doppio tocco sulla pagina|Dubbeltik op de pagina|Sayfaya çift dokunma|Dvojité klepnutí na stránku
 wc_double_tap_app|Double tap on the app|Double tap sur l'application|Doppeltippen auf die App|Doble toque en la aplicación|Doppio tocco sull'app|Dubbeltik op de app|Uygulamaya çift dokunma|Dvojité klepnutí na aplikaci
 wc_dt_full|Full screen|Plein écran fixe|Vollbild|Pantalla completa|Schermo intero|Volledig scherm|Tam ekran|Celá obrazovka
@@ -1034,7 +1034,7 @@ sc_adas|Driving aids|Aides à la conduite|Fahrassistenten|Asistentes|Assistenze 
 sc_defrost|Rear defrost|Dégivrage arrière|Heckscheibenheizung|Desempañado trasero|Lunotto termico|Achterruitverwarming|Arka cam rezistansı|Odmlžování zadního okna
 sc_mode|Drive mode|Mode de conduite|Fahrmodus|Modo de conducción|Modalità di guida|Rijmodus|Sürüş modu|Jízdní režim
 sc_regen|Regeneration|Régénération|Rekuperation|Regeneración|Rigenerazione|Regeneratie|Rejenerasyon|Rekuperace
-sc_one_pedal|One pedal|One pedal|One Pedal|One pedal|One pedal|One pedal|Tek pedal|Jeden pedál
+sc_one_pedal|One pedal|1 pédale|One Pedal|Un pedal|Un pedale|Eén pedaal|Tek pedal|Jeden pedál
 sc_clim|Climate|Climatisation|Klima|Climatización|Clima|Klimaat|Klima|Klimatizace
 sc_screen|Screen off|Éteindre l’écran|Bildschirm aus|Apagar pantalla|Spegni lo schermo|Scherm uit|Ekranı kapat|Vypnout displej
 sc_aa|Cut Android Auto|Couper Android Auto|Android Auto trennen|Cortar Android Auto|Interrompi Android Auto|Android Auto loskoppelen|Android Auto’yu kes|Odpojit Android Auto
@@ -1486,7 +1486,7 @@ ch_opt_beep|Beep at %1$s and %2$s|Bip à %1$s et %2$s|Piepton bei %1$s und %2$s|
 ch_opt_measure|Measure|Mesure|Messung|Medición|Misura|Meting|Ölçüm|Měření
 ch_opt_gps|Speed corrected by the GPS|Vitesse corrigée par le GPS|Tempo per GPS korrigiert|Velocidad corregida por GPS|Velocità corretta dal GPS|Snelheid gecorrigeerd met GPS|GPS ile düzeltilmiş hız|Rychlost opravená podle GPS
 ch_opt_gps_sub|The speed camera alerter's correction: the dashboard reads a few % high|La correction de l'avertisseur : le compteur affiche quelques % de trop|Die Korrektur des Blitzerwarners: der Tacho zeigt einige % zu viel|La corrección del avisador: el velocímetro marca unos % de más|La correzione dell'avvisatore: il tachimetro segna qualche % in più|De correctie van de flitsmelder: de teller wijst enkele % te hoog aan|Radar uyarıcının düzeltmesi: gösterge birkaç % fazla gösterir|Oprava z varování před radary: tachometr ukazuje o pár % víc
-ch_opt_rolling|Reprise %1$s|Reprise %1$s|Durchzug %1$s|Recuperación %1$s|Ripresa %1$s|Tussenacceleratie %1$s|Ara hızlanma %1$s|Akcelerace %1$s
+ch_opt_rolling|Rolling %1$s|Reprise %1$s|Durchzug %1$s|Recuperación %1$s|Ripresa %1$s|Tussenacceleratie %1$s|Ara hızlanma %1$s|Akcelerace %1$s
 ch_opt_rolling_sub|Touch the chrono while rolling below %1$s|Touchez le chrono en roulant sous %1$s|Stoppuhr berühren, wenn unter %1$s gefahren wird|Toca el cronómetro circulando por debajo de %1$s|Tocca il cronometro viaggiando sotto %1$s|Raak de chrono aan als u onder %1$s rijdt|%1$s altında giderken kronometreye dokunun|Dotkněte se stopek při jízdě pod %1$s
 ch_clear|Erase the history|Effacer l'historique|Verlauf löschen|Borrar el historial|Cancella la cronologia|Geschiedenis wissen|Geçmişi sil|Vymazat historii
 ch_clear_sub|The records are kept|Les records sont gardés|Die Rekorde bleiben|Los récords se mantienen|I record restano|De records blijven|Rekorlar korunur|Rekordy zůstanou

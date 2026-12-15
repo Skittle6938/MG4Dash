@@ -116,7 +116,7 @@ object ClimateHold {
     }
 
     private fun begin(context: Context, st: Status) {
-        stop("nouveau départ")
+        stop("new start")
         _status.value = st
         val app = context.applicationContext
         wake = (app.getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -157,9 +157,9 @@ object ClimateHold {
             // Driver back: doors unlocked after locking, hand back control
             if (now > st.lockAt + 15_000) {
                 unlockedReads = if (CarBridge.doorsLocked() == false) unlockedReads + 1 else 0
-                if (unlockedReads >= 2) { stop("portes déverrouillées : retour du conducteur"); return }
+                if (unlockedReads >= 2) { stop("doors unlocked: driver back"); return }
             }
-            if ((car.speedKmh ?: 0f) > 3f) { stop("la voiture roule"); return }
+            if ((car.speedKmh ?: 0f) > 3f) { stop("car moving"); return }
             val soc = car.batteryPercent
             if (soc != null && soc < MIN_SOC) { Log.w(TAG, "battery at $soc %"); end(Phase.BATTERY); return }
             when (st.phase) {

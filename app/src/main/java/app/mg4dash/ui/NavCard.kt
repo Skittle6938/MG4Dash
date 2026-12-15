@@ -216,7 +216,7 @@ class NavCard(context: Context) : FrameLayout(context), app.mg4dash.cards.HomeCa
         return if (e == 1) context.getString(R.string.nav_exit_first) else context.getString(R.string.nav_exit_n, e)
     }
 
-    private fun minutesText(s: Long): String = if (s >= 3600) "${s / 3600} h ${String.format(Locale.US, "%02d", (s % 3600) / 60)}" else "${(s + 59) / 60} min"
+    private fun minutesText(s: Long): String = if (s >= 3600) context.getString(R.string.cc_dur_hm, (s / 3600).toInt(), ((s % 3600) / 60).toInt()) else context.getString(R.string.cc_min, ((s + 59) / 60).toInt())
 
     // ── Layouts ──
 

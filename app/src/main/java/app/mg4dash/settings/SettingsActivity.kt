@@ -568,12 +568,12 @@ class SettingsActivity : AppCompatActivity() {
                 setOn(!on()); sw.on = on(); dim()
             })
         }
-        fun stepperOf(title: String, min: Int, max: Int, step: Int, unit: String, get: () -> Int, put: (Int) -> Unit) =
-            app.mg4dash.ui.Stepper(this, min, max, step = { _, _ -> step }, label = { "$it $unit" }, typedTitle = title, viewContext = pageContext, get = get, set = put)
+        fun stepperOf(title: String, min: Int, max: Int, step: Int, unit: String?, get: () -> Int, put: (Int) -> Unit) =
+            app.mg4dash.ui.Stepper(this, min, max, step = { _, _ -> step }, label = { if (unit == null) getString(R.string.cc_min, it) else "$it $unit" }, typedTitle = title, viewContext = pageContext, get = get, set = put)
         switchedStepper(R.string.wc_speed, null, { s().speedOn }, { v -> set { it.copy(speedOn = v) } },
             stepperOf(getString(R.string.wc_speed), T.SPEED_MIN_KMH, T.SPEED_MAX_KMH, 5, "km/h", { s().speedKmh }) { v -> set { it.copy(speedKmh = v) } })
         switchedStepper(R.string.wc_time, null, { s().timeOn }, { v -> set { it.copy(timeOn = v) } },
-            stepperOf(getString(R.string.wc_time), T.TIME_MIN_MIN, T.TIME_MAX_MIN, 1, "min", { s().timeMin }) { v -> set { it.copy(timeMin = v) } })
+            stepperOf(getString(R.string.wc_time), T.TIME_MIN_MIN, T.TIME_MAX_MIN, 1, null, { s().timeMin }) { v -> set { it.copy(timeMin = v) } })
         toggle(auto, R.string.wc_both, R.string.wc_both_desc, { s().both }) { v -> set { it.copy(both = v) } }
         stepper(getString(R.string.wc_delay), null, T.DELAY_MIN_S, T.DELAY_MAX_S, 1, "s", { s().delayS }) { v -> set { it.copy(delayS = v) } }
         // The beep and its volume, heard at each change (28/11)
@@ -878,15 +878,15 @@ class SettingsActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val vals = withContext(Dispatchers.IO) { tests.map { it.first to P.getInt(it.second) } + ("BMS_CHRG_STS" to P.getInt(0x2140f409)) + ("SP_RSN" to P.getInt(P.BMS_CHRG_SP_RSN)) }
                 val s = app.mg4dash.car.CarBridge.state.value
-                view.text = vals.joinToString("\n") { "${it.first} = ${it.second ?: "illisible"}" } +
-                    "\nCharge : ${app.mg4dash.car.VehicleState.chargeStatusLabel(s.chargeStatus)}"
+                view.text = vals.joinToString("\n") { "${it.first} = ${it.second ?: "unreadable"}" } +
+                    "\nCharge: ${app.mg4dash.car.VehicleState.chargeStatusLabel(s.chargeStatus)}"
                 Log.i("SPR", "read: " + vals.joinToString { "${it.first}=${it.second}" })
             }
         }
         fun write(name: String, id: Int, value: Int) {
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) { P.setInt(id, value, name) }
-                view.text = "$name ← $value : ${if (ok) "envoyé" else "refusé"}, relecture…"
+                view.text = "$name ← $value: ${if (ok) "sent" else "refused"}, reading back…"
                 kotlinx.coroutines.delay(2_000); show()
             }
         }
@@ -895,9 +895,9 @@ class SettingsActivity : AppCompatActivity() {
         tests.forEach { (name, id, values) ->
             row(col, *values.map { v -> button("$name ← $v", this) { write(name, id, v) } }.toTypedArray())
         }
-        row(col, button("Relire", this) { show() })
+        row(col, button("Read again", this) { show() })
         show()
-        app.mg4dash.ui.Windows.show(this, "Tests (charge)", ScrollView(this).apply { addView(col) })
+        app.mg4dash.ui.Windows.show(this, "Charge tests", ScrollView(this).apply { addView(col) })
     }
 
     /** Name and state on the left, a single button on the right: Check, or Install when a newer version is known. */

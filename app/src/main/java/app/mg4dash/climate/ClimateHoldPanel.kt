@@ -73,7 +73,7 @@ object ClimateHoldPanel {
 
         // Maximum duration (right away)
         var idx = ClimateHold.DURATIONS.indexOf(prefs.climateHoldMaxMin).coerceAtLeast(0)
-        fun fmtMax(m: Int) = when { m == 0 -> a.getString(R.string.dm_unlimited); m >= 60 -> "${m / 60} h"; else -> "$m min" }
+        fun fmtMax(m: Int) = when { m == 0 -> a.getString(R.string.dm_unlimited); m >= 60 -> a.getString(R.string.cc_hours, m / 60); else -> a.getString(R.string.cc_min, m) }
         val maxBox = kit.column().apply { gravity = Gravity.CENTER_HORIZONTAL }
         maxBox.addView(kit.text(a.getString(R.string.dm_max), 24f, R.color.text_sub).apply { gravity = Gravity.CENTER }, kit.lp(-1, -2))
         val maxValue = kit.text(fmtMax(ClimateHold.DURATIONS[idx]), 64f, light = true).apply { gravity = Gravity.CENTER }
@@ -99,7 +99,7 @@ object ClimateHoldPanel {
             hh.text = String.format(Locale.getDefault(), "%02d", minuteOfDay / 60)
             mm.text = String.format(Locale.getDefault(), "%02d", minuteOfDay % 60)
             val m = minutesUntil()
-            inLabel.text = a.getString(R.string.dm_in, if (m >= 60) String.format(Locale.getDefault(), "%d h %02d", m / 60, m % 60) else "$m min")
+            inLabel.text = a.getString(R.string.dm_in, if (m >= 60) a.getString(R.string.cc_dur_hm, m / 60, m % 60) else a.getString(R.string.cc_min, m))
             prefs.climateHoldStartMin = minuteOfDay
         }
         val clock = kit.row().apply { gravity = Gravity.CENTER }
@@ -113,7 +113,7 @@ object ClimateHoldPanel {
         // Shortcuts: in 30 min, 1 h, 2 h (rounded to 5 minutes)
         val quick = kit.row()
         listOf(30, 60, 120).forEachIndexed { i, m ->
-            quick.addView(kit.toggleTile(a.getString(R.string.dm_in, if (m >= 60) "${m / 60} h" else "$m min")) {
+            quick.addView(kit.toggleTile(a.getString(R.string.dm_in, if (m >= 60) a.getString(R.string.cc_hours, m / 60) else a.getString(R.string.cc_min, m))) {
                 val c = Calendar.getInstance()
                 minuteOfDay = Math.floorMod(((c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE) + m + 4) / 5) * 5, 24 * 60); paintTime()
             }.apply { textSize = 17f }, kit.lp(0, kit.dp(46), 1f, l = if (i > 0) 8 else 0))
@@ -124,7 +124,7 @@ object ClimateHoldPanel {
         // Fine settings on the right
         var lockSec = prefs.climateHoldLockSec
         var runs = prefs.climateHoldRuns; var dur = prefs.climateHoldRunMin; var gap = prefs.climateHoldGapMin
-        fun mins(m: Int) = if (m >= 60) String.format(Locale.getDefault(), "%d h %02d", m / 60, m % 60) else "$m min"
+        fun mins(m: Int) = if (m >= 60) a.getString(R.string.cc_dur_hm, m / 60, m % 60) else a.getString(R.string.cc_min, m)
         val lockRow = stepper(kit, a.getString(R.string.dm_lock_delay), "$lockSec s") { d, v ->
             lockSec = (lockSec + d * 10).coerceIn(10, 300); prefs.climateHoldLockSec = lockSec; v.text = "$lockSec s" }
         val runsRow = stepper(kit, a.getString(R.string.dm_runs), "$runs") { d, v ->

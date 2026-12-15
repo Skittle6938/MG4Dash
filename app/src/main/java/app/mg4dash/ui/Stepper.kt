@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
+import app.mg4dash.Tr
 
 /**
  * A number set exactly (24/11, the alerter's thresholds and times, once lists): − and + (56 dp), held they repeat
@@ -91,8 +92,8 @@ class Stepper(
         /** Seconds written in the unit that suits them: "30 s", "2 min", "1 h 30". */
         fun duration(sec: Int): String = when {
             sec < 60 -> "$sec s"
-            sec < 3600 -> if (sec % 60 == 0) "${sec / 60} min" else "${sec / 60} min ${sec % 60}"
-            else -> if (sec % 3600 == 0) "${sec / 3600} h" else "${sec / 3600} h ${(sec % 3600) / 60}"
+            sec < 3600 -> if (sec % 60 == 0) Tr.s(R.string.cc_min, sec / 60) else "${Tr.s(R.string.cc_min, sec / 60)} ${sec % 60}"
+            else -> if (sec % 3600 == 0) Tr.s(R.string.cc_hours, sec / 3600) else "${Tr.s(R.string.cc_hours, sec / 3600)} ${(sec % 3600) / 60}"
         }
 
         /** The step for seconds, by their size: 5 s, then 30 s, then 1 min, then 10 min. */
@@ -102,7 +103,7 @@ class Stepper(
         }
 
         /** Hours written as hours or days: "6 h", "2 j". */
-        fun hours(h: Int, day: String): String = if (h < 24 || h % 24 != 0) "$h h" else "${h / 24} $day"
+        fun hours(h: Int, day: String): String = if (h < 24 || h % 24 != 0) Tr.s(R.string.cc_hours, h) else "${h / 24} $day"
 
         /** The step for hours: 1 h below a day, then a day. */
         fun hoursStep(h: Int, dir: Int): Int = if ((if (dir < 0) h - 1 else h) < 24) 1 else 24

@@ -81,9 +81,9 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
     }
 
     /** The shift shown on the AUTO button: AUTO alone at 0, else its step (AUTO +2, AUTO −1). */
-    internal fun adjLabel(adj: Float): String = when (val n = Math.round(adj * ADJ_STEPS)) {
-        0 -> "AUTO"
-        else -> if (n > 0) "AUTO +$n" else "AUTO \u2212${-n}"
+    internal fun adjLabel(adj: Float, word: String = app.mg4dash.Tr.s(R.string.chip_auto)): String = when (val n = Math.round(adj * ADJ_STEPS)) {
+        0 -> word
+        else -> if (n > 0) "$word +$n" else "$word \u2212${-n}"
     }
 
     /** The brightness set by hand moved by one step (5 %), within 0 to 255. */
@@ -522,7 +522,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             private var value = read()
             private var lastWrite = 0L
             private val auto = TextView(ctx).apply {
-                text = "AUTO"; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                text = ctx.getString(R.string.chip_auto); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0.05f
             }
             private val autoBg = GradientDrawable().apply { cornerRadius = kit.dp(16).toFloat(); setStroke(1, c(R.color.panel_border)) }
@@ -595,9 +595,9 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
                 val star = if (smart) androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_smart)?.mutate()?.apply {
                     setTint(if (on) accentText else c(R.color.text_value)); setBounds(0, 0, kit.dp(28), kit.dp(28))   // well visible: the smart mode (20/11)
                 } else null
-                auto.text = if (star != null) android.text.SpannableString("*AUTO").apply {
+                auto.text = if (star != null) android.text.SpannableString("*" + ctx.getString(R.string.chip_auto)).apply {
                     setSpan(CenteredIconSpan(star, kit.dp(8)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                } else if (on) adjLabel(adj()) else "AUTO"
+                } else if (on) adjLabel(adj(), ctx.getString(R.string.chip_auto)) else ctx.getString(R.string.chip_auto)
                 auto.setCompoundDrawablesRelative(null, null, null, null)
             }
 

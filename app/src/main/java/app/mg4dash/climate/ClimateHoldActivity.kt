@@ -118,7 +118,7 @@ class ClimateHoldActivity : AppCompatActivity() {
         bottom.addView(kit.toggleTile(getString(R.string.dm_hold_stop)) {}.apply {
             textSize = 24f
             setOnClickListener { app.mg4dash.ui.Toasts.show(this@ClimateHoldActivity, R.string.dm_hold_stop) }
-            setOnLongClickListener { ClimateHold.stop("bouton de l'écran"); finish(); true }
+            setOnLongClickListener { ClimateHold.stop("screen button"); finish(); true }
         }, kit.lp(kit.dp(330), kit.dp(72)))
         right.addView(bottom, kit.lp(-1, -2, t = 24))
         root.addView(right, kit.lp(0, -1, 1.25f, l = 40))
@@ -136,7 +136,7 @@ class ClimateHoldActivity : AppCompatActivity() {
             gravity = Gravity.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         }, kit.lp(-2, -2, t = 4))
         arm.addView(kit.text(getString(R.string.dm_lights), 36f).apply { gravity = Gravity.CENTER; maxLines = 2 }, kit.lp(-1, -2, t = 14))
-        arm.addView(kit.toggleTile(getString(R.string.dm_cancel)) { ClimateHold.stop("annulé pendant le compte à rebours"); finish() }
+        arm.addView(kit.toggleTile(getString(R.string.dm_cancel)) { ClimateHold.stop("cancelled during the countdown"); finish() }
             .apply { textSize = 24f }, kit.lp(kit.dp(330), kit.dp(72), t = 22))
         armed = arm
         val frame = android.widget.FrameLayout(this)
@@ -282,7 +282,7 @@ class ClimateHoldActivity : AppCompatActivity() {
         /** Duration: "12:34", or "1 h 05" above one hour. */
         fun left(ms: Long): String {
             val s = (ms.coerceAtLeast(0) + 999) / 1000
-            return if (s >= 3600) String.format(Locale.getDefault(), "%d h %02d", s / 3600, s % 3600 / 60)
+            return if (s >= 3600) app.mg4dash.Tr.s(R.string.cc_dur_hm, (s / 3600).toInt(), (s % 3600 / 60).toInt())
             else String.format(Locale.getDefault(), "%d:%02d", s / 60, s % 60)
         }
     }

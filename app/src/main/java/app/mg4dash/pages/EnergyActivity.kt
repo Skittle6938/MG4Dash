@@ -100,7 +100,7 @@ class EnergyActivity : PageActivity() {
         val kw = packKw?.let { kotlin.math.abs(it) }?.takeIf { it >= .1f }
         v2lInfo[0].value.text = left?.let { "$it %" } ?: "—"
         v2lInfo[1].value.text = kwh?.let { String.format(Locale.getDefault(), "≈ %.0f kWh", it) } ?: "—"
-        v2lInfo[2].value.text = if (kwh != null && kw != null) (kwh / kw * 60).toInt().let { m -> String.format(Locale.getDefault(), "≈ %d h %02d", m / 60, m % 60) } else "—"
+        v2lInfo[2].value.text = if (kwh != null && kw != null) (kwh / kw * 60).toInt().let { m -> "≈ " + getString(R.string.cc_dur_hm, m / 60, m % 60) } else "—"
     }
 
     private fun LinearLayout.children() = (0 until childCount).map { getChildAt(it) }

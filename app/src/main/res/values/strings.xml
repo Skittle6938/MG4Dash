@@ -1486,7 +1486,7 @@
     <string name="ch_opt_measure">Measure</string>
     <string name="ch_opt_gps">Speed corrected by the GPS</string>
     <string name="ch_opt_gps_sub" formatted="false">The speed camera alerter\'s correction: the dashboard reads a few % high</string>
-    <string name="ch_opt_rolling">Reprise %1$s</string>
+    <string name="ch_opt_rolling">Rolling %1$s</string>
     <string name="ch_opt_rolling_sub">Touch the chrono while rolling below %1$s</string>
     <string name="ch_clear">Erase the history</string>
     <string name="ch_clear_sub">The records are kept</string>

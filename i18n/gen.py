@@ -20,6 +20,18 @@ for row in rows:
     for lang, value in zip(hdr, row[1:]):
         if arguments(value) != expected:
             raise SystemExit(f'{row[0]} ({lang}): format arguments differ from English')
+# A text translated under one key must not stay in English under another key in the same language (a tile left
+# "One pedal" while its settings row said "1 pédale"). The words kept in English on purpose, by language and key:
+KEPT_ENGLISH = {('fr', 'mm_stop'), ('tr', 'dm_sport'), ('de', 'en_max'), ('cs', 'en_max'), ('nl', 'ha_open'),
+                ('nl', 'st_sound_test'), ('it', 'wc_kind_media')}
+for i, lang in enumerate(hdr[1:], start=2):
+    translated = {}
+    for row in rows:
+        if row[i] != row[1]:
+            translated.setdefault(row[1], row[0])
+    for row in rows:
+        if row[i] == row[1] and row[1] in translated and (lang, row[0]) not in KEPT_ENGLISH:
+            raise SystemExit(f'{row[0]} ({lang}): left in English, but translated under {translated[row[1]]}')
 BS = chr(92)
 
 def esc(s):
