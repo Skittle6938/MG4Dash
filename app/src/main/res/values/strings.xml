@@ -791,6 +791,7 @@
     <string name="st_clock_12">12 h (no AM / PM)</string>
     <string name="st_panel_fade">Fading (dashboard style)</string>
     <string name="st_panel_full">Full</string>
+    <string name="st_panel_none">None</string>
     <string name="map_app_pick">App in the App card</string>
     <string name="map_app_osm">OpenStreetMap map (default)</string>
     <string name="map_app_unavailable">This firmware can\'t show another app in the App card</string>

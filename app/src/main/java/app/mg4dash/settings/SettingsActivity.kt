@@ -249,8 +249,8 @@ class SettingsActivity : AppCompatActivity() {
         // the night row and today's times under it
         val auto = prefs.themeMode == 0
         listOf(theme.getChildAt(theme.childCount - 2), theme.getChildAt(theme.childCount - 1)).forEach { it.alpha = if (auto) 1f else 0.4f; it.isEnabled = auto }
-        dropdown(theme, getString(R.string.st_panel_outline), listOf(R.string.st_panel_fade, R.string.st_panel_full).map { getString(it) }, { if (prefs.panelFade) 0 else 1 }) {
-            if (prefs.panelFade != (it == 0)) { prefs.panelFade = it == 0; recreate() }
+        dropdown(theme, getString(R.string.st_panel_outline), listOf(R.string.st_panel_fade, R.string.st_panel_full, R.string.st_panel_none).map { getString(it) }, { prefs.panelOutline }) {
+            if (prefs.panelOutline != it) { prefs.panelOutline = it; recreate() }
         }
         // Background and button colour side by side
         val colors = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

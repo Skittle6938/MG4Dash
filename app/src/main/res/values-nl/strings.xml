@@ -791,6 +791,7 @@
     <string name="st_clock_12">12 u (zonder AM / PM)</string>
     <string name="st_panel_fade">Vervagend (dashboardstijl)</string>
     <string name="st_panel_full">Volledig</string>
+    <string name="st_panel_none">Geen</string>
     <string name="map_app_pick">App in de app-kaart</string>
     <string name="map_app_osm">OpenStreetMap-kaart (standaard)</string>
     <string name="map_app_unavailable">Deze firmware kan geen andere app in de app-kaart tonen</string>

@@ -360,7 +360,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             .forEach { b.mapCard.removeView(it) }
         // Bottom of the Climate and Media cards aligned with the vertical bar and the map (#38): the outline
         // fades downwards, their buttons mark the edge (only with the faded outline)
-        if (mapLayout && prefs.panelFade) listOf(b.climateCard, b.mediaCard).forEach { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, dp(2)) }
+        if (mapLayout && prefs.panelOutline == 0) listOf(b.climateCard, b.mediaCard).forEach { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, dp(2)) }
     }
 
     private fun frameOf(card: Card): SlotFrame? = frames.values.firstOrNull { card in it.cards }

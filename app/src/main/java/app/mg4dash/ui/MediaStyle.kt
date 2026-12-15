@@ -26,7 +26,8 @@ import app.mg4dash.databinding.ActivityMainBinding
  * fill at the opacity chosen (#36, 04/12; none with the plain colours, as before).
  */
 internal fun noCoverBackground(a: android.content.Context) = FadeOutline(a.resources.displayMetrics.density,
-    Themes.color(a, R.color.text_sub), app.mg4dash.system.Prefs(a).panelFade, FadeOutline.cardFill(a))
+    Themes.color(a, R.color.text_sub), app.mg4dash.system.Prefs(a).panelFade, FadeOutline.cardFill(a),
+    !app.mg4dash.system.Prefs(a).panelNone)
 
 class MediaStyle private constructor(
     private val a: Activity, private val play: ImageView, private val progress: android.widget.ProgressBar?,

@@ -791,6 +791,7 @@
     <string name="st_clock_12">12 h (sans AM / PM)</string>
     <string name="st_panel_fade">Estompé (style tableau de bord)</string>
     <string name="st_panel_full">Complet</string>
+    <string name="st_panel_none">Aucun</string>
     <string name="map_app_pick">Appli dans la carte Application</string>
     <string name="map_app_osm">Carte OpenStreetMap (par défaut)</string>
     <string name="map_app_unavailable">Ce firmware ne permet pas d\'afficher une autre appli dans la carte Application</string>

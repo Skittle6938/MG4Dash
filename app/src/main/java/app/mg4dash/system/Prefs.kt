@@ -540,6 +540,12 @@ class Prefs(context: Context) {
     var clock12 by bool("clock_12", false)
     /** Home panel outline: faded downwards (dashboard style, #38) or full (#40). */
     var panelFade by bool("panel_fade", true)
+    /** No outline at all around the home panels; [panelFade] kept for when it is chosen again. */
+    var panelNone by bool("panel_none", false)
+    /** The outline chosen: 0 faded, 1 full, 2 none. */
+    var panelOutline: Int
+        get() = if (panelNone) 2 else if (panelFade) 0 else 1
+        set(v) { panelNone = v == 2; panelFade = v == 0 }
     /** Light / dark: 0 = auto (the car's day / night), 1 = dark, 2 = light. */
     var themeMode: Int
         get() = sp.getInt("theme_mode", 0)

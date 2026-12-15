@@ -791,6 +791,7 @@
     <string name="st_clock_12">12 h (bez AM / PM)</string>
     <string name="st_panel_fade">Prolínání (styl palubní desky)</string>
     <string name="st_panel_full">Plný</string>
+    <string name="st_panel_none">Žádný</string>
     <string name="map_app_pick">Aplikace v kartě Aplikace</string>
     <string name="map_app_osm">Mapa OpenStreetMap (výchozí)</string>
     <string name="map_app_unavailable">Tento firmware nedokáže v kartě Aplikace zobrazit jinou aplikaci</string>

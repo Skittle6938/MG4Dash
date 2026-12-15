@@ -791,6 +791,7 @@
     <string name="st_clock_12">12 h (sin AM / PM)</string>
     <string name="st_panel_fade">Difuminado (estilo cuadro)</string>
     <string name="st_panel_full">Completo</string>
+    <string name="st_panel_none">Ninguno</string>
     <string name="map_app_pick">App en la tarjeta Aplicación</string>
     <string name="map_app_osm">Mapa OpenStreetMap (predeterminado)</string>
     <string name="map_app_unavailable">Este firmware no puede mostrar otra app en la tarjeta Aplicación</string>

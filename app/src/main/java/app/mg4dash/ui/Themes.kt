@@ -167,7 +167,7 @@ object Themes {
     /** Signature of the current theme: used to know if a screen must redraw. */
     fun signature(context: Context): Int = Prefs(context).let {
         // Every part distinct (24 colours each since 24/11: no sum that two choices could share)
-        listOf(it.themeBackground, it.themeAccent, isLight(context), it.verticalDock, it.panelFade, it.wideBar, it.homeStyle == Prefs.STYLE_BIG,
+        listOf(it.themeBackground, it.themeAccent, isLight(context), it.verticalDock, it.panelFade, it.panelNone, it.wideBar, it.homeStyle == Prefs.STYLE_BIG,
             // The home pictures and the cards' opacity over them (images-fond)
             it.raw.getString("bg_home_dark", ""), it.raw.getString("bg_home_light", ""), it.raw.getInt("bg_opacity", 50),
             // A profile switch rebuilds the open screens even when both profiles have the same theme
