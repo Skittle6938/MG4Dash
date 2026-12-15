@@ -990,7 +990,6 @@ object CarBridge {
             dischargeRemainMin = e?.let { safe { it.disChargingRemainTime } } ?: s.dischargeRemainMin,
             // A choice waiting for the car is kept (no flicker back to the old value)
             enduranceMode = if (pending.containsKey("enduranceMode")) s.enduranceMode else v?.let { safe { it.enduranceMode } } ?: s.enduranceMode,
-            overSpeedSound = if (pending.containsKey("overSpeedSound")) s.overSpeedSound else v?.let { safe { it.overSpeedSoundMode } }?.let(::onOff) ?: s.overSpeedSound,
             speedLimitSound = v?.let { safe { it.speedLimitSoundMode } } ?: s.speedLimitSound,
             odometerKm = odometer(g?.let { safe { it.totalMileage } }, s.odometerKm),
             speedKmh = g?.let { safe { it.latestSpeed } } ?: s.speedKmh,
@@ -1038,9 +1037,6 @@ object CarBridge {
             // Reread on each pass (#102): before, the first value stayed shown without a general service
             // (SWI165), the km stopped and the average kWh/100 climbed
             odometerKm = odometer(i(0x21401566), s.odometerKm),
-            // The beep over the limit, as the stock CarAdapterService (0x2140a16c, read here before, is the sign warning)
-            overSpeedSound = if (pending.containsKey("overSpeedSound")) s.overSpeedSound
-                else fresh((i(DriveSettings.PROP_OVERSPEED_SOUND) ?: i(DriveSettings.PROP_OVERSPEED_SOUND_OTHER))?.takeIf { it in 0..1 }, s.overSpeedSound),
             // Speed limit beep without a settings service (SWI165, #37). Steering, brake pedal
             // and Range+ do not exist on these cars (meaningless values): lines hidden.
             speedLimitSound = fresh((i(0x2140a1ba) ?: i(0x2140a1b4))?.takeIf { it in 0..3 }, s.speedLimitSound),
@@ -1442,8 +1438,6 @@ object CarBridge {
             if (v != null && assist[option] != v) copy(assist = assist + (option to v)) else this
         } ?: this
     }
-
-    /** The overspeed beep as the stock page shows it: 0 off, 1 to 3 on. */
     private fun onOff(v: Int): Int? = when (v) { 0 -> 0; in 1..3 -> 1; else -> null }
 
     private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "overSpeedSound", "enduranceMode") + DriveSettings.Assist.byName.keys

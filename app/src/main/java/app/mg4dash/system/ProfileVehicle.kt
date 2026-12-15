@@ -52,7 +52,11 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
     constructor(category: ProfileCategory, title: Int, vararg choices: Int) : this(category, title, null, *choices)
     constructor(option: DriveSettings.Assist, title: Int) : this(ProfileCategory.AIDS, title, option, *option.levels.toList().toIntArray())
 
-    fun supported() = assist == null || app.mg4dash.BuildConfig.MOCK || assist.supported(Firmware.gen)
+    fun supported() = app.mg4dash.BuildConfig.MOCK || when {
+        // As MG4Control: the overspeed beep only where it has its own switch (SWI132, SWI133)
+        this == OVERSPEED_SOUND -> DriveSettings.overSpeedSoundOffered(Firmware.gen)
+        else -> assist == null || assist.supported(Firmware.gen)
+    }
 
     // A lane warning the car reports as unknown (#209) is offered: the profile writes it as the stock settings app does
     fun availableIn(s: VehicleState) = supported() && (assist?.isLaneWarning != true || assist in s.assist || assist in s.assistUnknown)

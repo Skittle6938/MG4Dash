@@ -243,6 +243,15 @@ object DriveSettings {
         return try { (v.javaClass.getMethod("getIntProperty", Int::class.java).invoke(v, id) as? Int) ?: -1 } catch (_: Exception) { -1 }
     }
 
+    /** setIntPropertyVpm (l. 1398): plain setIntProperty. */
+    private fun setVpm(id: Int, value: Int): Boolean {
+        val v = vpm() ?: return false
+        return try {
+            v.javaClass.getMethod("setIntProperty", Int::class.java, Int::class.java).invoke(v, id, value)
+            Log.i(TAG, "SET VPM 0x${id.toString(16)} = $value"); true
+        } catch (e: Exception) { Log.w(TAG, "VPM 0x${id.toString(16)}: ${(e.cause ?: e).message}"); false }
+    }
+
     /** setIntPropertyVpmRecovery (l. 1411), falling back on setIntProperty (l. 1398). */
     private fun setVpmRecovery(id: Int, value: Int): Boolean {
         val v = vpm() ?: return false
@@ -379,32 +388,31 @@ object DriveSettings {
     private const val PROP_TSR = 0x5030049
 
     /**
-     * The beep over the speed limit (stock MG Pilot page, "Overspeed Audible Warning"), MG4Control's
-     * setOverspeedAlarm: SWI69/131/132 get/setOverSpeedSoundMode (0 = off, 1 to 3 = on), SWI68/165 the property
-     * the stock CarAdapterService writes (AAD 0x2140a1b3 on the MG4, 0x2140a1b9 on other SAIC models), SWI133 VPM
-     * 0x503004e. null if unreadable; the old firmwares' property is read by CarBridge.
+     * The beep over the speed limit, exactly as MG4Control (isOverspeedAlarmOn / setOverspeedAlarm, offered only where
+     * its dashboard has the two alerts): SWI132 get/setOverSpeedSoundMode (0 = off, 1 to 3 = on) with the
+     * "vehiclesetting" binder as a fallback; SWI133 the VPM property 0x503004e (> 0 = on), plain setIntProperty.
+     * Other firmwares: not offered (the 15 Dec test on SWI69 showed the car ignoring the adapter's write). null if unreadable.
      */
-    fun overSpeedSoundOn(): Boolean? = when (route) {
-        Route.A9 -> (callVsm("getOverSpeedSoundMode") as? Int)?.let { when (it) { 0 -> false; in 1..3 -> true; else -> null } }
-            // SWI132: the "vehiclesetting" binder when the client fails, as MG4Control (isOverspeedAlarmOn)
-            ?: if (Firmware.gen == Firmware.Gen.SWI132) vsm132Get(TX132_GET_OVERSPEED).takeIf { it in 0..1 }?.let { it == 1 } else null
-        Route.VSM_68 -> null
-        Route.VPM_133 -> vpmInt(PROP_OVERSPEED_SOUND_133).takeIf { it >= 0 }?.let { it > 0 }
+    fun overSpeedSoundOffered(gen: Firmware.Gen) = gen == Firmware.Gen.SWI132 || gen == Firmware.Gen.SWI133
+
+    fun overSpeedSoundOn(): Boolean? = when (Firmware.gen) {
+        Firmware.Gen.SWI132 -> (callVsm("getOverSpeedSoundMode") as? Int)?.let { when (it) { 0 -> false; in 1..3 -> true; else -> null } }
+            ?: vsm132Get(TX132_GET_OVERSPEED).takeIf { it in 0..1 }?.let { it == 1 }
+        Firmware.Gen.SWI133 -> vpmInt(PROP_OVERSPEED_SOUND_VPM).takeIf { it >= 0 }?.let { it > 0 }
+        else -> null
     }
 
     fun setOverSpeedSound(on: Boolean): Boolean {
         val v = if (on) 1 else 0
-        return when (route) {
-            Route.A9 -> callVsmVoid("setOverSpeedSoundMode", v)
-                // SWI132: the binder transaction when the client fails, as MG4Control (setOverspeedAlarm)
-                || (Firmware.gen == Firmware.Gen.SWI132 && vsm132Set(TX132_SET_OVERSPEED, v))
-            Route.VSM_68 -> CarProps.setInt(PROP_OVERSPEED_SOUND, v, "overspeed sound")
-            Route.VPM_133 -> setVpmRecovery(PROP_OVERSPEED_SOUND_133, v)
+        return when (Firmware.gen) {
+            Firmware.Gen.SWI132 -> callVsmVoid("setOverSpeedSoundMode", v) || vsm132Set(TX132_SET_OVERSPEED, v)
+            Firmware.Gen.SWI133 -> setVpm(PROP_OVERSPEED_SOUND_VPM, v)
+            else -> false
         }
     }
-    internal const val PROP_OVERSPEED_SOUND = 0x2140a1b3
-    internal const val PROP_OVERSPEED_SOUND_OTHER = 0x2140a1b9
-    private const val PROP_OVERSPEED_SOUND_133 = 0x503004e
+
+    // MG4Hardware.kt l. 76: PROP_OVERSPEED_ALARM
+    private const val PROP_OVERSPEED_SOUND_VPM = 0x503004e
     // MG4Hardware.kt l. 71, 97-100: SWI132's own vehiclesetting service
     private const val DESCRIPTOR_VSM132 = "com.saicmotor.vehiclesetting.IVehicleSettingService"
     private const val TX132_SET_OVERSPEED = 0x128

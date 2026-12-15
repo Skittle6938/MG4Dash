@@ -48,6 +48,15 @@ class ProfileOverspeedSoundTest {
         idle(30_000)
     }
 
+    @Test fun offeredOnlyWhereMg4ControlHasIt() {
+        // As MG4Control's two alerts: SWI132 and SWI133 only
+        val gens = Firmware.Gen.values().filter { app.mg4dash.car.DriveSettings.overSpeedSoundOffered(it) }
+        assertEquals(listOf(Firmware.Gen.SWI132, Firmware.Gen.SWI133), gens)
+        listOf(Firmware.Gen.SWI68, Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI165).forEach {
+            assertFalse("$it", app.mg4dash.car.DriveSettings.overSpeedSoundOffered(it))
+        }
+    }
+
     @Test fun offeredRightAfterTheSigns() {
         val aids = PresetField.forCategory(ProfileCategory.AIDS)
         assertEquals(aids.indexOf(PresetField.SIGNS) + 1, aids.indexOf(PresetField.OVERSPEED_SOUND))
