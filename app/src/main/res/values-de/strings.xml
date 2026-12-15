@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Motorsound an · %1$s</string>
     <string name="zs_toast_off">Motorsound aus</string>
     <string name="zs_wheel">Motorsound (MG4Zorst) · an / aus</string>
+    <string name="pf_overspeed_sound">Warnton bei Überschreitung</string>
 </resources>

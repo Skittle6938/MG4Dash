@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Engine sound on · %1$s</string>
     <string name="zs_toast_off">Engine sound off</string>
     <string name="zs_wheel">Engine sound (MG4Zorst) · on / off</string>
+    <string name="pf_overspeed_sound">Overspeed beep</string>
 </resources>

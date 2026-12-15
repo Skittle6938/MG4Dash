@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Zvuk motoru zapnut · %1$s</string>
     <string name="zs_toast_off">Zvuk motoru vypnut</string>
     <string name="zs_wheel">Zvuk motoru (MG4Zorst) · zap. / vyp.</string>
+    <string name="pf_overspeed_sound">Pípnutí při překročení rychlosti</string>
 </resources>

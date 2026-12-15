@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Motor sesi açık · %1$s</string>
     <string name="zs_toast_off">Motor sesi kapalı</string>
     <string name="zs_wheel">Motor sesi (MG4Zorst) · aç / kapat</string>
+    <string name="pf_overspeed_sound">Hız aşımı uyarı sesi</string>
 </resources>

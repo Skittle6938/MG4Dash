@@ -378,6 +378,30 @@ object DriveSettings {
     }
     private const val PROP_TSR = 0x5030049
 
+    /**
+     * The beep over the speed limit (stock MG Pilot page, "Overspeed Audible Warning"), MG4Control's
+     * setOverspeedAlarm: SWI69/131/132 get/setOverSpeedSoundMode (0 = off, 1 to 3 = on), SWI68/165 the property
+     * the stock CarAdapterService writes (AAD 0x2140a1b3 on the MG4, 0x2140a1b9 on other SAIC models), SWI133 VPM
+     * 0x503004e. null if unreadable; the old firmwares' property is read by CarBridge.
+     */
+    fun overSpeedSoundOn(): Boolean? = when (route) {
+        Route.A9 -> (callVsm("getOverSpeedSoundMode") as? Int)?.let { when (it) { 0 -> false; in 1..3 -> true; else -> null } }
+        Route.VSM_68 -> null
+        Route.VPM_133 -> vpmInt(PROP_OVERSPEED_SOUND_133).takeIf { it >= 0 }?.let { it > 0 }
+    }
+
+    fun setOverSpeedSound(on: Boolean): Boolean {
+        val v = if (on) 1 else 0
+        return when (route) {
+            Route.A9 -> callVsmVoid("setOverSpeedSoundMode", v)
+            Route.VSM_68 -> CarProps.setInt(PROP_OVERSPEED_SOUND, v, "overspeed sound")
+            Route.VPM_133 -> setVpmRecovery(PROP_OVERSPEED_SOUND_133, v)
+        }
+    }
+    internal const val PROP_OVERSPEED_SOUND = 0x2140a1b3
+    internal const val PROP_OVERSPEED_SOUND_OTHER = 0x2140a1b9
+    private const val PROP_OVERSPEED_SOUND_133 = 0x503004e
+
     private fun laneWarning(option: Assist): LaneWarningSwitch? {
         val activeRoute = route
         val service = if (activeRoute == Route.A9) a9() else vsm()
@@ -429,6 +453,7 @@ object DriveSettings {
             assist = Assist.values().mapNotNull { option -> readAssist(option, lanes)?.let { option to it } }.toMap(),
             assistUnknown = lanes.filterValues { it?.unknown == true }.keys,
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },
+            overSpeedSound = overSpeedSoundOn()?.let { if (it) 1 else 0 } ?: s.overSpeedSound,
         )
     }
 

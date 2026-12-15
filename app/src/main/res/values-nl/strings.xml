@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Motorgeluid aan · %1$s</string>
     <string name="zs_toast_off">Motorgeluid uit</string>
     <string name="zs_wheel">Motorgeluid (MG4Zorst) · aan / uit</string>
+    <string name="pf_overspeed_sound">Piep bij te hard rijden</string>
 </resources>

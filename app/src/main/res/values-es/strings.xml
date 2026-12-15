@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Sonido del motor activado · %1$s</string>
     <string name="zs_toast_off">Sonido del motor desactivado</string>
     <string name="zs_wheel">Sonido del motor (MG4Zorst) · activar / desactivar</string>
+    <string name="pf_overspeed_sound">Pitido de exceso de velocidad</string>
 </resources>

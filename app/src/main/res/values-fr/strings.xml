@@ -1899,4 +1899,5 @@
     <string name="zs_toast_on">Son moteur en marche · %1$s</string>
     <string name="zs_toast_off">Son moteur arrêté</string>
     <string name="zs_wheel">Son moteur (MG4Zorst) · marche / arrêt</string>
+    <string name="pf_overspeed_sound">Bip de survitesse</string>
 </resources>
