@@ -19,6 +19,9 @@ android.permission.READ_PHONE_STATE
 android.permission.CALL_PHONE
 android.permission.READ_CALL_LOG
 android.permission.READ_CONTACTS
+# Wi-Fi and Bluetooth tiles of the shortcuts menu (#217): switched on and off as the stock settings pages do.
+android.permission.CHANGE_WIFI_STATE
+android.permission.BLUETOOTH_ADMIN
 # Hang up from the call banner (#213, SWI68 hmi.btcall firmwares): TelecomManager.endCall; MODIFY_PHONE_STATE is held by the platform-signed system app (uid 1000), ANSWER_PHONE_CALLS is the API 28 alternative Telecom accepts.
 android.permission.MODIFY_PHONE_STATE
 android.permission.ANSWER_PHONE_CALLS

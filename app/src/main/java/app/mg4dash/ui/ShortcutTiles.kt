@@ -48,6 +48,9 @@ object ShortcutTiles {
         TOWING("towing", R.drawable.ic_sc_towing, R.string.sc_towing),
         /** MG4Zorst's engine sound (its issue #1): only with MG4Zorst 0.2.10 or later, its state as MG4Zorst gives it. */
         ZORST("zorst", R.drawable.ic_sc_zorst, R.string.sc_zorst),
+        /** The head unit's Wi-Fi and Bluetooth (#217): a touch switches, a long press opens their settings page. */
+        WIFI("wifi", R.drawable.ic_sc_wifi, R.string.conn_wifi),
+        BLUETOOTH("bluetooth", R.drawable.ic_sc_bt, R.string.conn_bt),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -157,6 +160,8 @@ object ShortcutTiles {
                 if (s.available && app.mg4dash.car.TowingMode.lockedNow()) Shown(t(R.string.sc_trailer_attached), true, disabled = true) else s
             }
             Tile.ZORST -> zorst(context)
+            Tile.WIFI -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.WIFI))
+            Tile.BLUETOOTH -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.BLUETOOTH))
         }
     }
 
@@ -220,6 +225,8 @@ object ShortcutTiles {
             // The car alone when off, with its trailer when on
             Tile.TOWING -> if (on) R.drawable.ic_sc_towing_on else tile.icon
             Tile.ZORST -> if (on) tile.icon else R.drawable.ic_sc_zorst_off
+            Tile.WIFI -> if (on) tile.icon else R.drawable.ic_sc_wifi_off
+            Tile.BLUETOOTH -> if (on) tile.icon else R.drawable.ic_sc_bt_off
             else -> tile.icon
         }
     }
@@ -260,7 +267,7 @@ object ShortcutTiles {
         val inv = cur.inverted
         return when (tile) {
             // inverted = on
-            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG, Tile.TOWING ->
+            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH ->
                 Shown(t(if (!inv) R.string.sc_on else R.string.sc_off), !inv)
             // inverted = off (unusual)
             Tile.ESP -> Shown(t(if (inv) R.string.sc_active else R.string.sc_inactive), !inv)
@@ -363,9 +370,28 @@ object ShortcutTiles {
             }
             // Its state stays MG4Zorst's: nothing held, the tile follows its answer
             Tile.ZORST -> { app.mg4dash.system.Zorst.toggle(activity); return null }
+            Tile.WIFI, Tile.BLUETOOTH -> {
+                val on = shown?.inverted ?: return null
+                val kind = radio(tile) ?: return null
+                background { app.mg4dash.system.Radios.set(activity, kind, !on) }
+            }
             Tile.POWER, Tile.AIDS -> {}
         }
         return next?.let { hold(tile, it) }
+    }
+
+    /** The radio a Wi-Fi or Bluetooth tile switches. */
+    fun radio(tile: Tile): app.mg4dash.system.Radios.Kind? = when (tile) {
+        Tile.WIFI -> app.mg4dash.system.Radios.Kind.WIFI
+        Tile.BLUETOOTH -> app.mg4dash.system.Radios.Kind.BLUETOOTH
+        else -> null
+    }
+
+    /** The settings page a long press on a Wi-Fi or Bluetooth tile opens. */
+    fun settingsAction(tile: Tile): String? = when (tile) {
+        Tile.WIFI -> android.provider.Settings.ACTION_WIFI_SETTINGS
+        Tile.BLUETOOTH -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+        else -> null
     }
 
     /** The profile a touch on the Profile tile goes to: the next one (with two, the other one); null with one. */

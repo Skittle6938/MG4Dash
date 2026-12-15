@@ -1900,4 +1900,10 @@
     <string name="zs_toast_off">Sonido del motor desactivado</string>
     <string name="zs_wheel">Sonido del motor (MG4Zorst) · activar / desactivar</string>
     <string name="pf_overspeed_sound">Pitido de exceso de velocidad</string>
+    <string name="sc_wifi_off_q">¿Apagar el wifi?</string>
+    <string name="sc_bt_off_q">¿Apagar el Bluetooth?</string>
+    <string name="sc_turn_off">Apagar</string>
+    <string name="sc_cut_phone">Se cortarán las llamadas y la música del teléfono.</string>
+    <string name="sc_cut_projection">Android Auto o CarPlay se desconectará.</string>
+    <string name="sc_cut_projection_wifi">Android Auto o CarPlay inalámbrico se desconectará.</string>
 </resources>

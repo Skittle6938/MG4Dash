@@ -1900,4 +1900,10 @@
     <string name="zs_toast_off">Engine sound off</string>
     <string name="zs_wheel">Engine sound (MG4Zorst) · on / off</string>
     <string name="pf_overspeed_sound">Overspeed beep</string>
+    <string name="sc_wifi_off_q">Turn the Wi-Fi off?</string>
+    <string name="sc_bt_off_q">Turn Bluetooth off?</string>
+    <string name="sc_turn_off">Turn off</string>
+    <string name="sc_cut_phone">The phone\'s calls and music will stop.</string>
+    <string name="sc_cut_projection">Android Auto or CarPlay will disconnect.</string>
+    <string name="sc_cut_projection_wifi">Wireless Android Auto or CarPlay will disconnect.</string>
 </resources>

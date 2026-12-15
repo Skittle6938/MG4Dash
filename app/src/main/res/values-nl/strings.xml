@@ -1900,4 +1900,10 @@
     <string name="zs_toast_off">Motorgeluid uit</string>
     <string name="zs_wheel">Motorgeluid (MG4Zorst) · aan / uit</string>
     <string name="pf_overspeed_sound">Piep bij te hard rijden</string>
+    <string name="sc_wifi_off_q">Wifi uitzetten?</string>
+    <string name="sc_bt_off_q">Bluetooth uitzetten?</string>
+    <string name="sc_turn_off">Uitzetten</string>
+    <string name="sc_cut_phone">Bellen en muziek van de telefoon stoppen.</string>
+    <string name="sc_cut_projection">Android Auto of CarPlay wordt verbroken.</string>
+    <string name="sc_cut_projection_wifi">Draadloos Android Auto of CarPlay wordt verbroken.</string>
 </resources>

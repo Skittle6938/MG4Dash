@@ -1900,4 +1900,10 @@
     <string name="zs_toast_off">Motorsound aus</string>
     <string name="zs_wheel">Motorsound (MG4Zorst) · an / aus</string>
     <string name="pf_overspeed_sound">Warnton bei Überschreitung</string>
+    <string name="sc_wifi_off_q">WLAN ausschalten?</string>
+    <string name="sc_bt_off_q">Bluetooth ausschalten?</string>
+    <string name="sc_turn_off">Ausschalten</string>
+    <string name="sc_cut_phone">Anrufe und Musik vom Telefon werden getrennt.</string>
+    <string name="sc_cut_projection">Android Auto oder CarPlay wird getrennt.</string>
+    <string name="sc_cut_projection_wifi">Kabelloses Android Auto oder CarPlay wird getrennt.</string>
 </resources>

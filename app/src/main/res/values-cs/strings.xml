@@ -1900,4 +1900,10 @@
     <string name="zs_toast_off">Zvuk motoru vypnut</string>
     <string name="zs_wheel">Zvuk motoru (MG4Zorst) · zap. / vyp.</string>
     <string name="pf_overspeed_sound">Pípnutí při překročení rychlosti</string>
+    <string name="sc_wifi_off_q">Vypnout Wi-Fi?</string>
+    <string name="sc_bt_off_q">Vypnout Bluetooth?</string>
+    <string name="sc_turn_off">Vypnout</string>
+    <string name="sc_cut_phone">Hovory a hudba z telefonu se přeruší.</string>
+    <string name="sc_cut_projection">Android Auto nebo CarPlay se odpojí.</string>
+    <string name="sc_cut_projection_wifi">Bezdrátové Android Auto nebo CarPlay se odpojí.</string>
 </resources>

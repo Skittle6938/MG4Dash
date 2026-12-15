@@ -378,17 +378,33 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             when (tile) {
                 Tile.POWER -> requestPowerOff()
                 Tile.AIDS -> aidsBox()
-                else -> {
-                    // The new state at once, as the climate buttons; the car's reading confirms it
-                    ShortcutTiles.act(ctx, tile, lastShown[tile])?.let { now -> lastShown[tile] = now; tileViews[tile]?.show(now) }
-                    if (tile == Tile.SCREEN || tile == Tile.AA) close(now = false)
-                    else { main.postDelayed({ refresh() }, 700); main.postDelayed({ refresh() }, 1_800) }
+                // Switching off what a phone, Android Auto or CarPlay uses: said first (#217)
+                Tile.WIFI, Tile.BLUETOOTH -> {
+                    val kind = ShortcutTiles.radio(tile)!!
+                    val cuts = if (lastShown[tile]?.inverted == true) app.mg4dash.system.Radios.cuts(ctx, kind) else emptyList()
+                    val a = ctx as? Activity
+                    if (cuts.isEmpty() || a == null) actNow(tile)
+                    else app.mg4dash.ui.Windows.confirm(a, ctx.getString(if (kind == app.mg4dash.system.Radios.Kind.WIFI) R.string.sc_wifi_off_q else R.string.sc_bt_off_q),
+                        cuts.joinToString("\n"), ctx.getString(R.string.sc_turn_off)) { actNow(tile) }
                 }
+                else -> actNow(tile)
             }
+        }
+
+        private fun actNow(tile: Tile) {
+            // The new state at once, as the climate buttons; the car's reading confirms it
+            ShortcutTiles.act(ctx, tile, lastShown[tile])?.let { now -> lastShown[tile] = now; tileViews[tile]?.show(now) }
+            if (tile == Tile.SCREEN || tile == Tile.AA) close(now = false)
+            else { main.postDelayed({ refresh() }, 700); main.postDelayed({ refresh() }, 1_800) }
         }
 
         private fun longPressed(tile: Tile) {
             if (tile == Tile.ZORST) { zorstBox(); return }
+            ShortcutTiles.settingsAction(tile)?.let { action ->
+                try { ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); close(now = false) }
+                catch (e: Exception) { Log.w(TAG, "settings page: ${e.message}") }
+                return
+            }
             edit(true)
         }
 

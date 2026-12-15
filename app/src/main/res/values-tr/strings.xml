@@ -1900,4 +1900,10 @@
     <string name="zs_toast_off">Motor sesi kapalı</string>
     <string name="zs_wheel">Motor sesi (MG4Zorst) · aç / kapat</string>
     <string name="pf_overspeed_sound">Hız aşımı uyarı sesi</string>
+    <string name="sc_wifi_off_q">Wi-Fi kapatılsın mı?</string>
+    <string name="sc_bt_off_q">Bluetooth kapatılsın mı?</string>
+    <string name="sc_turn_off">Kapat</string>
+    <string name="sc_cut_phone">Telefonun aramaları ve müziği kesilecek.</string>
+    <string name="sc_cut_projection">Android Auto veya CarPlay bağlantısı kesilecek.</string>
+    <string name="sc_cut_projection_wifi">Kablosuz Android Auto veya CarPlay bağlantısı kesilecek.</string>
 </resources>
