@@ -386,6 +386,8 @@ object DriveSettings {
      */
     fun overSpeedSoundOn(): Boolean? = when (route) {
         Route.A9 -> (callVsm("getOverSpeedSoundMode") as? Int)?.let { when (it) { 0 -> false; in 1..3 -> true; else -> null } }
+            // SWI132: the "vehiclesetting" binder when the client fails, as MG4Control (isOverspeedAlarmOn)
+            ?: if (Firmware.gen == Firmware.Gen.SWI132) vsm132Get(TX132_GET_OVERSPEED).takeIf { it in 0..1 }?.let { it == 1 } else null
         Route.VSM_68 -> null
         Route.VPM_133 -> vpmInt(PROP_OVERSPEED_SOUND_133).takeIf { it >= 0 }?.let { it > 0 }
     }
@@ -394,6 +396,8 @@ object DriveSettings {
         val v = if (on) 1 else 0
         return when (route) {
             Route.A9 -> callVsmVoid("setOverSpeedSoundMode", v)
+                // SWI132: the binder transaction when the client fails, as MG4Control (setOverspeedAlarm)
+                || (Firmware.gen == Firmware.Gen.SWI132 && vsm132Set(TX132_SET_OVERSPEED, v))
             Route.VSM_68 -> CarProps.setInt(PROP_OVERSPEED_SOUND, v, "overspeed sound")
             Route.VPM_133 -> setVpmRecovery(PROP_OVERSPEED_SOUND_133, v)
         }
@@ -401,6 +405,34 @@ object DriveSettings {
     internal const val PROP_OVERSPEED_SOUND = 0x2140a1b3
     internal const val PROP_OVERSPEED_SOUND_OTHER = 0x2140a1b9
     private const val PROP_OVERSPEED_SOUND_133 = 0x503004e
+    // MG4Hardware.kt l. 71, 97-100: SWI132's own vehiclesetting service
+    private const val DESCRIPTOR_VSM132 = "com.saicmotor.vehiclesetting.IVehicleSettingService"
+    private const val TX132_SET_OVERSPEED = 0x128
+    private const val TX132_GET_OVERSPEED = 0x129
+
+    /** swi132BinderGet (l. 3227), -1 if unreadable. */
+    private fun vsm132Get(txCode: Int): Int {
+        val binder = vehicleBinder() ?: return -1
+        val data = Parcel.obtain(); val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(DESCRIPTOR_VSM132)
+            if (!binder.transact(txCode, data, reply, 0)) return -1
+            reply.readException(); reply.readInt()
+        } catch (_: Exception) { -1 } finally { data.recycle(); reply.recycle() }
+    }
+
+    /** swi132BinderSet (l. 3258): two-way. */
+    private fun vsm132Set(txCode: Int, value: Int): Boolean {
+        val binder = vehicleBinder() ?: return false
+        val data = Parcel.obtain(); val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(DESCRIPTOR_VSM132); data.writeInt(value)
+            binder.transact(txCode, data, reply, 0)
+            reply.readException()
+            Log.i(TAG, "SWI132 binder tx 0x${txCode.toString(16)} = $value"); true
+        } catch (e: Exception) { Log.w(TAG, "SWI132 binder tx 0x${txCode.toString(16)}: ${e.message}"); false }
+        finally { data.recycle(); reply.recycle() }
+    }
 
     private fun laneWarning(option: Assist): LaneWarningSwitch? {
         val activeRoute = route
