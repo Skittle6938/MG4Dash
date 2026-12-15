@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta13 (2026-12-15)
+
+## What's new
+
+- **Overspeed beep in profiles** (#217): a profile can now switch the overspeed beep on or off, in Driving aids, right after Sign recognition. As in MG4Control, it is only offered on SWI132 and SWI133, the firmwares whose cluster has this warning. It is only sent when the signs are on, after the car has switched its warnings back on with the signs.
+- **Wi-Fi and Bluetooth tiles** (#217): two new tiles for the Shortcuts menu (add them with a long press on the menu). A tap switches Wi-Fi or Bluetooth on or off, a long press opens its settings. A confirmation shows first when a connected phone, Android Auto or CarPlay would be cut, also when the menu is open over another app.
+- **Translations**: the texts still left in English or French are now translated in every language (One pedal shortcut, AUTO and A/C, hours and minutes in Guidance, Keep climate on and settings, V2L time left).
+
 ## 1.9.2-beta12 (2026-12-14)
 
 ## What's new
