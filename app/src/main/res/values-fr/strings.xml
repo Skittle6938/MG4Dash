@@ -1905,5 +1905,5 @@
     <string name="sc_turn_off">Couper</string>
     <string name="sc_cut_phone">Les appels et la musique du téléphone seront coupés.</string>
     <string name="sc_cut_projection">Android Auto ou CarPlay sera déconnecté.</string>
-    <string name="sc_cut_projection_wifi">Android Auto ou CarPlay sans fil sera déconnecté.</string>
+    <string name="sc_radio_refused">Android a refusé le changement.</string>
 </resources>

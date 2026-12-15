@@ -379,16 +379,28 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
                 Tile.POWER -> requestPowerOff()
                 Tile.AIDS -> aidsBox()
                 // Switching off what a phone, Android Auto or CarPlay uses: said first (#217)
+                // Asked in the menu's own window: it may be open over another app (Android Auto…)
                 Tile.WIFI, Tile.BLUETOOTH -> {
                     val kind = ShortcutTiles.radio(tile)!!
                     val cuts = if (lastShown[tile]?.inverted == true) app.mg4dash.system.Radios.cuts(ctx, kind) else emptyList()
-                    val a = ctx as? Activity
-                    if (cuts.isEmpty() || a == null) actNow(tile)
-                    else app.mg4dash.ui.Windows.confirm(a, ctx.getString(if (kind == app.mg4dash.system.Radios.Kind.WIFI) R.string.sc_wifi_off_q else R.string.sc_bt_off_q),
-                        cuts.joinToString("\n"), ctx.getString(R.string.sc_turn_off)) { actNow(tile) }
+                    if (cuts.isEmpty()) actNow(tile) else radioBox(tile, cuts)
                 }
                 else -> actNow(tile)
             }
+        }
+
+        /** Tests: a touch on [tile] showing [shown]. */
+        @androidx.annotation.VisibleForTesting internal fun touchForTest(tile: Tile, shown: ShortcutTiles.Shown) { lastShown[tile] = shown; touched(tile) }
+
+        /** Switching off a radio something uses: what will be cut, then Cancel / Turn off. */
+        private fun radioBox(tile: Tile, cuts: List<String>) {
+            val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            box.addView(boxTitle(if (tile == Tile.WIFI) R.string.sc_wifi_off_q else R.string.sc_bt_off_q), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = kit.dp(12) })
+            box.addView(TextView(ctx).apply { text = cuts.joinToString("\n"); setTextColor(c(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f) },
+                LinearLayout.LayoutParams(-1, -2))
+            box.addView(buttons(boxButton(R.string.cancel) { closeBox() }, boxButton(R.string.sc_turn_off) { closeBox(); actNow(tile) }),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(22) })
+            showBox(box, 820)
         }
 
         private fun actNow(tile: Tile) {
@@ -401,8 +413,11 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         private fun longPressed(tile: Tile) {
             if (tile == Tile.ZORST) { zorstBox(); return }
             ShortcutTiles.settingsAction(tile)?.let { action ->
-                try { ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); close(now = false) }
-                catch (e: Exception) { Log.w(TAG, "settings page: ${e.message}") }
+                // Android's page, else the car's own settings
+                val opened = try { ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true }
+                    catch (e: Exception) { Log.w(TAG, "settings page: ${e.message}"); false }
+                        || app.mg4dash.system.Apps.open(ctx, app.mg4dash.system.Apps.stock(ctx, app.mg4dash.system.Apps.SETTINGS, app.mg4dash.system.Apps.SETTINGS_HMI), ctx.getString(R.string.dock_settings))
+                if (opened) close(now = false)
                 return
             }
             edit(true)

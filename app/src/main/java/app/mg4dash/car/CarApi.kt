@@ -115,7 +115,6 @@ class VehicleSettingService(b: IBinder) : RemoteService(b, "com.saicmotor.carapi
     val steeringMode get() = int(155)
     val brakePedalMode get() = int(157)
     val enduranceMode get() = int(166)
-    val overSpeedSoundMode get() = int(180)
     val speedLimitSoundMode get() = int(182)
 
 }

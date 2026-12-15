@@ -471,7 +471,10 @@ object ProfileVehicle {
                 return true
             }
             val actual = f.read(s)
-            if (actual == v) return true
+            // The signs just turned on by this profile: the car turns the beep back on by itself shortly after
+            // (MG4Control), so the beep is always written after them, whatever it read before
+            val afterSigns = f == PresetField.OVERSPEED_SOUND && PresetField.SIGNS in sentAt && targets[PresetField.SIGNS] == 1
+            if (actual == v && !afterSigns) return true
             // An unreadable aid is never sent blind (#209)
             if (actual == null && f.assist != null) return false
             // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind

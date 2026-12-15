@@ -1905,5 +1905,5 @@
     <string name="sc_turn_off">Vypnout</string>
     <string name="sc_cut_phone">Hovory a hudba z telefonu se přeruší.</string>
     <string name="sc_cut_projection">Android Auto nebo CarPlay se odpojí.</string>
-    <string name="sc_cut_projection_wifi">Bezdrátové Android Auto nebo CarPlay se odpojí.</string>
+    <string name="sc_radio_refused">Android změnu odmítl.</string>
 </resources>

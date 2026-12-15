@@ -57,6 +57,28 @@ class ProfileOverspeedSoundTest {
         }
     }
 
+    @Test fun alwaysWrittenAfterTheProfileTurnsTheSignsOn() {
+        // The car turns the beep back on by itself after the signs: the beep, already off when read, is written anyway
+        CarBridge.testState { it.copy(tsr = 0, overSpeedSound = 0) }
+        apply(mapOf(PresetField.SIGNS to 1, PresetField.OVERSPEED_SOUND to 0))
+        val signs = sent.indexOfFirst { it.first == PresetField.SIGNS }
+        val beep = sent.indexOfFirst { it.first == PresetField.OVERSPEED_SOUND }
+        assertTrue("signs sent", signs >= 0)
+        assertTrue("beep written after the signs", beep > signs)
+        assertEquals(0, sent[beep].second)
+    }
+
+    @Test fun signsAlreadyOnBeepRightIsLeftAlone() {
+        CarBridge.testState { it.copy(tsr = 1, overSpeedSound = 0) }
+        apply(mapOf(PresetField.SIGNS to 1, PresetField.OVERSPEED_SOUND to 0))
+        assertTrue(sent.none { it.first == PresetField.OVERSPEED_SOUND })
+    }
+
+    @Test fun unreadableBeepNeverConfirmsItself() {
+        // Firmware without the beep (or unreadable): the reading stays null, a choice shown cannot validate itself
+        assertEquals(null, app.mg4dash.car.DriveSettings.read(CarBridge.state.value.copy(overSpeedSound = 1)).overSpeedSound)
+    }
+
     @Test fun offeredRightAfterTheSigns() {
         val aids = PresetField.forCategory(ProfileCategory.AIDS)
         assertEquals(aids.indexOf(PresetField.SIGNS) + 1, aids.indexOf(PresetField.OVERSPEED_SOUND))

@@ -1905,5 +1905,5 @@
     <string name="sc_turn_off">Uitzetten</string>
     <string name="sc_cut_phone">Bellen en muziek van de telefoon stoppen.</string>
     <string name="sc_cut_projection">Android Auto of CarPlay wordt verbroken.</string>
-    <string name="sc_cut_projection_wifi">Draadloos Android Auto of CarPlay wordt verbroken.</string>
+    <string name="sc_radio_refused">Android heeft de wijziging geweigerd.</string>
 </resources>

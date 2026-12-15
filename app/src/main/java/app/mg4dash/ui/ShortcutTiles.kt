@@ -373,7 +373,8 @@ object ShortcutTiles {
             Tile.WIFI, Tile.BLUETOOTH -> {
                 val on = shown?.inverted ?: return null
                 val kind = radio(tile) ?: return null
-                background { app.mg4dash.system.Radios.set(activity, kind, !on) }
+                // Android's refusal said, as the fog light's (the tile goes back by itself after the hold)
+                background { if (!app.mg4dash.system.Radios.set(activity, kind, !on)) main.post { Toasts.show(activity, R.string.sc_radio_refused) } }
             }
             Tile.POWER, Tile.AIDS -> {}
         }

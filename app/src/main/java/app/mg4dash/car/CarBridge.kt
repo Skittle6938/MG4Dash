@@ -1438,7 +1438,6 @@ object CarBridge {
             if (v != null && assist[option] != v) copy(assist = assist + (option to v)) else this
         } ?: this
     }
-    private fun onOff(v: Int): Int? = when (v) { 0 -> 0; in 1..3 -> 1; else -> null }
 
     private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "overSpeedSound", "enduranceMode") + DriveSettings.Assist.byName.keys
 

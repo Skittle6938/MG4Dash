@@ -435,7 +435,7 @@ object DriveSettings {
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         return try {
             data.writeInterfaceToken(DESCRIPTOR_VSM132); data.writeInt(value)
-            binder.transact(txCode, data, reply, 0)
+            if (!binder.transact(txCode, data, reply, 0)) return false
             reply.readException()
             Log.i(TAG, "SWI132 binder tx 0x${txCode.toString(16)} = $value"); true
         } catch (e: Exception) { Log.w(TAG, "SWI132 binder tx 0x${txCode.toString(16)}: ${e.message}"); false }
@@ -493,7 +493,8 @@ object DriveSettings {
             assist = Assist.values().mapNotNull { option -> readAssist(option, lanes)?.let { option to it } }.toMap(),
             assistUnknown = lanes.filterValues { it?.unknown == true }.keys,
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },
-            overSpeedSound = overSpeedSoundOn()?.let { if (it) 1 else 0 } ?: s.overSpeedSound,
+            // Unreadable stays null: the shown choice must never confirm itself
+            overSpeedSound = overSpeedSoundOn()?.let { if (it) 1 else 0 },
         )
     }
 

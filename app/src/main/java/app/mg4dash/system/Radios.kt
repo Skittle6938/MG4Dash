@@ -19,6 +19,8 @@ object Radios {
     @androidx.annotation.VisibleForTesting internal var testState: MutableMap<Kind, Boolean>? = null
     /** Tests: what is connected (phone over Bluetooth, Android Auto or CarPlay). */
     @androidx.annotation.VisibleForTesting internal var testLinks: Links? = null
+    /** Tests: Android refusing the switch. */
+    @androidx.annotation.VisibleForTesting internal var testRefuse = false
 
     data class Links(val phone: Boolean, val projection: Boolean)
 
@@ -40,7 +42,7 @@ object Radios {
     @Suppress("DEPRECATION")
     fun set(c: Context, kind: Kind, on: Boolean): Boolean {
         Log.i(TAG, "$kind ${if (on) "on" else "off"}")
-        testState?.let { it[kind] = on; return true }
+        testState?.let { if (testRefuse) return false; it[kind] = on; return true }
         return try {
             when (kind) {
                 Kind.WIFI -> wifi(c)?.setWifiEnabled(on) == true
@@ -56,7 +58,8 @@ object Radios {
 
     /**
      * What switching [kind] off would cut, one line each, or empty when nothing is connected (no confirmation then).
-     * Bluetooth: the phone's calls and music, Android Auto or CarPlay; Wi-Fi: wireless Android Auto or CarPlay.
+     * Bluetooth: the phone's calls and music, Android Auto or CarPlay. Wi-Fi: nothing, wireless Android Auto and CarPlay
+     * go through the car's hotspot, which this switch leaves on.
      */
     fun cuts(c: Context, kind: Kind): List<String> {
         val l = links()
@@ -65,7 +68,7 @@ object Radios {
                 c.getString(R.string.sc_cut_phone).takeIf { l.phone },
                 c.getString(R.string.sc_cut_projection).takeIf { l.projection },
             )
-            Kind.WIFI -> listOfNotNull(c.getString(R.string.sc_cut_projection_wifi).takeIf { l.projection })
+            Kind.WIFI -> emptyList()
         }
     }
 }

@@ -1905,5 +1905,5 @@
     <string name="sc_turn_off">Turn off</string>
     <string name="sc_cut_phone">The phone\'s calls and music will stop.</string>
     <string name="sc_cut_projection">Android Auto or CarPlay will disconnect.</string>
-    <string name="sc_cut_projection_wifi">Wireless Android Auto or CarPlay will disconnect.</string>
+    <string name="sc_radio_refused">Android refused the change.</string>
 </resources>
