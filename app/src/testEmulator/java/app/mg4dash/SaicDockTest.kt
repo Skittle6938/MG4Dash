@@ -38,11 +38,21 @@ class SaicDockTest {
         assertEquals(listOf("NavigationBar NAVIGATION_BAR 80x720@0,0"), Fullscreen.parseSystemUiWindows(dump))
     }
 
-    @Test fun atStartHiddenAgainOnceSystemUiHasHadTimeToPutItsDockUp() {
-        // 15/12 (R46): no SystemUI window 2 s after the first hide, the dock came later and stayed
-        assertEquals(0L, Fullscreen.START_REDO_MS.first())
-        assertTrue(Fullscreen.START_REDO_MS.any { it >= 5_000L })
-        assertTrue(Fullscreen.START_REDO_MS.last() in 10_000L..30_000L)
+    @Test fun atStartLookedForLaterAndHiddenOnlyWhenOnScreen() {
+        // 15/12 (R46): no SystemUI window 2 s after the first hide; the dock looked for until 2 min after start
+        assertTrue(Fullscreen.START_CHECK_MS.toList() == listOf(5_000L, 15_000L, 30_000L, 60_000L, 120_000L))
+        val dock = listOf("NavigationBar NAVIGATION_BAR 142x640@0,80", "StatusBar STATUS_BAR 1920x80@0,0")
+        assertTrue(Fullscreen.dockShown(dock))
+        assertFalse(Fullscreen.dockShown(listOf("StatusBar STATUS_BAR 1920x80@0,0")))
+        assertFalse(Fullscreen.dockShown(emptyList()))
+        // Dock absent (R59 to R73, already hidden): nothing moves
+        assertFalse(Fullscreen.startRedo(wanted = true, dock = false, focused = true))
+        // Dock seen at +30 s, home in front: hidden again
+        assertTrue(Fullscreen.startRedo(wanted = true, dock = true, focused = true))
+        // Home without the focus (an app opened meanwhile): nothing
+        assertFalse(Fullscreen.startRedo(wanted = true, dock = true, focused = false))
+        // A9 firmware, maintenance or full screen off: nothing
+        assertFalse(Fullscreen.startRedo(wanted = false, dock = true, focused = true))
     }
 
     @Test fun afterTheClimatePageWaitsForHomeToHaveTheFocusBack() {

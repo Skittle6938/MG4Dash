@@ -171,9 +171,39 @@ object Fullscreen {
 
     /**
      * #215 (15/12 log, R46): at start the bars were hidden again before SystemUI had put its dock up (no SystemUI
-     * window 2 s later), so it came afterwards and stayed. Hidden again at once, then twice more while SystemUI starts.
+     * window 2 s later), so it may come afterwards and stay. Looked for at these times after start, and hidden again
+     * only when SAIC's dock is really on screen: never forced blind (where the dock is already hidden, forcing the
+     * flags could show it for an instant).
      */
-    internal val START_REDO_MS = longArrayOf(0L, 5_000L, 15_000L)
+    internal val START_CHECK_MS = longArrayOf(5_000L, 15_000L, 30_000L, 60_000L, 120_000L)
+
+    /** SAIC's dock (SystemUI's NavigationBar window) among the visible SystemUI windows of [parseSystemUiWindows]. */
+    internal fun dockShown(windows: List<String>) = windows.any { it.startsWith("NavigationBar ") }
+
+    /** At a start check: hide again only when wanted, the dock is on screen and home has the focus. */
+    internal fun startRedo(wanted: Boolean, dock: Boolean, focused: Boolean) = wanted && dock && focused
+
+    /** SystemUI's visible windows (tests: replaced). */
+    @androidx.annotation.VisibleForTesting
+    internal var windowsReader: () -> List<String> = {
+        val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
+        val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
+        parseSystemUiWindows(lines)
+    }
+
+    /** One start check on [activity]: SystemUI's windows read off the main thread, the decision on it. */
+    internal fun startCheck(activity: Activity, at: Long) {
+        if (activity.isFinishing || activity.isDestroyed || !redoWanted(activity)) return
+        Thread({
+            val dock = try { dockShown(windowsReader()) } catch (e: Throwable) { false }
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                if (startRedo(redoWanted(activity), dock, activity.hasWindowFocus())) {
+                    Log.i("Bars", "start +${at / 1000} s: SAIC dock on screen, hidden again"); force(activity)
+                } else if (dock) Log.i("Bars", "start +${at / 1000} s: SAIC dock on screen, home without the focus, left")
+            }
+        }, "bars-start").start()
+    }
 
     /** #215: after SAIC's climate page, home may get the focus back late (the dock's panel still on): waited for up to this. */
     internal const val FOCUS_WAIT_MS = 4_000L
@@ -192,15 +222,9 @@ object Fullscreen {
         startDone = true
         logBars(activity, "start", delayMs = 2_000L)
         if (!redoWanted(activity)) return
+        Log.i("Bars", "start on an older firmware: SAIC bars hidden again"); force(activity)
         val decor = activity.window.decorView
-        START_REDO_MS.forEachIndexed { i, at ->
-            decor.postDelayed({
-                if (activity.isFinishing || activity.isDestroyed || !redoWanted(activity)) return@postDelayed
-                // Only over home: never over an app opened meanwhile
-                if (i > 0 && !activity.hasWindowFocus()) return@postDelayed
-                Log.i("Bars", "start on an older firmware${if (i > 0) " (+${at / 1000} s)" else ""}: SAIC bars hidden again"); force(activity)
-            }, at)
-        }
+        START_CHECK_MS.forEach { at -> decor.postDelayed({ startCheck(activity, at) }, at) }
     }
 
     /** A climate command of MG4Dash's sent (older firmwares): one "Bars" line once SAIC's windows have had time to show. */
@@ -255,9 +279,7 @@ object Fullscreen {
 
     /** "title type WxH" of each visible SystemUI window in "dumpsys window windows". */
     private fun systemUiWindows(): String {
-        val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
-        val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
-        return parseSystemUiWindows(lines).ifEmpty { listOf("none") }.joinToString(" | ")
+        return windowsReader().ifEmpty { listOf("none") }.joinToString(" | ")
     }
 
     private val WINDOW = Regex("""Window #\d+ Window\{\w+ u\d+ (.+)\}:""")
