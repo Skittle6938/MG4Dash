@@ -320,6 +320,7 @@
     <string name="temp_cal_reset">Reset</string>
     <string name="st_valet_msg">The original SAIC home screen will be switched back on and become the home screen again. MG4Dash stays installed but does nothing meanwhile; to come back to it, slide three fingers down from the top of the screen. Where the car has its own radio beside Radio Dash, Radio Dash is switched off meanwhile. Continue?</string>
     <string name="activate">Activate</string>
+    <string name="st_boot_screen_conflict">Another launcher (%1$s) also has a start-up screen. MG4Dash\'s start-up animation is off so the car can finish starting.</string>
     <string name="st_home_changed">Home screen changed</string>
     <string name="st_failed">Failed (see the log)</string>
     <string name="st_current_home">Current home screen: %1$s</string>

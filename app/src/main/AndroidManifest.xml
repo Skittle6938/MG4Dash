@@ -114,9 +114,11 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.MG4Launcher" />
 
-        <!-- Car start: animation instead of "Phone is starting" (before unlocking) -->
+        <!-- Car start: animation instead of "Phone is starting" (before unlocking). Off until MG4Dash has checked that no
+             other launcher has a home of this kind (BootScreenGuard, #222): two at the same priority blocked the start -->
         <activity
             android:name=".ui.BootSplashActivity"
+            android:enabled="false"
             android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="true"

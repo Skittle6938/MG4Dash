@@ -281,6 +281,13 @@ class SettingsActivity : AppCompatActivity() {
         // ── Car home screen and startup ──
         val valet = panel(sysL, getString(R.string.st_home))
         homeState = text(valet, "", R.color.text_sub)
+        // Another launcher's startup screen ties with ours before the unlock: ours is off, said here (#222)
+        if (!BuildConfig.MOCK || app.mg4dash.system.BootScreenGuard.demo != null) {
+            val others = app.mg4dash.system.BootScreenGuard.demo ?: app.mg4dash.system.BootScreenGuard.conflicting(this).map { p ->
+                try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { p }
+            }
+            if (others.isNotEmpty()) text(valet, getString(R.string.st_boot_screen_conflict, others.joinToString()), R.color.accent_danger)
+        }
         explain(valet, R.string.st_home, getString(R.string.st_home_desc) + "\n\n" + getString(R.string.st_rescue_note))
         row(valet,
             button(getString(R.string.st_replace)) { confirmReplace() },

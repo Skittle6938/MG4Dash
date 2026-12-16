@@ -320,6 +320,7 @@
     <string name="temp_cal_reset">Azzera</string>
     <string name="st_valet_msg">La home originale SAIC verrà riattivata e tornerà a essere la schermata iniziale. MG4Dash resta installato ma non fa più nulla; per tornarci, scorri tre dita verso il basso dal bordo superiore dello schermo. Se l’auto ha la sua radio accanto a Radio Dash, Radio Dash viene disattivata nel frattempo. Continuare?</string>
     <string name="activate">Attiva</string>
+    <string name="st_boot_screen_conflict">Un altro launcher (%1$s) ha anche lui una schermata di avvio. L\'animazione di avvio di MG4Dash è spenta perché l\'auto possa finire di avviarsi.</string>
     <string name="st_home_changed">Home modificata</string>
     <string name="st_failed">Errore (vedi registro)</string>
     <string name="st_current_home">Home attuale: %1$s</string>

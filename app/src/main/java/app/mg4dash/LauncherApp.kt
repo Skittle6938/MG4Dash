@@ -45,6 +45,9 @@ class LauncherApp : Application() {
         Log.init(this, BuildConfig.VERSION_NAME)
         crashTest()
         Tr.app = this
+        // Our startup screen kept the only one of its kind before the unlock (#222): at each process start, before the
+        // unlock too (an install or update starts the process), and at each app change (below)
+        if (!BuildConfig.MOCK) Thread({ app.mg4dash.system.BootScreenGuard.apply(this, "start") }, "boot-screen").start()
         // Car started before unlock (BootSplash screen): the settings storage
         // is not readable yet; everything else starts at unlock, in the same process.
         val um = getSystemService(USER_SERVICE) as android.os.UserManager
@@ -130,6 +133,8 @@ class LauncherApp : Application() {
         Thread({ app.mg4dash.system.StockRadioSwitch.apply(this, "start"); app.mg4dash.system.StockRadioTakeover.apply(this, "start") }, "stock-radio").start()
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+                if (!BuildConfig.MOCK && i.data?.schemeSpecificPart != c.packageName)
+                    Thread({ app.mg4dash.system.BootScreenGuard.apply(c, "${i.data?.schemeSpecificPart} ${i.action?.substringAfterLast('.')}") }, "boot-screen").start()
                 if (i.data?.schemeSpecificPart == app.mg4dash.system.StockRadioSwitch.RADIO_DASH)
                     Thread({ app.mg4dash.system.StockRadioSwitch.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}"); app.mg4dash.system.StockRadioTakeover.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}") }, "stock-radio").start()
             }

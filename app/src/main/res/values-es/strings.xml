@@ -320,6 +320,7 @@
     <string name="temp_cal_reset">Restablecer</string>
     <string name="st_valet_msg">El inicio original de SAIC se reactivará y volverá a ser la pantalla de inicio. MG4Dash sigue instalado pero no hace nada mientras tanto; para volver, desliza tres dedos hacia abajo desde la parte superior de la pantalla. Si el coche tiene su propia radio junto a Radio Dash, Radio Dash se desactiva mientras tanto. ¿Continuar?</string>
     <string name="activate">Activar</string>
+    <string name="st_boot_screen_conflict">Otro launcher (%1$s) también tiene una pantalla de arranque. La animación de arranque de MG4Dash está desactivada para que el coche termine de arrancar.</string>
     <string name="st_home_changed">Inicio cambiado</string>
     <string name="st_failed">Error (ver el registro)</string>
     <string name="st_current_home">Inicio actual: %1$s</string>

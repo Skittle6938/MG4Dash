@@ -107,13 +107,15 @@ object HomeSwitcher {
      */
     internal fun ownHomesBack(context: Context) {
         val pm = context.packageManager
-        for (cls in OWN_HOMES) try {
+        for (cls in OWN_HOMES - BootScreenGuard.SPLASH) try {
             val c = ComponentName(context.packageName, cls)
             if (pm.getComponentEnabledSetting(c) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
                 pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
                 Log.i(TAG, "${c.shortClassName} enabled again (disabled by the rescue)")
             }
         } catch (e: Exception) { Log.w(TAG, "enabling $cls: ${e.message}") }
+        // The startup screen only when no other launcher's can tie with it (#222)
+        BootScreenGuard.apply(context, "own homes back")
     }
 
     /** Radio Dash and the stock radio as outside maintenance mode: package changes only, on their own thread. */

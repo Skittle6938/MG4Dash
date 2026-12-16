@@ -78,6 +78,7 @@ object Compat {
             appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.MODEL}, ${dm.widthPixels}x${dm.heightPixels} @${dm.densityDpi} (screen ${realSize(a)})")
             appendLine("Packages: caradapter=${pkg("com.saicmotor.caradapter")} launcher=${pkg("com.saicmotor.launcher")} hmi.launcher=${pkg(Firmware.LEGACY_LAUNCHER)} adapterservice=${pkg("com.saicmotor.adapterservice")} radio=${pkg("com.saicmotor.radio")} androidauto=${pkg("com.allgo.app.androidauto")}")
             appendLine("Stock home: ${HomeSwitcher.STOCK.flattenToShortString()}")
+            appendLine("Startup screen: ${app.mg4dash.system.BootScreenGuard.reportText(a)}")
             // Apps whose floating window can bring the SAIC bars back over home (#108)
             appendLine("Over other apps: ${app.mg4dash.ui.Fullscreen.overlayApps(a)}")
             appendLine("Services: " + CarBridge.probe().joinToString(", ") { "${it.first}=${it.second}" })

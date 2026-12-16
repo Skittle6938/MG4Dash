@@ -320,6 +320,7 @@
     <string name="temp_cal_reset">Zurücksetzen</string>
     <string name="st_valet_msg">Der Original-Startbildschirm von SAIC wird wieder eingeschaltet und wieder zum Startbildschirm. MG4Dash bleibt installiert, tut aber nichts mehr; um zurückzukehren, drei Finger vom oberen Bildschirmrand nach unten ziehen. Hat das Auto neben Radio Dash ein eigenes Radio, wird Radio Dash in dieser Zeit ausgeschaltet. Fortfahren?</string>
     <string name="activate">Aktivieren</string>
+    <string name="st_boot_screen_conflict">Ein anderer Launcher (%1$s) hat ebenfalls einen Startbildschirm. Die Startanimation von MG4Dash ist aus, damit das Auto fertig starten kann.</string>
     <string name="st_home_changed">Startbildschirm geändert</string>
     <string name="st_failed">Fehlgeschlagen (siehe Protokoll)</string>
     <string name="st_current_home">Aktueller Startbildschirm: %1$s</string>

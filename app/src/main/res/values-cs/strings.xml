@@ -320,6 +320,7 @@
     <string name="temp_cal_reset">Obnovit výchozí</string>
     <string name="st_valet_msg">Původní domovská obrazovka SAIC se znovu zapne a opět bude domovskou obrazovkou. MG4Dash zůstane nainstalován, ale mezitím nic nedělá; pro návrat přejeďte třemi prsty dolů od horního okraje obrazovky. Má-li auto vedle Radio Dash vlastní rádio, Radio Dash se mezitím vypne. Pokračovat?</string>
     <string name="activate">Aktivovat</string>
+    <string name="st_boot_screen_conflict">Jiný launcher (%1$s) má také úvodní obrazovku. Úvodní animace MG4Dash je vypnutá, aby auto mohlo dokončit start.</string>
     <string name="st_home_changed">Domovská obrazovka změněna</string>
     <string name="st_failed">Nezdařilo se (viz protokol)</string>
     <string name="st_current_home">Aktuální domovská obrazovka: %1$s</string>
