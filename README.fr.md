@@ -10,6 +10,11 @@
 
 </div>
 
+> [!CAUTION]
+> **Utilisateurs de MG4Launcher : ne pas installer MG4Dash à côté de MG4Launcher.**
+> Avec les deux applis installées, l'écran central peut rester bloqué sur le logo MG au démarrage à froid suivant, sans retour possible sans le concessionnaire (voir [l'issue #222](https://github.com/Skittle6938/MG4Dash/issues/222)). Les deux applis ont un écran de démarrage qu'Android ouvre avant le déverrouillage de la session, et avec deux, Android n'en ouvre aucun. Le Rescue de MG4Dash n'y peut rien, car il ne démarre qu'une fois Android complètement démarré.
+> Avec MG4Launcher, il faut d'abord le désinstaller par son propre menu Désinstaller, puis installer MG4Dash. Si les deux sont déjà installés, il faut en désinstaller un tout de suite, avant d'éteindre la voiture.
+
 MG4Dash remplace l'écran d'accueil de la **MG4** par un tableau de bord plein écran conçu pour son écran 1920 × 720 : climatisation, batterie et autonomie, une carte ou l'appli de votre choix, la météo et les médias sur un seul écran, plus des pages Climatisation, Énergie, Véhicule, Son et Téléphone. Chaque carte peut être déplacée ou remplacée, et tout l'affichage suit les feux de la voiture, en mode sombre, clair ou automatique.
 
 Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), en français, anglais, allemand, espagnol, italien, néerlandais, turc et tchèque, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
