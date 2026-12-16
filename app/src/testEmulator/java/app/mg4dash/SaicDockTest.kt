@@ -37,4 +37,22 @@ class SaicDockTest {
         """.trimIndent().lines()
         assertEquals(listOf("NavigationBar NAVIGATION_BAR 80x720@0,0"), Fullscreen.parseSystemUiWindows(dump))
     }
+
+    @Test fun atStartHiddenAgainOnceSystemUiHasHadTimeToPutItsDockUp() {
+        // 15/12 (R46): no SystemUI window 2 s after the first hide, the dock came later and stayed
+        assertEquals(0L, Fullscreen.START_REDO_MS.first())
+        assertTrue(Fullscreen.START_REDO_MS.any { it >= 5_000L })
+        assertTrue(Fullscreen.START_REDO_MS.last() in 10_000L..30_000L)
+    }
+
+    @Test fun afterTheClimatePageWaitsForHomeToHaveTheFocusBack() {
+        // 15/12 18:28:51 and 18:36:20: page closed, home not focused yet 600 ms later, bars left
+        assertEquals(Fullscreen.PageStep.REDO, Fullscreen.pageStep(focused = true, waited = 0L))
+        assertEquals(Fullscreen.PageStep.WAIT, Fullscreen.pageStep(focused = false, waited = 0L))
+        assertEquals(Fullscreen.PageStep.REDO, Fullscreen.pageStep(focused = true, waited = 1_500L))
+        assertEquals(Fullscreen.PageStep.GIVE_UP, Fullscreen.pageStep(focused = false, waited = Fullscreen.FOCUS_WAIT_MS))
+        var waited = 0L; var polls = 0
+        while (Fullscreen.pageStep(false, waited) == Fullscreen.PageStep.WAIT) { waited += Fullscreen.FOCUS_POLL_MS; polls++ }
+        assertTrue("a few seconds at most", waited <= Fullscreen.FOCUS_WAIT_MS && polls in 5..20)
+    }
 }

@@ -169,13 +169,38 @@ object Fullscreen {
     @Volatile private var startDone = false
     internal const val AFTER_PAGE_MS = 600L
 
+    /**
+     * #215 (15/12 log, R46): at start the bars were hidden again before SystemUI had put its dock up (no SystemUI
+     * window 2 s later), so it came afterwards and stayed. Hidden again at once, then twice more while SystemUI starts.
+     */
+    internal val START_REDO_MS = longArrayOf(0L, 5_000L, 15_000L)
+
+    /** #215: after SAIC's climate page, home may get the focus back late (the dock's panel still on): waited for up to this. */
+    internal const val FOCUS_WAIT_MS = 4_000L
+    internal const val FOCUS_POLL_MS = 250L
+
+    internal enum class PageStep { REDO, WAIT, GIVE_UP }
+
+    /** After SAIC's page, [waited] ms past [AFTER_PAGE_MS]: hide again once home has the focus, else wait, then give up. */
+    internal fun pageStep(focused: Boolean, waited: Long): PageStep =
+        if (focused) PageStep.REDO else if (waited + FOCUS_POLL_MS <= FOCUS_WAIT_MS) PageStep.WAIT else PageStep.GIVE_UP
+
     /** Home has the focus: remembered; the first time in this process, the bars hidden again at once where wanted. */
     fun homeFocused(activity: Activity) {
         home = java.lang.ref.WeakReference(activity)
         if (startDone) return
         startDone = true
         logBars(activity, "start", delayMs = 2_000L)
-        if (redoWanted(activity)) { Log.i("Bars", "start on an older firmware: SAIC bars hidden again"); force(activity) }
+        if (!redoWanted(activity)) return
+        val decor = activity.window.decorView
+        START_REDO_MS.forEachIndexed { i, at ->
+            decor.postDelayed({
+                if (activity.isFinishing || activity.isDestroyed || !redoWanted(activity)) return@postDelayed
+                // Only over home: never over an app opened meanwhile
+                if (i > 0 && !activity.hasWindowFocus()) return@postDelayed
+                Log.i("Bars", "start on an older firmware${if (i > 0) " (+${at / 1000} s)" else ""}: SAIC bars hidden again"); force(activity)
+            }, at)
+        }
     }
 
     /** A climate command of MG4Dash's sent (older firmwares): one "Bars" line once SAIC's windows have had time to show. */
@@ -188,11 +213,18 @@ object Fullscreen {
     /** SAIC's climate page just closed by MG4Dash: once it is gone and home has the focus back, the bars hidden again. */
     fun afterSaicPage(why: String) {
         val a = home?.get() ?: return
-        a.window.decorView.postDelayed({
-            if (a.isFinishing || a.isDestroyed) return@postDelayed
-            logBars(a, why)
-            if (redoWanted(a) && a.hasWindowFocus()) { Log.i("Bars", "$why: SAIC bars hidden again"); force(a) }
-        }, AFTER_PAGE_MS)
+        val decor = a.window.decorView
+        fun check(waited: Long) {
+            if (a.isFinishing || a.isDestroyed) return
+            if (waited == 0L) logBars(a, why)
+            if (!redoWanted(a)) return
+            when (pageStep(a.hasWindowFocus(), waited)) {
+                PageStep.REDO -> { Log.i("Bars", "$why: SAIC bars hidden again${if (waited > 0) " (focus back after ${waited + AFTER_PAGE_MS} ms)" else ""}"); force(a) }
+                PageStep.WAIT -> decor.postDelayed({ check(waited + FOCUS_POLL_MS) }, FOCUS_POLL_MS)
+                PageStep.GIVE_UP -> Log.i("Bars", "$why: home without the focus, bars left")
+            }
+        }
+        decor.postDelayed({ check(0L) }, AFTER_PAGE_MS)
     }
 
     /** As [restore], without asking Android whether the bars are shown (on these firmwares it does not say). */
