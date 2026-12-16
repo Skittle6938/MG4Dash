@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta15 (2026-12-16)
+
+## What's new
+
+- **Start-up screen and other launchers** (#222, discussion 221): MG4Dash's start-up animation, which Android opens before the session is unlocked, now stays off as long as another launcher has a start-up screen of the same kind. With MG4Launcher installed, the two start-up screens most likely kept two head units stuck on the MG logo. When another launcher has one, Settings › System › Home screen says so in red and names it, and the compatibility report shows it. Without another launcher, nothing changes. If you use MG4Launcher, read the warning at the top of the README first.
+- **A launcher picked in Android stays**: after Replace SAIC home, MG4Dash made itself the home again at each start whenever it was no longer the home, even when another launcher had been picked. It now does so only when Android has lost the choice (its "choose home" window, or no home at all), as can happen during an update.
+- **Safer web installs**: when installing the web engine or MG4Dash Web, MG4Dash now only acts on the answer to its own install, and only opens Android's installer window.
+
 ## 1.9.2-beta14 (2026-12-16)
 
 ## What's new
