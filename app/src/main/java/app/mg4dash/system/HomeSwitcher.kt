@@ -167,10 +167,16 @@ object HomeSwitcher {
 
     /**
      * Should MG4Dash set itself as home again? Only when the driver chose it ([stockDisabled]: SAIC home replaced),
-     * not in maintenance mode, and HOME no longer resolves to it ([current]: the chooser, or nothing).
+     * not in maintenance mode, and Android lost that choice ([current]: its chooser, Settings' FallbackHome, or nothing).
+     * Another launcher the user picked since (#222) stays the home: MG4Dash does not take its place back.
      */
     internal fun needsHomeBack(valet: Boolean, stockDisabled: Boolean, current: ComponentName?, ours: ComponentName): Boolean =
-        !valet && stockDisabled && current != ours
+        !valet && stockDisabled && current != ours && choiceLost(current)
+
+    /** HOME resolved to no launcher: nothing, Android's chooser, or Settings' FallbackHome (no home left). */
+    private fun choiceLost(current: ComponentName?): Boolean =
+        current == null || current.packageName == "android" || current.className.contains("Resolver") ||
+            current.packageName.contains("lenspicker") || current.className.endsWith(".FallbackHome")
 
     /**
      * MG4Dash's default home kept (15/11): during an update its HOME activities are gone for a moment, and Android
