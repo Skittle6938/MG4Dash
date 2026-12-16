@@ -10,6 +10,11 @@
 
 </div>
 
+> [!CAUTION]
+> **MG4Launcher users: do not install MG4Dash next to MG4Launcher.**
+> With both apps installed, the head unit can stay stuck on the MG logo at the next cold start, with no way back without the dealer (see [issue #222](https://github.com/Skittle6938/MG4Dash/issues/222)). Both apps have a start-up screen that Android opens before the session is unlocked, and with two of them Android opens neither. MG4Dash's Rescue cannot help, since it only starts once Android has finished starting.
+> If you use MG4Launcher, uninstall it first with its own Uninstall menu, then install MG4Dash. If both are already installed, uninstall one of them now, before switching the car off.
+
 MG4Dash replaces the home screen of the **MG4** with a full-screen dashboard made for its 1920 × 720 screen: climate, battery and range, a map or the app of your choice, weather and media on one screen, plus pages for climate, energy, vehicle, sound and phone. Every card can be moved or swapped, and the whole look follows the car's lights in dark, light or automatic mode.
 
 It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), in English, French, German, Spanish, Italian, Dutch, Turkish and Czech, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
