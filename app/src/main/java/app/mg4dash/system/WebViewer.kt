@@ -131,6 +131,7 @@ object WebViewer {
                 // One end only: the installer's answer or none after a while, never a wait for ever (#180)
                 val ended = java.util.concurrent.atomic.AtomicBoolean(false)
                 lateinit var receiver: BroadcastReceiver
+                val token = InstallAnswer.newToken()
                 // No answer after a long while: said once, the installer's later answer still counts
                 val noAnswer = Runnable {
                     if (ended.get()) return@Runnable
@@ -139,14 +140,10 @@ object WebViewer {
                 }
                 receiver = object : BroadcastReceiver() {
                     override fun onReceive(c: Context, intent: Intent) {
+                        if (!InstallAnswer.ours(intent, token)) { Log.w(TAG, "answer ignored: not from this install"); return }
                         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
                         // The system wants the driver's OK: its window, the final status comes here afterwards
-                        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                            @Suppress("DEPRECATION")
-                            val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                            try { app.startActivity(ask!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
-                            catch (e: Exception) { Log.w(TAG, "confirmation: ${e.message}") }
-                        }
+                        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && InstallAnswer.confirm(app, intent)) return
                         if (!ended.compareAndSet(false, true)) return
                         main.removeCallbacks(noAnswer)
                         try { app.unregisterReceiver(this) } catch (_: Exception) {}
@@ -157,7 +154,7 @@ object WebViewer {
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
                 main.postDelayed(noAnswer, WebEngine.ANSWER_MS)
-                InstallSession.install(app, PKG, apk) { InstallSession.broadcast(app, it, Intent(ACTION_RESULT).setPackage(app.packageName)) }
+                InstallSession.install(app, PKG, apk) { InstallSession.broadcast(app, it, InstallAnswer.tagged(Intent(ACTION_RESULT).setPackage(app.packageName), token)) }
                 Log.i(TAG, "installing MG4Dash Web $BUNDLED_VERSION (installed: ${installedVersion(app)})")
             } catch (e: Exception) {
                 Log.w(TAG, "install failed: ${e.message}")

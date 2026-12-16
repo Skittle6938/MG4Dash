@@ -143,7 +143,8 @@ object WebEngine {
                     Log.w(TAG, "no answer from the installer after ${ANSWER_MS / 1000} s")
                     done(Failure.NoAnswer)
                 }
-                receiver = result(app) { status, message ->
+                val token = InstallAnswer.newToken()
+                receiver = result(app, token) { status, message ->
                     if (!answered.compareAndSet(false, true)) return@result
                     main.removeCallbacks(noAnswer)
                     clean()
@@ -151,7 +152,7 @@ object WebEngine {
                 }
                 app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
                 main.postDelayed(noAnswer, ANSWER_MS)
-                InstallSession.install(app, PKG, signed) { InstallSession.broadcast(app, it, Intent(ACTION_RESULT).setPackage(app.packageName)) }
+                InstallSession.install(app, PKG, signed) { InstallSession.broadcast(app, it, InstallAnswer.tagged(Intent(ACTION_RESULT).setPackage(app.packageName), token)) }
                 Log.i(TAG, "installing WebView $VERSION (in use: ${current(app)}, ${free / 1_000_000} MB free)")
             } catch (e: Throwable) {
                 Log.w(TAG, "${if (installing) "install" else "download"} failed: ${e.message}")
@@ -165,25 +166,25 @@ object WebEngine {
     fun revert(context: Context, done: (Boolean) -> Unit) {
         val app = context.applicationContext
         try {
-            app.registerReceiver(result(app) { status, _ -> done(status == PackageInstaller.STATUS_SUCCESS) },
+            val token = InstallAnswer.newToken()
+            app.registerReceiver(result(app, token) { status, _ -> done(status == PackageInstaller.STATUS_SUCCESS) },
                 IntentFilter(ACTION_RESULT), null, Handler(Looper.getMainLooper()))
-            app.packageManager.packageInstaller.uninstall(PKG, InstallSession.broadcast(app, 0, Intent(ACTION_RESULT).setPackage(app.packageName)))
+            app.packageManager.packageInstaller.uninstall(PKG, InstallSession.broadcast(app, 0, InstallAnswer.tagged(Intent(ACTION_RESULT).setPackage(app.packageName), token)))
             Log.i(TAG, "WebView update removed")
         } catch (e: Exception) { Log.w(TAG, "revert failed: ${e.message}"); done(false) }
     }
 
-    private fun result(app: Context, done: (Int, String?) -> Unit) = object : BroadcastReceiver() {
+    /** The installer's answer for the install or removal holding [token]; any other sender is ignored. */
+    private fun result(app: Context, token: String, done: (Int, String?) -> Unit) = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
+            if (!InstallAnswer.ours(intent, token)) { Log.w(TAG, "answer ignored: not from this install"); return }
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
             val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
             // The system wants the driver's OK: its window rather than a line stuck on "Installing" (#180); the
             // final status comes back to this receiver afterwards
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Log.i(TAG, "the installer asks for a confirmation")
-                @Suppress("DEPRECATION")
-                val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                try { app.startActivity(ask!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
-                catch (e: Exception) { Log.w(TAG, "confirmation: ${e.message}") }
+                if (InstallAnswer.confirm(app, intent)) return
                 try { app.unregisterReceiver(this) } catch (_: Exception) {}
                 done(PackageInstaller.STATUS_FAILURE, "no confirmation window")
                 return
