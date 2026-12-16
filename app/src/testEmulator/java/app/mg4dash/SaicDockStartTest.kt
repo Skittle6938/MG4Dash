@@ -22,7 +22,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28])
 class SaicDockStartTest {
     private val reader = Fullscreen.windowsReader
-    private val dock = listOf("NavigationBar NAVIGATION_BAR 142x640@0,80", "StatusBar STATUS_BAR 1920x80@0,0")
+    private val dock = listOf(Fullscreen.Win("NavigationBar", "com.android.systemui", "NAVIGATION_BAR", "142x640@0,80"),
+        Fullscreen.Win("StatusBar", "com.android.systemui", "STATUS_BAR", "1920x80@0,0"))
 
     private fun firmware(gen: Firmware.Gen?) = Firmware::class.java.getDeclaredField("cached").apply { isAccessible = true }.set(Firmware, gen)
 
@@ -40,7 +41,7 @@ class SaicDockStartTest {
     }
 
     /** Restores done by one start check at +30 s with [windows] on screen and home [focused]. */
-    private fun check(windows: List<String>, focused: Boolean): Int {
+    private fun check(windows: List<Fullscreen.Win>, focused: Boolean): Int {
         Fullscreen.windowsReader = { windows }
         val act = Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         focus(act, focused)
