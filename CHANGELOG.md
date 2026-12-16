@@ -2,6 +2,13 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta14 (2026-12-16)
+
+## What's new
+
+- **Home cards without an outline**: Settings › Look › Home panel outline has a third choice, None. The home cards then have no outline at all, only the space between them separates them. Cards with their own background (climate, map, media), and all cards over a home picture, keep it.
+- **SAIC side bar on older firmwares** (#215): on SWI68, SWI133 and SWI165, after a climate command from a home card, MG4Dash now waits for the home screen to come back before hiding the SAIC side bar again, which the SAIC climate page brings back. In the two minutes after start-up, it hides that bar if it shows up. The log then notes what is on screen, to find out what may still stay.
+
 ## 1.9.2-beta13 (2026-12-15)
 
 ## What's new
