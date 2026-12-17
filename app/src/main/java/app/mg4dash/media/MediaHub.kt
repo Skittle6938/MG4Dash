@@ -1570,6 +1570,7 @@ object MediaHub {
                 main.postDelayed({ connectBrowser(component) }, 30_000)
             }
         }, null)
+        browsers.remove(component.packageName)?.let { try { it.disconnect() } catch (_: Exception) {} }
         browsers[component.packageName] = browser
         try { browser.connect() } catch (e: Exception) { Log.w(TAG, "connecting ${component.packageName}: ${e.message}") }
     }
