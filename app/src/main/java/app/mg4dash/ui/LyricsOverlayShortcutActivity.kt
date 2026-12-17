@@ -16,7 +16,7 @@ class LyricsOverlayShortcutActivity : Activity() {
             return
         }
         if (intent?.action == Intent.ACTION_CREATE_SHORTCUT) {
-            val shortcut = Intent(this, LyricsOverlayReceiver::class.java).setAction(LyricsOverlayReceiver.ACTION_TOGGLE)
+            val shortcut = Intent(this, LyricsOverlayShortcutActivity::class.java).setAction(LyricsOverlayReceiver.ACTION_TOGGLE)
             val result = Intent().putExtra(Intent.EXTRA_SHORTCUT_NAME, getString(R.string.lyrics_overlay_shortcut_name))
                 .putExtra(Intent.EXTRA_SHORTCUT_INTENT, shortcut)
             setResult(RESULT_OK, result)

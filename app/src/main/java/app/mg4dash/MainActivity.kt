@@ -1110,8 +1110,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (intent.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) != true) app.mg4dash.ui.CardsEditor.finish(this)
         }
         if (!simpleMode) setMapFullscreen(false)
-        if (intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true) b.root.post { app.mg4dash.ui.Tutorial.show(this) }
-        if (intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) b.root.post { editCards() }
+        if (intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true) window.decorView.post { app.mg4dash.ui.Tutorial.show(this) }
+        if (intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) {
+            if (simpleMode && prefs.homeStyle != 1) app.mg4dash.ui.CardsEditor.reopen = true
+            else window.decorView.post { editCards() }
+        }
     }
 
     // The home never closes: back does nothing on purpose, so super (which would finish it) is not called
