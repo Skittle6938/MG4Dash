@@ -840,7 +840,7 @@ Si l'écran reste sur le logo MG à chaque démarrage, Android ne finit jamais d
 1. Brancher un clavier USB qui a une touche **Volume bas** sur la prise USB-A (la plus grande, rectangulaire).
 2. Redémarrer l'écran en maintenant le bouton **Accueil** de la voiture.
 3. Dès qu'il redémarre, appuyer encore et encore, vite, sur la touche **Volume bas** du clavier, pendant environ 30 secondes.
-4. *Mode sans échec* doit alors s'afficher en bas à gauche de l'écran. Sinon, recommencer, puis avec un autre clavier.
+4. *Mode sécurisé* doit alors s'afficher en bas à gauche de l'écran. Sinon, recommencer, puis avec un autre clavier.
 5. En mode sans échec, ouvrir les paramètres d'Android de la même façon que pour la [première installation](#installer-mg4dash), désinstaller MG4Launcher ou MG4Dash, puis redémarrer la voiture normalement.
 
 Seule la touche multimédia du clavier fonctionne : l'écran ignore les lettres des claviers USB (le S ne fait donc rien), et Android ne lit pas encore les boutons de volume de la voiture à ce moment du démarrage.
