@@ -847,8 +847,8 @@ If the screen stays on the MG logo at every start, Android never finishes starti
 
 1. Plug a USB keyboard that has a **Volume down** key into the USB-A port (the larger, rectangular one).
 2. Restart the screen by holding the car's **Home** button.
-3. As soon as it restarts, press the keyboard's **Volume down** key again and again, quickly, for about 30 seconds. If Volume down shares its key with another function (often F2 or F3), hold **Fn** at the same time.
-4. *Safe mode* should then show at the bottom left of the screen. If it doesn't, try again, then with another keyboard.
+3. As soon as it restarts, press the keyboard's **Volume down** key again and again, quickly, for about 30 seconds. On some cars it works only by keeping the key held down instead, so try both. If Volume down shares its key with another function (often F2 or F3), hold **Fn** at the same time.
+4. *Safe mode* should then show at the bottom left of the screen. If it doesn't, try again with the other way (pressed again and again, or held down), then with another keyboard.
 5. In safe mode, open Android's settings the same way as for the [first install](#install-mg4dash), uninstall MG4Launcher or MG4Dash, then restart the car normally.
 
 Only the keyboard's media key works: the head unit ignores the letter keys of USB keyboards (so S does nothing), and the car's own volume buttons are not read by Android at that point of the start.
