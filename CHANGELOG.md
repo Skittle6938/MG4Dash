@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta17 (2026-12-17)
+
+## What's new
+
+- **True SOC (trial)** (discussion 223): the car's battery % mostly counts the charge, while the energy held by each % changes with the voltage. MG4Dash now learns while driving how much energy each 5 % band of the car's % really holds, and the new option shows the battery % as the share of the energy really left, everywhere in MG4Dash (home, cards, Energy and Vehicle pages, MG4Dash's range estimate). Off by default: Energy page › Battery settings › True SOC (trial). Its Details page shows the curve (car's % across, True SOC up) and what was measured in each band. Until enough is measured, the table comes from the battery voltage, and learning runs even with the option off. The charge and V2L limits stay in the car's %. MG4Link follows the option from 2.3.1-beta14, with the same table.
+- **Instant consumption instead of power** (#224): an option, off by default, in the Power card's options (long press on the card, or on the Energy card when it shows the power) and in the Car card's. From 10 km/h (6 mph), the power figure is replaced by the consumption of the moment, averaged over the last 3 s, in kWh/100 km (negative while recovering) or mi/kWh (a dash while recovering); the power comes back below 8 km/h (5 mph). This also applies to the live power under the car, in the Car card. The last km's consumption stays on the Consumption card.
+- **Station logo below the connection bar** (#230): when the connection bar is placed on the media card, a station's logo now starts below the bar instead of being hidden under it, and only shrinks if it no longer fits.
+
 ## 1.9.2-beta16 (2026-12-17)
 
 ## What's new
