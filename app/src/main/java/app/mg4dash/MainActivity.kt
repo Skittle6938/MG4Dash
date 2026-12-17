@@ -1283,7 +1283,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun powerOptions(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup {
         powerBuiltXpower = prefs.xpower
         val fx = app.mg4dash.ui.PowerFx
-        popup.toggle(getString(R.string.st_xpower), getString(R.string.st_xpower_desc), { prefs.xpower }) { prefs.xpower = it }
+        popup.toggle(getString(R.string.st_instant_cons), getString(R.string.st_instant_cons_desc), { prefs.instantCons }) { prefs.instantCons = it }
+            .toggle(getString(R.string.st_xpower), getString(R.string.st_xpower_desc), { prefs.xpower }) { prefs.xpower = it }
             .note(getString(R.string.st_power_fx_desc))
         listOf(fx.LIGHTNING to R.string.fx_lightning, fx.FLAMES to R.string.fx_flames, fx.HYPERSPACE to R.string.fx_hyperspace).forEach { (v, name) ->
             popup.check(getString(name), { v in prefs.powerFxSet }) { on ->
@@ -2718,6 +2719,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var maxChargeAmps: Float? = null
     private var wasCharging = false
 
+    /** The instant consumption's last seconds (#224). */
+    private val instantCons = app.mg4dash.energy.InstantCons()
+
+    /** Recent GPS speed (km/h), for old firmwares without the car's speed (as the energy counts, #19). */
+    private fun gpsKmh(): Float? = app.mg4dash.map.LocationRepo.location.value
+        ?.takeIf { it.hasSpeed() && android.os.SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 10_000_000_000L }?.speed?.times(3.6f)
+
     /** Battery power (voltage × current): positive = drawn, negative = recovered. */
     private suspend fun updatePower() {
         if (simpleMode) return
@@ -2748,9 +2756,14 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (!isShown(Card.POWER)) return
         }
         val regen = kw != null && kw < -0.05f && !plugged
-        powerValue?.put(kw?.let { String.format(Locale.getDefault(), "%.1f kW", kotlin.math.abs(it)) } ?.let { if (cardPower) scaleUnit(it) else it } ?: "—")
+        // Instant consumption instead of the power, when chosen (#224): above 10 km/h only, the power below
+        val cons = if (!prefs.instantCons || plugged) { instantCons.clear(); null }
+            else instantCons.add(android.os.SystemClock.elapsedRealtime(), kw, CarBridge.state.value.speedKmh ?: gpsKmh())
+        val shown = cons?.let { app.mg4dash.energy.InstantCons.text(it, app.mg4dash.system.Units.miles(this)) }
+            ?: kw?.let { String.format(Locale.getDefault(), "%.1f kW", kotlin.math.abs(it)) }
+        powerValue?.put(shown?.let { if (cardPower) scaleUnit(it) else it } ?: "—")
         powerValue?.setTextColor(color(if (regen) R.color.accent_energy else R.color.text_value))
-        powerLabel?.put(getString(when { plugged -> R.string.sw_charging; regen -> R.string.sw_recovering; else -> R.string.sw_drawn }))
+        powerLabel?.put(getString(when { plugged -> R.string.sw_charging; cons != null -> R.string.sw_instant; regen -> R.string.sw_recovering; else -> R.string.sw_drawn }))
         powerBar?.kw = if (plugged) 0f else kw ?: 0f
         val bar = powerBar; val under = powerExtra
         if (bar != null && under != null) powerFx?.let { fx ->

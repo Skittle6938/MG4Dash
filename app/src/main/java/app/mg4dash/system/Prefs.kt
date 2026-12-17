@@ -399,6 +399,9 @@ class Prefs(context: Context) {
     /** Power card: voltage and current (current, min / max) under the bar; off by default. */
     var powerVa by bool("power_va", false)
 
+    /** The live power shows the instant consumption above 10 km/h (#224); off by default. */
+    var instantCons by bool("instant_cons", false)
+
     /**
      * The trip card (now "Energy use", the trip's consumption split) among the home's defaults and ticked in Cards
      * offered: kept for the installs updated to this version, not for new ones (12/12: it was mistaken for the

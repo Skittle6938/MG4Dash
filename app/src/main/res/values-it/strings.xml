@@ -469,6 +469,7 @@
     <string name="sw_power">POTENZA IN TEMPO REALE</string>
     <string name="sw_drawn">CONSUMATA</string>
     <string name="sw_recovering">RECUPERATA</string>
+    <string name="sw_instant">CONSUMO ISTANTANEO</string>
     <string name="sw_charging">IN RICARICA</string>
     <string name="sw_trip_avg">MEDIA VIAGGIO</string>
     <string name="sw_phone">TELEFONO</string>
@@ -845,6 +846,8 @@
     <string name="projection_no_phone">Nessun telefono collegato ad Android Auto o CarPlay</string>
     <string name="st_power_va">Tensione e corrente sotto la barra di potenza</string>
     <string name="st_power_va_desc">Attuali, minimo e massimo del viaggio. Disattivato: potenza e consumo medio più grandi.</string>
+    <string name="st_instant_cons">Consumo istantaneo al posto della potenza</string>
+    <string name="st_instant_cons_desc">Sopra i 10 km/h, il consumo del momento, mediato su 3 s, negativo in recupero. Sotto, la potenza.</string>
     <string name="en_clear_curve">Cancella la curva</string>
     <string name="en_clear_confirm">Cancellare la curva «%1$s» e i suoi totali (kWh, km)?</string>
     <string name="st_cc_stopped">Curva dei consumi: anche da fermo</string>

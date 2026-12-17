@@ -469,6 +469,7 @@
     <string name="sw_power">LIVE VERMOGEN</string>
     <string name="sw_drawn">VERBRUIKT</string>
     <string name="sw_recovering">TERUGGEWONNEN</string>
+    <string name="sw_instant">ACTUEEL VERBRUIK</string>
     <string name="sw_charging">LADEN</string>
     <string name="sw_trip_avg">RITGEMIDDELDE</string>
     <string name="sw_phone">TELEFOON</string>
@@ -845,6 +846,8 @@
     <string name="projection_no_phone">Geen telefoon verbonden voor Android Auto of CarPlay</string>
     <string name="st_power_va">Spanning en stroom onder de vermogensbalk</string>
     <string name="st_power_va_desc">Huidig, laagste en hoogste van de rit. Uit: vermogen en gemiddeld verbruik groter.</string>
+    <string name="st_instant_cons">Actueel verbruik in plaats van vermogen</string>
+    <string name="st_instant_cons_desc">Boven 10 km/u het verbruik van het moment, gemiddeld over 3 s, negatief bij terugwinnen. Daaronder het vermogen.</string>
     <string name="en_clear_curve">Curve wissen</string>
     <string name="en_clear_confirm">De curve „%1$s” en de totalen (kWh, km) wissen?</string>
     <string name="st_cc_stopped">Verbruikscurve: ook stilstaand</string>

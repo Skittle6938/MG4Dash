@@ -469,6 +469,7 @@
     <string name="sw_power">LIVE POWER</string>
     <string name="sw_drawn">DRAWN</string>
     <string name="sw_recovering">RECOVERED</string>
+    <string name="sw_instant">INSTANT CONSUMPTION</string>
     <string name="sw_charging">CHARGING</string>
     <string name="sw_trip_avg">TRIP AVERAGE</string>
     <string name="sw_phone">PHONE</string>
@@ -845,6 +846,8 @@
     <string name="projection_no_phone">No phone connected for Android Auto or CarPlay</string>
     <string name="st_power_va">Voltage and current under the power bar</string>
     <string name="st_power_va_desc">Current, lowest and highest of the trip. Off: power and average consumption shown bigger.</string>
+    <string name="st_instant_cons">Instant consumption instead of power</string>
+    <string name="st_instant_cons_desc">Above 10 km/h (6 mph), the consumption of the moment, averaged over 3 s, negative while recovering. Below, the power.</string>
     <string name="en_clear_curve">Clear the curve</string>
     <string name="en_clear_confirm">Clear the \"%1$s\" curve and its totals (kWh, km)?</string>
     <string name="st_cc_stopped">Consumption curve: also when stopped</string>
