@@ -226,7 +226,7 @@ object CarWindows {
                     Plan.None -> {}
                     is Plan.Full -> move(w, p.open) {}
                     is Plan.Part -> { stop(w, "replaced"); hold(w, p.open, p.ms, courseFor(w, p.open), target) }
-                    is Plan.CloseThenOpen -> move(w, false) { _ -> hold(w, true, p.ms, courseFor(w, true), target) }
+                    is Plan.CloseThenOpen -> move(w, false) { full -> if (full) hold(w, true, p.ms, courseFor(w, true), target) }
                 }
             }
         }

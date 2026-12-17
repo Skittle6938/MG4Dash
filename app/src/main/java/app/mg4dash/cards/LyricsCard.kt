@@ -723,7 +723,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
                 if (LyricsOverlay.active) LyricsOverlay.refreshPrevious()
             }
             .slider(activity.getString(R.string.ly_overlay_size), 14,
-                { ((prefs.overlayScale - .70f) / .05f).toInt().coerceIn(0, 14) }, { "${70 + it * 5}%" }) { value ->
+                { kotlin.math.round((prefs.overlayScale - .70f) / .05f).toInt().coerceIn(0, 14) }, { "${70 + it * 5}%" }) { value ->
                 val scale = (.70f + value * .05f).coerceIn(.70f, 1.40f)
                 prefs.overlayScale = scale
                 if (LyricsOverlay.active) LyricsOverlay.setScale(scale)

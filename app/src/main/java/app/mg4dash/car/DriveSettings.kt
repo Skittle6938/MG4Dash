@@ -501,30 +501,21 @@ object DriveSettings {
     // ── Writes ──
 
     /** setDriveMode (l. 1909). */
-    fun setDriveMode(mode: Int): Boolean {
-        val ok = setCpm(PROP_DRIVE_MODE, mode, "drive mode")
-        if (!ok) binderTransact(TX_SET_DRIVE_MODE, mode)
-        return ok
-    }
+    fun setDriveMode(mode: Int): Boolean =
+        setCpm(PROP_DRIVE_MODE, mode, "drive mode") || binderTransact(TX_SET_DRIVE_MODE, mode)
 
     /** setOnePedal (l. 2156). */
     fun setOnePedal(on: Boolean): Boolean {
         val v = if (on) 1 else 0
-        val ok = setCpm(PROP_ONE_PEDAL, v, "one pedal")
-        if (!ok) binderTransact(TX_SET_ONE_PEDAL, v)
-        return ok
+        return setCpm(PROP_ONE_PEDAL, v, "one pedal") || binderTransact(TX_SET_ONE_PEDAL, v)
     }
 
     /** setRegenLevel (l. 2139): 0..3, or [REGEN_ONE_PEDAL]. */
     fun setRegenLevel(level: Int): Boolean = if (level == REGEN_ONE_PEDAL) {
-        val ok = setOnePedal(true)
-        if (!ok) { setCpm(PROP_REGEN_LEVEL, level, "regen"); binderTransact(TX_SET_REGEN_LEVEL, level) }
-        ok
+        setOnePedal(true) || setCpm(PROP_REGEN_LEVEL, level, "regen") || binderTransact(TX_SET_REGEN_LEVEL, level)
     } else {
         setOnePedal(false)
-        val ok = setCpm(PROP_REGEN_LEVEL, level, "regen")
-        if (!ok) binderTransact(TX_SET_REGEN_LEVEL, level)
-        ok
+        setCpm(PROP_REGEN_LEVEL, level, "regen") || binderTransact(TX_SET_REGEN_LEVEL, level)
     }
 
     /** setCustom (l. 1986): [index] 0 comfort, 1 normal, 2 sport. */
@@ -572,7 +563,7 @@ object DriveSettings {
             val m = if (mode == AEB_ALARM_BRAKE) 2 else 1
             callVsmVoid("setFcwAutoBrakeMode", m) or callVsmVoid("setFcwState", 2)
         }
-        Route.VSM_68 -> callVsm("setFcwAutoBrakeMode", if (mode == AEB_ALARM_BRAKE) 2 else 1) != null
+        Route.VSM_68 -> callVsmVoid("setFcwAutoBrakeMode", if (mode == AEB_ALARM_BRAKE) 2 else 1)
         Route.VPM_133 -> if (mode == AEB_ALARM_BRAKE) {
             setVpmRecovery(PROP_AEB_SYS_MODE, AEB_ALARM_BRAKE) or setVpmRecovery(PROP_AEB_MODE, AEB_ALARM_BRAKE)
         } else setVpmRecovery(PROP_AEB_MODE, AEB_ALARM)

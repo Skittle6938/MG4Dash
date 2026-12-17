@@ -340,39 +340,45 @@ object Download {
             }
         }
         val plain = sock ?: throw Failure(Reason.NO_ANSWER)
-        plain.soTimeout = STALL_MS
-        val s: Socket = if (!https) plain else {
-            val ssl = (javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory).createSocket(plain, host, port, true) as javax.net.ssl.SSLSocket
-            ssl.startHandshake()
-            if (!javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier().verify(host, ssl.session)) {
-                ssl.close(); throw javax.net.ssl.SSLPeerUnverifiedException("certificate does not match $host")
+        var s: Socket = plain
+        try {
+            plain.soTimeout = STALL_MS
+            if (https) {
+                val ssl = (javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory).createSocket(plain, host, port, true) as javax.net.ssl.SSLSocket
+                s = ssl
+                ssl.startHandshake()
+                if (!javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier().verify(host, ssl.session)) {
+                    throw javax.net.ssl.SSLPeerUnverifiedException("certificate does not match $host")
+                }
             }
-            ssl
+            val path = (url.path.ifEmpty { "/" }) + (url.query?.let { "?$it" } ?: "")
+            val req = buildString {
+                append("GET ").append(path).append(" HTTP/1.1\r\n")
+                append("Host: ").append(host).append("\r\n")
+                append("User-Agent: MG4Dash\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n")
+                if (from > 0) append("Range: bytes=").append(from).append("-\r\n")
+                if (from > 0 && ifRange != null) append("If-Range: ").append(ifRange).append("\r\n")
+                append("\r\n")
+            }
+            s.getOutputStream().apply { write(req.toByteArray(Charsets.ISO_8859_1)); flush() }
+            val input = BufferedInputStream(s.getInputStream())
+            val status = line(input) ?: throw IOException("no answer from $host")
+            val code = status.split(' ').getOrNull(1)?.toIntOrNull() ?: throw IOException("bad answer: $status")
+            val headers = HashMap<String, String>()
+            while (true) {
+                val h = line(input) ?: break
+                if (h.isEmpty()) break
+                val i = h.indexOf(':'); if (i > 0) headers[h.substring(0, i).trim().lowercase()] = h.substring(i + 1).trim()
+            }
+            val body: InputStream = when {
+                headers["transfer-encoding"]?.contains("chunked", true) == true -> Chunked(input)
+                else -> input
+            }
+            return Response(code, headers, body, s)
+        } catch (t: Throwable) {
+            try { s.close() } catch (_: Exception) {}
+            throw t
         }
-        val path = (url.path.ifEmpty { "/" }) + (url.query?.let { "?$it" } ?: "")
-        val req = buildString {
-            append("GET ").append(path).append(" HTTP/1.1\r\n")
-            append("Host: ").append(host).append("\r\n")
-            append("User-Agent: MG4Dash\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n")
-            if (from > 0) append("Range: bytes=").append(from).append("-\r\n")
-            if (from > 0 && ifRange != null) append("If-Range: ").append(ifRange).append("\r\n")
-            append("\r\n")
-        }
-        s.getOutputStream().apply { write(req.toByteArray(Charsets.ISO_8859_1)); flush() }
-        val input = BufferedInputStream(s.getInputStream())
-        val status = line(input) ?: throw IOException("no answer from $host")
-        val code = status.split(' ').getOrNull(1)?.toIntOrNull() ?: throw IOException("bad answer: $status")
-        val headers = HashMap<String, String>()
-        while (true) {
-            val h = line(input) ?: break
-            if (h.isEmpty()) break
-            val i = h.indexOf(':'); if (i > 0) headers[h.substring(0, i).trim().lowercase()] = h.substring(i + 1).trim()
-        }
-        val body: InputStream = when {
-            headers["transfer-encoding"]?.contains("chunked", true) == true -> Chunked(input)
-            else -> input
-        }
-        return Response(code, headers, body, s)
     }
 
     /** A header line, without its CR LF; null at the end of the stream. */

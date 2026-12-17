@@ -259,7 +259,7 @@ object ConsumptionCurve {
                 when (clearRequest) {
                     0 -> { charge = emptyList(); chargeTimes = emptyList(); chargeMix = emptyList() }
                     1 -> { trip = emptyList(); tripMix = emptyList() }
-                    2 -> { trips.clear(); tripMixes.clear() }
+                    2 -> { trips.clear(); tripMixes.clear(); tripDists.clear() }
                 }
                 if (clearRequest >= 0) { clearRequest = -1; changed = true }
                 val net = start.netKwh
