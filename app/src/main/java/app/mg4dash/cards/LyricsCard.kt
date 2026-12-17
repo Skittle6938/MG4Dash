@@ -723,7 +723,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
                 if (LyricsOverlay.active) LyricsOverlay.refreshPrevious()
             }
             .slider(activity.getString(R.string.ly_overlay_size), 14,
-                { kotlin.math.round((prefs.overlayScale - .70f) / .05f).toInt().coerceIn(0, 14) }, { "${70 + it * 5}%" }) { value ->
+                { lyricsSizeStep(prefs.overlayScale) }, { "${70 + it * 5}%" }) { value ->
                 val scale = (.70f + value * .05f).coerceIn(.70f, 1.40f)
                 prefs.overlayScale = scale
                 if (LyricsOverlay.active) LyricsOverlay.setScale(scale)
@@ -764,3 +764,6 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
 /** The row of the next lyric line, under the current one (3), and its strength (25/11: too small and dark to read ahead). */
 private const val NEXT = 4
 private const val NEXT_ALPHA = .72f
+
+/** The overlay size slider's step (0 at 70 % to 14 at 140 %) for [scale], rounded so that 1.05 is 105 %, not 100 %. */
+internal fun lyricsSizeStep(scale: Float): Int = kotlin.math.round((scale - .70f) / .05f).toInt().coerceIn(0, 14)

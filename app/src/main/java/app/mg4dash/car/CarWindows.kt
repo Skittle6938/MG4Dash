@@ -47,9 +47,9 @@ object CarWindows {
     @androidx.annotation.VisibleForTesting internal var testDriver: (() -> Float?)? = null
     private val worker: Handler get() = testWorker ?: realWorker
 
-    /** Tests: positions back to closed, no move running. */
-    @androidx.annotation.VisibleForTesting internal fun reset() {
-        repeats.clear(); timers.clear(); dones.clear(); courses.clear(); estimates.values.forEach { it.set(0f) }
+    /** Tests: positions back to closed ([position], null: unknown), no move running. */
+    @androidx.annotation.VisibleForTesting internal fun reset(position: Float? = 0f) {
+        repeats.clear(); timers.clear(); dones.clear(); courses.clear(); estimates.values.forEach { it.set(position) }
     }
     private val estimates = Win.entries.associateWith { WindowEstimate() }
     /** Moves running: the next repeat, by window. Only on [worker]. */

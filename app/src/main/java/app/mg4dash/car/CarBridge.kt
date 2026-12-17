@@ -568,9 +568,13 @@ object CarBridge {
 
     private val towingProbe = DeclaredProbe("byte", "towing config")
 
-    /** Towing mode offered ([TowingMode], parking sensors fitted): the byte stable over [DeclaredProbe.STABLE_MS], kept. All firmwares. */
+    /**
+     * Towing mode offered ([TowingMode], parking sensors fitted): the byte stable over [DeclaredProbe.STABLE_MS], kept.
+     * Not on the older firmwares (LEGACY): SWI68 R46 reads 255 there, which would hide the tile, while towing mode goes
+     * through the switch (setTowingModeSwitch, #214); the tile stays offered.
+     */
     private fun detectTowing() {
-        if (BuildConfig.MOCK) return
+        if (BuildConfig.MOCK || !towingDetected(TowingMode.legacy())) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (!towingProbe.due(now)) return
         val ctx = appContext ?: return
@@ -582,6 +586,9 @@ object CarBridge {
             TowingMode.kept(v)
         }
     }
+
+    /** Whether the towing byte is read and kept on this firmware family: not on LEGACY ([detectTowing]). */
+    internal fun towingDetected(legacy: Boolean): Boolean = !legacy
 
     /** For the compatibility report: the towing (PDC) byte now and kept, the RDA byte, PDC and RDA readings. */
     fun towingText(): String {
@@ -875,6 +882,14 @@ object CarBridge {
     internal fun restoreAfterProbe(read: Float?, testValues: Collection<Float>, driverTemp: Boolean): Boolean =
         !driverTemp && read != null && testValues.any { Math.abs(read - it) <= 0.51f }
 
+    /**
+     * After the test, stopped or done: the driver's set point written again only when the car still reads one of the
+     * test's values and not already the driver's own ([orig]). At a normal end the set point is back and the climate
+     * switched off: nothing more is sent, so it is not switched on again.
+     */
+    internal fun putBackAfterProbe(read: Float?, orig: Float, tested: Collection<Float>, driverTemp: Boolean): Boolean =
+        read != null && Math.abs(read - orig) > 0.51f && restoreAfterProbe(read, tested, driverTemp)
+
     private suspend fun probe(legacy: Boolean, orig: Float) {
         val tested = mutableListOf<Float>()
         fun write(v: Float) {
@@ -891,7 +906,7 @@ object CarBridge {
         try { probeSteps(legacy, orig, ::send, ::write, ::read) } finally {
             // Stopped or done: the driver's set point back unless the driver chose one meanwhile
             val r = read()
-            if (r != null && Math.abs(r - orig) > 0.51f && restoreAfterProbe(r, tested, driverTempSinceProbe())) { write(orig); Log.i(TAG, "set point limits test: $orig put back (read $r)") }
+            if (putBackAfterProbe(r, orig, tested, driverTempSinceProbe())) { write(orig); Log.i(TAG, "set point limits test: $orig put back (read $r)") }
         }
     }
 

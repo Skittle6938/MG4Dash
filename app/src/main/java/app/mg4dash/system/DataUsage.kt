@@ -185,6 +185,16 @@ object DataUsage {
     internal var now: () -> Calendar = { Calendar.getInstance() }
 
     /** yyyymm of [c]. */
+    /**
+     * Where a day's reading starts: a reset ([resetAt], 0 none) cuts only the days of its own month, so a reset on the
+     * 3rd keeps the days of the month before.
+     */
+    internal fun readFrom(dayStart: Calendar, resetAt: Long): Long {
+        if (resetAt <= 0L) return dayStart.timeInMillis
+        val resetMonth = ym(Calendar.getInstance().apply { timeInMillis = resetAt })
+        return if (ym(dayStart) == resetMonth) maxOf(dayStart.timeInMillis, resetAt) else dayStart.timeInMillis
+    }
+
     fun ym(c: Calendar) = c.get(Calendar.YEAR) * 100 + (c.get(Calendar.MONTH) + 1)
 
     /** The days (yyyymmdd) of month [month] (yyyymm), the 1st first. */
@@ -234,14 +244,13 @@ object DataUsage {
         val month = ym(today)
         if (BuildConfig.MOCK) return month(context, month)
         val resetAt = sp.getLong("reset_at", 0L)
-        val resetMonth = if (resetAt > 0L) ym(Calendar.getInstance().apply { timeInMillis = resetAt }) else 0
         val available = try {
             Stats(context).use { stats ->
                 val e = sp.edit()
                 val webUid = try { context.packageManager.getPackageUid(WebViewer.PKG, 0) } catch (_: Exception) { -1 }
                 for (back in 0 until REREAD_DAYS) {
                     val start = dayStart(today, -back)
-                    val from = if (ym(start) == resetMonth) maxOf(start.timeInMillis, resetAt) else start.timeInMillis
+                    val from = readFrom(start, resetAt)
                     val to = dayStart(today, -back + 1).timeInMillis
                     for ((prefix, net) in listOf("d" to stats.mobile, "w" to stats.wifi)) {
                         val bytes = LongArray(Use.values().size)

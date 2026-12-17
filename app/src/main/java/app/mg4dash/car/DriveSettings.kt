@@ -512,10 +512,23 @@ object DriveSettings {
 
     /** setRegenLevel (l. 2139): 0..3, or [REGEN_ONE_PEDAL]. */
     fun setRegenLevel(level: Int): Boolean = if (level == REGEN_ONE_PEDAL) {
-        setOnePedal(true) || setCpm(PROP_REGEN_LEVEL, level, "regen") || binderTransact(TX_SET_REGEN_LEVEL, level)
+        onePedalRegen({ setCpm(PROP_ONE_PEDAL, 1, "one pedal") }, { binderTransact(TX_SET_ONE_PEDAL, 1) },
+            { setCpm(PROP_REGEN_LEVEL, level, "regen") }, { binderTransact(TX_SET_REGEN_LEVEL, level) })
     } else {
         setOnePedal(false)
         setCpm(PROP_REGEN_LEVEL, level, "regen") || binderTransact(TX_SET_REGEN_LEVEL, level)
+    }
+
+    /**
+     * One pedal: the CPM write first; when it is refused, the three fallbacks all go as before (one-pedal binder, CPM
+     * regen, regen binder), none cut short by another's success. True when any of them went through.
+     */
+    internal fun onePedalRegen(cpm: () -> Boolean, binderOnePedal: () -> Boolean, cpmRegen: () -> Boolean, binderRegen: () -> Boolean): Boolean {
+        if (cpm()) return true
+        val a = binderOnePedal()
+        val b = cpmRegen()
+        val c = binderRegen()
+        return a || b || c
     }
 
     /** setCustom (l. 1986): [index] 0 comfort, 1 normal, 2 sport. */
