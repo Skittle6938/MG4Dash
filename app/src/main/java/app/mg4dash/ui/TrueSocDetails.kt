@@ -30,7 +30,8 @@ object TrueSocDetails {
         val body = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         val leftCol = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         val rightCol = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        val curve = Curve(a, { TrueSocStore.table }, { TrueSocStore.car(app.mg4dash.car.CarBridge.state.value) })
+        // The curve and the line "now" with the table in use (the % shown everywhere); the bands are the learnt ones
+        val curve = Curve(a, { TrueSocStore.shared }, { TrueSocStore.car(app.mg4dash.car.CarBridge.state.value) })
         val now = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); gravity = Gravity.CENTER }
         val table = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         val foot = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); gravity = Gravity.CENTER }
@@ -39,7 +40,7 @@ object TrueSocDetails {
         fun paint() {
             curve.invalidate()
             val car = TrueSocStore.car(app.mg4dash.car.CarBridge.state.value)
-            now.text = car?.let { a.getString(R.string.tsoc_now, f1(it) + " %", f1(TrueSoc.toTrue(it, TrueSocStore.table)) + " %") } ?: ""
+            now.text = car?.let { a.getString(R.string.tsoc_now, f1(it) + " %", f1(TrueSoc.toTrue(it, TrueSocStore.shared)) + " %") } ?: ""
             now.visibility = if (car == null) View.GONE else View.VISIBLE
             table.removeAllViews()
             val bands = TrueSocStore.bands(a)

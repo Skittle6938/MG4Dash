@@ -68,29 +68,55 @@ class InstantConsTest {
         assertEquals("— mi/kWh", InstantCons.text(-8f, true, Locale.US))
         assertEquals("— mi/kWh", InstantCons.text(0.2f, true, Locale.US))
         assertEquals("124.3 mi/kWh", InstantCons.text(0.5f, true, Locale.US))
+        // No decimal from 100
+        assertEquals("99.9 kWh/100", InstantCons.text(99.9f, false, Locale.US))
+        assertEquals("250 kWh/100", InstantCons.text(250f, false, Locale.US))
+        assertEquals("-100 kWh/100", InstantCons.text(-100f, false, Locale.US))
     }
 
-    /** The Power card and the energy card with the power, the option on, driving at 80 km/h (to look at the sizes). */
+    /** In traffic around 10 km/h: shown from 10, kept down to 8, the window started again once left. */
+    @Test fun noFlickerAround10Kmh() {
+        val c = InstantCons()
+        assertNull("9 km/h, not shown yet", c.add(0, 2f, 9f))
+        assertEquals(20f, c.add(1000, 2f, 10f)!!, 0.001f)
+        assertEquals("9 km/h, kept", 20f, c.add(2000, 1.8f, 9f)!!, 0.001f)
+        assertEquals("8 km/h, kept", 20f, c.add(3000, 1.6f, 8f)!!, 0.001f)
+        assertNull("7.9 km/h: the power", c.add(4000, 1.58f, 7.9f))
+        assertNull("9 km/h after leaving: not yet", c.add(5000, 1.8f, 9f))
+        // Window started again: only the new reading
+        assertEquals(30f, c.add(6000, 3f, 10f)!!, 0.001f)
+    }
+
+    /**
+     * The Power card in its narrowest place (the "small" one) and the energy card with the power, the option on, with
+     * the longest values met (recovering near 20 km/h, accelerating from 10 km/h), in the longest languages.
+     */
     @org.junit.experimental.categories.Category(Screenshot::class)
     @Test fun shots() {
         val app = RuntimeEnvironment.getApplication()
-        for ((name, inEnergy) in listOf("power_card" to false, "energy_card" to true)) {
+        for (lang in listOf("en", "es", "de")) for ((name, inEnergy) in listOf("power_card" to false, "energy_card" to true)) for (v in listOf(-100f, 250f)) {
+            RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
             Prefs(app).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("theme_mode", 1)
                 .putInt("home_style", 0).putString("home_layout", "full").putBoolean("instant_cons", true).putBoolean("energy_card_power", inEnergy)
-                .putString("slots_full", "tl=climate;tc=energy;tr=media;bl=power;bc=hourly,daily;br=trip,phone").commit()
+                .putString("slots_full", if (inEnergy) "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=hourly;br=trip,phone"
+                    else "tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=power;br=trip,phone").commit()
             val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
             val label = a.javaClass.getDeclaredField("powerLabel").apply { isAccessible = true }
             val value = a.javaClass.getDeclaredField("powerValue").apply { isAccessible = true }
+            val put = a.javaClass.getDeclaredMethod("scaleUnit", CharSequence::class.java).apply { isAccessible = true }
             repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-            // What updatePower shows at 80 km/h drawing 12 kW
-            (value.get(a) as android.widget.TextView?)?.text = InstantCons.text(InstantCons.per100(12f, 80f)!!, false)
-            (label.get(a) as android.widget.TextView?)?.text = a.getString(R.string.sw_instant)
             val root = a.window.decorView
             root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
             root.layout(0, 0, 1920, 720)
             shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
+            // After the last idle: the power loop would put its own reading back
+            val t = InstantCons.text(v, false)
+            (value.get(a) as android.widget.TextView?)?.text = if (inEnergy) t else put.invoke(a, t) as CharSequence
+            (label.get(a) as android.widget.TextView?)?.text = a.getString(R.string.sw_instant)
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 1920, 720)
             val bmp = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
-            File(File("build/screenshots").apply { mkdirs() }, "instant_cons_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(File("build/screenshots").apply { mkdirs() }, "instant_cons_${name}_${lang}_${v.toInt()}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             a.finish()
         }
     }

@@ -2,6 +2,7 @@ package app.mg4dash
 
 import android.provider.Settings
 import app.mg4dash.car.VehicleState
+import app.mg4dash.energy.EnergyMonitor
 import app.mg4dash.energy.TrueSoc
 import app.mg4dash.map.NavRepo
 import app.mg4dash.system.Prefs
@@ -214,5 +215,61 @@ class TrueSocTest {
         TrueSocStore.forTests(false, t)
         assertEquals(40, NavRepo.fromExtras(extras(null)).arrivalBattery)
         assertEquals(Math.round(TrueSoc.toCar(40f, t)), NavRepo.fromExtras(extras("true")).arrivalBattery)
+    }
+
+    /** The % shown follows the key's table (what MG4Link reads) until the key is written again, not each 30 s recompute. */
+    @Test fun shownFollowsTheSharedTable() {
+        Settings.Global.putString(app.contentResolver, TrueSoc.KEY, null)
+        TrueSocStore.forTests(true, TrueSoc.IDENTITY)
+        TrueSocStore.setOn(app, true)
+        assertArrayEquals(TrueSoc.IDENTITY, TrueSocStore.read(app)!!.table, 0f)
+        // The learnt table moved by more than 0.5, but the key was written under an hour ago: shown stays on the key's
+        val moved = TrueSoc.table(TrueSoc.bands(TrueSoc.Bins(), 61f, 64))
+        assertTrue(Math.abs(moved[10] - 50f) >= 1f)
+        TrueSocStore.learntForTests(moved)
+        TrueSocStore.sync(app)
+        assertArrayEquals(TrueSoc.IDENTITY, TrueSocStore.shared, 0f)
+        assertEquals(50f, TrueSocStore.shown(50f), 0f)
+        assertEquals(50, TrueSocStore.fromLink(50, linkTrue = false))
+        // A forced write (option set, reset): the new table at once, in the key and in what's shown
+        TrueSocStore.setOn(app, true)
+        assertArrayEquals(moved, TrueSocStore.read(app)!!.table, 0f)
+        assertArrayEquals(moved, TrueSocStore.shared, 0f)
+        assertEquals(TrueSoc.toTrue(50f, moved), TrueSocStore.shown(50f), 0f)
+    }
+
+    @Test fun startTakesTheKeysTableElseTheLearntOne() {
+        // No valid key: the learnt (computed) table
+        Settings.Global.putString(app.contentResolver, TrueSoc.KEY, "garbage")
+        TrueSocStore.forTests()
+        TrueSocStore.start(app)
+        assertArrayEquals(TrueSocStore.table, TrueSocStore.shared, 0f)
+        // A valid key, in maintenance mode (nothing written): its table is the one in use
+        val key = TrueSoc.IDENTITY.copyOf().also { it[10] = 47f }
+        Settings.Global.putString(app.contentResolver, TrueSoc.KEY, TrueSoc.keyText(true, key))
+        Prefs(app).valetMode = true
+        try {
+            TrueSocStore.forTests()
+            TrueSocStore.start(app)
+            assertArrayEquals(key, TrueSocStore.shared, 0f)
+            assertEquals("key left alone", TrueSoc.keyText(true, key), Settings.Global.getString(app.contentResolver, TrueSoc.KEY))
+        } finally { Prefs(app).valetMode = false }
+    }
+
+    @Test fun tripStartInTheScaleShown() {
+        val t = TrueSoc.table(TrueSoc.bands(TrueSoc.Bins(), 61f, 64))
+        val f = EnergyMonitor::class.java.getDeclaredField("_tripStartSoc").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val flow = f.get(EnergyMonitor) as kotlinx.coroutines.flow.MutableStateFlow<Int?>
+        val before = flow.value
+        try {
+            flow.value = 40
+            TrueSocStore.forTests(false, t)
+            assertEquals(40f, TrueSocStore.tripStart()!!, 0f)
+            TrueSocStore.forTests(true, t)
+            assertEquals(TrueSoc.toTrue(40f, t), TrueSocStore.tripStart()!!, 0f)
+            flow.value = null
+            assertNull(TrueSocStore.tripStart())
+        } finally { flow.value = before }
     }
 }

@@ -30,7 +30,7 @@ class CarCardOptionsTest {
     private val opts get() = CardPrefs(ctx, HomeSlots.Card.CAR)
 
     @Before fun clean() { ctx.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE).edit().clear().commit() }
-    @After fun reset() { CarCard.debugLiveKw = 0f; CarCard.debugTurn = null }
+    @After fun reset() { CarCard.debugLiveKw = 0f; CarCard.debugTurn = null; CarCard.debugSpeed = null }
 
     private fun card(): CarCard {
         val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
@@ -102,6 +102,23 @@ class CarCardOptionsTest {
         val c = card()
         assertTrue(c.carBox.width() <= before)
         assertTrue(c.powerRow != null)
+    }
+
+    /** #224: the instant consumption instead of the kW under the car, the Power card's setting, from 10 km/h. */
+    @Test fun instantConsumptionUnderTheCar() {
+        opts.setBool(CarCard.LIVE_POWER, true)
+        app.mg4dash.system.Prefs(ctx).instantCons = true
+        CarCard.debugLiveKw = 12f; CarCard.debugSpeed = 80f
+        val c = card()
+        assertEquals("15.0 kWh/100", c.powerRow?.replace(',', '.'))
+        CarCard.debugLiveKw = -20f; CarCard.debugSpeed = 20f
+        val r = card()
+        assertEquals("-100 kWh/100", r.powerRow)
+        CarCard.debugSpeed = 5f
+        assertEquals("below 10 km/h: the power", "−20 kW", card().powerRow)
+        app.mg4dash.system.Prefs(ctx).instantCons = false
+        CarCard.debugSpeed = 80f
+        assertEquals("−20 kW", card().powerRow)
     }
 
     /** the owner 19:17: each tyre's temperature under its pressure, "21°", an option on by default. */

@@ -447,7 +447,7 @@ class VehicleActivity : PageActivity() {
         range.text = s.rangeKm?.let { Units.distText(this, it.toFloat()) } ?: "—"
         soc.text = VehicleState.socLabel(s) ?: ""
         socGauge.soc = app.mg4dash.system.TrueSocStore.shown(s) ?: 0f
-        socGauge.tripStart = app.mg4dash.energy.EnergyMonitor.tripStartSoc.value?.toFloat()
+        socGauge.tripStart = app.mg4dash.system.TrueSocStore.tripStart()
         cons.text = ConsumptionEstimator.average.value?.let { "${Units.consText(this, it)} ${Units.consUnit(this)}" } ?: "—"
         odo.value.text = s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(this, it.toFloat())), Units.distUnit(this)) } ?: "—"
         speed.value.text = s.speedKmh?.let { Units.speedText(this, it) } ?: "—"

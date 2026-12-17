@@ -12,6 +12,10 @@ import app.mg4dash.energy.TrueSoc
  *
  * The one place that tells what % is shown: [shown] (the true SOC with the option on, else the car's). What is sent
  * to the car, recorded, or used for the capacity, health and learning keeps the car's % ([car]).
+ *
+ * Two tables: [table], learnt and recomputed every 30 s (learning, the details page's bands), and [shared], the one in
+ * use: the table of the key, as MG4Link reads it (rewritten at most once an hour, [TrueSoc.rewrite]). Every % shown
+ * goes through [shared], so Dash and MG4Link show the same figure.
  */
 object TrueSocStore {
     private const val TAG = "TrueSoc"
@@ -19,8 +23,13 @@ object TrueSocStore {
     const val PREF = "true_soc"
 
     @Volatile private var bins: TrueSoc.Bins? = null
-    /** The table used now, recomputed at each save and on a change of battery or capacity. */
+    /** The table learnt, recomputed at each save: for the learning and the details page's bands. */
     @Volatile var table: FloatArray = TrueSoc.IDENTITY; private set
+    /**
+     * The table in use for every % shown: the one written to the key by [sync] (only once written), else the key's
+     * as read back; at start the key's (read in maintenance too), or the learnt one without a valid key.
+     */
+    @Volatile var shared: FloatArray = TrueSoc.IDENTITY; private set
     /** The option, cached (read on every frame shown). */
     @Volatile var on: Boolean = false; private set
     @Volatile private var started = false
@@ -33,6 +42,8 @@ object TrueSocStore {
         on = Prefs(c).raw.getBoolean(PREF, false)
         load(c)
         recompute(c)
+        // The key's table first (what MG4Link shows), read only, maintenance mode included
+        shared = read(c)?.table ?: table
         sync(c)
     }
 
@@ -101,10 +112,14 @@ object TrueSocStore {
     fun sync(c: Context, force: Boolean = false) {
         if (Maintenance.blocks(c, TAG)) return
         val t = table; val now = System.currentTimeMillis()
-        if (!force && !TrueSoc.rewrite(read(c), on, t, lastWrite, now)) return
+        val written = read(c)
+        if (!force && !TrueSoc.rewrite(written, on, t, lastWrite, now)) { written?.let { shared = it.table }; return }
         val text = TrueSoc.keyText(on, t)
-        try { Settings.Global.putString(c.contentResolver, TrueSoc.KEY, text); lastWrite = now; Log.i(TAG, "key written $text") }
-        catch (e: Throwable) { Log.w(TAG, "key not written: $e") }
+        try {
+            if (!Settings.Global.putString(c.contentResolver, TrueSoc.KEY, text)) throw IllegalStateException("refused")
+            lastWrite = now; shared = t.copyOf()
+            Log.i(TAG, "key written $text")
+        } catch (e: Throwable) { Log.w(TAG, "key not written: $e") }
     }
 
     /** The car's % now, to the tenth when the car gives it (and agrees with the whole %). */
@@ -115,21 +130,28 @@ object TrueSocStore {
     fun shown(s: VehicleState): Float? = car(s)?.let { shown(it) }
 
     /** A car's % ([soc], recorded or read) in the scale shown. */
-    fun shown(soc: Float): Float = if (on) TrueSoc.toTrue(soc, table) else soc
+    fun shown(soc: Float): Float = if (on) TrueSoc.toTrue(soc, shared) else soc
 
     /** A car's whole % in the scale shown, rounded. */
-    fun shown(soc: Int): Int = if (on) Math.round(TrueSoc.toTrue(soc.toFloat(), table)) else soc
+    fun shown(soc: Int): Int = if (on) Math.round(TrueSoc.toTrue(soc.toFloat(), shared)) else soc
+
+    /** The trip's start (EnergyMonitor, the car's %) in the scale shown: the gauges' start marker. */
+    fun tripStart(): Float? = app.mg4dash.energy.EnergyMonitor.tripStartSoc.value?.let { shown(it.toFloat()) }
 
     /** The whole % shown now. */
     fun shownPercent(s: VehicleState): Int? = if (!on) s.batteryPercent else shown(s)?.let { Math.round(it) }
 
     /** A battery % from MG4Link ([linkTrue]: in its true scale) in the scale shown. */
-    fun fromLink(pct: Int?, linkTrue: Boolean): Int? = pct?.let { TrueSoc.fromLink(it, linkTrue, on, table) }
+    fun fromLink(pct: Int?, linkTrue: Boolean): Int? = pct?.let { TrueSoc.fromLink(it, linkTrue, on, shared) }
 
-    /** The compatibility report's line: both % and the table. */
+    /** The compatibility report's line: both % (the true one with the table in use), the table in use and the one learnt. */
     fun report(s: VehicleState): String = "True SOC: option=${if (on) "on" else "off"} car=${car(s)?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—"} " +
-        "true=${car(s)?.let { String.format(java.util.Locale.ROOT, "%.1f", TrueSoc.toTrue(it, table)) } ?: "—"} table=${TrueSoc.keyText(on, table).substringAfterLast(';')}"
+        "true=${car(s)?.let { String.format(java.util.Locale.ROOT, "%.1f", TrueSoc.toTrue(it, shared)) } ?: "—"} " +
+        "shared=${TrueSoc.keyText(on, shared).substringAfterLast(';')} learnt=${TrueSoc.keyText(on, table).substringAfterLast(';')}"
 
     /** Tests: back to nothing known. */
-    internal fun forTests(onValue: Boolean = false, t: FloatArray = TrueSoc.IDENTITY) { on = onValue; table = t; bins = null; started = false; lastWrite = 0L }
+    internal fun forTests(onValue: Boolean = false, t: FloatArray = TrueSoc.IDENTITY) { on = onValue; table = t; shared = t; bins = null; started = false; lastWrite = 0L }
+
+    /** Tests: the learnt table moved (as a save would), the key left alone. */
+    internal fun learntForTests(t: FloatArray) { table = t }
 }

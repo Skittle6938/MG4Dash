@@ -134,6 +134,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         .toggle(context.getString(R.string.cc_opt_power), context.getString(R.string.cc_opt_power_desc), { livePower }) {
             opts.setBool(LIVE_POWER, it); readOptions(); if (it) readLiveSoon()
         }
+        // #224: the same setting as the Power card's, here too for who uses only this card
+        .toggle(context.getString(R.string.st_instant_cons), context.getString(R.string.st_instant_cons_desc), { app.mg4dash.system.Prefs(context).instantCons }) {
+            app.mg4dash.system.Prefs(context).instantCons = it; readLiveSoon()
+        }
         .toggle(context.getString(R.string.cc_opt_temps), context.getString(R.string.cc_opt_temps_desc), { tyreTemps }) {
             opts.setBool(TYRE_TEMPS, it); readOptions(); if (it) readTyresSoon()
         }
@@ -155,18 +159,30 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         requestLayout()
     }
 
-    private fun showLivePower(on: Boolean, kw: Float?) {
+    /** #224: the instant consumption instead of the kW, when chosen (the Power card's setting). */
+    private val instant = app.mg4dash.energy.InstantCons()
+
+    private fun showLivePower(on: Boolean, kw: Float?, kmh: Float? = null) {
         if (on) {
             val v = kw?.takeIf { kotlin.math.abs(it) >= .05f } ?: 0f
             bar.kw = v
-            barKw.text = (if (v < 0f) "−" else "") + power(kotlin.math.abs(v)) + " kW"
+            val cons = if (!app.mg4dash.system.Prefs(context).instantCons) { instant.clear(); null }
+                else instant.add(android.os.SystemClock.elapsedRealtime(), kw, kmh)
+            barKw.text = if (cons != null) smallUnit(app.mg4dash.energy.InstantCons.text(cons, app.mg4dash.system.Units.miles(context)))
+                else (if (v < 0f) "−" else "") + power(kotlin.math.abs(v)) + " kW"
             barKw.setTextColor(Themes.color(context, if (v < 0f) R.color.accent_energy else R.color.text_value))
-        }
+        } else instant.clear()
         if (on == powerShown) return
         powerShown = on
         bar.visibility = if (on) View.VISIBLE else View.GONE
         barKw.visibility = bar.visibility
         requestLayout()
+    }
+
+    /** "14.2 kWh/100": the unit smaller, as the energy card shows it, the value keeping the room. */
+    private fun smallUnit(t: String): CharSequence {
+        val i = t.lastIndexOf(' ').takeIf { it > 0 } ?: return t
+        return android.text.SpannableString(t).apply { setSpan(android.text.style.RelativeSizeSpan(0.55f), i, t.length, 0) }
     }
 
     private fun readLiveSoon() { if (live.running) kotlinx.coroutines.MainScope().launch { readLive() } }
@@ -183,7 +199,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
                 r to (if (v != null && a != null) v * a / 1000f else null)
             } catch (_: Exception) { null to null }
         }
-        showLivePower(ready == true && mode == null, kw)
+        showLivePower(ready == true && mode == null, kw, if (BuildConfig.MOCK) debugSpeed ?: CarBridge.state.value.speedKmh else app.mg4dash.energy.InstantCons.speedNow())
     }
 
     private fun pair(a: View, b: View) = LinearLayout(context).apply {
