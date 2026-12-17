@@ -48,6 +48,7 @@ class ScreenOffActivity : Activity() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         if (off) CarBridge.setDisplay(true)
         super.onDestroy()
     }

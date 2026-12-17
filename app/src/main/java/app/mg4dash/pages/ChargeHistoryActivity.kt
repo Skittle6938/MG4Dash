@@ -89,7 +89,7 @@ class ChargeHistoryActivity : PageActivity() {
     override fun buildBody() {
         monthLine = kit.text("", 17f, R.color.text_sub).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
         header.addView(monthLine, 2, kit.lp(0, -2, 1.4f, l = 12))
-        val (fRow, fSet) = kit.segmented(Filter.entries.map { getString(it.label) }) { i -> filter = Filter.entries[i]; refresh(keep = false) }
+        val (fRow, fSet) = kit.segmented(Filter.entries.map { getString(it.label) }) { i -> filter = Filter.entries[i]; setFilter(i); refresh(keep = false) }
         setFilter = fSet
         fSet(0)
         // As wide as their words, on one line (the row is not shared out in the header)
@@ -386,6 +386,7 @@ class ChargeHistoryActivity : PageActivity() {
         }
 
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            if (items.isEmpty()) return false
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downPos = pos; dragging = false; anim?.cancel() }
                 MotionEvent.ACTION_MOVE -> if (kotlin.math.abs(e.x - downX) > kit.dp(12)) dragging = true
@@ -395,6 +396,7 @@ class ChargeHistoryActivity : PageActivity() {
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (items.isEmpty()) return true
             val cw = (width * .38f).coerceAtLeast(1f) * .9f
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downPos = pos; anim?.cancel(); return true }
