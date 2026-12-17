@@ -294,6 +294,8 @@ object CarBridge {
                 if (tick % 3 == 0L) refreshEnergy()
                 // Every firmware, old SDK included (no HVAC service there: SWI68/133/165/181 are the 64s and 77s)
                 detectBatteryByVoltage()
+                detectOnePedal()
+                detectTowing()
             } catch (e: Exception) {
                 Log.w(TAG, "poll: ${e.message}")
             }
@@ -774,7 +776,7 @@ object CarBridge {
     }
 
     private fun refreshHvac() {
-        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig(); detectOnePedal(); detectTowing() }
+        if (hvac != null) { detectTempRange(); detectHeatEquipment(); detectLaneConfig() }
         val h = hvac ?: run {
             if (Firmware.family != Firmware.Family.A9) {
                 val reading = _state.begin()
@@ -886,14 +888,14 @@ object CarBridge {
         }
         fun read(): Float? = if (legacy) LegacyCar.drvTempRaw()?.takeIf { it > 0 }?.toFloat()
             else safe { hvac?.driverTemperature }?.takeIf { !it.isNaN() && it > 0f }
-        try { probeSteps(legacy, orig, ::send, ::read) } finally {
+        try { probeSteps(legacy, orig, ::send, ::write, ::read) } finally {
             // Stopped or done: the driver's set point back unless the driver chose one meanwhile
             val r = read()
-            if (restoreAfterProbe(r, tested, driverTempSinceProbe())) { write(orig); Log.i(TAG, "set point limits test: $orig put back (read $r)") }
+            if (r != null && Math.abs(r - orig) > 0.51f && restoreAfterProbe(r, tested, driverTempSinceProbe())) { write(orig); Log.i(TAG, "set point limits test: $orig put back (read $r)") }
         }
     }
 
-    private suspend fun probeSteps(legacy: Boolean, orig: Float, send: (Float) -> Unit, read: () -> Float?) {
+    private suspend fun probeSteps(legacy: Boolean, orig: Float, send: (Float) -> Unit, write: (Float) -> Unit, read: () -> Float?) {
         Log.i(TAG, "set point limits test (${if (legacy) "old SDK" else "A9"}), set point $orig")
         suspend fun limit(low: Boolean): Float? {
             // From a set point in the middle, so that any change read is the car's answer
@@ -912,7 +914,7 @@ object CarBridge {
         }
         val lo = limit(true)
         val hi = limit(false)
-        if (!driverSinceProbe()) send(orig)
+        if (!driverSinceProbe()) write(orig)
         delay(PROBE_WAIT_MS)
         // A set point sent turns the climate on: off again, as before the test
         val on = if (legacy) LegacyCar.powerOn() else safe { hvac?.hvacPowerStatus }
