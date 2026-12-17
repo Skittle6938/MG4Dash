@@ -8,10 +8,13 @@ import android.content.pm.PackageManager
  * car's own radio app, and a press of the wheel's right joystick reaches both (Radio Dash through MG4Dash's relay, the
  * stock radio through the SAIC launcher): two radios steering one tuner, the DAB restarting. With this option on, the
  * stock radio app (com.saicmotor.hmi.radio) is switched off (Android's "disabled" state, nothing uninstalled), so the
- * wheel's keys only reach Radio Dash. Its service (com.saicmotor.service.radio) is left alone: MG4Dash reads the radio
- * through it.
+ * wheel's keys only reach Radio Dash. Its service (com.saicmotor.service.radio) is switched off with it (MG4Radio #215,
+ * SWI68 R46): it listens to the wheel's hard keys by itself (HardKeyEventReceiver, next/previous/seek on the DAB tuner
+ * while the radio is the audio source) and holds its own tuner sessions, so it kept changing the station beside Radio
+ * Dash. MG4Dash only reads the radio through that service without Radio Dash ([app.mg4dash.media.MediaHub]'s legacy
+ * radio), and the option needs Radio Dash, so nothing of MG4Dash's is lost.
  *
- * Switched on again by itself as soon as the option is off, Radio Dash is gone or switched off, maintenance mode starts
+ * Both switched on again by themselves as soon as the option is off, Radio Dash is gone or switched off, maintenance mode starts
  * (the car keeps its own radio there) or the firmware is not LEGACY; switched off again on leaving maintenance mode if
  * the option is still on. The Global [KEY] tells MG4Dash Rescue to put it back if MG4Dash goes meanwhile.
  */
@@ -19,6 +22,8 @@ object StockRadioSwitch {
     private const val TAG = "StockRadio"
     const val STOCK_RADIO = RadioDashGuard.STOCK_RADIO
     const val RADIO_DASH = RadioDashGuard.RADIO_DASH
+    /** The stock radio's service, switched off and on with its app. */
+    const val SERVICE = StockRadioTakeover.SERVICE
     /** The option (a setting of the car, the same for every profile). */
     const val PREF = "stock_radio_off"
     /** Global setting read by MG4Dash Rescue: "1" while MG4Dash keeps the stock radio switched off. */
@@ -42,6 +47,17 @@ object StockRadioSwitch {
             !wanted && marked -> Action.SWITCH_ON
             else -> Action.NONE
         }
+    }
+
+    /**
+     * The service follows the app: off while MG4Dash keeps the stock radio off ([markedAfter]), on again otherwise when it
+     * is off ([serviceOff]) and MG4Dash had it off ([markedBefore]). Also catches up the service of a car where only the
+     * app was switched off (versions before #215).
+     */
+    internal fun decideService(markedBefore: Boolean, markedAfter: Boolean, serviceOff: Boolean): Action = when {
+        markedAfter && !serviceOff -> Action.SWITCH_OFF
+        !markedAfter && markedBefore && serviceOff -> Action.SWITCH_ON
+        else -> Action.NONE
     }
 
     private fun installed(pm: PackageManager, pkg: String): Boolean =
@@ -79,29 +95,45 @@ object StockRadioSwitch {
         if (app.mg4dash.BuildConfig.MOCK) return
         val pm = c.packageManager
         val stock = state(pm, STOCK_RADIO).takeIf { installed(pm, STOCK_RADIO) }
+        val service = state(pm, SERVICE).takeIf { installed(pm, SERVICE) }
         val rd = state(pm, RADIO_DASH).takeIf { installed(pm, RADIO_DASH) }
         val marked = marked(c)
         val action = decide(option(c), Firmware.family == Firmware.Family.LEGACY, rd != null, enabled(rd), stock != null,
             Maintenance.on(c), stock != null && !enabled(stock), marked)
-        if (action == Action.NONE) return
-        val target = if (action == Action.SWITCH_OFF) PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-        try {
-            pm.setApplicationEnabledSetting(STOCK_RADIO, target, 0)
-            mark(c, action == Action.SWITCH_OFF)
-            Log.i(TAG, "$why: stock radio ${stateName(stock)} → ${stateName(state(pm, STOCK_RADIO))} (Radio Dash ${stateName(rd)}, " +
-                "family ${Firmware.family}, maintenance ${Maintenance.on(c)})")
-        } catch (e: Exception) {
-            Log.w(TAG, "$why: stock radio ${stateName(stock)}, switching it ${if (action == Action.SWITCH_OFF) "off" else "on"} refused: $e")
+        var markedAfter = marked
+        if (action != Action.NONE) {
+            try {
+                pm.setApplicationEnabledSetting(STOCK_RADIO, target(action), 0)
+                markedAfter = action == Action.SWITCH_OFF
+                mark(c, markedAfter)
+            } catch (e: Exception) {
+                Log.w(TAG, "$why: stock radio ${stateName(stock)}, switching it ${word(action)} refused: $e")
+            }
         }
+        val serviceAction = if (service == null) Action.NONE else decideService(marked, markedAfter, !enabled(service))
+        if (serviceAction != Action.NONE) {
+            try { pm.setApplicationEnabledSetting(SERVICE, target(serviceAction), 0) }
+            catch (e: Exception) { Log.w(TAG, "$why: stock radio service ${stateName(service)}, switching it ${word(serviceAction)} refused: $e") }
+        }
+        Log.i(TAG, "$why: app ${stateName(stock)} → ${stateName(state(pm, STOCK_RADIO).takeIf { stock != null })}, " +
+            "service ${stateName(service)} → ${stateName(state(pm, SERVICE).takeIf { service != null })} (option ${option(c)}, " +
+            "Radio Dash ${stateName(rd)}, family ${Firmware.family}, maintenance ${Maintenance.on(c)})")
     }
 
-    /** The stock radio back now if MG4Dash switched it off, whatever the option (MG4Dash about to go). */
+    private fun target(a: Action) =
+        if (a == Action.SWITCH_OFF) PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+
+    private fun word(a: Action) = if (a == Action.SWITCH_OFF) "off" else "on"
+
+    /** The stock radio and its service back now if MG4Dash switched them off, whatever the option (MG4Dash about to go). */
     fun restore(c: Context, why: String) {
         if (app.mg4dash.BuildConfig.MOCK || !marked(c)) return
+        val pm = c.packageManager
         try {
-            c.packageManager.setApplicationEnabledSetting(STOCK_RADIO, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0)
+            pm.setApplicationEnabledSetting(STOCK_RADIO, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0)
+            if (installed(pm, SERVICE)) pm.setApplicationEnabledSetting(SERVICE, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0)
             mark(c, false)
-            Log.i(TAG, "$why: stock radio switched on again")
+            Log.i(TAG, "$why: stock radio and its service switched on again")
         } catch (e: Exception) { Log.w(TAG, "$why: switching the stock radio on refused: $e") }
     }
 

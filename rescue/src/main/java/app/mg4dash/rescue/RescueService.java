@@ -1075,8 +1075,10 @@ public class RescueService extends Service {
     /** Set by MG4Dash while its trial keeps the car's own radio switched off (MG4Radio #6, older firmwares). */
     static final String KEY_STOCK_RADIO_OFF = "mg4dash_stock_radio_off";
     static final String STOCK_RADIO = "com.saicmotor.hmi.radio";
+    /** The car's own radio service, switched off with the app since MG4Dash #215. */
+    static final String STOCK_RADIO_SERVICE = "com.saicmotor.service.radio";
 
-    /** MG4Dash gone while it kept the car's own radio switched off: that radio switched on again. */
+    /** MG4Dash gone while it kept the car's own radio switched off: that radio and its service switched on again. */
     void stockRadioBack(PackageManager pm) {
         String off = null;
         try { off = android.provider.Settings.Global.getString(getContentResolver(), KEY_STOCK_RADIO_OFF); } catch (Exception ignored) {}
@@ -1085,6 +1087,10 @@ public class RescueService extends Service {
             pm.setApplicationEnabledSetting(STOCK_RADIO, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0);
             Log.i(TAG, "MG4Dash gone: the car's own radio switched on again");
         } catch (Exception e) { Log.w(TAG, "stock radio back: " + e.getMessage()); }
+        try {
+            pm.setApplicationEnabledSetting(STOCK_RADIO_SERVICE, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0);
+            Log.i(TAG, "MG4Dash gone: the car's own radio service switched on again");
+        } catch (Exception e) { Log.w(TAG, "stock radio service back: " + e.getMessage()); }
         putGlobal(KEY_STOCK_RADIO_OFF, "0");
     }
 

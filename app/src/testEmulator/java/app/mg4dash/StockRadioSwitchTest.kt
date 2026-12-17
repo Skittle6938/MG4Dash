@@ -38,8 +38,19 @@ class StockRadioSwitchTest {
         assertEquals(Action.SWITCH_OFF, d(maintenance = false, stockOff = false, marked = false))
     }
 
+    @Test fun serviceFollowsTheApp() {
+        val ds = { before: Boolean, after: Boolean, off: Boolean -> StockRadioSwitch.decideService(before, after, off) }
+        assertEquals("switched off with the app", Action.SWITCH_OFF, ds(false, true, false))
+        assertEquals("caught up where only the app was off (before #215)", Action.SWITCH_OFF, ds(true, true, false))
+        assertEquals("already off", Action.NONE, ds(true, true, true))
+        assertEquals("back on with the app", Action.SWITCH_ON, ds(true, false, true))
+        assertEquals("off by someone else: left alone", Action.NONE, ds(false, false, true))
+        assertEquals("never touched", Action.NONE, ds(false, false, false))
+    }
+
     @Test fun keys() {
         assertEquals("mg4dash_stock_radio_off", StockRadioSwitch.KEY)
         assertEquals("com.saicmotor.hmi.radio", StockRadioSwitch.STOCK_RADIO)
+        assertEquals("com.saicmotor.service.radio", StockRadioSwitch.SERVICE)
     }
 }

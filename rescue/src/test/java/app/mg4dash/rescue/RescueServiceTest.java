@@ -261,10 +261,13 @@ public class RescueServiceTest {
         // MG4Dash's trial had switched the car's own radio off (MG4Radio #6), then MG4Dash went
         home(SAIC_HOME);
         install("com.saicmotor.hmi.radio");
+        install("com.saicmotor.service.radio");
         pm.setApplicationEnabledSetting("com.saicmotor.hmi.radio", PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
+        pm.setApplicationEnabledSetting("com.saicmotor.service.radio", PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
         Settings.Global.putString(cr, "mg4dash_stock_radio_off", "1");
         service.run(0);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, pm.getApplicationEnabledSetting("com.saicmotor.hmi.radio"));
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, pm.getApplicationEnabledSetting("com.saicmotor.service.radio"));
         assertEquals("0", Settings.Global.getString(cr, "mg4dash_stock_radio_off"));
     }
 
