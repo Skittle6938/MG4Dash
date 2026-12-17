@@ -76,7 +76,7 @@ object Uninstaller {
         // maintenance. Kept: mg4dash_theme (MG4Radio's colours and AM band), mg4dash_updates_wifi_only (MG4Link's
         // updates), immersive_managed (shared with MG4Control)
         ImmersivePolicy.OWNER_KEYS.getValue(ImmersivePolicy.MG4DASH), "mg4dash_rescue_colors", "mg4dash_shortcuts_strip",
-        RadioDashGuard.KEY)
+        RadioDashGuard.KEY, app.mg4dash.energy.TrueSoc.KEY)
 
     /** The resource overlays MG4Dash installs. */
     val OVERLAYS = listOf(FogOverlay.PKG, HvacPopupOverlay.PKG)

@@ -160,7 +160,8 @@ object ClimateHold {
                 if (unlockedReads >= 2) { stop("doors unlocked: driver back"); return }
             }
             if ((car.speedKmh ?: 0f) > 3f) { stop("car moving"); return }
-            val soc = car.batteryPercent
+            // Its threshold is MG4Dash's own: compared with the % shown (true SOC with its option on)
+            val soc = app.mg4dash.system.TrueSocStore.shownPercent(car)
             if (soc != null && soc < MIN_SOC) { Log.w(TAG, "battery at $soc %"); end(Phase.BATTERY); return }
             when (st.phase) {
                 Phase.WAITING -> if (now >= st.runs[st.run][0]) {

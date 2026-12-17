@@ -191,7 +191,7 @@ class ChronoCard(context: Context) : View(context), HomeCard {
                 }
                 y += 30 * s * d
                 val bits = listOfNotNull(r0.split?.let { "${k.label(r0.kind, true).substringBefore(' ')} ${k.time(it)} s" }, r0.maxKw?.let { k.kw(it) },
-                    r0.soc?.let { "$it %" }, r0.outside?.let { k.temp(it) }, r0.climb?.let { k.climb(it) })
+                    r0.soc?.let { "${app.mg4dash.system.TrueSocStore.shown(it)} %" }, r0.outside?.let { k.temp(it) }, r0.climb?.let { k.climb(it) })
                 k.text(cv, ellipsize(bits.joinToString(" · "), r.width(), 17 * s), r.left, y, 17 * s, k.value)
                 p.restored?.let { y += 26 * s * d; k.text(cv, ellipsize(it.replaceFirstChar { c -> c.uppercase() }, r.width(), 15 * s), r.left, y, 15 * s, k.sub) }
                 return
@@ -224,7 +224,7 @@ class ChronoCard(context: Context) : View(context), HomeCard {
                 else recordLine(cv, r, y, s, rec)
                 if (details && last != null && y + 30 * s * d < r.bottom - barsH - 10 * d) {
                     y += 30 * s * d
-                    k.conditions(cv, listOfNotNull(last.soc?.let { ChronoDraw.Icon.BATTERY to "$it %" }, last.outside?.let { ChronoDraw.Icon.TEMP to k.temp(it) },
+                    k.conditions(cv, listOfNotNull(last.soc?.let { ChronoDraw.Icon.BATTERY to "${app.mg4dash.system.TrueSocStore.shown(it)} %" }, last.outside?.let { ChronoDraw.Icon.TEMP to k.temp(it) },
                         last.climb?.let { ChronoDraw.Icon.CLIMB to k.climb(it) }, last.maxKw?.let { ChronoDraw.Icon.BOLT to k.kw(it) }), r.left, y, 15 * s, r.right)
                 }
             }

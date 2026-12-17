@@ -1911,4 +1911,23 @@
     <string name="sc_cut_phone">Le chiamate e la musica del telefono verranno interrotte.</string>
     <string name="sc_cut_projection">Android Auto o CarPlay verrà disconnesso.</string>
     <string name="sc_radio_refused">Android ha rifiutato la modifica.</string>
+    <string name="tsoc_option">True SOC (prova)</string>
+    <string name="tsoc_option_desc" formatted="false">La % di batteria come quota dell\'energia davvero rimasta, appresa guidando. Disattivato: la % dell\'auto. I limiti di ricarica e V2L restano in % dell\'auto.</string>
+    <string name="tsoc_details">Dettagli</string>
+    <string name="tsoc_axis_car" formatted="false">% auto</string>
+    <string name="tsoc_axis_true">True SOC</string>
+    <string name="tsoc_now">Ora: %1$s auto → %2$s reale</string>
+    <string name="tsoc_col_band" formatted="false">% auto</string>
+    <string name="tsoc_col_kwh" formatted="false">kWh per %</string>
+    <string name="tsoc_col_drop">Calo misurato</string>
+    <string name="tsoc_col_source">Fonte</string>
+    <string name="tsoc_src_measured">misurata</string>
+    <string name="tsoc_src_voltage">tensione</string>
+    <string name="tsoc_src_mix">misto</string>
+    <string name="tsoc_capacity">Capacità usata: %1$s kWh</string>
+    <string name="tsoc_updated">Ultimo aggiornamento: %1$s</string>
+    <string name="tsoc_never">Ancora nulla misurato: la tabella viene dalla tensione</string>
+    <string name="tsoc_reset">Azzera la tabella</string>
+    <string name="tsoc_reset_confirm" formatted="false">La tabella viene riappresa da zero guidando. La % dell\'auto non cambia.</string>
+    <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
 </resources>

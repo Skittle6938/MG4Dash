@@ -82,6 +82,15 @@ class EnergyActivity : PageActivity() {
     private lateinit var v2lBox: LinearLayout
     private lateinit var v2lInfo: List<app.mg4dash.showroom.ShowroomKit.Tile>
     private var v2lStopPct: Int? = null
+    private var limitTitle: TextView? = null
+    private var v2lStopTitle: TextView? = null
+
+    /** What is sent to the car stays in the car's %: said beside the charge and V2L limits while True SOC is on. */
+    private fun carScaleTitles() {
+        val tag = if (app.mg4dash.system.TrueSocStore.on) " " + getString(R.string.tsoc_car_suffix) else ""
+        limitTitle?.text = getString(R.string.en_limit) + tag.uppercase(java.util.Locale.getDefault())
+        v2lStopTitle?.text = getString(R.string.en_v2l_stop_at) + tag
+    }
     private var packKw: Float? = null
 
     /** V2L running: the banner and the three figures in place of the charge button and settings. */
@@ -213,7 +222,8 @@ class EnergyActivity : PageActivity() {
         if (app.mg4dash.system.Firmware.nativeChargeLimit) {
             val lim = kit.column()
             val lHead = kit.row()
-            lHead.addView(sk.label(getString(R.string.en_limit), 16f), kit.lp(0, -2, 1f))
+            limitTitle = sk.label(getString(R.string.en_limit), 16f)
+            lHead.addView(limitTitle, kit.lp(0, -2, 1f))
             limitNote = kit.text("", 16f, R.color.text_title)
             lHead.addView(limitNote)
             lim.addView(lHead, kit.lp(-1, -2))
@@ -271,7 +281,7 @@ class EnergyActivity : PageActivity() {
             batteryHint.text = all
         }
         showBattery()
-        batteryHint.setOnClickListener { batteryOptions { showBattery() } }
+        batteryHint.setOnClickListener { batteryOptions { showBattery(); carScaleTitles() } }
         // Side bar: under the car, where there is room for it. Bottom bar: beside the charge current's title, or with
         // the charge limit's column (old SDK, the current's one then too narrow) a line of its own above both
         if (app.mg4dash.ui.Dock.vertical(this)) {
@@ -310,7 +320,9 @@ class EnergyActivity : PageActivity() {
         v2lStatus = kit.text("—", 19f, R.color.text_sub)
         v2lStatus.maxLines = 2; v2lStatus.isSingleLine = false
         v2lCard.addView(v2lStatus, kit.lp(-1, -2, t = 8))
-        v2lCard.addView(kit.text(getString(R.string.en_v2l_stop_at), 18f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 18f, 14f) }, kit.lp(-1, -2, t = 12))
+        v2lStopTitle = kit.text(getString(R.string.en_v2l_stop_at), 18f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 18f, 14f) }
+        v2lCard.addView(v2lStopTitle, kit.lp(-1, -2, t = 12))
+        carScaleTitles()
         val v2ls = listOf(20, 30, 40, 50, 60, 70, 80)
         val (vRow, vSet) = kit.segmented(v2ls.map { "$it" }) { i ->
             CarProps.setInt(CarProps.V2X_SP_SOC, CarProps.v2lCode(v2ls[i]), "V2L threshold ${v2ls[i]} %"); refreshProps()
@@ -464,7 +476,7 @@ class EnergyActivity : PageActivity() {
             liveTitle.text = if (app.mg4dash.energy.ChargeLog.flowing(live, car)) getString(R.string.chg_now_kind, app.mg4dash.ui.ChargeText.badge(live.kind))
                 else app.mg4dash.ui.ChargeText.badge(live.kind) + " · " + app.mg4dash.car.VehicleState.chargeStatusLabel(car.chargeStatus)
             liveKw.text = app.mg4dash.ui.ChargeText.kw(live.points.lastOrNull()?.kw) + " kW"
-            liveSub.text = app.mg4dash.ui.ChargeText.soc(app.mg4dash.energy.ChargeLog.socOf(CarBridge.state.value) ?: live.socEnd) + " · " + app.mg4dash.ui.ChargeText.kwhSigned(live)
+            liveSub.text = app.mg4dash.ui.ChargeText.soc((app.mg4dash.energy.ChargeLog.socOf(CarBridge.state.value) ?: live.socEnd)?.let { app.mg4dash.system.TrueSocStore.shown(it) }) + " · " + app.mg4dash.ui.ChargeText.kwhSigned(live)
             liveChart.session = live; liveChart.live = true
         }
         val done = app.mg4dash.energy.ChargeLog.history.value.take(if (live != null) 4 else 5)
@@ -689,7 +701,7 @@ class EnergyActivity : PageActivity() {
         else getString(R.string.en_plug_v2l)
         v2lAction.isEnabled = discharge
         paintV2l(s)
-        energyCar.soc = s.batteryPercent?.toFloat() ?: 0f
+        energyCar.soc = app.mg4dash.system.TrueSocStore.shown(s) ?: 0f
         energyCar.plugged = VehicleState.isPlugged(s.chargeStatus)
         energyCar.charging = VehicleState.isCharging(s.chargeStatus)
         energyCar.v2l = VehicleState.isDischarging(s)
@@ -754,6 +766,11 @@ class EnergyActivity : PageActivity() {
                 }
             }
             .note(::measured)
+            // True SOC (trial, 17/12): off by default, its details beside it
+            .toggle(getString(R.string.tsoc_option), getString(R.string.tsoc_option_desc), getString(R.string.tsoc_details) + " ›",
+                { app.mg4dash.ui.TrueSocDetails.show(this) }, { app.mg4dash.system.TrueSocStore.on }) { on ->
+                app.mg4dash.system.TrueSocStore.setOn(this, on)
+            }
         val reset = getString(R.string.vh_soh_reset)
         popup.action(getString(R.string.vh_soh), null, reset, dismiss = false) {
             app.mg4dash.ui.Windows.confirm(this, reset, getString(R.string.vh_soh_reset_confirm), reset) {

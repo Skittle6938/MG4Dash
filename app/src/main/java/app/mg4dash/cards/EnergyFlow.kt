@@ -45,7 +45,8 @@ internal data class FlowFrame(
                 code == 14 -> EnergyFlow.NEUTRAL
                 else -> EnergyFlow.UNKNOWN
             }
-            val soc = ChargeLog.socOf(s)?.takeIf { it in 0f..100f }
+            // The % shown (true SOC with its option on)
+            val soc = ChargeLog.socOf(s)?.takeIf { it in 0f..100f }?.let { app.mg4dash.system.TrueSocStore.shown(it) }
             return FlowFrame(mode, if (mode == EnergyFlow.AWD) true else dual, soc, kw?.takeIf { it.isFinite() })
         }
     }

@@ -428,7 +428,7 @@ class SimpleHome(private val a: AppCompatActivity) {
     }
 
     private fun renderBattery(s: VehicleState) {
-        val pct = s.batteryPercent
+        val pct = app.mg4dash.system.TrueSocStore.shownPercent(s)
         battery.text = VehicleState.socLabel(s) ?: "— %"
         battery.setTextColor(kit.color(R.color.text_value))
         gauge.soc = pct?.toFloat() ?: 0f

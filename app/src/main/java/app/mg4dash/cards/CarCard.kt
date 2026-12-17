@@ -388,7 +388,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private var kw: Float? = null
 
     private fun render(s: VehicleState) {
-        percent.text = s.batteryPercent?.let { "$it %" } ?: "—"
+        percent.text = app.mg4dash.system.TrueSocStore.shownPercent(s)?.let { "$it %" } ?: "—"
         range.text = s.rangeKm?.let { Units.distText(context, it.toFloat()) } ?: "—"
         val cable = debugMode?.let { PlugState(true, it, true) } ?: PlugState.from(s)
         val previous = mode

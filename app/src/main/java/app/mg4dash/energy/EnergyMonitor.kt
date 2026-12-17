@@ -322,6 +322,10 @@ object EnergyMonitor {
                 }
                 val p = v * i
                 val h = dt / 3_600_000f
+                // True SOC: the pack voltage at a low current, for each band's voltage
+                (s.socPrecise?.takeIf { soc != null && kotlin.math.abs(it - soc) < 1.5f } ?: soc?.toFloat())?.let {
+                    app.mg4dash.system.TrueSocStore.voltage(context, it, v, i)
+                }
                 // Battery health: energy of this second and % drop since the previous second.
                 // The % to the tenth if the car gives it (same source throughout an observed sequence).
                 val precise = s.socPrecise?.takeIf { soc != null && kotlin.math.abs(it - soc) < 1.5f }
@@ -335,6 +339,8 @@ object EnergyMonitor {
                     val prevKm = sohKm
                     val dKm = if (km != null && prevKm != null) (km - prevKm).coerceIn(0, 2) else 0
                     BatteryCapacity.accumulate(context, p * h / 1000f, prev - cur, dKm.toFloat())
+                    // True SOC: the same second filed in the 5 % band of the car's % where it started
+                    app.mg4dash.system.TrueSocStore.drove(context, prev, p * h / 1000f, prev - cur, sohPrecise)
                     sohSoc = cur
                     if (km != null) sohKm = km
                 }

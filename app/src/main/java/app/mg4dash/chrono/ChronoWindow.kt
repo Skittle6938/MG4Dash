@@ -70,7 +70,7 @@ class ChronoWindow(private val a: Activity) {
                 addView(tv(t?.let { k.time(it) } ?: "—", 40f, face = Themes.valueFont(a)))
                 if (t != null) addView(tv(" s", 18f, col(R.color.text_sub)).apply { setPadding(0, 0, 0, dp(6)) })
             })
-            tile.addView(tv(run?.let { "${k.date(it.at)} · " + listOfNotNull(it.soc?.let { s -> "$s %" }, it.outside?.let { o -> k.temp(o) }, it.climb?.let { c -> k.climb(c) }).joinToString(" · ") }
+            tile.addView(tv(run?.let { "${k.date(it.at)} · " + listOfNotNull(it.soc?.let { s -> "${app.mg4dash.system.TrueSocStore.shown(s)} %" }, it.outside?.let { o -> k.temp(o) }, it.climb?.let { c -> k.climb(c) }).joinToString(" · ") }
                 ?: a.getString(R.string.ch_no_run), 14f, col(R.color.text_sub)))
             tiles.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dp(12) })
         }
@@ -93,7 +93,7 @@ class ChronoWindow(private val a: Activity) {
                     else -> k.signed((run.full - rec.full).toDouble())
                 }
                 val split = if (run.kind == ChronoMath.Kind.ROLLING) k.label(run.kind).substringBefore(' ') else run.split?.let { k.time(it) } ?: "—"
-                val row = line(listOf(k.date(run.at), split, k.time(run.full), gap, run.soc?.let { "$it %" } ?: "—", k.temp(run.outside), k.climb(run.climb),
+                val row = line(listOf(k.date(run.at), split, k.time(run.full), gap, run.soc?.let { "${app.mg4dash.system.TrueSocStore.shown(it)} %" } ?: "—", k.temp(run.outside), k.climb(run.climb),
                     run.maxKw?.let { "${Math.round(it)}" } ?: "—", "›"), header = false)
                 row.tag = Rows.TAG_ROW; Rows.touchable(row); row.setOnClickListener { detail(run) }
                 Rows.add(table, row, LinearLayout.LayoutParams(-1, dp(60)))
@@ -172,7 +172,7 @@ class ChronoWindow(private val a: Activity) {
             k.label(run.kind) to "${k.time(run.full)} s",
             a.getString(R.string.ch_peak_kw) to (run.maxKw?.let { m -> k.kw(m) + (run.maxKwAt?.let { " · ${k.speed(it.toDouble())} ${k.unit}" } ?: "") } ?: "—"),
             a.getString(R.string.ch_distance) to k.dist(run.distance),
-            a.getString(R.string.ch_battery) to (run.soc?.let { "$it %" } ?: "—"),
+            a.getString(R.string.ch_battery) to (run.soc?.let { "${app.mg4dash.system.TrueSocStore.shown(it)} %" } ?: "—"),
             a.getString(R.string.ch_outside) to k.temp(run.outside),
             a.getString(R.string.ch_climb) to k.climb(run.climb),
             a.getString(R.string.ch_during) to listOfNotNull(a.getString(if (run.sport) R.string.dm_sport else R.string.ch_mode_kept),

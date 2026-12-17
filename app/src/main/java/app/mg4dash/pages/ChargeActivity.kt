@@ -309,7 +309,9 @@ class ChargeActivity : PageActivity() {
         tiles[0].set(getString(R.string.chg_t_power), ChargeText.kw(now ?: s.kwAvg) + " kW",
             if (live) getString(R.string.chg_max_kw, ChargeText.kw(s.kwMax)) else getString(R.string.chg_avg_max, ChargeText.kw(s.kwMax)))
         val pct = if (live) ChargeLog.socOf(car) ?: s.socEnd else s.socEnd
-        tiles[1].set(getString(R.string.chg_t_battery), ChargeText.soc(pct), getString(R.string.chg_from, ChargeText.soc(s.socStart)))
+        // The live page in the % shown (true SOC with its option on); a past charge keeps its recorded % (the car's)
+        fun shown(v: Float?) = if (live) v?.let { app.mg4dash.system.TrueSocStore.shown(it) } else v
+        tiles[1].set(getString(R.string.chg_t_battery), ChargeText.soc(shown(pct)), getString(R.string.chg_from, ChargeText.soc(shown(s.socStart))))
         tiles[2].set(getString(if (v2l) R.string.chg_t_given else R.string.chg_t_energy), if (v2l) ChargeText.f1(s.kwh) + " kWh" else ChargeText.kwhSigned(s),
             ChargeText.kmGained(this, s) ?: "")
         tiles[3].set(getString(R.string.chg_t_duration), ChargeText.duration(this, s.durationMs), getString(R.string.chg_since, ChargeText.time(this, s.start)))
@@ -351,7 +353,7 @@ class ChargeActivity : PageActivity() {
     private fun pickLimit() {
         if (!app.mg4dash.system.Firmware.nativeChargeLimit) return
         val limits = listOf(50, 60, 70, 80, 90, 100)
-        app.mg4dash.ui.Windows.pick(this, getString(R.string.en_limit), limits.map { "$it %" }, selected = limits.indexOf(shown?.limit ?: prefs.chargeLimit)) { i ->
+        app.mg4dash.ui.Windows.pick(this, getString(R.string.en_limit) + (if (app.mg4dash.system.TrueSocStore.on) " " + getString(R.string.tsoc_car_suffix) else ""), limits.map { "$it %" }, selected = limits.indexOf(shown?.limit ?: prefs.chargeLimit)) { i ->
             app.mg4dash.energy.ChargeGuard.setLimit(this, limits[i])
         }
     }

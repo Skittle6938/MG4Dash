@@ -214,7 +214,7 @@ object ChronoScreen {
                 (if (run.kind == ChronoMath.Kind.STANDING) k.label(run.kind, true) else k.label(run.kind)) to (run.split?.let { "${k.time(it)} s" } ?: "${k.time(run.full)} s"),
                 context.getString(R.string.ch_peak_kw) to k.kw(run.maxKw),
                 context.getString(R.string.ch_distance) to k.dist(run.distance),
-                context.getString(R.string.ch_battery) to (run.soc?.let { "$it %" } ?: "—"),
+                context.getString(R.string.ch_battery) to (run.soc?.let { "${app.mg4dash.system.TrueSocStore.shown(it)} %" } ?: "—"),
                 context.getString(R.string.ch_outside) to k.temp(run.outside),
                 context.getString(R.string.ch_climb) to k.climb(run.climb),
             )

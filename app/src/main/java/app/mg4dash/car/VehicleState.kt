@@ -87,10 +87,14 @@ data class VehicleState(
         /** First and last numbered set point (18 and 32 on SWI69, 16 and 30 on SWI68 R67). */
         val tempFirst: Float get() = Math.floor(tempLo.toDouble()).toFloat() + 1f
         val tempLast: Float get() = Math.ceil(tempHi.toDouble()).toFloat() - 1f
-        /** "78.4 %" if the tenth is available and consistent with the whole %, otherwise "78 %". */
+        /**
+         * The % shown ([app.mg4dash.system.TrueSocStore.shown]: the true SOC with its option on): "78.4 %" if the
+         * tenth is available and consistent with the whole %, otherwise "78 %".
+         */
         fun socLabel(s: VehicleState): String? {
-            val p = s.socPrecise?.takeIf { v -> s.batteryPercent == null || kotlin.math.abs(v - s.batteryPercent) < 1.5f }
-            return p?.let { String.format(java.util.Locale.getDefault(), "%.1f %%", it) } ?: s.batteryPercent?.let { "$it %" }
+            val tenth = s.socPrecise?.takeIf { v -> s.batteryPercent == null || kotlin.math.abs(v - s.batteryPercent) < 1.5f } != null
+            val v = app.mg4dash.system.TrueSocStore.shown(s) ?: return null
+            return if (tenth) String.format(java.util.Locale.getDefault(), "%.1f %%", v) else "${Math.round(v)} %"
         }
 
         /** Air direction (0–6 scale) as active outlets: face, feet, windscreen. */

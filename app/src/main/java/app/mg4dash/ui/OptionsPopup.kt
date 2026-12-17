@@ -46,6 +46,19 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
         return this
     }
 
+    /** A switch with a button before it on the same row ([button], e.g. the option's details); the rest of the row toggles. */
+    fun toggle(title: String, sub: String?, button: String, onButton: () -> Unit, get: () -> Boolean, set: (Boolean) -> Unit): OptionsPopup {
+        val sw = SwitchView(a).apply { on = get() }
+        repaints += { sw.on = get() }
+        val both = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(Rows.actionButton(a, button) { onButton() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(16) })
+            addView(sw)
+        }
+        target += Rows.rowWithHelp(a, title, sub, both) { set(!get()); sw.on = get(); refresh() }
+        return this
+    }
+
     /** A box to tick, on a shorter line (lists of things to keep or leave out). */
     fun check(title: String, get: () -> Boolean, set: (Boolean) -> Unit): OptionsPopup {
         val box = CheckView(a).apply { on = get() }

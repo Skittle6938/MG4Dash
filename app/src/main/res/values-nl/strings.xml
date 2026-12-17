@@ -1911,4 +1911,23 @@
     <string name="sc_cut_phone">Bellen en muziek van de telefoon stoppen.</string>
     <string name="sc_cut_projection">Android Auto of CarPlay wordt verbroken.</string>
     <string name="sc_radio_refused">Android heeft de wijziging geweigerd.</string>
+    <string name="tsoc_option">True SOC (test)</string>
+    <string name="tsoc_option_desc" formatted="false">Het accu-% als deel van de echt resterende energie, geleerd tijdens het rijden. Uit: het % van de auto. Laad- en V2L-grens blijven in % van de auto.</string>
+    <string name="tsoc_details">Details</string>
+    <string name="tsoc_axis_car" formatted="false">% auto</string>
+    <string name="tsoc_axis_true">True SOC</string>
+    <string name="tsoc_now">Nu: %1$s auto → %2$s echt</string>
+    <string name="tsoc_col_band" formatted="false">% auto</string>
+    <string name="tsoc_col_kwh" formatted="false">kWh per %</string>
+    <string name="tsoc_col_drop">Gemeten daling</string>
+    <string name="tsoc_col_source">Bron</string>
+    <string name="tsoc_src_measured">gemeten</string>
+    <string name="tsoc_src_voltage">spanning</string>
+    <string name="tsoc_src_mix">mix</string>
+    <string name="tsoc_capacity">Gebruikte capaciteit: %1$s kWh</string>
+    <string name="tsoc_updated">Laatste update: %1$s</string>
+    <string name="tsoc_never">Nog niets gemeten: de tabel komt uit de spanning</string>
+    <string name="tsoc_reset">Tabel resetten</string>
+    <string name="tsoc_reset_confirm" formatted="false">De tabel wordt opnieuw geleerd tijdens het rijden. Het % van de auto verandert niet.</string>
+    <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
 </resources>

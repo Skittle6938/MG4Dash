@@ -1498,13 +1498,14 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var gaugeHeight = 0
 
     private fun renderEnergy(s: VehicleState, avg: Float?) {
-        val pct = s.batteryPercent
+        // The % shown (true SOC with its option on), the trip's start in the same scale
+        val shown = app.mg4dash.system.TrueSocStore.shown(s)
         val batteryText = VehicleState.socLabel(s) ?: "— %"
         b.batteryGauge.currentBubble = false   // the large % is just above
-        b.batteryGauge.soc = pct?.toFloat() ?: 0f
-        b.batteryGauge.tripStart = app.mg4dash.energy.EnergyMonitor.tripStartSoc.value?.toFloat()
+        b.batteryGauge.soc = shown ?: 0f
+        b.batteryGauge.tripStart = app.mg4dash.energy.EnergyMonitor.tripStartSoc.value?.let { app.mg4dash.system.TrueSocStore.shown(it.toFloat()) }
         b.batteryGauge.charging = VehicleState.isCharging(s.chargeStatus)
-        blinkPlug(s.batteryPercent)
+        blinkPlug(app.mg4dash.system.TrueSocStore.shownPercent(s))
         val rangeText = s.rangeKm?.let { app.mg4dash.system.Units.distText(this, it.toFloat()) } ?: "— ${app.mg4dash.system.Units.distUnit(this)}"
         // Power card (#29): units half the size of the numbers
         b.battery.put(if (cardPower) halfUnit(batteryText) else batteryText)
@@ -2609,17 +2610,20 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun carImpliedCons(): Float? {
         val s = CarBridge.state.value
         val km = s.rangeKm?.takeIf { it > 5 } ?: return null
-        val left = energyLeft(s) ?: return null
+        // The car's range counts on the car's %
+        val left = energyLeft(s, shown = false) ?: return null
         return left / km * 100f
     }
 
     private var sohAt = 0L
     private var sohPercent: Float? = null
 
-    /** Energy left (kWh): charge level × estimated health × new usable capacity, as on the Vehicle page. */
-    private fun energyLeft(s: VehicleState): Float? {
-        val soc = s.socPrecise?.takeIf { v -> s.batteryPercent == null || kotlin.math.abs(v - s.batteryPercent) < 1.5f }
-            ?: s.batteryPercent?.toFloat() ?: return null
+    /**
+     * Energy left (kWh): charge level × estimated health × new usable capacity, as on the Vehicle page. The level
+     * [shown] (the true SOC with its option on) for MG4Dash's own range, the car's for what the car's range assumes.
+     */
+    private fun energyLeft(s: VehicleState, shown: Boolean = true): Float? {
+        val soc = (if (shown) app.mg4dash.system.TrueSocStore.shown(s) else app.mg4dash.system.TrueSocStore.car(s)) ?: return null
         val now = android.os.SystemClock.uptimeMillis()
         if (sohAt == 0L || now - sohAt > 60_000L) { sohAt = now; sohPercent = app.mg4dash.energy.BatteryCapacity.health(this)?.percent }
         return soc / 100f * (sohPercent ?: 100f) / 100f * app.mg4dash.energy.BatteryCapacity.nominal(this)

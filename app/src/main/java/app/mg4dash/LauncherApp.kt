@@ -151,6 +151,8 @@ class LauncherApp : Application() {
         app.mg4dash.system.StartTimes.mark("profiles resumed")
         // The battery shared with MG4Link: the older hand choice taken over once, then the key followed (10/12)
         if (!BuildConfig.MOCK) try { app.mg4dash.system.BatteryStore.start(this) } catch (e: Throwable) { Log.e("App", "battery store", e) }
+        // True SOC (17/12): the bands learnt read back, the table and the key shared with MG4Link brought up to date
+        try { app.mg4dash.system.TrueSocStore.start(this) } catch (e: Throwable) { Log.e("App", "true soc", e) }
         // Storage kept from filling up (26/11): once a day, a while after the start
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ app.mg4dash.system.StorageCleaner.runIfDue(this, "start") }, 120_000)
         app.mg4dash.system.StorageCleaner.watchCarLogs(this)

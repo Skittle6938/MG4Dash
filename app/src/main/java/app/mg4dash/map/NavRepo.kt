@@ -72,14 +72,15 @@ object NavRepo {
     data class Charge(val departurePercent: Int?, val chargeSeconds: Long?, val maxPowerKw: Int?)
 
     /** MG4Link's "route_stops" JSON (version 1); empty when blank, of another version or unreadable. */
-    internal fun parseStops(json: String?): List<Stop> {
+    internal fun parseStops(json: String?, linkTrue: Boolean = false): List<Stop> {
         if (json.isNullOrBlank()) return emptyList()
         return try {
             val o = org.json.JSONObject(json)
             if (o.optInt("v", 0) != 1) return emptyList()
             val a = o.optJSONArray("stops") ?: return emptyList()
             fun org.json.JSONObject.long(k: String) = if (has(k) && !isNull(k)) optLong(k, -1L).takeIf { it >= 0 } else null
-            fun org.json.JSONObject.pct(k: String) = if (has(k) && !isNull(k)) optInt(k, -1).takeIf { it in 0..100 } else null
+            // In the scale shown (true SOC): MG4Link tells its own with "battery_scale"
+            fun org.json.JSONObject.pct(k: String) = app.mg4dash.system.TrueSocStore.fromLink(if (has(k) && !isNull(k)) optInt(k, -1).takeIf { it in 0..100 } else null, linkTrue)
             fun org.json.JSONObject.text(k: String) = if (has(k) && !isNull(k)) optString(k).trim().takeIf { it.isNotEmpty() } else null
             (0 until a.length()).mapNotNull { i ->
                 val s = a.optJSONObject(i) ?: return@mapNotNull null
@@ -138,6 +139,9 @@ object NavRepo {
     /** For PC screenshots. */
     fun setForTest(n: Nav?) { _nav.value = n }
 
+    /** MG4Link's battery figures are true SOC ("battery_scale" = "true"); absent or "car": the car's % (older MG4Link). */
+    internal fun linkTrue(x: android.os.Bundle) = (x.get("battery_scale") as? CharSequence)?.toString()?.trim() == "true"
+
     /** The guidance as MG4Link's NavigationUpdateIntent extras give it. */
     internal fun fromExtras(x: android.os.Bundle): Nav {
             fun int(k: String) = (x.get(k) as? Number)?.toInt()
@@ -152,8 +156,8 @@ object NavRepo {
                     Then(it, int("next2_side"), int("next2_exit")?.takeIf { e -> e > 0 }, int("next2_angle")?.takeIf { a -> a >= 0 }, str("next2_road"))
                 },
                 roundaboutDirection = int("roundabout_direction")?.takeIf { it in 0..2 } ?: 0,
-                arrivalBattery = int("arrival_battery_percent")?.takeIf { it in 0..100 },
-                stops = parseStops((x.get("route_stops") as? CharSequence)?.toString()),
+                arrivalBattery = app.mg4dash.system.TrueSocStore.fromLink(int("arrival_battery_percent")?.takeIf { it in 0..100 }, linkTrue(x)),
+                stops = parseStops((x.get("route_stops") as? CharSequence)?.toString(), linkTrue(x)),
             )
     }
 

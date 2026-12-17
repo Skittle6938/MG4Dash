@@ -1911,4 +1911,23 @@
     <string name="sc_cut_phone">Se cortarán las llamadas y la música del teléfono.</string>
     <string name="sc_cut_projection">Android Auto o CarPlay se desconectará.</string>
     <string name="sc_radio_refused">Android rechazó el cambio.</string>
+    <string name="tsoc_option">True SOC (prueba)</string>
+    <string name="tsoc_option_desc" formatted="false">El % de batería como parte de la energía realmente restante, aprendido conduciendo. Desactivado: el % del coche. Los límites de carga y V2L siguen en % del coche.</string>
+    <string name="tsoc_details">Detalles</string>
+    <string name="tsoc_axis_car" formatted="false">% coche</string>
+    <string name="tsoc_axis_true">True SOC</string>
+    <string name="tsoc_now">Ahora: %1$s coche → %2$s real</string>
+    <string name="tsoc_col_band" formatted="false">% coche</string>
+    <string name="tsoc_col_kwh" formatted="false">kWh por %</string>
+    <string name="tsoc_col_drop">Bajada medida</string>
+    <string name="tsoc_col_source">Fuente</string>
+    <string name="tsoc_src_measured">medida</string>
+    <string name="tsoc_src_voltage">tensión</string>
+    <string name="tsoc_src_mix">mezcla</string>
+    <string name="tsoc_capacity">Capacidad usada: %1$s kWh</string>
+    <string name="tsoc_updated">Última actualización: %1$s</string>
+    <string name="tsoc_never">Nada medido aún: la tabla viene de la tensión</string>
+    <string name="tsoc_reset">Reiniciar la tabla</string>
+    <string name="tsoc_reset_confirm" formatted="false">La tabla se aprende de nuevo conduciendo. El % del coche no cambia.</string>
+    <string name="tsoc_car_suffix" formatted="false">(% coche)</string>
 </resources>

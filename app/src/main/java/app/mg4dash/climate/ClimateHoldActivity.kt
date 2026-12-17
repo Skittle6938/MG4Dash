@@ -235,7 +235,7 @@ class ClimateHoldActivity : AppCompatActivity() {
             val mark = when { st.finished || i < st.run -> "✓ "; i == st.run && st.phase == ClimateHold.Phase.ON -> "▶ "; else -> "    " }
             mark + getString(R.string.dm_run_line, i + 1, hhmm(a), hhmm(b))
         }.joinToString("\n")
-        battery.text = car.batteryPercent?.let { soc ->
+        battery.text = app.mg4dash.system.TrueSocStore.shownPercent(car)?.let { soc ->
             // Power drawn from the battery and estimated time before 20 % (#72), smoothed to stay readable
             val kw = powerKw()
             val parts = mutableListOf<String>()

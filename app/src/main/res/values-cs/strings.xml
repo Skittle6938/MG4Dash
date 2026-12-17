@@ -1911,4 +1911,23 @@
     <string name="sc_cut_phone">Hovory a hudba z telefonu se přeruší.</string>
     <string name="sc_cut_projection">Android Auto nebo CarPlay se odpojí.</string>
     <string name="sc_radio_refused">Android změnu odmítl.</string>
+    <string name="tsoc_option">True SOC (zkušební)</string>
+    <string name="tsoc_option_desc" formatted="false">% baterie jako podíl skutečně zbývající energie, naučený za jízdy. Vypnuto: % auta. Limity nabíjení a V2L zůstávají v % auta.</string>
+    <string name="tsoc_details">Podrobnosti</string>
+    <string name="tsoc_axis_car" formatted="false">% auta</string>
+    <string name="tsoc_axis_true">True SOC</string>
+    <string name="tsoc_now">Nyní: %1$s auto → %2$s skutečné</string>
+    <string name="tsoc_col_band" formatted="false">% auta</string>
+    <string name="tsoc_col_kwh" formatted="false">kWh na %</string>
+    <string name="tsoc_col_drop">Naměřený pokles</string>
+    <string name="tsoc_col_source">Zdroj</string>
+    <string name="tsoc_src_measured">naměřeno</string>
+    <string name="tsoc_src_voltage">napětí</string>
+    <string name="tsoc_src_mix">směs</string>
+    <string name="tsoc_capacity">Použitá kapacita: %1$s kWh</string>
+    <string name="tsoc_updated">Poslední aktualizace: %1$s</string>
+    <string name="tsoc_never">Zatím nic nenaměřeno: tabulka vychází z napětí</string>
+    <string name="tsoc_reset">Resetovat tabulku</string>
+    <string name="tsoc_reset_confirm" formatted="false">Tabulka se za jízdy naučí znovu od nuly. % auta se nemění.</string>
+    <string name="tsoc_car_suffix" formatted="false">(% auta)</string>
 </resources>

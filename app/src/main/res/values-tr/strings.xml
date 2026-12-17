@@ -1911,4 +1911,23 @@
     <string name="sc_cut_phone">Telefonun aramaları ve müziği kesilecek.</string>
     <string name="sc_cut_projection">Android Auto veya CarPlay bağlantısı kesilecek.</string>
     <string name="sc_radio_refused">Android değişikliği reddetti.</string>
+    <string name="tsoc_option">True SOC (deneme)</string>
+    <string name="tsoc_option_desc" formatted="false">Gerçekten kalan enerjinin payı olarak batarya %\'si, sürüşte öğrenilir. Kapalı: aracın %\'si. Şarj ve V2L sınırları aracın %\'sinde kalır.</string>
+    <string name="tsoc_details">Ayrıntılar</string>
+    <string name="tsoc_axis_car" formatted="false">Araç %</string>
+    <string name="tsoc_axis_true">True SOC</string>
+    <string name="tsoc_now">Şimdi: %1$s araç → %2$s gerçek</string>
+    <string name="tsoc_col_band" formatted="false">Araç %</string>
+    <string name="tsoc_col_kwh" formatted="false">% başına kWh</string>
+    <string name="tsoc_col_drop">Ölçülen düşüş</string>
+    <string name="tsoc_col_source">Kaynak</string>
+    <string name="tsoc_src_measured">ölçülen</string>
+    <string name="tsoc_src_voltage">gerilim</string>
+    <string name="tsoc_src_mix">karışım</string>
+    <string name="tsoc_capacity">Kullanılan kapasite: %1$s kWh</string>
+    <string name="tsoc_updated">Son güncelleme: %1$s</string>
+    <string name="tsoc_never">Henüz ölçüm yok: tablo gerilimden gelir</string>
+    <string name="tsoc_reset">Tabloyu sıfırla</string>
+    <string name="tsoc_reset_confirm" formatted="false">Tablo sürüşte sıfırdan yeniden öğrenilir. Aracın %\'si değişmez.</string>
+    <string name="tsoc_car_suffix" formatted="false">(araç %)</string>
 </resources>
