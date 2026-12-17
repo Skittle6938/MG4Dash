@@ -234,13 +234,14 @@ object DataUsage {
         val month = ym(today)
         if (BuildConfig.MOCK) return month(context, month)
         val resetAt = sp.getLong("reset_at", 0L)
+        val resetMonth = if (resetAt > 0L) ym(Calendar.getInstance().apply { timeInMillis = resetAt }) else 0
         val available = try {
             Stats(context).use { stats ->
                 val e = sp.edit()
                 val webUid = try { context.packageManager.getPackageUid(WebViewer.PKG, 0) } catch (_: Exception) { -1 }
                 for (back in 0 until REREAD_DAYS) {
                     val start = dayStart(today, -back)
-                    val from = maxOf(start.timeInMillis, resetAt)
+                    val from = if (ym(start) == resetMonth) maxOf(start.timeInMillis, resetAt) else start.timeInMillis
                     val to = dayStart(today, -back + 1).timeInMillis
                     for ((prefix, net) in listOf("d" to stats.mobile, "w" to stats.wifi)) {
                         val bytes = LongArray(Use.values().size)
