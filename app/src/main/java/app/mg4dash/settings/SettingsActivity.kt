@@ -506,8 +506,11 @@ class SettingsActivity : AppCompatActivity() {
             val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             cols.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
             cols.addView(r, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
-            dataTab(l, r)
-            app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760)
+            val live = dataTab(l, r)
+            app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760, onDismiss = {
+                DataUsage.unlisten(live)
+                if (dataListener === live) dataListener = null
+            })
         })
 
         windowsTab(winL, winR)
@@ -664,7 +667,7 @@ class SettingsActivity : AppCompatActivity() {
     // ── 4G data: total of the month (02/12: calendar months, a year back), by use, day by day, alert ──
     private var dataListener: ((DataUsage.Snapshot) -> Unit)? = null
 
-    private fun dataTab(left: LinearLayout, right: LinearLayout) {
+    private fun dataTab(left: LinearLayout, right: LinearLayout): (DataUsage.Snapshot) -> Unit {
         val total = panel(left, getString(R.string.du_panel_total))
         // The month shown: the current one (live), or one of the year kept
         val monthFormat = java.text.SimpleDateFormat("LLLL yyyy", Locale.getDefault())
@@ -825,9 +828,11 @@ class SettingsActivity : AppCompatActivity() {
         rerender = { shown?.let(render) }
         // Live readings: the current month only, not over a past month being looked at
         val live: (DataUsage.Snapshot) -> Unit = { s -> if (s.month == month || month == months.first()) render(s) }
+        dataListener?.let { DataUsage.unlisten(it) }
         dataListener = live
         DataUsage.listen(live)
         DataUsage.refreshSoon(this)
+        return live
     }
 
     /** "4G", "Wi-Fi" or "4G + Wi-Fi". */
