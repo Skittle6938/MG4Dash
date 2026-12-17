@@ -231,14 +231,45 @@ class MediaStyle private constructor(
         if (w == 0 || h == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return
         val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
         val inset = dp(OUTLINE_INSET_DP).toFloat()
-        val k = minOf(w / iw, h / ih) * LOGO_SCALE
-        val lw = iw * k; val lh = ih * k
+        var k = minOf(w / iw, h / ih) * LOGO_SCALE
         // Top right, the card's usual inner margin (where its texts start) from the top and from the right (12/12)
         val y = maxOf(0f, locIn(texts[0], frame).first - inset)
+        // The connection bar over this card (#230): where the logo would meet it, the logo starts below it, as far
+        // from it as from the right edge, smaller only if it would no longer fit above the card's bottom margin
+        val top = belowBar(w - iw * k - y, w - y, y)?.let { below ->
+            k = minOf(k, (h - below - y) / ih).coerceAtLeast(0f); below } ?: y
+        val lw = iw * k; val lh = ih * k
         val left = w - lw - y
         if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
-        picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, y) }
-        logoBox = android.graphics.RectF(left + inset, y + inset, left + lw + inset, y + lh + inset)
+        picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(left, top) }
+        logoBox = android.graphics.RectF(left + inset, top + inset, left + lw + inset, top + lh + inset)
+    }
+
+    /**
+     * The connection bar at the top of the media card's place (#230), set by home when the bar is there (null:
+     * elsewhere or hidden). Its icons change its width: the logo follows.
+     */
+    internal var bar: View? = null
+        set(v) {
+            if (field === v) return
+            field?.removeOnLayoutChangeListener(barMoved)
+            field = v
+            v?.addOnLayoutChangeListener(barMoved)
+            if (::frame.isInitialized) placeFade()
+        }
+    private val barMoved = View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+        if (l != ol || t != ot || r != or || b != ob) frame.post { placeFade() }
+    }
+
+    /**
+     * Where a logo spanning [left]..[right] in the picture starts so as to clear the bar, [gap] below it; null when
+     * there is no bar or it does not reach that span and the logo's top at [gap].
+     */
+    private fun belowBar(left: Float, right: Float, gap: Float): Float? {
+        val b = bar?.takeIf { it.visibility == View.VISIBLE && it.isAttachedToWindow && it.width > 0 && it.height > 0 } ?: return null
+        val at = IntArray(2).also { b.getLocationInWindow(it) }; val p = IntArray(2).also { picture.getLocationInWindow(it) }
+        val bl = (at[0] - p[0]).toFloat(); val br = bl + b.width; val bottom = (at[1] - p[1] + b.height).toFloat()
+        return if (bottom > gap && right > bl && left < br) bottom + gap else null
     }
 
     /**

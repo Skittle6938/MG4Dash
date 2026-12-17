@@ -886,6 +886,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 reserveConnections(strip, true); connFrame = strip
             }
         }
+        // A station logo on the right of the media card starts below the bar there (#230)
+        mediaStyle?.bar = if (connFrame?.fill == HomeSlots.Fill.Media && row.parent != null) row else null
         // The energy card's charge line follows the bar (#29)
         placeChargeOnBar(VehicleState.isPlugged(CarBridge.state.value.chargeStatus))
     }
