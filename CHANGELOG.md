@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta16 (2026-12-17)
+
+## What's new
+
+- **Switch off the stock radio (trial) now also stops its service** (discussion 215, MG4Radio #6): on older firmwares (SWI68…), the option switched off the stock radio app, but its radio service kept running. That service also reacts to the steering wheel buttons (left, right, volume up) and changed the DAB station at the same time as Radio Dash, which most likely restarted the head unit. The option now switches off the service too. Both come back as soon as the option is turned off, Radio Dash is removed or switched off, or Maintenance mode starts, and MG4Dash Rescue puts them back if MG4Dash is removed.
+- **Recovery in the README**: a new section explains how to get a head unit stuck on the MG logo back, with Android's safe mode and the Volume down key of a USB keyboard.
+- **Fixes contributed by tuckj3569** (#225 to #228): no more crash in the charge history when a filter leaves no session (and the chosen filter is now highlighted), nor in the simple home when editing the cards or replaying the tutorial; the lyrics overlay shortcut works; after the set point limits test, the climate is no longer switched back on; resetting the 4G data counter early in a month keeps the previous month's last days; a trip no longer restarts every second when the odometer cannot be read; STOP while a window closes before opening to a saved position now really stops it; the lyrics overlay size shows the right percentage; one-pedal detection now also runs on older firmwares.
+
 ## 1.9.2-beta15 (2026-12-16)
 
 ## What's new
