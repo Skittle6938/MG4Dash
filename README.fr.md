@@ -46,6 +46,7 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 18. [Créer et proposer une carte d'accueil (widget)](#créer-et-proposer-une-carte-daccueil-widget)
 19. [Compiler MG4Dash](#compiler-mg4dash)
 20. [Remerciements, soutien et licence](#remerciements-soutien-et-licence)
+21. [Récupération : écran bloqué sur le logo MG](#récupération--écran-bloqué-sur-le-logo-mg)
 
 ## Avant d'installer
 
@@ -831,3 +832,15 @@ MG4Dash reconnaît la batterie d'après sa tension au repos après quelques lect
 Pour l'autonomie, fiez-vous aux valeurs « 0 % affiché » : ce sont celles que MG4Dash utilise par défaut. Vous pouvez régler les vôtres sur la page Énergie › batterie.
 
 </details>
+
+## Récupération : écran bloqué sur le logo MG
+
+Si l'écran reste sur le logo MG à chaque démarrage, Android ne finit jamais de démarrer, et rien de ce qui est installé ne peut aider : ni MG4Dash Rescue, ni sa clé USB, ni les deux étoiles. C'est arrivé avec MG4Launcher et MG4Dash installés ensemble (voir [l'issue #222](https://github.com/Skittle6938/MG4Dash/issues/222)). Le **mode sans échec** d'Android permet de récupérer l'écran : pour un démarrage, il désactive toutes les applis installées.
+
+1. Brancher un clavier USB qui a une touche **Volume bas** sur la prise USB-A (la plus grande, rectangulaire).
+2. Redémarrer l'écran en maintenant le bouton **Accueil** de la voiture.
+3. Dès qu'il redémarre, appuyer encore et encore, vite, sur la touche **Volume bas** du clavier, pendant environ 30 secondes.
+4. *Mode sans échec* doit alors s'afficher en bas à gauche de l'écran. Sinon, recommencer, puis avec un autre clavier.
+5. En mode sans échec, ouvrir les paramètres d'Android de la même façon que pour la [première installation](#installer-mg4dash), désinstaller MG4Launcher ou MG4Dash, puis redémarrer la voiture normalement.
+
+Seule la touche multimédia du clavier fonctionne : l'écran ignore les lettres des claviers USB (le S ne fait donc rien), et Android ne lit pas encore les boutons de volume de la voiture à ce moment du démarrage.
