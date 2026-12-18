@@ -57,8 +57,10 @@ class WindowsFitTest {
                 assertTrue("$name: scrolled to its end", s.scrollY + s.height >= child.height - 2)
             }
         }
-        val bmp = Bitmap.createBitmap(dv.measuredWidth, dv.measuredHeight, Bitmap.Config.ARGB_8888).also { dv.draw(Canvas(it)) }
-        File(File("build/screenshots/fit").apply { mkdirs() }, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        if (Pictures.wanted) {
+            val bmp = Bitmap.createBitmap(dv.measuredWidth, dv.measuredHeight, Bitmap.Config.ARGB_8888).also { dv.draw(Canvas(it)) }
+            File(File("build/screenshots/fit").apply { mkdirs() }, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
         d.dismiss(); idle()
     }
 

@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
 import app.mg4dash.MainActivity
+import app.mg4dash.Pictures
 import app.mg4dash.R
 import app.mg4dash.media.LyricsChoices
 import app.mg4dash.media.LyricsRepo
@@ -226,6 +227,7 @@ class MediaLyricsTest {
     }
 
     private fun save(v: View, name: String) {
+        if (!Pictures.wanted) return
         val b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
         File(File("build/screenshots").apply { mkdirs() }, "media_lyrics_$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

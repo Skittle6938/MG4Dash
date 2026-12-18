@@ -78,8 +78,9 @@ class MediaFitTest {
                 if (!seen || r.height() < v.height || (v is TextView && v.layout != null && v.layout.height > v.height - v.paddingTop - v.paddingBottom + 1))
                     bad += "$name $state${if (corner) " +lyrics" else ""}: ${(v as? TextView)?.text?.take(20) ?: v.contentDescription ?: "button"} cut (${r.height()} of ${v.height})"
             }
+            if (!Pictures.wanted || state !in listOf("bare", "cover", "dab")) continue
             val b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888); a.window.decorView.draw(Canvas(b))
-            if (state in listOf("bare", "cover", "dab")) File(File("build/screenshots").apply { mkdirs() }, "media_fit_${name}_$state${if (corner) "_lyrics" else ""}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(File("build/screenshots").apply { mkdirs() }, "media_fit_${name}_$state${if (corner) "_lyrics" else ""}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         ctl.pause().stop().destroy()
         return bad

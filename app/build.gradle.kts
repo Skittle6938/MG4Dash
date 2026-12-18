@@ -1,4 +1,7 @@
-﻿plugins {
+﻿import com.sun.management.OperatingSystemMXBean
+import java.lang.management.ManagementFactory
+
+plugins {
     id("com.android.application")
 }
 
@@ -77,6 +80,14 @@ android {
             it.inputs.dir("src/car/assets")
             // The suite keeps memory from test to test: 2 GB filled up around the S/T classes and the GC thrashed (29/11)
             it.forkEvery = 80L
+            // Several classes at once: half the cores, as far as the free memory allows (about 1.5 GB each)
+            val os = ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean
+            it.maxParallelForks = minOf(os.availableProcessors / 2, (os.freeMemorySize / 1_500_000_000L).toInt()).coerceAtLeast(1)
+            // The pictures the checks also save (Pictures.kt)
+            it.systemProperty("mg4dash.pictures", (project.hasProperty("pictures") || project.hasProperty("allTests")).toString())
+            // No test asks a real site (the lyrics of a test song…): a proxy that is not there; Robolectric's own downloads pass
+            for (k in listOf("http", "https")) { it.systemProperty("$k.proxyHost", "127.0.0.1"); it.systemProperty("$k.proxyPort", "9") }
+            it.systemProperty("http.nonProxyHosts", "localhost|127.*|[::1]|*.maven.org|*.sonatype.org|maven.google.com")
             // Screens rendered to images (category Screenshot): apart, slow (-Pscreenshots: them only; -PallTests: everything)
             it.useJUnit {
                 when {
