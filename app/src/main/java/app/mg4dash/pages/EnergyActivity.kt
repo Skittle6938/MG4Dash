@@ -281,7 +281,7 @@ class EnergyActivity : PageActivity() {
             batteryHint.text = all
         }
         showBattery()
-        batteryHint.setOnClickListener { batteryOptions { showBattery(); carScaleTitles() } }
+        batteryHint.setOnClickListener { app.mg4dash.cards.CardWindows.battery(this) { showBattery(); carScaleTitles() } }
         // Side bar: under the car, where there is room for it. Bottom bar: beside the charge current's title, or with
         // the charge limit's column (old SDK, the current's one then too narrow) a line of its own above both
         if (app.mg4dash.ui.Dock.vertical(this)) {
@@ -738,50 +738,6 @@ class EnergyActivity : PageActivity() {
             s.chargeCtrl == 1 -> CarBridge.stopCharge()
             else -> CarBridge.startCharge()
         }
-    }
-
-    /**
-     * The battery's settings (24/11): its model (the reference of the estimated health) and the new capacity used
-     * for the health, with what MG4Dash measured. [closed] once it goes.
-     */
-    private fun batteryOptions(closed: () -> Unit) {
-        val prefs = app.mg4dash.system.Prefs(this)
-        val bc = app.mg4dash.energy.BatteryCapacity
-        val f = { v: Float -> String.format(java.util.Locale.getDefault(), "%.1f", v) }
-        val models = bc.MODELS.map { it.first }
-        fun measured() = bc.fromCar()?.let { getString(R.string.st_cap_car, f(it)) }
-            ?: bc.estimate(this)?.let { getString(R.string.st_cap_est, f(it.first), it.second) }
-            ?: bc.progress(this).provisional?.let { getString(R.string.st_cap_est_current, f(it)) }
-            ?: getString(R.string.st_cap_none)
-        val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.vh_battery), R.drawable.ic_battery)
-            .choice(getString(R.string.en_battery_model), getString(R.string.en_battery_model_desc),
-                models.map { "$it kWh" }, { models.indexOf(prefs.batteryModel).coerceAtLeast(0) }) { prefs.batteryModel = models[it] }
-            .choice(getString(R.string.st_new_cap).trimEnd(' ', ':', '\u00a0', '\u202f'), getString(R.string.en_new_cap_desc),
-                listOf(getString(R.string.st_new_cap_default, f(bc.modelNominal(this))), getString(R.string.st_new_cap_item_custom)),
-                { if (prefs.batteryNewKwh > 0f) 1 else 0 }) { choice ->
-                if (choice == 0) prefs.batteryNewKwh = 0f
-                else app.mg4dash.ui.Ask.show(this, getString(R.string.st_new_cap_title), if (prefs.batteryNewKwh > 0f) prefs.batteryNewKwh.toString() else "", secret = false, number = true) { typed ->
-                    typed.trim().replace(',', '.').toFloatOrNull()?.takeIf { it in 30f..120f }?.let { prefs.batteryNewKwh = Math.round(it * 10f) / 10f }
-                    closed()
-                }
-            }
-            .note(::measured)
-            // True SOC (trial, 17/12): off by default, its details beside it
-            .toggle(getString(R.string.tsoc_option), getString(R.string.tsoc_option_desc), getString(R.string.tsoc_details) + " ›",
-                { app.mg4dash.ui.TrueSocDetails.show(this) }, { app.mg4dash.system.TrueSocStore.on }) { on ->
-                app.mg4dash.system.TrueSocStore.setOn(this, on)
-            }
-        val reset = getString(R.string.vh_soh_reset)
-        popup.action(getString(R.string.vh_soh), null, reset, dismiss = false) {
-            app.mg4dash.ui.Windows.confirm(this, reset, getString(R.string.vh_soh_reset_confirm), reset) {
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { bc.resetHealth(this@EnergyActivity) }
-                    popup.refresh()
-                    closed()
-                }
-            }
-        }
-        popup.show { closed() }
     }
 
     /** Touching the time: hour / minute wheels, like "climate at a set time". */

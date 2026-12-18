@@ -1,5 +1,6 @@
 package app.mg4dash.shortcuts
 
+import app.mg4dash.ui.windowTextSize
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Handler
@@ -108,7 +109,7 @@ object PhoneFavorites {
             tile.addView(grid, android.widget.LinearLayout.LayoutParams(dp(112), dp(56)))
             tile.addView(android.widget.TextView(activity).apply {
                 text = n.toString(); gravity = android.view.Gravity.CENTER
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 26f)
+                windowTextSize(26f)
                 setTextColor(if (sel) accent else app.mg4dash.ui.Themes.color(activity, R.color.text_value))
             }, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
             row.addView(tile, android.widget.LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(8), 0, dp(8), 0) })

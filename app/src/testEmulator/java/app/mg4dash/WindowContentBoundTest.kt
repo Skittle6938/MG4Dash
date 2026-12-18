@@ -80,7 +80,7 @@ class WindowContentBoundTest {
         val dialog = ShadowDialog.getLatestDialog()
         val window = dialog.window!!
         val message = texts(window.decorView).first { it.text == detail }
-        assertEquals(24f, message.textSize / message.resources.displayMetrics.scaledDensity, .01f)
+        assertEquals(26f, message.textSize / message.resources.displayMetrics.scaledDensity, .01f)
         val hideBars = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN
         assertEquals(hideBars, window.decorView.systemUiVisibility and hideBars)
         dialog.dismiss()

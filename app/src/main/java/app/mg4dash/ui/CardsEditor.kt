@@ -224,7 +224,10 @@ object CardsEditor {
                 HomeSlots.Refusal.ONLY_CARD_THERE -> Toasts.show(context, R.string.wc_keep_one_there, long = true)
                 HomeSlots.Refusal.TOO_BIG -> Toasts.show(context, R.string.wc_too_big, long = true)
                 HomeSlots.Refusal.MEDIA_ALONE -> Toasts.show(context, R.string.wc_media_alone)
-                null -> { HomeSlots.save(prefs, ch.config); render(); onChange() }
+                null -> {
+                    // The Speed cameras card put in a place: useless with its alerter off
+                    if (Card.RADAR in ch.config.placed() && Card.RADAR !in config.placed()) app.mg4dash.radar.RadarWarner.set(context, true)
+                    HomeSlots.save(prefs, ch.config); render(); onChange() }
             }
         }
 

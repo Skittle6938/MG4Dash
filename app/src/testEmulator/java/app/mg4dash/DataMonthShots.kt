@@ -41,7 +41,7 @@ class DataMonthShots {
         RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("theme_mode", theme).commit()
         val act = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(250, TimeUnit.MILLISECONDS) }
-        var row = find(act.window.decorView, act.getString(R.string.du_detail_open))!!
+        var row = find(act.window.decorView, act.getString(R.string.du_tab))!!
         while (!row.hasOnClickListeners()) row = row.parent as View
         row.performClick()
         repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(250, TimeUnit.MILLISECONDS) }

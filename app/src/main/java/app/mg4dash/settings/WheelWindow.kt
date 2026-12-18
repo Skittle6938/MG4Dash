@@ -15,7 +15,7 @@ internal class WheelWindow(private val a: Activity) {
     private val columns = LinearLayout(a)
     private fun s(id: Int) = a.getString(id)
 
-    fun show() {
+    fun show(closed: () -> Unit = {}) {
         paint()
         val test = Rows.actionButton(a, s(R.string.wh_test)) {
             val message = Windows.message(a, s(R.string.wh_press))
@@ -36,7 +36,7 @@ internal class WheelWindow(private val a: Activity) {
         })
         content.addView(group, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * a.resources.displayMetrics.density).toInt() })
         Windows.show(a, s(R.string.wh_title), content, widthDp = 1300, sub = s(R.string.pf_all), buttons = listOf(input, test),
-            onDismiss = { WheelNative.onStatus = null })
+            onDismiss = { WheelNative.onStatus = null; closed() })
     }
 
     private fun paint() {
@@ -63,7 +63,7 @@ internal class WheelWindow(private val a: Activity) {
                 box.addView(android.widget.TextView(a).apply {
                     text = s(byHand)
                     setTextColor(Themes.color(a, R.color.text_sub))
-                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
+                    windowTextSize(20f)
                     val p = (12 * a.resources.displayMetrics.density).toInt(); setPadding(p, p, p, 0)
                 })
             columns.addView(box, LinearLayout.LayoutParams(0, -2, 1f).apply {

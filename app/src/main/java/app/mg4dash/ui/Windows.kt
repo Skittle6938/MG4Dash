@@ -2,7 +2,6 @@ package app.mg4dash.ui
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -55,7 +54,7 @@ object Windows {
         dialog.setOnDismissListener { onDismiss() }
         Dialogs.show(dialog)
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        dialog.window?.setLayout(minOf(dp(a, widthDp), a.resources.displayMetrics.widthPixels - dp(a, 80)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.window?.setLayout(Rows.windowWidth(a, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT)
         return dialog
     }
 
@@ -78,11 +77,11 @@ object Windows {
                     LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)).apply { rightMargin = dp(a, 18) })
             }
             row.addView(TextView(a).apply {
-                text = label; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.TITLE_SP)
+                text = label; windowTextSize(Rows.TITLE_SP)
                 setTextColor(when { i in disabled -> Themes.color(a, R.color.text_disabled); i == selected -> Themes.select(a); else -> Themes.color(a, R.color.text_value) })
                 if (i == selected) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (i == selected) row.addView(TextView(a).apply { text = "✓"; setTextColor(Themes.select(a)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f) })
+            if (i == selected) row.addView(TextView(a).apply { text = "✓"; setTextColor(Themes.select(a)); windowTextSize(22f) })
             Rows.add(group, row)
         }
         val scroll = android.widget.ScrollView(a).apply {
@@ -102,7 +101,7 @@ object Windows {
 
     /** Grey text for a window's message. */
     fun message(a: Activity, text: CharSequence) = TextView(a).apply {
-        this.text = text; setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); setLineSpacing(0f, 1.15f)
+        this.text = text; setTextColor(Themes.color(a, R.color.text_sub)); windowTextSize(Rows.SUB_SP); setLineSpacing(0f, 1.15f)
     }
 
     /**

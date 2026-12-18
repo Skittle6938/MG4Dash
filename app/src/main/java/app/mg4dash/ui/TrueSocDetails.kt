@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -32,9 +31,9 @@ object TrueSocDetails {
         val rightCol = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         // The curve and the line "now" with the table in use (the % shown everywhere); the bands are the learnt ones
         val curve = Curve(a, { TrueSocStore.shared }, { TrueSocStore.car(app.mg4dash.car.CarBridge.state.value) })
-        val now = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); gravity = Gravity.CENTER }
+        val now = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); windowTextSize(Rows.SUB_SP); gravity = Gravity.CENTER }
         val table = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        val foot = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); gravity = Gravity.CENTER }
+        val foot = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); windowTextSize(Rows.SUB_SP); gravity = Gravity.CENTER }
         fun f1(v: Float) = String.format(Locale.getDefault(), "%.1f", v)
         fun f3(v: Float) = String.format(Locale.getDefault(), "%.3f", v)
         fun paint() {
@@ -84,7 +83,7 @@ object TrueSocDetails {
         cells.forEachIndexed { i, t ->
             addView(TextView(c).apply {
                 text = t; setTextColor(Themes.color(c, if (head) R.color.text_title else if (i == 0) R.color.text_sub else R.color.text_value))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, ROW_SP); includeFontPadding = false
+                windowTextSize(ROW_SP); includeFontPadding = false
                 gravity = if (i == 0) Gravity.START else Gravity.END
                 fontFeatureSettings = "tnum"
                 if (head) letterSpacing = 0.04f
@@ -101,7 +100,7 @@ object TrueSocDetails {
         private val d = resources.displayMetrics.density
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Rows.VALUE_SP * resources.displayMetrics.scaledDensity }
+        private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Rows.VALUE_SP * Rows.scale(context) * resources.displayMetrics.scaledDensity }
         private val value = Themes.color(context, R.color.text_value)
         private val sub = Themes.color(context, R.color.text_sub)
         private val title = Themes.color(context, R.color.text_title)

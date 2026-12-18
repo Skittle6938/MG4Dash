@@ -20,7 +20,7 @@ MG4Dash remplace l'écran d'accueil de la **MG4** par un tableau de bord plein �
 Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), en français, anglais, allemand, espagnol, italien, néerlandais, turc et tchèque, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
 
 > [!NOTE]
-> Dernière version stable : **1.9.1** ([versions](https://github.com/Skittle6938/MG4Dash/releases)). Cette page décrit la version actuelle de `main` ; ce qui arrive après la 1.9.1 sort d'abord en bêtas, que l'appli propose par défaut ; désactivez *Inclure les versions bêta (MG4Dash et MG4Radio)* dans Réglages › **Système** pour n'avoir que les versions stables ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
+> Dernière version stable : **1.9.1** ([versions](https://github.com/Skittle6938/MG4Dash/releases)). Cette page décrit la version actuelle de `main` ; ce qui arrive après la 1.9.1 sort d'abord en bêtas, que l'appli propose par défaut ; désactivez *Inclure les versions bêta (MG4Dash et MG4Radio)* dans Réglages › **Système** (avec *Avancé* activé) pour n'avoir que les versions stables ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
 
 ![Écran d'accueil de MG4Dash](docs/screenshots/home.png)
 
@@ -78,7 +78,7 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 
 Tous les firmwares MG4 connus partagent l'écran et la signature système : le même APK s'installe sur chacun.
 
-Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système** › *Diagnostic* › *Lancer le test*, puis scannez le QR code avec votre téléphone. Il ouvre une [issue de compatibilité](https://github.com/Skittle6938/MG4Dash/issues/new?template=compatibility.md) pré-remplie avec un court rapport : versions, services de la voiture qui répondent et quelques mesures. Elle ne contient ni position, ni VIN, ni compte, et rien n'est envoyé automatiquement.
+Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système**, activez *Avancé*, touchez *Diagnostic* › *Lancer le test*, puis scannez le QR code avec votre téléphone. Il ouvre une [issue de compatibilité](https://github.com/Skittle6938/MG4Dash/issues/new?template=compatibility.md) pré-remplie avec un court rapport : versions, services de la voiture qui répondent et quelques mesures. Elle ne contient ni position, ni VIN, ni compte, et rien n'est envoyé automatiquement.
 
 </details>
 
@@ -86,7 +86,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 
 1. **La première installation** : copiez le dernier `MG4Dash-<version>.apk` des [versions](https://github.com/Skittle6938/MG4Dash/releases) sur une clé USB, branchez-la dans la voiture, ouvrez le système Android de l'autoradio par son mode développeur et installez l'APK depuis la clé. L'activation du mode développeur dépend de la version de votre MG4 : la vidéo de Ciro « Kankunen » Cunato [Find and re-enable developer mode](https://youtu.be/vcSrf5ON90U) la montre ; sur un firmware ancien, faites d'abord la [mise à jour du firmware par clé USB](https://youtu.be/Vxz-bg7UuNo) (les deux vidéos sont aussi citées dans le [README de MG4Link](https://github.com/Skittle6938/MG4Link#updating-an-older-infotainment-firmware)). À la fin de l'installation, touchez **Ouvrir** dans l'installateur, ou ouvrez MG4Dash depuis la liste des applis. Ensuite, tout passe par les boutons de l'appli.
 2. **Faites-en l'écran d'accueil** : dans MG4Dash, touchez la **roue dentée** de la barre, ouvrez l'onglet **Système** et touchez **Remplacer l'accueil SAIC** et confirmez avec **Remplacer**, puis répondez **Oui, garder** à *Garder MG4Dash comme accueil ?* dans les 30 secondes (sans ce toucher, l'accueil SAIC revient tout seul). MG4Dash s'ouvre maintenant au démarrage et avec le bouton Accueil de la voiture.
-3. **Les mises à jour** viennent ensuite de l'appli elle-même : elle les cherche automatiquement, ou touchez Réglages › **Système** › *Vérifier*, puis *Installer* ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
+3. **Les mises à jour** viennent ensuite de l'appli elle-même : elle les cherche automatiquement, ou touchez Réglages › **Système** › *Rechercher les mises à jour*, puis *Installer* ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
 
 **Rien n'est désinstallé.** *Remplacer l'accueil SAIC* empêche seulement l'accueil SAIC d'être l'écran d'accueil. L'appli du launcher SAIC reste installée, et son service continue de gérer la caméra, les sources audio et la barre système. Vous pouvez revenir en arrière à tout moment avec le [Mode Entretien](#mode-entretien-et-retour-à-laccueil-saic).
 
@@ -95,7 +95,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 
 ## Premiers pas
 
-- **Le tuto des gestes** s'ouvre après la première installation et montre les gestes principaux en quelques étapes (*Passer* le ferme pour de bon). Revoyez-le dans Réglages › **Écran** › *Revoir le tuto des gestes*. Refaites-le après chaque mise à jour stable : chaque version ajoute des gestes pas toujours faciles à deviner.
+- **Le tuto des gestes** s'ouvre après la première installation et montre les gestes principaux en quelques étapes (*Passer* le ferme pour de bon). Revoyez-le dans Réglages › **Accueil** › *Revoir le tuto des gestes*. Refaites-le après chaque mise à jour stable : chaque version ajoute des gestes pas toujours faciles à deviner.
 - **Appui long sur une carte** pour ses réglages. La plupart des réglages sont maintenant là où ils agissent : dans la fenêtre de la carte, pas dans la page Réglages.
 - **Pincez l'accueil** à deux doigts pour choisir quelles cartes s'affichent où.
 - **Glissez un doigt vers le bas depuis le haut** de l'écran pour le menu de raccourcis (antibrouillard, ESP, aides à la conduite, luminosité…).
@@ -231,7 +231,7 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 <summary>Les cartes Consommation, Raccourcis et Web app en détail</summary>
 
 - **Consommation** : une touche passe à la période suivante : depuis la dernière charge, trajet en cours, ou les 12 derniers mois. Le pointillé est la moyenne (énergie sortie de la batterie moins la régénération, sur la distance). *Régén* montre l'énergie récupérée et la part de la distance qu'elle a permis de parcourir.
-- **Raccourcis** : applis ou actions Home Assistant (scripts, automatisations, scènes, portail, porte de garage…), de 4 à 32 selon la taille de l'emplacement. Touchez une case vide ou faites un appui long sur une case pour la changer. Un raccourci Home Assistant affiche son état en direct sous son nom ; une commande peut *Demander confirmation avant* dans une grande fenêtre avant d'être envoyée (portail, porte de garage…). L'adresse et le token Home Assistant sont dans l'appui long sur la carte › *Réglages Home Assistant*, ou Réglages › **Général** › *Home Assistant* : saisissez-les avec le clavier de Dash, ou importez-les depuis un fichier `mg4dash_ha.txt` à la racine d'une clé USB (l'adresse sur une ligne, le token sur une autre).
+- **Raccourcis** : applis ou actions Home Assistant (scripts, automatisations, scènes, portail, porte de garage…), de 4 à 32 selon la taille de l'emplacement. Touchez une case vide ou faites un appui long sur une case pour la changer. Un raccourci Home Assistant affiche son état en direct sous son nom ; une commande peut *Demander confirmation avant* dans une grande fenêtre avant d'être envoyée (portail, porte de garage…). L'adresse et le token Home Assistant sont dans l'appui long sur la carte › *Réglages Home Assistant*, ou Réglages › **Voiture** › *Home Assistant* : saisissez-les avec le clavier de Dash, ou importez-les depuis un fichier `mg4dash_ha.txt` à la racine d'une clé USB (l'adresse sur une ligne, le token sur une autre).
 - **Web app** (désactivée par défaut) : placez-la dans le mode édition et touchez son option *Adresse web* pour sa liste d'adresses. Au repos, elle se comporte comme les autres cartes ; touchez-la une fois pour l'utiliser comme dans un navigateur. Dans la voiture, la page est affichée par *MG4Dash Web*, une petite appli embarquée dans MG4Dash (Android refuse les pages web à une appli ayant les droits système). Beaucoup de sites récents ont besoin du [moteur web récent](#mises-à-jour-sauvegardes-et-applis-compagnons).
 
 | Consommation | Raccourcis |
@@ -242,7 +242,7 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 
 ## Organiser l'accueil
 
-**Choisir les cartes de chaque emplacement** : pincez l'accueil à deux doigts, ou Réglages › **Écran** › *Modifier la disposition et les widgets*. Chaque emplacement a son bloc, titré par sa taille (grand, moyen ou petit emplacement) :
+**Choisir les cartes de chaque emplacement** : pincez l'accueil à deux doigts, ou Réglages › **Accueil** › *Modifier la disposition et les widgets*. Chaque emplacement a son bloc, titré par sa taille (grand, moyen ou petit emplacement) :
 
 - **Cartes | Média** : l'emplacement affiche ses cartes à tour de rôle, ou le média seul (le média prend alors les balayages pour ses sources et ses morceaux) ;
 - touchez la tuile d'une carte pour l'y afficher ou l'en retirer ; le numéro d'une tuile donne l'ordre des balayages (une carte n'est qu'à un seul endroit à la fois, la clim comprise) ;
@@ -251,11 +251,11 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 
 ![Mode édition](docs/screenshots/edit_cards.png)
 
-**Cartes proposées** : Réglages › **Écran** › *Cartes proposées…* liste toutes les cartes, sur trois colonnes par ordre alphabétique. Décochez celles que vous n'utilisez jamais : elles quittent l'accueil et le mode édition, et reviennent à leur place si vous les recochez. Sur une nouvelle installation, *Bilan conso* est décoché ici : cochez-le pour le placer depuis le mode édition.
+**Cartes proposées** : Réglages › **Accueil** › *Cartes proposées…* (avec *Avancé* activé) liste toutes les cartes, sur trois colonnes par ordre alphabétique. Décochez celles que vous n'utilisez jamais : elles quittent l'accueil et le mode édition, et reviennent à leur place si vous les recochez. Sur une nouvelle installation, *Bilan conso* est décoché ici : cochez-le pour le placer depuis le mode édition.
 
 ![Cartes proposées](docs/screenshots/cards_offered.png)
 
-**Styles d'accueil** (Réglages › **Écran** › *Style d'accueil*) :
+**Styles d'accueil** (Réglages › **Accueil** › *Style d'accueil*) :
 
 - **Standard** : huit dispositions : *Complète* (par défaut), *Carte à droite*, *Carte à gauche*, *Carte au centre*, *Grand carré à gauche* ou *à droite*, *Bandeau en haut* ou *en bas*.
 - **Grand affichage** : tout est un tiers plus grand, avec un contraste renforcé. Sept dispositions de deux à quatre emplacements (*Quatre* par défaut). La tuile *Grand affichage* du menu de raccourcis l'active et le désactive.
@@ -265,7 +265,7 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 |---|---|
 | ![Grand affichage, quatre emplacements](docs/screenshots/big_quad.png) | ![Standard, carte à droite](docs/screenshots/home_map_layout.png) |
 
-La **barre** peut être verticale côté conducteur (par défaut), forcée à gauche ou à droite, ou horizontale en bas avec l'horloge ; *Barre latérale large* lui donne la barre et les icônes plus grandes du Grand affichage, environ un tiers plus larges (Réglages › **Écran** › *Barre*). Elle est activée par défaut sur une nouvelle installation.
+La **barre** peut être verticale côté conducteur (par défaut), forcée à gauche ou à droite, ou horizontale en bas avec l'horloge ; *Barre latérale large* lui donne la barre et les icônes plus grandes du Grand affichage, environ un tiers plus larges (Réglages › **Accueil** › *Barre*). Elle est activée par défaut sur une nouvelle installation.
 
 ## Menu de raccourcis
 
@@ -276,7 +276,7 @@ Glissez un doigt vers le bas depuis tout en haut de l'écran. Le panneau suit le
 - Chaque tuile envoie une commande et affiche l'état de la voiture : antibrouillard arrière, éteindre la voiture (refusé en roulant), ESP, aides à la conduite, dégivrage arrière, mode de conduite, et à ajouter : régénération, one pedal, clim, préchauffage batterie, volant chauffant, sièges chauffants gauche et droit (avec leur niveau), portes, verrou de charge, V2L, écran éteint, couper Android Auto, profil, grand affichage. Les tuiles que la voiture ne gère pas ne sont pas proposées.
 - **Appui long** sur le menu pour choisir ses tuiles. Dans ce mode édition, la barre de luminosité est une tuile à part : touchez-la pour masquer ou afficher la barre.
 - **Luminosité de l'écran** sous les tuiles, avec **AUTO** (voir [luminosité](#apparence--thèmes-couleurs-et-luminosité)).
-- Réglages › **Écran** › *Menu de raccourcis* (activé par défaut) cache aussi le bouton antibrouillard de MG avec une surcouche, à partir du prochain démarrage de l'autoradio, et rend son coin à la barre.
+- Réglages › **Accueil** › *Menu de raccourcis* (activé par défaut, affiché avec *Avancé* activé, commun à tous les profils) cache aussi le bouton antibrouillard de MG avec une surcouche, à partir du prochain démarrage de l'autoradio, et rend son coin à la barre.
 
 ## Médias, radio et Android Auto
 
@@ -303,7 +303,7 @@ Placez la carte facultative **Paroles** depuis le mode édition de l'accueil. Qu
 - **Les autres applis** qui jouent de la musique (MG4Link, SimpMusic…) sont proposées comme sources. Passer sur une appli lui envoie lecture, la quitter la met en pause.
 - **Le bouton Android Auto de la barre** ouvre Android Auto d'origine, CarPlay ou une autre appli comme MG4Link : appui long dessus pour choisir.
 - Avec **MG4Radio**, le DAB et la FM peuvent être deux sources séparées, et la bande AM peut être ajoutée là où la radio de la voiture l'a (appui long sur la carte média).
-- Un **son au démarrage** à vous (un fichier audio d'une clé USB ou de la mémoire interne, 30 s et 20 Mo au maximum) peut jouer au démarrage de la voiture, avec son propre volume (Réglages › **Général** › *Son de démarrage*).
+- Un **son au démarrage** à vous (un fichier audio d'une clé USB ou de la mémoire interne, 30 s et 20 Mo au maximum) peut jouer au démarrage de la voiture, avec son propre volume (Réglages › **Apparence** › *Son de démarrage*).
 
 </details>
 
@@ -319,14 +319,14 @@ Le vrai tableau de bord de la voiture, avec l'air qui sort de ses bouches : oran
 
 ### Pop-up Climatisation au volant (SWI69)
 
-Réglez l'appui court d'une étoile sur *Pop-Up Climatisation* (Réglages › **Général** › *Touches étoile*) : la pop-up de la voiture s'ouvre et le joystick droit règle la clim. MG4Dash y ajoute :
+Réglez l'appui court d'une étoile sur *Pop-Up Climatisation* (Réglages › **Voiture** › *Touches étoile*) : la pop-up de la voiture s'ouvre et le joystick droit règle la clim. MG4Dash y ajoute :
 
 - **Centre** appuyé à nouveau en AUTO : retour au manuel avec les réglages d'avant ; maintenu : la clim s'éteint.
 - **Directions maintenues** : désembuage du pare-brise (haut), dégivrage arrière (bas), recyclage / air automatique (gauche), A/C (droite). Des voyants sur la pop-up les affichent.
 
 Tant que la pop-up est affichée, les étoiles n'ouvrent ni page ni Android Auto.
 
-Réglages › **Général** › *Touches étoile* › *Configurer les raccourcis* › *Joystick et popup clim MG4Dash* (activé par défaut) coupe ces ajouts et rend le joystick et la pop-up d'origine.
+Réglages › **Voiture** › *Touches étoile* › *Joystick et popup clim MG4Dash* (activé par défaut) coupe ces ajouts et rend le joystick et la pop-up d'origine.
 
 ### Clim maintenue
 
@@ -380,25 +380,22 @@ Chaque trajet avec sa distance, son énergie et sa consommation. Le bouton *Prix
 
 ## Réglages
 
-Touchez la **roue dentée** de la barre. Les Réglages ont cinq onglets ; le menu des profils (*Profil : Principal ▾*) est à côté, et le dernier onglet utilisé s'ouvre la fois suivante. Toutes les fenêtres ont le même design : un titre, des lignes groupées, des interrupteurs, une croix ronde en haut à droite, et un toucher à côté ou la touche Accueil les ferme.
+Touchez la **roue dentée** de la barre. Les Réglages ont quatre onglets, et le dernier utilisé s'ouvre la fois suivante. À côté, l'interrupteur *Avancé* montre tous les réglages ou seulement ceux de tous les jours, avec le nombre de ceux que l'onglet cache ; chaque profil garde son choix. Il est coupé sur une nouvelle installation et activé après une mise à jour : rien ne disparaît. Vient ensuite le menu des profils (*Profil : Principal ▾*). Toutes les fenêtres ont le même design : un titre, des lignes groupées, des interrupteurs, une croix ronde en haut à droite, et un toucher à côté ou la touche Accueil les ferme.
 
 | Onglet | Ce qu'on y trouve |
 |---|---|
-| **Écran** | Style et disposition de l'accueil, modifier la disposition et les cartes, *Cartes proposées*, le tuto des gestes, la barre (position, barre large), le menu de raccourcis |
-| **Apparence** | Clair, sombre ou automatique, nuit après le coucher du soleil, contour des panneaux, couleurs du fond et des boutons (24 chacune), [images de fond et écran de démarrage](#images-de-fond-et-écran-de-démarrage), luminosité |
-| **Général** | *Langue et formats* (langue de MG4Dash ou de la voiture, unités, pression des pneus, horloge), clavier MG4Dash, son de démarrage, touches étoile, Home Assistant, données 4G du mois et leur détail |
-| **Système** | Remplacer l'accueil SAIC, Mode Entretien, mises à jour, sauvegarde des réglages, diagnostic (test de compatibilité, journal, stockage et *Nettoyer maintenant*, *Limiter les journaux du système d'origine*) |
-| **Vitres** | Fermeture des vitres en quittant la voiture, et temps de course et calibration de chaque vitre |
+| **Accueil** | Style et disposition de l'accueil, modifier la disposition et les cartes, le tuto des gestes, la barre (position, barre large) ; *Avancé* : cartes proposées, menu de raccourcis |
+| **Apparence** | Clair, sombre ou automatique, couleurs du fond et des boutons (24 chacune), luminosité, [images de fond et écran de démarrage](#images-de-fond-et-écran-de-démarrage), son de démarrage ; *Avancé* : nuit après le coucher du soleil, contour des panneaux, courbe de luminosité apprise |
+| **Voiture** | Une ligne chacun, avec ce qui est réglé : climatisation, vitres, touches étoile, radars, énergie et recharge, batterie, média et radio, météo, Home Assistant |
+| **Système** | *Langue et formats*, données 4G, remplacer l'accueil SAIC, Mode Entretien, mises à jour, sauvegarde des réglages ; *Avancé* : clavier MG4Dash, versions bêta, désinstallation, contenu de la sauvegarde, diagnostic (test de compatibilité, journal, stockage et *Nettoyer maintenant*, *Limiter les journaux du système d'origine*, ADB) |
 
-| Écran | Apparence |
+| Accueil | Apparence |
 |---|---|
-| ![Réglages, Écran](docs/screenshots/settings_screen.png) | ![Réglages, Apparence](docs/screenshots/settings_look.png) |
-| **Général** | **Système** |
-| ![Réglages, Général](docs/screenshots/settings_general.png) | ![Réglages, Système](docs/screenshots/settings_system.png) |
-| **Vitres** | |
-| ![Réglages, Vitres](docs/screenshots/settings_windows.png) | |
+| ![Réglages, Accueil](docs/screenshots/settings_home.png) | ![Réglages, Apparence](docs/screenshots/settings_look.png) |
+| **Voiture** | **Système** |
+| ![Réglages, Voiture](docs/screenshots/settings_car.png) | ![Réglages, Système](docs/screenshots/settings_system.png) |
 
-**Les réglages déplacés dans leur carte ou leur page** (appui long sur la carte) :
+**Les réglages d'une carte ou d'une page** (appui long sur la carte ; la plupart de ces fenêtres s'ouvrent aussi depuis Réglages › **Voiture**) :
 
 | Réglage | Où |
 |---|---|
@@ -421,7 +418,7 @@ Touchez la **roue dentée** de la barre. Les Réglages ont cinq onglets ; le men
 <details>
 <summary>Le clavier MG4Dash</summary>
 
-Les champs de texte de MG4Dash utilisent son propre clavier à grandes touches (AZERTY en français, QWERTZ en allemand, QWERTY sinon). Appui long sur une lettre pour ses accents, appui long sur Maj pour la verrouiller, appui long sur Effacer pour vider le champ. La page de la carte Web app l'utilise aussi. Réglages › **Général** › *Clavier MG4Dash* revient au clavier d'Android.
+Les champs de texte de MG4Dash utilisent son propre clavier à grandes touches (AZERTY en français, QWERTZ en allemand, QWERTY sinon). Appui long sur une lettre pour ses accents, appui long sur Maj pour la verrouiller, appui long sur Effacer pour vider le champ. La page de la carte Web app l'utilise aussi. Réglages › **Système** › *Clavier MG4Dash* (avec *Avancé* activé) revient au clavier d'Android.
 
 </details>
 
@@ -440,21 +437,21 @@ Quand une mise à jour échoue (pas de connexion), les dernières prévisions re
 <details>
 <summary>Données 4G</summary>
 
-Réglages › **Général** montre les données 4G de la voiture ce mois-ci : le compteur repart le 1er, comme le forfait MG de 1 Go. *Voir le détail* les ouvre par usage (avec les lignes de MG4Link et de MG4Radio) et jour par jour, celles du Wi-Fi aussi, avec un menu *Mois* sur les 12 derniers mois, un *Seuil d'alerte*, *Remettre le compteur à zéro* et *Mises à jour seulement en Wi-Fi*.
+Réglages › **Système** › *Données 4G* montre les données 4G de la voiture ce mois-ci : le compteur repart le 1er, comme le forfait MG de 1 Go. Sa fenêtre les montre par usage (avec les lignes de MG4Link et de MG4Radio) et jour par jour, celles du Wi-Fi aussi, avec un menu *Mois* sur les 12 derniers mois, un *Seuil d'alerte*, *Remettre le compteur à zéro* et *Mises à jour seulement en Wi-Fi*.
 
 </details>
 
 <details>
 <summary>Langue et formats</summary>
 
-Réglages › **Général** › *Langue et formats* regroupe la *Langue* (*Automatique (comme la voiture)* ou l'une des huit ; une langue choisie ne suit plus celle de la voiture), les *Unités*, l'unité de *Pression des pneus* et l'*Horloge* (12 h ou 24 h).
+Réglages › **Système** › *Langue et formats* regroupe la *Langue* (*Automatique (comme la voiture)* ou l'une des huit ; une langue choisie ne suit plus celle de la voiture), les *Unités*, l'unité de *Pression des pneus* et l'*Horloge* (12 h ou 24 h).
 
 </details>
 
 <details>
 <summary>Vitres : les fermer en quittant la voiture</summary>
 
-Réglages › **Vitres**, là où la voiture donne accès aux vitres :
+Réglages › **Voiture** › *Vitres*, là où la voiture donne accès aux vitres :
 
 - *Fermer les vitres en partant* : après un trajet, quand la voiture quitte READY en P (ouverture de la portière conducteur). Elle s'arme après une *Vitesse atteinte* et / ou un *Temps en READY*, ferme après un *Délai avant fermeture*, avec un *Bip d'avertissement* facultatif et son volume. *Dernière fermeture* dit comment s'est passée la dernière. Si MG4Control ferme aussi les vitres, n'en gardez qu'un des deux actif.
 - *Calibration des vitres* : seule la vitre conducteur donne sa position ; les trois autres sont actionnées pendant un temps fixé, 5 s dans chaque sens par défaut. *Calibrer* en chronomètre une (un appui sur une commande de vitre l'arrête), ou réglez ses temps de *Descente* et de *Montée* avec les flèches par 0,1 s ; *Par défaut* remet toutes les vitres à 5 s.
@@ -498,13 +495,13 @@ Tu peux créer jusqu’à cinq profils et les choisir en haut des **Réglages** 
 - **Tableau de bord** regroupe la disposition, les widgets, les raccourcis, l’apparence (images de fond comprises), les médias et les réglages radar. Décoche-le pour garder le tableau de bord à l’écran.
 - Dash applique d’abord les **Aides à la conduite**, puis la **Conduite**, le **Tableau de bord** et enfin le **Confort**. *Conserver* laisse un réglage à sa valeur actuelle. *Lire les valeurs de la voiture…* permet de choisir celles à recopier. **Réappliquer le profil** rétablit les valeurs enregistrées.
 - **Copier depuis…** copie les catégories choisies et garde les interrupteurs du profil destinataire. **Dupliquer le profil** copie les catégories et leurs interrupteurs. Le nouveau profil peut ensuite être associé à son propre téléphone.
-- Dans **Réglages › Général › Touches étoile › Configurer les raccourcis**, associe un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash, *Basculer Android Auto*, l’ouverture, la fermeture ou l’arrêt de toutes les vitres, les sièges ou le volant chauffants (voitures équipées), une action Home Assistant si tu l’as configuré, ou sur SWI69 à la [Pop-up Climatisation](#pop-up-climatisation-au-volant-swi69) (appui court seulement). *Tester les appuis* permet de vérifier les touches sur ton autoradio.
+- Dans **Réglages › Voiture › Touches étoile**, associe un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash, *Basculer Android Auto*, l’ouverture, la fermeture ou l’arrêt de toutes les vitres, les sièges ou le volant chauffants (voitures équipées), une action Home Assistant si tu l’as configuré, ou sur SWI69 à la [Pop-up Climatisation](#pop-up-climatisation-au-volant-swi69) (appui court seulement). *Tester les appuis* permet de vérifier les touches sur ton autoradio.
 
 ![Gestion des profils](docs/screenshots/profile_window_fr.png)
 
 ## Avertisseur de radars
 
-Placez la carte **Avertisseur** sur l'accueil (pincez l'accueil). Elle affiche la limitation de vitesse de la route et vous avertit dans les zones de radars, à partir des seules données [OpenStreetMap](https://www.openstreetmap.org/copyright). L'avertisseur fonctionne tant que la carte est dans un emplacement, même quand une autre carte est affichée, et ses alertes s'affichent par-dessus Android Auto.
+Activez *Radars* dans Réglages › **Voiture**, avec sa tuile du menu de raccourcis, ou en plaçant la carte **Avertisseur** sur l'accueil (pincez l'accueil). La carte affiche la limitation de vitesse de la route et vous avertit dans les zones de radars, à partir des seules données [OpenStreetMap](https://www.openstreetmap.org/copyright). L'avertisseur fonctionne tant qu'il est activé, avec ou sans sa carte, et ses alertes s'affichent par-dessus Android Auto. Un appui long sur sa tuile ouvre ses réglages.
 
 ![Fenêtre de l'avertisseur de radars](docs/screenshots/radar_window.png)
 
@@ -519,7 +516,7 @@ Placez la carte **Avertisseur** sur l'accueil (pincez l'accueil). Elle affiche l
 
 ## Mises à jour, sauvegardes et applis compagnons
 
-**Mises à jour** (Réglages › **Système**) : une ligne pour MG4Dash, MG4Radio et MG4Link, avec la version installée et la dernière. *Installer* affiche les notes de version et installe, même en roulant (seul le mode Entretien l'empêche). *Vérification automatique* (activée par défaut) cherche chaque jour tant que *Inclure les versions bêta* est activé (par défaut), ou une fois par semaine sans. Une nouvelle version officielle est aussi proposée sur l'accueil. Si la liste des versions de GitHub manque une nouvelle version, le tag le plus récent est utilisé à la place. Un téléchargement coupé par le réseau reprend là où il s'est arrêté ; *Réessayer* après un échec interroge GitHub à nouveau. Avec *Mises à jour seulement en Wi-Fi* (détail des données 4G), vérifications et téléchargements attendent le Wi-Fi. L'appli publiée est réduite avec R8 et ses images et sons sont compressés : environ 16 Mo.
+**Mises à jour** (Réglages › **Système**) : une ligne pour MG4Dash, MG4Radio et MG4Link, avec la version installée. *Rechercher les mises à jour* vérifie les trois à la fois ; une ligne qui a du nouveau reçoit son bouton *Installer*, qui affiche les notes de version et installe, même en roulant (seul le mode Entretien l'empêche). *Vérification automatique* (activée par défaut) cherche chaque jour tant que *Inclure les versions bêta* est activé (par défaut), ou une fois par semaine sans. Une nouvelle version officielle est aussi proposée sur l'accueil. Si la liste des versions de GitHub manque une nouvelle version, le tag le plus récent est utilisé à la place. Un téléchargement coupé par le réseau reprend là où il s'est arrêté ; *Réessayer* après un échec interroge GitHub à nouveau. Avec *Mises à jour seulement en Wi-Fi* (détail des données 4G), vérifications et téléchargements attendent le Wi-Fi. L'appli publiée est réduite avec R8 et ses images et sons sont compressés : environ 16 Mo.
 
 **Sauvegarde des réglages** (Réglages › **Système**) : *Sauvegarder sur la clé USB* écrit tous les réglages, les profils, le son au démarrage, les images de fond et les adresses web dans `mg4dash_settings_AAAAMMJJ_HHMM.json` à la racine de la clé. *Inclure l'historique* (activé par défaut) ajoute les trajets, la consommation et la santé de la batterie (pas l'historique des recharges, qui reste sur l'autoradio) ; *Inclure le token Home Assistant* ajoute le token, en clair. *Restaurer…* liste les sauvegardes de la clé ; MG4Dash remplace ses réglages et redémarre.
 
@@ -571,7 +568,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 - Balayez la carte météo : par heure ↔ par jour.
 - Appui long sur un raccourci : le modifier. Appui long sur un favori du téléphone : le changer.
 - Appui long sur les icônes de connexion : choisir lesquelles s'affichent (USB-A et USB-C sont masquées par défaut).
-- Étoiles du volant : réglées dans Réglages › **Général** › *Touches étoile* (appui court, long ou double : une page, *Basculer Android Auto*, un profil, les vitres, la pop-up clim…). Une étoile laissée sur la caméra dans les réglages de la voiture ouvre la caméra 360.
+- Étoiles du volant : réglées dans Réglages › **Voiture** › *Touches étoile* (appui court, long ou double : une page, *Basculer Android Auto*, un profil, les vitres, la pop-up clim…). Une étoile laissée sur la caméra dans les réglages de la voiture ouvre la caméra 360.
 - Carte Guidage en petite ou moyenne place : un toucher ouvre le parcours complet.
 - Deux doigts vers le bas depuis le haut sur une autre appli : retour à l'accueil de MG4Dash. Trois doigts sur la projection de MG4Link terminent sa session.
 - Carte Application ou Web app : un toucher la réveille (contour allumé) ; appui long : *Retour*, *Déplacer / redimensionner* quand elle est détachée, et ce qu'elle affiche.
@@ -591,7 +588,7 @@ C'est l'écran d'attente d'Android lui-même, affiché pendant que MG4Dash est a
 <details>
 <summary>MG4Dash ne démarre plus après une installation</summary>
 
-MG4Dash Rescue le répare tout seul : il recompile et relance MG4Dash, et remet l'accueil SAIC si cela ne suffit pas. Pour supprimer MG4Dash : Réglages › **Système** › *Désinstaller MG4Dash, MG4Radio ou MG4Link…*, puis *Maintenir pour désinstaller*.
+MG4Dash Rescue le répare tout seul : il recompile et relance MG4Dash, et remet l'accueil SAIC si cela ne suffit pas. Pour supprimer MG4Dash : Réglages › **Système** › *Désinstaller MG4Dash, MG4Radio ou MG4Link…* (avec *Avancé* activé), puis *Maintenir pour désinstaller*.
 
 </details>
 
@@ -605,7 +602,7 @@ Après une installation, Android peut demander quel accueil utiliser : choisisse
 <details>
 <summary>Une fonction manque sur ma voiture</summary>
 
-Le firmware ne l'expose probablement pas (voir [Avant d'installer](#avant-dinstaller)). Touchez *Lancer le test* (Réglages › **Système** › *Diagnostic*) et scannez son QR code avec votre téléphone pour ouvrir l'issue qu'il prépare.
+Le firmware ne l'expose probablement pas (voir [Avant d'installer](#avant-dinstaller)). Touchez *Lancer le test* (Réglages › **Système**, *Avancé* activé, *Diagnostic*) et scannez son QR code avec votre téléphone pour ouvrir l'issue qu'il prépare.
 
 </details>
 
@@ -703,7 +700,7 @@ override fun options(popup: OptionsPopup): OptionsPopup =
 python i18n/gen.py
 ```
 
-**g. Essayez-la dans l'appli.** Compilez la version émulateur, ou compilez la version voiture et installez son APK depuis une clé USB, puis pincez l'accueil et touchez votre carte dans un emplacement. Si elle n'apparaît pas dans le mode édition, vérifiez qu'elle est cochée dans Réglages › **Écran** › *Cartes proposées*.
+**g. Essayez-la dans l'appli.** Compilez la version émulateur, ou compilez la version voiture et installez son APK depuis une clé USB, puis pincez l'accueil et touchez votre carte dans un emplacement. Si elle n'apparaît pas dans le mode édition, vérifiez qu'elle est cochée dans Réglages › **Accueil** › *Cartes proposées*.
 
 ### 4. Réutiliser, pour un aspect et un comportement cohérents
 

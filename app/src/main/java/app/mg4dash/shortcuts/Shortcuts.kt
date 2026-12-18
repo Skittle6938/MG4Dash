@@ -1,5 +1,6 @@
 package app.mg4dash.shortcuts
 
+import app.mg4dash.ui.windowTextSize
 import app.mg4dash.ui.Toasts as ToastsUi
 import android.app.Activity
 import android.app.AlertDialog
@@ -9,7 +10,6 @@ import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -449,7 +449,7 @@ object Shortcuts {
             override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View =
                 (super.getView(position, convertView, parent) as android.widget.TextView).apply {
                     minimumHeight = 0; minHeight = 0
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                    windowTextSize(20f)
                     setPadding(kit.dp(8), kit.dp(7), kit.dp(8), kit.dp(7))
                 }
         }
@@ -458,7 +458,7 @@ object Shortcuts {
             hint = activity.getString(R.string.sc_search)
             setTextColor(kit.color(R.color.text_value)); setHintTextColor(kit.color(R.color.text_title))
             setSingleLine()
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            windowTextSize(20f)
             setPadding(kit.dp(8), kit.dp(4), kit.dp(8), kit.dp(8))
         }
         val box = kit.column().apply {

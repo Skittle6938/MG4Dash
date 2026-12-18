@@ -412,6 +412,15 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
         private fun longPressed(tile: Tile) {
             if (tile == Tile.ZORST) { zorstBox(); return }
+            if (tile == Tile.RADAR) {
+                close(now = false)
+                // Over another app: the same window, in the Settings
+                if (activity != null) app.mg4dash.radar.RadarPage.show(activity)
+                else ctx.startActivity(android.content.Intent(ctx, app.mg4dash.settings.SettingsActivity::class.java)
+                    .putExtra(app.mg4dash.settings.SettingsActivity.EXTRA_OPEN, app.mg4dash.settings.SettingsActivity.OPEN_RADAR)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            }
             ShortcutTiles.settingsAction(tile)?.let { action ->
                 // Android's page, else the car's own settings
                 val opened = try { ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true }

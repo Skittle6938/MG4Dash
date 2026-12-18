@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Speed camera alerter off: the limit sign, crossed out -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2A10,10 0,1 1,12,22A10,10 0,1 1,12,2ZM12,5A7,7 0,1 0,12,19A7,7 0,1 0,12,5Z" />
+    <path android:pathData="M3,3L21,21" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" />
+</vector>

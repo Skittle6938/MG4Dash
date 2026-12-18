@@ -34,9 +34,24 @@ object Rows {
     const val SUB_SP = 20f
     const val VALUE_SP = 20f
     const val BUTTON_SP = 20f
-    const val HELP_SP = 24f
     const val CONTROL_DP = 56
     const val SWITCH_WIDTH_DP = 84
+    /** The round "i": what it shows is no bigger than the text, its touch area is this wide and high. */
+    const val HELP_TOUCH_DP = 76
+
+    /** The Settings page's texts (26 px for a row) and its windows' are this much bigger than the sizes above. */
+    const val PAGE_SCALE = 1.3f
+
+    /**
+     * What a window drawn in [c] multiplies the text sizes above by: [PAGE_SCALE], or 1 where they are already
+     * enlarged (the Settings page's own context; Large display, a third bigger by its density).
+     */
+    fun scale(c: Context): Float =
+        if (c.resources.configuration.fontScale > 1.15f || BigDisplay.factor(c) > 1.15f) 1f else PAGE_SCALE
+
+    /** A window [widthDp] wide at the base sizes, at the size of its texts, within the screen ([marginDp] left). */
+    fun windowWidth(c: Context, widthDp: Int, marginDp: Int = 80): Int =
+        minOf((widthDp * scale(c) * c.resources.displayMetrics.density).toInt(), c.resources.displayMetrics.widthPixels - dp(c, marginDp))
 
     const val TAG_ROW = "mg4dash.row"
     private val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -58,8 +73,20 @@ object Rows {
     /** Adds [row] to [parent], with a thin divider when the previous child is a row too. */
     fun add(parent: LinearLayout, row: View, lp: LinearLayout.LayoutParams = LinearLayout.LayoutParams(-1, -2)) {
         val last = if (parent.childCount > 0) parent.getChildAt(parent.childCount - 1) else null
-        if (last?.tag == TAG_ROW && row.tag == TAG_ROW) parent.addView(divider(parent.context), LinearLayout.LayoutParams(-1, maxOf(1, dp(parent.context, 1) / 2 + 0)))
+        if (last?.tag == TAG_ROW && row.tag == TAG_ROW) parent.addView(divider(parent.context).apply { tag = TAG_DIVIDER }, LinearLayout.LayoutParams(-1, maxOf(1, dp(parent.context, 1) / 2 + 0)))
         parent.addView(row, lp)
+    }
+
+    private const val TAG_DIVIDER = "mg4dash.divider"
+
+    /** Rows of [parent] were hidden or shown: a divider only between two rows in sight. */
+    fun tidyDividers(parent: LinearLayout) {
+        val children = (0 until parent.childCount).map { parent.getChildAt(it) }
+        children.forEachIndexed { i, v ->
+            if (v.tag != TAG_DIVIDER) return@forEachIndexed
+            val before = children.subList(0, i).lastOrNull { it.tag != TAG_DIVIDER && it.visibility != View.GONE }
+            v.visibility = if (before?.tag == TAG_ROW && children.getOrNull(i + 1)?.visibility != View.GONE) View.VISIBLE else View.GONE
+        }
     }
 
     fun divider(c: Context) = View(c).apply { setBackgroundColor(col(c, R.color.panel_border)) }
@@ -104,11 +131,11 @@ object Rows {
 
     private fun rowTitle(c: Context, label: CharSequence, size: Float) = TextView(c).apply {
         text = label; setTextColor(col(c, R.color.text_value))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size.coerceAtLeast(TITLE_SP))
+        windowTextSize(size.coerceAtLeast(TITLE_SP))
     }
 
     private fun explanationText(c: Context, detail: CharSequence, size: Float) = TextView(c).apply {
-        text = detail; setTextColor(col(c, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        text = detail; setTextColor(col(c, R.color.text_sub)); windowTextSize(size)
     }
 
     /** A caption shares its disclosure with the heading that names it. */
@@ -118,9 +145,12 @@ object Rows {
             gravity = Gravity.CENTER; typeface = medium
             visibility = View.INVISIBLE; isFocusable = true
             setOnClickListener {
-                val message = Windows.message(a, detail).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, HELP_SP) }
-                Windows.show(a, title.toString(), message)
+                Windows.show(a, title.toString(), Windows.message(a, detail))
             }
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { v.post { HelpTouch.give(v) } }
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            })
         }
 
         /** The badge follows the width of the label and shares its baseline and font size. */
@@ -183,6 +213,39 @@ object Rows {
         }
     }
 
+    /**
+     * The touch area of an "i": [HELP_TOUCH_DP] each way around it, taken from the row it is in (which then does not
+     * toggle). Nothing is made bigger on screen; an "i" not shown takes no touch.
+     */
+    private class HelpTouch(private val host: ViewGroup, private val info: View) : android.view.TouchDelegate(android.graphics.Rect(), info) {
+        private val area = android.graphics.Rect()
+        private var taking = false
+
+        override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) taking = info.isShown && within(e)
+            if (!taking) return false
+            // Off the area: outside the "i" too, so that lifting the finger there cancels
+            if (within(e)) e.setLocation(info.width / 2f, info.height / 2f) else e.setLocation(-info.width * 4f, -info.height * 4f)
+            return info.dispatchTouchEvent(e)
+        }
+
+        private fun within(e: android.view.MotionEvent): Boolean {
+            area.set(0, 0, info.width, info.height)
+            host.offsetDescendantRectToMyCoords(info, area)
+            val half = dp(info.context, HELP_TOUCH_DP) / 2
+            return kotlin.math.abs(e.x - area.exactCenterX()) <= half && kotlin.math.abs(e.y - area.exactCenterY()) <= half
+        }
+
+        companion object {
+            /** The row of [info], else the first view around it high enough for the whole area. */
+            fun give(info: View) {
+                val around = generateSequence(info.parent as? ViewGroup) { it.parent as? ViewGroup }.take(5).toList()
+                val host = around.firstOrNull { it.tag == TAG_ROW } ?: around.firstOrNull { it.height >= dp(info.context, HELP_TOUCH_DP) } ?: return
+                if (host.touchDelegate == null) host.touchDelegate = HelpTouch(host, info)
+            }
+        }
+    }
+
     private fun settingRow(c: Context, texts: View, control: View?, onClick: (() -> Unit)?): LinearLayout {
         val row = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = TAG_ROW
@@ -196,22 +259,22 @@ object Rows {
 
     /** The chosen value of a choice, in the theme's colour, with ▾. */
     fun value(c: Context, label: String) = TextView(c).apply {
-        text = "$label  ▾"; setTextColor(Themes.select(c)); setTextSize(TypedValue.COMPLEX_UNIT_SP, VALUE_SP); typeface = medium
-        gravity = Gravity.CENTER_VERTICAL or Gravity.END; maxWidth = dp(c, 420)
+        text = "$label  ▾"; setTextColor(Themes.select(c)); windowTextSize(VALUE_SP); typeface = medium
+        gravity = Gravity.CENTER_VERTICAL or Gravity.END; maxWidth = (dp(c, 420) * scale(c)).toInt()
     }
 
     /** "›" at the end of a row that opens something. */
-    fun chevron(c: Context) = TextView(c).apply { text = "›"; setTextColor(col(c, R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f) }
+    fun chevron(c: Context) = TextView(c).apply { text = "›"; setTextColor(col(c, R.color.text_title)); windowTextSize(32f) }
 
     /** A grey section title above a group. */
     fun header(c: Context, title: String) = TextView(c).apply {
-        text = title.uppercase(c.resources.configuration.locales[0]); setTextColor(col(c, R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, HEADER_SP); typeface = medium; letterSpacing = 0.10f
+        text = title.uppercase(c.resources.configuration.locales[0]); setTextColor(col(c, R.color.text_title)); windowTextSize(HEADER_SP); typeface = medium; letterSpacing = 0.10f
         setPadding(dp(c, 4), dp(c, 14), 0, dp(c, 8))
     }
 
     /** An outlined button in the theme's colour (or red for what erases) doing one thing. */
     fun actionButton(c: Context, label: String, danger: Boolean = false, onClick: () -> Unit) = TextView(c).apply {
-        text = label; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP); typeface = medium
+        text = label; gravity = Gravity.CENTER; windowTextSize(BUTTON_SP); typeface = medium
         val tint = if (danger) col(c, R.color.accent_danger).let { if (Themes.isLight(c)) 0xFFC62828.toInt() else it } else Themes.select(c)
         setTextColor(tint)
         background = outlined(c, tint)
@@ -221,7 +284,7 @@ object Rows {
 
     /** A plain text button (Cancel). */
     fun ghostButton(c: Context, label: String, onClick: () -> Unit) = TextView(c).apply {
-        text = label; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP); typeface = medium; setTextColor(col(c, R.color.text_value))
+        text = label; gravity = Gravity.CENTER; windowTextSize(BUTTON_SP); typeface = medium; setTextColor(col(c, R.color.text_value))
         setPadding(dp(c, 24), dp(c, 6), dp(c, 24), dp(c, 6)); minWidth = dp(c, 140); minHeight = dp(c, CONTROL_DP); touchable(this); setOnClickListener { onClick() }
     }
 
@@ -265,9 +328,11 @@ object Rows {
             bar.addView(ImageView(c).apply { setImageResource(it); setColorFilter(Themes.select(c)) }, LinearLayout.LayoutParams(dp(c, 30), dp(c, 30)).apply { rightMargin = dp(c, 16) })
         }
         val texts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        val label = TextView(c).apply { text = title; setTextColor(col(c, R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, WINDOW_TITLE_SP); typeface = medium }
+        val label = TextView(c).apply { text = title; setTextColor(col(c, R.color.text_value)); windowTextSize(WINDOW_TITLE_SP); typeface = medium }
         texts.addView(help?.heading(label) ?: label)
-        sub?.let { texts.addView(TextView(c).apply { text = it; tag = TAG_SUB; setTextColor(col(c, R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, SUB_SP) }) }
+        // Two lines are taller than the bar: room over them, the title is not against the window's edge
+        if (sub != null) bar.setPadding(0, dp(c, 12), 0, dp(c, 6))
+        sub?.let { texts.addView(TextView(c).apply { text = it; tag = TAG_SUB; setTextColor(col(c, R.color.text_sub)); windowTextSize(SUB_SP) }) }
         bar.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         bar.addView(closeButton(c, onClose))
         return bar
@@ -327,6 +392,9 @@ object Rows {
         @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 }
+
+/** A text size of [Rows], at the scale of the window it is in. */
+fun TextView.windowTextSize(sp: Float) = setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * Rows.scale(context))
 
 /**
  * Yes / no as a switch: a track in the theme's colour when on, a round thumb. Its row toggles it (it does not take

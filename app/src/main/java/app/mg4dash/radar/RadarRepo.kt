@@ -170,7 +170,7 @@ object RadarRepo {
 
     val running: Boolean get() = job != null
 
-    /** Starts following the car (the card placed); no effect when already running. */
+    /** Starts following the car ([RadarWarner]); no effect when already running. */
     fun start(context: Context) {
         if (job != null) return
         ctx = context.applicationContext

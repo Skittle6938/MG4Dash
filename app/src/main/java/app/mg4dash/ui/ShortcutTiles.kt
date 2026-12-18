@@ -51,6 +51,8 @@ object ShortcutTiles {
         /** The head unit's Wi-Fi and Bluetooth (#217): a touch switches, a long press opens their settings page. */
         WIFI("wifi", R.drawable.ic_sc_wifi, R.string.conn_wifi),
         BLUETOOTH("bluetooth", R.drawable.ic_sc_bt, R.string.conn_bt),
+        /** The speed camera alerter: a touch switches it, a long press opens its window. */
+        RADAR("radar", R.drawable.ic_radar, R.string.du_radars),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -162,6 +164,7 @@ object ShortcutTiles {
             Tile.ZORST -> zorst(context)
             Tile.WIFI -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.WIFI))
             Tile.BLUETOOTH -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.BLUETOOTH))
+            Tile.RADAR -> onOff(Prefs(context).radarOn)
         }
     }
 
@@ -227,6 +230,7 @@ object ShortcutTiles {
             Tile.ZORST -> if (on) tile.icon else R.drawable.ic_sc_zorst_off
             Tile.WIFI -> if (on) tile.icon else R.drawable.ic_sc_wifi_off
             Tile.BLUETOOTH -> if (on) tile.icon else R.drawable.ic_sc_bt_off
+            Tile.RADAR -> if (on) tile.icon else R.drawable.ic_radar_off
             else -> tile.icon
         }
     }
@@ -267,7 +271,7 @@ object ShortcutTiles {
         val inv = cur.inverted
         return when (tile) {
             // inverted = on
-            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH ->
+            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH, Tile.RADAR ->
                 Shown(t(if (!inv) R.string.sc_on else R.string.sc_off), !inv)
             // inverted = off (unusual)
             Tile.ESP -> Shown(t(if (inv) R.string.sc_active else R.string.sc_inactive), !inv)
@@ -376,6 +380,7 @@ object ShortcutTiles {
                 // Android's refusal said, as the fog light's (the tile goes back by itself after the hold)
                 background { if (!app.mg4dash.system.Radios.set(activity, kind, !on)) main.post { Toasts.show(activity, R.string.sc_radio_refused) } }
             }
+            Tile.RADAR -> app.mg4dash.radar.RadarWarner.set(activity, shown?.inverted != true)
             Tile.POWER, Tile.AIDS -> {}
         }
         return next?.let { hold(tile, it) }

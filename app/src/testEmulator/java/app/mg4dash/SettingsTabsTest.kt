@@ -25,7 +25,7 @@ import org.robolectric.shadows.ShadowDialog
 import java.util.concurrent.TimeUnit
 
 /**
- * The five tabs (24/11): every setting of the old layout is in one of them, exactly once (none lost, none twice),
+ * The four tabs (18/12): every setting of the old layout is in one of them, exactly once (none lost, none twice),
  * and a tab saved before opens the same settings.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -40,8 +40,8 @@ class SettingsTabsTest {
         R.string.ly_edit, R.string.st_cards_offered, R.string.tu_show, R.string.st_bar, R.string.st_wide_bar, R.string.st_shortcuts_menu,
         R.string.st_theme_mode, R.string.st_night_sun, R.string.st_panel_outline,
         R.string.st_theme_bg, R.string.st_theme_accent,
-        R.string.st_sound_boot_trigger, R.string.st_sound_volume, R.string.st_lang_formats_desc, R.string.st_own_keyboard,
-        R.string.du_last30, R.string.du_detail_open, R.string.st_replace, R.string.st_valet, R.string.st_update_auto, R.string.st_update_beta,
+        R.string.st_sound_boot_trigger, R.string.st_lang_formats, R.string.st_own_keyboard, R.string.bg_home_dark, R.string.bg_home_light, R.string.bg_splash,
+        R.string.du_tab, R.string.st_tab_windows, R.string.wh_title, R.string.du_radars, R.string.st_check_updates, R.string.st_replace, R.string.st_valet, R.string.st_update_auto, R.string.st_update_beta,
         R.string.un_button, R.string.bk_save, R.string.bk_restore, R.string.bk_history, R.string.bk_token, R.string.st_compat_run, R.string.st_log,
         R.string.st_adb_start,
     )
@@ -56,23 +56,20 @@ class SettingsTabsTest {
         }
     }
 
-    /** Startup sound (29/11): the file, its test and its volume only shown once it is on. */
-    @Test fun startupSoundOptionsOnlyWhenOn() {
-        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true)
-            .putBoolean("settings_tabs_v4", true).putBoolean("settings_tabs_v5", true).putInt("settings_tab", SettingsActivity.TAB_DATA).commit()
-        app.mg4dash.sound.SoundTriggerSettings.setBootTriggerEnabled(RuntimeEnvironment.getApplication(), false)
-        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
-        fun find(v: View, t: String): TextView? = if (v is ViewGroup) (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it), t) }
-            else (v as? TextView)?.takeIf { it.text.toString().trim() == t }
-        val volume = find(a.window.decorView, a.getString(R.string.st_sound_volume))!!
-        val switch = find(a.window.decorView, a.getString(R.string.st_sound_boot_trigger))!!
-        assertEquals("off: hidden", false, volume.isShown)
-        var row: View = switch
-        while (!row.hasOnClickListeners()) row = row.parent as View
+    /** Startup sound: its switch on the row, the file, the test and the volume in the window the row opens. */
+    @Test fun startupSoundHasItsWindow() {
+        prefs.raw.edit().clear().putBoolean("vertical_dock", true).commit()
+        val ctx = RuntimeEnvironment.getApplication()
+        app.mg4dash.sound.SoundTriggerSettings.setBootTriggerEnabled(ctx, false)
+        val a = Robolectric.buildActivity(SettingsActivity::class.java, android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, SettingsActivity.TAB_LOOK)).setup().get().also { idle() }
+        fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+        var row: View = all(a.window.decorView).first { (it as? TextView)?.text?.toString() == a.getString(R.string.st_sound_boot_trigger) }
+        while (row.tag != Rows.TAG_ROW) row = row.parent as View
+        (all(row).first { it is SwitchView }.parent as View).performClick(); idle()
+        assertTrue("on", app.mg4dash.sound.SoundTriggerSettings.isBootTriggerEnabled(ctx))
         row.performClick(); idle()
-        assertEquals("on: shown", true, volume.isShown)
-        row.performClick(); idle()
-        assertEquals("off again: hidden", false, volume.isShown)
+        val shown = texts(ShadowDialog.getLatestDialog().window!!.decorView)
+        for (id in listOf(R.string.st_sound_pick_file, R.string.st_sound_test, R.string.st_sound_volume)) assertTrue(a.getString(id), a.getString(id) in shown)
     }
 
     @Test
@@ -83,8 +80,7 @@ class SettingsTabsTest {
             yield(v)
             if (v is ViewGroup) for (i in 0 until v.childCount) yieldAll(views(v.getChildAt(i)))
         }
-        val labels = listOf(R.string.st_tab_screen, R.string.st_tab_look, R.string.st_tab_general,
-            R.string.st_tab_system, R.string.st_tab_windows)
+        val labels = listOf(R.string.st_tab_home, R.string.st_tab_look, R.string.st_tab_car, R.string.st_tab_system)
         val problems = mutableListOf<String>()
         for (language in AppLanguage.CODES) {
             RuntimeEnvironment.setQualifiers("$language-w1920dp-h720dp-land-mdpi")
@@ -98,6 +94,7 @@ class SettingsTabsTest {
                 tab.performClick()
                 idle()
                 val banner = (tab.parent as View).parent as View
+                if (tab.height != (64 * a.resources.displayMetrics.density).toInt() || tab.width < 164 * a.resources.displayMetrics.density) problems += "$language: tab ${tab.text} is ${tab.width} x ${tab.height}"
                 val page = views(root).filterIsInstance<ScrollView>().first()
                 for (switch in views(page).filterIsInstance<SwitchView>()) {
                     val density = switch.resources.displayMetrics.density
@@ -110,7 +107,9 @@ class SettingsTabsTest {
                     if (field.text.isBlank()) continue
                     val layout = field.layout
                     val label = "$language, ${a.getString(id)}: « ${field.text.toString().take(45)} »"
-                    if (field.textSize < 26 * a.resources.displayMetrics.scaledDensity - .1f) problems += "$label below 26 sp"
+                    // A row's summary, the notes and the counter: 24, everything else 26 or more
+                    val least = if (field.currentTextColor == app.mg4dash.ui.Themes.color(a, R.color.text_sub)) 24 else 26
+                    if (field.textSize < least * a.resources.displayMetrics.scaledDensity - .1f) problems += "$label below $least sp"
                     if (field.width == 0 || field.height == 0 || layout == null) {
                         problems += "$label has no room"
                     } else if (layout.height > field.height - field.compoundPaddingTop - field.compoundPaddingBottom + 1) {
@@ -125,7 +124,7 @@ class SettingsTabsTest {
                 page.scrollTo(0, body.bottom)
                 assertTrue("end of tab $language/${a.getString(id)} is reachable", page.scrollY + page.height >= body.bottom)
                 if (id == R.string.st_tab_system) {
-                    val title = a.getString(R.string.st_home)
+                    val title = a.getString(R.string.st_home_replace)
                     val info = views(page).filterIsInstance<TextView>().first {
                         it.contentDescription == a.getString(R.string.st_info_about, title)
                     }
@@ -144,7 +143,7 @@ class SettingsTabsTest {
                     val detail = views(dialog.window!!.decorView).filterIsInstance<TextView>().first {
                         it.text.startsWith(a.getString(R.string.st_home_desc))
                     }
-                    assertEquals(24f * density, detail.textSize, .1f)
+                    assertEquals("a window's text at the page's size", 26f * density, detail.textSize, .1f)
                     dialog.dismiss()
                 }
             }
@@ -153,9 +152,9 @@ class SettingsTabsTest {
         assertTrue(problems.distinct().joinToString("\n"), problems.isEmpty())
     }
 
-    /** A tab saved before the five tabs opens the same settings (Vehicle and 4G data: General, now the third tab). */
+    /** A tab saved before the five tabs opens the same settings (Vehicle and 4G data: System, where General went). */
     @Test fun savedTabsFollow() {
-        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 2, 3 to 2, 4 to 3)) {
+        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 3, 3 to 3, 4 to 3)) {
             prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true)
                 .putInt("settings_tab", old).commit()
             Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
@@ -165,7 +164,7 @@ class SettingsTabsTest {
 
     /** The Media and sound tab gone (28/11): a saved Media opens Screen, the later tabs stay the same tabs. */
     @Test fun savedTabsFollowWithoutMedia() {
-        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 0, 3 to 2, 4 to 3, 5 to 4)) {
+        for ((old, new) in listOf(0 to 0, 1 to 1, 2 to 0, 3 to 3, 4 to 3, 5 to 2)) {
             prefs.raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true)
                 .putBoolean("settings_tabs_v4", true).putInt("settings_tab", old).commit()
             Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
@@ -173,17 +172,44 @@ class SettingsTabsTest {
         }
     }
 
-    /** Each tab in dark and light, as the driver sees it (the page scrolls when a column is taller than the screen). */
+    /** Each tab, in simple and in Advanced, dark and light: as the driver sees it, then the whole page on a tall screen. */
     @org.junit.experimental.categories.Category(Screenshot::class)
-    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun shots() {
-        for ((theme, look) in listOf(1 to "dark", 2 to "light")) for (t in 0..4) {
-            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", theme).putBoolean("settings_tabs_v2", true)
-                .putBoolean("settings_tabs_v3", true).putBoolean("settings_tabs_v4", true).putBoolean("settings_tabs_v5", true).putInt("settings_tab", t).commit()
-            val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
+        val names = listOf("home", "look", "car", "system")
+        for (height in listOf(720, 1500)) for ((theme, look) in listOf(1 to "dark", 2 to "light")) for (advanced in listOf(false, true)) for (t in names.indices) {
+            if (height == 1500 && theme == 2) continue
+            RuntimeEnvironment.setQualifiers("en-w1920dp-h${height}dp-land-mdpi")
+            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", theme).putBoolean("settings_advanced", advanced).commit()
+            val a = Robolectric.buildActivity(SettingsActivity::class.java, android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, t)).setup().get().also { idle() }
             val root = a.window.decorView
             val bmp = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
-            java.io.File(java.io.File("build/screenshots/tabs").apply { mkdirs() }, "tab${t}_$look.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            val name = "${names[t]}_${if (advanced) "advanced" else "simple"}_$look${if (height == 720) "" else "_whole"}.png"
+            java.io.File(java.io.File("build/screenshots/tabs").apply { mkdirs() }, name).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    /** The windows the Car and System rows open, at the page's text size. */
+    @org.junit.experimental.categories.Category(Screenshot::class)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun windowShots() {
+        RuntimeEnvironment.setQualifiers("en-w1920dp-h720dp-land-mdpi")
+        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", 1).commit()
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
+        fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+        val rows = listOf("climate" to a.getString(R.string.wc_kind_climate), "windows" to a.getString(R.string.st_tab_windows), "wheel" to a.getString(R.string.wh_title),
+            "radar" to a.getString(R.string.du_radars), "energy" to a.getString(R.string.st_energy_charging), "battery" to a.getString(R.string.vh_battery),
+            "media" to a.getString(R.string.st_media_radio), "weather" to a.getString(R.string.st_weather), "ha" to "Home Assistant",
+            "formats" to a.getString(R.string.st_lang_formats), "data" to a.getString(R.string.du_tab), "sound" to a.getString(R.string.st_sound_boot_trigger))
+        for ((name, label) in rows) {
+            var row: View = all(a.window.decorView).first { (it as? TextView)?.text?.toString() == label }
+            while (row.tag != Rows.TAG_ROW) row = row.parent as View
+            row.performClick(); idle()
+            val d = ShadowDialog.getLatestDialog(); val root = d.window!!.decorView
+            val bmp = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
+            java.io.File(java.io.File("build/screenshots/tabs").apply { mkdirs() }, "window_$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            assertTrue("$name fits the screen: ${root.width} x ${root.height}", root.width <= 1920 && root.height <= 720)
+            d.dismiss(); idle()
         }
     }
 }

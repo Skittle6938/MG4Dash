@@ -1,7 +1,6 @@
 package app.mg4dash.ui
 
 import android.app.Activity
-import android.util.TypedValue
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -29,22 +28,22 @@ object CardMenu {
                 Rows.touchable(this); setOnClickListener { dialog.dismiss(); row.click() }
             }
             r.addView(TextView(activity).apply {
-                text = row.mark; setTextColor(if (row.on || row.detail == null) sel else sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                text = row.mark; setTextColor(if (row.on || row.detail == null) sel else sub); windowTextSize(24f)
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(dp(40), -2).apply { rightMargin = dp(16) })
             r.addView(LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(TextView(activity).apply {
-                    text = row.title; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); maxLines = 1
+                    text = row.title; windowTextSize(20f); maxLines = 1
                     setTextColor(if (row.on) sel else Themes.color(activity, R.color.text_value))
                     if (row.on) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 })
                 if (row.detail != null) addView(TextView(activity).apply {
-                    text = row.detail; setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                    text = row.detail; setTextColor(sub); windowTextSize(15f); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
                 })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             fun end(glyph: String, action: () -> Unit) = r.addView(TextView(activity).apply {
-                text = glyph; setTextColor(Themes.color(activity, R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); gravity = Gravity.CENTER
+                text = glyph; setTextColor(Themes.color(activity, R.color.text_value)); windowTextSize(22f); gravity = Gravity.CENTER
                 contentDescription = glyph
                 background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Themes.color(activity, R.color.button_idle)) }
                 setOnClickListener { dialog.dismiss(); action() }

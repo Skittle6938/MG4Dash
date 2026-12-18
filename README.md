@@ -20,7 +20,7 @@ MG4Dash replaces the home screen of the **MG4** with a full-screen dashboard mad
 It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), in English, French, German, Spanish, Italian, Dutch, Turkish and Czech, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
 
 > [!NOTE]
-> Latest stable version: **1.9.1** ([releases](https://github.com/Skittle6938/MG4Dash/releases)). This page describes the current version on `main`; what comes after 1.9.1 is first published as betas, which the app offers by default; turn off *Include beta versions (MG4Dash and MG4Radio)* in Settings › **System** to get only stable versions ([Updates](#updates-backups-and-companion-apps)).
+> Latest stable version: **1.9.1** ([releases](https://github.com/Skittle6938/MG4Dash/releases)). This page describes the current version on `main`; what comes after 1.9.1 is first published as betas, which the app offers by default; turn off *Include beta versions (MG4Dash and MG4Radio)* in Settings › **System** (with *Advanced* on) to get only stable versions ([Updates](#updates-backups-and-companion-apps)).
 
 ![MG4Dash home screen](docs/screenshots/home.png)
 
@@ -78,7 +78,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 
 All known MG4 firmwares share the screen and the system signature, so the same APK installs on every one of them.
 
-To help support your firmware, open Settings › **System** › *Diagnostics* › *Run the test*, then scan the QR code with your phone. It opens a pre-filled [compatibility issue](https://github.com/Skittle6938/MG4Dash/issues/new?template=compatibility.md) with a short report: versions, which car services answer and a few readings. It contains no position, VIN or account, and nothing is sent automatically.
+To help support your firmware, open Settings › **System**, turn on *Advanced*, then *Diagnostics* › *Run the test*, and scan the QR code with your phone. It opens a pre-filled [compatibility issue](https://github.com/Skittle6938/MG4Dash/issues/new?template=compatibility.md) with a short report: versions, which car services answer and a few readings. It contains no position, VIN or account, and nothing is sent automatically.
 
 </details>
 
@@ -86,7 +86,7 @@ To help support your firmware, open Settings › **System** › *Diagnostics* �
 
 1. **The first install**: copy the latest `MG4Dash-<version>.apk` from the [releases](https://github.com/Skittle6938/MG4Dash/releases) onto a USB stick, plug it into the car, open the head unit's Android system through its developer mode, and install the APK from the stick. How to turn developer mode on depends on your MG4's version: Ciro “Kankunen” Cunato's video [Find and re-enable developer mode](https://youtu.be/vcSrf5ON90U) shows it; on an older firmware, [Update the MG4 firmware using a USB stick](https://youtu.be/Vxz-bg7UuNo) first (both are also linked in [MG4Link's README](https://github.com/Skittle6938/MG4Link#updating-an-older-infotainment-firmware)). When the install ends, tap **Open** in the installer, or open MG4Dash from the list of apps. After that, everything goes through the app's buttons.
 2. **Make it the home screen**: in MG4Dash, tap the **gear** on the bar, open the **System** tab and tap **Replace SAIC home** and confirm with **Replace**, then answer *Keep MG4Dash as the home screen?* with **Yes, keep it** within 30 seconds (without that tap, the SAIC home comes back on its own). MG4Dash now opens at startup and with the car's Home button.
-3. **Updates** then come from the app itself: it checks for them automatically, or tap Settings › **System** › *Check*, then *Install* ([Updates](#updates-backups-and-companion-apps)).
+3. **Updates** then come from the app itself: it checks for them automatically, or tap Settings › **System** › *Check for updates*, then *Install* ([Updates](#updates-backups-and-companion-apps)).
 
 **Nothing is uninstalled.** *Replace SAIC home* only stops the SAIC home screen from being the home screen. The SAIC launcher app stays installed, and its service keeps running the camera, the audio sources and the system bar. You can go back at any time with [Maintenance mode](#maintenance-mode-and-going-back-to-the-saic-home).
 
@@ -95,7 +95,7 @@ To help support your firmware, open Settings › **System** › *Diagnostics* �
 
 ## First steps
 
-- **The gesture tour** opens after the first install and shows the main gestures in a few steps (*Skip* closes it for good). See it again in Settings › **Screen** › *Show the gesture tour*. Run it again after each stable update: each release adds gestures that are not easy to guess.
+- **The gesture tour** opens after the first install and shows the main gestures in a few steps (*Skip* closes it for good). See it again in Settings › **Home** › *Show the gesture tour*. Run it again after each stable update: each release adds gestures that are not easy to guess.
 - **Long press any card** for its settings. Most settings now live where they act: in the card's window, not in the Settings page.
 - **Pinch the home screen** with two fingers to choose which cards show where.
 - **Slide one finger down from the top** of the screen for the shortcuts menu (fog light, ESP, driving aids, brightness…).
@@ -231,7 +231,7 @@ The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Lin
 <summary>Consumption, shortcuts and web app cards in detail</summary>
 
 - **Consumption**: a tap goes to the next period: since the last charge, current trip, or the last 12 months. The dashed line is the average (energy out of the battery minus regeneration, over the distance). *Regen* shows the energy recovered and the part of the distance it powered.
-- **Shortcuts**: apps or Home Assistant actions (scripts, automations, scenes, gate, garage door…), 4 to 32 by the size of the place. Tap an empty slot or long press a slot to change it. A Home Assistant shortcut shows its live state under its name; a command can *Ask for confirmation first* in a big window before it is sent (gate, garage door…). The Home Assistant address and token are in the card's long press › *Home Assistant settings*, or Settings › **General** › *Home Assistant*: type them with Dash's keyboard, or import them from a `mg4dash_ha.txt` file at the root of a USB stick (address on one line, token on another).
+- **Shortcuts**: apps or Home Assistant actions (scripts, automations, scenes, gate, garage door…), 4 to 32 by the size of the place. Tap an empty slot or long press a slot to change it. A Home Assistant shortcut shows its live state under its name; a command can *Ask for confirmation first* in a big window before it is sent (gate, garage door…). The Home Assistant address and token are in the card's long press › *Home Assistant settings*, or Settings › **Car** › *Home Assistant*: type them with Dash's keyboard, or import them from a `mg4dash_ha.txt` file at the root of a USB stick (address on one line, token on another).
 - **Web app** (off by default): place it in the edit mode and touch its *Web address* option for its list of addresses. At rest it behaves like the other cards; touch it once to use it as in a browser. On the car the page is shown by *MG4Dash Web*, a small app embedded in MG4Dash (Android refuses web pages to an app with system rights). Many recent sites need the [recent web engine](#updates-backups-and-companion-apps).
 
 | Consumption | Shortcuts |
@@ -242,7 +242,7 @@ The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Lin
 
 ## Arrange the home screen
 
-**Choose the cards of each place**: pinch the home screen with two fingers, or Settings › **Screen** › *Edit the layout and the widgets*. Each place has its own block, headed by its size (large, medium or small place):
+**Choose the cards of each place**: pinch the home screen with two fingers, or Settings › **Home** › *Edit the layout and the widgets*. Each place has its own block, headed by its size (large, medium or small place):
 
 - **Cards | Media**: the place shows its cards in turn, or the media alone (the media then uses the swipes for its sources and tracks);
 - touch a card's tile to show it there or remove it; the number on a tile gives the swipe order (a card is in one place at a time, the climate included);
@@ -251,11 +251,11 @@ The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Lin
 
 ![Edit mode](docs/screenshots/edit_cards.png)
 
-**Cards offered**: Settings › **Screen** › *Cards offered…* lists every card, in three columns sorted by name. Untick the ones you never use: they leave the home screen and the edit mode, and come back where they were when ticked again. On a new install, *Energy use* is unticked here: tick it to place it from the edit mode.
+**Cards offered**: Settings › **Home** › *Cards offered…* (with *Advanced* on) lists every card, in three columns sorted by name. Untick the ones you never use: they leave the home screen and the edit mode, and come back where they were when ticked again. On a new install, *Energy use* is unticked here: tick it to place it from the edit mode.
 
 ![Cards offered](docs/screenshots/cards_offered.png)
 
-**Home styles** (Settings › **Screen** › *Home layout*):
+**Home styles** (Settings › **Home** › *Home style*):
 
 - **Standard**: eight layouts: *Full* (default), the map on the right, left or in the centre, a big square on the left or right, a band at the top or bottom.
 - **Large display** (*Grand affichage*): everything a third bigger, with stronger contrast. Seven layouts of two to four places (*Four* by default). The *Large display* tile of the shortcuts menu switches it on and off.
@@ -265,7 +265,7 @@ The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Lin
 |---|---|
 | ![Large display, four places](docs/screenshots/big_quad.png) | ![Standard, map on the right](docs/screenshots/home_map_layout.png) |
 
-The **bar** can be vertical on the driver's side (default), forced left or right, or horizontal at the bottom with the clock; *Wide side bar* gives it the Large display's bigger bar and icons, about a third wider (Settings › **Screen** › *Bar*). It is on by default on a new install.
+The **bar** can be vertical on the driver's side (default), forced left or right, or horizontal at the bottom with the clock; *Wide side bar* gives it the Large display's bigger bar and icons, about a third wider (Settings › **Home** › *Bar*). It is on by default on a new install.
 
 ## Shortcuts menu
 
@@ -276,7 +276,7 @@ Slide one finger down from the very top of the screen. The panel follows the fin
 - Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, heated wheel, left and right heated seats (with their level), doors, charge lock, V2L, screen off, cut Android Auto, profile, large display. Tiles the car does not support are not offered.
 - **Long press** the menu to choose its tiles. In this edit mode, the brightness bar is a tile of its own: touch it to hide or show the bar.
 - **Screen brightness** under the tiles, with **AUTO** (see [brightness](#look-themes-colours-and-brightness)).
-- Settings › **Screen** › *Shortcuts menu* (on by default) also hides MG's fog light button with an overlay, from the head unit's next start, and gives its corner back to the bar.
+- Settings › **Home** › *Shortcuts menu* (on by default, shown with *Advanced* on, the same for all profiles) also hides MG's fog light button with an overlay, from the head unit's next start, and gives its corner back to the bar.
 
 ## Media, radio and Android Auto
 
@@ -303,7 +303,7 @@ Place the optional **Lyrics** card from the home screen's edit mode. When a song
 - **Other apps** playing music (MG4Link, SimpMusic…) are offered as sources. Switching to an app sends it play, leaving it pauses it.
 - **The Android Auto button of the bar** opens the original Android Auto, CarPlay or another app such as MG4Link: long press it to choose.
 - With **MG4Radio**, DAB and FM can be two separate sources, and the AM band can be added where the car's radio has it (media card's long press).
-- A **startup sound** of your own (an audio file from a USB stick or the internal storage, 30 s and 20 MB at most) can play when the car starts, with its own volume (Settings › **General** › *Startup sound*).
+- A **startup sound** of your own (an audio file from a USB stick or the internal storage, 30 s and 20 MB at most) can play when the car starts, with its own volume (Settings › **Look** › *Startup sound*).
 
 </details>
 
@@ -319,14 +319,14 @@ The car's real dashboard, with the air flowing from its vents: orange when it he
 
 ### Climate pop-up on the steering wheel (SWI69)
 
-Set a star's short press to *Climate pop-up* (Settings › **General** › *Steering wheel stars*): the car's own pop-up opens and the right joystick sets the climate. MG4Dash adds to it:
+Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering wheel stars*): the car's own pop-up opens and the right joystick sets the climate. MG4Dash adds to it:
 
 - **Centre** pressed again in AUTO: back to manual with the previous settings; held: the climate off.
 - **Directions held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right). Lamps on the pop-up show them.
 
 While the pop-up is shown, the stars open no page and not Android Auto.
 
-Settings › **General** › *Steering wheel stars* › *Configure shortcuts* › *MG4Dash joystick and climate popup* (on by default) turns these additions off and gives back the car's own joystick and pop-up.
+Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climate popup* (on by default) turns these additions off and gives back the car's own joystick and pop-up.
 
 ### Keep climate on
 
@@ -380,25 +380,22 @@ Every trip with its distance, energy and consumption. The *kWh price* button giv
 
 ## Settings
 
-Tap the **gear** on the bar. Settings has five tabs; the profile menu (*Profile: Main ▾*) sits beside them, and the last tab used opens next time. Every window has the same design: a title, grouped rows, switches, a round ✕ at the top right, and a touch outside or the Home key closes it.
+Tap the **gear** on the bar. Settings has four tabs, and the last one used opens next time. Beside them, the *Advanced* switch shows every setting or the everyday ones only, with the number of those the tab hides; each profile keeps its own choice. It is off on a new install and on after an update, so nothing disappears. Then comes the profile menu (*Profile: Main ▾*). Every window has the same design: a title, grouped rows, switches, a round ✕ at the top right, and a touch outside or the Home key closes it.
 
 | Tab | What you find there |
 |---|---|
-| **Screen** | Home style and layout, edit the layout and the cards, *Cards offered*, the gesture tour, the bar (position, wide bar), the shortcuts menu |
-| **Look** | Light, dark or automatic, night after sunset, panel outline, background and button colours (24 each), [background pictures and startup screen](#background-pictures-and-startup-screen), brightness |
-| **General** | *Language and formats* (MG4Dash's language or the car's, units, tyre pressure, clock), MG4Dash keyboard, startup sound, steering wheel stars, Home Assistant, 4G data of this month and its detail |
-| **System** | Replace SAIC home, maintenance mode, updates, settings backup, diagnostics (compatibility test, log, storage and *Clean now*, *Limit the car's own system logs*) |
-| **Windows** | Closing the windows when leaving the car, and each window's travel times and calibration |
+| **Home** | Home style and layout, edit the layout and the cards, the gesture tour, the bar (position, wide bar); *Advanced*: cards offered, shortcuts menu |
+| **Look** | Light, dark or automatic, background and button colours (24 each), brightness, [background pictures and startup screen](#background-pictures-and-startup-screen), startup sound; *Advanced*: night after sunset, panel outline, the learnt brightness curve |
+| **Car** | One row each, with what is set now: climate, windows, steering wheel stars, speed cameras, energy and charging, battery, media and radio, weather, Home Assistant |
+| **System** | *Language and formats*, 4G data, replace SAIC home, maintenance mode, updates, settings backup; *Advanced*: MG4Dash keyboard, beta versions, uninstalling, what the backup includes, diagnostics (compatibility test, log, storage and *Clean now*, *Limit the car's own system logs*, ADB) |
 
-| Screen | Look |
+| Home | Look |
 |---|---|
-| ![Settings, Screen](docs/screenshots/settings_screen.png) | ![Settings, Look](docs/screenshots/settings_look.png) |
-| **General** | **System** |
-| ![Settings, General](docs/screenshots/settings_general.png) | ![Settings, System](docs/screenshots/settings_system.png) |
-| **Windows** | |
-| ![Settings, Windows](docs/screenshots/settings_windows.png) | |
+| ![Settings, Home](docs/screenshots/settings_home.png) | ![Settings, Look](docs/screenshots/settings_look.png) |
+| **Car** | **System** |
+| ![Settings, Car](docs/screenshots/settings_car.png) | ![Settings, System](docs/screenshots/settings_system.png) |
 
-**Settings that moved to their card or page** (long press the card):
+**Settings of a card or a page** (long press the card; most of these windows also open from Settings › **Car**):
 
 | Setting | Where |
 |---|---|
@@ -421,7 +418,7 @@ Tap the **gear** on the bar. Settings has five tabs; the profile menu (*Profile:
 <details>
 <summary>The MG4Dash keyboard</summary>
 
-Text fields in MG4Dash use its own keyboard with large keys (AZERTY in French, QWERTZ in German, QWERTY otherwise). Long press a letter for its accents, long press shift to keep it on, long press delete to clear the field. The web app card's page uses it too. Settings › **General** › *MG4Dash keyboard* goes back to Android's keyboard.
+Text fields in MG4Dash use its own keyboard with large keys (AZERTY in French, QWERTZ in German, QWERTY otherwise). Long press a letter for its accents, long press shift to keep it on, long press delete to clear the field. The web app card's page uses it too. Settings › **System** › *MG4Dash keyboard* (with *Advanced* on) goes back to Android's keyboard.
 
 </details>
 
@@ -440,21 +437,21 @@ When a refresh fails (no data connection) the last forecast stays for up to 3 ho
 <details>
 <summary>4G data</summary>
 
-Settings › **General** shows the car's 4G data this month: the counter starts again on the 1st, like MG's 1 GB plan. *See the detail* opens it by use (MG4Link's and MG4Radio's own lines included) and day by day, the Wi-Fi's too, with a *Month* menu over the last 12 months, an *Alert threshold*, *Reset the counter* and *Updates on Wi-Fi only*.
+Settings › **System** › *4G data* shows the car's 4G data this month: the counter starts again on the 1st, like MG's 1 GB plan. Its window shows it by use (MG4Link's and MG4Radio's own lines included) and day by day, the Wi-Fi's too, with a *Month* menu over the last 12 months, an *Alert threshold*, *Reset the counter* and *Updates on Wi-Fi only*.
 
 </details>
 
 <details>
 <summary>Language and formats</summary>
 
-Settings › **General** › *Language and formats* groups the *Language* (*Automatic (like the car)* or one of the eight; a chosen language no longer follows the car's), the *Units*, the *Tyre pressure* unit and the *Clock* (12 h or 24 h).
+Settings › **System** › *Language and formats* groups the *Language* (*Automatic (like the car)* or one of the eight; a chosen language no longer follows the car's), the *Units*, the *Tyre pressure* unit and the *Clock* (12 h or 24 h).
 
 </details>
 
 <details>
 <summary>Windows: closing them when leaving the car</summary>
 
-Settings › **Windows**, where the car gives access to the windows:
+Settings › **Car** › *Windows*, where the car gives access to the windows:
 
 - *Close the windows when leaving*: after a trip, when the car leaves READY in P (opening the driver's door). It arms after a *Speed reached* and / or a *Time in READY*, closes after a *Delay before closing*, with an optional *Warning beep* and its volume. *Last close* says how the last one went. If MG4Control also closes the windows, keep only one of the two on.
 - *Window calibration*: only the driver's window reports its position; the three others are moved for a set time, 5 s each way by default. *Calibrate* times one (using a window switch stops it), or set its *Down* and *Up* times with the arrows by 0.1 s; *Default* puts every window back on 5 s.
@@ -498,13 +495,13 @@ Choose one of up to five profiles at the top of **Settings** or from the *Profil
 - **Dashboard** includes the layout, widgets, shortcuts, appearance (background pictures included), media and radar preferences. Leave it off to keep the dashboard already on screen.
 - Dash applies **Driving aids** first, then **Driving**, **Dashboard** and **Comfort**. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores the saved values.
 - **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies the categories and their switches. You can then associate the new profile with its own phone.
-- In **Settings › General › Steering wheel stars › Configure shortcuts**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, *Toggle Android Auto*, opening, closing or stopping all the windows, the heated seats or wheel (equipped cars), a Home Assistant action if you’ve configured Home Assistant, or on SWI69 the [climate pop-up](#climate-pop-up-on-the-steering-wheel-swi69) (short press only). Use *Test presses* to check the buttons on your firmware.
+- In **Settings › Car › Steering wheel stars**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, *Toggle Android Auto*, opening, closing or stopping all the windows, the heated seats or wheel (equipped cars), a Home Assistant action if you’ve configured Home Assistant, or on SWI69 the [climate pop-up](#climate-pop-up-on-the-steering-wheel-swi69) (short press only). Use *Test presses* to check the buttons on your firmware.
 
 ![Profile window](docs/screenshots/profile_window.png)
 
 ## Speed camera alerter
 
-Place the **Speed cameras** card on the home screen (pinch the home screen). It shows the speed limit of the road and warns you in speed camera zones, from [OpenStreetMap](https://www.openstreetmap.org/copyright) data only. The alerter runs while the card is in a place, even when another card is shown, and its alerts show over Android Auto.
+Turn on *Speed cameras* in Settings › **Car**, with its tile in the shortcuts menu, or by placing the **Speed cameras** card on the home screen (pinch the home screen). The card shows the speed limit of the road and warns you in speed camera zones, from [OpenStreetMap](https://www.openstreetmap.org/copyright) data only. The alerter runs while it is on, with or without its card, and its alerts show over Android Auto. A long press on its tile opens its settings.
 
 ![Speed camera alerter window](docs/screenshots/radar_window.png)
 
@@ -519,7 +516,7 @@ Place the **Speed cameras** card on the home screen (pinch the home screen). It 
 
 ## Updates, backups and companion apps
 
-**Updates** (Settings › **System**): one line each for MG4Dash, MG4Radio and MG4Link, with the installed and latest versions. *Install* shows the release notes and installs, also while driving (only maintenance mode blocks it). *Check automatically* (on by default) looks every day while *Include beta versions* is on (the default), or once a week without it. A new official release is also offered on the home screen. If GitHub's release list misses a new release, the newest tag is used instead. A download cut by the network goes on where it stopped; *Try again* after a failure checks GitHub afresh. With *Updates on Wi-Fi only* (4G data detail), checks and downloads wait for the Wi-Fi. The published app is shrunk with R8 and its pictures and sounds are compressed: about 16 MB.
+**Updates** (Settings › **System**): one line each for MG4Dash, MG4Radio and MG4Link, with the installed version. *Check for updates* checks the three at once; a line with something new gets its *Install* button, which shows the release notes and installs, also while driving (only maintenance mode blocks it). *Check automatically* (on by default) looks every day while *Include beta versions* is on (the default), or once a week without it. A new official release is also offered on the home screen. If GitHub's release list misses a new release, the newest tag is used instead. A download cut by the network goes on where it stopped; *Try again* after a failure checks GitHub afresh. With *Updates on Wi-Fi only* (in the *4G data* window), checks and downloads wait for the Wi-Fi. The published app is shrunk with R8 and its pictures and sounds are compressed: about 16 MB.
 
 **Settings backup** (Settings › **System**): *Save to the USB stick* writes every setting, the profiles, the startup sound, the background pictures and the web addresses to `mg4dash_settings_YYYYMMDD_HHMM.json` at the root of the stick. *Include the history* (on by default) adds the trips, consumption and battery health (not the charge history, which stays on the head unit); *Include the Home Assistant token* adds the token, in plain text. *Restore…* lists the backups on the stick; MG4Dash replaces its settings and restarts.
 
@@ -579,7 +576,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 - Swipe the weather card: by hour ↔ by day.
 - Long press a shortcut: edit it. Long press a phone favourite: change it.
 - Long press the connection icons: choose which show (USB-A and USB-C are off by default).
-- Steering wheel stars: set in Settings › **General** › *Steering wheel stars* (short, long or double press: a page, *Toggle Android Auto*, a profile, the windows, the climate pop-up…). A star left on the camera in the car's own settings opens the 360 camera.
+- Steering wheel stars: set in Settings › **Car** › *Steering wheel stars* (short, long or double press: a page, *Toggle Android Auto*, a profile, the windows, the climate pop-up…). A star left on the camera in the car's own settings opens the 360 camera.
 - Guidance card in a small or medium place: a touch opens the whole route.
 - Two fingers down from the top over another app: back to MG4Dash's home. Three fingers over MG4Link's projection end its session.
 - App card or web app: a touch wakes it (lit outline); long press: *Back*, *Move / resize* when detached, and what it shows.
@@ -599,7 +596,7 @@ That is Android's own waiting screen, shown while MG4Dash is stopped and optimiz
 <details>
 <summary>MG4Dash no longer starts after an install</summary>
 
-MG4Dash Rescue repairs it by itself: it recompiles and relaunches MG4Dash, and puts the SAIC home back if that is not enough. If the screen stays frozen, hold both star buttons for 10 seconds, or plug in a USB stick with an empty `mg4dash_rescue.txt` ([more](#maintenance-mode-and-going-back-to-the-saic-home)). To remove MG4Dash: Settings › **System** › *Uninstall MG4Dash, MG4Radio or MG4Link…*, then *Hold to uninstall*.
+MG4Dash Rescue repairs it by itself: it recompiles and relaunches MG4Dash, and puts the SAIC home back if that is not enough. If the screen stays frozen, hold both star buttons for 10 seconds, or plug in a USB stick with an empty `mg4dash_rescue.txt` ([more](#maintenance-mode-and-going-back-to-the-saic-home)). To remove MG4Dash: Settings › **System** › *Uninstall MG4Dash, MG4Radio or MG4Link…* (with *Advanced* on), then *Hold to uninstall*.
 
 </details>
 
@@ -613,14 +610,14 @@ After an install, Android may ask which home to use: choose MG4Dash and *Always*
 <details>
 <summary>A feature is missing on my car</summary>
 
-The firmware probably does not expose it (see [Before you install](#before-you-install)). Tap *Run the test* (Settings › **System** › *Diagnostics*) and scan its QR code with your phone to open the issue it prepares.
+The firmware probably does not expose it (see [Before you install](#before-you-install)). Tap *Run the test* (Settings › **System**, *Advanced* on, *Diagnostics*) and scan its QR code with your phone to open the issue it prepares.
 
 </details>
 
 <details>
 <summary>Report a bug with the log</summary>
 
-MG4Dash keeps its log on the head unit for 7 days (20 MB at most), across switching the car off, restarts and crashes. Official releases keep only the errors; turn on *Whole MG4Dash log* in the same panel before reproducing a problem. Settings › **System** › *Diagnostics* › *Log* shows the latest lines; *Export to the USB stick* writes `mg4dash_log_YYYYMMDD_HHMM.txt` with the compatibility report, Android's own records of MG4Dash's crashes and freezes (ANR) and of system restarts, the last crash's whole stack, then the log kept. Above 20 MB it is zipped, so it can be attached to a GitHub issue. *Eject the USB stick* before removing it. If the car refuses to write on the stick, the file goes to `Download/MG4Dash` in its memory.
+MG4Dash keeps its log on the head unit for 7 days (20 MB at most), across switching the car off, restarts and crashes. Official releases keep only the errors; turn on *Whole MG4Dash log* in the same panel before reproducing a problem. Settings › **System** › *Diagnostics* › *Log* (with *Advanced* on) shows the latest lines; *Export to the USB stick* writes `mg4dash_log_YYYYMMDD_HHMM.txt` with the compatibility report, Android's own records of MG4Dash's crashes and freezes (ANR) and of system restarts, the last crash's whole stack, then the log kept. Above 20 MB it is zipped, so it can be attached to a GitHub issue. *Eject the USB stick* before removing it. If the car refuses to write on the stick, the file goes to `Download/MG4Dash` in its memory.
 
 </details>
 
@@ -711,7 +708,7 @@ override fun options(popup: OptionsPopup): OptionsPopup =
 python i18n/gen.py
 ```
 
-**g. Try it in the app.** Build the emulator version, or build the car version and install its APK from a USB stick, then pinch the home screen and touch your card in a place. If it doesn't show in the edit mode, check that it is ticked in Settings › **Screen** › *Cards offered*.
+**g. Try it in the app.** Build the emulator version, or build the car version and install its APK from a USB stick, then pinch the home screen and touch your card in a place. If it doesn't show in the edit mode, check that it is ticked in Settings › **Home** › *Cards offered* (with *Advanced* on).
 
 ### 4. Reuse, for a consistent look and behaviour
 

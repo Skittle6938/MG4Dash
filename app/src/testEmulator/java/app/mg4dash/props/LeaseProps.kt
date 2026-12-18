@@ -42,10 +42,10 @@ class LeaseProps {
             Download.networks = { asked.countDown(); answer.await(10, TimeUnit.SECONDS); emptyList() }
             val ctl = Robolectric.buildActivity(SettingsActivity::class.java).setup()
             val root = ctl.get().window.decorView
-            val line = views(root).first { it is TextView && it.text?.toString() == AirlinkUpdater.NAME }.parent.parent as ViewGroup
-            views(line).filterIsInstance<Button>().first().performClick()
+            val text = ctl.get().getString(app.mg4dash.R.string.st_check_updates)
+            views(root).filterIsInstance<Button>().first { it.text.toString() == text }.performClick()
             shadowOf(android.os.Looper.getMainLooper()).idle()
-            check(asked.await(10, TimeUnit.SECONDS)) { "the check did not start: " + views(line).filterIsInstance<TextView>().joinToString { it.text } }
+            check(asked.await(10, TimeUnit.SECONDS)) { "the check did not start" }
             if (answerBeforeLeaving) { answer.countDown(); Thread.sleep(200); shadowOf(android.os.Looper.getMainLooper()).idle() }
             ctl.pause().stop().destroy()
             answer.countDown(); Thread.sleep(200); shadowOf(android.os.Looper.getMainLooper()).idle()

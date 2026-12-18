@@ -1,12 +1,12 @@
 package app.mg4dash.settings
 
+import app.mg4dash.ui.windowTextSize
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
-import android.util.TypedValue
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -190,14 +190,14 @@ object Compat {
         val box = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding((24 * d).toInt(), (8 * d).toInt(), (24 * d).toInt(), 0) }
         box.addView(ScrollView(a).apply {
             addView(TextView(a).apply {
-                this.text = text; setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextIsSelectable(true)
+                this.text = text; windowTextSize(20f); setTextIsSelectable(true)
                 typeface = android.graphics.Typeface.MONOSPACE
             })
         }, LinearLayout.LayoutParams(0, (420 * d).toInt(), 1f))
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * d).toInt(), 0, 0, 0) }
         qr(url, (380 * d).toInt())?.let { bmp -> col.addView(ImageView(a).apply { setImageBitmap(bmp) }, LinearLayout.LayoutParams((380 * d).toInt(), (380 * d).toInt())) }
         col.addView(TextView(a).apply {
-            this.text = a.getString(R.string.st_compat_scan); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            this.text = a.getString(R.string.st_compat_scan); windowTextSize(20f)
         }, LinearLayout.LayoutParams((380 * d).toInt(), -2))
         box.addView(col, LinearLayout.LayoutParams(-2, -2))
         // In MG4Dash Web on the car: its browser refuses pages on some head units (#95)

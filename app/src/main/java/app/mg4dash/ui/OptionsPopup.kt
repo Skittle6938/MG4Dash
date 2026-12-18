@@ -2,7 +2,6 @@ package app.mg4dash.ui
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -67,7 +66,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
             Rows.touchable(this); setOnClickListener { set(!get()); box.on = get() }
         }
         row.addView(box)
-        row.addView(TextView(a).apply { text = title; setTextColor(col(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.TITLE_SP) },
+        row.addView(TextView(a).apply { text = title; setTextColor(col(R.color.text_value)); windowTextSize(Rows.TITLE_SP) },
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18) })
         target += row
         return this
@@ -102,7 +101,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
      * under them; [label] writes the value, [set] is called when the finger lets go.
      */
     fun slider(title: String, max: Int, get: () -> Int, label: (Int) -> String, enabled: () -> Boolean = { true }, set: (Int) -> Unit): OptionsPopup {
-        val value = TextView(a).apply { setTextColor(Themes.select(a)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP) }
+        val value = TextView(a).apply { setTextColor(Themes.select(a)); windowTextSize(Rows.VALUE_SP) }
         val bar = android.widget.SeekBar(a).apply {
             this.max = max; progress = get()
             progressTintList = android.content.res.ColorStateList.valueOf(Themes.select(a)); thumbTintList = progressTintList
@@ -165,7 +164,7 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
     /** A short note whose value can be refreshed after background work. */
     fun note(text: () -> String): OptionsPopup {
         val view = TextView(a).apply {
-            this.text = text(); setTextColor(col(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP); setPadding(dp(4), 0, dp(4), dp(14))
+            this.text = text(); setTextColor(col(R.color.text_sub)); windowTextSize(Rows.SUB_SP); setPadding(dp(4), 0, dp(4), dp(14))
         }
         repaints += { view.text = text() }
         target += view
@@ -219,12 +218,12 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
         body.addView(Rows.titleBar(a, icon, title, help = titleHelp) { dialog.dismiss() }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
         // One column when it fits in the screen's height (title bar and the dialog's margins: 170 dp)
         val probe = build(all)
-        probe.measure(View.MeasureSpec.makeMeasureSpec(dp(836), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        probe.measure(View.MeasureSpec.makeMeasureSpec(Rows.windowWidth(a, 900) - dp(64), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
         val screen = a.resources.displayMetrics
         twoColumns = cols.count { it.isNotEmpty() } > 1 && probe.measuredHeight + dp(170) > screen.heightPixels
         probe.removeAllViews()
-        val width = if (widthDp > 0) minOf(dp(widthDp), screen.widthPixels - dp(80))
-            else if (twoColumns) minOf(dp(if (cols.count { it.isNotEmpty() } > 2) 1760 else 1640), screen.widthPixels - dp(120)) else dp(900)
+        val width = if (widthDp > 0) Rows.windowWidth(a, widthDp)
+            else if (twoColumns) Rows.windowWidth(a, if (cols.count { it.isNotEmpty() } > 2) 1760 else 1640, marginDp = 120) else Rows.windowWidth(a, 900)
         // Everything under the title bar scrolls when taller than the screen (24/11), the cross always in sight
         val content = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         if (twoColumns) {

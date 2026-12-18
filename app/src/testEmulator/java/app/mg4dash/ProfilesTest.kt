@@ -52,8 +52,9 @@ class ProfilesTest {
         assertNull(refused)
         assertTrue(Profiles.switchTo(ctx, b!!.id, "test"))
         // B: the defaults, the shared settings as they were
-        // The first install's defaults (full screen, wide vertical bar), nothing else
-        assertEquals("B starts from the defaults", mapOf("fullscreen" to true, "vertical_dock" to true, "wide_bar" to true), mine())
+        // The first install's defaults (full screen, wide vertical bar, everyday settings only, alerter off), nothing else
+        assertEquals("B starts from the defaults", mapOf("fullscreen" to true, "vertical_dock" to true, "wide_bar" to true,
+            "settings_advanced" to false, "radar_on" to false), mine())
         assertTrue(sound.all.isEmpty())
         assertEquals(beforeShared, shared())
         // B changes its own settings and a shared one

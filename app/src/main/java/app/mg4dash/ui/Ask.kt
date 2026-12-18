@@ -1,7 +1,6 @@
 package app.mg4dash.ui
 
 import android.app.Activity
-import android.util.TypedValue
 import android.widget.TextView
 import app.mg4dash.R
 
@@ -13,7 +12,7 @@ object Ask {
         val input = android.widget.EditText(a).apply {
             setText(initial); setSingleLine()
             setTextColor(Themes.color(a, R.color.text_value))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP)
+            windowTextSize(Rows.VALUE_SP)
             inputType = if (number) android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             else android.text.InputType.TYPE_CLASS_TEXT or
                 (if (secret) android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else android.text.InputType.TYPE_TEXT_VARIATION_URI)
@@ -26,7 +25,7 @@ object Ask {
         val clip = (a.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
             ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(a)?.toString()?.trim()
         if (!clip.isNullOrEmpty()) box.addView(TextView(a).apply {
-            text = a.getString(R.string.st_paste); setTextColor(Themes.color(a, R.color.accent_action)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            text = a.getString(R.string.st_paste); setTextColor(Themes.color(a, R.color.accent_action)); windowTextSize(20f)
             setPadding(0, dp(a, 12), 0, dp(a, 4))
             setOnClickListener { input.setText(clip); input.setSelection(input.text.length) }
         })

@@ -1,12 +1,12 @@
 package app.mg4dash.memo
 
+import app.mg4dash.ui.windowTextSize
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -55,7 +55,7 @@ class MemoWindow(private val a: Activity) {
     }
 
     private fun tv(text: CharSequence, sp: Float, color: Int = col(R.color.text_value), face: Typeface? = null) = TextView(a).apply {
-        this.text = text; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); setTextColor(color); maxLines = 1
+        this.text = text; windowTextSize(sp); setTextColor(color); maxLines = 1
         ellipsize = android.text.TextUtils.TruncateAt.END; face?.let { typeface = it }
     }
 

@@ -268,6 +268,8 @@ class Prefs(context: Context) {
 
     /** Sounds of the full power animations (Settings › Look, under the animation): off by default (15/11). */
     // ── Speed camera alerter (test, OpenStreetMap) ──
+    /** The alerter on or off for this profile ([app.mg4dash.radar.RadarWarner]). */
+    val radarOn: Boolean get() = app.mg4dash.radar.RadarWarner.on(this)
     /** Orange and red speed on the card when over the limit. */
     var radarVisual by bool("radar_visual", true)
     /** Thresholds in % of the limit instead of the speed unit. */
@@ -564,6 +566,12 @@ class Prefs(context: Context) {
      * (FogOverlay, from the head unit's next start) and gives back the top left corner it kept free. Off: as before (button in its place, no menu).
      */
     var shortcutsMenu by bool("shortcuts_menu", true)
+
+    /**
+     * Settings shown in full, or the everyday ones only. Per profile; off on a new install and in a profile made from the
+     * defaults, on where it was never written: an older version's settings, from which nothing disappears.
+     */
+    var settingsAdvanced by bool("settings_advanced", true)
 
     /** Towing mode tile added to the shortcuts menu (#214): shared by every profile, unlike the other tiles. */
     var towingTile by bool("towing_tile", false)

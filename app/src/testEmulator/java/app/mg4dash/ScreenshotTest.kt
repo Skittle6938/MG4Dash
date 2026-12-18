@@ -342,8 +342,9 @@ class ScreenshotTest {
         val raw = app.mg4dash.system.Firmware::class.java.getDeclaredField("raw").apply { isAccessible = true }
         cached.set(app.mg4dash.system.Firmware, app.mg4dash.system.Firmware.Gen.SWI69); raw.set(app.mg4dash.system.Firmware, "SWI69-12345-1300R45")
         try {
-            for (t in 0..5) {
-                org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putBoolean("settings_tabs_v2", true).putInt("settings_tab", t).commit()
+            for (t in 0..3) {
+                org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit().putInt("settings_tab", t)
+                    .putBoolean("settings_tabs_v2", true).putBoolean("settings_tabs_v3", true).putBoolean("settings_tabs_v4", true).putBoolean("settings_tabs_v5", true).putBoolean("settings_tabs_v6", true).commit()
                 shoot(SettingsActivity::class.java, "settings_en_tab$t.png")
             }
         } finally { cached.set(app.mg4dash.system.Firmware, null); raw.set(app.mg4dash.system.Firmware, null) }
@@ -481,27 +482,22 @@ class ScreenshotTest {
     }
 
     /** Settings › Look, its top (theme, colours, brightness), a dark picture chosen, in English. */
-    @Test fun settingsLook() = look(scrolled = false, "settings_look.png")
+    @Test fun settingsLook() = look(right = false, "settings_look.png")
 
-    /** Settings › Look scrolled to the own pictures' rows (images-fond), its left column. */
-    @Test fun settingsLookPictures() = look(scrolled = true, "settings_look_pictures.png")
+    /** Settings › Look, its right column: the own pictures' rows (images-fond) and the start's. */
+    @Test fun settingsLookPictures() = look(right = true, "settings_look_pictures.png")
 
-    private fun look(scrolled: Boolean, name: String) {
+    private fun look(right: Boolean, name: String) {
         withPicture(app.mg4dash.system.Backgrounds.Kind.HOME_DARK, "test_sombre.png")
         val sp = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
         sp.edit().putInt("theme_mode", 1).commit()
         val a = Robolectric.buildActivity(SettingsActivity::class.java,
             android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, 1)).setup().get()
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-        if (!scrolled) { save(a.window.decorView, name); return }
-        fun scrolls(v: View): List<android.widget.ScrollView> = (if (v is android.widget.ScrollView) listOf(v) else emptyList()) +
-            ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { scrolls(g.getChildAt(it)) } } ?: emptyList())
-        scrolls(a.window.decorView).filter { it.isShown }.forEach { it.scrollTo(0, it.getChildAt(0).height) }
-        repeat(2) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        if (!right) { save(a.window.decorView, name); return }
         val root = a.window.decorView
         val full = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
-        // The left column only (the right one is empty down there)
-        val crop = Bitmap.createBitmap(full, 0, 0, 1000, full.height)
+        val crop = Bitmap.createBitmap(full, 1000, 100, full.width - 1000, full.height - 100)
         java.io.File(java.io.File("build/screenshots").apply { mkdirs() }, name).outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

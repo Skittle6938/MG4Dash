@@ -1,5 +1,6 @@
 package app.mg4dash.settings
 
+import app.mg4dash.ui.windowTextSize
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Typeface
@@ -52,44 +53,81 @@ class SettingsActivity : AppCompatActivity() {
     private val pageContext: Context by lazy { app.mg4dash.ui.Themes.themed(this, big = false, fontScale = 1.3f) }
 
 
+    /** One tab: its button, its page in two columns, and what it shows in Advanced only. */
+    private class Tab(val chip: TextView, val page: View, val body: LinearLayout, val left: LinearLayout, val right: LinearLayout) {
+        /** Views shown in Advanced only, with the number of settings they hold. */
+        val advanced = mutableListOf<Pair<View, Int>>()
+        /** Shown in Advanced only: the last row added to [group]. */
+        fun advancedLast(group: LinearLayout) { advanced += group.getChildAt(group.childCount - 1) to 1 }
+    }
+    private val tabs = mutableListOf<Tab>()
+    private var shownTab = 0
+    private lateinit var hiddenCount: TextView
+
+    /** The summaries of the rows that open a window, written again once a window closed. */
+    private val summaries = mutableListOf<() -> Unit>()
+    private fun refreshSummaries() = summaries.forEach { it() }
+
+    /** How many settings tab [i] hides now: the banner's counter. */
+    internal fun hiddenIn(i: Int) = if (prefs.settingsAdvanced) 0 else tabs[i].advanced.sumOf { it.second }
+
+    private fun showTab(i: Int) {
+        shownTab = i
+        tabs.forEachIndexed { k, t ->
+            t.page.visibility = if (k == i) View.VISIBLE else View.GONE
+            t.chip.isSelected = k == i
+            t.chip.typeface = Typeface.create(if (k == i) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+        }
+        prefs.raw.edit().putInt("settings_tab", i).apply()
+        showHiddenCount()
+    }
+
+    private fun showHiddenCount() {
+        val n = hiddenIn(shownTab)
+        hiddenCount.text = if (n == 0) "" else getString(R.string.st_hidden_here, n)
+    }
+
+    /** Every setting, or the everyday ones only ([Prefs.settingsAdvanced], per profile). */
+    private fun applyAdvanced() {
+        val all = prefs.settingsAdvanced
+        for (t in tabs) {
+            t.advanced.forEach { (v, _) -> v.visibility = if (all) View.VISIBLE else View.GONE }
+            t.advanced.mapNotNull { it.first.parent as? LinearLayout }.distinct().forEach { Rows.tidyDividers(it) }
+        }
+        showHiddenCount()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
         prefs = Prefs(this)
         app.mg4dash.ui.Themes.apply(this)
         themeSig = app.mg4dash.ui.Themes.signature(this)
-        // The speed camera alerter's own page (17/11): a long press on its card
-        // A single scrolling area: two columns of categories, under a fixed banner
-        // (title, log, close) that leaves room for the fog light button.
+        // A fixed banner (title, tabs, Advanced, profile, close) over the chosen tab's two columns of panels.
         // The screen's margins as home's (Grand affichage: enlarged like its bar, which then sits where home's does)
         val bd = app.mg4dash.ui.Dock.sized(this).resources.displayMetrics.density
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * bd).toInt(), (12 * bd).toInt(), (16 * bd).toInt(), (12 * bd).toInt()) }
         val vertical = app.mg4dash.ui.Dock.vertical(this)
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titleBox.addView(TextView(pageContext).apply {
-            text = getString(R.string.st_settings); setTextColor(color(R.color.text_value))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.WINDOW_TITLE_SP); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        })
-        var touches = 0; var firstTouch = 0L
-        titleBox.addView(TextView(pageContext).apply {
-            text = "MG4Dash " + BuildConfig.VERSION_NAME; setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.SUB_SP)
-            // Five touches within 3 s: the diagnostic mode on or off (the energy recorder in System)
-            setOnClickListener {
-                val now = android.os.SystemClock.uptimeMillis()
-                if (now - firstTouch > 3_000) { firstTouch = now; touches = 0 }
-                if (++touches == 5) {
-                    val on = !prefs.raw.getBoolean("diag_mode", false)
-                    prefs.raw.edit().putBoolean("diag_mode", on).apply()
-                    app.mg4dash.ui.Toasts.show(this@SettingsActivity, if (on) R.string.st_diag_on else R.string.st_diag_off)
-                    recreate()
-                }
-            }
-        })
-        top.addView(titleBox, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = if (vertical) dp(12) else dp(app.mg4dash.ui.Kit.fogSafeDp(this@SettingsActivity) - 8); rightMargin = dp(36) })
-        // Tabs (setting themes) in the banner, next to the title: text underlined in the theme's colour when chosen
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(84) }
+        top.addView(TextView(pageContext).apply {
+            text = getString(R.string.st_settings); setTextColor(color(R.color.text_value)); maxLines = 1
+            windowTextSize(Rows.WINDOW_TITLE_SP); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = if (vertical) dp(12) else dp(app.mg4dash.ui.Kit.fogSafeDp(this@SettingsActivity) - 8); rightMargin = dp(28) })
         val tabBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(tabBar, LinearLayout.LayoutParams(0, dp(72), 1f))
+        top.addView(tabBar, LinearLayout.LayoutParams(-2, -2))
+        // What the tab shown hides, then the Advanced switch: on every tab, by profile
+        hiddenCount = TextView(pageContext).apply { setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTE_SP); gravity = Gravity.END; maxLines = 2 }
+        top.addView(hiddenCount, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(16) })
+        val advancedSwitch = app.mg4dash.ui.SwitchView(this).apply { on = prefs.settingsAdvanced }
+        top.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(TAB_HEIGHT_DP); tag = TAG_ADVANCED
+            setPadding(dp(12), 0, dp(12), 0)
+            addView(TextView(pageContext).apply { text = getString(R.string.st_advanced); setTextColor(color(R.color.text_value)); windowTextSize(Rows.TITLE_SP); maxLines = 1 },
+                LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(14) })
+            addView(advancedSwitch)
+            Rows.touchable(this)
+            setOnClickListener { prefs.settingsAdvanced = !prefs.settingsAdvanced; advancedSwitch.on = prefs.settingsAdvanced; applyAdvanced() }
+        }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12) })
         // Profiles (study v4, step 10): the current one, its menu on every tab
         top.addView(ProfileWindow.button(this, pageContext) { recreate() }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(16) })
         top.addView(app.mg4dash.ui.Rows.closeButton(this) { finish() })
@@ -97,40 +135,31 @@ class SettingsActivity : AppCompatActivity() {
         root.addView(app.mg4dash.ui.Rows.divider(this), LinearLayout.LayoutParams(-1, maxOf(1, dp(1))).apply { bottomMargin = dp(12) })
         val pages = android.widget.FrameLayout(this)
         root.addView(pages, LinearLayout.LayoutParams(-1, 0, 1f))
-        val tabViews = mutableListOf<View>(); val tabChips = mutableListOf<TextView>()
-        fun showTab(i: Int) {
-            tabViews.forEachIndexed { k, v -> v.visibility = if (k == i) View.VISIBLE else View.GONE }
-            tabChips.forEachIndexed { k, c -> c.isSelected = k == i; c.typeface = Typeface.create(if (k == i) "sans-serif-medium" else "sans-serif", Typeface.NORMAL) }
-            prefs.raw.edit().putInt("settings_tab", i).apply()
-        }
         /** A tab: two columns of panels in a scrolling area. */
-        fun tab(label: Int, leftWeight: Float = 1f): Pair<LinearLayout, LinearLayout> {
-            val i = tabViews.size
+        fun tab(label: Int): Tab {
+            val i = tabs.size
             val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val l = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            cols.addView(l, LinearLayout.LayoutParams(0, -2, leftWeight).apply { rightMargin = dp(8) })
-            cols.addView(r, LinearLayout.LayoutParams(0, -2, 2f - leftWeight).apply { leftMargin = dp(8) })
+            cols.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
+            cols.addView(r, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+            val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(cols, LinearLayout.LayoutParams(-1, -2)) }
             // Room under the last panel (24/11: its bottom edge was cut), its outline and shadow in sight at the end.
             // No fading edge (29/11): it drew a bar a little above the bottom, white in the day and black at night,
             // over the last lines of text
             val sv = ScrollView(this).apply {
                 isVerticalScrollBarEnabled = true; isVerticalFadingEdgeEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
-                addView(cols); setPadding(0, 0, 0, dp(24)); clipToPadding = false
+                addView(body); setPadding(0, 0, 0, dp(24)); clipToPadding = false
             }
-            pages.addView(sv, android.widget.FrameLayout.LayoutParams(-1, -1)); tabViews += sv
-            val chip = tabLabel(getString(label)).apply { setOnClickListener { showTab(i) } }
-            tabBar.addView(chip, LinearLayout.LayoutParams(-2, -1).apply { if (i > 0) leftMargin = dp(10) }); tabChips += chip
-            return l to r
+            pages.addView(sv, android.widget.FrameLayout.LayoutParams(-1, -1))
+            val chip = tabButton(getString(label)).apply { setOnClickListener { showTab(i) } }
+            tabBar.addView(chip, LinearLayout.LayoutParams(-2, dp(TAB_HEIGHT_DP)).apply { if (i > 0) leftMargin = dp(12) })
+            return Tab(chip, sv, body, l, r).also { tabs += it }
         }
-        // Tabs, one rule each: Screen = what home shows and how; Appearance = colours, light, day and night; General =
-        // formats, typing, startup sound, mobile data; System = the app; Windows. The media's settings: on its card (28/11)
-        val (homeL, homeR) = tab(R.string.st_tab_screen)
-        val (lookL, lookR) = tab(R.string.st_tab_look)
-        val (genL, genR) = tab(R.string.st_tab_general)
-        val (sysL, sysR) = tab(R.string.st_tab_system)
-        // Last, so the saved tab numbers stay the same (28/11)
-        val (winL, winR) = tab(R.string.st_tab_windows, leftWeight = 0.84f)
+        // Four tabs, one rule each: Home = what it shows and how; Look = colours, light, pictures, the start; Car = the
+        // car's equipment and the services, each in its card's window; System = the app and its data
+        val home = tab(R.string.st_tab_home); val look = tab(R.string.st_tab_look)
+        val car = tab(R.string.st_tab_car); val system = tab(R.string.st_tab_system)
         // Same dock (or vertical bar) as the other pages
         val dock = LinearLayout(this)
         root.addView(dock, LinearLayout.LayoutParams(-1, dp(84)).apply { topMargin = dp(12) })
@@ -138,9 +167,51 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(root)
         app.mg4dash.ui.FadeOutline.applyTo(root)
 
-        // ════ Home tab: layout and map ════
-        val style = panel(homeL, getString(R.string.st_style))
-        explain(style, R.string.st_style, getString(R.string.st_style_desc))
+        homeTab(home); lookTab(look); carTab(car); systemTab(system)
+        app.mg4dash.energy.BatteryCapacity.apply(this)
+        refreshHome()
+        migrateTab()
+        applyAdvanced()
+        showTab(prefs.raw.getInt("settings_tab", 0).coerceIn(0, tabs.size - 1))
+        // Not again when the screen is only built again (a theme, a profile): the tab then on screen stays
+        if (savedInstanceState == null) open(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent); setIntent(intent)
+        if (!closedForMaintenance) open(intent)
+    }
+
+    /** The tab or the window asked by another screen. */
+    private fun open(i: android.content.Intent) {
+        i.getIntExtra(EXTRA_TAB, -1).takeIf { it in tabs.indices }?.let { showTab(it) }
+        when (i.getStringExtra(EXTRA_OPEN)) {
+            OPEN_DATA -> { showTab(TAB_SYSTEM); window.decorView.post { if (!isFinishing) dataWindow() } }
+            OPEN_RADAR -> { showTab(TAB_CAR); window.decorView.post { if (!isFinishing) app.mg4dash.radar.RadarPage.show(this) { refreshSummaries() } } }
+        }
+    }
+
+    /** A tab saved by an older version opens the same settings. */
+    private fun migrateTab() {
+        fun step(key: String, to: (Int) -> Int) {
+            if (prefs.raw.contains(key)) return
+            prefs.raw.edit().putBoolean(key, true).putInt("settings_tab", to(prefs.raw.getInt("settings_tab", 0))).apply()
+        }
+        // The 4G data tab comes before System (1.7.3)
+        step("settings_tabs_v2") { if (it >= 4) it + 1 else it }
+        // The Connections tab is gone (24/11): a saved Connections opens Home
+        step("settings_tabs_v3") { if (it > 3) it - 1 else if (it == 3) 0 else it }
+        step("settings_tabs_v4") { if (it == 2) 3 else it }
+        // The Media and sound tab is gone (28/11)
+        step("settings_tabs_v5") { if (it > 2) it - 1 else if (it == 2) 0 else it }
+        // Four tabs (18/12): Screen, Look, General, System, Windows -> Home, Look, System, System, Car
+        step("settings_tabs_v6") { when (it) { 2, 3 -> TAB_SYSTEM; 4 -> TAB_CAR; else -> it } }
+    }
+
+    // ════ Home: its style, the bar ════
+    private fun homeTab(tab: Tab) {
+        val style = panel(tab.left, getString(R.string.st_home_style))
+        explain(style, R.string.st_home_style, getString(R.string.st_style_desc))
         // Three styles (study v4, step 8): Standard ▾ and Grand affichage ▾ each open their own menu of layouts (with
         // their drawing), Simple stays as it is; each style keeps its layout and cards, the edit mode changes them
         lateinit var paintStyle: () -> Unit
@@ -148,22 +219,25 @@ class SettingsActivity : AppCompatActivity() {
             app.mg4dash.ui.HomeSlots.layoutOf(prefs, big).takeIf { (prefs.homeStyle == Prefs.STYLE_BIG) == big && prefs.homeStyle != 1 }, big = big) {
             app.mg4dash.ui.HomeSlots.choose(prefs, it); paintStyle()
         }
-        val (layoutBtn) = choiceButtons(listOf(getString(R.string.st_style_standard) + "   ▾"), { if (prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG) 0 else -1 }) {}
+        val (layoutBtn) = choiceButtons(listOf(getString(R.string.st_style_standard) + "\u00A0▾"), { if (prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG) 0 else -1 }) {}
         layoutBtn.setOnClickListener { styleMenu(it, big = false) }
         // Grand affichage (accessibility): everything bigger; Settings itself keeps its size
-        val (bigBtn) = choiceButtons(listOf(getString(R.string.st_style_big) + "   ▾"), { if (prefs.homeStyle == Prefs.STYLE_BIG) 0 else -1 }) {}
+        val (bigBtn) = choiceButtons(listOf(getString(R.string.st_style_big) + "\u00A0▾"), { if (prefs.homeStyle == Prefs.STYLE_BIG) 0 else -1 }) {}
         bigBtn.setOnClickListener { styleMenu(it, big = true) }
         val (simpleBtn) = choiceButtons(listOf(getString(R.string.st_style_simple)), { if (prefs.homeStyle == 1) 0 else -1 }) { prefs.homeStyle = 1; paintStyle() }
         row(style, layoutBtn, bigBtn, simpleBtn)
-        val editBtn = button(getString(R.string.ly_edit)) {
-            startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java)
-                .putExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, true)
+        fun toHome(extra: String) {
+            startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java).putExtra(extra, true)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
             finish()
         }
+        val editBtn = button(getString(R.string.ly_edit)) { toHome(app.mg4dash.ui.CardsEditor.EXTRA_EDIT) }
+        row(style, editBtn)
         // Cards offered: the cards switched off leave the edit mode and the home screen (with many cards, a shorter list)
         val cardsBtn = button(getString(R.string.st_cards_offered)) { cardsOffered() }
-        row(style, editBtn, cardsBtn)
+        row(style, cardsBtn)
+        tab.advancedLast(style)
+        row(style, button(getString(R.string.tu_show)) { toHome(app.mg4dash.ui.Tutorial.EXTRA_SHOW) })
         paintStyle = {
             simpleBtn.isSelected = prefs.homeStyle == 1
             layoutBtn.isSelected = prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG
@@ -172,11 +246,15 @@ class SettingsActivity : AppCompatActivity() {
                 btn.setCompoundDrawablesRelativeWithIntrinsicBounds(app.mg4dash.ui.LayoutPicker.glyph(this, app.mg4dash.ui.HomeSlots.layoutOf(prefs, big)), null, null, null)
                 btn.setPadding(dp(18), 0, dp(16), 0)
             }
-            (editBtn.parent as View).visibility = if (prefs.homeStyle == 1) View.GONE else View.VISIBLE
+            // No cards to place in Simple
+            val cards = prefs.homeStyle != 1
+            (editBtn.parent as View).visibility = if (cards) View.VISIBLE else View.GONE
+            cardsBtn.isEnabled = cards; cardsBtn.alpha = if (cards) 1f else 0.4f
         }
         paintStyle()
+
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
-        val barP = panel(homeR, getString(R.string.st_bar_section))
+        val barP = panel(tab.right, getString(R.string.st_bar_section))
         // Grand affichage (#175): the bar stays on the side, the bottom choice greyed; the saved choice comes back after
         val big = app.mg4dash.ui.BigDisplay.on(this)
         val barLabels = listOf(R.string.st_bar_bottom, R.string.st_bar_auto, R.string.st_bar_left, R.string.st_bar_right).map { getString(it) }
@@ -197,60 +275,18 @@ class SettingsActivity : AppCompatActivity() {
             app.mg4dash.ui.Toasts.show(this, getString(R.string.st_shortcuts_menu_restart), long = true)
             app.mg4dash.ui.Themes.publish(this); recreate()
         }
-        // The bar's Android Auto button: its app chosen by a long press on it, no longer here (28/11)
+        tab.advancedLast(barP)
         // Shared by every profile: MG's fog button is hidden by an overlay the car only reads at its start
-        text(barP, getString(R.string.pf_all), R.color.text_title)
-        // Full screen and the top bar hidden during calls: always (24/11, their settings are gone)
-        // Audio source: drop-down menu (same style as the card menus)
-        row(style, button(getString(R.string.tu_show)) {
-            startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java)
-                .putExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, true)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            finish()
+        ((barP.getChildAt(barP.childCount - 1) as LinearLayout).getChildAt(0) as LinearLayout).addView(TextView(pageContext).apply {
+            text = getString(R.string.pf_all); setTextColor(color(R.color.text_sub)); windowTextSize(Rows.SUB_SP)
         })
+    }
 
-        // ════ Vehicle tab: units, equipment, climate, and startup sound ════
-        val wheelPanel = panel(genR, getString(R.string.wh_title))
-        row(wheelPanel, button(getString(R.string.wh_configure)) { WheelWindow(this).show() })
-        text(wheelPanel, getString(R.string.pf_all), R.color.text_title)
-        // Home Assistant back in General (28/11), between the wheel's shortcuts and the 4G data
-        val ha = panel(genR, "Home Assistant")
-        app.mg4dash.ui.Rows.add(ha, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.st_ha_settings),
-            prefs.haUrl.takeIf { it.isNotBlank() }?.let { getString(R.string.st_ha_url, it) } ?: getString(R.string.st_ha_setup_hint),
-            app.mg4dash.ui.Rows.chevron(pageContext)) { HaWindow.show(this) })
-        // Language, units, tyre pressure and clock in one window (29/11); the row recalls what is shown now
-        val formats = panel(genL, getString(R.string.st_lang_formats).uppercase())
-        lateinit var formatsRow: LinearLayout
-        formatsRow = app.mg4dash.ui.Rows.row(pageContext, formatsSummary(), getString(R.string.st_lang_formats_desc), app.mg4dash.ui.Rows.chevron(pageContext)) {
-            languageAndFormats { (formatsRow.getChildAt(0) as? LinearLayout)?.let { (it.getChildAt(0) as? TextView)?.text = formatsSummary() } }
-        }
-        app.mg4dash.ui.Rows.add(formats, formatsRow)
-        // Heated seats and wheel, climate hold, SAIC climate window: in the climate card's options (24/11)
-        // Drive mode and regeneration by profile: in the profiles' window (24/11)
-        val typing = panel(genL, getString(R.string.st_input))
-        toggle(typing, R.string.st_own_keyboard, R.string.st_own_keyboard_desc, { prefs.ownKeyboard }) { prefs.ownKeyboard = it }
-
-
-        // ════ Appearance tab: theme and effects ════
-        val theme = panel(lookL, getString(R.string.st_theme))
-        // Brightness (smart brightness, 20/11): right under the theme, with the rest of the look
+    // ════ Look: theme, brightness, pictures, the start ════
+    private fun lookTab(tab: Tab) {
+        val theme = panel(tab.left, getString(R.string.st_theme))
         dropdown(theme, getString(R.string.st_theme_mode), listOf(R.string.st_mode_auto, R.string.st_mode_dark, R.string.st_mode_light).map { getString(it) }, { prefs.themeMode }) {
             if (prefs.themeMode != it) { prefs.themeMode = it; onThemeChanged() }
-        }
-        toggle(theme, R.string.st_night_sun, R.string.st_night_sun_desc, { prefs.nightBySun }) { prefs.nightBySun = it; app.mg4dash.ui.Themes.publish(this) }
-        // Today's times at the car's position, for information
-        text(theme, app.mg4dash.system.SunTimes.position(this)?.let { (lat, lon) ->
-            app.mg4dash.system.SunTimes.of(lat, lon)?.let { (rise, set) ->
-                val f = android.text.format.DateFormat.getTimeFormat(this)
-                getString(R.string.st_night_sun_today, f.format(java.util.Date(set)), f.format(java.util.Date(rise)))
-            }
-        } ?: getString(R.string.st_night_sun_nopos), R.color.text_sub)
-        // Only in Automatic (24/11): greyed in Light or Dark
-        // the night row and today's times under it
-        val auto = prefs.themeMode == 0
-        listOf(theme.getChildAt(theme.childCount - 2), theme.getChildAt(theme.childCount - 1)).forEach { it.alpha = if (auto) 1f else 0.4f; it.isEnabled = auto }
-        dropdown(theme, getString(R.string.st_panel_outline), listOf(R.string.st_panel_fade, R.string.st_panel_full, R.string.st_panel_none).map { getString(it) }, { prefs.panelOutline }) {
-            if (prefs.panelOutline != it) { prefs.panelOutline = it; recreate() }
         }
         // Background and button colour side by side
         val colors = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -263,23 +299,120 @@ class SettingsActivity : AppCompatActivity() {
         swatches(bgCol, app.mg4dash.ui.Themes.backgroundDots(this), prefs.themeBackground, getString(R.string.st_theme_bg)) { prefs.themeBackground = it; onThemeChanged() }
         text(accentCol, getString(R.string.st_theme_accent), R.color.text_value)
         swatches(accentCol, app.mg4dash.ui.Themes.accentDots(this), prefs.themeAccent, getString(R.string.st_theme_accent)) { prefs.themeAccent = it; onThemeChanged() }
-        picturesSetting(theme)
+        // Night after sunset, with today's times at the car's position; only in Automatic (24/11): greyed in Light or Dark
+        val night = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        theme.addView(night, LinearLayout.LayoutParams(-1, -2))
+        toggle(night, R.string.st_night_sun, R.string.st_night_sun_desc, { prefs.nightBySun }) { prefs.nightBySun = it; app.mg4dash.ui.Themes.publish(this) }
+        text(night, app.mg4dash.system.SunTimes.position(this)?.let { (lat, lon) ->
+            app.mg4dash.system.SunTimes.of(lat, lon)?.let { (rise, set) ->
+                val f = android.text.format.DateFormat.getTimeFormat(this)
+                getString(R.string.st_night_sun_today, f.format(java.util.Date(set)), f.format(java.util.Date(rise)))
+            }
+        } ?: getString(R.string.st_night_sun_nopos), R.color.text_sub)
+        val auto = prefs.themeMode == 0
+        (0 until night.childCount).map { night.getChildAt(it) }.forEach { it.alpha = if (auto) 1f else 0.4f; it.isEnabled = auto }
+        tab.advanced += night to 1
+        dropdown(theme, getString(R.string.st_panel_outline), listOf(R.string.st_panel_fade, R.string.st_panel_full, R.string.st_panel_none).map { getString(it) }, { prefs.panelOutline }) {
+            if (prefs.panelOutline != it) { prefs.panelOutline = it; recreate() }
+        }
+        tab.advancedLast(theme)
         explain(theme, R.string.st_theme, getString(R.string.st_theme_desc))
+        val bright = panel(tab.left, getString(R.string.br_title))
+        brightnessSetting(bright)
+        tab.advancedLast(bright)
 
-        // Battery (model, reference capacity, health): on the Energy page (24/11)
-        app.mg4dash.energy.BatteryCapacity.apply(this)
-        // MG4 XPower: in the power card's options (24/11)
-        // V2L on plugging in, consumption when stopped and the kWh price: in the energy and consumption cards' options and the Trips page (24/11)
-        // Brightness at the top of the right column, above the live power (20/11)
-        brightnessSetting(panel(lookR, getString(R.string.br_title)))
-        // The live power's effects and sounds: in the power card's options (24/11); the startup sound here, under Sounds
-        // Startup sound in General (28/11: the Media and sound tab is gone, the media's settings on its card's long press)
-        soundTriggersSetting(panel(genL, getString(R.string.st_sound_trigger).uppercase()))
+        picturesSetting(panel(tab.right, getString(R.string.st_pictures)))
+        val start = panel(tab.right, getString(R.string.st_at_startup))
+        pictureRow(start, app.mg4dash.system.Backgrounds.Kind.SPLASH, R.string.bg_splash)
+        val sound = app.mg4dash.sound.SoundTriggerSettings
+        switchDoor(start, null, getString(R.string.st_sound_boot_trigger), {
+            listOf(sound.getSelectedSoundPath(this)?.let { java.io.File(it).name } ?: getString(R.string.st_sound_no_file),
+                getString(R.string.st_sound_volume_level, sound.getVolumeLevel(this))).joinToString(" · ")
+        }, { sound.isBootTriggerEnabled(this) }, { sound.setBootTriggerEnabled(this, it) }) { soundWindow() }
+    }
 
-        // ════ Right column: system, connections, diagnostic ════
+    // ════ Car: the equipment and the services, each row opening the window of its card ════
+    private fun carTab(tab: Tab) {
+        val cards = app.mg4dash.cards.CardWindows
+        fun onOff(on: Boolean) = getString(if (on) R.string.sm_on else R.string.sm_off)
+        fun small(s: String) = s.replaceFirstChar { it.lowercase(resources.configuration.locales[0]) }
+        fun popup(title: Int, icon: Int) = app.mg4dash.ui.OptionsPopup(this, getString(title), icon)
+        val closed = { refreshSummaries() }
 
-        // ── Car home screen and startup ──
-        val valet = panel(sysL, getString(R.string.st_home))
+        val comfort = panel(tab.left, getString(R.string.st_comfort))
+        door(comfort, R.drawable.ic_fan, getString(R.string.wc_kind_climate), {
+            getString(R.string.sm_climate, small(listOf(R.string.st_mode_auto_short, R.string.yes, R.string.no).map { getString(it) }[prefs.heatedSeats.coerceIn(0, 2)]),
+                onOff(prefs.climateHoldEnabled), small(cards.startLabels(this).let { it[prefs.climateAtStart.coerceIn(it.indices)] }))
+        }) { cards.climate(this, popup(R.string.wc_kind_climate, R.drawable.ic_fan)).show(closed) }
+        door(comfort, R.drawable.ic_window, getString(R.string.st_tab_windows), {
+            getString(R.string.sm_windows, onOff(app.mg4dash.car.WindowAutoClose.settings(this).enabled))
+        }) { windowsWindow() }
+        door(comfort, R.drawable.ic_star, getString(R.string.wh_title), {
+            fun side(s: app.mg4dash.system.WheelSide) = app.mg4dash.system.WheelShortcuts.let { w ->
+                w.label(this, app.mg4dash.system.WheelPress.values().firstNotNullOfOrNull { w.action(this, s, it) })
+            }
+            getString(R.string.sm_wheel, side(app.mg4dash.system.WheelSide.LEFT), side(app.mg4dash.system.WheelSide.RIGHT))
+        }) { WheelWindow(this).show(closed) }
+        switchDoor(comfort, R.drawable.ic_radar, getString(R.string.du_radars), { getString(R.string.sm_radar, onOff(prefs.radarWifiOnly)) },
+            { prefs.radarOn }, { app.mg4dash.radar.RadarWarner.set(this, it) }) { app.mg4dash.radar.RadarPage.show(this, closed) }
+
+        val services = panel(tab.right, getString(R.string.st_energy_services))
+        door(services, R.drawable.ic_bolt, getString(R.string.st_energy_charging), { getString(R.string.sm_energy, onOff(prefs.chargeHistory), onOff(prefs.v2lAuto)) }) {
+            cards.energy(this, popup(R.string.st_energy_charging, R.drawable.ic_bolt)).show(closed)
+        }
+        door(services, R.drawable.ic_battery, getString(R.string.vh_battery), {
+            val models = app.mg4dash.energy.BatteryCapacity.MODELS.map { it.first }
+            getString(R.string.sm_battery, prefs.batteryModel.takeIf { it in models } ?: models.first(), onOff(app.mg4dash.system.TrueSocStore.on))
+        }) { cards.battery(this) { refreshSummaries() } }
+        door(services, R.drawable.ic_music, getString(R.string.st_media_radio), {
+            getString(R.string.sm_media, small(cards.sourceLabels(this).let { it[prefs.startSource.coerceIn(it.indices)] }),
+                small(cards.playbackLabels(this).let { it[prefs.startPlayback.coerceIn(it.indices)] }))
+        }) { cards.media(this, closed = closed) }
+        door(services, R.drawable.ic_cloud, getString(R.string.st_weather), {
+            val models = app.mg4dash.ui.WeatherCard.MODELS
+            getString(R.string.sm_weather, small(getString((models.firstOrNull { it.first == prefs.weatherModel } ?: models.first()).second)), prefs.weatherCity)
+        }) { app.mg4dash.ui.WeatherCard.options(this, popup(R.string.st_weather, R.drawable.ic_cloud)).show(closed) }
+        door(services, R.drawable.ic_ha, "Home Assistant", {
+            if (prefs.haConfigured) getString(R.string.st_ha_url, prefs.haUrl) else getString(R.string.sm_ha_none)
+        }) { HaWindow.show(this, closed) }
+
+        note(tab, getString(R.string.st_car_note))
+    }
+
+    /** A grey line across a tab, above its columns ([first]) or under them. */
+    private fun note(tab: Tab, value: String, first: Boolean = false) = tab.body.addView(TextView(pageContext).apply {
+        text = value; setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTE_SP); setPadding(dp(20), 0, dp(20), dp(12))
+    }, if (first) 0 else tab.body.childCount)
+
+    // ════ System: the language and the data, the original home, the updates, the backup, the diagnostics ════
+    private fun systemTab(tab: Tab) {
+        note(tab, getString(R.string.st_shared_all), first = true)
+        // Little space left: said at the top in both modes, not only among the diagnostics
+        val low = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_panel); setPadding(dp(20), 0, dp(20), 0); tag = TAG_STORAGE_LOW
+        }
+        tab.body.addView(low, 1, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        var storeText: TextView? = null
+        fun showStorage() {
+            val (free, total) = app.mg4dash.system.StorageCleaner.space()
+            fun mb(b: Long) = android.text.format.Formatter.formatShortFileSize(this, b)
+            storeText?.text = getString(R.string.st_storage, mb(free), mb(total))
+            low.visibility = if (total > 0 && free < app.mg4dash.system.StorageCleaner.LOW_BYTES) View.VISIBLE else View.GONE
+        }
+        fun cleanButton() = Rows.actionButton(pageContext, getString(R.string.st_storage_clean)) {
+            Thread { app.mg4dash.system.StorageCleaner.run(this, "settings"); runOnUiThread { showStorage() } }.start()
+        }
+        Rows.add(low, Rows.row(pageContext, getString(R.string.st_storage_low), null, cleanButton(), null).also { firstText(it)?.setTextColor(color(R.color.accent_heat)) })
+
+        val data = panel(tab.left, getString(R.string.st_lang_data))
+        door(data, R.drawable.ic_web, getString(R.string.st_lang_formats), { formatsSummary() }) { languageAndFormats { refreshSummaries() } }
+        door(data, R.drawable.ic_wifi, getString(R.string.du_tab), {
+            getString(R.string.sm_data, DataUsage.last?.let { DataUsage.format(this, it.total) } ?: "—", DataUsage.formatRound(this, DataUsage.MG_LIMIT))
+        }) { dataWindow() }
+        toggle(data, R.string.st_own_keyboard, R.string.st_own_keyboard_desc, { prefs.ownKeyboard }) { prefs.ownKeyboard = it }
+        tab.advancedLast(data)
+
+        val valet = panel(tab.left, getString(R.string.st_home_replace))
         homeState = text(valet, "", R.color.text_sub)
         // Another launcher's startup screen ties with ours before the unlock: ours is off, said here (#222)
         if (!BuildConfig.MOCK || app.mg4dash.system.BootScreenGuard.demo != null) {
@@ -288,14 +421,84 @@ class SettingsActivity : AppCompatActivity() {
             }
             if (others.isNotEmpty()) text(valet, getString(R.string.st_boot_screen_conflict, others.joinToString()), R.color.accent_danger)
         }
-        explain(valet, R.string.st_home, getString(R.string.st_home_desc) + "\n\n" + getString(R.string.st_rescue_note))
+        explain(valet, R.string.st_home_replace, getString(R.string.st_home_desc) + "\n\n" + getString(R.string.st_rescue_note))
         row(valet,
             button(getString(R.string.st_replace)) { confirmReplace() },
             button(getString(R.string.st_valet)) { confirmValet() },
         )
 
-        // ── Update from GitHub ──
-        val upd = panel(sysL, getString(R.string.st_update))
+        // Updates: a line for each app, one check for all, a button on the line that has something new
+        val upd = panel(tab.right, getString(R.string.st_update))
+        val checks = listOfNotNull(dashUpdate(upd), radioDashUpdate(upd), airlinkUpdate(upd))
+        val engineShown = webEngine(upd)
+        if (engineShown) tab.advancedLast(upd)
+        explain(upd, R.string.st_update, getString(R.string.st_upd_note, app.mg4dash.system.RadioDashUpdater.TESTED_ON) +
+            (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
+        row(upd, button(getString(R.string.st_check_updates)) { checks.forEach { it() } })
+        toggle(upd, R.string.st_update_auto, R.string.st_update_auto_desc, { prefs.updateAuto }) { prefs.updateAuto = it }
+        toggle(upd, R.string.st_update_beta, null, { prefs.updateBeta }) { prefs.updateBeta = it }
+        tab.advancedLast(upd)
+        // Uninstalling MG4Dash, MG4Radio or MG4Link (19/11, #111): one button, its window explains each one
+        row(upd, button(getString(R.string.un_button)) { app.mg4dash.ui.UninstallWindow.show(this) { if (!isFinishing && !isDestroyed) recreate() } }.apply { setTextColor(color(R.color.accent_danger)) })
+        tab.advancedLast(upd)
+
+        backup(tab)
+
+        // Diagnostics: the firmware, the compatibility test, the logs, the storage, ADB. Advanced only, as a whole
+        val diag = panel(tab.left, getString(R.string.st_diag))
+        Rows.add(diag, Rows.row(pageContext, getString(R.string.st_compat_fw, app.mg4dash.system.Firmware.version, app.mg4dash.system.Firmware.gen.name),
+            getString(if (app.mg4dash.system.Firmware.tested) R.string.st_compat_tested else R.string.st_compat_beta), null, null)
+            .apply { setOnLongClickListener { sprChrgTest(); true } })   // hidden test, reserved for trials
+        Rows.add(diag, Rows.row(pageContext, getString(R.string.st_compat_report), null,
+            Rows.actionButton(pageContext, getString(R.string.st_compat_run)) { Thread { app.mg4dash.car.CarProps.dumpAll() }.start(); Compat.show(this) }, null))
+        Rows.add(diag, Rows.row(pageContext, getString(R.string.st_log), null, Rows.chevron(pageContext)) { showLogDialog() })
+        // Official releases write errors only (06/12): the whole log back on to reproduce a problem
+        toggle(diag, R.string.st_log_full, R.string.st_log_full_desc, { prefs.logFull }) {
+            prefs.logFull = it; Log.diskErrorsOnly = !it
+            Log.i("Settings", "whole log on disk ${if (it) "on" else "off"}")
+        }
+        // Storage (26/11: the head unit was full): free space, cleaning now
+        Rows.add(diag, Rows.row(pageContext, "", null, cleanButton(), null).also { storeText = firstText(it) })
+        showStorage()
+        toggle(diag, R.string.st_car_logs, R.string.st_car_logs_desc, { prefs.raw.getBoolean("clean_car_logs", true) }) {
+            prefs.raw.edit().putBoolean("clean_car_logs", it).apply()
+        }
+        // SAIC's offline debug log kept off (#111), on by default; only on firmwares that have it
+        if (app.mg4dash.system.SaicLog.available())
+            toggle(diag, R.string.st_saic_log, R.string.st_saic_log_desc, { prefs.saicLogOff }) {
+                prefs.saicLogOff = it
+                Thread { app.mg4dash.system.SaicLog.setOff(this, it, "settings") }.start()
+            }
+        // ADB over the USB port at each start (as the adbutil app), off by default
+        toggle(diag, R.string.st_adb_start, R.string.st_adb_start_desc, { prefs.adbAtStart }) {
+            prefs.adbAtStart = it; if (it) app.mg4dash.system.AdbSwitch.enable(this, "setting turned on")
+        }
+        // Diagnostic only (24/11): shown in the diagnostic mode, five touches on MG4Dash's line in the updates
+        if (prefs.raw.getBoolean("diag_mode", false) || prefs.energyLog)
+            toggle(diag, R.string.st_energy_log, R.string.st_energy_log_desc, { prefs.energyLog }) { prefs.energyLog = it }
+        tab.advanced += diag to (0 until diag.childCount).count { diag.getChildAt(it).tag == Rows.TAG_ROW }
+    }
+
+    private fun firstText(v: View): TextView? =
+        if (v is android.view.ViewGroup) (0 until v.childCount).firstNotNullOfOrNull { firstText(v.getChildAt(it)) } else v as? TextView
+
+    /** Five touches within 3 s on MG4Dash's line: the diagnostic mode on or off (the energy recorder). */
+    private fun diagTouches(line: View) {
+        var touches = 0; var firstTouch = 0L
+        line.setOnClickListener {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - firstTouch > 3_000) { firstTouch = now; touches = 0 }
+            if (++touches == 5) {
+                val on = !prefs.raw.getBoolean("diag_mode", false)
+                prefs.raw.edit().putBoolean("diag_mode", on).apply()
+                app.mg4dash.ui.Toasts.show(this, if (on) R.string.st_diag_on else R.string.st_diag_off)
+                recreate()
+            }
+        }
+    }
+
+    /** MG4Dash's own line; returns its check. */
+    private fun dashUpdate(upd: LinearLayout): () -> Unit {
         val appNew = prefs.raw.getString("upd_new_app", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it) }
         val checked = prefs.raw.getLong("upd_checked_at", 0L) > 0L
         val (updState, updButton) = updateLine(upd, "MG4Dash", when {
@@ -303,6 +506,7 @@ class SettingsActivity : AppCompatActivity() {
             checked -> getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
             else -> BuildConfig.VERSION_NAME
         }, appNew)
+        diagTouches(updState.parent as View)
         // Progress of the download and the installation, under the line (the task goes on out of this screen)
         val updBar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; visibility = View.GONE
@@ -319,77 +523,76 @@ class SettingsActivity : AppCompatActivity() {
                     if (s is app.mg4dash.system.Updater.State.Downloading) updBar.progress = s.pct
                     // Greyed while it runs; Try again after a failure
                     updButton.isEnabled = !s.busy
-                    if (s is app.mg4dash.system.Updater.State.Failed) updButton.text = getString(R.string.upd_try_again)
+                    if (s is app.mg4dash.system.Updater.State.Failed) { updButton.text = getString(R.string.upd_try_again); updButton.visibility = View.VISIBLE }
                 }
             }
         }
         fun install(r: app.mg4dash.system.Updater.Release) {
             if (!U.start(this, r)) updState.text = getString(if (app.mg4dash.system.InstallGate.allowed(this)) R.string.st_update_busy else R.string.st_update_error)
         }
-        updButton.setOnClickListener {
-            // After a failure: the same release again, at once, if it is still newer; otherwise a new check (02/12:
-            // an old failure stayed on the line and "Try again" never checked GitHub)
-            U.retries(U.state.value)?.let { install(it); return@setOnClickListener }
-            U.forget(); updButton.text = getString(R.string.st_update_check)
-            if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { updState.text = getString(R.string.du_updates_wait); return@setOnClickListener }
+        var found: app.mg4dash.system.Updater.Release? = null
+        /** Release notes and Install, for a newer version. */
+        fun offer(newer: app.mg4dash.system.Updater.Release) {
+            val notes = ScrollView(this).apply {
+                setPadding(dp(24), dp(8), dp(24), 0)
+                addView(LinearLayout(this@SettingsActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    // Download size and advised connection, in orange and before the notes
+                    addView(TextView(this@SettingsActivity).apply {
+                        text = U.dataWarning(this@SettingsActivity, newer); windowTextSize(20f)
+                        setTextColor(color(R.color.accent_heat)); setPadding(0, 0, 0, dp(10))
+                    })
+                    addView(TextView(this@SettingsActivity).apply {
+                        text = U.plainNotes(newer.notes); windowTextSize(20f)
+                        setTextColor(color(R.color.text_value)); setLineSpacing(0f, 1.15f)
+                    })
+                })
+            }
+            lateinit var w: AlertDialog
+            w = app.mg4dash.ui.Windows.show(this, getString(R.string.st_update_available, BuildConfig.VERSION_NAME, newer.version), notes,
+                widthDp = 1100, buttons = listOf(app.mg4dash.ui.Rows.actionButton(this, getString(R.string.st_update_install)) { w.dismiss(); install(newer) }))
+        }
+        fun check(offerIt: Boolean) {
+            if (U.state.value.busy) return
+            U.forget()
+            if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { updState.text = getString(R.string.du_updates_wait); return }
             updState.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
                 var failed = false
                 var error: Exception? = null
                 // Updates on Wi-Fi only: one more try a moment later before an error (02/12: the Wi-Fi just joined)
-                fun once(): app.mg4dash.system.Updater.Release? = app.mg4dash.system.Updater.latest(prefs.updateBeta)
+                fun once(): app.mg4dash.system.Updater.Release? = U.latest(prefs.updateBeta)
                 val r = withContext(Dispatchers.IO) { try { try { once() } catch (first: Exception) {
-                    if (!app.mg4dash.system.Updater.retryCheck(DataUsage.updatesWifiOnly(this@SettingsActivity))) throw first
-                    Log.i("Update", "check failed (${first.message}), Wi-Fi only: once more in ${app.mg4dash.system.Updater.RETRY_MS / 1000} s")
-                    Thread.sleep(app.mg4dash.system.Updater.RETRY_MS); once()
+                    if (!U.retryCheck(DataUsage.updatesWifiOnly(this@SettingsActivity))) throw first
+                    Log.i("Update", "check failed (${first.message}), Wi-Fi only: once more in ${U.RETRY_MS / 1000} s")
+                    Thread.sleep(U.RETRY_MS); once()
                 } } catch (e: Exception) {
                     // "No internet" only when Android has no working network either; otherwise GitHub was not reached (02/12)
                     Log.w("Update", "${e.message}"); failed = true; error = e; null } }
-                val newer = r?.takeIf { app.mg4dash.system.Updater.isNewer(it.version) }
+                val newer = r?.takeIf { U.isNewer(it.version) }
+                found = newer
                 if (!failed) app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, app = r?.version)
-                if (newer != null) {
-                    updButton.text = getString(R.string.st_upd_install_ver, newer.version)
-                }
+                if (newer != null) updButton.text = getString(R.string.st_upd_install_ver, newer.version)
                 updState.text = when {
-                    failed -> app.mg4dash.system.Updater.errorText(this@SettingsActivity, error)
+                    failed -> U.errorText(this@SettingsActivity, error)
                     newer != null -> updateAvailable(BuildConfig.VERSION_NAME, r.version)
                     else -> getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
                 }
-                // New version: release notes and Install / Cancel choice
-                if (newer != null && !isFinishing) {
-                    val notes = ScrollView(this@SettingsActivity).apply {
-                        setPadding(dp(24), dp(8), dp(24), 0)
-                        addView(LinearLayout(this@SettingsActivity).apply {
-                            orientation = LinearLayout.VERTICAL
-                            // Download size and advised connection, in orange and before the notes
-                            addView(TextView(this@SettingsActivity).apply {
-                                text = app.mg4dash.system.Updater.dataWarning(this@SettingsActivity, newer); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                                setTextColor(color(R.color.accent_heat)); setPadding(0, 0, 0, dp(10))
-                            })
-                            addView(TextView(this@SettingsActivity).apply {
-                                text = app.mg4dash.system.Updater.plainNotes(newer.notes); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                                setTextColor(color(R.color.text_value)); setLineSpacing(0f, 1.15f)
-                            })
-                        })
-                    }
-                    lateinit var w: android.app.AlertDialog
-                    w = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update_available, BuildConfig.VERSION_NAME, newer.version), notes,
-                        widthDp = 1100, buttons = listOf(app.mg4dash.ui.Rows.actionButton(this@SettingsActivity, getString(R.string.st_update_install)) { w.dismiss(); install(newer) }))
-                }
+                if (offerIt && newer != null && !isFinishing) offer(newer)
             }
         }
-        radioDashUpdate(upd)
-        airlinkUpdate(upd)
-        val engineShown = webEngine(upd)
-        explain(upd, R.string.st_update, getString(R.string.st_upd_note, app.mg4dash.system.RadioDashUpdater.TESTED_ON) +
-            (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
-        toggle(upd, R.string.st_update_auto, R.string.st_update_auto_desc, { prefs.updateAuto }) { prefs.updateAuto = it }
-        toggle(upd, R.string.st_update_beta, null, { prefs.updateBeta }) { prefs.updateBeta = it }
-        // Uninstalling MG4Dash, MG4Radio or MG4Link (19/11, #111): one button, its window explains each one
-        row(upd, button(getString(R.string.un_button)) { app.mg4dash.ui.UninstallWindow.show(this) { if (!isFinishing && !isDestroyed) recreate() } }.apply { setTextColor(color(R.color.accent_danger)) })
+        updButton.setOnClickListener {
+            // After a failure: the same release again, at once, if it is still newer; otherwise a new check (02/12:
+            // an old failure stayed on the line and "Try again" never checked GitHub)
+            U.retries(U.state.value)?.let { install(it); return@setOnClickListener }
+            found?.let { offer(it) } ?: check(offerIt = true)
+        }
+        return { check(offerIt = false) }
+    }
 
-        // ── Settings backup on the USB stick (#129): under Update ──
-        val bk = panel(sysR, getString(R.string.bk_title))
+    // ── Settings backup on the USB stick (#129) ──
+    private fun backup(tab: Tab) {
+        val bk = panel(tab.right, getString(R.string.bk_title))
         explain(bk, R.string.bk_title, getString(R.string.bk_desc))
         val bkStatus = text(bk, "", R.color.text_value).apply { visibility = View.GONE }
         fun bkSay(s: String) { bkStatus.text = s; bkStatus.visibility = View.VISIBLE }
@@ -397,7 +600,9 @@ class SettingsActivity : AppCompatActivity() {
         val bkRestore = button(getString(R.string.bk_restore)) {}
         row(bk, bkSave, bkRestore)
         toggle(bk, R.string.bk_history, R.string.bk_history_desc, { prefs.raw.getBoolean("backup_history", true) }) { prefs.raw.edit().putBoolean("backup_history", it).apply() }
+        tab.advancedLast(bk)
         toggle(bk, R.string.bk_token, R.string.bk_token_desc, { prefs.raw.getBoolean("backup_token", false) }) { prefs.raw.edit().putBoolean("backup_token", it).apply() }
+        tab.advancedLast(bk)
         // The status line under the options
         (bkStatus.parent as LinearLayout).removeView(bkStatus); bk.addView(bkStatus)
         fun paintBk() {
@@ -444,114 +649,73 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
+    }
 
-        // Weather (the cards' options) and Home Assistant (its own page) left the Connections tab, which is gone (24/11)
-
-        // Home Assistant: its own page, from the shortcuts card's options and a shortcut's menu (24/11)
-
-        // ── Diagnostic: compatibility, log, recorder ──
-        val diag = panel(sysR, getString(R.string.st_diag))
-        text(diag, getString(R.string.st_compat_fw, app.mg4dash.system.Firmware.version, app.mg4dash.system.Firmware.gen.name), R.color.text_value)
-            .apply { setOnLongClickListener { sprChrgTest(); true } }   // hidden test, reserved for trials
-        text(diag, getString(if (app.mg4dash.system.Firmware.tested) R.string.st_compat_tested else R.string.st_compat_beta), R.color.text_title)
-        row(diag,
-            button(getString(R.string.st_compat_run)) { Thread { app.mg4dash.car.CarProps.dumpAll() }.start(); Compat.show(this) },
-            button(getString(R.string.st_log)) { showLogDialog() },
-        )
-        // Official releases write errors only (06/12): the whole log back on to reproduce a problem
-        toggle(diag, R.string.st_log_full, R.string.st_log_full_desc, { prefs.logFull }) {
-            prefs.logFull = it; Log.diskErrorsOnly = !it
-            Log.i("Settings", "whole log on disk ${if (it) "on" else "off"}")
-        }
-        // Storage (26/11: the head unit was full): free space, a warning under 500 MB, cleaning now
-        val store = text(diag, "", R.color.text_value)
-        val storeLow = text(diag, getString(R.string.st_storage_low), R.color.accent_heat)
-        fun showStorage() {
-            val (free, total) = app.mg4dash.system.StorageCleaner.space()
-            fun mb(b: Long) = android.text.format.Formatter.formatShortFileSize(this, b)
-            store.text = getString(R.string.st_storage, mb(free), mb(total))
-            storeLow.visibility = if (total > 0 && free < app.mg4dash.system.StorageCleaner.LOW_BYTES) View.VISIBLE else View.GONE
-        }
-        showStorage()
-        row(diag, button(getString(R.string.st_storage_clean)) {
-            Thread { app.mg4dash.system.StorageCleaner.run(this, "settings"); runOnUiThread { showStorage() } }.start()
+    /** The car's 4G data: the months, the days, the alert, the reset (24/11, once a tab). */
+    private fun dataWindow() {
+        val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val l = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        cols.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
+        cols.addView(r, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+        val live = dataTab(l, r)
+        app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760, onDismiss = {
+            DataUsage.unlisten(live)
+            if (dataListener === live) dataListener = null
+            refreshSummaries()
         })
-        toggle(diag, R.string.st_car_logs, R.string.st_car_logs_desc, { prefs.raw.getBoolean("clean_car_logs", true) }) {
-            prefs.raw.edit().putBoolean("clean_car_logs", it).apply()
-        }
-        // SAIC's offline debug log kept off (#111), on by default; only on firmwares that have it
-        if (app.mg4dash.system.SaicLog.available())
-            toggle(diag, R.string.st_saic_log, R.string.st_saic_log_desc, { prefs.saicLogOff }) {
-                prefs.saicLogOff = it
-                Thread { app.mg4dash.system.SaicLog.setOff(this, it, "settings") }.start()
-            }
-        // ADB over the USB port at each start (as the adbutil app), off by default
-        toggle(diag, R.string.st_adb_start, R.string.st_adb_start_desc, { prefs.adbAtStart }) {
-            prefs.adbAtStart = it; if (it) app.mg4dash.system.AdbSwitch.enable(this, "setting turned on")
-        }
-        // Diagnostic only (24/11): shown in the diagnostic mode, five touches on the version in the banner
-        if (prefs.raw.getBoolean("diag_mode", false) || prefs.energyLog)
-            toggle(diag, R.string.st_energy_log, R.string.st_energy_log_desc, { prefs.energyLog }) { prefs.energyLog = it }
+    }
 
-        // ════ 4G data (24/11, once a tab): this month here, the whole detail (months, days, alert, reset) in a window ════
-        val data = panel(genR, getString(R.string.du_tab).uppercase())
-        val last30 = TextView(pageContext)
-        app.mg4dash.ui.Rows.add(data, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.du_last30), null, last30.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(color(R.color.text_value))
-            text = DataUsage.last?.let { DataUsage.format(this@SettingsActivity, it.total) } ?: "—"
-        }, null))
-        app.mg4dash.ui.Rows.add(data, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.du_detail_open), getString(R.string.du_detail_open_desc), app.mg4dash.ui.Rows.chevron(pageContext)) {
-            val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            val l = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            cols.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
-            cols.addView(r, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
-            val live = dataTab(l, r)
-            app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760, onDismiss = {
-                DataUsage.unlisten(live)
-                if (dataListener === live) dataListener = null
-            })
+    /** The windows: the close when leaving the car, and the travel time of those without a sensor (28/11, once a tab). */
+    private fun windowsWindow() {
+        lateinit var d: AlertDialog
+        val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val l = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val r = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // A calibration changes the buttons and the times: the window built again
+        windowsTab(l, r) { if (!isFinishing) { d.dismiss(); windowsWindow() } }
+        val two = r.childCount > 0
+        cols.addView(l, LinearLayout.LayoutParams(0, -2, if (two) 0.84f else 1f).apply { if (two) rightMargin = dp(8) })
+        if (two) cols.addView(r, LinearLayout.LayoutParams(0, -2, 1.16f).apply { leftMargin = dp(8) })
+        d = app.mg4dash.ui.Windows.show(this, getString(R.string.st_tab_windows), cols, widthDp = if (two) 1760 else 1000, onDismiss = { refreshSummaries() })
+    }
+
+    /** The startup sound's file, its test and its volume. */
+    private fun soundWindow() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        soundSetting(box)
+        app.mg4dash.ui.Windows.show(this, getString(R.string.st_sound_boot_trigger), box, R.drawable.ic_music, onDismiss = {
+            app.mg4dash.sound.SoundTrigger.stop(this); refreshSummaries()
         })
-
-        windowsTab(winL, winR)
-
-        refreshHome()
-        // The 4G data tab comes before System (1.7.3): a saved System tab stays System
-        if (!prefs.raw.contains("settings_tabs_v2")) {
-            val t = prefs.raw.getInt("settings_tab", 0)
-            prefs.raw.edit().putBoolean("settings_tabs_v2", true).putInt("settings_tab", if (t >= 4) t + 1 else t).apply()
-        }
-        // The Connections tab is gone (24/11): a saved later tab stays the same tab, a saved Connections opens Home
-        if (!prefs.raw.contains("settings_tabs_v3")) {
-            val t = prefs.raw.getInt("settings_tab", 0)
-            prefs.raw.edit().putBoolean("settings_tabs_v3", true).putInt("settings_tab", if (t > 3) t - 1 else if (t == 3) 0 else t).apply()
-        }
-        if (!prefs.raw.contains("settings_tabs_v4")) {
-            val t = prefs.raw.getInt("settings_tab", 0)
-            prefs.raw.edit().putBoolean("settings_tabs_v4", true).putInt("settings_tab", if (t == 2) 3 else t).apply()
-        }
-        // The Media and sound tab is gone (28/11): a saved later tab stays the same tab, a saved Media opens Screen
-        if (!prefs.raw.contains("settings_tabs_v5")) {
-            val t = prefs.raw.getInt("settings_tab", 0)
-            prefs.raw.edit().putBoolean("settings_tabs_v5", true).putInt("settings_tab", if (t > 2) t - 1 else if (t == 2) 0 else t).apply()
-        }
-        val asked = intent.getIntExtra(EXTRA_TAB, -1)
-        showTab((if (asked >= 0) asked else prefs.raw.getInt("settings_tab", 0)).coerceIn(0, tabViews.size - 1))
     }
 
     companion object {
-        /** Tab to open (index), e.g. [TAB_DATA] from the 4G data alert. */
+        /** Tab to open (index). */
         const val EXTRA_TAB = "tab"
-        /** The 4G data's settings, in General (24/11). */
-        const val TAB_DATA = 2
-        /** Opens the Home Assistant page (address, token, test) instead of the settings. */
+        const val TAB_HOME = 0
+        const val TAB_LOOK = 1
+        const val TAB_CAR = 2
+        const val TAB_SYSTEM = 3
+        /** Window to open at once: the 4G data (its alert), the speed camera alerter (its tile over another app). */
+        const val EXTRA_OPEN = "open"
+        const val OPEN_DATA = "data"
+        const val OPEN_RADAR = "radar"
+
+        private const val TAB_HEIGHT_DP = 64
+        /** 24 px in the page's context: a row's summary, the notes, the counter. */
+        private const val NOTE_SP = 24f / Rows.PAGE_SCALE
+        private const val TAB_SP = 28f / Rows.PAGE_SCALE
+        /** An update line's button shown whatever its state (install all the same, the web engine). */
+        private const val ALWAYS = "always"
+        internal const val TAG_ADVANCED = "settings_advanced"
+        internal const val TAG_STORAGE_LOW = "storage_low"
 
         /** Home Assistant's settings (24/11: a window like the others, no longer a page). */
         fun openHa(context: android.content.Context) { (context as? android.app.Activity)?.let { HaWindow.show(it) } }
     }
 
     // ── Windows (28/11): the automatic close when leaving the car (WinClose's logic) and the windows' travel time ──
-    private fun windowsTab(left: LinearLayout, right: LinearLayout) {
+    private fun windowsTab(left: LinearLayout, right: LinearLayout, rebuild: () -> Unit) {
         val W = app.mg4dash.car.WindowAutoClose
         val T = app.mg4dash.car.WindowAutoCloseTrigger
         fun s() = W.settings(this)
@@ -602,15 +766,13 @@ class SettingsActivity : AppCompatActivity() {
         } ?: getString(R.string.wc_last_none)
         app.mg4dash.ui.Rows.add(auto, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.wc_last), lastText, null, null))
 
-        val win = panel(right, getString(R.string.wc_panel_windows)); currentPanel = win
         // MG4Control's own close would fight this one
-        val windowDetails = getString(R.string.wc_sensor_note)
-        val conflict = runCatching { packageManager.getPackageInfo("com.mg4.control", 0) }.isSuccess
-        explain(win, R.string.wc_panel_windows, if (conflict) windowDetails + "\n\n" + getString(R.string.wc_mg4control) else windowDetails)
+        if (runCatching { packageManager.getPackageInfo("com.mg4.control", 0) }.isSuccess) text(auto, getString(R.string.wc_mg4control), R.color.accent_heat)
         // Each window without a sensor timed by the user (29/11, after MG4Control): its times replace the travel time
         if (app.mg4dash.car.CarWindows.available) {
             val cal = panel(right, getString(R.string.wcal_panel))
-            explain(cal, R.string.wcal_panel, getString(R.string.wcal_desc))
+            explain(cal, R.string.wcal_panel, getString(R.string.wcal_desc) + "\n\n" + getString(R.string.wc_sensor_note))
+            text(cal, getString(R.string.wc_sensor_short), R.color.text_sub)
             // Each window on one line (30/11, #156): its name, its down and up times (5 s, or calibrated, set by hand
             // by 0.1 s) under the two column headings, and its Calibrate / Recalibrate button at the end
             val step = app.mg4dash.car.CarWindows.CAL_STEP_MS
@@ -634,7 +796,7 @@ class SettingsActivity : AppCompatActivity() {
             heads.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             for (way in listOf(R.string.wcal_down, R.string.wcal_up)) heads.addView(TextView(pageContext).apply {
                 text = getString(way); gravity = Gravity.CENTER; setTextColor(color(R.color.text_title))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.HEADER_SP)
+                windowTextSize(app.mg4dash.ui.Rows.HEADER_SP)
             }, LinearLayout.LayoutParams(stepperW, -2).apply { leftMargin = gap })
             heads.addView(View(this), LinearLayout.LayoutParams(buttonW, 1).apply { leftMargin = gap })
             cal.addView(heads, LinearLayout.LayoutParams(-1, -2))
@@ -645,23 +807,23 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 // A long name goes on two lines rather than pushing the rest
                 line.addView(TextView(pageContext).apply {
-                    text = getString(name); setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); maxLines = 2
+                    text = getString(name); setTextColor(color(R.color.text_value)); windowTextSize(20f); maxLines = 2
                 }, LinearLayout.LayoutParams(0, -2, 1f))
                 for ((open, way) in listOf(true to R.string.wcal_down, false to R.string.wcal_up))
                     line.addView(stepperFor(w, name, open, way).view, LinearLayout.LayoutParams(stepperW, -2).apply { leftMargin = gap })
                 val label = if (app.mg4dash.car.CarWindows.calibration(w, this) != null) R.string.wcal_recalibrate else R.string.wcal_calibrate
-                line.addView(app.mg4dash.ui.Rows.actionButton(pageContext, getString(label)) { WindowCalibration.show(this, w, getString(name)) { recreate() } },
+                line.addView(app.mg4dash.ui.Rows.actionButton(pageContext, getString(label)) { WindowCalibration.show(this, w, getString(name)) { rebuild() } },
                     LinearLayout.LayoutParams(buttonW, -2).apply { leftMargin = gap })
                 if (w != WindowCalibration.WINDOWS.first().first) cal.addView(app.mg4dash.ui.Rows.divider(this), LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2)))
                 cal.addView(line, LinearLayout.LayoutParams(-1, -2))
             }
-            val reset = app.mg4dash.ui.Rows.actionButton(pageContext, getString(R.string.wc_reset)) { app.mg4dash.car.CarWindows.clearCalibrations(this); recreate() }
+            val reset = app.mg4dash.ui.Rows.actionButton(pageContext, getString(R.string.wc_reset)) { app.mg4dash.car.CarWindows.clearCalibrations(this); rebuild() }
             Rows.add(cal, Rows.rowWithHelp(this, getString(R.string.wc_reset), getString(R.string.wcal_default_desc), reset, pageContext, null))
         }
         currentPanel = null
     }
 
-    /** The panel the Windows tab's steppers go into. */
+    /** The panel the windows' steppers go into. */
     private var currentPanel: LinearLayout? = null
 
     // ── 4G data: total of the month (02/12: calendar months, a year back), by use, day by day, alert ──
@@ -682,13 +844,13 @@ class SettingsActivity : AppCompatActivity() {
         }
         val big = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM }
         val amount = TextView(pageContext).apply {
-            setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
+            setTextColor(color(R.color.text_value)); windowTextSize(40f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); includeFontPadding = false
         }
         big.addView(amount)
         big.addView(TextView(pageContext).apply {
             text = getString(R.string.du_used_of, DataUsage.formatRound(this@SettingsActivity, DataUsage.MG_LIMIT))
-            setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setPadding(dp(12), 0, 0, dp(3))
+            setTextColor(color(R.color.text_sub)); windowTextSize(20f); setPadding(dp(12), 0, 0, dp(3))
         })
         total.addView(big, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         val quota = app.mg4dash.ui.QuotaBar(this)
@@ -699,7 +861,7 @@ class SettingsActivity : AppCompatActivity() {
         if (!g && !w) g = true
         val netRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         netRow.addView(TextView(pageContext).apply {
-            text = getString(R.string.du_detail); setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            text = getString(R.string.du_detail); setTextColor(color(R.color.text_value)); windowTextSize(20f)
         }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(16) })
         val kit = app.mg4dash.ui.Kit(pageContext)
         lateinit var chip4g: TextView
@@ -718,7 +880,7 @@ class SettingsActivity : AppCompatActivity() {
         netRow.addView(chipWifi, LinearLayout.LayoutParams(-2, dp(Rows.CONTROL_DP)).apply { leftMargin = dp(8) })
         netRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val detailTotal = TextView(pageContext).apply {
-            setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextColor(color(R.color.text_value)); windowTextSize(20f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         netRow.addView(detailTotal)
@@ -729,13 +891,13 @@ class SettingsActivity : AppCompatActivity() {
         val shares = DataUsage.Use.values().map { u ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             line.addView(TextView(pageContext).apply {
-                text = getString(u.label); setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                text = getString(u.label); setTextColor(color(R.color.text_sub)); windowTextSize(20f)
             }, LinearLayout.LayoutParams(dp(180), -2).apply { marginEnd = dp(10) })
             val useColor = color(u.colorRes)
             val bar = app.mg4dash.ui.ShareBar(this).also { it.color = useColor }
             line.addView(bar, LinearLayout.LayoutParams(0, dp(24), 1f))
             val value = TextView(pageContext).apply {
-                setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.END
+                setTextColor(color(R.color.text_value)); windowTextSize(20f); gravity = Gravity.END
             }
             line.addView(value, LinearLayout.LayoutParams(dp(160), -2))
             total.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -758,7 +920,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             legend.addView(dot, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(8) })
             val name = TextView(pageContext).apply {
-                text = getString(u.label); setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); maxLines = 1
+                text = getString(u.label); setTextColor(color(R.color.text_sub)); windowTextSize(20f); maxLines = 1
             }
             legend.addView(name, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(18) })
             legendItems[u] = listOf(dot, name)
@@ -880,7 +1042,7 @@ class SettingsActivity : AppCompatActivity() {
      */
     private fun sprChrgTest() {
         val P = app.mg4dash.car.CarProps
-        val view = TextView(this).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTextColor(color(R.color.text_value)); setPadding(dp(24), dp(12), dp(24), dp(8)) }
+        val view = TextView(this).apply { windowTextSize(20f); setTextColor(color(R.color.text_value)); setPadding(dp(24), dp(12), dp(24), dp(8)) }
         val tests = listOf(
             Triple("SPR_CHRG", P.SPR_CHRG, listOf(0, 1)),
             Triple("CHRG_CTRL", 0x2140f412, listOf(1, 2)),
@@ -912,14 +1074,17 @@ class SettingsActivity : AppCompatActivity() {
         app.mg4dash.ui.Windows.show(this, "Charge tests", ScrollView(this).apply { addView(col) })
     }
 
-    /** Name and state on the left, a single button on the right: Check, or Install when a newer version is known. */
+    /**
+     * Name and state on the left; on the right, a button shown only when a newer version is known (the check itself
+     * is one button for all the lines) or when its caller shows it.
+     */
     private fun updateLine(parent: LinearLayout, name: String, state: CharSequence, newVersion: String?): Pair<TextView, Button> {
         val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         text(texts, name, R.color.text_value)
         val stateView = text(texts, "", R.color.text_title)
         line.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-        val b = button(if (newVersion != null) getString(R.string.st_upd_install_ver, newVersion) else getString(R.string.st_update_check)) {}
+        val b = button(newVersion?.let { getString(R.string.st_upd_install_ver, it) } ?: getString(R.string.st_update_install)) {}.apply { visibility = View.GONE }
         line.addView(b, LinearLayout.LayoutParams(dp(300), -2).apply { leftMargin = dp(16) })
         parent.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         // An update available (text from [updateAvailable]): the line tinted with the theme's selection colour, a bar
@@ -950,6 +1115,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun markAvailable(line: LinearLayout, b: Button, on: Boolean, plainBg: android.graphics.drawable.Drawable?, plainText: android.content.res.ColorStateList) {
+        if (b.tag != ALWAYS) b.visibility = if (on) View.VISIBLE else View.GONE
         if (on) {
             val accent = TypedValue().also { theme.resolveAttribute(R.attr.mgSelect, it, true) }.data
             val tint = android.graphics.drawable.GradientDrawable().apply { setColor((accent and 0x00ffffff) or 0x1f000000); cornerRadius = dp(10).toFloat() }
@@ -970,7 +1136,7 @@ class SettingsActivity : AppCompatActivity() {
      * MG4-AA-Airlink (wireless Android Auto, formerly DiAuto MG4+): checked and updated from here when it is
      * installed. One check or update at a time ([app.mg4dash.system.AirlinkUpdater.begin]).
      */
-    private fun airlinkUpdate(parent: LinearLayout) {
+    private fun airlinkUpdate(parent: LinearLayout): (() -> Unit)? {
         val A = app.mg4dash.system.AirlinkUpdater
         var cur = A.installedVersion(this)
         var found: app.mg4dash.system.Updater.Release? = null
@@ -983,36 +1149,33 @@ class SettingsActivity : AppCompatActivity() {
         }
         val (state, button) = updateLine(parent, A.NAME, stateText(), null)
         fun showState() { state.text = stateText() }
-        if (cur == null) { button.isEnabled = false; button.alpha = 0.4f; return }
-        button.setOnClickListener {
-            if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return@setOnClickListener }
-            if (!A.begin()) { state.text = getString(R.string.st_aa_busy); return@setOnClickListener }
-            state.text = getString(R.string.st_update_checking)
-            // The flag is given back whenever Settings goes away before the install starts (Back, day/night
-            // recreation): a check cut short or a dialog closed with the screen would leave MG4Link "busy"
+        if (cur == null) return null
+        /**
+         * The "one at a time" flag taken for this screen: given back whenever Settings goes away before the install
+         * starts (Back, day/night recreation). A check cut short or a dialog closed with the screen would leave
+         * MG4Link "busy". Null when something already runs, said on the line.
+         */
+        class Lease : androidx.lifecycle.DefaultLifecycleObserver {
             var started = false
-            val lease = object : androidx.lifecycle.DefaultLifecycleObserver {
-                override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) { if (!started) A.end() }
-            }
-            lifecycle.addObserver(lease)
-            // A later check of this screen has its own lease: this one stops watching once given back or handed over
-            fun release() { lifecycle.removeObserver(lease); A.end() }
-            lifecycleScope.launch {
-                var error: Exception? = null
-                val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); error = e; null } }
-                if (r == null) { release(); state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
-                found = r
-                cur = A.installedVersion(this@SettingsActivity) ?: cur
-                if (!app.mg4dash.system.Updater.isNewer(r.version, cur!!)) { release(); state.text = getString(R.string.st_upd_current, cur); return@launch }
-                showState()
+            init { lifecycle.addObserver(this) }
+            override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) { if (!started) A.end() }
+            /** This one stops watching once given back or handed over. */
+            fun release() { lifecycle.removeObserver(this); A.end() }
+        }
+        fun lease(): Lease? = if (A.begin()) Lease() else null.also { state.text = getString(R.string.st_aa_busy) }
+
+        /** Release notes and Install, for a newer version. */
+        fun offer(r: app.mg4dash.system.Updater.Release) {
+            val lease = lease() ?: return
+            fun release() = lease.release()
                 run { var dialogRef: android.app.AlertDialog? = null; dialogRef = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_aa_available, r.version),
                     app.mg4dash.ui.Windows.message(this@SettingsActivity, android.text.SpannableStringBuilder(app.mg4dash.system.Updater.dataWarning(this@SettingsActivity, r) + "\n" + getString(R.string.st_aa_session_warning)).apply {
                         setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_heat)), 0, length, 0)
                         append("\n\n").append(app.mg4dash.system.Updater.plainNotes(r.notes))
                     }), widthDp = 1100,
-                    onDismiss = { if (!started) { release(); showState() } },
+                    onDismiss = { if (!lease.started) { release(); showState() } },
                     buttons = listOf(app.mg4dash.ui.Rows.actionButton(this@SettingsActivity, getString(R.string.st_update_install)) { dialogRef?.dismiss();
-                        started = true
+                        lease.started = true
                         lifecycle.removeObserver(lease)
                         lifecycleScope.launch {
                             try {
@@ -1036,12 +1199,30 @@ class SettingsActivity : AppCompatActivity() {
                             }
                         }
                     })) }
+        }
+
+        fun check(offerIt: Boolean) {
+            if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return }
+            val lease = lease() ?: return
+            state.text = getString(R.string.st_update_checking)
+            lifecycleScope.launch {
+                var error: Exception? = null
+                val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); error = e; null } }
+                lease.release()
+                if (r == null) { state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
+                found = r
+                cur = A.installedVersion(this@SettingsActivity) ?: cur
+                button.text = getString(R.string.st_upd_install_ver, r.version)
+                showState()
+                if (offerIt && app.mg4dash.system.Updater.isNewer(r.version, cur!!) && !isFinishing) offer(r)
             }
         }
+        button.setOnClickListener { found?.let { offer(it) } ?: check(offerIt = true) }
+        return { check(offerIt = false) }
     }
 
     /** Radio Dash: on every firmware, the firmwares already tested are named in the note below. */
-    private fun radioDashUpdate(parent: LinearLayout) {
+    private fun radioDashUpdate(parent: LinearLayout): (() -> Unit)? {
         val R2 = app.mg4dash.system.RadioDashUpdater
         val installed = R2.installed(this)
         val cur = R2.installedVersion(this)
@@ -1067,9 +1248,11 @@ class SettingsActivity : AppCompatActivity() {
             blocker?.let { getString(it) } ?: if (anyway) getString(R.string.st_rd_not_validated_how) else stateText(),
             rdNew.takeIf { blocker == null && !anyway })
         fun showState() { state.text = stateText() }
-        if (blocker != null) { rdButton.isEnabled = false; rdButton.alpha = 0.4f; return }
-        if (anyway) rdButton.text = getString(R.string.st_rd_install_anyway)
-        fun offer() {
+        if (blocker != null) return null
+        if (anyway) { rdButton.text = getString(R.string.st_rd_install_anyway); rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
+        // Not installed, a version known: its Install button, without the highlight of an update
+        else if (!installed && rdNew != null) { rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
+        fun check(offerIt: Boolean) {
             if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return }
             state.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
@@ -1079,7 +1262,10 @@ class SettingsActivity : AppCompatActivity() {
                 app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, rd = r.version)
                 val cur = R2.installedVersion(this@SettingsActivity)
                 if (cur != null && !app.mg4dash.system.Updater.isNewer(r.version, cur)) { state.text = getString(R.string.st_upd_current, cur); return@launch }
-                showState()
+                rdButton.text = getString(R.string.st_upd_install_ver, r.version)
+                if (cur == null) { rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
+                state.text = if (cur == null) (if (R2.installed(this@SettingsActivity)) getString(R.string.st_rd_unknown) else getString(R.string.st_upd_none_new, r.version)) else updateAvailable(cur, r.version)
+                if (!offerIt || isFinishing) return@launch
                 run { var dialogRef: android.app.AlertDialog? = null; dialogRef = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_rd_available, r.version),
                     app.mg4dash.ui.Windows.message(this@SettingsActivity, android.text.SpannableStringBuilder(app.mg4dash.system.Updater.dataWarning(this@SettingsActivity, r)).apply {
                         setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_heat)), 0, length, 0)
@@ -1110,23 +1296,16 @@ class SettingsActivity : AppCompatActivity() {
         }
         rdButton.setOnClickListener {
             if (anyway && !R2.installed(this)) app.mg4dash.ui.Windows.confirm(this, "MG4Radio",
-                getString(R.string.st_rd_anyway_msg), getString(R.string.st_rd_install_anyway)) { offer() }
-            else offer()
+                getString(R.string.st_rd_anyway_msg), getString(R.string.st_rd_install_anyway)) { check(offerIt = true) }
+            else check(offerIt = true)
         }
+        // Not validated here and not installed: only its own button, behind its warning
+        return if (anyway) null else ({ check(offerIt = false) })
     }
 
-    /** Startup sound settings. */
-    private fun soundTriggersSetting(box: SettingsPanel) {
-        // "Startup sound" on or off (29/11); the file, its test and its volume only shown when it is on
-        val parent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun shown() { parent.visibility = if (app.mg4dash.sound.SoundTriggerSettings.isBootTriggerEnabled(this)) View.VISIBLE else View.GONE }
-        toggle(box, R.string.st_sound_boot_trigger, null,
-            { app.mg4dash.sound.SoundTriggerSettings.isBootTriggerEnabled(this) },
-            { app.mg4dash.sound.SoundTriggerSettings.setBootTriggerEnabled(this, it); shown() }
-        )
-        box.addView(parent, LinearLayout.LayoutParams(-1, -2))
-        shown()
-        explain(box, R.string.st_sound_trigger, getString(R.string.st_sound_trigger_desc), captionParent = parent)
+    /** The startup sound's window: its file, the test, its volume (its switch is on the row that opens it). */
+    private fun soundSetting(parent: LinearLayout) {
+        text(parent, getString(R.string.st_sound_trigger_desc), R.color.text_sub)
 
         // Select and import an audio file.
         val selectedPath = app.mg4dash.sound.SoundTriggerSettings.getSelectedSoundPath(this)
@@ -1194,11 +1373,11 @@ class SettingsActivity : AppCompatActivity() {
         val volumeHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         volumeHeader.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(TextView(pageContext).apply { text = getString(R.string.st_sound_volume); setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.TITLE_SP); setTextColor(color(R.color.text_value)) })
-            addView(TextView(pageContext).apply { text = getString(R.string.st_sound_volume_desc); setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.SUB_SP); setTextColor(color(R.color.text_sub)) })
+            addView(TextView(pageContext).apply { text = getString(R.string.st_sound_volume); windowTextSize(app.mg4dash.ui.Rows.TITLE_SP); setTextColor(color(R.color.text_value)) })
+            addView(TextView(pageContext).apply { text = getString(R.string.st_sound_volume_desc); windowTextSize(app.mg4dash.ui.Rows.SUB_SP); setTextColor(color(R.color.text_sub)) })
         }, LinearLayout.LayoutParams(0, -2, 1f))
         val volumeValue = TextView(pageContext).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.VALUE_SP)
+            windowTextSize(app.mg4dash.ui.Rows.VALUE_SP)
             setTextColor(color(R.color.accent_action))
         }
         volumeHeader.addView(volumeValue)
@@ -1285,20 +1464,20 @@ class SettingsActivity : AppCompatActivity() {
     /** Log in a window, on demand. */
     private fun showLogDialog() {
         val view = TextView(this).apply {
-            setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextColor(color(R.color.text_sub)); windowTextSize(20f)
             typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
             text = Log.snapshot().joinToString("\n")
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
         // Under the log: the export's result, or why it cannot be done (#36)
         val status = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setPadding(dp(20), dp(10), dp(20), dp(4)); visibility = View.GONE
+            windowTextSize(20f); setPadding(dp(20), dp(10), dp(20), dp(4)); visibility = View.GONE
         }
         val title = getString(R.string.st_log) + " · MG4Dash ${BuildConfig.VERSION_NAME} · ${BuildConfig.FLAVOR}"
         val accent = app.mg4dash.ui.Themes.select(this)
         // Our own row of buttons (#36, #106): Refresh on the left, Export and Eject in the middle, Close on the right
         fun button(label: Int) = android.widget.Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = getString(label); isAllCaps = false; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.BUTTON_SP); setTextColor(accent)
+            text = getString(label); isAllCaps = false; windowTextSize(Rows.BUTTON_SP); setTextColor(accent)
             minHeight = dp(Rows.CONTROL_DP)
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
@@ -1420,21 +1599,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * The driver's own pictures (images-fond): home's in the dark and light looks, the startup screen's, the widgets'
-     * background opacity over them, and the screen's size for reference.
+     * The driver's own pictures (images-fond): home's in the dark and light looks, and the widgets' background opacity
+     * over them. The screen's size is in the window where they are picked.
      */
     private fun picturesSetting(parent: LinearLayout) {
         val B = app.mg4dash.system.Backgrounds
-        fun name(kind: app.mg4dash.system.Backgrounds.Kind) = getString(when {
-            B.file(this, kind) != null -> R.string.bg_own
-            kind == app.mg4dash.system.Backgrounds.Kind.SPLASH -> R.string.bg_logo
-            else -> R.string.bg_plain
-        })
-        for ((kind, label) in listOf(app.mg4dash.system.Backgrounds.Kind.HOME_DARK to R.string.bg_home_dark,
-            app.mg4dash.system.Backgrounds.Kind.HOME_LIGHT to R.string.bg_home_light, app.mg4dash.system.Backgrounds.Kind.SPLASH to R.string.bg_splash)) {
-            val v = app.mg4dash.ui.Rows.value(pageContext, name(kind))
-            app.mg4dash.ui.Rows.add(parent, app.mg4dash.ui.Rows.row(pageContext, getString(label), null, v) { pickPicture(kind, getString(label)) })
-        }
+        pictureRow(parent, app.mg4dash.system.Backgrounds.Kind.HOME_DARK, R.string.bg_home_dark)
+        pictureRow(parent, app.mg4dash.system.Backgrounds.Kind.HOME_LIGHT, R.string.bg_home_light)
         val pcts = B.OPACITIES
         val op = dropdown(parent, getString(R.string.bg_opacity), pcts.map { "$it %" }, { pcts.indexOf(B.opacity(this)).coerceAtLeast(0) }) {
             B.setOpacity(this, pcts[it]); onThemeChanged()
@@ -1442,15 +1613,23 @@ class SettingsActivity : AppCompatActivity() {
         // Only over a home picture: greyed with the plain colours
         val any = B.home(this, false) != null || B.home(this, true) != null
         (op.parent as? View)?.let { it.alpha = if (any) 1f else 0.4f; it.isEnabled = any }
-        val (w, h) = B.screen(this)
-        text(parent, getString(R.string.bg_screen, w, h), R.color.text_sub)
+    }
+
+    /** One picture: what is used now, its window on a touch. */
+    private fun pictureRow(parent: LinearLayout, kind: app.mg4dash.system.Backgrounds.Kind, label: Int) {
+        val now = getString(when {
+            app.mg4dash.system.Backgrounds.file(this, kind) != null -> R.string.bg_own
+            kind == app.mg4dash.system.Backgrounds.Kind.SPLASH -> R.string.bg_logo
+            else -> R.string.bg_plain
+        })
+        Rows.add(parent, Rows.row(pageContext, getString(label), null, Rows.value(pageContext, now)) { pickPicture(kind, getString(label)) })
     }
 
     /** The pictures of the stick, as thumbnails, and MG4Dash's own first: the one touched becomes [kind]'s. */
     private fun pickPicture(kind: app.mg4dash.system.Backgrounds.Kind, title: String) {
         val B = app.mg4dash.system.Backgrounds
         val files = B.onStick(this)
-        val available = minOf(dp(1000), resources.displayMetrics.widthPixels - dp(80)) - dp(64)
+        val available = Rows.windowWidth(this, 1000) - dp(64)
         val columns = (available / dp(190)).coerceIn(1, 4)
         val grid = android.widget.GridLayout(this).apply { columnCount = columns }
         lateinit var d: AlertDialog
@@ -1464,7 +1643,7 @@ class SettingsActivity : AppCompatActivity() {
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; setBackgroundColor(color(R.color.text_disabled)); thumb()
             }, LinearLayout.LayoutParams(tw, th))
             addView(TextView(this@SettingsActivity).apply {
-                text = label; setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                text = label; setTextColor(color(R.color.text_value)); windowTextSize(20f)
                 maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0)
             }, LinearLayout.LayoutParams(tw, -2))
             setOnClickListener { d.dismiss(); onPick() }
@@ -1492,7 +1671,7 @@ class SettingsActivity : AppCompatActivity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             if (files.isEmpty()) addView(TextView(this@SettingsActivity).apply {
-                text = getString(R.string.bg_none); setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                text = getString(R.string.bg_none); setTextColor(color(R.color.text_sub)); windowTextSize(20f)
                 setPadding(dp(6), dp(4), dp(6), dp(10))
             })
             addView(grid, LinearLayout.LayoutParams(-2, -2))
@@ -1517,7 +1696,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         parent.addView(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         parent.addView(TextView(pageContext).apply {
-            text = getString(R.string.st_more_colors) + "  ›"; setTextColor(app.mg4dash.ui.Themes.select(this@SettingsActivity)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            text = getString(R.string.st_more_colors) + "  ›"; setTextColor(app.mg4dash.ui.Themes.select(this@SettingsActivity)); windowTextSize(20f)
             minHeight = dp(Rows.CONTROL_DP); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(4), 0, dp(14), 0); app.mg4dash.ui.Rows.touchable(this)
             setOnClickListener { colorGrid(colors, selected, title, onPick) }
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4); bottomMargin = dp(6) })
@@ -1580,6 +1759,7 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.st_web_engine_state_on, major(we.current(this)))
         else getString(R.string.st_web_engine_state_orig, major(we.current(this)), major(we.VERSION), we.SIZE / 1_000_000), null)
         b.text = if (on) getString(R.string.st_web_engine_revert) else getString(R.string.st_upd_install_ver, major(we.VERSION))
+        b.tag = ALWAYS; b.visibility = View.VISIBLE
         var busy = false
         fun finished(ok: Boolean) {
             busy = false
@@ -1632,7 +1812,7 @@ class SettingsActivity : AppCompatActivity() {
         val smart = app.mg4dash.brightness.SmartBrightness
         // The same buttons as everywhere (24/11: they were smaller here)
         fun small(v: TextView) = v.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.BUTTON_SP); minWidth = 0; minimumWidth = 0
+            windowTextSize(app.mg4dash.ui.Rows.BUTTON_SP); minWidth = 0; minimumWidth = 0
             setPadding(dp(20), 0, dp(20), 0)
         }
         /** A line: [title] and [sub] on the left, [views] on the right; returns the sub text. */
@@ -1640,11 +1820,11 @@ class SettingsActivity : AppCompatActivity() {
             val l = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(app.mg4dash.ui.Rows.ROW_DP); setPadding(0, dp(12), 0, dp(12)) }
             val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val label = TextView(pageContext).apply {
-                text = title; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.TITLE_SP); setTextColor(color(R.color.text_value))
+                text = title; windowTextSize(Rows.TITLE_SP); setTextColor(color(R.color.text_value))
             }
             texts.addView(help?.heading(label) ?: label)
             val s = TextView(pageContext).apply {
-                text = sub ?: ""; setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.SUB_SP); setTextColor(color(R.color.text_sub))
+                text = sub ?: ""; windowTextSize(app.mg4dash.ui.Rows.SUB_SP); setTextColor(color(R.color.text_sub))
                 visibility = if (sub == null) View.GONE else View.VISIBLE
             }
             texts.addView(s)
@@ -1689,7 +1869,8 @@ class SettingsActivity : AppCompatActivity() {
         }) as Button
         val curveTitle = getString(R.string.br_curve)
         val curveHelp = Rows.Help(this, curveTitle, getString(R.string.br_curve_hint), pageContext)
-        val count = line(p, curveTitle, countText(), seg, showBtn, help = curveHelp)
+        val learnt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val count = line(learnt, curveTitle, countText(), seg, showBtn, help = curveHelp)
         view = app.mg4dash.brightness.CurveView(pageContext, smart.curve(this, shownLight), { smart.levelNow(this) },
             onChange = { c -> smart.save(this, c, shownLight); count.text = countText() },
             onSelect = { on -> deleteBtn.isEnabled = on; deleteBtn.alpha = if (on) 1f else 0.4f })
@@ -1710,8 +1891,11 @@ class SettingsActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(12) })
             addView(deleteBtn)
         }, LinearLayout.LayoutParams(-1, -2))
-        p.addView(box, LinearLayout.LayoutParams(-1, -2))
+        learnt.addView(box, LinearLayout.LayoutParams(-1, -2))
+        // Last: shown in Advanced only
+        p.addView(learnt, LinearLayout.LayoutParams(-1, -2))
     }
+
     /** Settings › Home › Cards offered: a box per card, all ticked at first; half of them in each column. */
     private fun cardsOffered() {
         // By their names, accents sorted with their letter (Énergie with E), in three columns (24/11)
@@ -1748,7 +1932,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun text(parent: LinearLayout, value: String, colorRes: Int): TextView =
         TextView(pageContext).apply {
-            text = value; setTextColor(color(colorRes)); setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.SUB_SP)
+            text = value; setTextColor(color(colorRes)); windowTextSize(app.mg4dash.ui.Rows.SUB_SP)
             setPadding(0, dp(6), 0, dp(2))
         }.also { parent.addView(it) }
 
@@ -1762,7 +1946,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun button(label: String, viewContext: Context = pageContext, onClick: () -> Unit): Button =
         Button(viewContext).apply {
             // White text on every button, the close one too: no accent colour in the settings (#98)
-            text = label; isAllCaps = false; setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, app.mg4dash.ui.Rows.BUTTON_SP)
+            text = label; isAllCaps = false; setTextColor(color(R.color.text_value)); windowTextSize(app.mg4dash.ui.Rows.BUTTON_SP)
             setBackgroundResource(R.drawable.bg_button); minHeight = dp(app.mg4dash.ui.Rows.CONTROL_DP); setPadding(dp(20), dp(6), dp(20), dp(6))
             stateListAnimator = null; elevation = 0f   // no relief or shadow (Material style), like the other buttons
             setOnClickListener { onClick() }
@@ -1793,19 +1977,56 @@ class SettingsActivity : AppCompatActivity() {
         return drop
     }
 
-    /** A tab's name in the banner: grey, white and underlined in the theme's colour when chosen. */
-    private fun tabLabel(label: String): TextView = TextView(pageContext).apply {
-        val line = android.graphics.drawable.LayerDrawable(arrayOf(android.graphics.drawable.ColorDrawable(app.mg4dash.ui.Themes.select(this@SettingsActivity)))).apply {
-            setLayerGravity(0, Gravity.BOTTOM or Gravity.FILL_HORIZONTAL); setLayerHeight(0, dp(3))
-        }
+    /** A tab in the banner: a button, tinted and outlined in the theme's colour when chosen. */
+    private fun tabButton(label: String): TextView = TextView(pageContext).apply {
+        fun shape(fill: Int, line: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(fill); cornerRadius = dp(14).toFloat(); setStroke(dp(2), line) }
+        val select = app.mg4dash.ui.Themes.select(this@SettingsActivity)
         background = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_selected), line)
-            addState(intArrayOf(), android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            addState(intArrayOf(android.R.attr.state_selected), shape((select and 0x00ffffff) or 0x26000000, select))
+            addState(intArrayOf(android.R.attr.state_pressed), shape(color(R.color.button_pressed), color(R.color.panel_border)))
+            addState(intArrayOf(), shape(color(R.color.button_idle), color(R.color.panel_border)))
         }
-        text = label; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.BUTTON_SP); setPadding(dp(8), 0, dp(8), 0)
-        setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
-            intArrayOf(color(R.color.text_value), color(R.color.text_sub))))
+        text = label; gravity = Gravity.CENTER; maxLines = 1; setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_SP)
+        minWidth = dp(164); setPadding(dp(20), 0, dp(20), 0); setTextColor(color(R.color.text_value))
         isClickable = true
+    }
+
+    /**
+     * A row that opens a window: its icon, its name, what is set now on one line (cut when too long), then [control].
+     * Written again by [refreshSummaries] once a window closed.
+     */
+    private fun door(parent: LinearLayout, icon: Int?, title: String, summary: () -> String, control: View? = null, open: () -> Unit) {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; tag = Rows.TAG_ROW; minimumHeight = dp(Rows.ROW_DP)
+            Rows.touchable(this); setOnClickListener { open() }
+        }
+        if (icon != null) line.addView(android.widget.ImageView(this).apply { setImageResource(icon); setColorFilter(app.mg4dash.ui.Themes.select(this@SettingsActivity)) },
+            LinearLayout.LayoutParams(dp(38), dp(38)).apply { rightMargin = dp(20) })
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
+        texts.addView(TextView(pageContext).apply { text = title; setTextColor(color(R.color.text_value)); windowTextSize(Rows.TITLE_SP) })
+        val sub = TextView(pageContext).apply {
+            setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTE_SP); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        texts.addView(sub)
+        fun paint() { sub.text = summary() }
+        summaries += ::paint; paint()
+        line.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        control?.let { line.addView(it, LinearLayout.LayoutParams(-2, dp(Rows.ROW_DP))) }
+        line.addView(Rows.chevron(pageContext), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(if (control == null) 20 else 4) })
+        Rows.add(parent, line)
+    }
+
+    /** The same with a switch of its own, before the chevron: the rest of the row opens the window. */
+    private fun switchDoor(parent: LinearLayout, icon: Int?, title: String, summary: () -> String, get: () -> Boolean, set: (Boolean) -> Unit, open: () -> Unit) {
+        val sw = app.mg4dash.ui.SwitchView(this).apply { on = get() }
+        // A touch area wider than the switch and as high as the row: a near miss does not open the window
+        val area = android.widget.FrameLayout(this).apply {
+            setPadding(dp(16), 0, dp(16), 0); Rows.touchable(this); contentDescription = title
+            addView(sw, android.widget.FrameLayout.LayoutParams(sw.layoutParams.width, sw.layoutParams.height, Gravity.CENTER))
+            setOnClickListener { set(!get()); sw.on = get() }
+        }
+        summaries += { sw.on = get() }
+        door(parent, icon, title, summary, area, open)
     }
 
     private fun choiceButtons(labels: List<String>, current: () -> Int, onPick: (Int) -> Unit): Array<Button> {

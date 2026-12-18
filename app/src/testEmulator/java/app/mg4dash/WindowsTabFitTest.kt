@@ -33,9 +33,17 @@ class WindowsTabFitTest {
         Prefs(RuntimeEnvironment.getApplication()).raw.edit().clear().putBoolean("vertical_dock", true).putBoolean("wide_bar", true)
             .putBoolean("tutorial_shortcuts_seen", true).commit()
         before(RuntimeEnvironment.getApplication())
-        val i = Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TAB, 4)
-        return Robolectric.buildActivity(SettingsActivity::class.java, i).setup().get().also { idle() }
+        val i = Intent(RuntimeEnvironment.getApplication(), SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TAB, SettingsActivity.TAB_CAR)
+        return Robolectric.buildActivity(SettingsActivity::class.java, i).setup().get().also { a ->
+            idle()
+            var row: View = all(a.window.decorView).first { (it as? TextView)?.text?.toString() == a.getString(R.string.st_tab_windows) }
+            while (!row.hasOnClickListeners()) row = row.parent as View
+            row.performClick(); idle()
+        }
     }
+
+    /** The windows' window, opened from the Car tab. */
+    private fun shown(): View = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
 
     private fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
 
@@ -51,7 +59,7 @@ class WindowsTabFitTest {
                 app.mg4dash.car.CarWindows.setTime(ctx, app.mg4dash.car.CarWindows.Win.REAR_LEFT, true, 15_000)
                 app.mg4dash.car.CarWindows.setTime(ctx, app.mg4dash.car.CarWindows.Win.REAR_LEFT, false, 15_000)
             }
-            val views = all(a.window.decorView)
+            val views = all(shown())
             val heads = views.filter { it.tag == "wcal_heads" }.map { it as LinearLayout }
             val lines = views.filter { it.tag == "wcal_line" }.map { it as LinearLayout }
             if (heads.size != 1 || lines.size != 3) { bad += "$lang: ${heads.size} headings, ${lines.size} lines"; continue }
@@ -88,7 +96,7 @@ class WindowsTabFitTest {
         val a = open()
         val p = Prefs(a)
         val before = p.raw.getBoolean("win_autoclose_speed_on", true)
-        val title = all(a.window.decorView).filterIsInstance<TextView>().first { it.text == a.getString(R.string.wc_speed) }
+        val title = all(shown()).filterIsInstance<TextView>().first { it.text == a.getString(R.string.wc_speed) }
         var row: View = title
         while (!row.hasOnClickListeners()) row = row.parent as View
         val plus = all(row).filterIsInstance<TextView>().first { it.text == "+" }

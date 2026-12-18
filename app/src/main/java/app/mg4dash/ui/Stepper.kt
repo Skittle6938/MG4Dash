@@ -4,7 +4,6 @@ import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.widget.LinearLayout
@@ -32,7 +31,7 @@ class Stepper(
     private val d = a.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
     private val value = TextView(viewContext).apply {
-        gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, Rows.VALUE_SP); setTextColor(Themes.select(a))
+        gravity = Gravity.CENTER; windowTextSize(Rows.VALUE_SP); setTextColor(Themes.select(a))
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         minWidth = dp(valueMinDp); setPadding(dp(8), 0, dp(8), 0); Rows.touchable(this)
         setOnClickListener { type() }
@@ -72,7 +71,7 @@ class Stepper(
     }
 
     private fun button(glyph: String, dir: Int) = TextView(viewContext).apply {
-        text = glyph; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); setTextColor(Themes.color(a, R.color.text_value))
+        text = glyph; gravity = Gravity.CENTER; windowTextSize(26f); setTextColor(Themes.color(a, R.color.text_value))
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Themes.color(a, R.color.button_idle)); setStroke(dp(1), Themes.color(a, R.color.panel_border)) }
         contentDescription = glyph
         // Held: repeats, faster and faster

@@ -382,6 +382,7 @@ class LauncherApp : Application() {
             val fresh = sp.all.isEmpty()
             sp.edit().apply {
                 if (fresh) putInt("home_style", 0).putBoolean("fullscreen", true).putBoolean("vertical_dock", true).putBoolean("wide_bar", true)
+                    .putBoolean("settings_advanced", false).putBoolean("radar_on", false)   // absent: an older version's settings
                     .putBoolean("tutorial_pending", true)   // gesture tutorial on the first home screen
                 putBoolean("defaults_v1", true)
             }.commit()

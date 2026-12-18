@@ -1,11 +1,11 @@
 package app.mg4dash.chrono
 
+import app.mg4dash.ui.windowTextSize
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -35,7 +35,7 @@ class ChronoWindow(private val a: Activity) {
     fun view(): View { ChronoEngine.load(a); main(); return root }
 
     private fun tv(text: CharSequence, sp: Float, color: Int = col(R.color.text_value), face: Typeface? = null, gravity: Int = Gravity.START) = TextView(a).apply {
-        this.text = text; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); setTextColor(color); this.gravity = gravity or Gravity.CENTER_VERTICAL
+        this.text = text; windowTextSize(sp); setTextColor(color); this.gravity = gravity or Gravity.CENTER_VERTICAL
         maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; face?.let { typeface = it }
     }
 

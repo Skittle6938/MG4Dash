@@ -14,7 +14,7 @@ import app.mg4dash.ui.Windows
  * typed with Dash's keyboard, a test, and the import from a USB stick.
  */
 object HaWindow {
-    fun show(a: Activity) {
+    fun show(a: Activity, closed: () -> Unit = {}) {
         val prefs = Prefs(a)
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         val help = Rows.Help(a, a.getString(R.string.st_ha_settings), a.getString(R.string.st_ha_desc))
@@ -50,7 +50,7 @@ object HaWindow {
             Rows.actionButton(a, a.getString(R.string.opt_import)) { import(a) { refresh() } }, null))
         box.addView(usb)
 
-        Windows.show(a, a.getString(R.string.st_ha_settings), box, R.drawable.ic_ha, widthDp = 1100, help = help)
+        Windows.show(a, a.getString(R.string.st_ha_settings), box, R.drawable.ic_ha, widthDp = 1100, help = help, onDismiss = closed)
     }
 
     /**

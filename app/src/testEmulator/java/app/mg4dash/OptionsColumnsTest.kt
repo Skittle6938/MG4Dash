@@ -22,7 +22,7 @@ import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** A card's options window: one column while it fits in the screen's height, two (twice as wide) once too tall. */
+/** A card's options window: one column while it fits in the screen's height, two (as wide as the screen allows) once too tall; at the settings pages' scale. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
@@ -58,7 +58,7 @@ class OptionsColumnsTest {
         val a = act()
         val p = popup(a, 6, 4).also { it.show() }
         assertTrue(p.twoColumns)
-        assertEquals(1640, ShadowDialog.getLatestDialog().window!!.attributes.width)
+        assertEquals(1800, ShadowDialog.getLatestDialog().window!!.attributes.width)
         assertTrue("fits the screen", shot(a, "options_two_columns.png") <= a.window.decorView.height)
     }
 
@@ -66,7 +66,7 @@ class OptionsColumnsTest {
         val a = act()
         val p = popup(a, 2, 1).also { it.show() }
         assertFalse(p.twoColumns)
-        assertEquals(900, ShadowDialog.getLatestDialog().window!!.attributes.width)
+        assertEquals(1170, ShadowDialog.getLatestDialog().window!!.attributes.width)
         shot(a, "options_one_column.png")
     }
 
