@@ -128,10 +128,10 @@ class HeroHome(private val a: AppCompatActivity) {
 
         val rightCol = kit.column()
         val media = buildMediaCard()
-        val mediaSwipe = SwipeBox.wrap(media, vertical = true, horizontal = false) { MediaHub.cycleSource(it) }.apply {
+        rightCol.addView(media, kit.lp(-1, 0, 56f))
+        SwipeBox.wrap(media, vertical = true, horizontal = false) { MediaHub.cycleSource(it) }.apply {
             onHorizontal = { if (it > 0) MediaHub.next() else MediaHub.previous() }
         }
-        rightCol.addView(mediaSwipe, kit.lp(-1, 0, 56f))
         rightCol.addView(buildStatusCard(), kit.lp(-1, 0, 44f, t = 12))
         body.addView(rightCol, kit.lp(0, -1, 1f, l = 14))
 
@@ -795,7 +795,7 @@ class HeroHome(private val a: AppCompatActivity) {
     private fun cycleDriveMode() {
         val cur = CarBridge.state.value.driveMode
         val modes = DriveSettings.DRIVE_MODES
-        val idx = modes.indexOf(cur)
+        val idx = cur?.let { modes.indexOf(it) } ?: -1
         val next = modes[(idx + 1) % modes.size]
         CarBridge.setDriveMode(next)
         renderVehicle(CarBridge.state.value)

@@ -210,7 +210,7 @@ object Dock {
     private const val SLIM_BAR_DP = 64
 
     /** Slim left dock mode: essential icons only (Home, Map, Music, Apps, Climate with temp, Settings). */
-    fun slim(context: android.content.Context): Boolean = Prefs(context).dockSlim && !BigDisplay.on(context)
+    fun slim(context: android.content.Context): Boolean = Prefs(context).verticalDock && Prefs(context).dockSlim && !BigDisplay.on(context)
 
     /** Label resource IDs shown in the slim vertical dock, in top-to-bottom order (tests). */
     internal fun slimOrder(showMap: Boolean): List<Int> = buildList {
