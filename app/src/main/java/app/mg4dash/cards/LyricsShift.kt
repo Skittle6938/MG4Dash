@@ -41,8 +41,8 @@ internal class LyricsShift(c: Context, private val big: Boolean, private val shi
 
     init {
         orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        val size = dp(if (big) 84 else 52)
-        val gap = dp(if (big) 14 else 8)
+        val size = dp(if (big) Karaoke.BUTTON else 52)
+        val gap = dp(if (big) 17 else 8)
         addView(up, LayoutParams(size, size))
         addView(count, LayoutParams(-2, -2).apply { topMargin = gap; bottomMargin = gap })
         addView(down, LayoutParams(size, size))
@@ -52,7 +52,7 @@ internal class LyricsShift(c: Context, private val big: Boolean, private val shi
 
     private fun arrow(icon: Int, label: Int, onClick: () -> Unit) = ImageButton(context).apply {
         setImageResource(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        val p = dp(if (big) 20 else 12); setPadding(p, p, p, p)
+        val p = dp(if (big) 24 else 12); setPadding(p, p, p, p)
         imageTintList = android.content.res.ColorStateList.valueOf(Themes.color(context, R.color.text_value))
         background = round(Themes.color(context, R.color.panel_border))
         contentDescription = context.getString(label); setOnClickListener { onClick() }

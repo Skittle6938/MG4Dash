@@ -336,9 +336,9 @@ class SimpleShortcuts(private val a: Activity) {
         }
         cell.addView(kit.panel().apply {
             contentDescription = label.text
-            gravity = Gravity.CENTER; setPadding(kit.dp(10), kit.dp(6), kit.dp(10), kit.dp(6)); isClickable = true; isFocusable = true
-            addView(icon, LinearLayout.LayoutParams(kit.dp(52), kit.dp(52)))
-            addView(label, kit.lp(-1, -2, t = 4))
+            gravity = Gravity.CENTER; setPadding(kit.dp(10), kit.dp(4), kit.dp(10), kit.dp(4)); isClickable = true; isFocusable = true
+            addView(icon, LinearLayout.LayoutParams(kit.dp(44), kit.dp(44)))
+            addView(label, kit.lp(-1, -2, t = 2))
             setOnLongClickListener(edit)
             setOnClickListener {
                 when (s) {

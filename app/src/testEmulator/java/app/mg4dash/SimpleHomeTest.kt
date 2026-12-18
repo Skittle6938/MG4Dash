@@ -50,12 +50,14 @@ class SimpleHomeTest {
             fun check(v: View, l: Int, r: Int, t: Int, b: Int, what: String) =
                 assertEquals("$what, right $right", if (right) android.graphics.Rect(1920 - r, t, 1920 - l, b) else android.graphics.Rect(l, t, r, b), at(v))
             check(h.pane.view, 121, 708, 12, 708, "pane")
-            check(h.header.view, 721, 1308, 12, 108, "header")
-            check(h.slot.view, 721, 1308, 121, 708, "middle")
-            check(h.slot.tile, 721, 1308, 121, 708, "Android Auto")
-            val media = all(a.window.decorView).first { it.isLongClickable && it.height == 567 && it.width == 587 }
-            check(media, 1321, 1908, 12, 579, "media")
-            shortcuts(a).sortedBy { at(it).left }.let { if (right) it.reversed() else it }.forEachIndexed { i, v -> val l = 1321 + i * 200; check(v, l, l + 187, 592, 708, "shortcut $i") }
+            check((h.pane.view as android.view.ViewGroup).getChildAt(0), 121, 708, 12, 599, "page")
+            tabs(a).sortedBy { at(it).left }.let { if (right) it.reversed() else it }.also { assertEquals(3, it.size) }.forEachIndexed { i, v -> val l = 121 + i * 200; check(v, l, l + 187, 612, 708, "tab $i") }
+            check(h.header.view, 721, 1308, 612, 708, "time and connections")
+            check(h.slot.view, 721, 1308, 12, 599, "middle")
+            check(h.slot.tile, 721, 1308, 12, 599, "Android Auto")
+            val media = all(a.window.decorView).first { it.isLongClickable && it.height == 587 && it.width == 587 }
+            check(media, 1321, 1908, 12, 599, "media")
+            shortcuts(a).sortedBy { at(it).left }.let { if (right) it.reversed() else it }.forEachIndexed { i, v -> val l = 1321 + i * 200; check(v, l, l + 187, 612, 708, "shortcut $i") }
             val bar = all(a.window.decorView).first { it.id == R.id.dock && it.width > 0 }
             check(bar, 12, 108, 12, 708, "bar")
         }
@@ -123,7 +125,7 @@ class SimpleHomeTest {
         home(a).pane.refresh(); bench.layout(a); assertEquals(2, tabs(a).size)
     }
 
-    private fun shortcuts(a: MainActivity) = shown(a.window.decorView).filter { at(it).top == 592 && at(it).height() == 116 && at(it).width() in 186..188 && it.background != null }
+    private fun shortcuts(a: MainActivity) = (shown(a.window.decorView) - all(home(a).pane.view).toSet()).filter { at(it).top == 612 && at(it).height() == 96 && at(it).width() in 186..188 && it.background != null }
 
     @Test fun threeShortcutsAnEmptyOneIsAPlus() {
         for (n in 0..3) {
@@ -136,6 +138,23 @@ class SimpleHomeTest {
             for (v in empty) {
                 org.robolectric.shadows.ShadowDialog.reset(); v.performClick(); bench.idle()
                 assertTrue("a touch chooses it", org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true)
+            }
+        }
+    }
+
+    /** The bottom row in the 8 languages: no tab nor shortcut name cut. */
+    @Test fun theBottomRowFitsInEveryLanguage() {
+        for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
+            RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi"); bench.reset()
+            val a = bench.open { putString("sc_100", "call|0123|Élodie Gjpq") }
+            for (m in listOf(2, 3, 4, 6, 7)) {
+                bench.car.value = bench.car.value.copy(driveMode = m); bench.idle(); bench.layout(a)
+                for (v in tabs(a) + shortcuts(a)) for (t in all(v).filterIsInstance<android.widget.TextView>()) {
+                    val room = at(t)
+                    assertTrue("$lang $m ${t.text}: height", t.layout.height <= t.height && room.bottom <= 708 && room.top >= 612)
+                    assertEquals("$lang $m ${t.text}: cut", 0, (0 until t.lineCount).sumOf { t.layout.getEllipsisCount(it) })
+                    assertTrue("$lang $m ${t.text}: width", t.layout.getLineWidth(0) <= t.width + 1 && room.left >= at(v).left && room.right <= at(v).right)
+                }
             }
         }
     }

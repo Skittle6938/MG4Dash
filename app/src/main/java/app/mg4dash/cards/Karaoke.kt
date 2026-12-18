@@ -100,7 +100,7 @@ class Karaoke(private val context: Context, private val host: Host) {
         }
         val overlayToggle = ImageButton(activity).apply {
             setImageResource(R.drawable.ic_lyrics_overlay); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(20), dp(20), dp(20), dp(20)); background = roundButton(LyricsOverlay.active)
+            setPadding(dp(26), dp(26), dp(26), dp(26)); background = roundButton(LyricsOverlay.active)
             isSelected = LyricsOverlay.active
             imageTintList = android.content.res.ColorStateList.valueOf(if (isSelected) Soft.onLit(activity, Themes.select(activity)) else Themes.color(activity, R.color.text_value))
             contentDescription = activity.getString(R.string.lyrics_shortcut_short)
@@ -108,15 +108,15 @@ class Karaoke(private val context: Context, private val host: Host) {
         }
         val chooseKaraoke = ImageButton(activity).apply {
             setImageResource(R.drawable.ic_lyrics_choose); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(22), dp(22), dp(22), dp(22)); background = roundButton()
+            setPadding(dp(29), dp(29), dp(29), dp(29)); background = roundButton()
             imageTintList = android.content.res.ColorStateList.valueOf(Themes.color(activity, R.color.text_value))
             contentDescription = activity.getString(R.string.ly_choose)
             setOnClickListener { host.openPicker() }
         }
-        cross.background = roundButton(); cross.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
-        header.addView(overlayToggle, LinearLayout.LayoutParams(dp(76), dp(76)).apply { marginEnd = dp(12) })
-        header.addView(chooseKaraoke, LinearLayout.LayoutParams(dp(76), dp(76)).apply { marginEnd = dp(12) })
-        header.addView(cross, LinearLayout.LayoutParams(dp(76), dp(76)))
+        cross.background = roundButton(); cross.setTextSize(TypedValue.COMPLEX_UNIT_SP, 58f)
+        header.addView(overlayToggle, LinearLayout.LayoutParams(dp(BUTTON), dp(BUTTON)).apply { marginEnd = dp(16) })
+        header.addView(chooseKaraoke, LinearLayout.LayoutParams(dp(BUTTON), dp(BUTTON)).apply { marginEnd = dp(16) })
+        header.addView(cross, LinearLayout.LayoutParams(dp(BUTTON), dp(BUTTON)))
         header.setOnClickListener { close() }
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
 
@@ -304,7 +304,7 @@ class Karaoke(private val context: Context, private val host: Host) {
     }
 
     /** The pill's button, on or off. */
-    fun paintOverlayButton() { overlayButton?.let { paintOverlay(it) } }
+    fun paintOverlayButton() { overlayButton?.let { paintOverlay(it); it.background = roundButton(LyricsOverlay.active) } }
 
     /** Another song: its title and artist. */
     fun song(m: MediaHub.NowPlaying) { titleView?.text = m.title; artistView?.text = m.artist }
@@ -312,6 +312,9 @@ class Karaoke(private val context: Context, private val host: Host) {
     fun dismiss() { dialog?.dismiss() }
 
     companion object {
+        /** Every round button of the full screen, in dp: closing, choosing, the pill, and the shift's arrows. */
+        const val BUTTON = 100
+
         /** The plain lyrics, relative to the synced current line's size. */
         private const val PLAIN_SCALE = .8f
 

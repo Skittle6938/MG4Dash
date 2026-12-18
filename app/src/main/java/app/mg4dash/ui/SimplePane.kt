@@ -73,7 +73,9 @@ class SimplePane(private val a: Activity) {
     /** What [fill] built: the pages are built again when the choice changed in the settings. */
     private var builtFor = -1
     private val panel = kit.panel().apply { kit.dp(PAD).let { setPadding(it, it, it, it) } }
-    val view = SwipeBox(a, vertical = false, horizontal = true) { turn(it) }.apply { addView(panel, FrameLayout.LayoutParams(-1, -1)) }
+    private val swipe = SwipeBox(a, vertical = false, horizontal = true) { turn(it) }.apply { addView(panel, FrameLayout.LayoutParams(-1, -1)) }
+    /** The page's block, then its tabs in the row along the bottom. */
+    val view: LinearLayout = kit.column().apply { addView(swipe, kit.lp(-1, 0, 1f)) }
 
     private var pages: List<SimplePages.Page> = emptyList()
     internal var page = SimplePages.start(prefs)
@@ -97,7 +99,7 @@ class SimplePane(private val a: Activity) {
     private fun fill() {
         driving?.shown(false)
         builtFor = key()
-        panel.removeAllViews(); views.clear(); tabs.clear()
+        panel.removeAllViews(); while (view.childCount > 1) view.removeViewAt(1); views.clear(); tabs.clear()
         pages = SimplePages.chosen(prefs)
         climate = null; energy = null; driving = null
         val holder = FrameLayout(a)
@@ -111,7 +113,7 @@ class SimplePane(private val a: Activity) {
             holder.addView(v, FrameLayout.LayoutParams(-1, -1))
         }
         panel.addView(holder, kit.lp(-1, 0, 1f))
-        if (pages.size > 1) panel.addView(buildTabs(), kit.lp(-1, kit.dp(if (soft) TAB + 2 * TRACK_PAD else TAB), t = 16))
+        if (pages.size > 1) view.addView(buildTabs(), kit.lp(-1, kit.dp(SimpleHome.BAR), t = SimpleHome.GAP))
         val start = SimplePages.current?.takeIf { it in pages } ?: SimplePages.start(prefs)
         show(start, 0)
         render(CarBridge.state.value)
@@ -141,7 +143,7 @@ class SimplePane(private val a: Activity) {
         val icon = ImageView(a).apply { setImageResource(p.icon) }
         val text = kit.text("", TAB_SP).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
         val view = kit.row().apply {
-            gravity = Gravity.CENTER; isClickable = true; isFocusable = true
+            gravity = Gravity.CENTER; elevation = kit.dp(6).toFloat(); isClickable = true; isFocusable = true
             contentDescription = a.getString(p.title)
             addView(icon, LinearLayout.LayoutParams(kit.dp(38), kit.dp(38)))
             addView(text, kit.lp(-2, -2, l = 10))
@@ -161,19 +163,18 @@ class SimplePane(private val a: Activity) {
 
         fun light(on: Boolean) {
             view.isSelected = on
-            if (soft) view.background = if (on) GradientDrawable().apply { cornerRadius = kit.dp(28).toFloat(); setColor(kit.color(R.color.lit)) } else null
-            else view.setBackgroundResource(R.drawable.bg_chip)
+            if (on) view.background = GradientDrawable().apply {
+                cornerRadius = FadeOutline.radiusDp(a) * a.resources.displayMetrics.density; setColor(kit.color(R.color.lit))
+                if (!soft) setStroke(kit.dp(2), Themes.select(a))
+            } else view.setBackgroundResource(R.drawable.bg_panel)
+            view.setPadding(0, 0, 0, 0)
             val c = if (on) Soft.onLit(a, Themes.select(a)) else kit.color(R.color.text_value)
             icon.setColorFilter(c); text.setTextColor(c)
         }
     }
 
     private fun buildTabs(): View = kit.row().apply {
-        if (soft) {
-            background = GradientDrawable().apply { cornerRadius = kit.dp(34).toFloat(); setColor(kit.color(R.color.button_idle)) }
-            kit.dp(TRACK_PAD).let { setPadding(it, it, it, it) }
-        }
-        pages.forEachIndexed { i, p -> addView(Tab(p).also { tabs[p] = it }.view, kit.lp(0, -1, 1f, l = if (i > 0) (if (soft) TRACK_PAD else 8) else 0)) }
+        pages.forEachIndexed { i, p -> addView(Tab(p).also { tabs[p] = it }.view, kit.lp(0, -1, 1f, l = if (i > 0) SimpleHome.GAP else 0)) }
     }
 
     // ── Climate ──
@@ -359,8 +360,6 @@ class SimplePane(private val a: Activity) {
 
     private companion object {
         const val PAD = 16
-        const val TAB = 96
-        const val TRACK_PAD = 6
         const val TAB_SP = 30f
         const val TAB_MIN_SP = 20f
         const val STEP = 110
