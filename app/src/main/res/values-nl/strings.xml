@@ -918,8 +918,7 @@
     <string name="tu_home_1">SAIC-start vervangen: MG4Dash opent bij het starten en met de Home-toets. Er wordt niets verwijderd.</string>
     <string name="tu_home_2">Onderhoudsmodus, op dezelfde plek: het originele startscherm terug met één tik.</string>
     <string name="tu_layouts_t">Indeling van het startscherm</string>
-    <string name="tu_layouts_1">Instellingen › Start: Standaard, Groot scherm (alles een derde groter) of Eenvoudig (drie grote panelen), elk met eigen indelingen.</string>
-    <string name="tu_layouts_2">Knijp het startscherm samen om de widgets van elke plek te kiezen.</string>
+    <string name="tu_layouts_1">Knijp het startscherm samen om de indeling te kiezen en de widgets te kiezen en te verplaatsen.</string>
     <string name="tu_bar_t">Zijbalk</string>
     <string name="tu_bar_bottom_t">Onderbalk</string>
     <string name="tu_bar_1">Tikken: de MG4Dash-pagina. Lang drukken: het originele scherm van de auto (voertuig, klimaat, laden, telefoon, instellingen).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Laden starten</string>
     <string name="sh_charge_stop">Laden stoppen</string>
     <string name="sc_call">Contact bellen</string>
+    <string name="hc_title">Kies je startscherm</string>
+    <string name="hc_simple_t">Alleen het belangrijkste</string>
+    <string name="hc_simple_1">Klimaat, rijmodi en energie, media, drie snelkoppelingen.</string>
+    <string name="hc_simple_2">In het midden, vanzelf: kaart en navigatie, laden of weer.</string>
+    <string name="hc_std_t">Alles in één oogopslag</string>
+    <string name="hc_std_1">Zes widgets: klimaat, kaart, media, energie, weer…</string>
+    <string name="hc_std_2">Knijp het scherm samen om ze te kiezen en te verplaatsen.</string>
+    <string name="hc_big_t">Groter, beter leesbaar</string>
+    <string name="hc_big_1">Minder widgets, alles een derde groter.</string>
+    <string name="hc_big_2">Dezelfde widgets als Standaard.</string>
+    <string name="hc_radar">Flitsers</string>
+    <string name="hc_more">+ meer</string>
+    <string name="hc_later">Je kunt dit altijd wijzigen in Instellingen &gt; Start.</string>
+    <string name="hc_continue">Doorgaan</string>
 </resources>

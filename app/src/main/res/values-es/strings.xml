@@ -918,8 +918,7 @@
     <string name="tu_home_1">Sustituir inicio SAIC: MG4Dash se abre al arrancar y con la tecla Inicio. No se desinstala nada.</string>
     <string name="tu_home_2">Modo mantenimiento, en el mismo lugar: el inicio original vuelve con un toque.</string>
     <string name="tu_layouts_t">Disposición del inicio</string>
-    <string name="tu_layouts_1">Ajustes › Inicio: Estándar, Pantalla grande (todo un tercio más grande) o Sencillo (tres paneles grandes), cada uno con sus disposiciones.</string>
-    <string name="tu_layouts_2">Pellizca el inicio para elegir los widgets de cada lugar.</string>
+    <string name="tu_layouts_1">Pellizca el inicio para elegir su disposición y para elegir y mover los widgets.</string>
     <string name="tu_bar_t">Barra lateral</string>
     <string name="tu_bar_bottom_t">Barra inferior</string>
     <string name="tu_bar_1">Tocar: la página de MG4Dash. Pulsación larga: la pantalla original del coche (vehículo, clima, carga, teléfono, ajustes).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Iniciar la carga</string>
     <string name="sh_charge_stop">Detener la carga</string>
     <string name="sc_call">Llamar a un contacto</string>
+    <string name="hc_title">Elige tu pantalla de inicio</string>
+    <string name="hc_simple_t">Solo lo esencial</string>
+    <string name="hc_simple_1">Clima, modos de conducción y energía, multimedia, tres accesos directos.</string>
+    <string name="hc_simple_2">En el centro, de forma automática: mapa y guiado, carga o tiempo.</string>
+    <string name="hc_std_t">Todo de un vistazo</string>
+    <string name="hc_std_1">Seis widgets: clima, mapa, multimedia, energía, tiempo…</string>
+    <string name="hc_std_2">Pellizca la pantalla para elegirlos y moverlos.</string>
+    <string name="hc_big_t">Más grande, más legible</string>
+    <string name="hc_big_1">Menos widgets, todo un tercio más grande.</string>
+    <string name="hc_big_2">Los mismos widgets que Estándar.</string>
+    <string name="hc_radar">Radares</string>
+    <string name="hc_more">+ más</string>
+    <string name="hc_later">Puedes cambiarlo en cualquier momento en Ajustes &gt; Inicio.</string>
+    <string name="hc_continue">Continuar</string>
 </resources>

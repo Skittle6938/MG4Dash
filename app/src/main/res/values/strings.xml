@@ -918,8 +918,7 @@
     <string name="tu_home_1">Replace SAIC home: MG4Dash opens at start and with the Home key. Nothing is uninstalled.</string>
     <string name="tu_home_2">Maintenance mode, in the same place: the original home screen back in one tap.</string>
     <string name="tu_layouts_t">Home layout</string>
-    <string name="tu_layouts_1">Settings › Home: Standard, Large display (everything a third bigger) or Simple (three large panels), each with its own layouts.</string>
-    <string name="tu_layouts_2">Pinch the home screen to choose the widgets of each place.</string>
+    <string name="tu_layouts_1">Pinch the home screen to choose its layout, and to choose and move the widgets.</string>
     <string name="tu_bar_t">Side bar</string>
     <string name="tu_bar_bottom_t">Bottom bar</string>
     <string name="tu_bar_1">Tap: the MG4Dash page. Long press: the car\'s own screen (vehicle, climate, charging, phone, settings).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Start the charge</string>
     <string name="sh_charge_stop">Stop the charge</string>
     <string name="sc_call">Call a contact</string>
+    <string name="hc_title">Choose your home screen</string>
+    <string name="hc_simple_t">Only the essentials</string>
+    <string name="hc_simple_1">Climate, drive modes and energy, media, three shortcuts.</string>
+    <string name="hc_simple_2">In the centre, by itself: map and guidance, charging or weather.</string>
+    <string name="hc_std_t">Everything at a glance</string>
+    <string name="hc_std_1">Six widgets: climate, map, media, energy, weather…</string>
+    <string name="hc_std_2">Pinch the screen to choose and move them.</string>
+    <string name="hc_big_t">Bigger, easier to read</string>
+    <string name="hc_big_1">Fewer widgets, everything a third bigger.</string>
+    <string name="hc_big_2">The same widgets as Standard.</string>
+    <string name="hc_radar">Speed cameras</string>
+    <string name="hc_more">+ more</string>
+    <string name="hc_later">You can change it at any time in Settings &gt; Home.</string>
+    <string name="hc_continue">Continue</string>
 </resources>

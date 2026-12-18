@@ -918,8 +918,7 @@
     <string name="tu_home_1">Nahradit domovskou obrazovku SAIC: MG4Dash se otevře při spuštění a tlačítkem Domů. Nic se neodinstaluje.</string>
     <string name="tu_home_2">Servisní režim na stejném místě: původní domovská obrazovka zpět jedním klepnutím.</string>
     <string name="tu_layouts_t">Rozvržení domovské obrazovky</string>
-    <string name="tu_layouts_1">Nastavení › Domů: Standardní, Velké zobrazení (vše o třetinu větší) nebo Jednoduché (tři velké panely), každé s vlastními rozvrženími.</string>
-    <string name="tu_layouts_2">Sevřete domovskou obrazovku a vyberte widgety pro každé místo.</string>
+    <string name="tu_layouts_1">Sevřete domovskou obrazovku a vyberte rozvržení, widgety vyberte a přesuňte.</string>
     <string name="tu_bar_t">Boční lišta</string>
     <string name="tu_bar_bottom_t">Spodní lišta</string>
     <string name="tu_bar_1">Klepnutí: stránka MG4Dash. Dlouhé podržení: vlastní obrazovka vozu (vozidlo, klimatizace, nabíjení, telefon, nastavení).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Spustit nabíjení</string>
     <string name="sh_charge_stop">Zastavit nabíjení</string>
     <string name="sc_call">Zavolat kontaktu</string>
+    <string name="hc_title">Vyberte si domovskou obrazovku</string>
+    <string name="hc_simple_t">Jen to podstatné</string>
+    <string name="hc_simple_1">Klimatizace, jízdní režimy a energie, média, tři zkratky.</string>
+    <string name="hc_simple_2">Uprostřed, samo od sebe: mapa a navigace, nabíjení nebo počasí.</string>
+    <string name="hc_std_t">Vše na první pohled</string>
+    <string name="hc_std_1">Šest widgetů: klimatizace, mapa, média, energie, počasí…</string>
+    <string name="hc_std_2">Sevřením obrazovky je vyberete a přesunete.</string>
+    <string name="hc_big_t">Větší, lépe čitelné</string>
+    <string name="hc_big_1">Méně widgetů, vše o třetinu větší.</string>
+    <string name="hc_big_2">Stejné widgety jako Standardní.</string>
+    <string name="hc_radar">Radary</string>
+    <string name="hc_more">+ další</string>
+    <string name="hc_later">Kdykoli to změníte v Nastavení &gt; Domů.</string>
+    <string name="hc_continue">Pokračovat</string>
 </resources>

@@ -63,13 +63,13 @@ object Themes {
         R.style.MgSoftLitLight_Indigo, R.style.MgSoftLitLight_LightBlue, R.style.MgSoftLitLight_Sky)
 
     /** The background, the button colour and the style chosen, laid over [theme], in the dark or the [light] look. */
-    fun lay(theme: android.content.res.Resources.Theme, context: Context, light: Boolean) {
+    fun lay(theme: android.content.res.Resources.Theme, context: Context, light: Boolean, soft: Boolean = Prefs(context).softStyle) {
         val p = Prefs(context)
         val bg = p.themeBackground.takeIf { it in SOFT.indices } ?: 0
         val accent = p.themeAccent.takeIf { it in SOFT_LIT.indices } ?: DEFAULT_ACCENT
         theme.applyStyle((if (light) BACKGROUNDS_LIGHT else BACKGROUNDS)[bg], true)
         theme.applyStyle((if (light) ACCENTS_LIGHT else ACCENTS)[accent], true)
-        if (!p.softStyle) return
+        if (!soft) return
         theme.applyStyle(R.style.MgSoftShape, true)
         theme.applyStyle((if (light) SOFT_LIGHT else SOFT)[bg], true)
         theme.applyStyle((if (light) SOFT_LIT_LIGHT else SOFT_LIT)[accent], true)
@@ -234,6 +234,12 @@ object Themes {
             if (big) theme.applyStyle(if (light) R.style.MgBigLight else R.style.MgBigDark, true)
         }
     }
+
+    /** [context] in the dark Soft style, or the dark Classic one, whatever the choices (the home chooser, a new install's). */
+    fun soft(context: Context): Context = dark(context, soft = true)
+    fun classic(context: Context): Context = dark(context, soft = false)
+    private fun dark(context: Context, soft: Boolean) =
+        android.view.ContextThemeWrapper(context, R.style.Theme_MG4Launcher).apply { lay(theme, context, light = false, soft = soft) }
 
     /** The big numbers' font: light, regular in Grand affichage (its theme overlay). */
     fun valueFont(context: Context): android.graphics.Typeface {

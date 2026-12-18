@@ -37,7 +37,7 @@ object SettingsBackup {
     internal val LOCAL = setOf(
         "update_skipped", "upd_checked_at", "upd_new_app", "upd_new_rd", "radio_dash_pending", "radio_dash_version",
         "valet_mode", "fell_back", "stock_home", "alive_at", "warmup_boot", "settings_tab", "conn_migrated", "last_night",
-        "mock_offline", "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "map_floating", "web_floating",
+        "mock_offline", "last_playing", "last_playing_at", "playing_before", "tutorial_pending", app.mg4dash.ui.HomeChooser.PENDING, "map_floating", "web_floating",
         "rhd_cached", "hvac", "manual_dir", "manual_fan", "manual_recirc", "ac_cycle_active", "climhold_scheduled", "last_soc",
         "weather_code", "radar_isa_log", "radar_isa_write",
         BatteryStore.COPY, BatteryStore.NMC_SEEN,   // this car's battery (the shared key's copy, the NMC seen)

@@ -99,6 +99,9 @@ class SimpleHomeShots {
         bench.look(home(a), ProjectionTileCard.Look.FACE); bench.nav.value = bench.turn; page(a, Page.ENERGY); save(a, "3_energy_guidance_$end")
         bench.nav.value = null; bench.charging(); page(a, Page.CLIMATE); save(a, "4_climate_charge_$end")
     }
+    /** The Simple picture of the home chooser (ui/HomeChooser.kt). */
+    @Test fun chooserSimple() { val a = open { putString("sc_102", "ha|light.porch|Porch") }; page(a, Page.CLIMATE); aa(a); save(a, "chooser_simple") }
+
     @Test fun softDark() = states(2, false)
     @Test fun softLight() = states(2, true)
     @Test fun classicDark() = states(1, false)

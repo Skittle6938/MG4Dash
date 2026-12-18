@@ -918,8 +918,7 @@
     <string name="tu_home_1">SAIC ana ekranını değiştir: MG4Dash açılışta ve Ana ekran tuşuyla açılır. Hiçbir şey kaldırılmaz.</string>
     <string name="tu_home_2">Bakım modu, aynı yerde: orijinal ana ekran tek dokunuşla geri gelir.</string>
     <string name="tu_layouts_t">Ana ekran yerleşimi</string>
-    <string name="tu_layouts_1">Ayarlar › Ana ekran: Standart, Büyük ekran (her şey üçte bir daha büyük) veya Basit (üç büyük panel), her biri kendi yerleşimleriyle.</string>
-    <string name="tu_layouts_2">Her yerin widget\'larını seçmek için ana ekranı kıstırın.</string>
+    <string name="tu_layouts_1">Yerleşimi seçmek, widget\'ları seçip taşımak için ana ekranı kıstırın.</string>
     <string name="tu_bar_t">Yan çubuk</string>
     <string name="tu_bar_bottom_t">Alt çubuk</string>
     <string name="tu_bar_1">Dokun: MG4Dash sayfası. Uzun bas: aracın orijinal ekranı (araç, klima, şarj, telefon, ayarlar).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Şarjı başlat</string>
     <string name="sh_charge_stop">Şarjı durdur</string>
     <string name="sc_call">Bir kişiyi ara</string>
+    <string name="hc_title">Ana ekranınızı seçin</string>
+    <string name="hc_simple_t">Yalnızca gerekenler</string>
+    <string name="hc_simple_1">Klima, sürüş modları ve enerji, medya, üç kısayol.</string>
+    <string name="hc_simple_2">Ortada, kendiliğinden: harita ve yol tarifi, şarj veya hava durumu.</string>
+    <string name="hc_std_t">Her şey bir bakışta</string>
+    <string name="hc_std_1">Altı widget: klima, harita, medya, enerji, hava durumu…</string>
+    <string name="hc_std_2">Seçmek ve taşımak için ekranı kıstırın.</string>
+    <string name="hc_big_t">Daha büyük, daha okunaklı</string>
+    <string name="hc_big_1">Daha az widget, her şey üçte bir daha büyük.</string>
+    <string name="hc_big_2">Standart ile aynı widget\'lar.</string>
+    <string name="hc_radar">Radarlar</string>
+    <string name="hc_more">+ fazlası</string>
+    <string name="hc_later">İstediğiniz zaman Ayarlar &gt; Ana ekran bölümünden değiştirebilirsiniz.</string>
+    <string name="hc_continue">Devam</string>
 </resources>

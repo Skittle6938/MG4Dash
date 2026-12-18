@@ -29,12 +29,12 @@ import java.util.concurrent.TimeUnit
 class KaraokeShots {
     private val ctx get() = RuntimeEnvironment.getApplication()
 
-    private fun cache(artist: String, title: String, found: Boolean = true, plainOnly: Boolean = false) {
+    private fun cache(artist: String, title: String, found: Boolean = true, plainOnly: Boolean = false, lines: List<String>? = null) {
         val key = LyricsRepo.key(artist, title)
         val name = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
         val dir = File(ctx.filesDir, "lyrics").apply { mkdirs() }
         // Placeholder lines, not real lyrics
-        val lrc = (0 until 16).joinToString("\n") { i -> String.format("[00:%02d.00]Placeholder lyric line number %d of the song", i * 4, i + 1) }
+        val lrc = lines?.withIndex()?.joinToString("\n") { (i, l) -> String.format("[00:%02d.00]%s", i * 4, l) } ?: (0 until 16).joinToString("\n") { i -> String.format("[00:%02d.00]Placeholder lyric line number %d of the song", i * 4, i + 1) }
         File(dir, "$name.json").writeText(JSONObject().apply {
             put("artistName", artist); put("trackName", title); put("plainLyrics", JSONObject.NULL)
             // Not found: what the card shows when the search gave nothing ("No lyrics found")
@@ -106,6 +106,23 @@ class KaraokeShots {
         idle(800)
         save(dialog.window!!.decorView, "karaoke_picker_$t.png", 1200, 640)
         dialog.dismiss()
+    }
+
+    /** The lyrics picture of the home chooser (ui/HomeChooser.kt): lines written for it. */
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun chooser() {
+        app.mg4dash.system.Prefs(ctx).raw.edit().clear().putInt("theme_mode", 1).commit()
+        cache("Velvet Avenue", "Midnight Boulevard", lines = listOf("Headlights on the water", "The city hums below", "We take the long way home", "With nowhere else to go", "Let the radio play", "Until the morning light"))
+        LyricsRepo.start(ctx); app.mg4dash.media.LyricsChoices.clear()
+        val now = MediaHub.NowPlaying(available = true, packageName = "test.player", title = "Midnight Boulevard", artist = "Velvet Avenue", playing = true, durationMs = 180_000, positionMs = 4_500)
+        setNow(now)
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get()
+        app.mg4dash.ui.Themes.apply(a)
+        val card = LyricsCard(a)
+        val holder = FrameLayout(a).apply { setBackgroundColor(app.mg4dash.ui.Themes.color(a, app.mg4dash.R.color.bg_bottom)) }
+        holder.addView(card, FrameLayout.LayoutParams(594, 331)); a.setContentView(holder)
+        card.shown(true); card.show(now); idle(1500)
+        save(holder, "chooser_lyrics.png", 594, 331)
+        card.shown(false)
     }
 
     /** Plain lyrics only (27/11): their size in the karaoke. */

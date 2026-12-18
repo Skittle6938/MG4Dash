@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (savedInstanceState == null) {
                 app.mg4dash.sound.SoundTrigger.onBootOrAppStart(this)
             }
+            openTour(savedInstanceState == null)
             return
         }
         registerReceiver(callChanged, android.content.IntentFilter("android.bluetooth.headsetclient.profile.action.AG_CALL_CHANGED"))
@@ -173,8 +174,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (savedInstanceState?.getBoolean(KEY_MAP_FULL) == true || mapFullOnRecreate) b.mapCard.post { setMapFullscreen(true) }
         mapFullOnRecreate = false
         // Gesture tutorial: once after a first install, or when asked from the settings
-        if (savedInstanceState == null && intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true) b.root.post { app.mg4dash.ui.Tutorial.show(this) }
-        else if (savedInstanceState == null) app.mg4dash.ui.Tutorial.showIfPending(this)
+        openTour(savedInstanceState == null)
         // Cards' edit mode asked from Settings › Home (#97)
         if (savedInstanceState == null && intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) b.root.post { editCards() }
         // Layout changed in the edit mode (#38): back in it over the new grid
@@ -396,6 +396,16 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
      * Gesture tour (#97): each step points at the place its widget has now. The trip, power and phone
      * step goes to their place if it has several cards, otherwise to another place with several (not the map's).
      */
+    /**
+     * The gesture tour asked from the settings, or still to see ([fresh]: home opened, not rebuilt). On a new install the
+     * choice of the home screen comes first, and comes back when home is rebuilt under it.
+     */
+    private fun openTour(fresh: Boolean) {
+        val tour = app.mg4dash.ui.Tutorial
+        if (fresh && intent?.getBooleanExtra(tour.EXTRA_SHOW, false) == true) { window.decorView.post { tour.show(this) }; return }
+        if (fresh || tour.reopen || app.mg4dash.ui.HomeChooser.pending(this)) tour.showIfPending(this)
+    }
+
     override fun tutorialView(id: Int): View? {
         if (simpleMode) return null
         fun place(f: SlotFrame?) = f?.box

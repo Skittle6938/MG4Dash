@@ -918,8 +918,7 @@
     <string name="tu_home_1">Remplacer l\'accueil SAIC : MG4Dash s\'ouvre au démarrage et avec la touche Accueil. Rien n\'est désinstallé.</string>
     <string name="tu_home_2">Mode maintenance, au même endroit : l\'accueil d\'origine revient en un appui.</string>
     <string name="tu_layouts_t">Disposition de l\'accueil</string>
-    <string name="tu_layouts_1">Réglages › Accueil : Standard, Grand affichage (tout un tiers plus grand) ou Épuré (trois grands volets), chacun avec ses dispositions.</string>
-    <string name="tu_layouts_2">Pincez l\'accueil pour choisir les widgets de chaque emplacement.</string>
+    <string name="tu_layouts_1">Pincez l\'accueil pour choisir sa disposition, puis choisir et déplacer les widgets.</string>
     <string name="tu_bar_t">Barre latérale</string>
     <string name="tu_bar_bottom_t">Barre du bas</string>
     <string name="tu_bar_1">Appui court : la page MG4Dash. Appui long : l\'écran d\'origine de la voiture (véhicule, clim, recharge, téléphone, réglages).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Lancer la charge</string>
     <string name="sh_charge_stop">Arrêter la charge</string>
     <string name="sc_call">Appeler un contact</string>
+    <string name="hc_title">Choisissez votre écran d\'accueil</string>
+    <string name="hc_simple_t">L\'essentiel, rien de plus</string>
+    <string name="hc_simple_1">Clim, modes de conduite et énergie, média, trois raccourcis.</string>
+    <string name="hc_simple_2">Au centre, tout seul : carte et guidage, recharge ou météo.</string>
+    <string name="hc_std_t">Tout en un coup d\'œil</string>
+    <string name="hc_std_1">Six widgets : clim, carte, média, énergie, météo…</string>
+    <string name="hc_std_2">Pincez l\'écran pour les choisir et les déplacer.</string>
+    <string name="hc_big_t">Plus grand, plus lisible</string>
+    <string name="hc_big_1">Moins de widgets, tout un tiers plus grand.</string>
+    <string name="hc_big_2">Les mêmes widgets que Standard.</string>
+    <string name="hc_radar">Radars</string>
+    <string name="hc_more">+ plus</string>
+    <string name="hc_later">Modifiable à tout moment dans Réglages &gt; Accueil.</string>
+    <string name="hc_continue">Continuer</string>
 </resources>

@@ -85,7 +85,7 @@ object Profiles {
         // The joystick's long presses on the climate (one choice for the car)
         "wheel_climate_long",
         // The state of the moment
-        "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "tutorial_shortcuts_seen",
+        "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "tutorial_shortcuts_seen", app.mg4dash.ui.HomeChooser.PENDING,
     )
 
     /** Shared, by family: the energy monitor, the consumption curve, the car's windows, the trips list, the tutorial's steps seen. */

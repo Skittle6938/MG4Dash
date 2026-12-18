@@ -31,9 +31,10 @@ object Tutorial {
     /** [homePanel]: the settings' "Home screen" panel reproduced in the bubble (its two buttons). */
     /** [bottomTitle]: title when the bar is the bottom one. */
     /** [wide]: a wider bubble, for long lines (the detached windows' steps). */
+    /** [widgets]: about the widgets and their places, left out of the tour in the Simple style, which has none. */
     private class Step(val target: Int?, val title: Int, val lines: List<Int>, val images: List<Pair<Int, Int>> = emptyList(),
                        val swipes: String = "", val homePanel: Boolean = false, val bottomTitle: Int? = null,
-                       val wide: Boolean = false) {
+                       val wide: Boolean = false, val widgets: Boolean = false) {
         /** Width of the bubble, in dp: wider for the layout miniatures and the long lines. */
         val width get() = if (images.isEmpty() && !wide) 760 else 1000
     }
@@ -58,13 +59,12 @@ object Tutorial {
         Step(null, R.string.tu_welcome_t, listOf(R.string.tu_welcome_1)),
         // Replace SAIC home, and Maintenance mode to go back to stock
         Step(null, R.string.tu_home_t, listOf(R.string.tu_home_1, R.string.tu_home_2), homePanel = true),
-        // Simple, or one of the layouts with its widgets (#97)
-        Step(null, R.string.tu_layouts_t, listOf(R.string.tu_layouts_1, R.string.tu_layouts_2), listOf(
-            R.drawable.tu_layout_simple to R.string.st_style_simple,
+        // One of the layouts with its widgets (#97); the style itself is chosen before the tour (HomeChooser)
+        Step(null, R.string.tu_layouts_t, listOf(R.string.tu_layouts_1), listOf(
             R.drawable.tu_layout_full to R.string.ly_full,
             R.drawable.tu_layout_band_top to R.string.ly_band_top,
             R.drawable.tu_layout_square_right to R.string.ly_square_right,
-        )),
+        ), widgets = true),
         // The bar in use: vertical (side) or at the bottom
         Step(R.id.dock, R.string.tu_bar_t, listOf(R.string.tu_bar_1, R.string.tu_bar_2, R.string.tu_bar_3), bottomTitle = R.string.tu_bar_bottom_t),
         // Shortcuts menu pulled down from the very top, over every app; shown alone once to those who update
@@ -73,14 +73,20 @@ object Tutorial {
         Step(R.id.climateCard, R.string.tu_climate_t, listOf(R.string.tu_climate_1, R.string.tu_climate_2)),
         Step(R.id.energyCard, R.string.tu_energy_t, listOf(R.string.tu_energy_1, R.string.tu_energy_2)),
         // The map, and the web app or an app in a card, at rest until a touch wakes them (#98)
-        Step(R.id.mapCard, R.string.tu_map_t, listOf(R.string.tu_map_1, R.string.tu_map_2, R.string.tu_map_3), swipes = "H"),
+        Step(R.id.mapCard, R.string.tu_map_t, listOf(R.string.tu_map_1, R.string.tu_map_2, R.string.tu_map_3), swipes = "H", widgets = true),
         MUSIC_STEP,
         // Any widget with several cards (the trip, power and phone one first)
-        Step(R.id.secondaryCard, R.string.tu_widget_t, listOf(R.string.tu_widget_1, R.string.tu_widget_2, R.string.tu_widget_3), swipes = "H"),
+        Step(R.id.secondaryCard, R.string.tu_widget_t, listOf(R.string.tu_widget_1, R.string.tu_widget_2, R.string.tu_widget_3), swipes = "H", widgets = true),
         // Edit mode (#97): pinch the home screen; the web app's and the App card's double tap, detached windows (#98)
-        Step(null, R.string.tu_cards_t, listOf(R.string.tu_cards_1, R.string.tu_cards_2, R.string.tu_cards_3), wide = true),
+        Step(null, R.string.tu_cards_t, listOf(R.string.tu_cards_1, R.string.tu_cards_2, R.string.tu_cards_3), wide = true, widgets = true),
         Step(null, R.string.tu_end_t, listOf(R.string.tu_end_1)),
     )
+
+    /** The steps for the home in use. */
+    private fun steps(context: android.content.Context) = if (Prefs(context).homeStyle == Prefs.STYLE_SIMPLE) STEPS.filter { !it.widgets } else STEPS
+
+    /** Home is being rebuilt for the style just chosen ([HomeChooser]): the tour opens over it. */
+    @Volatile internal var reopen = false
 
     /** Number of steps, and the Music step's index (screenshot tests). */
     internal val stepCount get() = STEPS.size
@@ -92,9 +98,11 @@ object Tutorial {
      */
     fun showIfPending(activity: Activity) {
         val p = Prefs(activity)
+        if (HomeChooser.pending(activity)) { activity.window.decorView.post { HomeChooser.show(activity) }; return }
+        if (reopen) { reopen = false; activity.window.decorView.post { show(activity) }; return }
         if (p.raw.getBoolean("tutorial_pending", false)) { activity.window.decorView.post { show(activity) }; return }
-        if (p.shortcutsMenu && !p.raw.getBoolean(SHORTCUTS_SEEN, false))
-            activity.window.decorView.post { show(activity, STEPS.indexOf(SHORTCUTS_STEP), only = true) }
+        if (p.homeStyle != Prefs.STYLE_SIMPLE && p.shortcutsMenu && !p.raw.getBoolean(SHORTCUTS_SEEN, false))
+            activity.window.decorView.post { show(activity, steps(activity).indexOf(SHORTCUTS_STEP), only = true) }
     }
 
     private const val SHORTCUTS_SEEN = "tutorial_shortcuts_seen"
@@ -117,6 +125,7 @@ object Tutorial {
     const val EXTRA_SHOW = "show_tutorial"
 
     private class Overlay(val activity: Activity, var index: Int, val only: Boolean = false) : FrameLayout(activity) {
+        private val steps = steps(activity)
         private val d = resources.displayMetrics.density
         private fun dp(v: Int) = (v * d).toInt()
         private val accent = Themes.color(context, R.color.accent_action)
@@ -180,7 +189,7 @@ object Tutorial {
         }
 
         private fun render() {
-            val step = STEPS[index]
+            val step = steps[index]
             bubble.removeAllViews()
             // Fixed width bubble (text), wider for the layout miniatures
             bubble.layoutParams = (bubble.layoutParams as LayoutParams).apply { width = dp(step.width) }
@@ -216,9 +225,9 @@ object Tutorial {
             }
             val bottom = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             // A step alone (news after an update): no counter, a single button
-            val last = only || index == STEPS.size - 1
+            val last = only || index == steps.size - 1
             if (!last) bottom.addView(button(R.string.tu_skip, false) { done(activity) })
-            bottom.addView(text(if (only) "" else "${index + 1} / ${STEPS.size}", 22f, Themes.color(context, R.color.text_title)).apply { gravity = Gravity.CENTER },
+            bottom.addView(text(if (only) "" else "${index + 1} / ${steps.size}", 22f, Themes.color(context, R.color.text_title)).apply { gravity = Gravity.CENTER },
                 LinearLayout.LayoutParams(0, -2, 1f))
             // Back to the previous step (14/11)
             if (!only && index > 0) bottom.addView(button(R.string.tu_prev, false) { index--; render() },
@@ -232,7 +241,7 @@ object Tutorial {
 
         /** The vertical bar carries the dock's id too (Dock.mount): the bar in use is found either way. */
         private fun target(): View? {
-            val id = STEPS[index].target ?: return null
+            val id = steps[index].target ?: return null
             fun View.visible() = takeIf { it.isShown && it.width > 0 }
             (activity as? Places)?.tutorialView(id)?.visible()?.let { return it }
             return activity.findViewById<View>(id)?.visible()
@@ -258,7 +267,7 @@ object Tutorial {
          */
         private fun placeBubble() {
             val margin = dp(16); val gap = dp(64)
-            val base = dp(STEPS[index].width)
+            val base = dp(steps[index].width)
             val maxH = height - 2 * margin
             fun heightAt(w: Int): Int {
                 bubble.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -330,7 +339,7 @@ object Tutorial {
          * followed by a translucent arrow. The [Step.swipes] directions follow each other (1.6 s each).
          */
         private fun drawSwipes(canvas: Canvas) {
-            val sw = STEPS[index].swipes
+            val sw = steps[index].swipes
             if (sw.isEmpty()) return
             val cycle = 1600L
             val t = android.os.SystemClock.uptimeMillis()

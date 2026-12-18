@@ -74,6 +74,19 @@ class CarCardShots {
         } finally { CarCard.debugMode = null; CarCard.debugKw = null; prefs.edit().remove("theme_mode").commit(); look.threeQuarter = true }
     }
 
+    /** The car picture of the home chooser (ui/HomeChooser.kt). */
+    @Test fun chooser() {
+        app.mg4dash.system.Prefs(ctx).raw.edit().putInt("theme_mode", 1).commit()
+        val act = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val card = CarCard(act)
+        val frame = FrameLayout(act).apply { setBackgroundResource(R.drawable.bg_panel); addView(card, FrameLayout.LayoutParams(-1, -1)) }
+        act.setContentView(FrameLayout(act).apply { addView(frame, FrameLayout.LayoutParams(594, 331)) })
+        card.shown(true); idle(3_000)
+        val bmp = Bitmap.createBitmap(594, 331, Bitmap.Config.ARGB_8888); frame.draw(Canvas(bmp))
+        File("build/screenshots/chooser_car.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        card.shown(false)
+    }
+
     /** The film over the car, frames 0 to 44 and plugged in, one sheet per view and mode (full size, cropped on the plug). */
     @Test fun film() {
         val look = CarLook(ctx)

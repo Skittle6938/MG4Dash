@@ -918,8 +918,7 @@
     <string name="tu_home_1">Sostituisci home SAIC: MG4Dash si apre all\'avvio e con il tasto Home. Niente viene disinstallato.</string>
     <string name="tu_home_2">Modalità manutenzione, nello stesso punto: la home originale torna con un tocco.</string>
     <string name="tu_layouts_t">Disposizione della home</string>
-    <string name="tu_layouts_1">Impostazioni › Home: Standard, Visualizzazione grande (tutto un terzo più grande) o Semplice (tre grandi pannelli), ognuno con i suoi schemi.</string>
-    <string name="tu_layouts_2">Pizzica la home per scegliere i widget di ogni posto.</string>
+    <string name="tu_layouts_1">Pizzica la home per scegliere la disposizione e per scegliere e spostare i widget.</string>
     <string name="tu_bar_t">Barra laterale</string>
     <string name="tu_bar_bottom_t">Barra in basso</string>
     <string name="tu_bar_1">Tocca: la pagina MG4Dash. Pressione lunga: la schermata originale dell\'auto (veicolo, clima, ricarica, telefono, impostazioni).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Avvia la ricarica</string>
     <string name="sh_charge_stop">Ferma la ricarica</string>
     <string name="sc_call">Chiama un contatto</string>
+    <string name="hc_title">Scegli la tua schermata home</string>
+    <string name="hc_simple_t">Solo l\'essenziale</string>
+    <string name="hc_simple_1">Clima, modalità di guida ed energia, multimedia, tre scorciatoie.</string>
+    <string name="hc_simple_2">Al centro, in automatico: mappa e guida, ricarica o meteo.</string>
+    <string name="hc_std_t">Tutto a colpo d\'occhio</string>
+    <string name="hc_std_1">Sei widget: clima, mappa, multimedia, energia, meteo…</string>
+    <string name="hc_std_2">Pizzica lo schermo per sceglierli e spostarli.</string>
+    <string name="hc_big_t">Più grande, più leggibile</string>
+    <string name="hc_big_1">Meno widget, tutto un terzo più grande.</string>
+    <string name="hc_big_2">Gli stessi widget di Standard.</string>
+    <string name="hc_radar">Autovelox</string>
+    <string name="hc_more">+ altri</string>
+    <string name="hc_later">Puoi cambiarla in qualsiasi momento in Impostazioni &gt; Home.</string>
+    <string name="hc_continue">Continua</string>
 </resources>

@@ -918,8 +918,7 @@
     <string name="tu_home_1">SAIC-Startbildschirm ersetzen: MG4Dash öffnet sich beim Start und mit der Home-Taste. Nichts wird deinstalliert.</string>
     <string name="tu_home_2">Wartungsmodus, an derselben Stelle: der Original-Startbildschirm mit einem Tippen zurück.</string>
     <string name="tu_layouts_t">Aufbau der Startseite</string>
-    <string name="tu_layouts_1">Einstellungen › Startseite: Standard, Große Anzeige (alles ein Drittel größer) oder Schlicht (drei große Felder), jeweils mit eigenen Anordnungen.</string>
-    <string name="tu_layouts_2">Startbildschirm zusammenziehen, um die Widgets jedes Platzes zu wählen.</string>
+    <string name="tu_layouts_1">Startseite mit zwei Fingern zusammenziehen, um den Aufbau zu wählen sowie Widgets zu wählen und zu verschieben.</string>
     <string name="tu_bar_t">Seitenleiste</string>
     <string name="tu_bar_bottom_t">Untere Leiste</string>
     <string name="tu_bar_1">Tippen: die MG4Dash-Seite. Lang drücken: der Originalbildschirm des Autos (Fahrzeug, Klima, Laden, Telefon, Einstellungen).</string>
@@ -1977,4 +1976,18 @@
     <string name="sh_charge_start">Laden starten</string>
     <string name="sh_charge_stop">Laden stoppen</string>
     <string name="sc_call">Kontakt anrufen</string>
+    <string name="hc_title">Startseite auswählen</string>
+    <string name="hc_simple_t">Nur das Wesentliche</string>
+    <string name="hc_simple_1">Klima, Fahrmodi und Energie, Medien, drei Verknüpfungen.</string>
+    <string name="hc_simple_2">In der Mitte, ganz von selbst: Karte und Navigation, Laden oder Wetter.</string>
+    <string name="hc_std_t">Alles auf einen Blick</string>
+    <string name="hc_std_1">Sechs Widgets: Klima, Karte, Medien, Energie, Wetter…</string>
+    <string name="hc_std_2">Zum Auswählen und Verschieben den Bildschirm zusammenziehen.</string>
+    <string name="hc_big_t">Größer, besser lesbar</string>
+    <string name="hc_big_1">Weniger Widgets, alles ein Drittel größer.</string>
+    <string name="hc_big_2">Dieselben Widgets wie bei Standard.</string>
+    <string name="hc_radar">Blitzer</string>
+    <string name="hc_more">+ mehr</string>
+    <string name="hc_later">Jederzeit änderbar unter Einstellungen &gt; Startseite.</string>
+    <string name="hc_continue">Weiter</string>
 </resources>

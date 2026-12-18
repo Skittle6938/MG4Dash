@@ -507,6 +507,12 @@ class ScreenshotTest {
         paris()
         shoot(MainActivity::class.java, "home.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline())) { recentTrips(it); projectionPicture(it) }
     }
+    /** The Standard picture of the home chooser (ui/HomeChooser.kt), without a trip widget; Simple's is in SimpleHomeShots, Large display's is the README's. */
+    @Test fun chooserStandard() {
+        cardsOf("full", "tl=climate;tc=aa,map,consumption,shortcuts;tr=media;bl=energy;bc=hourly,daily;br=power,phone", "tc" to "aa", "br" to "power")
+        paris()
+        shoot(MainActivity::class.java, "chooser_standard.png", bluetooth("Midnight Boulevard", "Velvet Avenue", "Neon Skyline", neonSkyline())) { projectionPicture(it) }
+    }
     @Test fun climate() = shoot(ClimateActivity::class.java, "climate.png")
     @Test fun vehicle() = shoot(app.mg4dash.pages.VehicleActivity::class.java, "vehicle.png")
     @Test fun appsPage() = shoot(app.mg4dash.apps.AppsActivity::class.java, "apps_page.png")
@@ -1632,16 +1638,7 @@ class ScreenshotTest {
         }
         listOf(HL.FULL to "tu_layout_full", HL.BAND_TOP to "tu_layout_band_top", HL.SQUARE_RIGHT to "tu_layout_square_right")
             .forEach { (layout, name) -> mini(layoutHome(layout, null, 1), name) }
-        // Simple: three panes, its two shortcuts (filled, as in home_simple.png) and the weather
-        org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
-            .putInt("theme_mode", 1).putInt("home_style", 1).remove("home_layout")
-            .putString("sc_100", "ha|cover.gate|Gate").putString("sc_101", "ha|cover.garage_door|Garage").commit()
-        lastHome?.let { runCatching { it.pause().stop().destroy() } }
-        val ctl = Robolectric.buildActivity(MainActivity::class.java).setup()
-        lastHome = ctl
-        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
-        mini(ctl.get(), "tu_layout_simple")
-        org.junit.Assert.assertEquals(4, dir.listFiles { f -> f.name.startsWith("tu_layout_") }!!.size)
+        org.junit.Assert.assertEquals(3, dir.listFiles { f -> f.name.startsWith("tu_layout_") }!!.size)
     }
 
     @Test @Config(qualifiers = "fr-w1920dp-h720dp-land-mdpi") fun layoutsFinal() {

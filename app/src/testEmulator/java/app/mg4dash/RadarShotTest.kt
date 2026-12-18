@@ -65,6 +65,12 @@ class RadarShotTest {
     }
 
     @Test fun mediumInZone() = shot("tl=climate;tc=radar;tr=media;bl=energy;bc=hourly,daily;br=trip,power,phone", "full", inZoneStrong, "radar_medium_zone.png")
+    /** The speed camera picture of the home chooser (ui/HomeChooser.kt): the card alone. */
+    @Test @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi") fun chooser() {
+        shot("tl=climate;tc=radar;tr=media;bl=energy;bc=hourly,daily;br=power,phone", "full", inZoneStrong, "radar_chooser_home.png")
+        val home = android.graphics.BitmapFactory.decodeFile("build/screenshots/radar_chooser_home.png")
+        File("build/screenshots/chooser_radar.png").outputStream().use { Bitmap.createBitmap(home, 703, 13, 593, 331).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
     @Test fun smallLight() = shot("tl=climate;tc=map,consumption,shortcuts;tr=media;bl=energy;bc=radar;br=trip,power,phone", "full", light, "radar_small_light.png")
     @Test fun wideLight() = shot("w=radar;tr=climate;bl=energy;bc=hourly,daily;br=trip,power,phone", "band_top", light, "radar_wide_light.png")
     @Test fun largeInZone() = shot("g=radar;tr=climate;br=energy,trip,power,phone,hourly,daily", "square_left", inZoneStrong, "radar_large_zone.png")
