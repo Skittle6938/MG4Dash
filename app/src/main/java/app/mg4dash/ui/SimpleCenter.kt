@@ -315,11 +315,16 @@ class SimpleShortcuts(private val a: Activity) {
     private val cells = List(COUNT) { FrameLayout(a) }
     val view: LinearLayout = kit.row().apply { cells.forEachIndexed { i, c -> addView(c, kit.lp(0, -1, 1f, l = if (i > 0) 13 else 0)) } }
 
-    fun render(): Unit = cells.forEachIndexed { n, cell ->
+    fun render() {
+        cells.forEachIndexed { n, cell -> fill(n, cell) }
+        FadeOutline.applyTo(view)
+    }
+
+    private fun fill(n: Int, cell: FrameLayout) {
         val slot = FIRST + n; val s = Shortcuts.get(prefs, slot)
         val edit = View.OnLongClickListener { Shortcuts.edit(a, slot, density = false) { render() }; true }
         cell.removeAllViews()
-        if (s == Shortcuts.Slot.Empty) { cell.addView(empty(slot, edit), FrameLayout.LayoutParams(-1, -1)); return@forEachIndexed }
+        if (s == Shortcuts.Slot.Empty) { cell.addView(empty(slot, edit), FrameLayout.LayoutParams(-1, -1)); return }
         val icon = ImageView(a)
         val label = kit.text("", 28f).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         when (s) {

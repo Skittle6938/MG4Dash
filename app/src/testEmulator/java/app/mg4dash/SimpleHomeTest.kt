@@ -142,6 +142,20 @@ class SimpleHomeTest {
         }
     }
 
+    /** The lit tab keeps its colour through the home's card styling, and the others their card, also once touched. */
+    @Test fun theLitTabStaysLit() {
+        for (style in listOf(1, 2)) {
+            bench.reset(); val a = bench.open { putInt("theme_style", style) }; bench.idle()
+            fun check() = tabs(a).forEach { v ->
+                assertEquals("style $style", v.isSelected, v.background != null)
+                assertEquals("its card, styled", 0f, (v.parent as View).elevation); org.junit.Assert.assertNotNull((v.parent as View).background)
+            }
+            check(); tabs(a).first { !it.isSelected }.performClick(); bench.idle(); bench.layout(a); check()
+            home(a).onResume(); bench.idle(); bench.layout(a); bench.idle()
+            for (c in shortcuts(a)) assertEquals("shortcuts styled again", 0f, c.elevation)
+        }
+    }
+
     /** The bottom row in the 8 languages: no tab nor shortcut name cut. */
     @Test fun theBottomRowFitsInEveryLanguage() {
         for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {

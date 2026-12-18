@@ -99,7 +99,7 @@ class Karaoke(private val context: Context, private val host: Host) {
             setOnClickListener { close() }
         }
         val overlayToggle = ImageButton(activity).apply {
-            setImageResource(R.drawable.ic_lyrics_overlay); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setImageResource(R.drawable.ic_lyrics_overlay); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setPadding(dp(26), dp(26), dp(26), dp(26)); background = roundButton(LyricsOverlay.active)
             isSelected = LyricsOverlay.active
             imageTintList = android.content.res.ColorStateList.valueOf(if (isSelected) Soft.onLit(activity, Themes.select(activity)) else Themes.color(activity, R.color.text_value))

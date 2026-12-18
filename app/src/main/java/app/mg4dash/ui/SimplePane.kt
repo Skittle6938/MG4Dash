@@ -117,6 +117,7 @@ class SimplePane(private val a: Activity) {
         val start = SimplePages.current?.takeIf { it in pages } ?: SimplePages.start(prefs)
         show(start, 0)
         render(CarBridge.state.value)
+        FadeOutline.applyTo(view)
     }
 
     private fun turn(by: Int) { pages.getOrNull(pages.indexOf(page) + by)?.let { show(it, by) } }
@@ -143,12 +144,18 @@ class SimplePane(private val a: Activity) {
         val icon = ImageView(a).apply { setImageResource(p.icon) }
         val text = kit.text("", TAB_SP).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
         val view = kit.row().apply {
-            gravity = Gravity.CENTER; elevation = kit.dp(6).toFloat(); isClickable = true; isFocusable = true
+            gravity = Gravity.CENTER; isClickable = true; isFocusable = true
             contentDescription = a.getString(p.title)
             addView(icon, LinearLayout.LayoutParams(kit.dp(38), kit.dp(38)))
             addView(text, kit.lp(-2, -2, l = 10))
             setOnClickListener { if (page != p) show(p, pages.indexOf(p) - pages.indexOf(page)) }
             addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) post { fit() } }
+        }
+
+        /** The card around, styled with the home's others ([FadeOutline]); the lit look is the touch area's own. */
+        val card = FrameLayout(a).apply {
+            setBackgroundResource(R.drawable.bg_panel); elevation = kit.dp(6).toFloat()
+            addView(view, FrameLayout.LayoutParams(-1, -1))
         }
 
         fun put(value: String) { if (text.text.toString() != value) { text.text = value; fit() } }
@@ -163,18 +170,17 @@ class SimplePane(private val a: Activity) {
 
         fun light(on: Boolean) {
             view.isSelected = on
-            if (on) view.background = GradientDrawable().apply {
+            view.background = if (!on) null else GradientDrawable().apply {
                 cornerRadius = FadeOutline.radiusDp(a) * a.resources.displayMetrics.density; setColor(kit.color(R.color.lit))
                 if (!soft) setStroke(kit.dp(2), Themes.select(a))
-            } else view.setBackgroundResource(R.drawable.bg_panel)
-            view.setPadding(0, 0, 0, 0)
+            }
             val c = if (on) Soft.onLit(a, Themes.select(a)) else kit.color(R.color.text_value)
             icon.setColorFilter(c); text.setTextColor(c)
         }
     }
 
     private fun buildTabs(): View = kit.row().apply {
-        pages.forEachIndexed { i, p -> addView(Tab(p).also { tabs[p] = it }.view, kit.lp(0, -1, 1f, l = if (i > 0) SimpleHome.GAP else 0)) }
+        pages.forEachIndexed { i, p -> addView(Tab(p).also { tabs[p] = it }.card, kit.lp(0, -1, 1f, l = if (i > 0) SimpleHome.GAP else 0)) }
     }
 
     // ── Climate ──
