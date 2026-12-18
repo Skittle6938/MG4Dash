@@ -75,6 +75,7 @@ class VehicleActivity : PageActivity() {
     private var savingSwitch: MiniSwitch? = null
     private var savingText: TextView? = null
     private lateinit var savingRow: View
+    private lateinit var cruise: ShowroomKit.Tile
     private lateinit var lane: ShowroomKit.Tile
     private lateinit var tsr: ShowroomKit.Tile
     private lateinit var udw: ShowroomKit.Tile
@@ -277,8 +278,11 @@ class VehicleActivity : PageActivity() {
 
         col.addView(sk.label(getString(R.string.vh_adas)), kit.lp(-1, -2, l = 4, t = if (tight) 8 else 12))
         val grid = kit.row().apply { isBaselineAligned = false }
+        // #231: off, ACC, TJA in turn, where the car gives it
+        cruise = leftTile(R.string.vh_cruise) { last.cruiseMode?.let { app.mg4dash.system.AidSwitch.set(this, app.mg4dash.system.AidSwitch.Aid.CRUISE, app.mg4dash.car.CruiseMode.next(it), say = false) } }
         lane = leftTile(R.string.vh_lane) { nextLane() }
         aeb = leftTile(R.string.vh_aeb) { nextAeb() }
+        grid.addView(cruise.view, kit.lp(0, -1, 1f, r = 10))
         grid.addView(lane.view, kit.lp(0, -1, 1f, r = 5))
         grid.addView(aeb.view, kit.lp(0, -1, 1f, l = 5))
         col.addView(grid, kit.lp(-1, 0, 1f, t = if (tight) 6 else 8))
@@ -442,6 +446,8 @@ class VehicleActivity : PageActivity() {
         savingRow.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
         savingSwitch?.on = s.enduranceMode == 1
         savingText?.text = VehicleState.onOff(s.enduranceMode)
+        cruise.view.visibility = if (s.cruiseMode == null) View.GONE else View.VISIBLE
+        cruise.value.text = app.mg4dash.car.CruiseMode.label(s.cruiseMode); cruise.dot(s.cruiseMode?.let { it != app.mg4dash.car.CruiseMode.OFF })
         lane.value.text = VehicleState.lasLabel(s.lasMode); lane.dot(s.lasMode?.let { it != 1 })
         aeb.value.text = VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode); aeb.dot(s.fcwState?.let { it == 2 })
         tsr.value.text = VehicleState.onOff(s.tsr); tsr.dot(s.tsr?.let { it == 1 })

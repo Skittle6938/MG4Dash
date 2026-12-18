@@ -8,6 +8,7 @@ import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.DriveSettings
 import app.mg4dash.car.VehicleState
+import app.mg4dash.system.AidSwitch
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 
@@ -53,6 +54,9 @@ object ShortcutTiles {
         BLUETOOTH("bluetooth", R.drawable.ic_sc_bt, R.string.conn_bt),
         /** The speed camera alerter: a touch switches it, a long press opens its window. */
         RADAR("radar", R.drawable.ic_radar, R.string.du_radars),
+        /** #231: ACC and TJA in turn, never off; and the lane keeping modes the car offers in turn. */
+        CRUISE("cruise", R.drawable.ic_sc_cruise, R.string.vh_cruise),
+        LANE("lane", R.drawable.ic_sc_adas, R.string.vh_lane),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -165,8 +169,15 @@ object ShortcutTiles {
             Tile.WIFI -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.WIFI))
             Tile.BLUETOOTH -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.BLUETOOTH))
             Tile.RADAR -> onOff(Prefs(context).radarOn)
+            Tile.CRUISE, Tile.LANE -> aidOf(tile)!!.let { a -> a.read(s)?.let { aidShown(a, it) } ?: Shown("", false, false) }
         }
     }
+
+    private fun aidOf(tile: Tile): AidSwitch.Aid? = when (tile) { Tile.CRUISE -> AidSwitch.Aid.CRUISE; Tile.LANE -> AidSwitch.Aid.LANE; else -> null }
+
+    /** A driving aid's tile (#231): its mode, lit unless off. */
+    internal fun aidShown(a: AidSwitch.Aid, v: Int) =
+        Shown(a.label(v), v != if (a == AidSwitch.Aid.CRUISE) app.mg4dash.car.CruiseMode.OFF else 1, level = v)
 
     /**
      * The engine sound's tile: absent without MG4Zorst 0.2.10 or in maintenance mode; lit while MG4Zorst says the sound
@@ -231,6 +242,7 @@ object ShortcutTiles {
             Tile.WIFI -> if (on) tile.icon else R.drawable.ic_sc_wifi_off
             Tile.BLUETOOTH -> if (on) tile.icon else R.drawable.ic_sc_bt_off
             Tile.RADAR -> if (on) tile.icon else R.drawable.ic_radar_off
+            Tile.LANE -> if (on) tile.icon else R.drawable.ic_sc_adas_off
             else -> tile.icon
         }
     }
@@ -381,6 +393,13 @@ object ShortcutTiles {
                 background { if (!app.mg4dash.system.Radios.set(activity, kind, !on)) main.post { Toasts.show(activity, R.string.sc_radio_refused) } }
             }
             Tile.RADAR -> app.mg4dash.radar.RadarWarner.set(activity, shown?.inverted != true)
+            Tile.CRUISE, Tile.LANE -> {
+                val a = aidOf(tile)!!
+                val target = a.next(s) ?: return null
+                val held = hold(tile, aidShown(a, target))
+                AidSwitch.step(activity, a) { holds.remove(tile) }
+                return held
+            }
             Tile.POWER, Tile.AIDS -> {}
         }
         return next?.let { hold(tile, it) }

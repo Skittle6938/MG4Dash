@@ -47,7 +47,7 @@ class ProfileTowingTest {
             assertTrue("$f without towing", ProfileVehicle.applies(f, towing = false))
         }
         for (f in PresetField.values().filter { it !in ProfileVehicle.TOWING_HELD }) assertTrue("$f always", ProfileVehicle.applies(f, towing = true))
-        assertEquals(setOf(PresetField.LANE, PresetField.FCW), ProfileVehicle.TOWING_CUT)
+        assertEquals(setOf(PresetField.CRUISE, PresetField.LANE, PresetField.FCW), ProfileVehicle.TOWING_CUT)
     }
 
     @Test fun towingReadFromTheCar() {

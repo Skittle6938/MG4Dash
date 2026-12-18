@@ -1442,13 +1442,14 @@ object CarBridge {
 
     private fun VehicleState.drive(field: String): Int? = when (field) {
         "driveMode" -> driveMode; "regenLevel" -> regenLevel; "onePedal" -> onePedal; "steeringMode" -> steeringMode
-        "brakePedalMode" -> brakePedalMode; "lasMode" -> lasMode; "fcwState" -> fcwState; "fcwBrakeMode" -> fcwBrakeMode; "enduranceMode" -> enduranceMode; "tsr" -> tsr; "udw" -> udw; "overSpeedSound" -> overSpeedSound
+        "brakePedalMode" -> brakePedalMode; "cruiseMode" -> cruiseMode; "lasMode" -> lasMode; "fcwState" -> fcwState; "fcwBrakeMode" -> fcwBrakeMode; "enduranceMode" -> enduranceMode; "tsr" -> tsr; "udw" -> udw; "overSpeedSound" -> overSpeedSound
         else -> assist[DriveSettings.Assist.byName[field]]
     }
 
     private fun VehicleState.drive(field: String, v: Int?): VehicleState = when (field) {
         "driveMode" -> copy(driveMode = v); "regenLevel" -> copy(regenLevel = v); "onePedal" -> copy(onePedal = v)
         "steeringMode" -> copy(steeringMode = v); "brakePedalMode" -> copy(brakePedalMode = v); "lasMode" -> copy(lasMode = v)
+        "cruiseMode" -> copy(cruiseMode = v)
         "fcwState" -> copy(fcwState = v); "fcwBrakeMode" -> copy(fcwBrakeMode = v); "enduranceMode" -> copy(enduranceMode = v)
         "tsr" -> copy(tsr = v); "udw" -> copy(udw = v); "overSpeedSound" -> copy(overSpeedSound = v)
         else -> DriveSettings.Assist.byName[field]?.let { option ->
@@ -1456,7 +1457,7 @@ object CarBridge {
         } ?: this
     }
 
-    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "overSpeedSound", "enduranceMode") + DriveSettings.Assist.byName.keys
+    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "cruiseMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "overSpeedSound", "enduranceMode") + DriveSettings.Assist.byName.keys
 
     /** A driving setting the car may decline on its own (one-pedal driving, by the battery's charge): never reported. */
     internal fun quietlyRefused(key: String) = key == "onePedal"
@@ -1569,6 +1570,12 @@ object CarBridge {
 
     /** Energy saving (Range+) on / off, where the car gives a command for it ([DriveSettings.enduranceSettable]). */
     fun setEndurance(on: Boolean) = drive("energy saving $on", mapOf("enduranceMode" to if (on) 1 else 0)) { DriveSettings.setEndurance(on) }
+
+    /** Cruise control ([CruiseMode]): ACC, TJA or off; through [AidSwitch] where towing mode must be checked first. */
+    fun setCruiseMode(mode: Int) {
+        if (mode !in CruiseMode.CHOICES) return
+        drive("cruise control $mode", mapOf("cruiseMode" to mode)) { DriveSettings.setCruiseMode(mode) }
+    }
 
     /** Lane keeping: 1 off, 2 warning, 3 assist, 5 emergency. */
     fun setLaneMode(mode: Int) = drive("lane keeping $mode", mapOf("lasMode" to mode)) { DriveSettings.setLaneMode(mode) }

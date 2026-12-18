@@ -72,6 +72,8 @@ data class VehicleState(
     val calibrating: Boolean = false,
     /** Physical charge port connection, independent of charging or V2L. Null if unavailable. */
     val chargeCableConnected: Boolean? = null,
+    /** Cruise control ([CruiseMode]): 1 ACC, 2 TJA (or ICA), 4 off, 5 the speed limiter (SWI133). */
+    val cruiseMode: Int? = null,
 ) {
     companion object {
         /**

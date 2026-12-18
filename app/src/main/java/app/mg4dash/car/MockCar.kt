@@ -13,7 +13,7 @@ object MockCar {
             defrostFront = false, defrostRear = false, batteryPercent = 78, socPrecise = 78.4f, seatHeatL = 2, seatHeatR = 0, wheelHeat = 0, rangeKm = 284,
             chargeStatus = 7, chargeCtrl = 2, dischargeCtrl = 2, driveMode = 3, regenLevel = 2, onePedal = 0,
             odometerKm = 18342, speedKmh = 0f, ecoOn = false, autoAirVolume = 1, defrostLinked = true, ecoLinked = false, steeringMode = 2, brakePedalMode = 0,
-            enduranceMode = 0, lasMode = 3, fcwState = 2, fcwBrakeMode = 2, tsr = 1, udw = 0, overSpeedSound = 1, speedLimitSound = 0,
+            enduranceMode = 0, cruiseMode = 1, lasMode = 3, fcwState = 2, fcwBrakeMode = 2, tsr = 1, udw = 0, overSpeedSound = 1, speedLimitSound = 0,
             assist = DriveSettings.Assist.values().associateWith { if (it.levels.first == 1) 2 else 1 },
         ) }
         scope.launch {

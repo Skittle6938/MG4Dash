@@ -83,6 +83,9 @@ internal class WheelWindow(private val a: Activity) {
         // Heated seats and wheel (#162): equipped cars only
         val heat = listOf(WheelShortcuts.SEAT_HEAT_L, WheelShortcuts.SEAT_HEAT_R, WheelShortcuts.WHEEL_HEAT)
         ids += heat.filter { WheelShortcuts.heatOffered(a, it) }.mapNotNull(WheelShortcuts::heatLabel)
+        // ACC / TJA and lane keeping (#231): where the car gives them
+        val aids = listOf(WheelShortcuts.CRUISE, WheelShortcuts.LANE)
+        ids += aids.filter(WheelShortcuts::aidOffered).mapNotNull(WheelShortcuts::aidLabel)
         // MG4Zorst's engine sound: with MG4Zorst 0.2.10 or later
         if (app.mg4dash.system.Zorst.offered(a)) ids += R.string.zs_wheel
         Windows.pick(a, s(side.title) + " · " + s(press.title), ids.map(::s)) { i ->
@@ -100,7 +103,7 @@ internal class WheelWindow(private val a: Activity) {
                     Windows.pick(a, s(R.string.wh_page), pages.map { s(it.title) }, selected = pages.indexOfFirst { current == "page/" + it.name }) { set("page/" + pages[it].name) }
                 }
                 R.string.sc_ha -> Shortcuts.pickHa(a, Shortcuts.Slot.Ha.decode(current)) { set(it.encode()) }
-                else -> set(heat.firstOrNull { WheelShortcuts.heatLabel(it) == id } ?: windows.first { WheelShortcuts.windowLabel(it) == id })
+                else -> set(heat.firstOrNull { WheelShortcuts.heatLabel(it) == id } ?: aids.firstOrNull { WheelShortcuts.aidLabel(it) == id } ?: windows.first { WheelShortcuts.windowLabel(it) == id })
             }
         }
     }

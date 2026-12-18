@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ altri</string>
     <string name="hc_later">Puoi cambiarla in qualsiasi momento in Impostazioni &gt; Home.</string>
     <string name="hc_continue">Continua</string>
+    <string name="vh_cruise">Cruise control</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Limitatore</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">Non disponibile in modalità traino</string>
+    <string name="vh_cruise_s">Cruise</string>
+    <string name="vh_lane_s">Corsia</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Assist. corsia · modalità successiva</string>
 </resources>

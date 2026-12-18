@@ -95,6 +95,7 @@ object Compat {
             fun hv(id: Int) = CarProps.readIntArea(id, 0x75)?.toString() ?: "—"
             val (seatCfg, wheelCfg) = CarBridge.heatingConfig()
             appendLine("Lane modes: ${CarBridge.laneModesText()}")
+            appendLine("Cruise: shown ${s.cruiseMode ?: "—"}, car ${app.mg4dash.car.DriveSettings.cruiseRaw() ?: "—"}")
             appendLine("One pedal: ${CarBridge.onePedalText()}")
             appendLine("Towing: ${CarBridge.towingText()}")
             appendLine("Theme night: ${app.mg4dash.ui.Themes.nightReport(a)}")

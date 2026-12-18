@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ další</string>
     <string name="hc_later">Kdykoli to změníte v Nastavení &gt; Domů.</string>
     <string name="hc_continue">Pokračovat</string>
+    <string name="vh_cruise">Tempomat</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Omezovač</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">V režimu tažení není k dispozici</string>
+    <string name="vh_cruise_s">Tempo</string>
+    <string name="vh_lane_s">Pruh</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Udržení v pruhu · další režim</string>
 </resources>

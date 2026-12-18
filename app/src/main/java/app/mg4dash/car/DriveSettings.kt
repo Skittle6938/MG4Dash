@@ -334,6 +334,51 @@ object DriveSettings {
         Route.VSM_68 -> (callVsm("getLaneKeepingAsstMode") as? Int)?.takeIf { it > 0 }
     }?.takeIf { it in 1..5 }
 
+    // ── Cruise control: ACC alone or with lane centring (#231) ──
+
+    /** Tests: the car's cruise calls (name, value) in place of the services; a read passes null. */
+    @androidx.annotation.VisibleForTesting internal var cruiseHook: ((String, Int?) -> Int?)? = null
+    /** PROP_MIX_INTELLIGENT_DRIVE: 0 off, 1 limiter, 2 auto limiter, 3 ACC, 4 ICA. */
+    private const val PROP_MIX_DRIVE = 0x32
+
+    /** The car's own value: A9 getAccTjaState, SWI68/165 getAccTjaMode (both 1 ACC, 2 TJA, 4 off), SWI133 the mixed property. */
+    internal fun cruiseRaw(): Int? {
+        val name = when (route) { Route.A9 -> "getAccTjaState"; Route.VSM_68 -> "getAccTjaMode"; Route.VPM_133 -> "getMixProperty" }
+        cruiseHook?.let { return it(name, null) }
+        if (route != Route.VPM_133) return callVsm(name) as? Int
+        val v = vpm() ?: return null
+        return try { (v.javaClass.getMethod(name, Class::class.java, Int::class.java).invoke(v, Int::class.javaObjectType, PROP_MIX_DRIVE) as? Number)?.toInt() }
+        catch (_: Exception) { null }
+    }
+
+    fun cruiseMode(): Int? = CruiseMode.fromCar(cruiseRaw(), route)
+
+    /**
+     * Sets ACC, TJA or off as the stock settings page does: on A9 it also switches the speed limiter off when ACC or TJA
+     * is chosen (EhMgPilotFragment, setSasMode 0), here only if it was on.
+     */
+    fun setCruiseMode(mode: Int): Boolean {
+        val raw = CruiseMode.toCar(mode, route) ?: return false
+        fun send(name: String, v: Int): Boolean = cruiseHook?.let { it(name, v); true } ?: callVsmVoid(name, v)
+        return when (route) {
+            Route.A9 -> {
+                val ok = send("setAccTjaState", raw)
+                val limiter = if (cruiseHook != null) cruiseHook?.invoke("getSasMode", null) else callVsm("getSasMode") as? Int
+                if (ok && mode != CruiseMode.OFF && limiter in 2..3) send("setSasMode", 0)
+                ok
+            }
+            Route.VSM_68 -> send("setAccTjaMode", raw)
+            Route.VPM_133 -> {
+                cruiseHook?.let { it("setMixProperty", raw); return true }
+                val v = vpm() ?: return false
+                try {
+                    v.javaClass.getMethod("setMixProperty", Class::class.java, Int::class.java, Any::class.java).invoke(v, Int::class.javaObjectType, PROP_MIX_DRIVE, raw)
+                    Log.i(TAG, "SET VPM mix 0x32 = $raw"); true
+                } catch (_: Exception) { setVpm(PROP_MIX_DRIVE, raw) }
+            }
+        }
+    }
+
     /** isAebEnabled (l. 2417): 2 = on, 1 = off, null if unreadable. */
     fun fcwState(): Int? = fcwRead?.invoke() ?: when (route) {
         Route.A9 -> callVsm("getFcwState") as? Int
@@ -489,7 +534,7 @@ object DriveSettings {
                 Route.VPM_133 -> null
             } as? Int)?.takeIf { it in 0..1 },
             steeringMode = custom(Custom.STEERING), brakePedalMode = custom(Custom.PEDAL),
-            lasMode = laneMode(), fcwState = fcwState(), fcwBrakeMode = fcwMode(),
+            cruiseMode = cruiseMode(), lasMode = laneMode(), fcwState = fcwState(), fcwBrakeMode = fcwMode(),
             assist = Assist.values().mapNotNull { option -> readAssist(option, lanes)?.let { option to it } }.toMap(),
             assistUnknown = lanes.filterValues { it?.unknown == true }.keys,
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },

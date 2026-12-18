@@ -1999,3 +1999,14 @@ hc_radar|Speed cameras|Radars|Blitzer|Radares|Autovelox|Flitsers|Radarlar|Radary
 hc_more|+ more|+ plus|+ mehr|+ más|+ altri|+ meer|+ fazlası|+ další|+ άλλα
 hc_later|You can change it at any time in Settings > Home.|Modifiable à tout moment dans Réglages > Accueil.|Jederzeit änderbar unter Einstellungen > Startseite.|Puedes cambiarlo en cualquier momento en Ajustes > Inicio.|Puoi cambiarla in qualsiasi momento in Impostazioni > Home.|Je kunt dit altijd wijzigen in Instellingen > Start.|İstediğiniz zaman Ayarlar > Ana ekran bölümünden değiştirebilirsiniz.|Kdykoli to změníte v Nastavení > Domů.|Μπορείτε να το αλλάξετε οποιαδήποτε στιγμή στις Ρυθμίσεις > Αρχική.
 hc_continue|Continue|Continuer|Weiter|Continuar|Continua|Doorgaan|Devam|Pokračovat|Συνέχεια
+vh_cruise|Cruise control|Régulateur|Tempomat|Control de crucero|Cruise control|Cruisecontrol|Hız sabitleyici|Tempomat|Ρυθμιστής ταχύτητας
+cr_acc|ACC|ACC|ACC|ACC|ACC|ACC|ACC|ACC|ACC
+cr_tja|TJA|TJA|TJA|TJA|TJA|TJA|TJA|TJA|TJA
+cr_ica|ICA|ICA|ICA|ICA|ICA|ICA|ICA|ICA|ICA
+cr_limiter|Limiter|Limiteur|Limiter|Limitador|Limitatore|Begrenzer|Sınırlayıcı|Omezovač|Περιοριστής
+cr_now|%1$s: %2$s|%1$s : %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s|%1$s: %2$s
+cr_towing|Not available in towing mode|Non disponible en mode remorque|Im Anhängermodus nicht verfügbar|No disponible en modo remolque|Non disponibile in modalità traino|Niet beschikbaar in aanhangermodus|Çekme modunda kullanılamaz|V režimu tažení není k dispozici|Δεν είναι διαθέσιμο σε λειτουργία ρυμούλκησης
+vh_cruise_s|Cruise|Régul.|Tempo|Crucero|Cruise|Cruise|Hız|Tempo|Cruise
+vh_lane_s|Lane|Voie|Spur|Carril|Corsia|Rijstrook|Şerit|Pruh|Λωρίδα
+wh_cruise|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA
+wh_lane|Lane keeping · next mode|Maintien de voie · mode suivant|Spurhalten · nächster Modus|Mantener carril · modo siguiente|Assist. corsia · modalità successiva|Rijstrook · volgende modus|Şerit takip · sonraki mod|Udržení v pruhu · další režim|Διατήρηση λωρίδας · επόμενη λειτουργία

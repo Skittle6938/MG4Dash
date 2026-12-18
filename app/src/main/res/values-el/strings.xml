@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ άλλα</string>
     <string name="hc_later">Μπορείτε να το αλλάξετε οποιαδήποτε στιγμή στις Ρυθμίσεις &gt; Αρχική.</string>
     <string name="hc_continue">Συνέχεια</string>
+    <string name="vh_cruise">Ρυθμιστής ταχύτητας</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Περιοριστής</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">Δεν είναι διαθέσιμο σε λειτουργία ρυμούλκησης</string>
+    <string name="vh_cruise_s">Cruise</string>
+    <string name="vh_lane_s">Λωρίδα</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Διατήρηση λωρίδας · επόμενη λειτουργία</string>
 </resources>

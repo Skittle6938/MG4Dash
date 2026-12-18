@@ -84,6 +84,13 @@ object WheelShortcuts {
     const val WHEEL_HEAT = "heat/wheel"
     /** MG4Zorst's engine sound on / off (its issue #1), with MG4Zorst 0.2.10 or later; its answer told by a message. */
     const val ZORST = "zorst/toggle"
+    /** #231: ACC and TJA in turn, and the next lane keeping mode; each tells the mode once the car confirms it. */
+    const val CRUISE = "aid/cruise"
+    const val LANE = "aid/lane"
+    fun aid(target: String?): AidSwitch.Aid? = when (target) { CRUISE -> AidSwitch.Aid.CRUISE; LANE -> AidSwitch.Aid.LANE; else -> null }
+    fun aidLabel(target: String?): Int? = when (target) { CRUISE -> R.string.wh_cruise; LANE -> R.string.wh_lane; else -> null }
+    /** Offered once the car gives the aid's mode. */
+    fun aidOffered(target: String?): Boolean = aid(target)?.read(app.mg4dash.car.CarBridge.state.value) != null
     /** The seats' commands where the car has the seats, the wheel's where it has the wheel. */
     fun heatOffered(c: android.content.Context, target: String?): Boolean = when (target) {
         SEAT_HEAT_L, SEAT_HEAT_R -> app.mg4dash.car.CarBridge.seatsShown(c)
@@ -167,7 +174,7 @@ object WheelShortcuts {
         if (target == ZORST) return c.getString(R.string.zs_wheel)
         if (target == HVAC_POPUP) return c.getString(R.string.wh_hvac_popup)
         if (target == PROJECTION) return c.getString(R.string.wh_projection)
-        return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: heatLabel(target) ?: R.string.wh_none)
+        return c.getString(WheelPage.values().find { target == "page/" + it.name }?.title ?: windowLabel(target) ?: heatLabel(target) ?: aidLabel(target) ?: R.string.wh_none)
     }
 
     /** The apps the Android Auto button can open: Android Auto (MG4Link), CarPlay and the app chosen for the button. */
@@ -204,6 +211,7 @@ object WheelShortcuts {
             } else c.startActivity(Intent(c, app.mg4dash.ui.OpenProjectionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
             target == ZORST -> Zorst.wheel(c)
+            aid(target) != null -> AidSwitch.step(c, aid(target)!!)
             // Set earlier on a car without them: nothing
             heatLabel(target) != null -> if (heatOffered(c, target)) when (target) {
                 SEAT_HEAT_L -> app.mg4dash.car.CarBridge.stepSeatHeat(true)

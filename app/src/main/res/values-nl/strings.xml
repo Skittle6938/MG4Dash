@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ meer</string>
     <string name="hc_later">Je kunt dit altijd wijzigen in Instellingen &gt; Start.</string>
     <string name="hc_continue">Doorgaan</string>
+    <string name="vh_cruise">Cruisecontrol</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Begrenzer</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">Niet beschikbaar in aanhangermodus</string>
+    <string name="vh_cruise_s">Cruise</string>
+    <string name="vh_lane_s">Rijstrook</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Rijstrook · volgende modus</string>
 </resources>

@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ more</string>
     <string name="hc_later">You can change it at any time in Settings &gt; Home.</string>
     <string name="hc_continue">Continue</string>
+    <string name="vh_cruise">Cruise control</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Limiter</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">Not available in towing mode</string>
+    <string name="vh_cruise_s">Cruise</string>
+    <string name="vh_lane_s">Lane</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Lane keeping · next mode</string>
 </resources>

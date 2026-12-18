@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ mehr</string>
     <string name="hc_later">Jederzeit änderbar unter Einstellungen &gt; Startseite.</string>
     <string name="hc_continue">Weiter</string>
+    <string name="vh_cruise">Tempomat</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Limiter</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">Im Anhängermodus nicht verfügbar</string>
+    <string name="vh_cruise_s">Tempo</string>
+    <string name="vh_lane_s">Spur</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Spurhalten · nächster Modus</string>
 </resources>

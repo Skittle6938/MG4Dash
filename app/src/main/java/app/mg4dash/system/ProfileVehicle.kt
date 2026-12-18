@@ -7,6 +7,7 @@ import android.os.SystemClock
 import app.mg4dash.car.CarProps
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
+import app.mg4dash.car.CruiseMode
 import app.mg4dash.car.DriveSettings
 import app.mg4dash.car.VehicleState
 import app.mg4dash.ui.Toasts
@@ -24,6 +25,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
     REGEN(ProfileCategory.DRIVING, R.string.dv_regen, 0, 1, 2, 3, 6),
     STEERING(ProfileCategory.DRIVING, R.string.vh_steering, 0, 1, 2),
     PEDAL(ProfileCategory.DRIVING, R.string.vh_brake, 0, 1, 2),
+    CRUISE(ProfileCategory.AIDS, R.string.vh_cruise, *CruiseMode.CHOICES),
     LANE(ProfileCategory.AIDS, R.string.vh_lane, *DriveSettings.LANE_MODES),
     LANE_SENSITIVITY(DriveSettings.Assist.LANE_SENSITIVITY, R.string.pf_lane_sensitivity),
     LANE_SOUND(DriveSettings.Assist.LANE_SOUND, R.string.pf_lane_sound),
@@ -59,7 +61,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
     }
 
     // A lane warning the car reports as unknown (#209) is offered: the profile writes it as the stock settings app does
-    fun availableIn(s: VehicleState) = supported() && (assist?.isLaneWarning != true || assist in s.assist || assist in s.assistUnknown)
+    fun availableIn(s: VehicleState) = supported() && (this != CRUISE || s.cruiseMode != null) && (assist?.isLaneWarning != true || assist in s.assist || assist in s.assistUnknown)
 
     fun options(): List<Int> = if (this == TEMPERATURE) (0 until CarBridge.tempSlots).map {
         (CarBridge.tempForSlot(it, CarBridge.tempSlots) * 2).roundToInt()
@@ -76,6 +78,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
         MODE -> VehicleState.driveModeLabel(v)
         REGEN -> if (v == 5) c.getString(R.string.st_off) else VehicleState.regenLabel(v, null)
         STEERING, PEDAL -> c.getString(listOf(R.string.cf_comfort, R.string.dm_normal, R.string.dm_sport)[v])
+        CRUISE -> CruiseMode.label(v)
         LANE -> VehicleState.lasLabel(v)
         FCW -> c.getString(listOf(R.string.st_off, R.string.alert, R.string.aeb_alert_brake)[v])
         LANE_SENSITIVITY, FCW_SENSITIVITY, DROWSINESS_SENSITIVITY ->
@@ -98,6 +101,8 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
             ECONOMY -> s.enduranceMode?.takeIf { DriveSettings.enduranceSettable }
             STEERING -> DriveSettings.customIndex(DriveSettings.Custom.STEERING, s.steeringMode)
             PEDAL -> DriveSettings.customIndex(DriveSettings.Custom.PEDAL, s.brakePedalMode)
+            // With SWI133's limiter on, neither ACC nor ICA is: a profile set to off leaves the limiter alone
+            CRUISE -> s.cruiseMode?.let { if (it == CruiseMode.LIMITER) CruiseMode.OFF else it }
             LANE -> s.lasMode
             FCW -> when (s.fcwState) { 1 -> 0; 2 -> s.fcwBrakeMode?.takeIf { it in 1..2 }; else -> null }
             SIGNS -> s.tsr
@@ -166,6 +171,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
             REGEN -> if (v == DriveSettings.REGEN_ONE_PEDAL) CarBridge.setOnePedal() else CarBridge.setRegenLevel(v)
             STEERING -> CarBridge.setSteering(v)
             PEDAL -> CarBridge.setBrakePedal(v)
+            CRUISE -> CarBridge.setCruiseMode(v)
             LANE -> CarBridge.setLaneMode(v)
             FCW -> CarBridge.setFcw(v)
             SIGNS -> CarBridge.setTsr(v == 1)
@@ -298,16 +304,16 @@ object ProfileVehicle {
     // ── Towing mode (#214) ──
 
     /**
-     * The aids towing mode itself writes (stock VehicleSettingService.openOrCloseTowingMode: the lane keeping mode and
-     * the collision warning, put back to 5 or 3 and 2 when it ends): a profile does not write them while it is on.
+     * The aids towing mode itself writes (stock VehicleSettingService.openOrCloseTowingMode: the cruise control, the lane
+     * keeping mode and the collision warning, put back to 1, to 5 or 3 and to 2 when it ends): a profile does not write them while it is on.
      */
-    internal val TOWING_CUT = setOf(PresetField.LANE, PresetField.FCW)
+    internal val TOWING_CUT = setOf(PresetField.CRUISE, PresetField.LANE, PresetField.FCW)
 
     /**
      * Held with them: their settings, judged on them ([appliesWith]: lane sensitivity, sound and vibration with a lane
      * mode on, FCW sensitivity with the warning on), sent right after them. Every other aid applies as usual.
      */
-    internal val TOWING_HELD = listOf(PresetField.LANE, PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION,
+    internal val TOWING_HELD = listOf(PresetField.CRUISE, PresetField.LANE, PresetField.LANE_SENSITIVITY, PresetField.LANE_SOUND, PresetField.LANE_VIBRATION,
         PresetField.FCW, PresetField.FCW_SENSITIVITY)
 
     /** Whether [f] is written now: [towing] on, or not read yet (null, the car link starting), holds [TOWING_HELD]. */

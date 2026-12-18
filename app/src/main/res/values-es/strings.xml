@@ -1997,4 +1997,15 @@
     <string name="hc_more">+ más</string>
     <string name="hc_later">Puedes cambiarlo en cualquier momento en Ajustes &gt; Inicio.</string>
     <string name="hc_continue">Continuar</string>
+    <string name="vh_cruise">Control de crucero</string>
+    <string name="cr_acc">ACC</string>
+    <string name="cr_tja">TJA</string>
+    <string name="cr_ica">ICA</string>
+    <string name="cr_limiter">Limitador</string>
+    <string name="cr_now">%1$s: %2$s</string>
+    <string name="cr_towing">No disponible en modo remolque</string>
+    <string name="vh_cruise_s">Crucero</string>
+    <string name="vh_lane_s">Carril</string>
+    <string name="wh_cruise">ACC / TJA</string>
+    <string name="wh_lane">Mantener carril · modo siguiente</string>
 </resources>
