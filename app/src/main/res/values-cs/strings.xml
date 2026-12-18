@@ -1858,7 +1858,7 @@
     <string name="vol_ringtone">Vyzvánění</string>
     <string name="vol_voice">Hlas</string>
     <string name="wh_volume_bar">Lišta hlasitosti MG4Dash</string>
-    <string name="wh_volume_bar_desc">Lišta nahoře při změně hlasitosti ve stylu MG4Dash. Vypnuto: lišta vozu.</string>
+    <string name="wh_volume_bar_desc">Užší lišta nahoře při změně hlasitosti ve stylu MG4Dash. Dokud je zapnutá, rychlý panel vozu nahoře se neotevře. Vypnuto: lišta vozu a jeho rychlý panel.</string>
     <string name="st_air_neutral">Barva vzduchu vždy neutrální</string>
     <string name="st_media_hide_art">Skrýt obal alba</string>
     <string name="st_media_lyrics">Tlačítko textů</string>

@@ -1858,7 +1858,7 @@
     <string name="vol_ringtone">Zil sesi</string>
     <string name="vol_voice">Ses</string>
     <string name="wh_volume_bar">MG4Dash ses çubuğu</string>
-    <string name="wh_volume_bar_desc">Ses değişince üstte çıkan çubuk, MG4Dash tarzında. Kapalı: aracın kendi çubuğu.</string>
+    <string name="wh_volume_bar_desc">Ses değişince üstte çıkan daha ince bir çubuk, MG4Dash tarzında. Açık olduğu sürece aracın üstteki hızlı paneli açılmaz. Kapalı: aracın kendi çubuğu ve hızlı paneli.</string>
     <string name="st_air_neutral">Hava rengi hep nötr</string>
     <string name="st_media_hide_art">Albüm kapağını gizle</string>
     <string name="st_media_lyrics">Şarkı sözü düğmesi</string>

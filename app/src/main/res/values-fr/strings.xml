@@ -1858,7 +1858,7 @@
     <string name="vol_ringtone">Sonnerie</string>
     <string name="vol_voice">Voix</string>
     <string name="wh_volume_bar">Barre de volume MG4Dash</string>
-    <string name="wh_volume_bar_desc">La barre en haut quand le volume change, dans le style de MG4Dash. Désactivé : celle de la voiture.</string>
+    <string name="wh_volume_bar_desc">Une barre plus fine en haut quand le volume change, dans le style de MG4Dash. Tant qu\'elle est activée, le panneau rapide d\'origine en haut de l\'écran ne s\'ouvre plus. Désactivé : la barre de la voiture et son panneau rapide.</string>
     <string name="st_air_neutral">Couleur de l\'air toujours neutre</string>
     <string name="st_media_hide_art">Masquer la pochette</string>
     <string name="st_media_lyrics">Bouton des paroles</string>

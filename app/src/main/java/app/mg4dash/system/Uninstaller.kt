@@ -97,7 +97,7 @@ object Uninstaller {
 
     /** The car's own Ops: PackageInstaller (system uid), waited for. */
     class CarOps(private val context: Context) : Ops {
-        override fun stockHomeBack(): Boolean = HomeSwitcher.stockHomeBack(context)
+        override fun stockHomeBack(): Boolean { app.mg4dash.ui.VolumeBar.giveBack(context); return HomeSwitcher.stockHomeBack(context) }
 
         override fun installed(pkg: String): Boolean = try { context.packageManager.getPackageInfo(pkg, 0); true } catch (_: Exception) { false }
 

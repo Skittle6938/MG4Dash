@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** The volume bar in MG4Dash's style over the car's (18/12). */
+/** MG4Dash's volume bar, the car's kept shut (18/12). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,15 +52,10 @@ class VolumeBarTest {
         assertNull(VolumeBar.kind(-1, 1, Kind.MEDIA))
     }
 
-    /** Never alone on the screen: gone with the car's bar, or when it did not come. */
-    @Test fun goesWithTheCarsBar() {
-        assertFalse("not listed yet", VolumeBar.over(listed = false, seen = false, since = 350)); assertTrue("never came", VolumeBar.over(false, false, 700))
-        assertFalse(VolumeBar.over(listed = true, seen = true, since = 10_000)); assertTrue("closed early by a touch", VolumeBar.over(false, true, 400))
-        assertEquals(120L, VolumeBar.nextLook(seen = false, since = 350, closing = false)); assertEquals(1_000L, VolumeBar.nextLook(true, 400, false))
-        assertEquals(380L, VolumeBar.nextLook(true, 2_500, false)); assertEquals(120L, VolumeBar.nextLook(true, 2_900, false)); assertEquals(120L, VolumeBar.nextLook(true, 400, closing = true))
-    }
+    /** SystemUI restarted: told again; a SystemUI that opens its bar all the same keeps it. */
+    @Test fun leftToTheCar() { assertFalse(VolumeBar.leftToCar(1)); assertFalse(VolumeBar.leftToCar(2)); assertTrue(VolumeBar.leftToCar(3)) }
 
-    /** Only over the bar measured. */
+    /** Only where it was tried. */
     @Test fun onlyTheMeasuredSystemUi() {
         assertTrue(VolumeBar.fits(Firmware.Family.A9, "A9_Systemui_V1.0.0.222"))
         for (v in listOf("A9_Systemui_V1.0.0.223", "A9_Systemui_V1.0.0.22", null)) assertFalse("$v", VolumeBar.fits(Firmware.Family.A9, v))
@@ -80,26 +75,36 @@ class VolumeBarTest {
         assertNull("MG4Dash's own window is not the car's", PopupLeds.frameIn(listOf("Window #0 Window{1 u0 MG4Dash volume bar}:", "mHasSurface=true", "mFrame=[0,0][1920,180] last="), "VolumeDialogImpl"))
     }
 
-    /** The car's thumb under ours: measured at level 6 of 32, 495. */
-    @Test fun theThumbOverTheCars() {
-        assertEquals(495f, VolumePanel.thumbX(Shown(Kind.MEDIA, 6, 32)), 1f)
-        assertEquals(VolumePanel.TRACK_L, VolumePanel.thumbX(Shown(Kind.MEDIA, 0, 32)), 0f); assertEquals(VolumePanel.TRACK_R, VolumePanel.thumbX(Shown(Kind.PHONE, 40, 32)), 0f)
+    /** The finger gives the level drawn under it, the ends beyond the track, never under the volume's least. */
+    @Test fun theLevelUnderTheFinger() {
+        for (max in listOf(7, 32, 40)) for (l in 0..max) assertEquals(l, VolumePanel.levelAt(VolumePanel.thumbX(Shown(Kind.MEDIA, l, max)), 0, max))
+        assertEquals(0, VolumePanel.levelAt(60f, 0, 32)); assertEquals(1, VolumePanel.levelAt(60f, 1, 32)); assertEquals(32, VolumePanel.levelAt(1900f, 0, 32))
+        assertEquals(1090f, VolumePanel.thumbX(Shown(Kind.MEDIA, 16, 32)), 0f); assertEquals(VolumePanel.TRACK_R, VolumePanel.thumbX(Shown(Kind.PHONE, 40, 32)), 0f)
     }
 
-    /** Opaque everywhere in every look (the car's bar is under it), all its states saved. */
+    /** Every name in every language in its room, at 28 or a little less. */
+    @Test fun namesFit() {
+        val p = android.graphics.Paint().apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0); textSize = 28f }
+        for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")) {
+            val l = c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocale(java.util.Locale(lang)) })
+            for (k in Kind.values()) assertTrue("$lang ${l.getString(k.label)} ${p.measureText(l.getString(k.label))}", p.measureText(l.getString(k.label)) <= VolumePanel.NAME_W)
+        }
+    }
+
+    /** Opaque everywhere in every look, all its states saved. */
     @Test fun opaqueInEveryLook() {
         val dir = File("build/screenshots/volume").apply { mkdirs() }
         for (style in 1..2) for (light in listOf(false, true)) {
             look(light, style)
             val states = listOf(Shown(Kind.MEDIA, 12, 32), Shown(Kind.GUIDANCE, 8, 32), Shown(Kind.PHONE, 20, 32), Shown(Kind.RINGTONE, 16, 32), Shown(Kind.VOICE, 32, 32), Shown(Kind.MEDIA, 0, 32))
-            val sheet = Bitmap.createBitmap(VolumePanel.W, states.size * 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF808080.toInt()) }
+            val sheet = Bitmap.createBitmap(VolumePanel.W, states.size * 110, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF808080.toInt()) }
             states.forEachIndexed { i, s ->
-                val b = draw(s); Canvas(sheet).drawBitmap(b, 0f, i * 200f, null)
+                val b = draw(s); Canvas(sheet).drawBitmap(b, 0f, i * 110f, null)
                 val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
                 assertTrue("style $style light $light $s", px.all { Color.alpha(it) == 255 })
             }
-            assertNotEquals("the track shows", sheet.getPixel(1500, 120), sheet.getPixel(1500, 60))
-            assertNotEquals("the level shows", sheet.getPixel(300, 120), sheet.getPixel(1500, 120))
+            assertNotEquals("the track shows", sheet.getPixel(1500, 45), sheet.getPixel(1500, 20))
+            assertNotEquals("the level shows", sheet.getPixel(500, 45), sheet.getPixel(1500, 45))
             sheet.compress(Bitmap.CompressFormat.PNG, 100, File(dir, "${if (style == 2) "soft" else "classic"}_${if (light) "light" else "dark"}.png").outputStream())
         }
     }

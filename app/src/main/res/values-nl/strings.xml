@@ -1858,7 +1858,7 @@
     <string name="vol_ringtone">Beltoon</string>
     <string name="vol_voice">Stem</string>
     <string name="wh_volume_bar">MG4Dash-volumebalk</string>
-    <string name="wh_volume_bar_desc">De balk bovenaan bij het wijzigen van het volume, in de stijl van MG4Dash. Uit: die van de auto.</string>
+    <string name="wh_volume_bar_desc">Een smallere balk bovenaan bij het wijzigen van het volume, in de stijl van MG4Dash. Zolang die aan staat, opent het snelpaneel van de auto bovenaan niet meer. Uit: de balk van de auto en het snelpaneel.</string>
     <string name="st_air_neutral">Luchtkleur altijd neutraal</string>
     <string name="st_media_hide_art">Albumhoes verbergen</string>
     <string name="st_media_lyrics">Songtekstknop</string>

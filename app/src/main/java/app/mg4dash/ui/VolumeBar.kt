@@ -27,37 +27,34 @@ import app.mg4dash.ui.VolumePanel.Kind
 import app.mg4dash.ui.VolumePanel.Shown
 
 /**
- * MG4Dash's volume bar drawn over the car's (SystemUI's VolumeDialogImpl, 18/12, the owner), which stays as it is
- * under it: it opens, closes (3 s, a touch outside) and takes the finger, MG4Dash's window taking no touch. Nothing of
- * SystemUI is replaced: its texts' colour, its background and its thumb are shared with its other windows.
+ * MG4Dash's volume bar (18/12, the owner), half as high as the car's (SystemUI's VolumeDialogImpl), which does not open
+ * meanwhile: SystemUI alone is told the 360° camera is shown ([CAMERA_SHOW]), the one state in which it opens none.
+ * Nothing of SystemUI is replaced. It also keeps its quick panel at the top shut then, and closes the climate pop-up if
+ * it is there at that moment. The real camera's closing undoes it: told again at once. The bar left to the car
+ * (setting, maintenance, Rescue): [CAMERA_CLOSE].
  *
- * The volume changes come from the car's audio service, the same callback as SystemUI's. The window list then says
- * whether the car's bar is there: without it (the 360° camera), nothing stays drawn; once it is gone, ours goes.
+ * The volume changes come from the car's audio service, the same callback as SystemUI's; a finger on the bar sets the
+ * volume as SystemUI's slider does.
  */
 @SuppressLint("StaticFieldLeak")
 object VolumeBar {
     private const val TAG = "VolumeBar"
-    /** TYPE_BOOT_PROGRESS, as the climate pop-up's: above SystemUI's bar (TYPE_NAVIGATION_BAR_PANEL). */
+    /** TYPE_BOOT_PROGRESS, as the climate pop-up's: above SystemUI's bars. */
     private const val TYPE = 2021
     private const val WINDOW = "VolumeDialogImpl"
     private const val SYSTEMUI = "com.android.systemui"
-    /** The SystemUI whose bar was measured (SWI69 R45). */
+    /** The SystemUI whose code was read and tried (SWI69 R45). */
     private const val MEASURED = "A9_Systemui_V1.0.0.222"
-    /** Its frame on the screen: 180 drawn, then 20 of shadow. */
-    private val FRAME = intArrayOf(0, 0, 1920, 200)
     private const val PARKED_X = 10_000
 
     /** SystemUI opens its bar for these flags (a key), follows the level without opening for [FLAG_FOLLOW] (its own slider), ignores the others. */
     private val FLAGS_OPEN = setOf(1024, 4097)
     private const val FLAG_FOLLOW = 100
 
-    /** The car's bar stays this long after the last change. */
+    /** Shown this long after the last change or touch, as the car's. */
     internal const val STAYS_MS = 3_000L
-    private const val FIRST_LOOK_MS = 350L
-    /** Not listed by then: the car shows no bar. */
-    private const val NO_BAR_MS = 700L
-    private const val LOOK_MS = 1_000L
-    private const val END_LOOK_MS = 120L
+    /** By then the car's bar would be listed, had it opened. */
+    private const val CHECK_MS = 350L
 
     enum class Do { OPEN, FOLLOW, NOTHING }
 
@@ -77,12 +74,8 @@ object VolumeBar {
         else -> null
     }
 
-    /** After a look at the window list, [since] the last change: gone or never came, take ours away. */
-    internal fun over(listed: Boolean, seen: Boolean, since: Long): Boolean = !listed && (seen || since >= NO_BAR_MS)
-
-    /** When to look again: often once the car's bar is about to go, or has not been seen yet. */
-    internal fun nextLook(seen: Boolean, since: Long, closing: Boolean): Long =
-        if (!seen || closing || since >= STAYS_MS - END_LOOK_MS) END_LOOK_MS else minOf(LOOK_MS, STAYS_MS - END_LOOK_MS - since).coerceAtLeast(END_LOOK_MS)
+    /** The car's bar opened all the same ([times] in a row): SystemUI restarted, told again; still there, the bar is left to the car. */
+    internal fun leftToCar(times: Int): Boolean = times >= 3
 
     // ---- Where it applies ----
     @Volatile private var fits: Boolean? = null
@@ -125,15 +118,18 @@ object VolumeBar {
 
     /** At MG4Dash's start: the window made ahead, the car's volume changes asked for. */
     fun start(c: Context) {
-        if (BuildConfig.MOCK || Maintenance.blocks(c, "VolumeBar")) return
+        if (BuildConfig.MOCK) return
         val a = c.applicationContext
+        // Maintenance: a signal left by the MG4Dash before this one taken back
+        if (Maintenance.blocks(c, "VolumeBar")) { main.post { if (fits(a)) carBar(a, true) }; return }
         main.post {
             if (app != null || !fits(a)) return@post
             app = a
             a.registerReceiver(object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) {
                     camera = i.action == CAMERA_SHOW
-                    if (camera) main.post { hide("360° camera") }
+                    // Its closing gives the car its bar back: told again
+                    main.post { if (camera) hide("360° camera") else if (wanted(a)) carBar(a, false) }
                 }
             }, IntentFilter(CAMERA_SHOW).apply { addAction(CAMERA_CLOSE) })
             register()
@@ -142,6 +138,18 @@ object VolumeBar {
     }
     private const val CAMERA_SHOW = "com.saicmotor.360camera.show"
     private const val CAMERA_CLOSE = "com.saicmotor.360camera.close"
+
+    /** To SystemUI only: the car's volume bar opens ([own]) or not. Never while the real camera is shown: its closing decides. */
+    private fun carBar(c: Context, own: Boolean) {
+        if (camera) return
+        try {
+            c.sendBroadcast(Intent(if (own) CAMERA_CLOSE else CAMERA_SHOW).setPackage(SYSTEMUI).addFlags(Intent.FLAG_RECEIVER_FOREGROUND))
+            Log.i(TAG, if (own) "the car's volume bar given back" else "the car's volume bar kept shut")
+        } catch (e: Throwable) { Log.w(TAG, "signal: ${e.message}") }
+    }
+
+    /** MG4Dash about to be removed: the car's own bar from now on. */
+    fun giveBack(c: Context) { if (!BuildConfig.MOCK && fits(c)) carBar(c, true) }
 
     private fun register() {
         val m = CarProps.carAudioManager()
@@ -168,9 +176,31 @@ object VolumeBar {
         val what = onChange(flags, drawn, camera)
         if (what == Do.NOTHING || !wanted(c)) return
         val k = kind(type(group), usage, shown?.kind) ?: return
+        // Under the finger, the bar follows the finger
+        if (finger) return
         val level = call("getGroupVolume", group) ?: return
         val max = call("getGroupMaxVolume", group)?.takeIf { it > 0 } ?: return
+        if (group != shownGroup) { shownGroup = group; min = call("getGroupMinVolume", group) ?: 0 }
         show(c, Shown(k, level, max))
+    }
+
+    /** As SystemUI's slider: each step set at once, with its flag. */
+    private fun touched(action: Int, x: Float) {
+        val s = shown ?: return
+        if (!drawn) return
+        when (action) {
+            MotionEvent.ACTION_DOWN -> finger = true
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finger = false
+        }
+        stay()
+        if (action == MotionEvent.ACTION_CANCEL) return
+        val level = VolumePanel.levelAt(x, min, s.max)
+        if (level == s.level) return
+        val i = Int::class.javaPrimitiveType
+        val m = audio ?: return
+        try { m.javaClass.getMethod("setGroupVolume", i, i, i).invoke(m, shownGroup, level, FLAG_FOLLOW) }
+        catch (e: Throwable) { Log.w(TAG, "volume: ${(e.cause ?: e).message}"); return }
+        shown = s.copy(level = level).also { view?.show(it) }
     }
 
     // ---- The window: made once, parked off the screen, moved on to show (as the climate pop-up's) ----
@@ -178,14 +208,17 @@ object VolumeBar {
     private var lp: WindowManager.LayoutParams? = null
     private var shown: Shown? = null
     private var drawn = false
-    private var seen = false
-    private var closing = false
+    private var finger = false
+    private var shownGroup = -1
+    private var min = 0
+    /** Times in a row the car's bar opened under ours. */
+    private var carShown = 0
     private var changedAt = 0L
 
     /** The setting or the look changed, or maintenance mode: the window made ready, or removed. */
     fun settingChanged(c: Context) {
         if (BuildConfig.MOCK) return
-        main.post { if (app != null) { if (wanted(c)) park(c.applicationContext) else { hide("switched off"); remove() } } }
+        main.post { if (app != null) { if (wanted(c)) { park(c.applicationContext); carBar(app!!, false) } else { hide("switched off"); remove(); carBar(app!!, true) } } }
     }
 
     fun themeChanged() { if (!BuildConfig.MOCK) main.post { view?.retheme() } }
@@ -195,11 +228,11 @@ object VolumeBar {
     private fun park(c: Context) {
         if (view != null) return
         val p = WindowManager.LayoutParams(VolumePanel.W, VolumePanel.H, TYPE,
-            // No touch taken: the finger goes to the car's slider under it; a touch elsewhere is heard, the car's bar closes then
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            // A touch elsewhere goes where it is and closes the bar, as the car's
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.OPAQUE).apply { gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash volume bar"; x = PARKED_X }
-        val v = BarView(c) { y -> if (drawn && y >= VolumePanel.H) { closing = true; look(0) } }
+        val v = BarView(c, ::touched) { hide("a touch elsewhere") }
         try { wm(c).addView(v, p); view = v; lp = p; Log.i(TAG, "volume bar ready, off the screen") }
         catch (e: Throwable) { Log.w(TAG, "window: ${e.message}") }
     }
@@ -214,58 +247,51 @@ object VolumeBar {
         park(c)
         val v = view ?: return; val p = lp ?: return
         shown = s; v.show(s)
-        changedAt = SystemClock.uptimeMillis(); closing = false
+        changedAt = SystemClock.uptimeMillis()
+        stay()
         if (!drawn) {
-            drawn = true; seen = false
+            drawn = true
             p.x = 0
             try { wm(c).updateViewLayout(v, p) } catch (e: Throwable) { Log.w(TAG, "show: ${e.message}") }
             v.invalidate()
             Log.i(TAG, "shown: $s")
-            look(FIRST_LOOK_MS)
+            main.removeCallbacks(check); main.postDelayed(check, CHECK_MS)
         }
     }
 
+    private val leave = Runnable { if (!finger) hide("time") }
+    private fun stay() { main.removeCallbacks(leave); main.postDelayed(leave, STAYS_MS) }
+
     private fun hide(why: String) {
-        main.removeCallbacks(looker)
+        main.removeCallbacks(leave)
         if (!drawn) return
-        drawn = false
+        drawn = false; finger = false
         val v = view ?: return; val p = lp ?: return
         p.x = PARKED_X
         try { wm(v.context).updateViewLayout(v, p) } catch (_: Throwable) {}
         Log.i(TAG, "hidden: $why, ${SystemClock.uptimeMillis() - changedAt} ms after the last change")
     }
 
-    private fun look(delay: Long) { main.removeCallbacks(looker); main.postDelayed(looker, delay) }
-
-    private val looker = object : Runnable {
-        override fun run() {
-            if (!drawn) return
-            val asked = changedAt
-            reader.execute {
-                val f = try {
-                    val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
-                    val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
-                    PopupLeds.frameIn(lines, WINDOW) ?: IntArray(0)
-                } catch (e: Throwable) { Log.w(TAG, "window list: ${e.message}"); null }
-                main.post {
-                    if (!drawn) return@post
-                    val since = SystemClock.uptimeMillis() - changedAt
-                    if (f != null && f.isNotEmpty() && !f.contentEquals(FRAME)) {
-                        // Another bar than the one measured: left to the car from now on
-                        Log.w(TAG, "the car's bar is at [${f.joinToString()}]: left to the car"); fits = false
-                        hide("another layout"); remove(); return@post
-                    }
-                    val listed = f != null && f.isNotEmpty()
-                    if (listed) seen = true
-                    // A change while the list was read: that list is out of date. Unreadable: the car's own time
-                    val gone = if (f == null) since >= STAYS_MS + 500 else asked == changedAt && over(listed, seen, since)
-                    if (gone) hide(if (seen) "the car's bar is gone" else "the car shows no bar") else look(nextLook(seen, since, closing))
-                }
+    /** Once at each opening: the car's bar must not be there (SystemUI restarted since the signal). */
+    private val check = Runnable {
+        reader.execute {
+            val there = try {
+                val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
+                val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
+                PopupLeds.frameIn(lines, WINDOW) != null
+            } catch (e: Throwable) { Log.w(TAG, "window list: ${e.message}"); return@execute }
+            main.post {
+                val c = app ?: return@post
+                if (!there) { carShown = 0; return@post }
+                if (camera || !wanted(c)) return@post
+                carShown++
+                Log.w(TAG, "the car's bar opened too ($carShown)")
+                if (leftToCar(carShown)) { fits = false; hide("left to the car"); remove(); carBar(c, true) } else carBar(c, false)
             }
         }
     }
 
-    internal class BarView(c: Context, private val outside: (Float) -> Unit) : View(c) {
+    internal class BarView(c: Context, private val touched: (Int, Float) -> Unit, private val outside: () -> Unit) : View(c) {
         private var panel = VolumePanel(c)
         private var s: Shown? = null
         fun show(n: Shown) { if (n != s) { s = n; invalidate() } }
@@ -273,6 +299,6 @@ object VolumeBar {
         override fun onConfigurationChanged(n: android.content.res.Configuration?) { super.onConfigurationChanged(n); retheme() }
         override fun onDraw(canvas: Canvas) { s?.let { panel.draw(canvas, it) } ?: canvas.drawColor(panel.panel) }
         @SuppressLint("ClickableViewAccessibility")
-        override fun onTouchEvent(e: MotionEvent): Boolean { if (e.action == MotionEvent.ACTION_OUTSIDE) outside(e.rawY); return false }
+        override fun onTouchEvent(e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) outside() else touched(e.actionMasked, e.x); return true }
     }
 }

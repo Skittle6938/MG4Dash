@@ -1094,6 +1094,15 @@ public class RescueService extends Service {
         putGlobal(KEY_STOCK_RADIO_OFF, "0");
     }
 
+    /**
+     * MG4Dash's volume bar keeps the car's shut by telling SystemUI the 360 camera is shown (VolumeBar.kt): taken back,
+     * for an MG4Dash gone or stopped. Nothing happens where it was not told.
+     */
+    private void carVolumeBar() {
+        try { sendBroadcast(new Intent("com.saicmotor.360camera.close").setPackage("com.android.systemui")); }
+        catch (Exception e) { Log.w(TAG, "car's volume bar: " + e.getMessage()); }
+    }
+
     private void restoreStock(PackageManager pm, ComponentName stock, String why) { restoreStock(pm, stock, why, "stock"); }
 
     /** SAIC home back; [mark] tells MG4Dash why at its next start ("stock", "usb"). */
@@ -1106,6 +1115,7 @@ public class RescueService extends Service {
         // SAIC home from now on, not tried again at each boot (only a new install of MG4Dash gets checked again)
         putGlobal(KEY_HOME, "0");
         forceStop(DASH);
+        carVolumeBar();
         if (stock == null) { Log.e(TAG, "no SAIC home found"); return; }
         pm.setComponentEnabledSetting(stock, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
         setPreferred(pm, stock);
