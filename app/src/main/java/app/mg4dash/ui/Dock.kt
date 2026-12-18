@@ -207,6 +207,15 @@ object Dock {
      */
     private const val BAR_DP = 72
 
+    /** [v]'s background, in each of its states, with corners of [r] px. */
+    private fun round(v: android.view.View, r: Float) {
+        when (val b = v.background?.mutate()) {
+            is android.graphics.drawable.GradientDrawable -> b.cornerRadius = r
+            is android.graphics.drawable.DrawableContainer -> (b.constantState as? android.graphics.drawable.DrawableContainer.DrawableContainerState)
+                ?.children?.forEach { (it as? android.graphics.drawable.GradientDrawable)?.cornerRadius = r }
+        }
+    }
+
     /**
      * The height the bottom dock takes from a page. The Vehicle and Energy cars are sized as with it whatever the bar
      * (#141, the owner 27/11: the smaller car looks better and leaves room around it), centred in what is left otherwise.
@@ -280,6 +289,9 @@ object Dock {
         bar.orientation = LinearLayout.VERTICAL
         bar.setBackgroundResource(R.drawable.bg_bar)
         if (Soft.on(activity)) bar.setTag(R.id.card_radius, 48f)
+        // With the Simple home (18/12): the corners of its blocks around the bar, of its tabs and shortcuts on the lit item
+        val corner = if (Prefs(activity).homeStyle == 1) FadeOutline.radius(activity) else null
+        if (corner != null) { bar.setTag(R.id.card_radius, FadeOutline.radiusDp(activity)); round(bar, corner) }
         bar.elevation = kit.dp(6).toFloat()
         bar.setPadding(kit.dp(4), kit.dp(4), kit.dp(4), kit.dp(6))
         // Place of the fog light button (overlaid by MG, it cannot be drawn by us);
@@ -297,7 +309,7 @@ object Dock {
         order.forEach { item ->
             val selected = item.page == current
             val cell = android.widget.FrameLayout(activity).apply {
-                setBackgroundResource(R.drawable.bg_dock_item); isSelected = selected
+                setBackgroundResource(R.drawable.bg_dock_item); if (corner != null) round(this, corner); isSelected = selected
                 isClickable = true; isFocusable = true
                 contentDescription = activity.getString(item.label)   // an icon alone: its name for TalkBack (and the tests)
             }

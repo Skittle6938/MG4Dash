@@ -156,6 +156,18 @@ class SimpleHomeTest {
         }
     }
 
+    /** The bar and its lit item: the corners of the blocks, tabs and shortcuts; the other homes keep theirs. */
+    @Test fun theBarHasTheBlocksCorners() {
+        fun radii(a: MainActivity): List<Float> {
+            val bar = all(a.window.decorView).first { it.id == R.id.dock && it.width > 0 } as android.view.ViewGroup
+            val lit = (0 until bar.childCount).map { bar.getChildAt(it) }.first { it.isSelected }
+            return listOf(bar, lit).map { v -> (v.background.let { if (it is android.graphics.drawable.DrawableContainer) it.current else it } as android.graphics.drawable.GradientDrawable).cornerRadius }
+        }
+        for ((style, want) in listOf(1 to 14f, 2 to 36f)) {
+            bench.reset(); assertEquals("style $style", listOf(want, want), radii(bench.open { putInt("theme_style", style) }))
+        }
+    }
+
     /** The bottom row in the 8 languages: no tab nor shortcut name cut. */
     @Test fun theBottomRowFitsInEveryLanguage() {
         for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
