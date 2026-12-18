@@ -31,6 +31,30 @@ object HvacPopupOverlay {
     /** The overlay is for this SystemUI: an A9 firmware with the popup's background, with or without its bottom line (#192). */
     internal fun fits(family: Firmware.Family, hasBackground: Boolean) = family == Firmware.Family.A9 && hasBackground
 
+    // ---- The car model, as SystemUI finds it (CarModel.getCarModelByGetProperty): its name first, else the configuration ----
+    private const val EUROPE = 69
+    private const val THAI = 85
+    private const val THAI_2 = 86
+    /** These keep the last set point with the climate off, the fan "OFF" (isNeedRememberAcLastStatus): the 2024 European car, Taiwan. */
+    private val KEEP_LAST = setOf(132, 177)
+    internal fun model(name: String, config: Int?): Int? = when {
+        "EH32_CR EUUK" in name -> EUROPE
+        "EH32_CR TT" in name -> THAI
+        "EH32 TT" in name -> THAI_2
+        "EH32_CR AUS" in name -> 95
+        else -> config
+    }
+    private val name: String by lazy {
+        try { Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "ro.product.carmode") as? String ?: "" }
+        catch (_: Exception) { "" }
+    }
+    @Volatile internal var modelForTest: Int? = null
+    private fun model(): Int? = modelForTest ?: model(name, app.mg4dash.car.CarBridge.lanePrefs()?.getInt(app.mg4dash.car.LaneModes.PREF_MODEL, -1)?.takeIf { it >= 0 })
+    /** The Thai cars' popup is another one, larger: left as it is, nothing emptied nor drawn over. */
+    private fun thai() = model().let { it == THAI || it == THAI_2 }
+    /** With the climate off, the popup shows the last set point and the fan "OFF", not "- -". */
+    fun keepsLast(): Boolean = model() in KEEP_LAST
+
     @Volatile private var fits: Boolean? = null
     /** Tests: SystemUI's popup background read (true / false), or a throw for an unreadable SystemUI. */
     @Volatile internal var readForTest: (() -> Boolean)? = null
@@ -44,6 +68,7 @@ object HvacPopupOverlay {
      * the car's own popup came back at the one after (the fog light's fix of 08/12, not done here).
      */
     fun fitsOrNull(context: Context): Boolean? {
+        if (thai()) return false
         readForTest?.let { return try { fits(Firmware.Family.A9, it()) } catch (_: Exception) { null } }
         if (BuildConfig.MOCK) return true
         fits?.let { return it }

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import app.mg4dash.system.AppLanguage
 import app.mg4dash.car.VehicleState
+import app.mg4dash.system.HvacPopupOverlay
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.PopupLeds
 import app.mg4dash.ui.PopupLeds.Lamp
@@ -29,7 +30,7 @@ class PopupPanelTest {
     private val on = VehicleState(hvacOn = true, driverTemp = 22f, fanSpeed = 3, acOn = false, recirc = 1, defrostFront = false, defrostRear = false)
     private val offset = VehicleState.tempOffset
 
-    @After fun back() { VehicleState.tempOffset = offset; Prefs(c).raw.edit().clear().commit() }
+    @After fun back() { HvacPopupOverlay.modelForTest = null; VehicleState.tempOffset = offset; Prefs(c).raw.edit().clear().commit() }
 
     private fun look(light: Boolean, style: Int) { Prefs(c).raw.edit().putInt("theme_mode", if (light) 2 else 1).putInt("theme_style", style).commit() }
     private fun draw(s: VehicleState): Bitmap = Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { PopupPanel(c).draw(Canvas(it), PopupPanel.shown(s)) }
@@ -50,6 +51,33 @@ class PopupPanelTest {
         assertEquals(Lamp.values().toSet(), PopupPanel.shown(all).lit)
         // Switched off by MG4Dash: at once, before the car says so
         assertEquals("- -", PopupPanel.shown(all, on = false).temp); assertEquals(setOf(Lamp.DEFROST_REAR), PopupPanel.shown(all, on = false).lit)
+    }
+
+    /** The 2024 European car (132) and Taiwan's (177) keep the last set point with the climate off, the fan "OFF", as SystemUI. */
+    @Test fun climateOffOnTheModelsThatKeepTheLast() {
+        VehicleState.tempOffset = 0
+        val off = on.copy(hvacOn = false)
+        for (m in listOf(132, 177)) { HvacPopupOverlay.modelForTest = m
+            PopupPanel.shown(off).let { assertEquals("22°" to "OFF", it.temp to it.fan); assertEquals(false to false, it.tempOn to it.fanOn) }
+            assertEquals("OFF", PopupPanel.shown(on.copy(fanSpeed = 0)).fan); assertEquals("3", PopupPanel.shown(on).fan)
+            assertEquals("unknown", "- -" to "- -", PopupPanel.shown(VehicleState()).let { it.temp to it.fan }) }
+        HvacPopupOverlay.modelForTest = 69
+        assertEquals("- -" to "- -", PopupPanel.shown(off).let { it.temp to it.fan })
+    }
+
+    /** The model as SystemUI finds it: the car's name first. */
+    @Test fun modelFromTheNameFirst() {
+        assertEquals(69, HvacPopupOverlay.model("EH32_CR EUUK", 132)); assertEquals(132, HvacPopupOverlay.model("", 132))
+        assertEquals(85, HvacPopupOverlay.model("EH32_CR TT", null)); assertEquals(86, HvacPopupOverlay.model("EH32 TT", 173))
+    }
+
+    /** A long "off" word stays inside the panel. */
+    @Test fun longFanWordHolds() {
+        look(false, 1)
+        fun px(fan: String) = Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { PopupPanel(c).draw(Canvas(it), PopupPanel.Shown("- -", false, fan, false, emptySet())) }
+        val none = px("")
+        for (w in listOf("AUTO", "KAPALI", "ΑΝΕΝΕΡΓΟ")) { val b = px(w)
+            for (y in 260..340) for (x in (1005..1015) + (1240..1250)) assertEquals("$w at $x,$y", none.getPixel(x, y), b.getPixel(x, y)) }
     }
 
     /** Opaque over all of SystemUI's panel but its round corners, in every look: nothing of SystemUI's shows through. */

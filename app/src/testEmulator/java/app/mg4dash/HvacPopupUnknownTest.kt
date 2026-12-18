@@ -17,7 +17,14 @@ import org.robolectric.annotation.Config
 class HvacPopupUnknownTest {
     private val c get() = RuntimeEnvironment.getApplication()
 
-    @After fun forget() { HvacPopupOverlay.readForTest = null }
+    @After fun forget() { HvacPopupOverlay.readForTest = null; HvacPopupOverlay.modelForTest = null }
+
+    /** The Thai cars' larger popup stays the car's own: no overlay, no panel. */
+    @Test fun thaiCarsKeepTheirPopup() {
+        HvacPopupOverlay.readForTest = { true }
+        for (m in listOf(85, 86)) { HvacPopupOverlay.modelForTest = m; assertEquals(false, HvacPopupOverlay.fitsOrNull(c)) }
+        for (m in listOf(69, 132, 177)) { HvacPopupOverlay.modelForTest = m; assertEquals(true, HvacPopupOverlay.fitsOrNull(c)) }
+    }
 
     @Test fun unreadableIsUnknownThenReadAgain() {
         HvacPopupOverlay.readForTest = { throw IllegalStateException("SystemUI not ready") }

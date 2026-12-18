@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
+import app.mg4dash.system.HvacPopupOverlay
 import app.mg4dash.car.VehicleState
 import app.mg4dash.ui.PopupLeds.Lamp
 
@@ -34,6 +35,8 @@ internal class PopupPanel(base: Context) {
         const val NONE = "- -"
         private const val FAN_AUTO = 15
         private const val FAN_LAST = 11
+        /** The widest fan text, "AUTO" holds whole. */
+        private const val FAN_W = 150f
         private const val KEY_W = 104f
         private const val KEY_H = 84f
         /** Room for the legend's texts, up to the cross. */
@@ -42,17 +45,18 @@ internal class PopupPanel(base: Context) {
 
         /**
          * The set point and the fan as SystemUI shows them (updateTemperature, updateFanSpeed): "- -" with the climate
-         * off, LO, HI, AUTO; the number is MG4Dash's calibrated one. [on]: false at once when MG4Dash switched it off.
+         * off (on some models the last set point and "OFF", [keepsLast]), LO, HI, AUTO; the number is MG4Dash's calibrated one. [on]: false at once when MG4Dash switched it off.
          */
-        fun shown(s: VehicleState, on: Boolean? = s.hvacOn): Shown {
-            val t = VehicleState.tempLabel(s.driverTemp).takeIf { on == true && it != "—" }
+        fun shown(s: VehicleState, on: Boolean? = s.hvacOn, keepsLast: Boolean = HvacPopupOverlay.keepsLast()): Shown {
+            val t = VehicleState.tempLabel(s.driverTemp).takeIf { (on == true || on == false && keepsLast) && it != "—" }
             val f = s.fanSpeed
             val fan = when {
+                keepsLast && (on == false || on == true && f == 0) -> app.mg4dash.Tr.s(R.string.hvacpopup_off)
                 on != true || f == null || f <= 0 -> null
                 f == FAN_AUTO -> app.mg4dash.Tr.s(R.string.chip_auto)
                 else -> minOf(f, FAN_LAST).toString()
             }
-            return Shown(t ?: NONE, t != null, fan ?: NONE, fan != null, PopupLeds.lit(if (on == s.hvacOn) s else s.copy(hvacOn = on)))
+            return Shown(t ?: NONE, t != null && on == true, fan ?: NONE, fan != null && on == true && f != 0, PopupLeds.lit(if (on == s.hvacOn) s else s.copy(hvacOn = on)))
         }
 
         /** "2^e symbole": the character after "^" raised. */
@@ -271,9 +275,12 @@ internal class PopupPanel(base: Context) {
         // The degree sign does not move the digits' centre
         canvas.drawText(s.temp, cx + if (s.temp.endsWith("°")) text.measureText("°") / 4 else 0f, 213f, text)
         style(regular, 58f, if (s.fanOn) ink else dim)
+        // A long word ("KAPALI") holds beside the panel's edge
+        val size = 58f * minOf(1f, FAN_W / text.measureText(s.fan))
+        style(regular, size, if (s.fanOn) ink else dim)
         val w = text.measureText(s.fan); val x = cx - (46f + 14f + w) / 2
         image(canvas, fan, x + 23f, 301f, 46f, if (s.fanOn) icon else dim)
-        style(regular, 58f, if (s.fanOn) ink else dim); canvas.drawText(s.fan, x + 60f, 301f + middle(), text)
+        style(regular, size, if (s.fanOn) ink else dim); canvas.drawText(s.fan, x + 60f, 301f + middle(), text)
     }
 
     /** From a middle line to the baseline, the capitals centred on it. */
