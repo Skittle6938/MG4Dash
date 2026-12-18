@@ -76,6 +76,17 @@ class PopupArmedTest {
         org.junit.Assert.assertEquals(PopupLeds.Fast.CLOSE, PopupLeds.fastOnPress(true, false, true, true, false, true, on, panel = true))
     }
 
+    /** The wheel on the climate with no pop-up (the car's climate page in front, a touch outside): no empty panel (18/12 review). */
+    @Test fun noPanelWithoutAPopup() {
+        val eq = { a: Any, b: Any -> org.junit.Assert.assertEquals(a, b) }
+        eq(PopupLeds.Fast.NONE, PopupLeds.fastOnPress(true, false, true, false, false, true, on, panel = true, noPopup = true))
+        eq(PopupLeds.Fast.CLOSE, PopupLeds.fastOnPress(true, false, true, true, false, true, on, panel = true, noPopup = true))
+        eq(true, PopupLeds.noPopupAfter(false, 2, false, -1)); eq(true, PopupLeds.noPopupAfter(false, 2, false, PopupLeds.FAST_GRACE_MS))
+        eq(false, PopupLeds.noPopupAfter(false, 2, false, 300))   // it may still be coming
+        eq(false, PopupLeds.noPopupAfter(true, 2, true, -1)); eq(false, PopupLeds.noPopupAfter(true, 0, false, 100))
+        eq(true, PopupLeds.noPopupAfter(true, null, false, 5_000)); eq(false, PopupLeds.noPopupAfter(false, null, false, 5_000))
+    }
+
     @Test fun otherStarOrNotSetNothing() = org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(sideArmed = false))
     @Test fun releaseAndLongNothing() {
         org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(down = false))

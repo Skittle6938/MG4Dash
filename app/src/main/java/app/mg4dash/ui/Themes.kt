@@ -416,6 +416,8 @@ object Themes {
         } catch (e: Exception) {
             Log.w("Theme", "publishing for Radio Dash failed: ${e.message}")
         }
+        // Every change of look comes here: the climate pop-up's panel, made ahead, follows at once
+        PopupLeds.themeChanged()
     }
 
     /** The theme's colours for MG4Dash Rescue's update screen (#132), which cannot read MG4Dash's resources meanwhile. */

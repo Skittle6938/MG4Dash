@@ -2,6 +2,7 @@ package app.mg4dash
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import app.mg4dash.system.AppLanguage
 import app.mg4dash.car.VehicleState
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.PopupLeds
@@ -88,6 +89,20 @@ class PopupPanelTest {
         look(false, 2); val v = PopupLeds.LampsView(c, 0f, 0f); v.layout(0, 0, 1257, 490); v.update(on)
         fun px() = Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }.getPixel(300, 60)
         val dark = px(); look(true, 2); assertEquals(dark, px()); v.retheme(); assertNotEquals(dark, px())
+    }
+
+    /** MG4Dash's language changed in the Settings: the legend made ahead follows. */
+    @Test fun followsTheLanguage() {
+        look(false, 2)
+        val app = RuntimeEnvironment.getApplication()
+        val v = PopupLeds.LampsView(app, 0f, 0f); v.layout(0, 0, 1257, 490); v.update(on)
+        fun bmp() = Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
+        val before = bmp()
+        val p = Prefs(app); val old = p.appLanguage
+        try {
+            p.appLanguage = "de"; AppLanguage.applyToApp(app); v.retheme()
+            assertTrue(!before.sameAs(bmp()))
+        } finally { p.appLanguage = old; AppLanguage.applyToApp(app) }
     }
 
     /** The overlay's images: transparent, SystemUI's sizes, never its dimmed background. */

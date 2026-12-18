@@ -15,6 +15,7 @@ import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.VehicleState
 import app.mg4dash.climate.WheelCentre
+import app.mg4dash.system.Apps
 import app.mg4dash.system.HvacPopupOverlay
 import app.mg4dash.system.Maintenance
 import app.mg4dash.system.Firmware
@@ -80,9 +81,9 @@ object PopupLeds {
     /**
      * The drawing to take away now: the wheel no longer on the climate (SystemUI closed its pop-up: its timeout, the
      * climate key) once a fast drawing had its time for the pop-up to come ([FAST_GRACE_MS]: the wheel's function
-     * follows the press a little later).
+     * follows the press a little later). Unknown (a failed read): kept, the window list tells ([check]).
      */
-    fun closeNow(function: Int?, sinceShownMs: Long): Boolean = !shownFor(function) && sinceShownMs >= FAST_GRACE_MS
+    fun closeNow(function: Int?, sinceShownMs: Long): Boolean = function != null && !shownFor(function) && sinceShownMs >= FAST_GRACE_MS
 
     /** While drawn, how often the wheel's function is read (a property, cheap) to take the drawing away at once. */
     internal const val CLOSE_WATCH_MS = 40L
@@ -228,10 +229,13 @@ object PopupLeds {
         override fun run() {
             val c = app ?: return
             Thread {
-                val on = shownFor(CarProps.getInt(CarProps.SWC_FUNCTION))
+                // Unknown (a failed read): the window list alone tells
+                val fn = CarProps.getInt(CarProps.SWC_FUNCTION)
+                val on = fn == null || shownFor(fn)
                 val f = if (on) frame() else null
                 main.post {
                     val fast = android.os.SystemClock.uptimeMillis() < fastUntil
+                    noPopup = noPopupAfter(noPopup, fn, f != null, sinceStar())
                     if (f == null) {
                         // A drawing put by the fast path keeps while the wheel is on the climate: the pop-up is
                         // listed a little later; the wheel not on it, the pop-up did not open: removed
@@ -241,8 +245,9 @@ object PopupLeds {
                             main.removeCallbacks(this); main.postDelayed(this, FAST_MS); return@post
                         }
                         if (view != null) checkHiddenAt = android.os.SystemClock.uptimeMillis()
+                        val was = view != null
                         hide()
-                        if (on || fast) { main.removeCallbacks(this); main.postDelayed(this, if (fast) FAST_MS else WATCH_MS) }
+                        if (shownFor(fn) || fast || was) { main.removeCallbacks(this); main.postDelayed(this, if (fast) FAST_MS else WATCH_MS) }
                         return@post
                     }
                     if (!f.contentEquals(lastFrame)) {
@@ -299,7 +304,9 @@ object PopupLeds {
             val st = CarBridge.state.value
             // SystemUI often closes before MG4Dash hears the press: the checks may have removed the drawing just before
             val justHidden = android.os.SystemClock.uptimeMillis() - checkHiddenAt < JUST_HIDDEN_MS
-            val decision = fastOnPress(down, long, sideArmed, view != null || justHidden, fastPending, lastFrame != null, st, panelWanted(c))
+            val decision = fastOnPress(down, long, sideArmed, view != null || justHidden, fastPending, lastFrame != null, st, panelWanted(c),
+                // SystemUI shows no pop-up over the car's own climate page
+                noPopup || WheelShortcuts.topPackage(c) == Apps.HVAC.packageName)
             if (down && !long) Log.i(TAG, "fast: press → $decision (armed side $sideArmed, drawn ${view != null}, pending $fastPending, " +
                 "frame ${lastFrame != null}, climate ${st.hvacOn}, set ${st.driverTemp}) +${sinceStar()} ms")
             when (decision) {
@@ -369,16 +376,30 @@ object PopupLeds {
     enum class Fast { OPEN, CLOSE, CANCEL, NONE }
 
     /**
+     * The wheel is on the climate but SystemUI shows no pop-up (closed by a touch outside it, or the car's climate page
+     * in front): the next press only takes the wheel off the climate, nothing to draw (18/12 review: an empty panel
+     * stayed about 1 s).
+     */
+    private var noPopup = false
+
+    /** [noPopup] after a check: the wheel's [function], the pop-up [listed] or not, [sinceStarMs] since the last press (-1: long ago). */
+    internal fun noPopupAfter(before: Boolean, function: Int?, listed: Boolean, sinceStarMs: Long): Boolean = when {
+        listed || function != null && !shownFor(function) -> false
+        shownFor(function) && sinceStarMs !in 0 until FAST_GRACE_MS -> true
+        else -> before
+    }
+
+    /**
      * What a raw star event does at once. [sideArmed]: this star's short press opens the pop-up from MG4Dash; [drawn]:
      * MG4Dash's drawing is shown; [pending]: about to be. Opened only with a known frame (else the checks alone) and, for
      * the number alone (no [panel]), with the climate on and a number set point.
      */
     fun fastOnPress(down: Boolean, long: Boolean, sideArmed: Boolean, drawn: Boolean, pending: Boolean, frameKnown: Boolean,
-                    s: VehicleState, panel: Boolean = false): Fast = when {
+                    s: VehicleState, panel: Boolean = false, noPopup: Boolean = false): Fast = when {
         !down || long || !sideArmed -> Fast.NONE
         drawn -> Fast.CLOSE
         pending -> Fast.CANCEL
-        !frameKnown -> Fast.NONE
+        !frameKnown || noPopup -> Fast.NONE
         panel -> Fast.OPEN
         s.hvacOn != true -> Fast.NONE
         s.driverTemp.let { t -> t == null || t <= VehicleState.tempLo || t >= VehicleState.tempHi } -> Fast.NONE

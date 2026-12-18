@@ -85,7 +85,7 @@ class PopupTempTest {
     /** The drawing goes as soon as the wheel leaves the climate, not before a fast drawing's pop-up could come (06/12). */
     @Test fun removedAsSoonAsThePopupGoes() {
         assertTrue("wheel back on the screen", PopupLeds.closeNow(0, 5_000))
-        assertTrue(PopupLeds.closeNow(null, PopupLeds.FAST_GRACE_MS))
+        assertFalse("a failed read says nothing", PopupLeds.closeNow(null, 5_000))
         assertFalse("still on the climate", PopupLeds.closeNow(2, 5_000))
         assertFalse("just drawn by the fast path: the wheel follows a little later", PopupLeds.closeNow(0, 150))
     }

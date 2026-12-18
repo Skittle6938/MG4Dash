@@ -1,5 +1,6 @@
 package app.mg4dash.system
 
+import app.mg4dash.ui.PopupLeds
 import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
@@ -44,6 +45,12 @@ object AppLanguage {
     /** The application's own resources (services, toasts, cards drawn with its context) in the chosen language. */
     @Suppress("DEPRECATION")
     fun applyToApp(app: Context) {
+        apply(app)
+        // The climate pop-up's window, made ahead, keeps its words: made again in the new language
+        PopupLeds.themeChanged()
+    }
+
+    private fun apply(app: Context) {
         try {
             val locale = chosen(app).ifEmpty { null }?.let { Locale(it) } ?: car()
             Locale.setDefault(locale)

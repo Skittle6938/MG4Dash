@@ -178,7 +178,7 @@ object WheelShortcuts {
     internal fun projectionInFront(top: String?, packages: Set<String>) = top != null && top in packages
 
     @Suppress("DEPRECATION")
-    private fun topPackage(c: Context): String? = try {
+    internal fun topPackage(c: Context): String? = try {
         (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity?.packageName
     } catch (_: Exception) { null }
 

@@ -295,7 +295,7 @@ class LauncherApp : Application() {
         h.postDelayed(object : Runnable {
             override fun run() {
                 val sig = app.mg4dash.ui.Themes.signature(this@LauncherApp) to app.mg4dash.ui.Themes.published(this@LauncherApp)
-                if (sig != lastSig) { lastSig = sig; app.mg4dash.ui.Themes.publish(this@LauncherApp); app.mg4dash.ui.PopupLeds.themeChanged() }
+                if (sig != lastSig) { lastSig = sig; app.mg4dash.ui.Themes.publish(this@LauncherApp) }
                 h.postDelayed(this, 5_000)
             }
         }, 5_000)
