@@ -143,6 +143,9 @@ class SoftStyleTest {
             prefs.raw.edit().clear().putInt("theme_mode", mode).putInt("home_style", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
             for (cls in listOf(MainActivity::class.java, app.mg4dash.pages.ClimateActivity::class.java)) {
                 val a = org.robolectric.Robolectric.buildActivity(cls).setup().get()
+                // On, whatever the tests before in this process left
+                (app.mg4dash.car.CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.car.CarBridge) as app.mg4dash.car.StateCell)
+                    .flow.let { it.value = it.value.copy(connected = true, hvacOn = true) }
                 repeat(3) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(250, java.util.concurrent.TimeUnit.MILLISECONDS) }
                 val icon = org.robolectric.Shadows.shadowOf(a.getDrawable(R.drawable.ic_power)).createdFromResId
                 fun all(v: android.view.View): List<android.view.View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())

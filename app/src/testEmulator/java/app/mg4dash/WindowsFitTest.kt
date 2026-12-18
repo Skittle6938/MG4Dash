@@ -90,6 +90,6 @@ class WindowsFitTest {
             app.mg4dash.settings.HaWindow.show(s); idle()
             check(s, "home_assistant$tag")
         }
-        File("build/screenshots/fit/scrolled.txt").writeText(scrolled.joinToString("\n"))
+        File(File("build/screenshots/fit").apply { mkdirs() }, "scrolled.txt").writeText(scrolled.joinToString("\n"))
     }
 }
