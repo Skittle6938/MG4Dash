@@ -13,8 +13,10 @@ import app.mg4dash.R
 import app.mg4dash.media.LyricsChoices
 import app.mg4dash.media.LyricsRepo
 import app.mg4dash.media.MediaHub
+import app.mg4dash.pages.SoundActivity
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.HomeSlots
+import app.mg4dash.ui.SimpleHome
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import org.junit.After
@@ -169,6 +171,24 @@ class MediaLyricsTest {
         Prefs(app).mediaLyricsButton = true; now(song("Song A", 22_000)); idle(1500); layout(a)
         assertTrue(seen(a))
         a.finish()
+    }
+
+    /** The Simple home: a long press on the card opens the options, on play / pause still the Sound page. */
+    @Test fun simpleHomeLongPresses() {
+        now(song("Song A"))
+        val a = home(false, style = 1)
+        val sh = MainActivity::class.java.getDeclaredField("simple").apply { isAccessible = true }.get(a)
+        fun view(n: String) = SimpleHome::class.java.getDeclaredField(n).apply { isAccessible = true }.get(sh) as View
+        ShadowDialog.reset(); while (shadowOf(a).nextStartedActivity != null) { }
+        assertTrue(view("mediaPlay").performLongClick())
+        assertEquals(SoundActivity::class.java.name, shadowOf(a).nextStartedActivity?.component?.className)
+        assertNull("no options from play", ShadowDialog.getLatestDialog())
+        var v: View? = view("mediaTitle")
+        while (v != null && !v.isLongClickable) v = v.parent as? View
+        assertTrue(v!!.performLongClick()); idle(300)
+        assertTrue(all(ShadowDialog.getLatestDialog().window!!.decorView).any { it is TextView && it.text.toString() == a.getString(R.string.st_media_lyrics) })
+        assertNull("no page opened", shadowOf(a).nextStartedActivity)
+        ShadowDialog.getLatestDialog().dismiss(); a.finish()
     }
 
     /** On every home and place: shown with the room for it, and over no text nor button. */
