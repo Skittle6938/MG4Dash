@@ -167,7 +167,7 @@ class SettingsAdvancedTest {
         place(card = false)
         assertFalse("no card", prefs.radarOn)
         RadarWarner.sync(ctx)
-        assertFalse(RadarRepo.running); assertTrue("settled", prefs.raw.contains("radar_on"))
+        assertFalse(RadarRepo.running); assertFalse("the card may be in another home's layout", prefs.raw.contains("radar_on"))
         place(card = true, style = 1)
         assertFalse("the Simple home had no alerter", prefs.radarOn)
     }

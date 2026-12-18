@@ -330,7 +330,7 @@ Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climat
 
 ### Volume bar
 
-The bar at the top when the volume changes is MG4Dash's own: half as high as the car's, with its theme and colours; a finger slides it. The car's bar is kept shut meanwhile, and the car's quick panel at the top no longer opens either. Only where it was tried (SystemUI 1.0.0.222, as on SWI69 R45); elsewhere the car's bar stays. Settings › **Car** › *Steering wheel stars* › *MG4Dash volume bar* (on by default) turns it off and gives both back.
+The bar at the top when the volume changes is MG4Dash's own: half as high as the car's, with its theme and colours; a finger slides it. The car's bar is kept shut meanwhile, and the car's quick panel at the top no longer opens either. Only with MG4Dash as the home screen and where it was tried (SystemUI 1.0.0.222, as on SWI69 R45); elsewhere the car's bar stays. Settings › **Car** › *Steering wheel stars* › *MG4Dash volume bar* (on by default) turns it off and gives both back.
 
 ### Keep climate on
 

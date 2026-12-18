@@ -85,7 +85,7 @@ class LauncherApp : Application() {
         // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
         "popup overlay off" -> app.mg4dash.system.HvacPopupOverlay.start(this)
-        "bars released" -> app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
+        "bars released" -> { app.mg4dash.ui.EmbeddedApp.refreshImmersive(this); app.mg4dash.ui.VolumeBar.start(this) }
         "saic log on" -> app.mg4dash.system.SaicLog.maintenanceAsync(this, true)
         // Nothing recorded from here on, its own log included (errors only)
         "log quiet" -> { Log.i("App", "maintenance mode: nothing recorded from now on, errors only"); Log.quiet = true }

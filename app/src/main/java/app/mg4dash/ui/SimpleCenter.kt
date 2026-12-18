@@ -154,7 +154,7 @@ class SimpleSlot(private val a: Activity) {
             gravity = Gravity.CENTER; isClickable = true; isFocusable = true; background = GradientDrawable()
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setOnClickListener {
-                if (SystemClock.uptimeMillis() < busyUntil) return@setOnClickListener
+                // Greyed and disabled by paint() while the car has not answered; once it has, "Stop" works at once
                 busyFor = text.toString(); busyUntil = SystemClock.uptimeMillis() + BUSY_MS; paint(car)
                 postDelayed({ paint(car) }, BUSY_MS + 50)
                 ChargeButton.press()

@@ -20,6 +20,7 @@ import android.view.WindowManager
 import app.mg4dash.BuildConfig
 import app.mg4dash.car.CarProps
 import app.mg4dash.system.Firmware
+import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
 import app.mg4dash.system.Maintenance
 import app.mg4dash.system.Prefs
@@ -90,7 +91,12 @@ object VolumeBar {
         return fits(Firmware.family, v).also { fits = it; Log.i(TAG, "SystemUI $v: volume bar ${if (it) "MG4Dash's" else "left to the car"}") }
     }
 
-    private fun wanted(c: Context) = Prefs(c).volumeBar && !Maintenance.on(c) && fits(c)
+    /** MG4Dash opened as an app, the SAIC home kept: the car's bar stays, nothing would give it back if Android closed MG4Dash. */
+    private fun home(c: Context) = try { HomeSwitcher.currentHome(c)?.packageName == c.packageName } catch (_: Exception) { false }
+    /** MG4Dash being removed. */
+    @Volatile private var leaving = false
+
+    private fun wanted(c: Context) = !leaving && Prefs(c).volumeBar && !Maintenance.on(c) && fits(c) && home(c)
 
     // ---- The car's volume changes ----
     private val main by lazy { Handler(HandlerThread("volume-ui", android.os.Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
@@ -129,11 +135,10 @@ object VolumeBar {
                 override fun onReceive(c: Context, i: Intent) {
                     camera = i.action == CAMERA_SHOW
                     // Its closing gives the car its bar back: told again
-                    main.post { if (camera) hide("360° camera") else if (wanted(a)) carBar(a, false) }
+                    main.post { if (camera) hide("360° camera") else if (ready(a)) carBar(a, false) }
                 }
             }, IntentFilter(CAMERA_SHOW).apply { addAction(CAMERA_CLOSE) })
             register()
-            settingChanged(a)
         }
     }
     private const val CAMERA_SHOW = "com.saicmotor.360camera.show"
@@ -141,6 +146,7 @@ object VolumeBar {
 
     /** To SystemUI only: the car's volume bar opens ([own]) or not. Never while the real camera is shown: its closing decides. */
     private fun carBar(c: Context, own: Boolean) {
+        told = !own
         if (camera) return
         try {
             c.sendBroadcast(Intent(if (own) CAMERA_CLOSE else CAMERA_SHOW).setPackage(SYSTEMUI).addFlags(Intent.FLAG_RECEIVER_FOREGROUND))
@@ -148,8 +154,18 @@ object VolumeBar {
         } catch (e: Throwable) { Log.w(TAG, "signal: ${e.message}") }
     }
 
-    /** MG4Dash about to be removed: the car's own bar from now on. */
-    fun giveBack(c: Context) { if (!BuildConfig.MOCK && fits(c)) carBar(c, true) }
+    /** The car's bar is kept shut. */
+    private var told = false
+    /** Kept shut only once ours can open: the volume changes followed, the window there. */
+    private fun ready(c: Context) = wanted(c) && audio != null && view != null
+
+    /** MG4Dash about to be removed: the car's own bar from now on; [undone]: not removed in the end. */
+    fun giveBack(c: Context, undone: Boolean = false) {
+        if (BuildConfig.MOCK || !fits(c)) return
+        leaving = !undone
+        val a = c.applicationContext
+        if (undone) settingChanged(a) else main.post { hide("MG4Dash removed"); carBar(a, true) }
+    }
 
     private fun register() {
         val m = CarProps.carAudioManager()
@@ -158,8 +174,9 @@ object VolumeBar {
             m.javaClass.getMethod("registerVolumeCallback", IBinder::class.java).invoke(m, callback)
             audio = m
             Log.i(TAG, "volume changes followed")
+            app?.let { settingChanged(it) }
         } catch (e: Throwable) {
-            if (++tries >= 30) { Log.w(TAG, "volume changes not followed: ${(e.cause ?: e).message}"); return }
+            if (++tries >= 30) { Log.w(TAG, "volume changes not followed, bar left to the car: ${(e.cause ?: e).message}"); fits = false; app?.let { carBar(it, true) }; return }
             main.postDelayed({ register() }, 2_000)
         }
     }
@@ -174,7 +191,8 @@ object VolumeBar {
     private fun changed(group: Int, flags: Int, usage: Int) {
         val c = app ?: return
         val what = onChange(flags, drawn, camera)
-        if (what == Do.NOTHING || !wanted(c)) return
+        if (what == Do.NOTHING) return
+        if (!wanted(c)) { if (told) settingChanged(c); return }
         val k = kind(type(group), usage, shown?.kind) ?: return
         // Under the finger, the bar follows the finger
         if (finger) return
@@ -188,12 +206,16 @@ object VolumeBar {
     private fun touched(action: Int, x: Float) {
         val s = shown ?: return
         if (!drawn) return
-        when (action) {
-            MotionEvent.ACTION_DOWN -> finger = true
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> finger = false
-        }
+        if (action == MotionEvent.ACTION_DOWN) { finger = true; held = VolumePanel.onTrack(x) }
+        val end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+        if (end) finger = false
         stay()
-        if (action == MotionEvent.ACTION_CANCEL) return
+        if (held && action != MotionEvent.ACTION_CANCEL) set(s, x)
+        // A key pressed meanwhile: what the car has now
+        if (end) call("getGroupVolume", shownGroup)?.let { l -> shown = shown?.copy(level = l)?.also { view?.show(it) } }
+    }
+
+    private fun set(s: Shown, x: Float) {
         val level = VolumePanel.levelAt(x, min, s.max)
         if (level == s.level) return
         val i = Int::class.javaPrimitiveType
@@ -209,6 +231,8 @@ object VolumeBar {
     private var shown: Shown? = null
     private var drawn = false
     private var finger = false
+    /** The finger was put down on the track: it sets the volume. */
+    private var held = false
     private var shownGroup = -1
     private var min = 0
     /** Times in a row the car's bar opened under ours. */
@@ -218,7 +242,7 @@ object VolumeBar {
     /** The setting or the look changed, or maintenance mode: the window made ready, or removed. */
     fun settingChanged(c: Context) {
         if (BuildConfig.MOCK) return
-        main.post { if (app != null) { if (wanted(c)) { park(c.applicationContext); carBar(app!!, false) } else { hide("switched off"); remove(); carBar(app!!, true) } } }
+        main.post { if (app != null) { if (wanted(c)) { if (audio != null) { park(c.applicationContext); carBar(app!!, view == null) } } else { hide("switched off"); remove(); carBar(app!!, true) } } }
     }
 
     fun themeChanged() { if (!BuildConfig.MOCK) main.post { view?.retheme() } }

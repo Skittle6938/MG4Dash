@@ -159,6 +159,8 @@ object SystemUiRace {
             Log.i(TAG, "SystemUI restarted (pid $before) to load the overlays")
         } catch (e: Exception) { Log.w(TAG, "restart: ${(e.cause ?: e).message}"); return }
         Thread.sleep(VERIFY_MS)
+        // A SystemUI started again opens its own volume bar
+        app.mg4dash.ui.VolumeBar.settingChanged(c)
         val after = sysuiPid()
         Log.i(TAG, "SystemUI back: pid $after${if (after == before) " (same process!)" else ""}, overlays loaded ${loaded(on)}")
     }

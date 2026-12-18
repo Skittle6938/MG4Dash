@@ -62,7 +62,7 @@ object UninstallWindow {
         lateinit var d: AlertDialog
         val cancel = Rows.ghostButton(a, a.getString(R.string.cancel)) { d.dismiss() }
         val hold = Rows.actionButton(a, a.getString(R.string.un_hold), danger = true) { Toasts.show(a, R.string.un_hold) }.apply {
-            setOnLongClickListener { d.dismiss(); run(a, "MG4Dash") { Uninstaller.uninstallDash(Uninstaller.CarOps(a.applicationContext), a.packageName).failed == null }; true }
+            setOnLongClickListener { d.dismiss(); run(a, "MG4Dash") { (Uninstaller.uninstallDash(Uninstaller.CarOps(a.applicationContext), a.packageName).failed == null).also { if (!it) VolumeBar.giveBack(a, undone = true) } }; true }
         }
         d = Windows.show(a, a.getString(R.string.un_confirm_title, "MG4Dash"), box, buttons = listOf(cancel, hold))
     }

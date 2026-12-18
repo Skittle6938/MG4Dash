@@ -82,6 +82,12 @@ class VolumeBarTest {
         assertEquals(1090f, VolumePanel.thumbX(Shown(Kind.MEDIA, 16, 32)), 0f); assertEquals(VolumePanel.TRACK_R, VolumePanel.thumbX(Shown(Kind.PHONE, 40, 32)), 0f)
     }
 
+    /** A tap on the icon, the name or the number sets nothing (the number is at the loud end). */
+    @Test fun onlyTheTrackTakesTheFinger() {
+        for (x in listOf(0f, 70f, 200f, 370f, 1835f, 1870f, 1919f)) assertFalse("$x", VolumePanel.onTrack(x))
+        for (x in listOf(400f, 420f, 1000f, 1760f, 1780f)) assertTrue("$x", VolumePanel.onTrack(x))
+    }
+
     /** Every name in every language in its room, at 28 or a little less. */
     @Test fun namesFit() {
         val p = android.graphics.Paint().apply { typeface = android.graphics.Typeface.create("sans-serif-medium", 0); textSize = 28f }

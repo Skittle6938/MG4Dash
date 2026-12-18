@@ -91,6 +91,7 @@ object HomeSwitcher {
             val now = currentHome(context)
             Log.i(TAG, "SAIC home disabled; HOME resolves to: ${now?.flattenToShortString()}")
             tellRescue(context, "1")
+            app.mg4dash.ui.VolumeBar.settingChanged(context)
             true
         } catch (e: SecurityException) {
             Log.e(TAG, "disabling SAIC home refused (system uid required)", e)
@@ -190,6 +191,7 @@ object HomeSwitcher {
             setPreferred(context, ours(context))
             Log.i(TAG, "MG4Dash set as home again ($why): HOME was ${cur?.flattenToShortString()}, now ${currentHome(context)?.flattenToShortString()}")
             noteHome(context)
+            app.mg4dash.ui.VolumeBar.settingChanged(context)
         } catch (e: Exception) { Log.w(TAG, "home check ($why): ${e.message}") }
     }
 

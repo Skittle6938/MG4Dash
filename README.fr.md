@@ -330,7 +330,7 @@ Réglages › **Voiture** › *Touches étoile* › *Joystick et popup clim MG4D
 
 ### Barre de volume
 
-La barre en haut quand le volume change est celle de MG4Dash : moitié moins haute que celle de la voiture, avec son thème et ses couleurs ; on la fait glisser au doigt. Celle de la voiture ne s'ouvre plus pendant ce temps, et son panneau rapide en haut de l'écran non plus. Seulement là où elle a été essayée (SystemUI 1.0.0.222, comme sur SWI69 R45) ; ailleurs, la barre de la voiture reste. Réglages › **Voiture** › *Touches étoile* › *Barre de volume MG4Dash* (activée par défaut) la coupe et rend les deux.
+La barre en haut quand le volume change est celle de MG4Dash : moitié moins haute que celle de la voiture, avec son thème et ses couleurs ; on la fait glisser au doigt. Celle de la voiture ne s'ouvre plus pendant ce temps, et son panneau rapide en haut de l'écran non plus. Seulement avec MG4Dash comme accueil et là où elle a été essayée (SystemUI 1.0.0.222, comme sur SWI69 R45) ; ailleurs, la barre de la voiture reste. Réglages › **Voiture** › *Touches étoile* › *Barre de volume MG4Dash* (activée par défaut) la coupe et rend les deux.
 
 ### Clim maintenue
 

@@ -29,6 +29,7 @@ import app.mg4dash.pages.ClimateActivity
 import app.mg4dash.pages.EnergyActivity
 import app.mg4dash.system.Firmware
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.Profiles
 import app.mg4dash.system.TrueSocStore
 import app.mg4dash.system.Units
 
@@ -58,6 +59,8 @@ object SimplePages {
 
     /** The page in sight, kept while MG4Dash runs (the head unit starts again with the car): null until one was shown. */
     @Volatile internal var current: Page? = null
+    /** The profile change [current] belongs to: another profile opens on its own page. */
+    @Volatile internal var currentOf = -1
 }
 
 /**
@@ -114,7 +117,7 @@ class SimplePane(private val a: Activity) {
         }
         panel.addView(holder, kit.lp(-1, 0, 1f))
         if (pages.size > 1) view.addView(buildTabs(), kit.lp(-1, kit.dp(SimpleHome.BAR), t = SimpleHome.GAP))
-        val start = SimplePages.current?.takeIf { it in pages } ?: SimplePages.start(prefs)
+        val start = SimplePages.current?.takeIf { it in pages && SimplePages.currentOf == Profiles.generation(a) } ?: SimplePages.start(prefs)
         show(start, 0)
         render(CarBridge.state.value)
         FadeOutline.applyTo(view)
@@ -124,7 +127,7 @@ class SimplePane(private val a: Activity) {
 
     /** [from]: where it comes from, +1 the right, -1 the left, 0 at once. */
     private fun show(p: SimplePages.Page, from: Int) {
-        page = p; SimplePages.current = p
+        page = p; SimplePages.current = p; SimplePages.currentOf = Profiles.generation(a)
         views.forEach { (k, v) -> v.animate().cancel(); v.translationX = 0f; v.alpha = 1f; v.visibility = if (k == p) View.VISIBLE else View.GONE }
         if (from != 0) views[p]?.apply { translationX = from * kit.dp(60).toFloat(); alpha = 0f; animate().translationX(0f).alpha(1f).setDuration(180L).start() }
         driving?.shown(seen && p == SimplePages.Page.DRIVING)

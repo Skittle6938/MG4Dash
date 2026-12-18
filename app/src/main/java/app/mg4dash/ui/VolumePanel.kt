@@ -36,6 +36,9 @@ internal class VolumePanel(base: Context) {
         /** The name's room: smaller rather than cut. */
         internal const val NAME_W = 270f
 
+        /** A finger put down at [x] takes the thumb: on the track or just beside it, not on the name nor on the number. */
+        fun onTrack(x: Float): Boolean = x >= TRACK_L - THUMB && x <= TRACK_R + THUMB
+
         /** The level under a finger at [x], whole steps, the ends beyond the track. */
         fun levelAt(x: Float, min: Int, max: Int): Int = Math.round((x - TRACK_L) / (TRACK_R - TRACK_L) * max).coerceIn(min.coerceIn(0, max), max)
         fun thumbX(s: Shown): Float = TRACK_L + (TRACK_R - TRACK_L) * (s.level.toFloat() / s.max.coerceAtLeast(1)).coerceIn(0f, 1f)

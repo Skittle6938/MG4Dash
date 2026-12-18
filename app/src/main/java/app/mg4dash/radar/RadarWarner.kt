@@ -23,10 +23,11 @@ object RadarWarner {
             HomeSlots.load(prefs, HomeSlots.layoutOf(prefs), off).slotOf(HomeSlots.Card.RADAR) != null
     }
 
-    /** Starts or stops the alerter as chosen; a choice never made is written down, so that the card no longer decides. */
+    /** Starts or stops the alerter as chosen; once on because of its card, that is written down and the card no longer
+     * decides. Not written while off: the card may be in another home's layout (updated while on the Simple home). */
     fun sync(c: Context) {
         val prefs = Prefs(c)
-        if (!prefs.raw.contains(KEY)) prefs.raw.edit().putBoolean(KEY, placed(prefs)).apply()
+        if (!prefs.raw.contains(KEY) && placed(prefs)) prefs.raw.edit().putBoolean(KEY, true).apply()
         if (on(prefs) && !Maintenance.blocks(c, "speed camera alerter")) RadarRepo.start(c) else RadarRepo.stop()
     }
 
