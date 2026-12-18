@@ -418,7 +418,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Große Anzeige</string>
     <string name="big_more">Mehr</string>
-    <string name="st_style_desc">Schlicht: drei große Felder (Klima, Batterie, Medien), zwei Verknüpfungen und das heutige Wetter. Die Änderung gilt beim Zurückkehren zur Startseite.</string>
+    <string name="st_style_desc">Schlicht: drei Spalten. Auf der Fahrerseite Klima, Fahren und Energie; in der Mitte die Verbindungen, das Wetter, dann Laden, Android Auto, der nächste Abbiegehinweis oder die Vorhersage; Medien auf der anderen Seite. Die leere Fläche unter der Mitte gedrückt halten, um eine Verknüpfung abzulegen. Die Änderung gilt beim Zurückkehren zur Startseite.</string>
     <string name="en_heating">BATTERIEHEIZUNG</string>
     <string name="st_theme">DESIGN</string>
     <string name="st_theme_bg">Hintergrund</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Tabelle zurücksetzen</string>
     <string name="tsoc_reset_confirm" formatted="false">Die Tabelle wird beim Fahren neu gelernt. Der % des Autos ändert sich nicht.</string>
     <string name="tsoc_car_suffix" formatted="false">(% Auto)</string>
+    <string name="st_bar_simple">Bei Schlicht liegt die Leiste breit auf der Fahrerseite: unten würde sie den Spalten zu viel Platz nehmen.</string>
+    <string name="sh_pane">Linkes Feld</string>
+    <string name="sh_pane_right">Rechtes Feld</string>
+    <string name="sh_pages">Seine Seiten, auf der Fahrerseite</string>
+    <string name="sh_climate_sub">Temperatur, Gebläse, Sitze und Lenkrad</string>
+    <string name="sh_driving_sub">Fahrmodus, Rekuperation, Spurhalten</string>
+    <string name="sh_energy_sub">Akku, Reichweite, diese Fahrt</string>
+    <string name="sh_start">Seite beim Start</string>
+    <string name="sh_start_desc">Wird beim Start des Autos gezeigt</string>
+    <string name="sh_more">Mehr</string>
+    <string name="sh_trip">Diese Fahrt</string>
+    <string name="sh_limit">Ladelimit %1$d %%</string>
+    <string name="sh_arrival">%1$d %% bei Ankunft</string>
+    <string name="sh_charge_start">Laden starten</string>
+    <string name="sh_charge_stop">Laden stoppen</string>
+    <string name="sc_call">Kontakt anrufen</string>
 </resources>

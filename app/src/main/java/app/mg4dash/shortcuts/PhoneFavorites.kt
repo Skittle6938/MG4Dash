@@ -37,6 +37,9 @@ object PhoneFavorites {
     fun get(prefs: Prefs, i: Int): Fav? =
         prefs.raw.getString("fav_phone_$i", null)?.split(SEP)?.takeIf { it.size == 2 }?.let { Fav(it[0], it[1]) }
 
+    /** Every favourite kept, those beyond the number shown included. */
+    fun all(prefs: Prefs): List<Fav> = (0 until COUNTS.last()).mapNotNull { get(prefs, it) }
+
     private fun set(prefs: Prefs, i: Int, f: Fav?) {
         prefs.raw.edit().apply { if (f == null) remove("fav_phone_$i") else putString("fav_phone_$i", f.name + SEP + f.number) }.apply()
     }
@@ -125,7 +128,7 @@ object PhoneFavorites {
      * if filled, otherwise the last one remembered; if both are empty,
      * wait for the sync (up to 15 s).
      */
-    private fun pick(activity: Activity, onPick: (PhoneActivity.Entry) -> Unit) {
+    internal fun pick(activity: Activity, onPick: (PhoneActivity.Entry) -> Unit) {
         val prefs = Prefs(activity)
         PhoneActivity.sync(activity, manual = false)
         thread {

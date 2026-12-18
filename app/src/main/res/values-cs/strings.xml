@@ -418,7 +418,7 @@
     <string name="st_style_standard">Standardní</string>
     <string name="sc_big">Velké zobrazení</string>
     <string name="big_more">Více</string>
-    <string name="st_style_desc">Jednoduché: tři velké panely (klimatizace, baterie, média), dvě zkratky a dnešní počasí. Změna se projeví po návratu na domovskou obrazovku.</string>
+    <string name="st_style_desc">Jednoduché: tři sloupce. Na straně řidiče klimatizace, jízda a energie; uprostřed připojení, počasí, pak nabíjení, Android Auto, další odbočka nebo předpověď; média na druhé straně. Podržením prázdného místa pod středem tam umístíte zkratku. Změna se projeví po návratu na domovskou obrazovku.</string>
     <string name="en_heating">OHŘEV BATERIE</string>
     <string name="st_theme">MOTIV</string>
     <string name="st_theme_bg">Pozadí</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Resetovat tabulku</string>
     <string name="tsoc_reset_confirm" formatted="false">Tabulka se za jízdy naučí znovu od nuly. % auta se nemění.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auta)</string>
+    <string name="st_bar_simple">V Jednoduchém je lišta široká na straně řidiče: dole by zabírala sloupcům příliš místa.</string>
+    <string name="sh_pane">Levý panel</string>
+    <string name="sh_pane_right">Pravý panel</string>
+    <string name="sh_pages">Jeho stránky na straně řidiče</string>
+    <string name="sh_climate_sub">Teplota, ventilátor, sedadla a volant</string>
+    <string name="sh_driving_sub">Jízdní režim, rekuperace, udržení v pruhu</string>
+    <string name="sh_energy_sub">Baterie, dojezd, tato jízda</string>
+    <string name="sh_start">Stránka při startu</string>
+    <string name="sh_start_desc">Zobrazí se při startu vozu</string>
+    <string name="sh_more">Více</string>
+    <string name="sh_trip">Tato jízda</string>
+    <string name="sh_limit">Limit nabití %1$d %%</string>
+    <string name="sh_arrival">%1$d %% při příjezdu</string>
+    <string name="sh_charge_start">Spustit nabíjení</string>
+    <string name="sh_charge_stop">Zastavit nabíjení</string>
+    <string name="sc_call">Zavolat kontaktu</string>
 </resources>

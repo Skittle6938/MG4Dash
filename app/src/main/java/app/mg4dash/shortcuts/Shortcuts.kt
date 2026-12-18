@@ -28,7 +28,7 @@ import kotlin.concurrent.thread
 /**
  * Home shortcuts: 4 × 2 slots, each empty, an app or an action
  * Home Assistant. Toucher = lancer ; appui long = modifier.
- * Storage: "sc_<n>" = "app|<component>" or "ha|<entity_id>|<label>".
+ * Storage: "sc_<n>" = "app|<component>", "ha|<entity_id>|<label>", "adb" or "call|<number>|<name>".
  */
 object Shortcuts {
     const val COLS = 4
@@ -52,6 +52,8 @@ object Shortcuts {
         }
         /** Turns ADB on, as the adbutil app (instead of launching it), with its state. */
         object Adb : Slot()
+        /** Calls a contact (18/12), kept with its name: callable with the phone's book not read yet. Never logged. */
+        data class Call(val number: String, val name: String) : Slot()
     }
 
     fun get(prefs: Prefs, i: Int): Slot {
@@ -61,6 +63,7 @@ object Shortcuts {
             "app" -> ComponentName.unflattenFromString(p.getOrElse(1) { "" })?.let { Slot.App(it) } ?: Slot.Empty
             "ha" -> Slot.Ha.decode(v) ?: Slot.Empty
             "adb" -> Slot.Adb
+            "call" -> v.split('|', limit = 3).let { c -> if (c.size == 3 && c[1].isNotBlank()) Slot.Call(c[1], c[2]) else Slot.Empty }
             else -> Slot.Empty
         }
     }
@@ -71,6 +74,7 @@ object Shortcuts {
             is Slot.App -> "app|" + s.component.flattenToString()
             is Slot.Ha -> s.encode()
             Slot.Adb -> "adb"
+            is Slot.Call -> "call|${s.number.replace("|", "")}|${s.name}"
         }
         // A new action starts with the automatic state (#97)
         prefs.raw.edit().putString("sc_$i", v).remove("sc_state_$i").apply()
@@ -184,6 +188,9 @@ object Shortcuts {
                 label.text = activity.getString(R.string.sc_adb)
                 showAdb(activity, state, null)
             }
+            is Slot.Call -> {
+                icon.setImageDrawable(InitialDrawable(activity, slot.name)); label.text = slot.name
+            }
         }
         cell.addView(icon, LinearLayout.LayoutParams(kit.dp(initial), kit.dp(initial)))
         label.textSize = labelSp(initial); state.textSize = stateSp(initial)
@@ -208,15 +215,16 @@ object Shortcuts {
         }
         cell.setOnClickListener {
             when (slot) {
-                Slot.Empty -> edit(activity, i, refresh)
+                Slot.Empty -> edit(activity, i, refresh = refresh)
                 is Slot.App -> launch(activity, slot.component)
                 is Slot.Ha -> runHa(activity, slot)
                 // Same as the shortcuts menu's tile: on at once on screen, the reading confirms it
                 Slot.Adb -> app.mg4dash.ui.ShortcutTiles.act(activity, app.mg4dash.ui.ShortcutTiles.Tile.ADB, adbShown(activity))
                     ?.let { showAdb(activity, state, it) }
+                is Slot.Call -> app.mg4dash.pages.PhoneActivity.placeCall(activity, slot.number)
             }
         }
-        cell.setOnLongClickListener { edit(activity, i, refresh); true }
+        cell.setOnLongClickListener { edit(activity, i, refresh = refresh); true }
         return cell
     }
 
@@ -238,6 +246,33 @@ object Shortcuts {
             "gate" in s || "portail" in s || "portal" in s || "cancello" in s || "poort" in s -> R.drawable.ic_gate
             else -> R.drawable.ic_ha
         }
+    }
+
+    /** A contact: its initial on a round, in the theme's colours. */
+    class InitialDrawable(context: Context, name: String) : Drawable() {
+        private val initial = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+        private val round = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = app.mg4dash.ui.Themes.color(context, R.color.lit) or 0xFF000000.toInt() }
+        private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = app.mg4dash.ui.Soft.onLit(context, app.mg4dash.ui.Themes.color(context, R.color.panel) or 0xFF000000.toInt()); textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        }
+        override fun draw(c: android.graphics.Canvas) {
+            val b = bounds; val r = minOf(b.width(), b.height()) / 2f
+            c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, round)
+            ink.textSize = r * 1.05f
+            c.drawText(initial, b.exactCenterX(), b.exactCenterY() - (ink.ascent() + ink.descent()) / 2, ink)
+        }
+        override fun setAlpha(a: Int) { round.alpha = a; ink.alpha = a }
+        override fun setColorFilter(f: android.graphics.ColorFilter?) { round.colorFilter = f; ink.colorFilter = f }
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** A contact to call: one of the Phone's favourites, or the phone's book when there is none. */
+    private fun pickCall(activity: Activity, onPick: (Slot.Call) -> Unit) {
+        val favs = PhoneFavorites.all(Prefs(activity))
+        if (favs.isEmpty()) { PhoneFavorites.pick(activity) { e -> onPick(Slot.Call(e.number, e.name)) }; return }
+        app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_call), favs.map { it.name },
+            favs.map { InitialDrawable(activity, it.name) }) { w -> onPick(Slot.Call(favs[w].number, favs[w].name)) }
     }
 
     // ─── Applis ───
@@ -310,16 +345,18 @@ object Shortcuts {
 
     // ─── Editing a slot ───
 
-    fun edit(activity: Activity, i: Int, refresh: () -> Unit) {
+    /** [density]: the number of shortcuts can be chosen (the card; the Simple home has three). */
+    fun edit(activity: Activity, i: Int, density: Boolean = true, refresh: () -> Unit) {
         val prefs = Prefs(activity)
         val ha = get(prefs, i) as? Slot.Ha
         val choices = listOfNotNull(
             activity.getString(R.string.sc_app),
             activity.getString(R.string.sc_ha),
             activity.getString(R.string.sc_adb),
+            activity.getString(R.string.sc_call),
             ha?.let { activity.getString(R.string.sc_state) },
             activity.getString(R.string.sc_clear),
-            activity.getString(R.string.sw_fav_count),
+            if (density) activity.getString(R.string.sw_fav_count) else null,
             activity.getString(R.string.st_ha_settings),
         ).toTypedArray()
         app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_edit), choices.toList()) { w ->
@@ -328,6 +365,7 @@ object Shortcuts {
                     choices[1] -> pickHa(activity) { set(prefs, i, it); refresh() }
                     activity.getString(R.string.sc_clear) -> { set(prefs, i, Slot.Empty); refresh() }
                     activity.getString(R.string.sc_adb) -> { set(prefs, i, Slot.Adb); refresh() }
+                    activity.getString(R.string.sc_call) -> pickCall(activity) { set(prefs, i, it); refresh() }
                     activity.getString(R.string.sw_fav_count) -> pickDensity(activity, refresh)
                     activity.getString(R.string.st_ha_settings) -> app.mg4dash.settings.SettingsActivity.openHa(activity)
                     else -> if (ha != null) pickState(activity, i, ha, refresh)

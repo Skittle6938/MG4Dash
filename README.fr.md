@@ -259,7 +259,7 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 
 - **Standard** : huit dispositions : *Complète* (par défaut), *Carte à droite*, *Carte à gauche*, *Carte au centre*, *Grand carré à gauche* ou *à droite*, *Bandeau en haut* ou *en bas*.
 - **Grand affichage** : tout est un tiers plus grand, avec un contraste renforcé. Sept dispositions de deux à quatre emplacements (*Quatre* par défaut). La tuile *Grand affichage* du menu de raccourcis l'active et le désactive.
-- **Épuré** : moins de boutons et des textes plus grands, sans cartes à choisir.
+- **Épuré** : trois colonnes, rien sous 28 px, pas de cartes à choisir. Côté conducteur, la climatisation, la conduite et l'énergie, par glissement ou par les onglets (*Volet de gauche* les choisit, avec celle affichée au démarrage). Au centre, l'heure, les connexions et la météo, puis tout seul la charge, l'image d'Android Auto, le prochain virage ou les prévisions, et jusqu'à trois raccourcis : une application, une action Home Assistant, ADB ou un contact à appeler (appui long sur leur place pour les choisir). Le multimédia de l'autre côté. La barre reste côté conducteur, large.
 
 | Grand affichage, *Quatre* | Standard, *Carte à droite* |
 |---|---|

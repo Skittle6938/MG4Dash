@@ -146,10 +146,17 @@ class SoftStyleTest {
                 repeat(3) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(250, java.util.concurrent.TimeUnit.MILLISECONDS) }
                 val icon = org.robolectric.Shadows.shadowOf(a.getDrawable(R.drawable.ic_power)).createdFromResId
                 fun all(v: android.view.View): List<android.view.View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } } ?: emptyList())
-                val power = all(a.window.decorView).filterIsInstance<android.widget.ImageButton>().filter { org.robolectric.Shadows.shadowOf(it.drawable).createdFromResId == icon }
+                val power = all(a.window.decorView).filterIsInstance<android.widget.ImageView>().filter { it.drawable != null && org.robolectric.Shadows.shadowOf(it.drawable).createdFromResId == icon }
                 assertEquals("${cls.simpleName}", 1, power.size)
-                assertTrue("on in the simulator", power[0].isSelected)
-                assertEquals("${cls.simpleName}, look $mode", android.graphics.PorterDuffColorFilter(Themes.color(a, R.color.on_lit), android.graphics.PorterDuff.Mode.SRC_ATOP), power[0].colorFilter)
+                val lit = Themes.color(a, R.color.on_lit)
+                if (cls == MainActivity::class.java) {
+                    // The Simple home's button holds its icon, tinted by the button's state
+                    assertTrue("on in the simulator", (power[0].parent as android.view.View).isSelected)
+                    assertEquals("look $mode", lit, power[0].imageTintList!!.getColorForState(intArrayOf(android.R.attr.state_enabled, android.R.attr.state_selected), 0))
+                } else {
+                    assertTrue("on in the simulator", power[0].isSelected)
+                    assertEquals("look $mode", android.graphics.PorterDuffColorFilter(lit, android.graphics.PorterDuff.Mode.SRC_ATOP), power[0].colorFilter)
+                }
             }
         }
     }

@@ -418,7 +418,7 @@
     <string name="st_style_standard">Estándar</string>
     <string name="sc_big">Pantalla grande</string>
     <string name="big_more">Más</string>
-    <string name="st_style_desc">Sencillo: tres paneles grandes (clima, batería, multimedia), dos accesos y el tiempo de hoy. El cambio se aplica al volver al inicio.</string>
+    <string name="st_style_desc">Sencillo: tres columnas. En el lado del conductor, el clima, la conducción y la energía; en el centro, las conexiones, el tiempo y luego la carga, Android Auto, el próximo giro o la previsión; la multimedia en el otro lado. Mantén pulsado el espacio vacío bajo el centro para poner un acceso directo. El cambio se aplica al volver al inicio.</string>
     <string name="en_heating">CALEFACCIÓN BATERÍA</string>
     <string name="st_theme">TEMA</string>
     <string name="st_theme_bg">Fondo</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Reiniciar la tabla</string>
     <string name="tsoc_reset_confirm" formatted="false">La tabla se aprende de nuevo conduciendo. El % del coche no cambia.</string>
     <string name="tsoc_car_suffix" formatted="false">(% coche)</string>
+    <string name="st_bar_simple">Con Sencillo la barra está en el lado del conductor, ancha: abajo quitaría demasiado espacio a las columnas.</string>
+    <string name="sh_pane">Panel izquierdo</string>
+    <string name="sh_pane_right">Panel derecho</string>
+    <string name="sh_pages">Sus páginas, junto al conductor</string>
+    <string name="sh_climate_sub">Temperatura, ventilación, asientos y volante</string>
+    <string name="sh_driving_sub">Modo de conducción, regeneración, mantener carril</string>
+    <string name="sh_energy_sub">Batería, autonomía, este trayecto</string>
+    <string name="sh_start">Página al arrancar</string>
+    <string name="sh_start_desc">Se muestra al arrancar el coche</string>
+    <string name="sh_more">Más</string>
+    <string name="sh_trip">Este trayecto</string>
+    <string name="sh_limit">Límite de carga %1$d %%</string>
+    <string name="sh_arrival">%1$d %% al llegar</string>
+    <string name="sh_charge_start">Iniciar la carga</string>
+    <string name="sh_charge_stop">Detener la carga</string>
+    <string name="sc_call">Llamar a un contacto</string>
 </resources>

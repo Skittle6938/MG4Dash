@@ -1,0 +1,364 @@
+package app.mg4dash.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import app.mg4dash.R
+import app.mg4dash.car.VehicleState
+import app.mg4dash.climate.IceAlert
+import app.mg4dash.energy.ChargeKind
+import app.mg4dash.energy.ChargeLog
+import app.mg4dash.energy.ChargeSession
+import app.mg4dash.map.NavRepo
+import app.mg4dash.pages.EnergyActivity
+import app.mg4dash.shortcuts.Shortcuts
+import app.mg4dash.system.Clock
+import app.mg4dash.system.Firmware
+import app.mg4dash.system.Prefs
+import app.mg4dash.system.TrueSocStore
+import app.mg4dash.system.Units
+import app.mg4dash.weather.WeatherRepo
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** The Simple home's top line (18/12): the time, the connections, the sky and the outside temperature. */
+class SimpleHeader(private val a: Activity) {
+    private val kit = Kit(a)
+    private val clock = kit.text("", 68f, light = true).apply { typeface = Themes.valueFont(a); maxLines = 1 }
+    internal val connections = ConnectionRow(a, large = true)
+    private val icon = ImageView(a)
+    private val temp = kit.text("—", 54f, light = true).apply { typeface = Themes.valueFont(a); maxLines = 1 }
+    val view: LinearLayout = kit.panel().apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        setPadding(kit.dp(22), 0, kit.dp(20), 0)
+        addView(clock, kit.lp(-2, -2))
+        addView(connections, kit.lp(0, -1, 1f, l = 10, r = 10))
+        addView(kit.row().apply {
+            isClickable = true; contentDescription = a.getString(R.string.title_weather)
+            setOnClickListener { WeatherRepo.refreshNow(a) }
+            addView(icon, LinearLayout.LayoutParams(kit.dp(50), kit.dp(50)))
+            addView(temp, kit.lp(-2, -2, l = 10))
+        }, kit.lp(-2, -1))
+    }
+
+    init {
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = tick.run()
+            override fun onViewDetachedFromWindow(v: View) { view.removeCallbacks(tick) }
+        })
+    }
+    private val tick: Runnable = object : Runnable {
+        override fun run() {
+            clock.put(Clock.hm(a))
+            view.removeCallbacks(this); view.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L)
+        }
+    }
+
+    /** The car's own sensor first, else the forecast's temperature. */
+    fun render(w: WeatherRepo.Weather?, s: VehicleState) {
+        icon.putImage(w?.let { WeatherRepo.icon(it.code) } ?: R.drawable.ic_cloud)
+        icon.putTint(kit.color(w?.let { WeatherRepo.iconColor(it.code) } ?: R.color.text_sub))
+        val n = s.outsideTemp?.let { Math.round(it) } ?: w?.tempC
+        if (n == null) temp.put("—") else IceAlert.put(temp, "$n°", "$n°", s.outsideTemp)
+    }
+}
+
+/**
+ * The middle of the Simple home (18/12), one thing at a time, by itself: the cable plugged in, the charge or V2L; else
+ * MG4Link's Android Auto picture; else the next turn; else the day and the forecast. The Android Auto card stays laid
+ * out under the others, always at the same size (its size asks the phone for a picture: no reconnection).
+ */
+class SimpleSlot(private val a: Activity) {
+    enum class Show { CHARGE, AA, GUIDANCE, WEATHER }
+
+    private val kit = Kit(a)
+    private val prefs = Prefs(a)
+    internal val tile = ProjectionTileCard(a).apply { onLook = { choose() } }
+    private val aa = FrameLayout(a).apply {
+        setBackgroundResource(R.drawable.bg_panel); elevation = kit.dp(6).toFloat()
+        tag = FadeOutline.FRONT; setTag(R.id.card_opaque, true)
+        addView(tile, FrameLayout.LayoutParams(-1, -1))
+    }
+    private val charge = ChargeFace()
+    private val guidance = GuidanceFace()
+    private val weather = WeatherFace()
+    val view = FrameLayout(a)
+
+    internal var now: Show? = null
+        private set
+    private var visible = false
+    private var car = VehicleState()
+    private var nav: NavRepo.Nav? = null
+
+    init {
+        for (v in listOf(aa, weather.view, guidance.view, charge.view)) view.addView(v, FrameLayout.LayoutParams(-1, -1))
+        choose()
+    }
+
+    /** Home in sight: only then MG4Link draws. */
+    fun shown(on: Boolean) { visible = on; follow() }
+
+    private fun plugged() = VehicleState.isPlugged(car.chargeStatus)
+    private fun follow() = tile.shown(visible && !plugged())
+
+    fun render(s: VehicleState, session: ChargeSession?) {
+        val before = plugged(); car = s
+        if (before != plugged()) follow()
+        choose()
+        if (now == Show.CHARGE) charge.render(s, session)
+    }
+    fun render(n: NavRepo.Nav?) { nav = n; choose(); n?.let { guidance.render(it) } }
+    fun render(w: WeatherRepo.Weather?, s: VehicleState) = weather.render(w, s)
+
+    private fun choose() {
+        val want = when {
+            plugged() -> Show.CHARGE
+            tile.look != ProjectionTileCard.Look.FACE -> Show.AA
+            nav != null -> Show.GUIDANCE
+            else -> Show.WEATHER
+        }
+        if (want == now) return
+        now = want
+        // Laid out all the time (its surface keeps its size), only not drawn; the others have their opaque place over it
+        aa.alpha = if (want == Show.AA) 1f else 0f
+        charge.view.visibility = if (want == Show.CHARGE) View.VISIBLE else View.INVISIBLE
+        guidance.view.visibility = if (want == Show.GUIDANCE) View.VISIBLE else View.INVISIBLE
+        weather.view.visibility = if (want == Show.WEATHER) View.VISIBLE else View.INVISIBLE
+    }
+
+    private fun face() = kit.panel().apply { setPadding(kit.dp(26), kit.dp(18), kit.dp(26), kit.dp(20)); isClickable = true }
+    private fun LinearLayout.gap() = addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
+    private fun one(sp: Float, colour: Int = R.color.text_value, light: Boolean = false) = kit.text("", sp, colour, light).apply {
+        maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; if (light) typeface = Themes.valueFont(a)
+    }
+
+    // ── The charge, V2L ──
+
+    private inner class ChargeFace {
+        private val title = one(30f, R.color.text_title)
+        private val pct = one(116f, light = true)
+        private val kw = one(56f, light = true)
+        private val kwUnit = one(28f, R.color.text_sub).apply { text = "kW" }
+        private val bar = LimitBar(a)
+        private val line = one(30f, R.color.text_sub)
+        private val button = kit.text("", 32f).apply {
+            gravity = Gravity.CENTER; isClickable = true; isFocusable = true; background = GradientDrawable()
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setOnClickListener {
+                if (SystemClock.uptimeMillis() < busyUntil) return@setOnClickListener
+                busyFor = text.toString(); busyUntil = SystemClock.uptimeMillis() + BUSY_MS; paint(car)
+                postDelayed({ paint(car) }, BUSY_MS + 50)
+                ChargeButton.press()
+            }
+        }
+        private var busyUntil = 0L
+        private var busyFor: String? = null
+        private var session: ChargeSession? = null
+
+        val view = face().apply {
+            setOnClickListener { if (session != null) ChargeCard.open(a) else a.startActivity(Intent(a, EnergyActivity::class.java)) }
+            addView(title, kit.lp(-1, -2))
+            gap()
+            addView(kit.row().apply {
+                gravity = Gravity.BOTTOM
+                addView(pct, kit.lp(0, -2, 1f)); addView(kw, kit.lp(-2, -2, b = 12)); addView(kwUnit, kit.lp(-2, -2, l = 8, b = 20))
+            }, kit.lp(-1, -2))
+            addView(bar, kit.lp(-1, kit.dp(LimitBar.HEIGHT), t = 4))
+            addView(line, kit.lp(-1, -2, t = 10))
+            gap()
+            addView(button, kit.lp(-1, kit.dp(96)))
+        }
+
+        fun render(s: VehicleState, live: ChargeSession?) {
+            session = live
+            val v2l = VehicleState.isDischargeMode(s.chargeStatus)
+            val flows = live != null && ChargeLog.flowing(live, s)
+            title.put(if (flows) ChargeText.kindLive(a, live!!.kind) else VehicleState.chargeStatusLabel(s.chargeStatus))
+            val soc = TrueSocStore.shownPercent(s)
+            pct.put(soc?.let { "$it %" } ?: "— %")
+            kw.put(if (flows) ChargeText.kw(live!!.points.lastOrNull()?.kw) else "")
+            kwUnit.visibility = if (flows) View.VISIBLE else View.GONE
+            val limit = (live?.let { ChargeLog.limitOf(it) } ?: prefs.chargeLimit.takeIf { Firmware.nativeChargeLimit && !v2l })?.takeIf { it in 1..99 }
+            bar.show(soc, if (v2l) live?.v2lStop else limit, !v2l, if (v2l) kit.color(R.color.accent_heat) else null)
+            val min = s.chargeRemainMin?.takeIf { VehicleState.isCharging(s.chargeStatus) && it in 1..2000 }
+            line.put(when {
+                live?.kind == ChargeKind.V2L -> live.v2lStop?.let { a.getString(R.string.chg_v2l_stops_at, it) }
+                min != null -> a.getString(R.string.chg_end_at, limit ?: 100, Clock.hm(a, Date(System.currentTimeMillis() + min * 60_000L)))
+                limit != null -> a.getString(R.string.sh_limit, limit)
+                else -> null
+            })
+            line.visibility = if (line.text.isEmpty()) View.GONE else View.VISIBLE
+            paint(s)
+        }
+
+        private fun paint(s: VehicleState) {
+            button.visibility = if (ChargeButton.shown(s)) View.VISIBLE else View.GONE
+            val label = if (VehicleState.isDischargeMode(s.chargeStatus)) Soft.sentence(ChargeButton.label(a, s), a.resources.configuration.locales[0])
+                else a.getString(if (ChargeButton.stops(s)) R.string.sh_charge_stop else R.string.sh_charge_start)
+            button.put(label)
+            // Pressed: greyed until the car changed, 8 s at most
+            val busy = SystemClock.uptimeMillis() < busyUntil && label == busyFor
+            button.isEnabled = !busy; button.alpha = if (busy) .5f else 1f
+            val c = ChargeButton.color(a, s)
+            button.setTextColor(c)
+            (button.background as GradientDrawable).apply {
+                corners(a, kit.dp(14).toFloat()); setColor((c and 0x00FFFFFF) or (0x26 shl 24)); edge(a, 2, (c and 0x00FFFFFF) or (0xB0 shl 24))
+            }
+        }
+    }
+
+    // ── The next turn ──
+
+    private inner class GuidanceFace {
+        private val arrow = NavArrowView(a)
+        private val distance = one(84f, light = true)
+        private val exit = one(32f, R.color.text_sub)
+        private val road = kit.text("", 42f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
+        private val trip = one(34f).apply { gravity = Gravity.CENTER }
+        private val strip = FrameLayout(a).apply {
+            background = GradientDrawable().apply { corners(a, kit.dp(14).toFloat()); setColor(kit.color(R.color.button_idle)); edge(a, 1, kit.color(R.color.panel_border)) }
+            setPadding(kit.dp(16), 0, kit.dp(16), 0)
+            addView(trip, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL))
+        }
+        val view = face().apply {
+            setOnClickListener { Dock.openProjection(a) }
+            gap()
+            addView(kit.row().apply {
+                addView(arrow, LinearLayout.LayoutParams(kit.dp(170), kit.dp(170)))
+                addView(kit.column().apply { addView(distance); addView(exit, kit.lp(-1, -2)) }, kit.lp(0, -2, 1f, l = 24))
+            }, kit.lp(-1, -2))
+            addView(road, kit.lp(-1, -2, t = 8))
+            gap()
+            addView(strip, kit.lp(-1, kit.dp(88)))
+        }
+        init { FitText.apply(trip, 34f, 28f) }
+
+        fun render(n: NavRepo.Nav) {
+            arrow.set(n)
+            distance.put(n.distanceMeters?.takeIf { it >= 0 }?.let { Units.navDistance(a, it) })
+            val street = n.road.ifBlank { n.actionText }
+            road.put(street)
+            exit.put(n.actionText.takeIf { it != street })
+            exit.visibility = if (exit.text.isEmpty()) View.GONE else View.VISIBLE
+            trip.put(listOfNotNull(
+                n.totalSeconds?.takeIf { it > 0 }?.let { ChargeText.minutes(a, (it + 59) / 60) },
+                n.totalMeters?.takeIf { it > 0 }?.let { Units.navDistance(a, it) },
+                n.arrival.takeIf { it.isNotBlank() },
+                n.arrivalBattery?.let { a.getString(R.string.nav_battery_short, it) }).joinToString("  ·  "))
+            strip.visibility = if (trip.text.isEmpty()) View.GONE else View.VISIBLE
+        }
+    }
+
+    // ── The day and the forecast ──
+
+    private inner class WeatherFace {
+        private val date = one(32f, R.color.text_title)
+        private val icon = ImageView(a)
+        private val temp = one(104f, light = true)
+        private val label = kit.text("", 32f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
+        private val place = one(28f, R.color.text_sub)
+        private val hours = kit.row()
+        val view = face().apply {
+            setOnClickListener { WeatherRepo.refreshNow(a) }
+            addView(date, kit.lp(-1, -2))
+            gap()
+            addView(kit.row().apply {
+                addView(icon, LinearLayout.LayoutParams(kit.dp(96), kit.dp(96)))
+                addView(temp, kit.lp(-2, -2, l = 16))
+                addView(kit.column().apply { addView(label); addView(place, kit.lp(-1, -2, t = 2)) }, kit.lp(0, -2, 1f, l = 20))
+            }, kit.lp(-1, -2))
+            gap()
+            addView(hours, kit.lp(-1, -2))
+        }
+        private var shownHours: List<WeatherRepo.Hour>? = null
+
+        fun render(w: WeatherRepo.Weather?, s: VehicleState) {
+            val locale = a.resources.configuration.locales[0]
+            date.put(SimpleDateFormat("EEEE d MMMM", locale).format(Date()).replaceFirstChar { it.titlecase(locale) })
+            icon.putImage(w?.let { WeatherRepo.icon(it.code) } ?: R.drawable.ic_cloud)
+            icon.putTint(kit.color(w?.let { WeatherRepo.iconColor(it.code) } ?: R.color.text_sub))
+            temp.put(w?.let { "${it.tempC}°" } ?: s.outsideTemp?.let { "${Math.round(it)}°" } ?: "—")
+            label.put(if (w == null) a.getString(R.string.weather_pending) else WeatherRepo.label(w.code))
+            place.put(listOfNotNull(w?.place?.takeIf { it.isNotBlank() }, w?.todayMin?.let { lo -> w.todayMax?.let { hi -> "$lo° / $hi°" } }).joinToString(" · "))
+            val next = w?.hours?.take(5).orEmpty()
+            if (next == shownHours) return
+            shownHours = next
+            hours.removeAllViews()
+            for (h in next) hours.addView(kit.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(kit.text(Clock.hourLabel(a, h.label), 28f, R.color.text_sub).apply { gravity = Gravity.CENTER })
+                addView(ImageView(a).apply { setImageResource(WeatherRepo.icon(h.code)); setColorFilter(kit.color(WeatherRepo.iconColor(h.code))) }, kit.lp(kit.dp(48), kit.dp(48), t = 4))
+                addView(kit.text("${h.tempC}°", 34f).apply { gravity = Gravity.CENTER }, kit.lp(-2, -2, t = 2))
+            }, kit.lp(0, -2, 1f))
+        }
+    }
+
+    private companion object { const val BUSY_MS = 8_000L }
+}
+
+/**
+ * The Simple home's three shortcuts (slots 100 to 102 of [Shortcuts]): an app, a Home Assistant action, ADB or a contact
+ * to call. Chosen by a long press; an empty one is not drawn, its place still takes the long press.
+ */
+class SimpleShortcuts(private val a: Activity) {
+    private val kit = Kit(a)
+    private val prefs = Prefs(a)
+    private val cells = List(COUNT) { FrameLayout(a) }
+    val view: LinearLayout = kit.row().apply { cells.forEachIndexed { i, c -> addView(c, kit.lp(0, -1, 1f, l = if (i > 0) 13 else 0)) } }
+
+    fun render(): Unit = cells.forEachIndexed { n, cell ->
+        val slot = FIRST + n; val s = Shortcuts.get(prefs, slot)
+        val edit = View.OnLongClickListener { Shortcuts.edit(a, slot, density = false) { render() }; true }
+        cell.removeAllViews()
+        cell.setOnLongClickListener(edit); cell.contentDescription = a.getString(R.string.sc_edit)
+        cell.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        if (s == Shortcuts.Slot.Empty) return@forEachIndexed
+        val icon = ImageView(a)
+        val label = kit.text("", 28f).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        when (s) {
+            Shortcuts.Slot.Empty -> Unit
+            is Shortcuts.Slot.App -> {
+                val d = Shortcuts.appIcon(a, s.component)
+                if (d != null) icon.setImageDrawable(d) else { icon.setImageResource(R.drawable.ic_apps); icon.setColorFilter(kit.color(R.color.text_sub)) }
+                label.text = Shortcuts.appLabel(a, s.component)
+            }
+            // Its state is told by the icon's colour: no room for a third line
+            is Shortcuts.Slot.Ha -> { label.text = s.label; Shortcuts.bindHaState(a, prefs, slot, s, icon, TextView(a)) }
+            Shortcuts.Slot.Adb -> { icon.setImageResource(R.drawable.ic_sc_adb); label.text = a.getString(R.string.sc_adb); tintAdb(icon) }
+            is Shortcuts.Slot.Call -> { icon.setImageDrawable(Shortcuts.InitialDrawable(a, s.name)); label.text = s.name }
+        }
+        cell.contentDescription = label.text
+        cell.addView(kit.panel().apply {
+            gravity = Gravity.CENTER; setPadding(kit.dp(10), kit.dp(6), kit.dp(10), kit.dp(6)); isClickable = true; isFocusable = true
+            addView(icon, LinearLayout.LayoutParams(kit.dp(52), kit.dp(52)))
+            addView(label, kit.lp(-1, -2, t = 4))
+            setOnLongClickListener(edit)
+            setOnClickListener {
+                when (s) {
+                    Shortcuts.Slot.Empty -> Unit
+                    is Shortcuts.Slot.App -> Shortcuts.launch(a, s.component)
+                    is Shortcuts.Slot.Ha -> Shortcuts.runHa(a, s)
+                    Shortcuts.Slot.Adb -> {
+                        ShortcutTiles.act(a, ShortcutTiles.Tile.ADB, Shortcuts.adbShown(a))
+                        for (ms in longArrayOf(1_500L, 4_000L)) icon.postDelayed({ if (icon.isAttachedToWindow) tintAdb(icon) }, ms)
+                    }
+                    is Shortcuts.Slot.Call -> app.mg4dash.pages.PhoneActivity.placeCall(a, s.number)
+                }
+            }
+        }, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun tintAdb(icon: ImageView) =
+        icon.setColorFilter(if (app.mg4dash.system.AdbSwitch.on(a)) Themes.select(a) else kit.color(R.color.text_value))
+
+    companion object { const val FIRST = 100; const val COUNT = 3 }
+}

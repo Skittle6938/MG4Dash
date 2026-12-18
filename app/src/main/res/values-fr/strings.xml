@@ -418,7 +418,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Grand affichage</string>
     <string name="big_more">Plus</string>
-    <string name="st_style_desc">Épuré : trois grands volets (climatisation, batterie, multimédia), deux raccourcis et la météo du jour. Le changement s\'applique au retour sur l\'accueil.</string>
+    <string name="st_style_desc">Épuré : trois colonnes. Côté conducteur, la climatisation, la conduite et l\'énergie ; au centre, les connexions, la météo, puis la charge, Android Auto, le prochain virage ou les prévisions ; le multimédia de l\'autre côté. Appui long sur l\'espace vide sous le centre pour y placer un raccourci. Le changement s\'applique au retour sur l\'accueil.</string>
     <string name="en_heating">RÉCHAUFFAGE BATTERIE</string>
     <string name="st_theme">THÈME</string>
     <string name="st_theme_bg">Fond</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Remettre la table à zéro</string>
     <string name="tsoc_reset_confirm" formatted="false">La table est réapprise de zéro en roulant. Le % de la voiture ne change pas.</string>
     <string name="tsoc_car_suffix" formatted="false">(% voiture)</string>
+    <string name="st_bar_simple">Avec Épuré, la barre est côté conducteur, large : en bas, elle prendrait trop de place aux colonnes.</string>
+    <string name="sh_pane">Volet de gauche</string>
+    <string name="sh_pane_right">Volet de droite</string>
+    <string name="sh_pages">Ses pages, côté conducteur</string>
+    <string name="sh_climate_sub">Température, ventilation, sièges et volant</string>
+    <string name="sh_driving_sub">Mode de conduite, régénération, maintien de voie</string>
+    <string name="sh_energy_sub">Batterie, autonomie, ce trajet</string>
+    <string name="sh_start">Page au démarrage</string>
+    <string name="sh_start_desc">Affichée quand la voiture démarre</string>
+    <string name="sh_more">Plus</string>
+    <string name="sh_trip">Ce trajet</string>
+    <string name="sh_limit">Limite de charge %1$d %%</string>
+    <string name="sh_arrival">%1$d %% à l\'arrivée</string>
+    <string name="sh_charge_start">Lancer la charge</string>
+    <string name="sh_charge_stop">Arrêter la charge</string>
+    <string name="sc_call">Appeler un contact</string>
 </resources>

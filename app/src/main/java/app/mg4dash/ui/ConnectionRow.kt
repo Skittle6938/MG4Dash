@@ -18,24 +18,28 @@ import app.mg4dash.system.StatusMonitor
 /**
  * Home connection icons (#86), like the stock banner: Bluetooth, Wi-Fi, hotspot, mobile
  * network and USB. A touch opens the detail, with the link to each setting.
+ * [large]: at the top of the Simple home (18/12), about 40 dp, only what is connected, with its own choice of icons;
+ * the phone is an outline filled with its battery level. More icons than the width holds: all a little smaller.
  */
-class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
+class ConnectionRow(private val activity: Activity, private val large: Boolean = false) : LinearLayout(activity) {
     private val d = resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
+    /** A size of the icons themselves. */
+    private fun sz(v: Int) = if (large) Math.round(v * LARGE * d) else dp(v)
     private fun color(res: Int) = Themes.color(activity, res)
 
     // Phone first, then the head unit's own connections (#86). With its network shown, a frame
     // tells its bars from the car's.
     private val phoneGroup = LinearLayout(activity).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        .also { addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, dp(ICON_DP + 4)).apply { leftMargin = dp(GAP_DP) }) }
-    private val phoneBattery = BatteryIcon(activity).also { phoneGroup.addView(it, LayoutParams(dp(30), dp(15))) }
-    private val phoneSignal = SignalBars(activity).also { phoneGroup.addView(it, LayoutParams(dp(ICON_DP), dp(ICON_DP - 6)).apply { leftMargin = dp(8) }) }
+        .also { addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, sz(ICON_DP + 4)).apply { leftMargin = sz(GAP_DP) }) }
+    private val phoneBattery = BatteryIcon(activity, phone = large).also { phoneGroup.addView(it, if (large) LayoutParams(sz(18), sz(29)) else LayoutParams(dp(30), dp(15))) }
+    private val phoneSignal = SignalBars(activity).also { phoneGroup.addView(it, LayoutParams(sz(ICON_DP), sz(ICON_DP - 6)).apply { leftMargin = sz(8) }) }
     private val bt = icon(R.drawable.ic_bluetooth, 18)
-    private val wifi = WifiArcs(activity).also { addView(it, LayoutParams(dp(31), dp(ICON_DP + GROW_DP - 2)).apply { leftMargin = dp(GAP_DP) }) }
-    private val hotspot = HotspotIcon(activity).also { addView(it, LayoutParams(dp(ICON_DP + GROW_DP), dp(ICON_DP + GROW_DP)).apply { leftMargin = dp(GAP_DP) }) }
-    private val signal = SignalBars(activity).also { addView(it, LayoutParams(dp(ICON_DP + 4), dp(ICON_DP - 3)).apply { leftMargin = dp(GAP_DP) }) }
-    private val usbA = UsbPort(activity, "A").also { addView(it, LayoutParams(dp(33), dp(ICON_DP + GROW_DP)).apply { leftMargin = dp(GAP_DP) }) }
-    private val usbC = UsbPort(activity, "C").also { addView(it, LayoutParams(dp(33), dp(ICON_DP + GROW_DP)).apply { leftMargin = dp(GAP_DP) }) }
+    private val wifi = WifiArcs(activity).also { addView(it, LayoutParams(sz(31), sz(ICON_DP + GROW_DP - 2)).apply { leftMargin = sz(GAP_DP) }) }
+    private val hotspot = HotspotIcon(activity).also { addView(it, LayoutParams(sz(ICON_DP + GROW_DP), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) }) }
+    private val signal = SignalBars(activity).also { addView(it, LayoutParams(sz(ICON_DP + 4), sz(ICON_DP - 3)).apply { leftMargin = sz(GAP_DP) }) }
+    private val usbA = UsbPort(activity, "A").also { addView(it, LayoutParams(sz(33), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) }) }
+    private val usbC = UsbPort(activity, "C").also { addView(it, LayoutParams(sz(33), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) }) }
     private var last: StatusMonitor.Connections? = null
     private var panelClosedAt = 0L
     private var panel: PopupWindow? = null
@@ -52,8 +56,9 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
 
     init {
         orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+        gravity = if (large) Gravity.CENTER else Gravity.CENTER_VERTICAL
         isClickable = true
+        contentDescription = activity.getString(R.string.conn_title)
         minimumWidth = dp(60); minimumHeight = dp(ICON_DP)
         setOnLongClickListener { openChooser(); true }
         // The touch that closes the panel from outside also reaches this row: it must not reopen it (#18).
@@ -72,7 +77,33 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         setImageResource(res)
         scaleType = ImageView.ScaleType.CENTER_CROP
         putTint(color(R.color.text_disabled))
-        addView(this, LayoutParams(dp(w), dp(ICON_DP + GROW_DP)).apply { leftMargin = dp(GAP_DP) })
+        addView(this, LayoutParams(sz(w), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) })
+    }
+
+    /** [large]: each icon's own width, height and left margin, all reduced alike when they do not hold in the width. */
+    private val own = HashMap<View, IntArray>()
+    override fun onMeasure(w: Int, h: Int) {
+        if (large) {
+            val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight
+            val seen = (0 until childCount).map { getChildAt(it) }.filter { it.visibility != GONE }
+            // The phone's group takes its width from its icons: they are reduced with it
+            fun parts(v: View) = if (v === phoneGroup) listOf(phoneBattery, phoneSignal) else emptyList()
+            fun size(v: View, k: Float, left: Boolean) {
+                val lp = v.layoutParams as LayoutParams
+                val o = own.getOrPut(v) { intArrayOf(lp.width, lp.height, lp.leftMargin) }
+                if (o[0] > 0) lp.width = (o[0] * k).toInt()
+                lp.height = (o[1] * k).toInt(); lp.leftMargin = if (left) (o[2] * k).toInt() else 0
+                v.forceLayout()
+            }
+            fun sizeAll(k: Float) = seen.forEachIndexed { i, v -> size(v, k, i > 0); parts(v).forEachIndexed { j, p -> size(p, k, j > 0 && parts(v)[0].visibility != GONE) } }
+            sizeAll(1f)
+            val total = seen.sumOf { v ->
+                val lp = v.layoutParams as LayoutParams
+                (if (lp.width > 0) lp.width else { v.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED); v.measuredWidth }) + lp.leftMargin
+            }
+            if (total > room && room > 0) sizeAll(room.toFloat() / total)
+        }
+        super.onMeasure(w, h)
     }
 
     override fun onAttachedToWindow() {
@@ -95,7 +126,7 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         hotspot.tint = color(when { !c.hotspotOn -> R.color.text_disabled; c.hotspotClients > 0 -> R.color.accent_action; else -> R.color.text_sub })
         hotspot.clients = c.hotspotClients
         wifi.level = if (c.wifiConnected) c.wifiLevel else -1
-        phoneBattery.level = c.phone?.battery ?: 0
+        phoneBattery.level = c.phone?.battery ?: if (large) -1 else 0
         phoneSignal.level = phoneBars(c.phone?.signal)
         applyChoice()
         signal.level = c.signalLevel ?: 0
@@ -105,19 +136,31 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
     /** Phone signal, from 0 to 5 over Bluetooth, on the same 4 bars as the car's network. */
     private fun phoneBars(signal: Int?): Int = ((signal ?: 0) * StatusMonitor.SIGNAL_MAX + PHONE_LEVELS - 1) / PHONE_LEVELS
 
-    /** Shows the icons chosen by a long press (#86); those with no data stay hidden. */
+    private val prefs = app.mg4dash.system.Prefs(activity)
+    /** The icon [key] is among those chosen. USB ports: off until asked for (#86), not in the list of hidden icons. */
+    private fun chosen(key: String) = when {
+        large -> key !in prefs.hiddenSimpleIcons
+        key in USB_KEYS -> key in prefs.shownUsbPorts
+        else -> key !in prefs.hiddenConnectionIcons
+    }
+    private fun flip(key: String) {
+        fun Set<String>.flipped() = toMutableSet().apply { if (!add(key)) remove(key) }
+        when {
+            large -> prefs.hiddenSimpleIcons = prefs.hiddenSimpleIcons.flipped()
+            key in USB_KEYS -> prefs.shownUsbPorts = prefs.shownUsbPorts.flipped()
+            else -> prefs.hiddenConnectionIcons = prefs.hiddenConnectionIcons.flipped()
+        }
+    }
+
+    /** Shows the icons chosen by a long press (#86); those with no data stay hidden, and in [large] those not connected. */
     private fun applyChoice() {
         val c = last
-        val hidden = app.mg4dash.system.Prefs(activity).hiddenConnectionIcons
-        fun set(v: View, key: String, hasData: Boolean = true) { v.visibility = if (key in hidden || !hasData) View.GONE else View.VISIBLE }
-        set(phoneBattery, KEY_PHONE_BATTERY, c?.phone?.battery != null)
+        fun set(v: View, key: String, hasData: Boolean = true, active: Boolean = true) { v.visibility = if (!chosen(key) || !hasData || large && !active) View.GONE else View.VISIBLE }
+        set(phoneBattery, KEY_PHONE_BATTERY, if (large) c != null && (c.phone != null || c.btConnected) else c?.phone?.battery != null)
         set(phoneSignal, KEY_PHONE_NET, c?.phone?.signal != null)
-        set(bt, KEY_BT); set(wifi, KEY_WIFI); set(hotspot, KEY_HOTSPOT)
-        // USB ports: off until asked for (#86), not in the list of hidden icons
-        val shownPorts = app.mg4dash.system.Prefs(activity).shownUsbPorts
-        usbA.visibility = if (KEY_USB_A in shownPorts) View.VISIBLE else View.GONE
-        usbC.visibility = if (KEY_USB_C in shownPorts) View.VISIBLE else View.GONE
-        set(signal, KEY_CAR_NET, c?.signalLevel != null)
+        set(bt, KEY_BT, active = c?.btConnected == true); set(wifi, KEY_WIFI, active = c?.wifiConnected == true); set(hotspot, KEY_HOTSPOT, active = c?.hotspotOn == true)
+        set(usbA, KEY_USB_A, active = c?.usbA == true); set(usbC, KEY_USB_C, active = c?.usbC == true)
+        set(signal, KEY_CAR_NET, c?.signalLevel != null, active = (c?.signalLevel ?: 0) > 0)
         val framed = phoneSignal.visibility == View.VISIBLE
         val anyPhone = framed || phoneBattery.visibility == View.VISIBLE
         phoneGroup.visibility = if (anyPhone) View.VISIBLE else View.GONE
@@ -131,7 +174,6 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
     /** Long press: one yes / no button per icon. The panel keeps showing everything. */
     private fun openChooser() {
         panel?.dismiss()
-        val prefs = app.mg4dash.system.Prefs(activity)
         val box = panelBox()
         val popup = panelWindow(box)
         box.addView(TextView(activity).apply {
@@ -156,14 +198,13 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
                     setBackgroundResource(R.drawable.bg_chip)
                     setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity, R.color.chip_text))
                     fun paint() {
-                        val on = if (key in USB_KEYS) key in prefs.shownUsbPorts else key !in prefs.hiddenConnectionIcons
+                        val on = chosen(key)
                         setText(if (on) R.string.yes else R.string.no)
                         isSelected = on
                     }
                     paint()
                     setOnClickListener {
-                        if (key in USB_KEYS) prefs.shownUsbPorts = prefs.shownUsbPorts.toMutableSet().apply { if (!add(key)) remove(key) }
-                        else prefs.hiddenConnectionIcons = prefs.hiddenConnectionIcons.toMutableSet().apply { if (!add(key)) remove(key) }
+                        flip(key)
                         paint(); applyChoice()
                     }
                 }, LayoutParams(dp(100), dp(50)))
@@ -302,8 +343,8 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         }
     }
 
-    /** Phone battery (#86): five segments, red on the last one. */
-    private class BatteryIcon(context: android.content.Context) : View(context) {
+    /** Phone battery (#86): five segments, red on the last one. [phone]: a phone's outline, filled from its bottom (-1: not known). */
+    private class BatteryIcon(context: android.content.Context, private val phone: Boolean = false) : View(context) {
         var level = 0
             set(v) { if (field != v) { field = v; invalidate() } }
         private val on = Themes.color(context, R.color.accent_action)
@@ -315,6 +356,7 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         override fun onDraw(canvas: android.graphics.Canvas) {
             // The phone only sends 0 to 5: 0 (under about 10 %) in red, 1 (under about 30 %) in orange
             val col = when { level <= 0 -> empty; level == 1 -> low; else -> on }
+            if (phone) { drawPhone(canvas, if (level < 0) on else col); return }
             val tip = width * 0.08f
             val body = width - tip
             val stroke = height * 0.12f
@@ -328,6 +370,15 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
             canvas.drawRect(inset, inset, body - inset, height - inset, paint)
             paint.color = col
             canvas.drawRect(inset, inset, inset + (body - 2 * inset) * level / PHONE_LEVELS, height - inset, paint)
+        }
+
+        private fun drawPhone(canvas: android.graphics.Canvas, col: Int) {
+            val stroke = width * 0.12f; val r = width * 0.22f
+            paint.style = android.graphics.Paint.Style.STROKE; paint.strokeWidth = stroke; paint.color = col
+            canvas.drawRoundRect(stroke / 2, stroke / 2, width - stroke / 2, height - stroke / 2, r, r, paint)
+            paint.style = android.graphics.Paint.Style.FILL
+            val inset = stroke * 1.9f; val bottom = height - inset; val h = height - 2 * inset
+            if (level > 0) canvas.drawRoundRect(inset, bottom - h * level / PHONE_LEVELS, width - inset, bottom, r * 0.3f, r * 0.3f, paint)
         }
     }
 
@@ -428,6 +479,8 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         const val REFRESH_MS = 5_000L
         const val REOPEN_GUARD_MS = 400L
         const val ICON_DP = 26
+        /** The large icons: 29 dp become 40. */
+        const val LARGE = 40f / 29
         /** Added to the icons beside the network bars, whose "4G" makes them taller (#18). */
         const val GROW_DP = 3
         const val PHONE_LEVELS = 5

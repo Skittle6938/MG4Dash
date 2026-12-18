@@ -23,8 +23,8 @@ object Profiles {
     /** The settings that follow the profile, by name. */
     val PERSONAL = setOf(
         // Home: style, layout and cards of each place, the shortcuts card's tiles, the connection bar
-        "home_style", "home_style_before_big", "home_layout", "home_layout_big", "home_widget", "secondary_widget", "stack_page",
-        "stack_auto", "weather_page", "shortcuts_page", "energy_card_power", "conn_icons_hidden", "conn_usb_shown", "fav_phone_count",
+        "home_style", "simple_pages", "simple_start", "home_style_before_big", "home_layout", "home_layout_big", "home_widget", "secondary_widget", "stack_page",
+        "stack_auto", "weather_page", "shortcuts_page", "energy_card_power", "conn_icons_hidden", "conn_icons_hidden_simple", "conn_usb_shown", "fav_phone_count",
         // Look: theme, background, colour, transitions, night at sunset, effects and their volume
         "theme_mode", "theme_bg", "theme_accent", "theme_style", "bg_splash", "bg_home_dark", "bg_home_light", "bg_opacity", "theme_smooth", "night_by_sun", "panel_fade", "panel_none", "climate_fx", "climate_fx_mode", "power_fx",
         "fx_sound", "fx_volume", "power_va", "power_fx_on", "instant_cons",

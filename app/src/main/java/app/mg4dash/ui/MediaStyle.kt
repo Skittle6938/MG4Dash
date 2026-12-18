@@ -34,7 +34,11 @@ internal fun noCoverBackground(a: android.content.Context): android.graphics.dra
 
 class MediaStyle private constructor(
     private val a: Activity, private val play: ImageView, private val progress: android.widget.ProgressBar?,
+    /** The Simple home's card (18/12): larger texts and buttons, previous / play / next in this order. */
+    private val large: Boolean = false,
 ) {
+    /** The corner's button. */
+    internal val cornerDp = if (large) 96 else CORNER_DP
     private val d = a.resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
     private lateinit var frame: FrameLayout
@@ -81,7 +85,7 @@ class MediaStyle private constructor(
         cornerView = v
         if (Soft.on(a)) softControls()
         v.visibility = View.GONE
-        frame.addView(v, FrameLayout.LayoutParams(dp(CORNER_DP), dp(CORNER_DP), Gravity.TOP or Gravity.END).apply { topMargin = dp(CORNER_GAP_DP); rightMargin = dp(CORNER_GAP_DP) })
+        frame.addView(v, FrameLayout.LayoutParams(dp(cornerDp), dp(cornerDp), Gravity.TOP or Gravity.END).apply { topMargin = dp(CORNER_GAP_DP); rightMargin = dp(CORNER_GAP_DP) })
     }
     internal fun showCorner(on: Boolean) { if (on != cornerWanted) { cornerWanted = on; placeCorner() } }
 
@@ -93,7 +97,7 @@ class MediaStyle private constructor(
         val v = cornerView ?: return
         val w = frame.width; val h = frame.height
         if (w == 0 || h == 0) return
-        val gap = dp(CORNER_GAP_DP); val size = dp(CORNER_DP)
+        val gap = dp(CORNER_GAP_DP); val size = dp(cornerDp)
         val top = if (cornerWanted) belowBar((w - gap - size).toFloat(), (w - gap).toFloat(), gap.toFloat())?.toInt() ?: gap else gap
         val bottom = top + size
         val row = play.parent as View
@@ -159,26 +163,34 @@ class MediaStyle private constructor(
         radioLine = TextView(a).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; visibility = View.GONE }
         over.addView(radioLine, LinearLayout.LayoutParams(-1, -2))
         progress?.let {
-            over.addView(it, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(12) })
+            over.addView(it, LinearLayout.LayoutParams(-1, dp(if (large) 10 else 6)).apply { topMargin = dp(if (large) 20 else 12) })
             it.progressBackgroundTintList = ColorStateList.valueOf(0x55FFFFFF)
         }
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        play.setPadding(dp(24), dp(20), dp(24), dp(20))
+        if (large) play.setPadding(dp(30), dp(30), dp(30), dp(30)) else play.setPadding(dp(24), dp(20), dp(24), dp(20))
         play.clearColorFilter()
         play.imageTintList = ColorStateList.valueOf(0xFF1A1A1A.toInt())
-        row.addView(play, LinearLayout.LayoutParams(dp(160), dp(76)))
-        row.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
         listOf(prev, next).forEach { v ->
             v.background = null
             v.clearColorFilter()
             v.scaleType = ImageView.ScaleType.FIT_CENTER
-            v.setPadding(dp(18), dp(18), dp(18), dp(18))
-            row.addView(v, LinearLayout.LayoutParams(dp(80), dp(80)).apply { leftMargin = dp(20) })
+            val pad = dp(if (large) 30 else 18); v.setPadding(pad, pad, pad, pad)
+        }
+        if (large) {
+            row.addView(prev, LinearLayout.LayoutParams(dp(LARGE_DP), dp(LARGE_DP)))
+            row.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
+            row.addView(play, LinearLayout.LayoutParams(dp(LARGE_PLAY_DP), dp(LARGE_DP)))
+            row.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
+            row.addView(next, LinearLayout.LayoutParams(dp(LARGE_DP), dp(LARGE_DP)))
+        } else {
+            row.addView(play, LinearLayout.LayoutParams(dp(160), dp(76)))
+            row.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
+            listOf(prev, next).forEach { v -> row.addView(v, LinearLayout.LayoutParams(dp(80), dp(80)).apply { leftMargin = dp(20) }) }
         }
         // Without an image (styleTexts), this second space centres the texts between the source and the buttons
         lowerSpace = View(a)
         over.addView(lowerSpace, LinearLayout.LayoutParams(1, 0, 1f))
-        over.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        over.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (large) 22 else 10) })
         frame.addView(over, FrameLayout.LayoutParams(-1, -1))
         info.addView(frame, LinearLayout.LayoutParams(0, -1, 1f))
         update(null)
@@ -384,8 +396,8 @@ class MediaStyle private constructor(
         val main = if (bare) Themes.color(a, R.color.text_value) else Color.WHITE
         val sub = if (bare) Themes.color(a, R.color.text_sub) else 0xFFE6E6E6.toInt()
         val shadow = if (bare) 0 else 0x99000000.toInt()
-        title.setTextColor(main); title.textSize = if (bare) 48f else 30f; title.maxLines = 1; title.setShadowLayer(8f, 0f, 2f, shadow)
-        artist.setTextColor(sub); artist.textSize = if (bare) 26f else 22f; artist.maxLines = if (bare) 2 else 1; artist.setShadowLayer(8f, 0f, 2f, shadow)
+        title.setTextColor(main); title.textSize = if (large) 44f else if (bare) 48f else 30f; title.maxLines = if (large) 2 else 1; title.setShadowLayer(8f, 0f, 2f, shadow)
+        artist.setTextColor(sub); artist.textSize = if (large) 32f else if (bare) 26f else 22f; artist.maxLines = if (bare) 2 else 1; artist.setShadowLayer(8f, 0f, 2f, shadow)
         headTitle?.setTextColor(if (bare) Themes.color(a, R.color.text_title) else Color.WHITE)
         skips.forEach { it.imageTintList = ColorStateList.valueOf(main) }
         shade.visibility = if (bare) View.GONE else View.VISIBLE
@@ -565,7 +577,7 @@ class MediaStyle private constructor(
 
     /** Soft's round of the text's colour at [alpha] behind a button. */
     internal fun softRound(alpha: Float, ink: Int = Color.WHITE) = GradientDrawable().apply {
-        cornerRadius = dp(CORNER_DP).toFloat(); setColor((ink and 0x00FFFFFF) or ((alpha * 255).toInt() shl 24))
+        cornerRadius = dp(cornerDp).toFloat(); setColor((ink and 0x00FFFFFF) or ((alpha * 255).toInt() shl 24))
     }
 
     /** Soft: the player's buttons in the texts' colour, whatever the cover's; white on a picture. */
@@ -581,7 +593,7 @@ class MediaStyle private constructor(
         if (Soft.on(a)) { softControls(); return }
         if (paintedAccent == accent) return
         paintedAccent = accent
-        play.background = GradientDrawable().apply { cornerRadius = dp(38).toFloat(); setColor(accent) }
+        play.background = GradientDrawable().apply { cornerRadius = dp(if (large) LARGE_DP / 2 else 38).toFloat(); setColor(accent) }
         progress?.progressTintList = ColorStateList.valueOf(accent)
     }
 
@@ -598,6 +610,9 @@ class MediaStyle private constructor(
         private const val FIT_ARTIST_SP = 18f
         /** The corner's button: its size, its distance to the card's edges and to the texts, the narrowest card that has it. */
         internal const val CORNER_DP = 72
+        /** The Simple home's buttons: previous and next, the play button's width. */
+        internal const val LARGE_DP = 118
+        internal const val LARGE_PLAY_DP = 214
         private const val CORNER_GAP_DP = 14
         private const val CORNER_TEXT_GAP_DP = 10
         private const val CORNER_MIN_WIDTH_DP = 320
@@ -621,10 +636,10 @@ class MediaStyle private constructor(
             }
         } catch (e: Exception) { app.mg4dash.system.Log.w("Media", "player style: ${e.message}"); null }
 
-        /** Simple mode: same Immersive player, without a progress bar. */
+        /** Simple home: the same player, larger. */
         fun immersive(a: Activity, card: LinearLayout, head: View, info: LinearLayout, title: TextView, artist: TextView,
-                      prev: ImageView, play: ImageView, next: ImageView): MediaStyle? = try {
-            MediaStyle(a, play, null).apply { buildImmersive(card, head, info, title, artist, prev, next) }
+                      prev: ImageView, play: ImageView, next: ImageView, progress: android.widget.ProgressBar): MediaStyle? = try {
+            MediaStyle(a, play, progress, large = true).apply { buildImmersive(card, head, info, title, artist, prev, next) }
         } catch (e: Exception) { app.mg4dash.system.Log.w("Media", "simple player: ${e.message}"); null }
 
         /**

@@ -1,0 +1,209 @@
+package app.mg4dash
+
+import android.view.MotionEvent
+import android.view.View
+import android.widget.ImageButton
+import android.widget.TextView
+import app.mg4dash.SimpleHomeBench.all
+import app.mg4dash.SimpleHomeBench.at
+import app.mg4dash.SimpleHomeBench.home
+import app.mg4dash.SimpleHomeBench.shown
+import app.mg4dash.shortcuts.Shortcuts
+import app.mg4dash.ui.ConnectionRow
+import app.mg4dash.ui.Dock
+import app.mg4dash.ui.ProjectionTileCard
+import app.mg4dash.ui.SimplePages
+import app.mg4dash.ui.SimplePages.Page
+import app.mg4dash.ui.SimpleSlot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The Simple home (18/12) with the real font sizes: its places, its pages, what its middle shows, its shortcuts. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [28], qualifiers = "en-w1920dp-h720dp-land-mdpi")
+class SimpleHomeTest {
+    private val bench = SimpleHomeBench
+    private val prefs get() = bench.prefs
+    @Before fun fresh() = bench.reset()
+
+    private fun swipe(a: MainActivity, x: Int, y: Int, dx: Int) {
+        var t = android.os.SystemClock.uptimeMillis(); val t0 = t
+        fun send(action: Int, px: Int) { val e = MotionEvent.obtain(t0, t, action, px.toFloat(), y.toFloat(), 0); a.dispatchTouchEvent(e); e.recycle(); t += 20 }
+        send(MotionEvent.ACTION_DOWN, x); for (i in 1..8) send(MotionEvent.ACTION_MOVE, x + dx * i / 8); send(MotionEvent.ACTION_UP, x + dx)
+        bench.idle(); bench.layout(a)
+    }
+    private fun tabs(a: MainActivity) = shown(home(a).pane.view).filter { v -> v.isClickable && at(v).top > 570 && Page.entries.any { v.contentDescription == a.getString(it.title) } }
+
+    @Test fun threeEqualColumnsMirroredInRightHandDrive() {
+        for (right in listOf(false, true)) {
+            bench.reset()
+            val a = bench.open { putBoolean("force_rhd", right) }; val h = home(a)
+            fun check(v: View, l: Int, r: Int, t: Int, b: Int, what: String) =
+                assertEquals("$what, right $right", if (right) android.graphics.Rect(1920 - r, t, 1920 - l, b) else android.graphics.Rect(l, t, r, b), at(v))
+            check(h.pane.view, 121, 708, 12, 708, "pane")
+            check(h.header.view, 721, 1308, 12, 108, "header")
+            check(h.slot.view, 721, 1308, 121, 579, "middle")
+            check(h.slot.tile, 721, 1308, 121, 579, "Android Auto")
+            val bar = all(a.window.decorView).first { it.id == R.id.dock && it.width > 0 }
+            check(bar, 12, 108, 12, 708, "bar")
+        }
+    }
+
+    @Test fun theMiddleShowsOneThingInOrder() {
+        val a = bench.open(); val s = home(a).slot
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
+        bench.nav.value = bench.turn; bench.idle()
+        assertEquals(SimpleSlot.Show.GUIDANCE, s.now)
+        bench.look(home(a), ProjectionTileCard.Look.PICTURE)
+        assertEquals("the picture over the guidance", SimpleSlot.Show.AA, s.now)
+        bench.charging(); bench.idle(); bench.layout(a)
+        assertEquals("the cable over all", SimpleSlot.Show.CHARGE, s.now)
+        assertTrue(bench.texts(s.view).toString(), "Stop the charge" in bench.texts(s.view))
+        bench.car.value = bench.car.value.copy(chargeStatus = 0); bench.nav.value = null; bench.idle()
+        bench.look(home(a), ProjectionTileCard.Look.FACE)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
+    }
+
+    /** MG4Link asks the phone for a picture at the tile's size: whatever is shown, it must not change. */
+    @Test fun theAndroidAutoPictureKeepsItsSize() {
+        for (n in 0..3) {
+            bench.reset()
+            val a = bench.open { for (i in 0 until n) putString("sc_${100 + i}", "adb") }; val t = home(a).slot.tile
+            val surface = all(t).filterIsInstance<android.view.SurfaceView>().single()
+            fun size(what: String) { bench.idle(); bench.layout(a); assertEquals("$n shortcuts, $what", 587 to 458, surface.width to surface.height) }
+            size("weather"); bench.nav.value = bench.turn; size("guidance"); bench.charging(); size("charge")
+        }
+    }
+
+    @Test fun swipeAndTabsChangeThePage() {
+        val a = bench.open(); val p = home(a).pane
+        assertEquals(Page.CLIMATE, p.page); assertEquals(3, tabs(a).size)
+        val set = bench.car.value.driverTemp
+        val plus = at(shown(p.view).filterIsInstance<ImageButton>().first { at(it).left > 500 && at(it).top < 60 })
+        swipe(a, plus.centerX(), plus.centerY(), -250)
+        assertEquals("a swipe to the left: the next one", Page.DRIVING, p.page)
+        assertEquals("started on + , it changed nothing", set, bench.car.value.driverTemp)
+        swipe(a, 550, 560, -250); assertEquals(Page.ENERGY, p.page)
+        swipe(a, 550, 400, -250); assertEquals("the last one stays", Page.ENERGY, p.page)
+        swipe(a, 300, 400, 250); assertEquals(Page.DRIVING, p.page)
+        tabs(a).last().performClick(); assertEquals(Page.ENERGY, p.page)
+        assertEquals("the page's tab alone lit", listOf(false, false, true), tabs(a).map { it.isSelected })
+    }
+
+    @Test fun thePagesChosenAndTheOneAtTheStart() {
+        var a = bench.open { putInt("simple_start", 2) }
+        assertEquals("at the car's start", Page.ENERGY, home(a).pane.page)
+        tabs(a).first().performClick()
+        a = bench.open { putInt("simple_start", 2) }
+        assertEquals("the home built again keeps the page in sight", Page.CLIMATE, home(a).pane.page)
+        bench.reset()
+        a = bench.open { putInt("simple_start", 2); putInt("simple_pages", 3) }
+        assertEquals("not among the pages any more: the first", Page.CLIMATE, home(a).pane.page); assertEquals(2, tabs(a).size)
+        for (p in Page.entries) {
+            bench.reset()
+            a = bench.open { putInt("simple_pages", p.bit) }
+            assertEquals(p, home(a).pane.page); assertEquals("no tabs for one page", 0, tabs(a).size)
+        }
+        // The last page stays ticked
+        SimplePages.toggle(prefs, Page.ENERGY); assertEquals(listOf(Page.ENERGY), SimplePages.chosen(prefs))
+        SimplePages.toggle(prefs, Page.CLIMATE); assertEquals(listOf(Page.CLIMATE, Page.ENERGY), SimplePages.chosen(prefs))
+        // Changed in the settings: followed on the way back
+        home(a).pane.refresh(); bench.layout(a); assertEquals(2, tabs(a).size)
+    }
+
+    @Test fun shortcutsDrawnOnlyWhenChosen() {
+        for (n in 0..3) {
+            bench.reset()
+            val a = bench.open { for (i in 0 until n) putString("sc_${100 + i}", "call|012345678$i|Contact $i") }
+            val below = shown(a.window.decorView).filter { at(it).top == 592 && at(it).left in 721..1308 && at(it).width() == 187 }
+            assertEquals("$n drawn", n, below.count { it.background != null })
+            assertEquals("three places to hold", 3, below.count { it.isLongClickable && it.background == null })
+        }
+    }
+
+    @Test fun aContactIsKeptWithItsName() {
+        bench.open()
+        Shortcuts.set(prefs, 100, Shortcuts.Slot.Call("+33 1|02", "Al | ex"))
+        assertEquals(Shortcuts.Slot.Call("+33 102", "Al | ex"), Shortcuts.get(prefs, 100))
+        prefs.raw.edit().putString("sc_100", "call||x").commit()
+        assertEquals(Shortcuts.Slot.Empty, Shortcuts.get(prefs, 100))
+    }
+
+    /** The phone, the Wi-Fi and the car's network at first; only what is connected. The old badge is gone. */
+    @Test fun connectionIcons() {
+        val a = bench.open(); val row = home(a).header.connections
+        fun seen() = (0 until row.childCount).map { row.getChildAt(it) }.count { it.visibility == View.VISIBLE && it.width > 0 }
+        assertEquals(3, seen())
+        prefs.hiddenSimpleIcons = emptySet()
+        ConnectionRow::class.java.getDeclaredMethod("applyChoice").apply { isAccessible = true }.invoke(row); bench.layout(a)
+        assertEquals("the hotspot off and the empty USB port stay out", 5, seen())
+        assertTrue("they hold in the row", (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }.all { it.right <= row.width && it.left >= 0 })
+        assertEquals("the other homes' choice untouched", setOf("phone_net"), prefs.hiddenConnectionIcons)
+    }
+
+    /** In every language: nothing cut on any page nor in the middle, nothing under 28 sp but the words on the buttons. */
+    @Test fun nothingCutInAnyLanguage() {
+        val bad = mutableListOf<String>()
+        for (l in app.mg4dash.system.AppLanguage.CODES) {
+            RuntimeEnvironment.setQualifiers("$l-w1920dp-h720dp-land-mdpi"); bench.reset()
+            val a = bench.open { putInt("heated_seats", 1) }; val h = home(a)
+            fun check(what: String) {
+                bench.idle(); bench.layout(a)
+                for (v in listOf(h.pane.view, h.header.view, h.slot.view).flatMap { all(it) } - all(h.slot.tile).toSet())
+                    if (v is TextView && v.isShown && v.text.isNotBlank() && (v.height == 0 || v.width == 0 || v.bottom > (v.parent as View).height || v.top < 0)) bad += "$l $what out of its place: ${v.text}"
+                for (v in (shown(h.pane.view) + shown(h.header.view) + shown(h.slot.view) - all(h.slot.tile).toSet()).filterIsInstance<TextView>()) {
+                    val t = v.layout ?: continue
+                    if ((0 until t.lineCount).any { t.getEllipsisCount(it) > 0 } || t.height > v.height - v.paddingTop - v.paddingBottom + 2) bad += "$l $what cut: ${v.text}"
+                    var on: View? = v; while (on != null && !on.isClickable) on = on.parent as? View
+                    if (v.textSize < 28f && (on == null || on.height > 130)) bad += "$l $what ${v.textSize}: ${v.text}"
+                }
+            }
+            check("climate"); tabs(a)[1].performClick(); bench.nav.value = bench.turn; check("driving, guidance")
+            tabs(a)[2].performClick(); bench.charging(); check("energy, charge"); bench.charging(v2l = true); check("V2L")
+        }
+        assertEquals("", bad.joinToString("\n"))
+    }
+
+    @Test fun theBarStaysOnTheSideAndWide() {
+        val a = bench.open { putBoolean("vertical_dock", false); putBoolean("wide_bar", false) }
+        assertTrue(Dock.vertical(a)); assertEquals(96, Dock.barDp(a))
+        prefs.homeStyle = 0
+        assertFalse(Dock.vertical(a)); assertEquals(72, Dock.barDp(a))
+    }
+
+    /** Settings: the pane's row only with Simple, its window ticks the pages and chooses the one at the start. */
+    @Test fun theSettingsWindow() {
+        fun settings(style: Int): app.mg4dash.settings.SettingsActivity {
+            prefs.raw.edit().clear().putInt("home_style", style).commit()
+            return org.robolectric.Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get().also { bench.idle() }
+        }
+        fun row(root: View, text: String): View? { var v: View? = all(root).firstOrNull { it is TextView && it.text.toString() == text }; while (v != null && !v.hasOnClickListeners()) v = v.parent as? View; return v }
+        assertEquals(null, row(settings(0).window.decorView, "Left pane"))
+        val a = settings(1)
+        row(a.window.decorView, "Left pane")!!.performClick(); bench.idle()
+        fun window() = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        row(window(), "Climate")!!.performClick(); assertEquals(listOf(Page.DRIVING, Page.ENERGY), SimplePages.chosen(prefs))
+        assertEquals("the first one left", Page.DRIVING, SimplePages.start(prefs))
+        row(window(), "Page at start")!!.performClick(); bench.idle()
+        row(window(), "Energy")!!.performClick(); bench.idle()
+        assertEquals(Page.ENERGY, SimplePages.start(prefs))
+    }
+
+    /** MG4Radio copies the bar: told that it is on the side and wide. */
+    @Test fun theBarIsToldToRadio() {
+        fun told(style: Int): String { prefs.raw.edit().clear().putInt("home_style", style).putInt("theme_style", 1).commit(); return app.mg4dash.ui.Themes.published(RuntimeEnvironment.getApplication()) }
+        val standard = told(0).split(",", ";"); val simple = told(1).split(",", ";")
+        assertEquals(standard.size, simple.size)
+        val changed = standard.indices.filter { standard[it] != simple[it] }
+        assertTrue("$standard / $simple", changed.size == 2 && changed.all { standard[it] == "0" && simple[it] == "1" })
+    }
+}

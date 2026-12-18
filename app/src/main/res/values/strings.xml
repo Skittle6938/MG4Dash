@@ -418,7 +418,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Large display</string>
     <string name="big_more">More</string>
-    <string name="st_style_desc">Simple: three large panels (climate, battery, media), two shortcuts and today\'s weather. The change applies when you go back to the home screen.</string>
+    <string name="st_style_desc">Simple: three columns. On the driver\'s side, the climate, the driving and the energy; in the middle, the connections, the weather, then the charge, Android Auto, the next turn or the forecast; media on the other side. Hold the empty space under the middle to place a shortcut. The change applies when you go back to the home screen.</string>
     <string name="en_heating">BATTERY HEATING</string>
     <string name="st_theme">THEME</string>
     <string name="st_theme_bg">Background</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Reset the table</string>
     <string name="tsoc_reset_confirm" formatted="false">The table is learnt again from nothing while driving. The car\'s % does not change.</string>
     <string name="tsoc_car_suffix" formatted="false">(car %)</string>
+    <string name="st_bar_simple">With Simple the bar is on the driver\'s side, wide: at the bottom it would take too much room from the columns.</string>
+    <string name="sh_pane">Left pane</string>
+    <string name="sh_pane_right">Right pane</string>
+    <string name="sh_pages">Its pages, next to the driver</string>
+    <string name="sh_climate_sub">Temperature, fan, seats and wheel</string>
+    <string name="sh_driving_sub">Drive mode, regeneration, lane keeping</string>
+    <string name="sh_energy_sub">Battery, range, this trip</string>
+    <string name="sh_start">Page at start</string>
+    <string name="sh_start_desc">Shown when the car starts</string>
+    <string name="sh_more">More</string>
+    <string name="sh_trip">This trip</string>
+    <string name="sh_limit">Charge limit %1$d %%</string>
+    <string name="sh_arrival">%1$d %% at arrival</string>
+    <string name="sh_charge_start">Start the charge</string>
+    <string name="sh_charge_stop">Stop the charge</string>
+    <string name="sc_call">Call a contact</string>
 </resources>

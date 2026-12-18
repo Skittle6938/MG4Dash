@@ -43,7 +43,7 @@ class MediaLyrics(private val activity: Activity, private val style: MediaStyle)
 
     val button = ImageButton(activity).apply {
         val d = resources.displayMetrics.density
-        val pad = ((MediaStyle.CORNER_DP - ICON_DP) / 2 * d).toInt()
+        val pad = Math.round(style.cornerDp * (1 - ICON_SHARE) / 2 * d)
         setImageResource(R.drawable.ic_lyrics); scaleType = ImageView.ScaleType.FIT_CENTER
         setPadding(pad, pad, pad, pad)
         imageTintList = ColorStateList.valueOf(Themes.color(activity, R.color.text_value))
@@ -168,5 +168,8 @@ class MediaLyrics(private val activity: Activity, private val style: MediaStyle)
     override fun toggleOverlay() { LyricsOverlay.toggle(activity); karaoke.paintOverlayButton() }
     override fun karaokeClosed() { button.removeCallbacks(ticker) }
 
-    private companion object { const val ICON_DP = 38 }
+    private companion object {
+        /** The icon in its button: 38 of 72 dp. */
+        const val ICON_SHARE = .53f
+    }
 }

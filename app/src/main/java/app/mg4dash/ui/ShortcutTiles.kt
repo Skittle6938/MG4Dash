@@ -478,8 +478,8 @@ object ShortcutTiles {
      * The climate's mode as the shortcut tile shows it (#122), for the climate card and page: its icon and its word
      * ("Heating", "Cooling"), with the guess made at the switch-on until the car tells its own; null when off or unknown.
      */
-    fun climateMode(context: Context, s: VehicleState): Pair<Int, String>? {
-        if (!app.mg4dash.system.Prefs(context).climateIndicator) return null
+    fun climateMode(context: Context, s: VehicleState, always: Boolean = false): Pair<Int, String>? {
+        if (!always && !app.mg4dash.system.Prefs(context).climateIndicator) return null
         val v = shown(Tile.CLIMATE, climate(context, s))
         if (!v.available || !v.inverted || (v.level != 1 && v.level != 2 && v.level != NEUTRAL)) return null
         val icon = icon(Tile.CLIMATE, v)

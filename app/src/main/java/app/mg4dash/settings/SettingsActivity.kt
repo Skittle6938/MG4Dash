@@ -214,6 +214,7 @@ class SettingsActivity : AppCompatActivity() {
 
     // ════ Home: its style, the bar ════
     private fun homeTab(tab: Tab) {
+        builtSimple = prefs.homeStyle == 1
         val style = panel(tab.left, getString(R.string.st_home_style))
         explain(style, R.string.st_home_style, getString(R.string.st_style_desc))
         // Three styles (study v4, step 8): Standard ▾ and Grand affichage ▾ each open their own menu of layouts (with
@@ -235,6 +236,7 @@ class SettingsActivity : AppCompatActivity() {
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
             finish()
         }
+        if (builtSimple) simplePane(style)
         val editBtn = button(getString(R.string.ly_edit)) { toHome(app.mg4dash.ui.CardsEditor.EXTRA_EDIT) }
         row(style, editBtn)
         // Cards offered: the cards switched off leave the edit mode and the home screen (with many cards, a shorter list)
@@ -259,20 +261,22 @@ class SettingsActivity : AppCompatActivity() {
 
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
         val barP = panel(tab.right, getString(R.string.st_bar_section))
-        // Grand affichage (#175): the bar stays on the side, the bottom choice greyed; the saved choice comes back after
+        // Grand affichage (#175) and Simple (18/12): the bar stays on the side, the bottom choice greyed; the saved choice comes back after
         val big = app.mg4dash.ui.BigDisplay.on(this)
+        val sideNote = if (big) getString(R.string.st_bar_big) else if (builtSimple) getString(R.string.st_bar_simple) else null
         val barLabels = listOf(R.string.st_bar_bottom, R.string.st_bar_auto, R.string.st_bar_left, R.string.st_bar_right).map { getString(it) }
-        fun barShown() = if (!prefs.verticalDock && !big) 0 else 1 + prefs.barSide.coerceIn(0, 2)
+        fun barShown() = if (!prefs.verticalDock && sideNote == null) 0 else 1 + prefs.barSide.coerceIn(0, 2)
         val barDrop = app.mg4dash.ui.Rows.value(pageContext, barLabels[barShown()])
-        app.mg4dash.ui.Rows.add(barP, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.st_bar), if (big) getString(R.string.st_bar_big) else null, barDrop) {
-            app.mg4dash.ui.SourceMenu.choose(this, barDrop, barLabels, barShown(), disabled = if (big) setOf(0) else emptySet(),
-                sub = if (big) getString(R.string.st_bar_big) else null) {
+        app.mg4dash.ui.Rows.add(barP, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.st_bar), sideNote, barDrop) {
+            app.mg4dash.ui.SourceMenu.choose(this, barDrop, barLabels, barShown(), disabled = if (sideNote != null) setOf(0) else emptySet(),
+                sub = sideNote) {
                 prefs.verticalDock = it > 0
                 if (it > 0) prefs.barSide = it - 1
                 app.mg4dash.ui.Themes.publish(this); recreate()
             }
         })
-        toggle(barP, R.string.st_wide_bar, R.string.st_wide_bar_desc, { prefs.wideBar }) { prefs.wideBar = it; recreate() }
+        // Always wide with Simple
+        if (!builtSimple) toggle(barP, R.string.st_wide_bar, R.string.st_wide_bar_desc, { prefs.wideBar }) { prefs.wideBar = it; recreate() }
         // Shortcuts menu pulled down from the top; also hides MG's fog light button (gives its corner back)
         toggle(barP, R.string.st_shortcuts_menu, R.string.st_shortcuts_menu_desc, { prefs.shortcutsMenu }) {
             prefs.shortcutsMenu = it; app.mg4dash.system.FogOverlay.settingChanged(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
@@ -284,6 +288,33 @@ class SettingsActivity : AppCompatActivity() {
         ((barP.getChildAt(barP.childCount - 1) as LinearLayout).getChildAt(0) as LinearLayout).addView(TextView(pageContext).apply {
             text = getString(R.string.pf_all); setTextColor(color(R.color.text_sub)); windowTextSize(Rows.SUB_SP)
         })
+    }
+
+    /** The Simple home's pane on the driver's side (18/12): its pages, and the one at the start. */
+    private fun simplePane(panel: LinearLayout) {
+        val title = getString(if (app.mg4dash.ui.Dock.rightSide(this)) R.string.sh_pane_right else R.string.sh_pane)
+        door(panel, null, title, { app.mg4dash.ui.SimplePages.chosen(prefs).joinToString(" · ") { getString(it.title) } }) {
+            val pages = app.mg4dash.ui.SimplePages
+            val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val boxes = mutableListOf<Pair<app.mg4dash.ui.SimplePages.Page, app.mg4dash.ui.CheckView>>()
+            val start = Rows.value(this, getString(pages.start(prefs).title))
+            fun paint() { boxes.forEach { (p, b) -> b.on = p in pages.chosen(prefs) }; start.text = getString(pages.start(prefs).title) }
+            for (p in app.mg4dash.ui.SimplePages.Page.entries) {
+                val box = app.mg4dash.ui.CheckView(this); boxes += p to box
+                val line = Rows.row(this, getString(p.title), getString(p.sub), box) { pages.toggle(prefs, p); paint() }
+                line.addView(android.widget.ImageView(this).apply { setImageResource(p.icon); setColorFilter(app.mg4dash.ui.Themes.select(this@SettingsActivity)) }, 0,
+                    LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(20) })
+                Rows.add(body, line)
+            }
+            Rows.add(body, Rows.row(this, getString(R.string.sh_start), getString(R.string.sh_start_desc), start) {
+                val on = pages.chosen(prefs)
+                app.mg4dash.ui.SourceMenu.choose(this, start, on.map { getString(it.title) }, on.indexOf(pages.start(prefs)), title = getString(R.string.sh_start)) {
+                    pages.setStart(prefs, on[it]); paint()
+                }
+            })
+            paint()
+            app.mg4dash.ui.Windows.show(this, title, body, sub = getString(R.string.sh_pages)) { refreshSummaries() }
+        }
     }
 
     // ════ Look: theme, brightness, pictures, the start ════
@@ -1692,7 +1723,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** Until a style is chosen it follows the home (Soft on Simple): drawn again at once. */
-    private fun followHome() { if (prefs.softStyle != Soft.on(this)) onThemeChanged() }
+    private fun followHome() { if (prefs.softStyle != Soft.on(this) || (prefs.homeStyle == 1) != builtSimple) onThemeChanged() }
+    /** The Simple home chosen when this screen was built: its own rows, the bar on the side. */
+    private var builtSimple = false
 
     private fun onThemeChanged() {
         app.mg4dash.ui.Themes.publish(this)

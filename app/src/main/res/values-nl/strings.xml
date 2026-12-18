@@ -418,7 +418,7 @@
     <string name="st_style_standard">Standaard</string>
     <string name="sc_big">Groot scherm</string>
     <string name="big_more">Meer</string>
-    <string name="st_style_desc">Eenvoudig: drie grote vlakken (klimaat, accu, media), twee snelkoppelingen en het weer van vandaag. De wijziging geldt zodra je terugkeert naar het startscherm.</string>
+    <string name="st_style_desc">Eenvoudig: drie kolommen. Aan de bestuurderskant klimaat, rijden en energie; in het midden de verbindingen, het weer en dan het laden, Android Auto, de volgende afslag of de voorspelling; media aan de andere kant. Houd de lege ruimte onder het midden ingedrukt om een snelkoppeling te plaatsen. De wijziging geldt zodra je terugkeert naar het startscherm.</string>
     <string name="en_heating">ACCUVERWARMING</string>
     <string name="st_theme">THEMA</string>
     <string name="st_theme_bg">Achtergrond</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Tabel resetten</string>
     <string name="tsoc_reset_confirm" formatted="false">De tabel wordt opnieuw geleerd tijdens het rijden. Het % van de auto verandert niet.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
+    <string name="st_bar_simple">Bij Eenvoudig staat de balk breed aan de bestuurderskant: onderaan zou hij te veel ruimte van de kolommen nemen.</string>
+    <string name="sh_pane">Linkervlak</string>
+    <string name="sh_pane_right">Rechtervlak</string>
+    <string name="sh_pages">De pagina\'s ervan, aan de bestuurderskant</string>
+    <string name="sh_climate_sub">Temperatuur, ventilatie, stoelen en stuur</string>
+    <string name="sh_driving_sub">Rijmodus, regeneratie, rijstrook</string>
+    <string name="sh_energy_sub">Accu, bereik, deze rit</string>
+    <string name="sh_start">Pagina bij het starten</string>
+    <string name="sh_start_desc">Wordt getoond als de auto start</string>
+    <string name="sh_more">Meer</string>
+    <string name="sh_trip">Deze rit</string>
+    <string name="sh_limit">Laadlimiet %1$d %%</string>
+    <string name="sh_arrival">%1$d %% bij aankomst</string>
+    <string name="sh_charge_start">Laden starten</string>
+    <string name="sh_charge_stop">Laden stoppen</string>
+    <string name="sc_call">Contact bellen</string>
 </resources>

@@ -177,14 +177,14 @@ class SettingsTabsTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun shots() {
         val names = listOf("home", "look", "car", "system")
-        for (height in listOf(720, 1500)) for ((theme, look) in listOf(1 to "dark", 2 to "light")) for (advanced in listOf(false, true)) for (t in names.indices) {
+        for ((style, styleName) in listOf(1 to "classic", 2 to "soft")) for (height in listOf(720, 1500)) for ((theme, look) in listOf(1 to "dark", 2 to "light")) for (advanced in listOf(false, true)) for (t in names.indices) {
             if (height == 1500 && theme == 2) continue
             RuntimeEnvironment.setQualifiers("en-w1920dp-h${height}dp-land-mdpi")
-            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", theme).putBoolean("settings_advanced", advanced).commit()
+            prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", theme).putInt("theme_style", style).putBoolean("settings_advanced", advanced).commit()
             val a = Robolectric.buildActivity(SettingsActivity::class.java, android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, t)).setup().get().also { idle() }
             val root = a.window.decorView
             val bmp = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
-            val name = "${names[t]}_${if (advanced) "advanced" else "simple"}_$look${if (height == 720) "" else "_whole"}.png"
+            val name = "${names[t]}_${if (advanced) "advanced" else "simple"}_${styleName}_$look${if (height == 720) "" else "_whole"}.png"
             java.io.File(java.io.File("build/screenshots/tabs").apply { mkdirs() }, name).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
@@ -193,8 +193,12 @@ class SettingsTabsTest {
     @org.junit.experimental.categories.Category(Screenshot::class)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun windowShots() {
+        for ((style, styleName) in listOf(1 to "classic", 2 to "soft")) for ((theme, look) in listOf(1 to "dark", 2 to "light")) windows(style, theme, "${styleName}_$look")
+    }
+
+    private fun windows(style: Int, theme: Int, suffix: String) {
         RuntimeEnvironment.setQualifiers("en-w1920dp-h720dp-land-mdpi")
-        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", 1).commit()
+        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("theme_mode", theme).putInt("theme_style", style).commit()
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { idle() }
         fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
         val rows = listOf("climate" to a.getString(R.string.wc_kind_climate), "windows" to a.getString(R.string.st_tab_windows), "wheel" to a.getString(R.string.wh_title),
@@ -207,7 +211,7 @@ class SettingsTabsTest {
             row.performClick(); idle()
             val d = ShadowDialog.getLatestDialog(); val root = d.window!!.decorView
             val bmp = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888).also { root.draw(android.graphics.Canvas(it)) }
-            java.io.File(java.io.File("build/screenshots/tabs").apply { mkdirs() }, "window_$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            java.io.File(java.io.File("build/screenshots/tabs").apply { mkdirs() }, "window_${name}_$suffix.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             assertTrue("$name fits the screen: ${root.width} x ${root.height}", root.width <= 1920 && root.height <= 720)
             d.dismiss(); idle()
         }

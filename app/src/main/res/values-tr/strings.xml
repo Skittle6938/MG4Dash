@@ -418,7 +418,7 @@
     <string name="st_style_standard">Standart</string>
     <string name="sc_big">Büyük ekran</string>
     <string name="big_more">Daha fazla</string>
-    <string name="st_style_desc">Basit: üç büyük panel (klima, batarya, medya), iki kısayol ve bugünün hava durumu. Değişiklik ana ekrana döndüğünüzde uygulanır.</string>
+    <string name="st_style_desc">Basit: üç sütun. Sürücü tarafında klima, sürüş ve enerji; ortada bağlantılar, hava durumu, ardından şarj, Android Auto, sıradaki dönüş veya tahmin; medya diğer tarafta. Kısayol eklemek için ortanın altındaki boş alana basılı tutun. Değişiklik ana ekrana dönünce uygulanır.</string>
     <string name="en_heating">BATARYA ISITMA</string>
     <string name="st_theme">TEMA</string>
     <string name="st_theme_bg">Arka plan</string>
@@ -1961,4 +1961,20 @@
     <string name="tsoc_reset">Tabloyu sıfırla</string>
     <string name="tsoc_reset_confirm" formatted="false">Tablo sürüşte sıfırdan yeniden öğrenilir. Aracın %\'si değişmez.</string>
     <string name="tsoc_car_suffix" formatted="false">(araç %)</string>
+    <string name="st_bar_simple">Basit düzeninde çubuk sürücü tarafında ve geniştir: altta sütunlardan çok fazla yer alırdı.</string>
+    <string name="sh_pane">Sol bölme</string>
+    <string name="sh_pane_right">Sağ bölme</string>
+    <string name="sh_pages">Sayfaları, sürücünün yanında</string>
+    <string name="sh_climate_sub">Sıcaklık, fan, koltuklar ve direksiyon</string>
+    <string name="sh_driving_sub">Sürüş modu, rejenerasyon, şerit takip</string>
+    <string name="sh_energy_sub">Batarya, menzil, bu yolculuk</string>
+    <string name="sh_start">Başlangıç sayfası</string>
+    <string name="sh_start_desc">Araç çalışınca gösterilir</string>
+    <string name="sh_more">Diğer</string>
+    <string name="sh_trip">Bu yolculuk</string>
+    <string name="sh_limit">Şarj sınırı %%%1$d</string>
+    <string name="sh_arrival">varışta %%%1$d</string>
+    <string name="sh_charge_start">Şarjı başlat</string>
+    <string name="sh_charge_stop">Şarjı durdur</string>
+    <string name="sc_call">Bir kişiyi ara</string>
 </resources>

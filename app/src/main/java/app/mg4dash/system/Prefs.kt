@@ -366,6 +366,10 @@ class Prefs(context: Context) {
     var hiddenConnectionIcons: Set<String>
         get() = sp.getStringSet("conn_icons_hidden", setOf("phone_net")) ?: emptySet()
         set(v) = sp.edit().putStringSet("conn_icons_hidden", v).apply()
+    /** The same at the top of the Simple home (18/12), USB included: only the phone, the Wi-Fi and the car's network at first. */
+    var hiddenSimpleIcons: Set<String>
+        get() = sp.getStringSet("conn_icons_hidden_simple", setOf("phone_net", "bt", "hotspot", "usb_a", "usb_c")) ?: emptySet()
+        set(v) = sp.edit().putStringSet("conn_icons_hidden_simple", v).apply()
     /** USB ports shown in the bar (#86): none until the user asks. */
     var shownUsbPorts: Set<String>
         get() = sp.getStringSet("conn_usb_shown", emptySet()) ?: emptySet()
@@ -523,6 +527,10 @@ class Prefs(context: Context) {
      * (everything bigger, BigDisplay). 2 is the old Map style, still stored on old installs (HomeSlots.layoutOf).
      */
     var homeStyle by int("home_style", 0)
+
+    /** Simple home: the pages of its pane on the driver's side (ui.SimplePages' bits) and the one shown at the start. */
+    var simplePages by int("simple_pages", 7)
+    var simpleStart by int("simple_start", 0)
 
     /** Layout of the places (#38), a HomeSlots.Layout key; null: from [homeStyle] (2 = map on the right). */
     var homeLayout by string("home_layout", null)

@@ -150,11 +150,14 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
     /** The look now. */
     var look = Look.FACE
         private set
+    /** Told at each look (the Simple home shows something else while there is no picture). */
+    var onLook: ((Look) -> Unit)? = null
 
     private fun show(l: Look) {
         look = l
         cover.visibility = if (l == Look.PICTURE) View.GONE else View.VISIBLE
         placeholder.visibility = if (l == Look.FACE) View.VISIBLE else View.INVISIBLE
+        onLook?.invoke(l)
     }
 
     init {
