@@ -96,6 +96,19 @@ object Soft {
     private val GERMAN = setOf("LADESTROM", "LIMIT", "STECKDOSE", "KABEL", "ANRUFE", "LEISTUNG", "SCHNITT", "FAHRT", "VERSION", "AUTO", "AUTOS",
         "SCHLÜSSEL", "SIE", "APPS", "TAG", "MONAT", "REKORD", "AKKU", "BATTERIE", "KLIMA")
 
+    /** Greek capitals carry no accent, its small letters must: the titles' words as they are written small. */
+    private val GREEK = ("κλιματισμός ενέργεια καιρός πολυμέσα όχημα θέση ανακύκλ φρέσκος αέρας ξεθάμπ ανενεργό ραδιόφωνο " +
+        "λειτουργία φόρτιση διακοπή έναρξη όριο φόρτισης ρεύμα προγραμματισμένη πρόγραμμα ολοκλήρωση έως εξωτερική " +
+        "πρίζα κατανάλωση πρόσφατη κατάν καλώδιο αποσυνδεδεμένο τώρα οδήγηση σύστημα υποβοήθηση οδηγού κατάσταση " +
+        "οχήματος αρχική οθόνη εκκίνηση συντομεύσεις διαγνωστικά τηλέφωνο πρόσφατες κλήσεις επαφές πληκτρολόγιο μπαταρία " +
+        "διάταξη αρχικής θέρμανση μπαταρίας θέμα ενημέρωση διαδρομής αξεσουάρ ισχύς ανάκτηση στιγμιαία μέσος " +
+        "όρος συμβατότητα διαθέσιμη νέα έκδοση ελαστικά ξεκλείδωμα κλείδωμα καλωδίου διατήρηση κλιματισμού ενεργός " +
+        "ανενεργός ολοκληρώθηκε αυτοκίνητο σβήστηκε κάτω από πάρτε κλειδί μαζί διαδρομές ήχος κατανομή " +
+        "ήχου εμπρός πίσω αριστερά δεξιά ισοσταθμιστής γραμμή μορφές πληκτρολόγηση ανοιχτές όλες εφαρμογές " +
+        "ήχοι ανά μήνα αυτοκινήτου ημέρα ειδοποίηση αντίγραφο ασφαλείας ρυθμίσεων χρονόμετρο όπλιση έτοιμο " +
+        "ξανά νέο ρεκόρ ταχύτητα σημειώσεις εγγραφή κινητήρα έξω όχι ")
+        .trim().split(' ').associateBy { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").uppercase(Locale.ROOT) }
+
     /** "CHARGE LIMIT" → "Charge limit": only a text in capitals; the initials (AUTO, A/C, V2L…) stay. */
     internal fun sentence(s: String, locale: Locale): String {
         val letters = s.count { it.isLetter() }
@@ -112,7 +125,7 @@ object Soft {
             val kept = w in KEPT || w.length == 1 && between.endsWith("-") || w.any { it.isDigit() || it.isLowerCase() } ||
                 w == "AUTO" && words.size <= 2 && !android
             if (kept) out.append(w) else {
-                val low = w.lowercase(locale)
+                val low = GREEK.takeIf { locale.language == "el" }?.get(w) ?: w.lowercase(locale)
                 out.append(if (first || android || locale.language == "de" && w in GERMAN) low.substring(0, 1).uppercase(locale) + low.substring(1) else low)
             }
             first = false

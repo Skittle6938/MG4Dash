@@ -139,7 +139,7 @@ class PageTextShots {
         repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         val root = s.window.decorView
         fun walk(v: View): List<View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { walk(g.getChildAt(it)) } } ?: emptyList())
-        val names = listOf(R.string.st_tab_screen, R.string.st_tab_home, R.string.st_tab_look, R.string.st_tab_car, R.string.st_tab_net, R.string.st_tab_system, R.string.st_tab_general)
+        val names = listOf(R.string.st_tab_home, R.string.st_tab_look, R.string.st_tab_car, R.string.st_tab_system)
         for (n in names) {
             val word = s.getString(n)
             val t = walk(root).filterIsInstance<android.widget.TextView>().firstOrNull { it.text.toString().equals(word, true) && it.isShown } ?: continue

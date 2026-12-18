@@ -184,4 +184,20 @@ class SoftStyleTest {
             for (id in ids) { val s = r.getString(id); assertEquals("$language ${r.getResourceEntryName(id)}", s.length, Soft.sentence(s, locale).length) }
         }
     }
+
+    /** Greek capitals carry no accent: a title put in small letters gets them back (#237). */
+    @Test fun greekTitlesKeepTheirAccents() {
+        val el = Locale("el")
+        assertEquals("Όριο φόρτισης", Soft.sentence("ΟΡΙΟ ΦΟΡΤΙΣΗΣ", el)); assertEquals("V2L · Εξωτερική πρίζα", Soft.sentence("V2L · ΕΞΩΤΕΡΙΚΗ ΠΡΙΖΑ", el))
+        RuntimeEnvironment.setQualifiers("el-w1920dp-h720dp-land-mdpi")
+        val r = RuntimeEnvironment.getApplication().resources
+        val bad = mutableSetOf<String>()
+        for (f in R.string::class.java.fields) {
+            val from = r.getString(f.getInt(null)); val to = Soft.sentence(from, el)
+            if (to == from) continue
+            for (w in Regex("[\\u0370-\\u03ff]+").findAll(to).map { it.value.lowercase(el) })
+                if (Regex("ου|ει|οι|αι|υι|αυ|ευ|[αεηιουω]").findAll(w).count() > 1 && w.none { it in "άέήίόύώΐΰ" }) bad += w
+        }
+        assertEquals(emptySet<String>(), bad)
+    }
 }
