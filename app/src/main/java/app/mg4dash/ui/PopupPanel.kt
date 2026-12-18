@@ -37,11 +37,14 @@ internal class PopupPanel(base: Context) {
         private const val FAN_LAST = 11
         /** The widest fan text, "AUTO" holds whole. */
         private const val FAN_W = 150f
-        private const val KEY_W = 104f
-        private const val KEY_H = 84f
+        private const val KEY_W = 126f
+        private const val KEY_H = 116f
+        /** The middle of the cross. */
+        private const val CX = 726f
+        private const val CY = 248f
         /** Room for the legend's texts, up to the cross. */
-        private const val TEXT_X = 124f
-        private const val TEXT_END = 500f
+        private const val TEXT_X = 98f
+        private const val TEXT_END = 454f
 
         /**
          * The set point and the fan as SystemUI shows them (updateTemperature, updateFanSpeed): "- -" with the climate
@@ -148,19 +151,19 @@ internal class PopupPanel(base: Context) {
 
     // ---- Left: what the keys do ----
     private fun legend(canvas: Canvas) {
-        val x = 78f
+        val x = 58f
         star(canvas, x, 150f, 23f)
         words(canvas, exit, 150f)
         pad(canvas, x, 248f, 52f, centre = true)
         words(canvas, holdOff, 248f)
         // A small double key, its held half with the pad's arrows
-        val k = RectF(48f, 327f, 108f, 365f)
+        val k = RectF(28f, 327f, 88f, 365f)
         canvas.save(); path.rewind(); path.addRoundRect(k, 13f, 13f, Path.Direction.CW); canvas.clipPath(path)
-        fill.color = key; canvas.drawRect(k.left, k.top, 77f, k.bottom, fill)
-        fill.color = panel; canvas.drawRect(77f, k.top, 79f, k.bottom, fill)
-        fill.color = held; canvas.drawRect(79f, k.top, k.right, k.bottom, fill)
+        fill.color = key; canvas.drawRect(k.left, k.top, 57f, k.bottom, fill)
+        fill.color = panel; canvas.drawRect(57f, k.top, 59f, k.bottom, fill)
+        fill.color = held; canvas.drawRect(59f, k.top, k.right, k.bottom, fill)
         canvas.restore()
-        pad(canvas, 93.5f, 346f, 28f, centre = false)
+        pad(canvas, 73.5f, 346f, 28f, centre = false)
         words(canvas, holdSecond, 346f)
     }
 
@@ -201,35 +204,36 @@ internal class PopupPanel(base: Context) {
 
     // ---- The middle: AUTO and the four directions ----
     private fun cross(canvas: Canvas, s: Shown) {
+        // The whole height but 21 px; AUTO in the middle, a column of keys on each side, a row above and below
         fill.color = key
-        r.set(655f, 204f, 807f, 291f); (if (soft) 30f else keyRadius).let { canvas.drawRoundRect(r, it, it, fill) }
-        style(medium, 30f, ink)
-        val w = text.measureText(auto); val x = 731f - (34f + 8f + w) / 2
-        image(canvas, power, x + 17f, 247.5f, 34f, ink)
-        style(medium, 30f, ink); canvas.drawText(auto, x + 42f, 247.5f + middle(), text)
+        r.set(640f, 194f, 812f, 302f); (if (soft) 34f else keyRadius).let { canvas.drawRoundRect(r, it, it, fill) }
+        style(medium, 38f, ink)
+        val w = text.measureText(auto); val x = CX - (46f + 8f + w) / 2
+        image(canvas, power, x + 23f, CY, 46f, ink)
+        style(medium, 38f, ink); canvas.drawText(auto, x + 54f, CY + middle(), text)
 
-        line.color = ink; line.strokeWidth = 4.5f
-        chevron(canvas, 715f, 191f, 731f, 175f, 747f, 191f)
-        chevron(canvas, 715f, 304f, 731f, 320f, 747f, 304f)
-        chevron(canvas, 642f, 231.5f, 626f, 247.5f, 642f, 263.5f)
-        chevron(canvas, 820f, 231.5f, 836f, 247.5f, 820f, 263.5f)
+        line.color = ink; line.strokeWidth = 5.5f
+        chevron(canvas, 705f, 178f, CX, 157f, 747f, 178f)
+        chevron(canvas, 705f, 318f, CX, 339f, 747f, 318f)
+        chevron(canvas, 628f, 227f, 607f, CY, 628f, 269f)
+        chevron(canvas, 824f, 227f, 845f, CY, 824f, 269f)
 
-        double(canvas, 679f, 78f, 793f, 78f, Lamp.DEFROST_FRONT in s.lit)
-        sign(canvas, 731f, 120f, 46f, plus = true, hot)
-        image(canvas, front, 845f, 120f, 44f, held(Lamp.DEFROST_FRONT, s))
+        double(canvas, 663f, 24f, 799f, 24f, Lamp.DEFROST_FRONT in s.lit)
+        sign(canvas, CX, 82f, 72f, plus = true, hot)
+        image(canvas, front, 862f, 82f, 72f, held(Lamp.DEFROST_FRONT, s))
 
-        double(canvas, 849f, 205f, 849f, 299f, Lamp.AC in s.lit)
-        fanSign(canvas, 901f, 247f, plus = true)
-        style(medium, 28f, held(Lamp.AC, s), Paint.Align.CENTER)
-        canvas.drawText(ac, 901f, 341f + middle(), text)
+        double(canvas, 856f, 190f, 856f, 316f, Lamp.AC in s.lit)
+        fanSign(canvas, 919f, CY, plus = true)
+        style(medium, 42f, held(Lamp.AC, s), Paint.Align.CENTER)
+        canvas.drawText(ac, 919f, 374f + middle(), text)
 
-        double(canvas, 679f, 333f, 565f, 333f, Lamp.DEFROST_REAR in s.lit)
-        sign(canvas, 731f, 375f, 46f, plus = false, cold)
-        image(canvas, rear, 617f, 375f, 44f, held(Lamp.DEFROST_REAR, s))
+        double(canvas, 663f, 356f, 527f, 356f, Lamp.DEFROST_REAR in s.lit)
+        sign(canvas, CX, 414f, 72f, plus = false, cold)
+        image(canvas, rear, 590f, 414f, 72f, held(Lamp.DEFROST_REAR, s))
 
-        double(canvas, 509f, 205f, 509f, 111f, Lamp.RECIRC in s.lit)
-        fanSign(canvas, 561f, 247f, plus = false)
-        image(canvas, recirc, 561f, 153f, 46f, held(Lamp.RECIRC, s))
+        double(canvas, 470f, 190f, 470f, 64f, Lamp.RECIRC in s.lit)
+        fanSign(canvas, 533f, CY, plus = false)
+        image(canvas, recirc, 533f, 122f, 74f, held(Lamp.RECIRC, s))
     }
 
     private fun held(l: Lamp, s: Shown) = if (l in s.lit) onLit else icon
@@ -264,13 +268,13 @@ internal class PopupPanel(base: Context) {
     }
 
     private fun fanSign(canvas: Canvas, cx: Float, cy: Float, plus: Boolean) {
-        image(canvas, fan, cx - 16f, cy, 40f, icon)
-        sign(canvas, cx + 22f, cy, 30f, plus, icon)
+        image(canvas, fan, cx - 20f, cy, 62f, icon)
+        sign(canvas, cx + 34f, cy, 44f, plus, icon)
     }
 
     // ---- Right: the set point and the fan ----
     private fun values(canvas: Canvas, s: Shown) {
-        val cx = 1133f
+        val cx = 1122f
         style(thin, 98f, if (s.tempOn) ink else dim, Paint.Align.CENTER, spacing = -2f)
         // The degree sign does not move the digits' centre
         canvas.drawText(s.temp, cx + if (s.temp.endsWith("°")) text.measureText("°") / 4 else 0f, 213f, text)

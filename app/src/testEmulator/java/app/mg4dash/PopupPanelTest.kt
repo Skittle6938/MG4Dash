@@ -77,7 +77,7 @@ class PopupPanelTest {
         fun px(fan: String) = Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { PopupPanel(c).draw(Canvas(it), PopupPanel.Shown("- -", false, fan, false, emptySet())) }
         val none = px("")
         for (w in listOf("AUTO", "KAPALI", "ΑΝΕΝΕΡΓΟ")) { val b = px(w)
-            for (y in 260..340) for (x in (1005..1015) + (1240..1250)) assertEquals("$w at $x,$y", none.getPixel(x, y), b.getPixel(x, y)) }
+            for (y in 260..340) for (x in (990..1004) + (1236..1250)) assertEquals("$w at $x,$y", none.getPixel(x, y), b.getPixel(x, y)) }
     }
 
     /** Opaque over all of SystemUI's panel but its round corners, in every look: nothing of SystemUI's shows through. */
@@ -93,7 +93,7 @@ class PopupPanelTest {
     /** Each held key takes the lit colour with its function only. */
     @Test fun heldKeysLight() {
         // A point of each held key away from its symbol (the panel's coordinates)
-        val at = mapOf(Lamp.DEFROST_FRONT to (800 to 100), Lamp.AC to (855 to 320), Lamp.DEFROST_REAR to (655 to 360), Lamp.RECIRC to (590 to 180))
+        val at = mapOf(Lamp.DEFROST_FRONT to (802 to 110), Lamp.AC to (865 to 345), Lamp.DEFROST_REAR to (645 to 380), Lamp.RECIRC to (585 to 160))
         val states = mapOf(Lamp.DEFROST_FRONT to on.copy(defrostFront = true), Lamp.AC to on.copy(acOn = true), Lamp.DEFROST_REAR to on.copy(defrostRear = true), Lamp.RECIRC to on.copy(recirc = 0))
         for (light in listOf(false, true)) for (style in 1..2) {
             look(light, style); val none = draw(on)
