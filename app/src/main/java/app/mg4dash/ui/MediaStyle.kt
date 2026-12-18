@@ -72,6 +72,44 @@ class MediaStyle private constructor(
     private lateinit var radioLine: TextView
     private lateinit var lowerSpace: View
 
+    /** A round button at the top right of the card ([corner]), and whether it is wanted now ([showCorner]). */
+    private var cornerView: View? = null
+    private var cornerWanted = false
+    internal val shown: Boolean get() = ::frame.isInitialized && frame.isShown
+    internal fun corner(v: View) {
+        if (!::frame.isInitialized) return
+        cornerView = v
+        v.visibility = View.GONE
+        frame.addView(v, FrameLayout.LayoutParams(dp(CORNER_DP), dp(CORNER_DP), Gravity.TOP or Gravity.END).apply { topMargin = dp(CORNER_GAP_DP); rightMargin = dp(CORNER_GAP_DP) })
+    }
+    internal fun showCorner(on: Boolean) { if (on != cornerWanted) { cornerWanted = on; placeCorner() } }
+
+    /**
+     * The corner's button, under the connection bar where that one reaches it, the source's name ending before it. On a
+     * short card the texts end before it too; without the room above the progress bar and the buttons, it is not shown.
+     */
+    private fun placeCorner() {
+        val v = cornerView ?: return
+        val w = frame.width; val h = frame.height
+        if (w == 0 || h == 0) return
+        val gap = dp(CORNER_GAP_DP); val size = dp(CORNER_DP)
+        val top = if (cornerWanted) belowBar((w - gap - size).toFloat(), (w - gap).toFloat(), gap.toFloat())?.toInt() ?: gap else gap
+        val bottom = top + size
+        val row = play.parent as View
+        val on = cornerWanted && w >= dp(CORNER_MIN_WIDTH_DP) && bottom + dp(CORNER_TEXT_GAP_DP) <= h - dp(16) - row.height - dp(28)
+        val lp = v.layoutParams as FrameLayout.LayoutParams
+        if (lp.topMargin != top) { lp.topMargin = top; v.layoutParams = lp }
+        v.visibility = if (on) View.VISIBLE else View.GONE
+        val room = if (on) size + dp(CORNER_TEXT_GAP_DP) else 0
+        (headTitle?.parent as? View)?.let { endRoom(it, room) }
+        val besideTexts = if (h - (top - gap) < dp(CORNER_TALL_DP)) room else 0
+        (texts + radioLine).forEach { endRoom(it, besideTexts) }
+    }
+    private fun endRoom(v: View, px: Int) {
+        val lp = v.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.rightMargin != px) { lp.rightMargin = px; v.layoutParams = lp }
+    }
+
     private fun detach(v: View) = v.apply { (parent as? ViewGroup)?.removeView(this) }
 
     /**
@@ -97,7 +135,10 @@ class MediaStyle private constructor(
         frame.addView(picture, FrameLayout.LayoutParams(-1, -1))
         fade = View(a)
         frame.addView(fade, FrameLayout.LayoutParams(0, -1).apply { gravity = Gravity.START })
-        frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeFade() }
+        frame.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            placeFade()
+            if (r - l != or - ol || b - t != ob - ot) frame.post { placeCorner() }
+        }
         shade = View(a).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x22000000, 0x44000000, 0xC0000000.toInt()))
         }
@@ -255,10 +296,10 @@ class MediaStyle private constructor(
             field?.removeOnLayoutChangeListener(barMoved)
             field = v
             v?.addOnLayoutChangeListener(barMoved)
-            if (::frame.isInitialized) placeFade()
+            if (::frame.isInitialized) { placeFade(); placeCorner() }
         }
     private val barMoved = View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
-        if (l != ol || t != ot || r != or || b != ob) frame.post { placeFade() }
+        if (l != ol || t != ot || r != or || b != ob) frame.post { placeFade(); placeCorner() }
     }
 
     /**
@@ -521,6 +562,13 @@ class MediaStyle private constructor(
 
     companion object {
         private const val LINE_GAP_DP = 10
+        /** The corner's button: its size, its distance to the card's edges and to the texts, the narrowest card that has it. */
+        internal const val CORNER_DP = 72
+        private const val CORNER_GAP_DP = 14
+        private const val CORNER_TEXT_GAP_DP = 10
+        private const val CORNER_MIN_WIDTH_DP = 320
+        /** From this height, the texts always stay below the corner's button. */
+        private const val CORNER_TALL_DP = 370
         /** Just inside the card's outline (1.5 dp line): a see-through logo never covers it. */
         private const val OUTLINE_INSET_DP = 3
         /** A logo's size: this share of the largest that fits (12/12: 50 %, was 70 %). */

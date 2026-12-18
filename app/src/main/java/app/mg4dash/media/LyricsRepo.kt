@@ -70,7 +70,19 @@ object LyricsRepo {
     /** Shared network policy for every lyrics client, including the background overlay. */
     fun networkAllowed(context: Context): Boolean = !LyricsCardPrefs(context).wifiOnly || wifiConnected(context)
 
-    suspend fun cached(artist: String, title: String): Track? = withContext(Dispatchers.IO) {
+    /** The last search's answer: the song's lyrics, or none found ([track] null). */
+    data class Answer(val key: String, val track: Track?)
+    /** Shared so that the media card's button never searches again what the card or the pill has just found. */
+    val answer = kotlinx.coroutines.flow.MutableStateFlow<Answer?>(null)
+    private fun answered(k: String, t: Track?) {
+        // "Search again" that finds nothing keeps the lyrics already there
+        if (t == null && answer.value?.let { it.key == k && it.track != null } == true) return
+        answer.value = Answer(k, t)
+    }
+
+    suspend fun cached(artist: String, title: String): Track? = readCache(artist, title)?.also { answered(it.key, it) }
+
+    private suspend fun readCache(artist: String, title: String): Track? = withContext(Dispatchers.IO) {
         val k = key(artist, title)
         val ctx = app ?: return@withContext null
         if (!LyricsCardPrefs(ctx).cacheEnabled) return@withContext null
@@ -98,7 +110,7 @@ object LyricsRepo {
         val ctx = app ?: return@withContext null
         while (true) {
             when (val a = patiently(online = { networkAllowed(ctx) && online(ctx) }, wait = ::waitOrWifi) { lookupOnce(artist, title, durationMs) }) {
-                is Attempt.Done -> return@withContext a.value
+                is Attempt.Done -> { answered(key(artist, title), a.value); return@withContext a.value }
                 // Still nothing for this song: tried again when a Wi-Fi connects or gets its internet back (27/11)
                 Attempt.Failed -> { Log.i(TAG, "lyrics: waiting for the Wi-Fi to come back"); awaitWifi() }
             }
@@ -247,6 +259,7 @@ object LyricsRepo {
         val (enabled, maxMb) = contextPrefs()
         synchronized(memory) { memory.clear(); memory[k] = track }
         if (enabled) persist(k, found.json, maxMb)
+        answered(k, track)
         chosen.tryEmit(k)
         track
     }
@@ -404,5 +417,6 @@ object LyricsRepo {
     suspend fun clear() = withContext(Dispatchers.IO) {
         app?.let { File(it.filesDir, "lyrics").deleteRecursively() }
         synchronized(memory) { memory.clear() }
+        answer.value = null
     }
 }

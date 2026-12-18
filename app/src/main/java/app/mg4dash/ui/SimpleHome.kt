@@ -93,6 +93,7 @@ class SimpleHome(private val a: AppCompatActivity) {
             a.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { CarBridge.state.collect { renderClimate(it); renderBattery(it) } }
                 launch { MediaHub.now.collect { renderMedia(it) } }
+                launch { mediaLyrics?.follow() }
                 launch { WeatherRepo.shown.collect { renderWeather(it, CarBridge.state.value) } }
             }
         }
@@ -239,6 +240,8 @@ class SimpleHome(private val a: AppCompatActivity) {
     }
 
     private var mediaStyle: MediaStyle? = null
+    /** The media card's lyrics button (an option). */
+    internal var mediaLyrics: app.mg4dash.cards.MediaLyrics? = null; private set
 
     private fun buildMedia(): LinearLayout {
         val p = kit.panel()
@@ -288,6 +291,9 @@ class SimpleHome(private val a: AppCompatActivity) {
         p.addView(controls, kit.lp(-1, -2, t = 8))
         // Immersive player as on full home
         mediaStyle = MediaStyle.immersive(a, p, head, info, mediaTitle, mediaArtist, prev, mediaPlay, next)
+        mediaLyrics = mediaStyle?.let { app.mg4dash.cards.MediaLyrics(a, it) }
+        // Its options on a long press, as on the other homes
+        listOf(p, info).forEach { v -> v.setOnLongClickListener { (a as? app.mg4dash.MainActivity)?.mediaOptions(); true } }
         return p
     }
 
@@ -465,7 +471,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         }
     }
 
-    private fun renderMedia(m: MediaHub.NowPlaying) {
+    internal fun renderMedia(m: MediaHub.NowPlaying) {
         if (!m.available) {
             mediaSource.text = a.getString(R.string.title_media) + "  ▾"
             mediaTitle.text = a.getString(R.string.no_media)

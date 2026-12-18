@@ -42,7 +42,8 @@ class HomeKeyClosesWindowsTest {
             .let { (it.get(MediaHub) as kotlinx.coroutines.flow.MutableStateFlow<MediaHub.NowPlaying>).value = MediaHub.NowPlaying() }
         lyricCard.shown(true)
         lyricCard.javaClass.getDeclaredMethod("openKaraoke").apply { isAccessible = true }.invoke(lyricCard)
-        val karaoke = lyricCard.javaClass.getDeclaredField("karaoke").apply { isAccessible = true }.get(lyricCard) as android.app.Dialog
+        val karaoke = lyricCard.javaClass.getDeclaredField("karaoke").apply { isAccessible = true }.get(lyricCard)
+            .let { k -> k.javaClass.getDeclaredField("dialog").apply { isAccessible = true }.get(k) } as android.app.Dialog
 
         OptionsPopup(a, a.getString(app.mg4dash.R.string.wc_chrono), app.mg4dash.R.drawable.ic_chrono)
             .content(ChronoWindow(a).view(), 1760).show { closed++ }

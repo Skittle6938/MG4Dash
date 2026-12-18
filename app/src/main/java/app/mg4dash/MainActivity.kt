@@ -152,6 +152,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         wireClimate()
         wireMedia()
         mediaStyle = app.mg4dash.ui.MediaStyle.apply(this, b)
+        mediaLyrics = mediaStyle?.let { app.mg4dash.cards.MediaLyrics(this, it) }
         wireCards()
         applySlots()
         // Web app detached over home before: detached again once the cards are laid out
@@ -1311,6 +1312,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     /** The media card's options (28/11, from Settings › Media and sound): what plays when MG4Dash starts. */
     internal fun mediaOptions() {
+        fun redraw() { if (simpleMode) simple?.renderMedia(MediaHub.now.value) else renderMedia(MediaHub.now.value) }
         val popup = app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_media), R.drawable.ic_music)
         // By category (12/12): playback, display, then Radio Dash's radio and FM station logos
         popup.section(getString(R.string.st_media_cat_playback))
@@ -1320,7 +1322,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             listOf(getString(R.string.st_play_resume), getString(R.string.st_play_pause), getString(R.string.st_play_play)), { prefs.startPlayback }) { prefs.startPlayback = it }
         popup.toggle(getString(R.string.st_pause_ready), getString(R.string.st_pause_ready_desc), { prefs.pauseOutOfReady }) { prefs.pauseOutOfReady = it }
         popup.section(getString(R.string.st_media_cat_display))
-        popup.toggle(getString(R.string.st_media_hide_art), null, { prefs.mediaHideArt }) { prefs.mediaHideArt = it; renderMedia(MediaHub.now.value) }
+        popup.toggle(getString(R.string.st_media_hide_art), null, { prefs.mediaHideArt }) { prefs.mediaHideArt = it; redraw() }
+        popup.toggle(getString(R.string.st_media_lyrics), getString(R.string.st_media_lyrics_desc), { prefs.mediaLyricsButton }) {
+            prefs.mediaLyricsButton = it; if (simpleMode) simple?.mediaLyrics?.refresh() else mediaLyrics?.refresh()
+        }
         // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
         var watch: android.database.ContentObserver? = null
         if (app.mg4dash.system.RadioDashUpdater.installed(this)) {
@@ -1351,7 +1356,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             popup.column()
             popup.section(getString(R.string.st_media_cat_logos))
             popup.choice(getString(R.string.st_fm_logo_layout), null, listOf(getString(R.string.st_fm_logo_right), getString(R.string.st_fm_logo_watermark)),
-                { prefs.fmLogoStyle }) { prefs.fmLogoStyle = it; renderMedia(MediaHub.now.value) }
+                { prefs.fmLogoStyle }) { prefs.fmLogoStyle = it; redraw() }
             popup.toggle(getString(R.string.st_fm_logos_download), getString(R.string.st_fm_logos_download_desc), { prefs.fmLogosDownload }) { logos.setDownload(this, it) }
             popup.liveAction({ logos.cache(this)?.let { (n, b) -> getString(R.string.st_fm_logos_kept, n, android.text.format.Formatter.formatShortFileSize(this, b)) } },
                 getString(R.string.st_fm_logos_clear)) { logos.clear(this) }
@@ -1658,6 +1663,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     // ── Media ────────────────────────────────────────────────────────────────
 
     private var mediaStyle: app.mg4dash.ui.MediaStyle? = null
+    /** The media card's lyrics button (an option). */
+    private var mediaLyrics: app.mg4dash.cards.MediaLyrics? = null
     private var shownArt: android.graphics.Bitmap? = null
 
     private fun wireMedia() {
@@ -2903,6 +2910,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 // Driving choices (#38): one the car did not take is said, discreetly
                 launch { CarBridge.driveRefused.collect { app.mg4dash.ui.Toasts.show(this@MainActivity, R.string.dv_not_confirmed) } }
                 launch { MediaHub.now.collect { renderMedia(it) } }
+                launch { mediaLyrics?.follow() }
                 launch { LocationRepo.location.collect { renderLocation(it, CarBridge.state.value) } }
                 // DiAuto guidance: banner on the map (not on the shortcuts)
                 launch { app.mg4dash.map.NavRepo.nav.collect { n -> navBanner?.show(app.mg4dash.ui.NavBanner.shown(n, isShown(Card.MAP), prefs.mapGuidance)) } }

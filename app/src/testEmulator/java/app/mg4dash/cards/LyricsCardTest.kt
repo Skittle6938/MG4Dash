@@ -192,7 +192,7 @@ class LyricsCardTest {
         card.shown(true)
         card.javaClass.getDeclaredMethod("openKaraoke").apply { isAccessible = true }.invoke(card)
 
-        val dialog = privateValue(card, "karaoke") as? Dialog
+        val dialog = privateValue(privateValue(card, "karaoke")!!, "dialog") as? Dialog
         assertNotNull("karaoke dialog is created", dialog)
         assertTrue("karaoke window is shown", dialog!!.isShowing)
         dialog.dismiss()
@@ -277,13 +277,13 @@ class LyricsCardTest {
         idle(1600)
         card.javaClass.getDeclaredMethod("openKaraoke").apply { isAccessible = true }.invoke(card)
         idle(300)
-        val empty = privateValue(card, "karaokeEmpty") as View
+        val empty = privateValue(privateValue(card, "karaoke")!!, "emptyView") as View
         assertEquals(View.VISIBLE, empty.visibility)
-        assertEquals(activity.getString(R.string.ly_none), (privateValue(card, "karaokeEmptyText") as TextView).text.toString())
-        assertEquals(activity.getString(R.string.ly_for, now.title, now.artist), (privateValue(card, "karaokeEmptyFor") as TextView).text.toString())
-        assertEquals(View.VISIBLE, (privateValue(card, "karaokeEmptyButton") as View).visibility)
-        assertEquals("no arrows without synced lyrics", View.GONE, (privateValue(card, "karaokeShift") as View).visibility)
-        (privateValue(card, "karaoke") as Dialog).dismiss()
+        assertEquals(activity.getString(R.string.ly_none), (privateValue(privateValue(card, "karaoke")!!, "emptySaid") as TextView).text.toString())
+        assertEquals(activity.getString(R.string.ly_for, now.title, now.artist), (privateValue(privateValue(card, "karaoke")!!, "emptySong") as TextView).text.toString())
+        assertEquals(View.VISIBLE, (privateValue(privateValue(card, "karaoke")!!, "emptyAgain") as View).visibility)
+        assertEquals("no arrows without synced lyrics", View.GONE, (privateValue(privateValue(card, "karaoke")!!, "shift") as View).visibility)
+        (privateValue(privateValue(card, "karaoke")!!, "dialog") as Dialog).dismiss()
         card.shown(false)
     }
 

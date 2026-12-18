@@ -1,33 +1,25 @@
 package app.mg4dash.cards
 
 import android.app.Activity
-import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.WindowManager
 import android.view.View
 import android.widget.ImageButton
-import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.media.LyricsChoices
 import app.mg4dash.media.LyricsRepo
 import app.mg4dash.media.MediaHub
-import app.mg4dash.system.Prefs
 import app.mg4dash.ui.HomeSlots
-import app.mg4dash.ui.Fullscreen
 import app.mg4dash.ui.OptionsPopup
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Toasts
 import app.mg4dash.ui.LyricsOverlay
 import app.mg4dash.ui.LyricsOverlayReceiver
-import app.mg4dash.ui.Windows
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -35,7 +27,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /** Compact synchronized lyric card; it consumes MediaHub's shared state and never controls playback. */
-class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
+class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Host {
     override val card = HomeSlots.Card.LYRICS
     override val view: View get() = this
     private val activity: Context = context
@@ -98,35 +90,22 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
     private var liveScope: CoroutineScope? = null
     private var cardIsShown = false
     private var place = CardPlace(HomeSlots.Size.SMALL)
-    private var karaokeOpen = false
     private var isActivelyDisplayed = false
-    private var karaoke: Dialog? = null
-    private var karaokeRoot: View? = null
-    private var karaokeRows: List<TextView> = emptyList()
-    private var karaokeOverlayButton: ImageButton? = null
-    private var karaokeTitle: TextView? = null
-    private var karaokeArtist: TextView? = null
-    private var karaokeSynced: LinearLayout? = null
-    private var karaokePlain: ScrollView? = null
-    private var karaokePlainText: TextView? = null
-    private var karaokeActiveIndex = -1
+    private val karaoke = Karaoke(activity, this)
+    override val karaokeNow get() = latest
+    override val karaokeTrack get() = track
+    override val karaokeShiftMs get() = shiftMs
+    override val karaokeStatus get() = status.text.toString()
+    override fun karaokePosition() = position(latest)
+    override fun searchAgain() = request(force = true, m = latest)
+    override fun karaokeClosed() { paintOverlayButtons(); isActivelyDisplayed = cardIsShown }
     private val lyricsFace: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-    private var karaokePx = 0f
-    /** The plain lyrics in the karaoke, relative to the synced current line's size. */
-    private val PLAIN_SCALE = .8f
-    private var karaokeReel: LyricsReel? = null
-    private var karaokeShift: LyricsShift? = null
-    private var karaokeBox: FrameLayout? = null
-    private var karaokeEmpty: View? = null
-    private var karaokeEmptyText: TextView? = null
-    private var karaokeEmptyFor: TextView? = null
-    private var karaokeEmptyButton: View? = null
     private var lyricsCacheInfo = LyricsRepo.CacheInfo(0, 0)
     private val ticker = object : Runnable {
         override fun run() {
             if (!shouldRunTicker() || track?.synced == null) { tickerScheduled = false; return }
             val pos = position(latest)
-            drawLines(pos); drawKaraoke(pos)
+            drawLines(pos); karaoke.draw()
             // Woken when the next line's move starts, so it starts on time
             tickerScheduled = postDelayed(this, track?.synced?.let { LyricsScroll.untilNext(it, pos) } ?: 250L)
         }
@@ -226,12 +205,6 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
 
     private fun dp(v: Int) = (v * d).toInt()
 
-    /** Karaoke rows: the current one, the next one in the main text colour (read in advance), the others fading. */
-    private fun rowAlpha(i: Int) = when {
-        i == 3 -> 1f
-        i == NEXT -> NEXT_ALPHA
-        else -> when (kotlin.math.abs(i - 3)) { 1 -> .50f; 2 -> .36f; else -> .25f }
-    }
     private fun launchView(block: suspend () -> Unit): Job? =
         liveScope?.launch { block() }
 
@@ -253,19 +226,18 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             }
             // On the radio, said plainly instead of waiting for a song that never comes (25/11)
             setStatus(activity.getString(if (m.available && LyricsRepo.radio(m)) R.string.ly_radio else R.string.ly_waiting))
-            drawLines(0); drawKaraoke(0); return
+            drawLines(0); karaoke.draw(); return
         }
         val next = LyricsRepo.key(m.artist, m.title)
         if (next != key) {
-            key = next; track = null; requestedKey = null; karaokeActiveIndex = -1
+            key = next; track = null; requestedKey = null
             refreshShift()
             requestJob?.cancel(); requestJob = null
             lines.forEach { it.text = "" }
-            karaokeTitle?.text = m.title
-            karaokeArtist?.text = m.artist
+            karaoke.song(m)
             request(force = false, m = m)
         } else if (track != null) {
-            drawLines(position(m)); drawKaraoke(position(m))
+            drawLines(position(m)); karaoke.draw()
         } else if (requestedKey != next) request(force = false, m = m)
     }
 
@@ -279,14 +251,14 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
     }
 
     /** An arrow or the count touched: [ms] is the song's shift from now on, kept for it. */
-    private fun setShift(ms: Long) {
+    override fun setShift(ms: Long) {
         val m = latest
         if (!LyricsRepo.searchable(m)) return
         LyricsChoices.setShift(m.artist, m.title, ms)
         shiftMs = LyricsChoices.shiftMs(m.artist, m.title)
         paintShift()
         val pos = position(m)
-        drawLines(pos); drawKaraoke(pos)
+        drawLines(pos); karaoke.draw()
         if (track?.synced != null && isActivelyDisplayed) startTicker()
     }
 
@@ -296,39 +268,31 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
         val cardOn = on && (body.height == 0 || body.height >= dp(160))
         cardShift.paint(shiftMs)
         if ((cardShift.visibility == View.VISIBLE) != cardOn) cardShift.visibility = if (cardOn) View.VISIBLE else View.GONE
-        karaokeShift?.let { k ->
-            k.paint(shiftMs)
-            if ((k.visibility == View.VISIBLE) != on) {
-                k.visibility = if (on) View.VISIBLE else View.GONE
-                // The lyrics kept in the middle, clear of the arrows on both sides
-                karaokeBox?.let { b ->
-                    val lp = b.layoutParams as FrameLayout.LayoutParams
-                    lp.marginStart = if (on) dp(208) else 0; lp.marginEnd = lp.marginStart; b.layoutParams = lp
-                }
-            }
-        }
+        karaoke.paintShift()
     }
 
     private fun roundButton(on: Boolean = false) = CardKit.buttonBackground(activity, on).apply { cornerRadius = dp(60).toFloat() }
 
     /** The picker of the song's lyrics (LyricsPicker); the one chosen is shown at once. */
-    private fun openPicker() {
+    override fun openPicker() {
         val a = hostActivity() ?: return
         val scope = liveScope ?: return
         val m = latest
         if (!LyricsRepo.searchable(m) || a.isFinishing) return
         val songKey = LyricsRepo.key(m.artist, m.title)
         LyricsPicker.open(a, scope, m, track?.id ?: 0L, onChosen = { t ->
-            if (key == songKey) {
-                requestJob?.cancel(); requestedKey = songKey
-                track = t; fitText(); fitKaraoke()
-                setStatus(when { t.instrumental -> activity.getString(R.string.ly_none); t.synced == null -> activity.getString(R.string.ly_plain); else -> "" })
-                paintShift()
-                val pos = position(latest)
-                drawLines(pos); drawKaraoke(pos)
-                if (t.synced != null && isActivelyDisplayed) startTicker()
-            }
+            if (key == songKey) take(t)
         }, onSearchAgain = { request(force = true, m = latest) })
+    }
+
+    /** The lyrics just chosen for this song, here or in the media card's karaoke. */
+    private fun take(t: LyricsRepo.Track) {
+        requestJob?.cancel(); requestedKey = key
+        track = t; fitText(); karaoke.fit()
+        setStatus(when { t.instrumental -> activity.getString(R.string.ly_none); t.synced == null -> activity.getString(R.string.ly_plain); else -> "" })
+        paintShift()
+        drawLines(position(latest)); karaoke.draw()
+        if (t.synced != null && isActivelyDisplayed) startTicker()
     }
 
     private fun request(force: Boolean, m: MediaHub.NowPlaying = MediaHub.now.value) {
@@ -345,11 +309,11 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             if (!force) delay(1000)
             val cached = LyricsRepo.cached(m.artist, m.title)
             if (cached != null) {
-                track = cached; fitText(); fitKaraoke()
+                track = cached; fitText(); karaoke.fit()
                 setStatus(when { cached.instrumental -> activity.getString(R.string.ly_none); cached.synced == null -> activity.getString(R.string.ly_plain); else -> "" })
                 drawLines(position(MediaHub.now.value))
                 if (!force) {
-                    drawKaraoke(position(latest))
+                    karaoke.draw()
                     if (cached.synced != null && isActivelyDisplayed) startTicker()
                     return@launch
                 }
@@ -362,7 +326,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             if (!isActivelyDisplayed) return@launch
             val found = LyricsRepo.lookup(m.artist, m.title, m.durationMs, force)
             if (!isActivelyDisplayed || key != targetKey) return@launch
-            track = found ?: cached; fitText(); fitKaraoke()
+            track = found ?: cached; fitText(); karaoke.fit()
             setStatus(when {
                 track == null -> activity.getString(R.string.ly_none)
                 track?.instrumental == true -> activity.getString(R.string.ly_none)
@@ -370,7 +334,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
                 else -> ""
             })
             drawLines(position(MediaHub.now.value))
-            drawKaraoke(position(MediaHub.now.value))
+            karaoke.draw()
             if (track?.synced != null && isActivelyDisplayed) {
                 startTicker()
             }
@@ -397,7 +361,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             requestJob?.cancel(); requestJob = null
             requestedKey = null
             isActivelyDisplayed = false; reel.run(false)
-            karaoke?.dismiss()
+            karaoke.dismiss()
             if (!LyricsOverlay.active) LyricsRepo.cancelActiveRequest()
             liveScope = null
             live.set(false) {}
@@ -410,6 +374,9 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             isActivelyDisplayed = true
             LyricsRepo.start(activity)
             launch { MediaHub.now.collect { show(it) } }
+            // Set in the karaoke of the media card's button: followed here too
+            launch { LyricsChoices.version.collect { refreshShift() } }
+            launch { LyricsRepo.chosen.collect { k -> LyricsRepo.answer.value?.takeIf { k == key && it.key == k }?.track?.let { if (it !== track) take(it) } } }
             show(MediaHub.now.value)
         }
     }
@@ -422,193 +389,18 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
         tickerScheduled = post(ticker)
     }
 
-    private fun toggleOverlay() {
+    override fun toggleOverlay() {
         LyricsOverlay.toggle(activity)
         paintOverlayButtons()
     }
 
-    private fun paintOverlayButtons() {
-        val selected = LyricsOverlay.active
-        val tint = if (selected) Themes.select(activity) else Themes.color(activity, R.color.text_value)
-        listOfNotNull(overlayButton, karaokeOverlayButton).forEach {
-            it.isSelected = selected
-            it.imageTintList = android.content.res.ColorStateList.valueOf(tint)
-            it.background = CardKit.buttonBackground(activity, selected)
-        }
-    }
-
+    /** The full-screen lyrics, while the card is shown. */
     private fun openKaraoke() {
-        val activity = hostActivity() ?: return
-        if (karaokeOpen || activity.isFinishing || activity.isDestroyed || !cardIsShown) return
-        val root = LinearLayout(activity).apply {
-            orientation = VERTICAL; setPadding(dp(32), dp(24), dp(32), dp(24))
-            setBackgroundColor(Themes.color(activity, R.color.bg_bottom))
-        }
-        val header = LinearLayout(activity).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val labels = LinearLayout(activity).apply { orientation = VERTICAL }
-        val songTitle = TextView(activity).apply {
-            text = latest.title.ifBlank { activity.getString(R.string.wc_lyrics) }; maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            setTextColor(Themes.color(activity, R.color.text_value)); typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        }
-        val artist = TextView(activity).apply {
-            text = latest.artist; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Themes.color(activity, R.color.text_sub)); alpha = .7f
-        }
-        labels.addView(songTitle)
-        labels.addView(artist, LayoutParams(-1, -2).apply { topMargin = dp(3) })
-        header.addView(labels, LayoutParams(0, -2, 1f))
-        val close = TextView(activity).apply {
-            text = "×"; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f); includeFontPadding = false
-            setTextColor(Themes.color(activity, R.color.text_value)); background = CardKit.buttonBackground(activity)
-            contentDescription = activity.getString(R.string.st_close)
-            setOnClickListener { closeKaraoke() }
-        }
-        val overlayToggle = ImageButton(activity).apply {
-            setImageResource(R.drawable.ic_lyrics_overlay); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(20), dp(20), dp(20), dp(20)); background = roundButton(LyricsOverlay.active)
-            isSelected = LyricsOverlay.active
-            imageTintList = android.content.res.ColorStateList.valueOf(if (isSelected) Themes.select(activity) else Themes.color(activity, R.color.text_value))
-            contentDescription = activity.getString(R.string.lyrics_shortcut_short)
-            setOnClickListener { toggleOverlay() }
-        }
-        val chooseKaraoke = ImageButton(activity).apply {
-            setImageResource(R.drawable.ic_lyrics_choose); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(22), dp(22), dp(22), dp(22)); background = roundButton()
-            imageTintList = android.content.res.ColorStateList.valueOf(Themes.color(activity, R.color.text_value))
-            contentDescription = activity.getString(R.string.ly_choose)
-            setOnClickListener { openPicker() }
-        }
-        close.background = roundButton(); close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
-        header.addView(overlayToggle, LayoutParams(dp(76), dp(76)).apply { marginEnd = dp(12) })
-        header.addView(chooseKaraoke, LayoutParams(dp(76), dp(76)).apply { marginEnd = dp(12) })
-        header.addView(close, LayoutParams(dp(76), dp(76)))
-        header.setOnClickListener { closeKaraoke() }
-        root.addView(header, LayoutParams(-1, -2))
-
-        val content = FrameLayout(activity)
-        val box = FrameLayout(activity)
-        content.addView(box, FrameLayout.LayoutParams(-1, -1))
-        val synced = LinearLayout(activity).apply { orientation = VERTICAL; gravity = Gravity.CENTER }
-        val rows = (0 until 7).map { i -> TextView(activity).apply {
-            gravity = Gravity.CENTER; setTextColor(if (i == 3) Themes.color(activity, R.color.text_value) else Themes.color(activity, R.color.text_sub)); includeFontPadding = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, 1f)
-            maxLines = if (i == 3 || i == NEXT) 2 else 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            alpha = rowAlpha(i)
-            if (i == 3 || i == NEXT) setLineSpacing(0f, 1.08f)
-        } }
-        rows.forEachIndexed { i, line ->
-            val lp = LayoutParams(-1, -2)
-            if (i == 3) { lp.topMargin = dp(18); lp.bottomMargin = dp(18) } else { lp.topMargin = dp(7); lp.bottomMargin = dp(7) }
-            synced.addView(line, lp)
-        }
-        box.addView(synced, FrameLayout.LayoutParams(-1, -1))
-        synced.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) synced.post { fitKaraoke(); drawKaraoke(position(latest)) } }
-        val reelView = LyricsReel(activity).apply { visibility = View.GONE; position = { position(latest) }; setPadding(dp(12), 0, dp(12), 0) }
-        box.addView(reelView, FrameLayout.LayoutParams(-1, -1))
-        karaokeReel = reelView
-        val scroll = ScrollView(activity).apply { isFillViewport = true; visibility = View.GONE }
-        val plain = TextView(activity).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); setTextColor(Themes.color(activity, R.color.text_value))
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); gravity = Gravity.CENTER_HORIZONTAL
-            setLineSpacing(dp(7).toFloat(), 1.12f); setPadding(dp(12), dp(24), dp(12), dp(32))
-        }
-        scroll.addView(plain, android.widget.FrameLayout.LayoutParams(-1, -2))
-        box.addView(scroll, FrameLayout.LayoutParams(-1, -1))
-        // No lyrics (yet): what is going on, for which song, and "search again" when nothing was found (26/11)
-        val empty = LinearLayout(activity).apply { orientation = VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE }
-        val emptyText = TextView(activity).apply {
-            gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f); typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Themes.color(activity, R.color.text_sub))
-        }
-        val emptyFor = TextView(activity).apply {
-            gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); setTextColor(Themes.color(activity, R.color.text_title))
-            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        val emptyButton = app.mg4dash.ui.Rows.actionButton(activity, activity.getString(R.string.ly_search_again)) { request(force = true, m = latest) }.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); minHeight = dp(76); setPadding(dp(40), 0, dp(40), 0)
-        }
-        empty.addView(emptyText, LayoutParams(-1, -2))
-        empty.addView(emptyFor, LayoutParams(-1, -2).apply { topMargin = dp(14) })
-        empty.addView(emptyButton, LayoutParams(-2, -2).apply { topMargin = dp(36) })
-        content.addView(empty, FrameLayout.LayoutParams(-1, -1))
-        val shiftColumn = LyricsShift(activity, big = true) { setShift(it) }.apply { visibility = View.GONE }
-        content.addView(shiftColumn, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL).apply { marginStart = dp(8) })
-        karaokeShift = shiftColumn; karaokeBox = box
-        karaokeEmpty = empty; karaokeEmptyText = emptyText; karaokeEmptyFor = emptyFor; karaokeEmptyButton = emptyButton
-        root.addView(content, LayoutParams(-1, 0, 1f).apply { topMargin = dp(12) })
-
-        karaokeRows = rows; karaokeTitle = songTitle; karaokeArtist = artist
-        karaokeSynced = synced; karaokePlain = scroll; karaokePlainText = plain; karaokeRoot = root
-        karaokeOpen = true
-        MediaHub.karaokeShown = true
-        karaokeOverlayButton = overlayToggle
-        karaoke = Windows.fullscreen(activity, root,
-            prepare = { dialog ->
-                dialog.window?.apply {
-                    addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-                    decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility
-                    decorView.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
-                        if (hasFocus && decorView.viewTreeObserver.isAlive) Fullscreen.applyDecor(decorView, Prefs(activity).fullscreen)
-                    }
-                }
-            },
-            shown = { dialog ->
-                dialog.window?.apply {
-                    Fullscreen.applyDecor(decorView, Prefs(activity).fullscreen)
-                    clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-                    setBackgroundDrawable(ColorDrawable(Themes.color(activity, R.color.bg_bottom)))
-                    setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-                    addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                    attributes = attributes.apply { dimAmount = .18f }
-                }
-                dialog.window?.decorView?.post {
-                    val dialogHeight = dialog.window?.decorView?.height ?: 0
-                    if (dialogHeight > 0) {
-                        karaokeTitle?.setTextSize(TypedValue.COMPLEX_UNIT_PX, dialogHeight * .042f)
-                        karaokeArtist?.setTextSize(TypedValue.COMPLEX_UNIT_PX, dialogHeight * .030f)
-                        karaokeGap = (dialogHeight * .012f).toInt()
-                        karaokeRows.forEach { row ->
-                            val lp = row.layoutParams as? LayoutParams
-                            if (lp != null) { lp.topMargin = karaokeGap; lp.bottomMargin = karaokeGap; row.layoutParams = lp }
-                        }
-                        karaokeSynced?.post { fitKaraoke() }
-                    }
-                }
-                paintShift()
-                root.alpha = .5f; root.scaleX = .97f; root.scaleY = .97f
-                root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
-                drawKaraoke(position(latest))
-            },
-            onDismiss = {
-                karaokeOpen = false; MediaHub.karaokeShown = false; karaoke = null; karaokeRows = emptyList(); karaokeRoot = null; karaokeReel?.run(false); karaokeReel = null
-                karaokeShift = null; karaokeBox = null; karaokeEmpty = null; karaokeEmptyText = null; karaokeEmptyFor = null; karaokeEmptyButton = null
-                karaokeTitle = null; karaokeArtist = null
-                karaokeOverlayButton = null
-                karaokeSynced = null; karaokePlain = null; karaokePlainText = null; karaokeActiveIndex = -1
-                paintOverlayButtons()
-                isActivelyDisplayed = cardIsShown
-            }
-        )
+        if (cardIsShown) hostActivity()?.let { karaoke.open(it) }
     }
 
-    private var karaokeGap = 0
-
-    /** The karaoke's text size from its room and the song, as for the card. */
-    private fun fitKaraoke() {
-        val area = karaokeSynced ?: return
-        val w = area.width; val h = area.height
-        if (w <= 0 || h <= 0) return
-        val t = track
-        val lyrics = t?.synced?.map { it.second } ?: t?.plain?.lines().orEmpty()
-        val others = karaokeRows.size - 2
-        val px = LyricsFit.size(w - dp(24), h - karaokeRows.size * 2 * karaokeGap - dp(12), lyrics, 2, others, .58f, 0,
-            minPx = dp(18).toFloat(), maxPx = h * .2f)
-        karaokeRows.forEachIndexed { index, row ->
-            row.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (index == 3 || index == NEXT) px else px * .58f)
-        }
-        karaokePx = px
+    private fun paintOverlayButtons() {
+        Karaoke.paintOverlay(overlayButton); karaoke.paintOverlayButton()
     }
 
     private fun hostActivity(): Activity? {
@@ -618,53 +410,6 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             current = current.baseContext
         }
         return current as? Activity
-    }
-
-    private fun closeKaraoke() {
-        val dialog = karaoke ?: return
-        karaokeRoot?.animate()?.alpha(.4f)?.setDuration(130)?.withEndAction { dialog.dismiss() } ?: dialog.dismiss()
-    }
-
-    private fun drawKaraoke(position: Long) {
-        if (!karaokeOpen) return
-        val t = track
-        val synced = t?.synced
-        paintShift()
-        if (synced == null) {
-            karaokeReel?.let { it.visibility = View.GONE; it.run(false) }
-            val none = t?.plain == null
-            karaokeSynced?.visibility = View.INVISIBLE
-            karaokePlain?.visibility = if (!none) View.VISIBLE else View.GONE
-            karaokePlainText?.let { pt ->
-                pt.text = t?.plain.orEmpty()
-                // Near the synced karaoke's current line (27/11: the fixed 22 sp was tiny on the full screen), scrolled
-                val px = maxOf(karaokePx * PLAIN_SCALE, dp(30).toFloat())
-                if (pt.textSize != px) pt.setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
-            }
-            karaokeEmpty?.visibility = if (none) View.VISIBLE else View.GONE
-            if (none) {
-                val said = status.text.toString()
-                karaokeEmptyText?.text = said
-                val m = latest
-                karaokeEmptyFor?.text = if (LyricsRepo.searchable(m)) activity.getString(R.string.ly_for, m.title, m.artist) else ""
-                // "Search again" once a search ended without lyrics, not while one runs nor without a song
-                val ended = LyricsRepo.searchable(m) && said.isNotBlank() && said != activity.getString(R.string.ly_searching) &&
-                    said != activity.getString(R.string.ly_wifi_only)
-                karaokeEmptyButton?.visibility = if (ended) View.VISIBLE else View.GONE
-            }
-            return
-        }
-        karaokeEmpty?.visibility = View.GONE
-        // The rows keep their place (their size fits the text), the reel draws the lines and scrolls (26/11)
-        karaokeSynced?.visibility = View.INVISIBLE
-        karaokePlain?.visibility = View.GONE
-        karaokeReel?.let { r ->
-            r.visibility = View.VISIBLE
-            r.setLines(synced)
-            if (karaokePx > 0f) r.style(karaokePx, .58f, 2, Themes.color(activity, R.color.text_value), Themes.color(activity, R.color.text_sub), lyricsFace)
-            r.run(karaokeOpen && latest.playing)
-            r.invalidate()
-        }
     }
 
     private fun drawLines(position: Long) {
@@ -710,13 +455,13 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
             .stepper(activity.getString(R.string.ly_offset), activity.getString(R.string.ly_offset_sub), app.mg4dash.ui.Stepper(hostActivity() ?: return popup, -30, 30,
                 label = { offsetLabel(it) }, typedTitle = activity.getString(R.string.ly_offset),
                 parse = { t -> t.trim().removeSuffix("s").trim().replace(',', '.').toFloatOrNull()?.let { kotlin.math.round(it * 10).toInt() } },
-                get = { prefs.offsetTenths }, set = { prefs.offsetTenths = it; drawLines(position(latest)); drawKaraoke(position(latest)) }))
+                get = { prefs.offsetTenths }, set = { prefs.offsetTenths = it; drawLines(position(latest)); karaoke.draw() }))
             .toggle(activity.getString(R.string.ly_shift_arrows), activity.getString(R.string.ly_shift_arrows_sub), { prefs.shiftArrows }) {
                 prefs.shiftArrows = it; paintShift()
             }
             .action(activity.getString(R.string.ly_titles), activity.getString(R.string.ly_titles_sub, LyricsChoices.count()),
                 activity.getString(R.string.ly_titles_clear)) {
-                LyricsChoices.clear(); refreshShift(); drawLines(position(latest)); drawKaraoke(position(latest))
+                LyricsChoices.clear(); refreshShift(); drawLines(position(latest)); karaoke.draw()
             }
             .toggle(activity.getString(R.string.ly_overlay_previous), null, { prefs.overlayPrevious }) {
                 prefs.overlayPrevious = it
@@ -762,8 +507,8 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard {
 }
 
 /** The row of the next lyric line, under the current one (3), and its strength (25/11: too small and dark to read ahead). */
-private const val NEXT = 4
-private const val NEXT_ALPHA = .72f
+internal const val NEXT = 4
+internal const val NEXT_ALPHA = .72f
 
 /** The overlay size slider's step (0 at 70 % to 14 at 140 %) for [scale], rounded so that 1.05 is 105 %, not 100 %. */
 internal fun lyricsSizeStep(scale: Float): Int = kotlin.math.round((scale - .70f) / .05f).toInt().coerceIn(0, 14)
