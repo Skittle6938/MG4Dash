@@ -405,7 +405,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         door(services, R.drawable.ic_battery, getString(R.string.vh_battery), {
             val models = app.mg4dash.energy.BatteryCapacity.MODELS.map { it.first }
-            getString(R.string.sm_battery, prefs.batteryModel.takeIf { it in models } ?: models.first(), onOff(app.mg4dash.system.TrueSocStore.on))
+            getString(R.string.sm_battery, (prefs.batteryModel.takeIf { it in models } ?: models.first()).toString(), onOff(app.mg4dash.system.TrueSocStore.on))
         }) { cards.battery(this) { refreshSummaries() } }
         door(services, R.drawable.ic_music, getString(R.string.st_media_radio), {
             getString(R.string.sm_media, small(cards.sourceLabels(this).let { it[prefs.startSource.coerceIn(it.indices)] }),
@@ -1211,7 +1211,7 @@ class SettingsActivity : AppCompatActivity() {
         fun offer(r: app.mg4dash.system.Updater.Release) {
             val lease = lease() ?: return
             fun release() = lease.release()
-                run { var dialogRef: android.app.AlertDialog? = null; dialogRef = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_aa_available, r.version),
+            run { var dialogRef: android.app.AlertDialog? = null; dialogRef = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_aa_available, r.version),
                     app.mg4dash.ui.Windows.message(this@SettingsActivity, android.text.SpannableStringBuilder(app.mg4dash.system.Updater.dataWarning(this@SettingsActivity, r) + "\n" + getString(R.string.st_aa_session_warning)).apply {
                         setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_heat)), 0, length, 0)
                         append("\n\n").append(app.mg4dash.system.Updater.plainNotes(r.notes))
