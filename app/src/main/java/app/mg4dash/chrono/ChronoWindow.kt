@@ -1,5 +1,7 @@
 package app.mg4dash.chrono
 
+import app.mg4dash.ui.caps
+import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.windowTextSize
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -63,7 +65,7 @@ class ChronoWindow(private val a: Activity) {
                 // The press feedback over the tile's own background
                 if (run != null) { Rows.touchable(this); foreground = background; background = Rows.groupBackground(a); setOnClickListener { detail(run) } }
             }
-            tile.addView(tv(label.uppercase(), 13f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply { letterSpacing = 0.1f })
+            tile.addView(tv(label.caps(a), 13f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply { titleSpacing = 0.1f })
             tile.addView(LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
                 addView(TrophyView(a, run != null), LinearLayout.LayoutParams(dp(26), dp(26)).apply { rightMargin = dp(8); bottomMargin = dp(8) })
@@ -143,7 +145,7 @@ class ChronoWindow(private val a: Activity) {
                     addView(SlopeView(a), LinearLayout.LayoutParams(dp(22), dp(18)).apply { rightMargin = dp(6) })
                     addView(tv(a.getString(R.string.ch_slope), 15f, col(R.color.text_disabled)))
                 }
-                header -> tv(if (s == "kW") s else s.uppercase(), 12f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL), g).apply { letterSpacing = 0.08f }
+                header -> tv(if (s == "kW") s else s.caps(a), 12f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL), g).apply { titleSpacing = 0.08f }
                 s == RECORD -> tv(a.getString(R.string.ch_record_run), 16f, k.orange, Typeface.create("sans-serif-medium", Typeface.NORMAL), g)
                 i == 2 -> tv(s, 19f, col(R.color.text_value), Typeface.create("sans-serif-medium", Typeface.NORMAL), g)
                 i == 8 -> tv(s, 24f, col(R.color.text_title), gravity = g)
@@ -184,7 +186,7 @@ class ChronoWindow(private val a: Activity) {
             chunk.forEachIndexed { i, (label, v) ->
                 rowv.addView(LinearLayout(a).apply {
                     orientation = LinearLayout.VERTICAL; background = Rows.groupBackground(a); setPadding(dp(18), dp(12), dp(12), dp(12))
-                    addView(tv(label.uppercase(), 12f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply { letterSpacing = 0.1f })
+                    addView(tv(label.caps(a), 12f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply { titleSpacing = 0.1f })
                     addView(tv(v, 22f), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
                 }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dp(12) })
             }
@@ -245,7 +247,7 @@ class ChronoWindow(private val a: Activity) {
     private class SpeedView(c: Activity, private val run: ChronoRunData) : View(c) {
         private val k = ChronoDraw(c)
         override fun onDraw(cv: Canvas) {
-            k.text(cv, context.getString(R.string.ch_speed_time).uppercase(), 44 * k.d, 14 * k.d, 12f, k.title, k.medium, spacing = 0.1f)
+            k.text(cv, context.getString(R.string.ch_speed_time).caps(context), 44 * k.d, 14 * k.d, 12f, k.title, k.medium, spacing = 0.1f)
             k.speedTime(cv, RectF(0f, 22 * k.d, width.toFloat(), height.toFloat()), run)
         }
     }

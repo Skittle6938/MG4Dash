@@ -99,7 +99,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         val cx = width / 2f
         val unlocked = locked == false
         val bg = withAlpha(color(R.color.panel_raised), .9f)
-        val border = color(R.color.panel_border)
+        val border = color(R.color.outline)
         val icon = if (light) color(R.color.text_value) else 0xFFE8EEF8.toInt()
 
         // Padlock button
@@ -173,7 +173,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         val unlocked = locked == false
         // Opaque: the plug's film may pass behind the column (home card, 04/12)
         val bg = color(R.color.panel_raised) or 0xFF000000.toInt()
-        val border = color(R.color.panel_border)
+        val border = color(R.color.outline)
         val icon = if (light) color(R.color.text_value) else 0xFFE8EEF8.toInt()
         lockButton(canvas, cx, unlocked, bg, border, icon)
         if (!windowsShown) return

@@ -30,7 +30,7 @@ object SourceMenu {
             list.addView(TextView(activity).apply {
                 text = MediaHub.sourceLabel(pkg)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
-                setTextColor(Themes.color(activity, if (pkg == cur) R.color.accent_action else R.color.text_value))
+                setTextColor(if (pkg == cur) Soft.onLit(activity, Themes.color(activity, R.color.accent_action)) else Themes.color(activity, R.color.text_value))
                 setPadding((18 * d).toInt(), 0, (18 * d).toInt(), 0)
                 gravity = Gravity.CENTER_VERTICAL
                 setBackgroundResource(R.drawable.bg_chip)
@@ -65,8 +65,8 @@ object SourceMenu {
             // Opaque: the curve under it does not show through the text
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Themes.color(activity, R.color.panel) or 0xFF000000.toInt())
-                cornerRadius = activity.resources.getDimension(R.dimen.radius_panel)
-                setStroke(maxOf(1, d.toInt()), Themes.color(activity, R.color.panel_border))
+                corners(activity, activity.resources.getDimension(R.dimen.radius_panel), Soft.PANEL)
+                edge(activity, maxOf(1, d.toInt()), Themes.color(activity, R.color.panel_border))
             }
         }
         val popup = android.widget.PopupWindow(box, (580 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT, false).apply {

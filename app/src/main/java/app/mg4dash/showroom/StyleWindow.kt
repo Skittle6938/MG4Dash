@@ -18,6 +18,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import app.mg4dash.R
 import app.mg4dash.ui.Kit
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
 
@@ -116,13 +119,14 @@ object StyleWindow {
     private fun option(a: Activity, kit: Kit, title: String, sub: String?, on: Boolean, icon: View? = null, onClick: () -> Unit): LinearLayout = kit.column().apply {
         gravity = Gravity.CENTER
         background = GradientDrawable().apply {
-            setColor(Themes.color(a, if (on) R.color.panel_raised else R.color.panel)); cornerRadius = kit.dp(14).toFloat()
-            setStroke(kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
+            setColor(Themes.color(a, if (Soft.on(a)) (if (on) R.color.lit else R.color.button_idle) else if (on) R.color.panel_raised else R.color.panel)); corners(a, kit.dp(14).toFloat())
+            edge(a, kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
         }
         setPadding(kit.dp(10), kit.dp(10), kit.dp(10), kit.dp(10))
         if (icon != null) addView(icon, kit.lp(kit.dp(84), kit.dp(84), b = 6))
         addView(kit.text(title, 18f, if (on) R.color.text_value else R.color.text_sub).apply { gravity = Gravity.CENTER })
         if (sub != null) addView(kit.text(sub, 13f, R.color.text_title).apply { gravity = Gravity.CENTER; maxLines = 2 }, kit.lp(-2, -2, t = 4))
+        if (on) Soft.ink(this)
         isClickable = true; setOnClickListener { onClick() }
     }
 
@@ -150,8 +154,8 @@ object StyleWindow {
                 val on = look.paint.id == p.id
                 val tile = kit.row().apply {
                     background = GradientDrawable().apply {
-                        setColor(Themes.color(a, if (on) R.color.panel_raised else R.color.panel)); cornerRadius = kit.dp(14).toFloat()
-                        setStroke(kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
+                        setColor(Themes.color(a, if (Soft.on(a)) (if (on) R.color.lit else R.color.button_idle) else if (on) R.color.panel_raised else R.color.panel)); corners(a, kit.dp(14).toFloat())
+                        edge(a, kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
                     }
                     setPadding(kit.dp(10), kit.dp(8), kit.dp(8), kit.dp(8))
                     addView(Swatch(a, p), kit.lp(kit.dp(44), kit.dp(44), r = 10))
@@ -159,7 +163,8 @@ object StyleWindow {
                     label.addView(kit.text(p.label(a), 15f, if (on) R.color.text_value else R.color.text_sub).apply { isSingleLine = false; maxLines = 2 })
                     if (p.finish == PaintShop.Finish.SATIN) label.addView(kit.text("${a.getString(R.string.sr_satin)} · XPower", 12f, R.color.text_title).apply { isSingleLine = false; maxLines = 2 })
                     addView(label, kit.lp(0, -2, 1f))
-                    isClickable = true; setOnClickListener { look.paint = p; redo() }
+                    if (on) Soft.ink(this)
+        isClickable = true; setOnClickListener { look.paint = p; redo() }
                 }
                 // As tall as its name needs at 20 sp (two lines, the satin's note under it), every tile of the row alike
                 tile.minimumHeight = kit.dp(62)
@@ -185,8 +190,8 @@ object StyleWindow {
                 val tile = kit.column().apply {
                     gravity = Gravity.CENTER_HORIZONTAL
                     background = GradientDrawable().apply {
-                        setColor(Themes.color(a, if (on) R.color.panel_raised else R.color.panel)); cornerRadius = kit.dp(14).toFloat()
-                        setStroke(kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
+                        setColor(Themes.color(a, if (Soft.on(a)) (if (on) R.color.lit else R.color.button_idle) else if (on) R.color.panel_raised else R.color.panel)); corners(a, kit.dp(14).toFloat())
+                        edge(a, kit.dp(if (on) 2 else 1), Themes.color(a, if (on) R.color.accent_action else R.color.panel_border))
                     }
                     setPadding(kit.dp(4), kit.dp(6), kit.dp(4), kit.dp(6))
                     val thumb = CarImage(a).apply { floor = false }
@@ -195,7 +200,8 @@ object StyleWindow {
                     thumb.show(look.config(PaintShop.View.SIDE).copy(livery = l), w)
                     addView(thumb, kit.lp(w, h))
                     addView(kit.text(a.getString(l.nameRes), 15f, if (on) R.color.text_value else R.color.text_sub), kit.lp(-2, -2, t = 3))
-                    isClickable = true; setOnClickListener { look.livery = l; redo() }
+                    if (on) Soft.ink(this)
+        isClickable = true; setOnClickListener { look.livery = l; redo() }
                 }
                 line.addView(tile, kit.lp(0, -2, 1f, l = if (i > 0) 8 else 0))
             }

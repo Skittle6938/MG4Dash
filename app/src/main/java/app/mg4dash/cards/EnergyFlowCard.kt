@@ -18,6 +18,7 @@ import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.ChargeText
 import app.mg4dash.ui.HomeSlots
+import app.mg4dash.ui.caps
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -38,7 +39,7 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
     private val prefs = Prefs(context)
     private val life = CardScope()
     private val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; CardKit.pad(this) }
-    private val title = CardKit.title(context, context.getString(card.label).uppercase()).apply { ellipsize = TextUtils.TruncateAt.END }
+    private val title = CardKit.title(context, context.getString(card.label).caps(context)).apply { ellipsize = TextUtils.TruncateAt.END }
     private val model = CardKit.text(context, CardKit.SUB_SP, R.color.text_sub)
     private val details = LinearLayout(context)
     private val diagram = EnergyFlowDiagram(context)
@@ -187,7 +188,7 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
         content.visibility = if (noData) INVISIBLE else VISIBLE
         empty.visibility = if (noData) VISIBLE else GONE
         model.text = when (frame.dual) {
-            true -> CarLook.Version.XPOWER.label.uppercase()
+            true -> CarLook.Version.XPOWER.label.caps(context)
             false -> context.getString(R.string.flow_model_rear)
             null -> ""
         }

@@ -14,6 +14,7 @@ import app.mg4dash.car.VehicleState
 import app.mg4dash.ui.Fullscreen
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.Themes
+import app.mg4dash.ui.titleSpacing
 import java.util.Locale
 
 /**
@@ -93,7 +94,7 @@ class ClimateHoldActivity : AppCompatActivity() {
         // Left: the inside temperature, huge
         val left = kit.column().apply { gravity = Gravity.CENTER }
         // The car does not give the cabin temperature (tests of 2026-10-20): the outside one, large
-        left.addView(kit.text(getString(R.string.dm_outside_title), 34f, R.color.text_title).apply { letterSpacing = 0.15f })
+        left.addView(kit.text(getString(R.string.dm_outside_title), 34f, R.color.text_title).apply { titleSpacing = 0.15f })
         inside = kit.text("—", 230f, light = true).apply { gravity = Gravity.CENTER; fontFeatureSettings = "tnum" }
         left.addView(inside, kit.lp(-2, -2))
         outside = kit.text("", 30f, R.color.text_sub).apply { gravity = Gravity.CENTER; maxLines = 2 }

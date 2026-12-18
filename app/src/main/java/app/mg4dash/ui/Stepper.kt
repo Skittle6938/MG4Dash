@@ -72,7 +72,7 @@ class Stepper(
 
     private fun button(glyph: String, dir: Int) = TextView(viewContext).apply {
         text = glyph; gravity = Gravity.CENTER; windowTextSize(26f); setTextColor(Themes.color(a, R.color.text_value))
-        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Themes.color(a, R.color.button_idle)); setStroke(dp(1), Themes.color(a, R.color.panel_border)) }
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Themes.color(a, R.color.button_idle)); edge(a, dp(1), Themes.color(a, R.color.panel_border)) }
         contentDescription = glyph
         // Held: repeats, faster and faster
         val h = Handler(Looper.getMainLooper())

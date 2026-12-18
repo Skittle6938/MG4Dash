@@ -104,7 +104,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     private fun section(key: String, label: String, top: Int) = LinearLayout(context).apply {
         orientation = HORIZONTAL; gravity = Gravity.BOTTOM
         setPadding(0, dp(top), 0, dp(7))
-        addView(tv(label.uppercase(), 14f, R.color.text_title).apply { letterSpacing = 0.1f }, LayoutParams(0, -2, 1f))
+        addView(tv(label.caps(context), 14f, R.color.text_title).apply { titleSpacing = 0.1f }, LayoutParams(0, -2, 1f))
         addView(tv("", 14f, R.color.text_sub).also { notes[key] = it })
     }
 
@@ -115,7 +115,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
                 gravity = Gravity.CENTER; isClickable = true
                 // Pressed at once, before the finger leaves
                 foreground = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(color(R.color.text_value) and 0x00FFFFFF or (0x40 shl 24)), null,
-                    GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF000000.toInt()) })
+                    GradientDrawable().apply { corners(context, dp(14).toFloat()); setColor(0xFF000000.toInt()) })
                 setOnClickListener { if (isEnabled) onPick(i) }
             }.also { r.addView(it, LayoutParams(0, dp(height), 1f).apply { if (i > 0) leftMargin = dp(8) }) }
         }
@@ -152,7 +152,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     /** Title, with "All ›" (the whole card in a window) where the place cannot hold everything. */
     private fun title() = LinearLayout(context).apply {
         orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        addView(tv(s(R.string.vh_driving), 17f, R.color.text_title, medium = true).apply { letterSpacing = 0.12f }, LayoutParams(0, -2, 1f))
+        addView(tv(s(R.string.vh_driving), 17f, R.color.text_title, medium = true).apply { titleSpacing = 0.12f }, LayoutParams(0, -2, 1f))
         if (form != Form.FULL) addView(tv(s(R.string.dv_all), 18f, R.color.text_value, medium = true).apply {
             setPadding(dp(14), dp(6), 0, dp(6)); isClickable = true
             setOnClickListener { DrivingCard.openAll(context) }
@@ -216,14 +216,18 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
             // The choice with a light touch of the accent chosen in Settings › Look (a tint, the outline and the
             // text, as the Settings tabs); dashed while the car has not confirmed it; the others neutral
             val accent = Themes.select(context)
-            c.setTextColor(if (!enabled) color(R.color.text_disabled) else if (on) accent else color(R.color.text_value))
+            c.setTextColor(if (!enabled) color(R.color.text_disabled) else if (on) Soft.onLit(context, accent) else color(R.color.text_value))
             c.typeface = Typeface.create(if (on) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
             c.background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(if (on) accent and 0x00FFFFFF or ((if (waiting) 0x18 else 0x30) shl 24) else color(R.color.button_idle))
-                if (on && waiting) setStroke((2 * d).toInt(), accent, dp(6).toFloat(), dp(4).toFloat())
-                else if (on) setStroke((2 * d).toInt(), accent)
-                else setStroke((1.5f * d).toInt().coerceAtLeast(1), color(if (enabled) R.color.text_disabled else R.color.panel_border))
+                corners(context, dp(14).toFloat())
+                setColor(when {
+                    !on -> color(R.color.button_idle)
+                    Soft.on(context) -> color(R.color.lit).let { if (waiting) it and 0x00FFFFFF or (0x99 shl 24) else it }
+                    else -> accent and 0x00FFFFFF or ((if (waiting) 0x18 else 0x30) shl 24)
+                })
+                if (on && waiting) { if (!Soft.on(context)) setStroke((2 * d).toInt(), accent, dp(6).toFloat(), dp(4).toFloat()) }
+                else if (on) edge(context, (2 * d).toInt(), accent)
+                else edge(context, (1.5f * d).toInt().coerceAtLeast(1), color(if (enabled) R.color.text_disabled else R.color.panel_border))
             }
             c.tag = if (on && waiting) PENDING else null
         }

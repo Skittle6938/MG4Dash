@@ -5,6 +5,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.mg4dash.ui.Soft
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
@@ -22,6 +23,7 @@ import app.mg4dash.system.Units
 import app.mg4dash.ui.PageActivity
 import app.mg4dash.ui.SegmentedGauge
 import app.mg4dash.ui.TripText
+import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -208,7 +210,7 @@ class VehicleActivity : PageActivity() {
 
     private fun headButton(label: Int, onClick: () -> Unit) = kit.text(getString(label), 19f, R.color.text_sub).apply {
         setPadding(kit.dp(16), kit.dp(12), kit.dp(16), kit.dp(12))
-        setBackgroundResource(R.drawable.bg_button)
+        setBackgroundResource(R.drawable.bg_button); Soft.onPage(this, R.drawable.bg_button)
         setOnClickListener { onClick() }
     }
 
@@ -245,7 +247,7 @@ class VehicleActivity : PageActivity() {
         val regen = sk.card()
         val head = kit.row()
         // Its letters a little closer than the other titles: the long names ("Récupération d'énergie") keep a gap before the value
-        head.addView(sk.label(getString(R.string.vh_regen).substringBefore(" (")).apply { letterSpacing = .05f }, kit.lp(0, -2, 1f, r = 12))
+        head.addView(sk.label(getString(R.string.vh_regen).substringBefore(" (")).apply { titleSpacing = .05f }, kit.lp(0, -2, 1f, r = 12))
         regenValue = kit.text("—", 19f, R.color.accent_energy)
         head.addView(regenValue)
         regen.addView(head, kit.lp(-1, -2))

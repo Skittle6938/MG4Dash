@@ -30,12 +30,12 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     /** Each text's size at full scale: first, the texts below fill it while they are built. */
     private val sizes = mutableMapOf<TextView, Float>()
     private val dot = View(a)
-    private val kindText = text(15f, R.color.text_sub).apply { letterSpacing = .14f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+    private val kindText = text(15f, R.color.text_sub).apply { titleSpacing = .14f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val price = chip(a.getString(R.string.chg_price_ask), R.color.accent_action)
     private val action = TextView(a).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); gravity = Gravity.CENTER; letterSpacing = .06f; isSingleLine = true
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); gravity = Gravity.CENTER; titleSpacing = .06f; isSingleLine = true
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        background = GradientDrawable().apply { cornerRadius = dp(14f) }
+        background = GradientDrawable().apply { corners(a, dp(14f)) }
         setPadding(dp(24f).toInt(), 0, dp(24f).toInt(), 0)
         minWidth = dp(150f).toInt()
         sizes[this] = 19f
@@ -64,9 +64,9 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
 
     private fun chip(label: String, color: Int) = TextView(a).apply {
         text = label; setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); setTextColor(col(color)); gravity = Gravity.CENTER
-        letterSpacing = .06f; isSingleLine = true
+        titleSpacing = .06f; isSingleLine = true
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        background = GradientDrawable().apply { setColor(col(R.color.button_idle)); cornerRadius = dp(12f); setStroke(1, col(R.color.panel_border)) }
+        background = GradientDrawable().apply { setColor(col(R.color.button_idle)); corners(a, dp(12f)); edge(a, 1, col(R.color.panel_border)) }
         setPadding(dp(14f).toInt(), 0, dp(14f).toInt(), 0)
         sizes[this] = 15f
     }
@@ -127,7 +127,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         (dot.background as GradientDrawable).setColor(c)
         dot.alpha = .35f + .65f * (((android.os.SystemClock.uptimeMillis() / 1300L) % 2L).toFloat())
         kindText.setTextColor(c)
-        kindText.text = ChargeText.kindLive(a, s.kind).uppercase()
+        kindText.text = ChargeText.kindLive(a, s.kind).caps(a)
         val p = s.points.lastOrNull()
         val pct = app.mg4dash.energy.ChargeLog.socOf(car) ?: s.socEnd
         soc.text = spanUnit(pct?.let { Math.round(it).toString() } ?: "—", " %", .48f)
@@ -156,7 +156,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         action.isEnabled = !busy; action.alpha = if (busy) .5f else 1f
         val c = ChargeButton.color(a, car)
         action.setTextColor(c)
-        (action.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); setStroke(dp(2f).toInt(), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
+        (action.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); edge(a, dp(2f).toInt(), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
     }
 
     /** "80 % at 08:20" (100 % where the car has no limit), or for V2L the stop threshold. */

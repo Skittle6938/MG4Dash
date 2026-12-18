@@ -9,6 +9,10 @@ import android.widget.TextView
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.lifecycleScope
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.titleSpacing
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import kotlinx.coroutines.launch
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
@@ -78,6 +82,8 @@ class ClimateActivity : PageActivity() {
         header.addView(outside, kit.lp(-2, -2, r = 20))
         power = kit.roundButton(R.drawable.ic_power, 76) { CarBridge.togglePower() }
             .apply { setOnLongClickListener { if (app.mg4dash.system.Prefs(context).climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(context as android.app.Activity); true } else false } }
+        // Soft: lit by its full background, as the modes
+        if (Soft.on(this)) { power.setBackgroundResource(R.drawable.bg_chip); Soft.onPage(power) }
         header.addView(power)
 
         // ── Redesign "Showroom" (26/11): the real dashboard, the air streams from its outlets, glass panels on it ──
@@ -192,8 +198,8 @@ class ClimateActivity : PageActivity() {
         defLink = kit.toggleTile(getString(R.string.cl_defrost_link)) { CarBridge.setDefrostLinked(CarBridge.state.value.defrostLinked != true) }
         ecoLink = kit.toggleTile(getString(R.string.cl_eco_link)) { CarBridge.setEcoLinked(CarBridge.state.value.ecoLinked != true) }
         // Bigger words, filling the tiles (28/11), on two lines where they need it
-        listOf(auto, ac, eco, recirc, defFront, defRear).forEach { it.textSize = 23f; it.maxLines = 2 }
-        listOf(defLink, ecoLink).forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f); it.maxLines = 2 }
+        listOf(auto, ac, eco, recirc, defFront, defRear).forEach { it.textSize = 23f; it.maxLines = 2; Soft.button(it, lines = 2) }
+        listOf(defLink, ecoLink).forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f); it.maxLines = 2; Soft.button(it, lines = 2) }
         listOf(auto, ac, eco, recirc, defFront, defRear, defLink, ecoLink).forEach {
             it.setPadding(kit.dp(8), kit.dp(4), kit.dp(8), kit.dp(4)); it.setLineSpacing(0f, .95f)
         }
@@ -214,7 +220,7 @@ class ClimateActivity : PageActivity() {
 
         val hint = kit.text(getString(R.string.cl_side_hint), 15f, R.color.text_title).apply {
             setTextColor(GLASS_TITLE)
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(if (day) 0xC8FFFFFF.toInt() else 0xB810151F.toInt()); cornerRadius = kit.dp(20).toFloat(); setStroke(1, 0x12FFFFFF) }
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(if (day) 0xC8FFFFFF.toInt() else 0xB810151F.toInt()); corners(this@ClimateActivity, kit.dp(20).toFloat()); edge(this@ClimateActivity, 1, 0x12FFFFFF) }
             setPadding(kit.dp(16), kit.dp(9), kit.dp(16), kit.dp(9))
             setOnClickListener { chooseSide() }
         }
@@ -353,15 +359,15 @@ class ClimateActivity : PageActivity() {
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
 
     /** A glass' heading (driver's temperature, fan, modes): half as large again, only its first letter capital (28/11). */
-    private fun label(t: String) = kit.text(t, 27f, R.color.text_title).apply { letterSpacing = .02f; setTextColor(GLASS_TITLE) }
+    private fun label(t: String) = kit.text(t, 27f, R.color.text_title).apply { titleSpacing = .02f; setTextColor(GLASS_TITLE) }
 
     /** A glass panel over the picture. */
     private fun glass() = kit.column().apply {
         background = android.graphics.drawable.GradientDrawable().apply {
             // Day: white glass at 55 % with dark texts; night: dark glass
             // Day: the near-white top of the picture needs a visible edge (26/11)
-            if (day) { setColor(0x8CFFFFFF.toInt()); setStroke(kit.dp(2), 0x4D1E2633) } else { setColor(0xA8090C13.toInt()); setStroke(1, 0x1FFFFFFF) }
-            cornerRadius = kit.dp(26).toFloat()
+            if (day) { setColor(0x8CFFFFFF.toInt()); edge(this@ClimateActivity, kit.dp(2), 0x4D1E2633) } else { setColor(0xA8090C13.toInt()); edge(this@ClimateActivity, 1, 0x1FFFFFFF) }
+            corners(this@ClimateActivity, kit.dp(26).toFloat(), Soft.PANEL)
         }
         setPadding(kit.dp(18), kit.dp(18), kit.dp(18), kit.dp(14))
         // No elevation: the pages' outline style (FadeOutline) replaces the background of raised panels (5.5 dp and up);
@@ -394,7 +400,7 @@ class ClimateActivity : PageActivity() {
         val c = if (on) app.mg4dash.showroom.AirFlow.colour(tone, day && tone != app.mg4dash.climate.AirTone.NEUTRAL) else 0xFFD5DCE8.toInt()
         t.setTextColor(c)
         t.compoundDrawables[0]?.setTint(c)
-        t.background = android.graphics.drawable.GradientDrawable().apply { setColor(0xB8090C12.toInt()); cornerRadius = kit.dp(33).toFloat(); setStroke(kit.dp(2), if (on) c else 0x33FFFFFF) }
+        t.background = android.graphics.drawable.GradientDrawable().apply { setColor(0xB8090C12.toInt()); cornerRadius = kit.dp(33).toFloat(); edge(this@ClimateActivity, kit.dp(2), if (on) c else 0x33FFFFFF) }
     }
 
     /** As in the mock-up (1808 × 644): the picture raised by 20 px, the tags at x = 1196 (mirrored in right-hand drive). */
@@ -549,7 +555,7 @@ class ClimateActivity : PageActivity() {
         val on = s.hvacOn == true
         controls.forEach { it.isEnabled = known }
         power.isSelected = on
-        power.setColorFilter(kit.color(if (on) R.color.accent_action else R.color.text_sub))
+        power.setColorFilter(kit.color(if (on) R.color.lit_icon else R.color.idle_icon))
         // The mode as the shortcut tile shows it: heating or cooling (#122)
         val outsideText = s.outsideTemp?.let { getString(R.string.cl_outside, Math.round(it)) } ?: ""
         outside.text = app.mg4dash.ui.ShortcutTiles.climateMode(this, s)?.let { m ->
@@ -587,7 +593,7 @@ class ClimateActivity : PageActivity() {
         fanGauge.onColor = when {
             autoOn -> kit.color(R.color.text_disabled)
             app.mg4dash.climate.AirTone.fanBarNeutral(tone) -> neutralBar
-            else -> kit.color(R.color.accent_cold)
+            else -> kit.color(R.color.fan)
         }
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
         paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)

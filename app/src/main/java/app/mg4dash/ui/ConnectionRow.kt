@@ -122,7 +122,7 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         val anyPhone = framed || phoneBattery.visibility == View.VISIBLE
         phoneGroup.visibility = if (anyPhone) View.VISIBLE else View.GONE
         phoneGroup.background = if (framed) android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = dp(9).toFloat(); setStroke((1.5f * d).toInt().coerceAtLeast(2), color(R.color.panel_border))
+            corners(activity, dp(9).toFloat()); if (Soft.on(activity)) setColor(color(R.color.button_idle)); edge(activity, (1.5f * d).toInt().coerceAtLeast(2), color(R.color.panel_border))
         } else null
         phoneGroup.setPadding(if (framed) dp(8) else 0, 0, if (framed) dp(8) else 0, 0)
         (phoneSignal.layoutParams as LayoutParams).leftMargin = if (phoneBattery.visibility == View.VISIBLE) dp(8) else 0
@@ -183,8 +183,8 @@ class ConnectionRow(private val activity: Activity) : LinearLayout(activity) {
         // Solid background: the map showed under the panel, too busy for a translucent background
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(color(R.color.panel) or 0xFF000000.toInt())
-            cornerRadius = resources.getDimension(R.dimen.radius_panel)
-            setStroke(1, color(R.color.panel_border))
+            corners(activity, resources.getDimension(R.dimen.radius_panel), Soft.PANEL)
+            edge(activity, 1, color(R.color.panel_border))
         }
         setPadding(dp(16), dp(14), dp(16), dp(16))
         elevation = 12 * d

@@ -25,7 +25,7 @@ class WeatherCard(context: Context, private val daily: Boolean) : HomeCard {
         val pad = context.resources.getDimensionPixelSize(R.dimen.panel_pad); setPadding(pad, pad, pad, pad)
         background = android.graphics.drawable.StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), android.graphics.drawable.GradientDrawable().apply {
-                setColor(Themes.color(context, R.color.button_pressed)); cornerRadius = context.resources.getDimension(R.dimen.radius_panel)
+                setColor(Themes.color(context, R.color.button_pressed)); corners(context, context.resources.getDimension(R.dimen.radius_panel), Soft.PANEL)
             })
         }
         isClickable = true; isFocusable = true

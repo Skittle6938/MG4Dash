@@ -48,9 +48,10 @@ object Toasts {
             maxWidth = maxWidth(c.resources.displayMetrics.widthPixels)
             setPadding((36 * d).toInt(), (20 * d).toInt(), (36 * d).toInt(), (20 * d).toInt())
             background = GradientDrawable().apply {
-                setColor(Themes.attr(c, R.attr.mgBgBottom, 0xFF141B29.toInt()) or 0xFF000000.toInt())
+                // Soft: no outline, so a lighter ground than the panels under it
+                setColor((if (Soft.on(c)) Themes.color(c, R.color.button_idle) else Themes.attr(c, R.attr.mgBgBottom, 0xFF141B29.toInt())) or 0xFF000000.toInt())
                 cornerRadius = 32 * d
-                setStroke((2 * d).toInt(), Themes.select(c))
+                edge(c, (2 * d).toInt(), Themes.select(c))
             }
             elevation = 8 * d
         }

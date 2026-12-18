@@ -114,8 +114,8 @@ class Kit(private val c: Context) {
     fun title(text: String): TextView = TextView(c).apply {
         this.text = text
         setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        letterSpacing = 0.12f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        maxLines = 1
+        titleSpacing = 0.12f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        maxLines = 1; Soft.words(this)
     }
 
     fun text(value: String = "", sp: Float = 18f, colorRes: Int = R.color.text_value, light: Boolean = false): TextView =
@@ -125,9 +125,9 @@ class Kit(private val c: Context) {
             includeFontPadding = false; maxLines = 1
         }
 
-    fun roundButton(icon: Int, sizeDp: Int = 64, tintRes: Int = R.color.text_value, onClick: () -> Unit): ImageButton =
+    fun roundButton(icon: Int, sizeDp: Int = 64, tintRes: Int = R.color.icon, onClick: () -> Unit): ImageButton =
         ImageButton(c).apply {
-            setImageResource(icon); setBackgroundResource(R.drawable.bg_button)
+            setImageResource(icon); setBackgroundResource(if (sizeDp >= 76) R.drawable.bg_button_big else R.drawable.bg_button)
             scaleType = ImageView.ScaleType.FIT_CENTER
             val p = dp(sizeDp) / 4; setPadding(p, p, p, p)
             setColorFilter(color(tintRes))
@@ -140,10 +140,10 @@ class Kit(private val c: Context) {
         text = label; gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, MinText.at(c, 18f))
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        letterSpacing = 0.06f
+        titleSpacing = 0.06f
         setTextColor(ContextCompat.getColorStateList(c, if (heat) R.color.chip_text_heat else R.color.chip_text))
         setBackgroundResource(if (heat) R.drawable.bg_chip_heat else R.drawable.bg_chip)
-        isClickable = true; isFocusable = true
+        isClickable = true; isFocusable = true; Soft.words(this)
         setOnClickListener { onClick() }
     }
 

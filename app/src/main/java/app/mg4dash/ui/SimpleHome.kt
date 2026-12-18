@@ -113,7 +113,7 @@ class SimpleHome(private val a: AppCompatActivity) {
     private fun title(text: String) = kit.title(text).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f) }
 
     private fun buildClimate(): LinearLayout {
-        climateCard = kit.panel()
+        climateCard = kit.panel().apply { setTag(R.id.card_warm, true) }
         // Title only; top left corner free for the fog light button (except vertical bar)
         val head = kit.row()
         head.addView(title(a.getString(R.string.title_climate)), kit.lp(0, -2, 1f, l = if (Dock.vertical(a)) 0 else Kit.fogSafeDp(a) - 20))
@@ -122,9 +122,9 @@ class SimpleHome(private val a: AppCompatActivity) {
         // Heated seats and wheel (equipped versions): three centred buttons instead of the title
         if (CarBridge.heatingShown(a)) {
             head.visibility = View.VISIBLE; head.getChildAt(0).visibility = View.GONE; head.gravity = Gravity.CENTER
-            fun chip(icon: Int, mirror: Boolean, onClick: () -> Unit) = iconChip(icon, onClick).apply {
+            fun chip(icon: Int, mirror: Boolean, onClick: () -> Unit) = iconChip(icon, heat = Soft.on(a), onClick = onClick).apply {
                 if (mirror) getChildAt(0).scaleX = -1f
-                addView(TextView(a).apply { tag = "level"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setTextColor(kit.color(R.color.accent_action)) },
+                addView(TextView(a).apply { tag = "level"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setTextColor(kit.color(R.color.lit_icon)) },
                     android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = kit.dp(8) })
             }
             // Only what the car has
@@ -174,6 +174,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         app.mg4dash.climate.AcCycle.attach(chipAc)
         chipAuto = kit.toggleTile(a.getString(R.string.chip_auto)) { CarBridge.toggleAuto() }
         chipEco = kit.toggleTile("ECO") { CarBridge.toggleEco() }
+        listOf(chipAc, chipAuto, chipEco).forEach { Soft.button(it) }
         listOf<View>(power, chipAc, chipAuto, chipEco).forEachIndexed { i, v -> r1.addView(v, kit.lp(0, kit.dp(48), 1f, l = if (i > 0) 8 else 0)) }
         val r2 = kit.row()
         chipScreen = iconChip(R.drawable.ic_flow_screen) { toggleFlow(2) }
@@ -181,7 +182,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         chipFeet = iconChip(R.drawable.ic_flow_feet) { toggleFlow(1) }
         chipRecirc = iconChip(R.drawable.ic_air_outside) { CarBridge.toggleRecirc() }
         recircAuto = TextView(a).apply {
-            text = "A"; setTextColor(kit.color(R.color.accent_action)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); visibility = View.GONE
+            text = "A"; setTextColor(Soft.onLit(a, kit.color(R.color.accent_action))); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); visibility = View.GONE
         }
         chipRecirc.addView(recircAuto, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = kit.dp(8) })
         listOf<View>(chipScreen, chipFace, chipFeet, chipRecirc).forEachIndexed { i, v -> r2.addView(v, kit.lp(0, kit.dp(48), 1f, l = if (i > 0) 8 else 0)) }
@@ -204,11 +205,11 @@ class SimpleHome(private val a: AppCompatActivity) {
     private lateinit var recircAuto: TextView
 
     /** Icon toggle (same background as other toggles; the icon follows the selected state). */
-    private fun iconChip(icon: Int, onClick: () -> Unit) = android.widget.FrameLayout(a).apply {
-        setBackgroundResource(R.drawable.bg_chip); isClickable = true; isFocusable = true
+    private fun iconChip(icon: Int, heat: Boolean = false, onClick: () -> Unit) = android.widget.FrameLayout(a).apply {
+        setBackgroundResource(if (heat) R.drawable.bg_chip_heat else R.drawable.bg_chip); isClickable = true; isFocusable = true
         addView(ImageView(a).apply {
             setImageResource(icon); isDuplicateParentStateEnabled = true
-            imageTintList = androidx.core.content.ContextCompat.getColorStateList(a, R.color.chip_text)
+            imageTintList = androidx.core.content.ContextCompat.getColorStateList(a, if (heat) R.color.chip_text_heat else R.color.chip_text)
         }, android.widget.FrameLayout.LayoutParams(kit.dp(36), kit.dp(36), Gravity.CENTER))
         setOnClickListener { onClick() }
     }
@@ -233,7 +234,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         p.addView(gauge, kit.lp(-1, kit.dp(28), t = 2))
         chargeState = kit.text("", 22f, R.color.accent_energy).apply { gravity = Gravity.CENTER }
         p.addView(chargeState, kit.lp(-1, -2, t = 10))
-        chargeAction = kit.toggleTile(a.getString(R.string.charge_btn)) { onChargeAction() }.apply { textSize = 24f }
+        chargeAction = kit.toggleTile(a.getString(R.string.charge_btn)) { onChargeAction() }.apply { textSize = 24f; Soft.button(this) }
         p.addView(chargeAction, kit.lp(-1, kit.dp(72), t = 10))
         // No Energy page on a tap, as on the other layouts: the bar has its button
         return p
@@ -410,7 +411,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         paint(heatSeatL, s.seatHeatL, true); paint(heatSeatR, s.seatHeatR, true); paint(heatWheel, s.wheelHeat, false)
         val on = s.hvacOn == true
         val known = s.connected && s.hvacOn != null
-        power.setColorFilter(kit.color(if (on) R.color.accent_action else R.color.text_sub))
+        power.setColorFilter(if (on) Soft.onLit(a, kit.color(R.color.accent_action)) else kit.color(R.color.text_sub))
         temp.text = if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else a.getString(R.string.no_data)
         temp.setTextColor(kit.color(if (on) R.color.text_value else R.color.text_disabled))
         outside.text = s.outsideTemp?.let { a.getString(R.string.cl_outside, Math.round(it)) } ?: ""
@@ -429,7 +430,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         listOf<View>(power, chipAc, chipAuto, chipEco, chipScreen, chipFace, chipFeet, chipRecirc).forEach { it.isEnabled = known }
         val auto = on && s.autoOn == true
         fanValue.text = when { !on -> "0"; auto -> a.getString(R.string.chip_auto); else -> s.fanSpeed?.toString() ?: "—" }
-        fanValue.setTextColor(kit.color(if (auto) R.color.accent_cold else if (on) R.color.text_value else R.color.text_disabled))
+        fanValue.setTextColor(kit.color(if (auto) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
         climateCard.alpha = if (known) 1f else 0.6f
     }
 

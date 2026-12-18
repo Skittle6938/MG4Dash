@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Hintergrund</string>
     <string name="st_theme_accent">Tastenfarbe</string>
     <string name="st_more_colors">Mehr Farben…</string>
-    <string name="st_theme_desc">Batteriegrün, Heizungsorange, Kühlungscyan und Warnrot behalten ihre Bedeutung unabhängig vom Design. MG4Radio übernimmt das Design beim nächsten Öffnen des Radios.</string>
+    <string name="st_theme_desc">Batteriegrün, Heizungsorange, Kühlungscyan und Warnrot behalten ihre Bedeutung unabhängig vom Design. MG4Radio übernimmt das Design beim nächsten Öffnen des Radios. Stil Weich: keine Rahmen, rundere Formen, Aktives ist mit der Tastenfarbe gefüllt. Ohne Auswahl ist der Startbildschirm Schlicht weich, die anderen klassisch.</string>
     <string name="st_update">AKTUALISIERUNG</string>
     <string name="st_update_installed">Installierte Version: %1$s</string>
     <string name="st_update_desc">Prüft die neueste MG4Dash-Version auf GitHub und installiert sie (Internetverbindung nötig). Der Bildschirm startet am Ende der Installation neu.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Synchronisierung gestartet: Kontakte und Anrufe erscheinen gleich.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Hell oder dunkel</string>
+    <string name="st_look_style">Stil</string>
+    <string name="st_look_classic">Klassisch</string>
+    <string name="st_look_soft">Weich</string>
     <string name="st_mode_auto">Auto (Tag / Nacht)</string>
     <string name="st_mode_dark">Dunkel</string>
     <string name="st_mode_light">Hell</string>

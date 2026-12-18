@@ -20,6 +20,7 @@ import app.mg4dash.media.MediaHub
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.Fullscreen
 import app.mg4dash.ui.LyricsOverlay
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
 
@@ -101,7 +102,7 @@ class Karaoke(private val context: Context, private val host: Host) {
             setImageResource(R.drawable.ic_lyrics_overlay); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(20), dp(20), dp(20), dp(20)); background = roundButton(LyricsOverlay.active)
             isSelected = LyricsOverlay.active
-            imageTintList = android.content.res.ColorStateList.valueOf(if (isSelected) Themes.select(activity) else Themes.color(activity, R.color.text_value))
+            imageTintList = android.content.res.ColorStateList.valueOf(if (isSelected) Soft.onLit(activity, Themes.select(activity)) else Themes.color(activity, R.color.text_value))
             contentDescription = activity.getString(R.string.lyrics_shortcut_short)
             setOnClickListener { host.toggleOverlay() }
         }
@@ -318,7 +319,7 @@ class Karaoke(private val context: Context, private val host: Host) {
         fun paintOverlay(b: ImageButton) {
             val on = LyricsOverlay.active
             b.isSelected = on
-            b.imageTintList = android.content.res.ColorStateList.valueOf(if (on) Themes.select(b.context) else Themes.color(b.context, R.color.text_value))
+            b.imageTintList = android.content.res.ColorStateList.valueOf(if (on) Soft.onLit(b.context, Themes.select(b.context)) else Themes.color(b.context, R.color.text_value))
             b.background = CardKit.buttonBackground(b.context, on)
         }
     }

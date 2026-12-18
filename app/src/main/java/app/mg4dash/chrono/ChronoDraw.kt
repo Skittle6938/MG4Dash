@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import app.mg4dash.R
 import app.mg4dash.system.Units
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import java.util.Locale
 import kotlin.math.cos
@@ -26,6 +27,7 @@ class ChronoDraw(val c: Context) {
     val light: Typeface = Themes.valueFont(c)
     val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val path = Path()
+    private val soft = Soft.on(c)
 
     val accent get() = Themes.select(c)
     val orange get() = Themes.color(c, R.color.accent_heat)
@@ -71,13 +73,13 @@ class ChronoDraw(val c: Context) {
     fun dist(m: Float): String = if (mph) String.format(Locale.getDefault(), "%.0f yd", m / 0.9144) else String.format(Locale.getDefault(), "%.0f m", m)
 
     fun text(cv: Canvas, s: String, x: Float, y: Float, sp: Float, color: Int, face: Typeface = Typeface.DEFAULT, align: Paint.Align = Paint.Align.LEFT, spacing: Float = 0f) {
-        p.style = Paint.Style.FILL; p.typeface = face; p.textSize = sp * d; p.color = color; p.textAlign = align; p.letterSpacing = spacing
+        p.style = Paint.Style.FILL; p.typeface = face; p.textSize = sp * d; p.color = color; p.textAlign = align; p.letterSpacing = if (soft) 0f else spacing
         cv.drawText(s, x, y, p)
         p.letterSpacing = 0f
     }
 
     fun width(s: String, sp: Float, face: Typeface = Typeface.DEFAULT, spacing: Float = 0f): Float {
-        p.typeface = face; p.textSize = sp * d; p.letterSpacing = spacing
+        p.typeface = face; p.textSize = sp * d; p.letterSpacing = if (soft) 0f else spacing
         return p.measureText(s).also { p.letterSpacing = 0f }
     }
 
@@ -88,7 +90,7 @@ class ChronoDraw(val c: Context) {
         val left = if (alignRight) x - w else x
         val r = RectF(left, cy - h / 2, left + w, cy + h / 2)
         p.style = Paint.Style.FILL; p.color = alpha(color, filled); cv.drawRoundRect(r, h / 2, h / 2, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.3f * d; p.color = alpha(color, 0.8f); cv.drawRoundRect(r, h / 2, h / 2, p)
+        if (!soft) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.3f * d; p.color = alpha(color, 0.8f); cv.drawRoundRect(r, h / 2, h / 2, p) }
         text(cv, s, r.centerX(), cy + sp * d * 0.36f, sp, color, medium, Paint.Align.CENTER)
         return w
     }

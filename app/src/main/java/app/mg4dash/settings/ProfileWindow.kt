@@ -1,5 +1,6 @@
 package app.mg4dash.settings
 
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.windowTextSize
 import android.app.Activity
 import android.content.Context
@@ -25,7 +26,7 @@ object ProfileWindow {
         maxWidth = (440 * d).toInt(); minimumHeight = (Rows.CONTROL_DP * d).toInt()
         ellipsize = android.text.TextUtils.TruncateAt.END
         setTextColor(androidx.core.content.ContextCompat.getColorStateList(activity, R.color.chip_text))
-        setBackgroundResource(R.drawable.bg_chip); setPadding((20 * d).toInt(), (4 * d).toInt(), (20 * d).toInt(), (4 * d).toInt())
+        setBackgroundResource(R.drawable.bg_chip); Soft.onPage(this, R.drawable.bg_chip); setPadding((20 * d).toInt(), (4 * d).toInt(), (20 * d).toInt(), (4 * d).toInt())
         setOnClickListener { menu(activity, it, onSwitched) }
     }
 

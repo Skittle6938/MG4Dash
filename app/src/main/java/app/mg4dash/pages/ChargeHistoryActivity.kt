@@ -22,7 +22,12 @@ import app.mg4dash.ui.ChargeCard
 import app.mg4dash.ui.ChargeChart
 import app.mg4dash.ui.ChargeText
 import app.mg4dash.ui.PageActivity
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.Windows
+import app.mg4dash.ui.caps
+import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,12 +82,12 @@ class ChargeHistoryActivity : PageActivity() {
     private fun button(label: String?, icon: Int?, color: Int = R.color.text_value, onClick: () -> Unit): View {
         val v = kit.row().apply {
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(kit.color(R.color.button_idle)); cornerRadius = kit.dp(14).toFloat(); setStroke(1, kit.color(R.color.panel_border)) }
+            background = GradientDrawable().apply { setColor(Soft.idleOnPage(this@ChargeHistoryActivity)); corners(this@ChargeHistoryActivity, kit.dp(14).toFloat()); edge(this@ChargeHistoryActivity, 1, kit.color(R.color.panel_border)) }
             setPadding(kit.dp(18), 0, kit.dp(18), 0)
             setOnClickListener { onClick() }
         }
         icon?.let { v.addView(ImageView(this).apply { setImageResource(it); setColorFilter(kit.color(color)) }, kit.lp(kit.dp(24), kit.dp(24))) }
-        label?.let { v.addView(kit.text(it, 17f, color).apply { letterSpacing = .06f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, kit.lp(-2, -2, l = if (icon != null) 10 else 0)) }
+        label?.let { v.addView(kit.text(it, 17f, color).apply { titleSpacing = .06f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, kit.lp(-2, -2, l = if (icon != null) 10 else 0)) }
         return v
     }
 
@@ -94,13 +99,13 @@ class ChargeHistoryActivity : PageActivity() {
         fSet(0)
         // As wide as their words, on one line (the row is not shared out in the header)
         for (i in 0 until fRow.childCount) (fRow.getChildAt(i) as TextView).apply {
-            isSingleLine = true; textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0)
+            isSingleLine = true; textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0); Soft.onPage(this)
             layoutParams = (layoutParams as LinearLayout.LayoutParams).apply { width = -2; weight = 0f }
         }
         header.addView(fRow, kit.lp(-2, kit.dp(52), l = 10))
         calButton = ImageView(this).apply {
             setImageResource(R.drawable.ic_calendar); setColorFilter(kit.color(R.color.text_value)); scaleType = ImageView.ScaleType.CENTER
-            background = GradientDrawable().apply { setColor(kit.color(R.color.button_idle)); cornerRadius = kit.dp(14).toFloat(); setStroke(1, kit.color(R.color.panel_border)) }
+            background = GradientDrawable().apply { setColor(Soft.idleOnPage(this@ChargeHistoryActivity)); corners(this@ChargeHistoryActivity, kit.dp(14).toFloat()); edge(this@ChargeHistoryActivity, 1, kit.color(R.color.panel_border)) }
             setOnClickListener { calendar = !calendar; refresh(keep = true) }
             contentDescription = getString(R.string.chg_calendar)
         }
@@ -229,8 +234,8 @@ class ChargeHistoryActivity : PageActivity() {
                     val ses = inMonth.filter { dayStart(it.start) == at }
                     val picked = day == at
                     cell.background = GradientDrawable().apply {
-                        cornerRadius = kit.dp(8).toFloat(); setColor(kit.color(R.color.button_idle))
-                        if (picked) setStroke(kit.dp(2), app.mg4dash.ui.Themes.select(this@ChargeHistoryActivity))
+                        corners(this@ChargeHistoryActivity, kit.dp(8).toFloat(), 16); setColor(kit.color(R.color.button_idle).let { if (picked) Soft.lit(this@ChargeHistoryActivity, it) else it })
+                        if (picked) edge(this@ChargeHistoryActivity, kit.dp(2), app.mg4dash.ui.Themes.select(this@ChargeHistoryActivity))
                     }
                     cell.addView(kit.text("$dayN", 14f, R.color.text_sub), FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { leftMargin = kit.dp(6); topMargin = kit.dp(3) })
                     val dots = kit.row().apply { gravity = Gravity.CENTER }
@@ -240,6 +245,7 @@ class ChargeHistoryActivity : PageActivity() {
                             kit.lp(sz, sz, l = 2, r = 2))
                     }
                     cell.addView(dots, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = kit.dp(6) })
+                    if (picked) Soft.ink(cell)
                     cell.setOnClickListener { day = if (picked) null else at; paintMonth() }
                 }
                 row.addView(cell, kit.lp(0, -1, 1f, l = 3, r = 3))
@@ -257,7 +263,7 @@ class ChargeHistoryActivity : PageActivity() {
     /** A session's line in the month's list: date, kind and name, its figures, its curve, rename and delete. */
     private fun row(s: ChargeSession): View {
         val r = kit.row().apply {
-            background = GradientDrawable().apply { setColor(kit.color(R.color.panel)); cornerRadius = kit.dp(16).toFloat(); setStroke(1, kit.color(R.color.panel_border)) }
+            background = GradientDrawable().apply { setColor(kit.color(R.color.panel)); corners(this@ChargeHistoryActivity, kit.dp(16).toFloat()); edge(this@ChargeHistoryActivity, 1, kit.color(R.color.panel_border)) }
             setPadding(kit.dp(16), kit.dp(10), kit.dp(12), kit.dp(10))
             setOnClickListener { open(s) }
         }
@@ -285,9 +291,9 @@ class ChargeHistoryActivity : PageActivity() {
 
     private fun badge(k: ChargeKind) = kit.text(ChargeText.badge(k), 13f).apply {
         val c = ChargeChart.color(this@ChargeHistoryActivity, k)
-        setTextColor(c); typeface = android.graphics.Typeface.DEFAULT_BOLD; letterSpacing = .08f
+        setTextColor(c); typeface = android.graphics.Typeface.DEFAULT_BOLD; titleSpacing = .08f
         setPadding(kit.dp(7), kit.dp(2), kit.dp(7), kit.dp(2))
-        background = GradientDrawable().apply { cornerRadius = kit.dp(8).toFloat(); setColor((c and 0x00FFFFFF) or (0x22 shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x66 shl 24)) }
+        background = GradientDrawable().apply { cornerRadius = kit.dp(8).toFloat(); setColor((c and 0x00FFFFFF) or (0x22 shl 24)); edge(this@ChargeHistoryActivity, 1, (c and 0x00FFFFFF) or (0x66 shl 24)) }
     }
 
     /** "9 → 80 % · 43.8 kWh · 10 → 80 % in 26 min · 17.08 €". */
@@ -418,10 +424,10 @@ class ChargeHistoryActivity : PageActivity() {
             val page = kit.color(R.color.bg_bottom)
             val f = FrameLayout(this@ChargeHistoryActivity).apply {
                 background = GradientDrawable().apply {
-                    cornerRadius = kit.dp(22).toFloat()
+                    corners(this@ChargeHistoryActivity, kit.dp(22).toFloat(), Soft.BUTTON)
                     // The panel colour laid on the page's: solid
                     setColor(androidx.core.graphics.ColorUtils.compositeColors(kit.color(R.color.panel_raised), page or (0xFF shl 24)))
-                    setStroke(kit.dp(1), (c and 0x00FFFFFF) or (0x70 shl 24))
+                    edge(this@ChargeHistoryActivity, kit.dp(1), (c and 0x00FFFFFF) or (0x70 shl 24))
                 }
                 foreground = android.graphics.drawable.ColorDrawable(page or (0xFF shl 24)).apply { alpha = 0 }
                 clipToOutline = true
@@ -444,7 +450,7 @@ class ChargeHistoryActivity : PageActivity() {
             )
             figures.forEach { (k, v) ->
                 val one = kit.column()
-                one.addView(kit.text(k.uppercase(), 11f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true })
+                one.addView(kit.text(k.caps(this@ChargeHistoryActivity), 11f, R.color.text_title).apply { titleSpacing = .1f; isSingleLine = true })
                 one.addView(kit.text(v, 19f).apply { isSingleLine = true }, kit.lp(-2, -2, t = 4))
                 figs.addView(one, kit.lp(0, -2, 1f))
             }

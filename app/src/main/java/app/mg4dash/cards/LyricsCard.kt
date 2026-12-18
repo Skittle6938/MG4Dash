@@ -16,10 +16,12 @@ import app.mg4dash.media.LyricsRepo
 import app.mg4dash.media.MediaHub
 import app.mg4dash.ui.HomeSlots
 import app.mg4dash.ui.OptionsPopup
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Toasts
 import app.mg4dash.ui.LyricsOverlay
 import app.mg4dash.ui.LyricsOverlayReceiver
+import app.mg4dash.ui.caps
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -33,7 +35,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Ho
     private val activity: Context = context
     private val d = resources.displayMetrics.density
     private val prefs = LyricsCardPrefs(activity)
-    private val header = CardKit.title(activity, activity.getString(R.string.wc_lyrics).uppercase())
+    private val header = CardKit.title(activity, activity.getString(R.string.wc_lyrics).caps(activity))
     /** "Choose the lyrics" (26/11, was "refresh"): the picker of LRCLIB's results, "search again" in it. */
     private val choose = ImageButton(activity).apply {
         setImageResource(R.drawable.ic_lyrics_choose); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
@@ -44,7 +46,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Ho
     private val overlayButton = ImageButton(activity).apply {
         setImageResource(R.drawable.ic_lyrics_overlay); scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
         setPadding(dp(14), dp(14), dp(14), dp(14)); background = roundButton(LyricsOverlay.active)
-        imageTintList = android.content.res.ColorStateList.valueOf(Themes.color(activity, R.color.text_value))
+        imageTintList = android.content.res.ColorStateList.valueOf(Themes.color(activity, R.color.text_value).let { if (LyricsOverlay.active) Soft.onLit(activity, it) else it })
         isSelected = LyricsOverlay.active
         contentDescription = activity.getString(R.string.lyrics_shortcut_short); setOnClickListener { toggleOverlay() }
     }

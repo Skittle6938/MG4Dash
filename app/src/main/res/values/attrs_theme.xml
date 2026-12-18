@@ -25,4 +25,37 @@
     <attr name="mgTextDisabled" format="color" />
     <!-- Font of the big numbers: light, regular in Grand affichage (thicker strokes, study v4 step 7) -->
     <attr name="mgValueFont" format="string" />
+
+    <!-- Classic or Soft (Prefs.themeStyle): the outlines, the corners, what is on, the icons. Soft's colours: themes_soft.xml -->
+    <attr name="mgSoft" format="boolean" />
+    <attr name="mgRootStart" format="color" />
+    <attr name="mgOutline" format="color" />
+    <attr name="mgPressedLine" format="color" />
+    <attr name="mgLit" format="color" />
+    <attr name="mgLitLine" format="color" />
+    <attr name="mgOnLit" format="color" />
+    <attr name="mgLitIcon" format="color" />
+    <attr name="mgHeatLit" format="color" />
+    <attr name="mgHeatLine" format="color" />
+    <attr name="mgOnHeat" format="color" />
+    <attr name="mgPlay" format="color" />
+    <attr name="mgPlayEnd" format="color" />
+    <attr name="mgBarLit" format="color" />
+    <attr name="mgBarIcon" format="color" />
+    <attr name="mgBarIdle" format="color" />
+    <attr name="mgIcon" format="color" />
+    <attr name="mgOff" format="color" />
+    <attr name="mgCold" format="color" />
+    <attr name="mgHeat" format="color" />
+    <attr name="mgEnergy" format="color" />
+    <attr name="mgFan" format="color" />
+    <attr name="mgFanIcon" format="color" />
+    <attr name="mgPanelWarm" format="color" />
+    <attr name="mgRadiusPanel" format="dimension" />
+    <attr name="mgRadiusButton" format="dimension" />
+    <attr name="mgRadiusBig" format="dimension" />
+    <attr name="mgRadiusChip" format="dimension" />
+    <attr name="mgRadiusPill" format="dimension" />
+    <attr name="mgRadiusBar" format="dimension" />
+    <attr name="mgRadiusCell" format="dimension" />
 </resources>

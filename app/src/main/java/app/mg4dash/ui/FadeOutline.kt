@@ -18,7 +18,8 @@ import app.mg4dash.R
  * thin outline, light at the top, fading downwards. The vertical bar keeps its background.
  * [stroke] false: no outline at all, only the card's fill over a home picture.
  */
-class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = true, private val fill: Int = 0, private val stroke: Boolean = true) : Drawable() {
+class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = true, private val fill: Int = 0, private val stroke: Boolean = true,
+                  private val radius: Float = RADIUS * d) : Drawable() {
     private val rgb = color and 0x00FFFFFF
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * d }
     private val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; this.color = fill }
@@ -29,7 +30,7 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
         // Over a home picture (images-fond): the card's own background, at the opacity chosen
         if (fill ushr 24 != 0) {
             rect.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
-            c.drawRoundRect(rect, RADIUS * d, RADIUS * d, back)
+            c.drawRoundRect(rect, radius, radius, back)
         }
         if (!stroke) return
         p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(),
@@ -39,7 +40,7 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
         val h = p.strokeWidth
         rect.set(b.left + h, b.top + h, b.right - h, b.bottom - h)
         // Taken in by its inset: its curve follows the card's corner (the clip of a map, a page, a detached window)
-        val r = inset(RADIUS * d, h)
+        val r = inset(radius, h)
         c.drawRoundRect(rect, r, r, p)
     }
 
@@ -79,12 +80,29 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
         @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
+    /** Soft's climate panel: the panel's colour down to 55 % of its height, then towards a warm one. */
+    private class Warm(private val top: Int, private val bottom: Int, private val radius: Float) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rect = RectF()
+        override fun onBoundsChange(b: android.graphics.Rect) {
+            rect.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
+            p.shader = android.graphics.LinearGradient(0f, rect.top, 0f, rect.bottom, intArrayOf(top, top, bottom), floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        }
+        override fun draw(c: Canvas) { c.drawRoundRect(rect, radius, radius, p) }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(cf: ColorFilter?) {}
+        @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
+
     companion object {
         /**
-         * Corner radius of every card, in dp, the one used everywhere (#15): the panels' outline, the clip of the map,
-         * a page or an app, the player, the detached windows at rest and awake, their accent outline.
+         * Corner radius of every card in Classic, in dp. The one to use is [radiusDp] (#15): the panels' outline, the clip
+         * of the map, a page or an app, the player, the detached windows at rest and awake, their accent outline.
          */
         const val RADIUS = 14f
+
+        /** The cards' corner radius in [c]'s style, in dp. */
+        fun radiusDp(c: android.content.Context) = if (Soft.on(c)) Soft.PANEL.toFloat() else RADIUS
 
         /**
          * The cards' background over a home picture (images-fond): the theme's own background colour at the opacity
@@ -108,8 +126,8 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
         /** [v] keeps an opaque background over a home picture (see [OPAQUE]). */
         fun opaque(v: View) { v.setTag(R.id.card_opaque, true) }
 
-        /** [RADIUS] in pixels. */
-        fun radius(c: android.content.Context) = RADIUS * c.resources.displayMetrics.density
+        /** [radiusDp] in pixels. */
+        fun radius(c: android.content.Context) = radiusDp(c) * c.resources.displayMetrics.density
 
         /** Radius of a line drawn [by] px inside a corner of radius [r]: the same curve, concentric. */
         fun inset(r: Float, by: Float) = (r - by).coerceAtLeast(0f)
@@ -131,7 +149,23 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
                 val fill = cardFill(root.context)
                 // "None": no line around the cards, their own background kept
                 val stroke = !app.mg4dash.system.Prefs(root.context).panelNone
+                val soft = Soft.on(root.context); val corner = radius(root.context)
+                // Soft: the panel's colour, no outline; the climate's panel goes warm towards its bottom
+                fun soften(v: View) {
+                    val opaque = v.getTag(R.id.card_opaque) == true
+                    val r = (v.getTag(R.id.card_radius) as? Float)?.let { it * d } ?: corner
+                    val panel = Themes.color(root.context, R.color.panel)
+                    v.background = if (fill == 0 && v.getTag(R.id.card_warm) == true) Warm(panel, Themes.color(root.context, R.color.panel_warm), r)
+                        else android.graphics.drawable.GradientDrawable().apply { setColor(if (fill == 0) panel else if (opaque) fill or (0xFF shl 24) else fill); cornerRadius = r }
+                    v.elevation = 0f
+                    if (v.tag != FRONT) return
+                    v.outlineProvider = object : ViewOutlineProvider() {
+                        override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
+                    }
+                    v.clipToOutline = true
+                }
                 fun style(v: View) {
+                    if (soft) { soften(v); return }
                     // Over a home picture: the card's background, fully opaque for a card showing another app or a picture
                     val f = if (fill == 0) 0 else if (v.getTag(R.id.card_opaque) == true) fill or (0xFF shl 24) else fill
                     // Once only: a card drawn over its content (FRONT) has it as its foreground, not twice (its two

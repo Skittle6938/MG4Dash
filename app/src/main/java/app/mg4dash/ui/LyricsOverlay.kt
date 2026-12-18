@@ -64,7 +64,7 @@ object LyricsOverlay {
         val root = rootView ?: return
         (root.background as? GradientDrawable)?.apply {
             setColor(Themes.color(c, R.color.panel_raised))
-            setStroke(dp(1), Themes.color(c, R.color.panel_border))
+            edge(c, dp(1), Themes.color(c, R.color.panel_border))
         }
         activeTextView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f * s)
         activeTextView?.setTextColor(Themes.color(c, R.color.text_value))
@@ -169,8 +169,8 @@ object LyricsOverlay {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
             background = GradientDrawable().apply {
-                setColor(Themes.color(c, R.color.panel_raised)); cornerRadius = dp(20).toFloat()
-                setStroke(dp(1), Themes.color(c, R.color.panel_border))
+                setColor(Themes.color(c, R.color.panel_raised)); corners(c, dp(20).toFloat())
+                edge(c, dp(1), Themes.color(c, R.color.panel_border))
             }
         }
         val texts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }

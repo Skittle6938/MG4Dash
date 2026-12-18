@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
-        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonDisabled" /><corners android:radius="@dimen/radius_button" /></shape>
+        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonDisabled" /><corners android:radius="?attr/mgRadiusButton" /></shape>
     </item>
     <item android:state_pressed="true">
-        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonPressed" /><corners android:radius="@dimen/radius_button" /><stroke android:width="1dp" android:color="?attr/mgSelect" /></shape>
+        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonPressed" /><corners android:radius="?attr/mgRadiusButton" /><stroke android:width="1dp" android:color="?attr/mgPressedLine" /></shape>
     </item>
     <item android:state_focused="true">
-        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonIdle" /><corners android:radius="@dimen/radius_button" /><stroke android:width="2dp" android:color="?attr/mgTextValue" /></shape>
+        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonIdle" /><corners android:radius="?attr/mgRadiusButton" /><stroke android:width="2dp" android:color="?attr/mgTextValue" /></shape>
     </item>
     <item>
-        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonIdle" /><corners android:radius="@dimen/radius_button" /><stroke android:width="1px" android:color="?attr/mgPanelBorder" /></shape>
+        <shape android:shape="rectangle"><solid android:color="?attr/mgButtonIdle" /><corners android:radius="?attr/mgRadiusButton" /><stroke android:width="1px" android:color="?attr/mgOutline" /></shape>
     </item>
 </selector>

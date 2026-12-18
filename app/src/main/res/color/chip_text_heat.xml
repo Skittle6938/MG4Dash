@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false" android:color="?attr/mgTextDisabled" />
-    <item android:state_selected="true" android:color="@color/accent_heat" />
-    <item android:color="?attr/mgTextSub" />
+    <item android:state_selected="true" android:color="?attr/mgOnHeat" />
+    <item android:color="?attr/mgOff" />
 </selector>

@@ -148,8 +148,8 @@ object Tutorial {
             setTextColor(if (filled) Color.WHITE else Themes.color(context, R.color.text_title))
             setPadding(dp(32), dp(18), dp(32), dp(18))
             background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                if (filled) setColor(accent) else setStroke(dp(1), Themes.color(context, R.color.text_title))
+                corners(context, dp(14).toFloat())
+                if (filled) setColor(accent) else edge(context, dp(1), Themes.color(context, R.color.text_title))
             }
             setOnClickListener { onClick() }
         }
@@ -160,7 +160,7 @@ object Tutorial {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(20), dp(14), dp(20), dp(18))
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(14).toFloat(); setStroke(dp(1), Themes.color(context, R.color.text_title))
+                    corners(context, dp(14).toFloat()); edge(context, dp(1), Themes.color(context, R.color.text_title))
                 }
             }
             panel.addView(text(context.getString(R.string.tu_home_path), 20f, Themes.color(context, R.color.text_title)))
@@ -172,7 +172,7 @@ object Tutorial {
                     text = context.getString(label); gravity = Gravity.CENTER
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); setTextColor(Themes.color(context, color))
                     setPadding(dp(12), dp(14), dp(12), dp(14))
-                    background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(Themes.color(context, R.color.bg_top)) }
+                    background = GradientDrawable().apply { corners(context, dp(12).toFloat()); setColor(Themes.color(context, R.color.bg_top)) }
                 }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dp(14) })
             }
             panel.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -187,7 +187,7 @@ object Tutorial {
             bubble.orientation = LinearLayout.VERTICAL
             bubble.setPadding(dp(28), dp(24), dp(28), dp(20))
             bubble.background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat(); setColor(Themes.color(context, R.color.bg_bottom)); setStroke(dp(2), accent)
+                corners(context, dp(20).toFloat(), Soft.PANEL); setColor(Themes.color(context, R.color.bg_bottom)); edge(context, dp(2), accent)
             }
             val title = step.bottomTitle?.takeIf { !Dock.vertical(context) } ?: step.title
             bubble.addView(text(context.getString(title), 34f, Themes.color(context, R.color.text_value), bold = true))

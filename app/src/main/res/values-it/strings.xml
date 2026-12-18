@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Sfondo</string>
     <string name="st_theme_accent">Colore dei pulsanti</string>
     <string name="st_more_colors">Altri colori…</string>
-    <string name="st_theme_desc">Il verde della batteria, l\'arancione del riscaldamento, il ciano del freddo e il rosso degli avvisi mantengono il loro significato con qualsiasi tema. MG4Radio segue il tema alla prossima apertura della radio.</string>
+    <string name="st_theme_desc">Il verde della batteria, l\'arancione del riscaldamento, il ciano del freddo e il rosso degli avvisi mantengono il loro significato con qualsiasi tema. MG4Radio segue il tema alla prossima apertura della radio. Stile Morbido: senza contorni, forme più rotonde, ciò che è acceso riempito con il colore dei pulsanti. Senza scelta, la home Semplice è Morbido, le altre Classico.</string>
     <string name="st_update">AGGIORNAMENTO</string>
     <string name="st_update_installed">Versione installata: %1$s</string>
     <string name="st_update_desc">Controlla l\'ultima versione di MG4Dash su GitHub e la installa (serve una connessione internet). Lo schermo si riavvia al termine dell\'installazione.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Sincronizzazione avviata: contatti e chiamate appariranno tra poco.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Chiaro o scuro</string>
+    <string name="st_look_style">Stile</string>
+    <string name="st_look_classic">Classico</string>
+    <string name="st_look_soft">Morbido</string>
     <string name="st_mode_auto">Auto (giorno / notte)</string>
     <string name="st_mode_dark">Scuro</string>
     <string name="st_mode_light">Chiaro</string>

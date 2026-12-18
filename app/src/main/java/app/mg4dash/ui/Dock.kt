@@ -50,7 +50,8 @@ object Dock {
         dock.removeAllViews()
         // The dock sets its own appearance: identical on home and on all pages.
         dock.orientation = LinearLayout.HORIZONTAL
-        dock.setBackgroundResource(R.drawable.bg_panel)
+        dock.setBackgroundResource(R.drawable.bg_bar)
+        if (Soft.on(activity)) dock.setTag(R.id.card_radius, 48f)
         dock.setPadding(kit.dp(8), kit.dp(6), kit.dp(8), kit.dp(6))
         dock.elevation = kit.dp(6).toFloat()
 
@@ -113,7 +114,7 @@ object Dock {
                 val appIcon = custom?.let { Shortcuts.appIcon(activity, it) ?: if (it.packageName == Apps.CARPLAY.packageName) pkgIcon(activity, it.packageName) else null }
                 if (appIcon != null) setImageDrawable(appIcon) else {
                     setImageResource(item.icon)
-                    setColorFilter(color(if (selected) R.color.accent_action else R.color.text_sub))   // only the open tab in blue (27/11)
+                    setColorFilter(color(if (selected) R.color.bar_icon else R.color.bar_idle))   // only the open tab in blue (27/11)
                 }
                 if (item.label == R.string.dock_aa) markOff(activity, this)
             }, LinearLayout.LayoutParams(kit.dp(if (simple) 40 else 30), kit.dp(if (simple) 40 else 30)))
@@ -275,7 +276,8 @@ object Dock {
         fun color(r: Int) = app.mg4dash.ui.Themes.color(activity, r)
         bar.removeAllViews()
         bar.orientation = LinearLayout.VERTICAL
-        bar.setBackgroundResource(R.drawable.bg_panel)
+        bar.setBackgroundResource(R.drawable.bg_bar)
+        if (Soft.on(activity)) bar.setTag(R.id.card_radius, 48f)
         bar.elevation = kit.dp(6).toFloat()
         bar.setPadding(kit.dp(4), kit.dp(4), kit.dp(4), kit.dp(6))
         // Place of the fog light button (overlaid by MG, it cannot be drawn by us);
@@ -305,7 +307,7 @@ object Dock {
             val appIcon = if (projection) null else custom?.let { Shortcuts.appIcon(activity, it) }
             if (projection) {
                 icon.setImageResource(R.drawable.ic_projection)
-                icon.setColorFilter(color(if (selected) R.color.accent_action else R.color.text_sub))
+                icon.setColorFilter(color(if (selected) R.color.bar_icon else R.color.bar_idle))
             } else if (appIcon != null) {
                 // App icon in greyscale, to match the bar's other icons
                 icon.setImageDrawable(appIcon.mutate().apply {
@@ -313,7 +315,7 @@ object Dock {
                 })
             } else {
                 icon.setImageResource(item.icon)
-                icon.setColorFilter(color(if (selected) R.color.accent_action else R.color.text_sub))
+                icon.setColorFilter(color(if (selected) R.color.bar_icon else R.color.bar_idle))
             }
             // Vehicle and Home are flatter drawings than the others (and Android Auto taller): resized for
             // an equal visual gap between icons, and recentred (car drawn from y=5 to 21, house from 3 to 20
@@ -348,7 +350,7 @@ object Dock {
         // #193 review: no answer in time: unknown, the icon kept as it is
         if (esc == null && icon.tag != null && app.mg4dash.car.CarBridge.escUnanswered()) return
         val escOff = esc == false
-        icon.setColorFilter(color(when { escOff -> R.color.accent_danger; selected -> R.color.accent_action; else -> R.color.text_sub }))
+        icon.setColorFilter(color(when { escOff -> R.color.accent_danger; selected -> R.color.bar_icon; else -> R.color.bar_idle }))
         val res = if (escOff) R.drawable.ic_car_drift else R.drawable.ic_car
         if (icon.tag != res) { icon.setImageResource(res); icon.tag = res }
     }

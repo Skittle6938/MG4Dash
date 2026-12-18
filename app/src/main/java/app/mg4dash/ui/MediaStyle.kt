@@ -25,7 +25,10 @@ import app.mg4dash.databinding.ActivityMainBinding
  * Without a cover, the media card's background: the other cards' outline and, over a home picture, their see-through
  * fill at the opacity chosen (#36, 04/12; none with the plain colours, as before).
  */
-internal fun noCoverBackground(a: android.content.Context) = FadeOutline(a.resources.displayMetrics.density,
+internal fun noCoverBackground(a: android.content.Context): android.graphics.drawable.Drawable = if (Soft.on(a)) GradientDrawable().apply {
+    cornerRadius = FadeOutline.radius(a)
+    setColor(FadeOutline.cardFill(a).takeIf { it != 0 } ?: Themes.color(a, R.color.panel))
+} else FadeOutline(a.resources.displayMetrics.density,
     Themes.color(a, R.color.text_sub), app.mg4dash.system.Prefs(a).panelFade, FadeOutline.cardFill(a),
     !app.mg4dash.system.Prefs(a).panelNone)
 
@@ -62,10 +65,7 @@ class MediaStyle private constructor(
     /** The light look's texts for the background chosen (dark text on a white card, whatever the current look). */
     private fun lightPalette(): Palette {
         if (Themes.isLight(a)) return paletteOf(a)
-        val bgs = Themes.BACKGROUNDS_LIGHT
-        return paletteOf(android.view.ContextThemeWrapper(a, R.style.Theme_MG4Launcher).apply {
-            theme.applyStyle(bgs.getOrElse(app.mg4dash.system.Prefs(a).themeBackground) { bgs[0] }, true)
-        })
+        return paletteOf(android.view.ContextThemeWrapper(a, R.style.Theme_MG4Launcher).apply { Themes.lay(theme, a, light = true) })
     }
     /** The card's panel, whose outline is only shown without an image (#36). */
     private var panel: LinearLayout? = null
@@ -79,6 +79,7 @@ class MediaStyle private constructor(
     internal fun corner(v: View) {
         if (!::frame.isInitialized) return
         cornerView = v
+        if (Soft.on(a)) softControls()
         v.visibility = View.GONE
         frame.addView(v, FrameLayout.LayoutParams(dp(CORNER_DP), dp(CORNER_DP), Gravity.TOP or Gravity.END).apply { topMargin = dp(CORNER_GAP_DP); rightMargin = dp(CORNER_GAP_DP) })
     }
@@ -130,7 +131,7 @@ class MediaStyle private constructor(
         info.orientation = LinearLayout.HORIZONTAL
         // The player covers the whole panel, frame included, at the cards' corners (#15): the panel's outline,
         // taken in by its width, stays under it, even under a dark image
-        frame = RoundedFrame(a, radiusDp = FadeOutline.RADIUS)
+        frame = RoundedFrame(a, radiusDp = FadeOutline.radiusDp(a))
         picture = ImageView(a).apply { scaleType = ImageView.ScaleType.FIT_END }
         frame.addView(picture, FrameLayout.LayoutParams(-1, -1))
         fade = View(a)
@@ -140,7 +141,7 @@ class MediaStyle private constructor(
             if (r - l != or - ol || b - t != ob - ot) frame.post { placeCorner() }
         }
         shade = View(a).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x22000000, 0x44000000, 0xC0000000.toInt()))
+            background = shadeOf(Color.BLACK)
         }
         frame.addView(shade, FrameLayout.LayoutParams(-1, -1))
         texts = listOf(title, artist)
@@ -251,8 +252,13 @@ class MediaStyle private constructor(
     private fun paintShade(c: Int) {
         if (c == shadeColour) return
         shadeColour = c
+        shade.background = shadeOf(c)
+    }
+    /** Darker towards the buttons; Soft: an even veil over the whole picture. */
+    private fun shadeOf(c: Int): android.graphics.drawable.Drawable {
+        if (c == Color.BLACK && Soft.on(a)) return android.graphics.drawable.ColorDrawable(SOFT_VEIL)
         val rgb = c and 0xFFFFFF
-        shade.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x22 shl 24 or rgb, 0x44 shl 24 or rgb, 0xC0 shl 24 or rgb))
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x22 shl 24 or rgb, 0x44 shl 24 or rgb, 0xC0 shl 24 or rgb))
     }
 
     /**
@@ -557,7 +563,22 @@ class MediaStyle private constructor(
 
     private var paintedAccent: Int? = null
 
+    /** Soft's round of the text's colour at [alpha] behind a button. */
+    internal fun softRound(alpha: Float, ink: Int = Color.WHITE) = GradientDrawable().apply {
+        cornerRadius = dp(CORNER_DP).toFloat(); setColor((ink and 0x00FFFFFF) or ((alpha * 255).toInt() shl 24))
+    }
+
+    /** Soft: the player's buttons in the texts' colour, whatever the cover's; white on a picture. */
+    private fun softControls() {
+        val ink = palette?.value ?: if (plain == true) Themes.color(a, R.color.text_value) else Color.WHITE
+        play.background = softRound(SOFT_PLAY, ink); play.imageTintList = ColorStateList.valueOf(ink)
+        skips.forEach { it.background = softRound(SOFT_SKIP, ink) }
+        progress?.progressTintList = ColorStateList.valueOf((ink and 0x00FFFFFF) or ((SOFT_PROGRESS * 255).toInt() shl 24))
+        (cornerView as? ImageView)?.let { it.background = softRound(SOFT_CORNER, ink); it.imageTintList = ColorStateList.valueOf(ink) }
+    }
+
     private fun paintAccent() {
+        if (Soft.on(a)) { softControls(); return }
         if (paintedAccent == accent) return
         paintedAccent = accent
         play.background = GradientDrawable().apply { cornerRadius = dp(38).toFloat(); setColor(accent) }
@@ -566,6 +587,12 @@ class MediaStyle private constructor(
 
     companion object {
         private const val LINE_GAP_DP = 10
+        /** Soft: rgba(18, 15, 22, .46) over the picture, the buttons' rounds and the progress in the texts' colour. */
+        internal const val SOFT_VEIL = 0x75120F16
+        private const val SOFT_PLAY = .24f
+        private const val SOFT_SKIP = .10f
+        internal const val SOFT_CORNER = .16f
+        private const val SOFT_PROGRESS = .88f
         /** The title's sizes on a card too short for its own, and the smallest artist line then. */
         private val FIT_TITLE_SP = floatArrayOf(42f, 36f, 30f, 26f, 22f)
         private const val FIT_ARTIST_SP = 18f

@@ -16,6 +16,9 @@ import app.mg4dash.car.VehicleState
 import app.mg4dash.R
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.Kit
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import java.util.Calendar
 import java.util.Locale
 
@@ -45,8 +48,8 @@ object ClimateHoldPanel {
             setPadding(kit.dp(32), kit.dp(22), kit.dp(32), kit.dp(22))
             // Solid background: the home screen must not show through
             background = GradientDrawable().apply {
-                setColor(kit.color(R.color.bg_bottom)); cornerRadius = a.resources.getDimension(R.dimen.radius_panel)
-                setStroke(kit.dp(1), kit.color(R.color.panel_border))
+                setColor(kit.color(R.color.bg_bottom)); corners(a, a.resources.getDimension(R.dimen.radius_panel), Soft.PANEL)
+                edge(a, kit.dp(1), kit.color(R.color.panel_border))
             }
         }
         shade.addView(panel, FrameLayout.LayoutParams(kit.dp(1320), -2, Gravity.CENTER))
@@ -63,7 +66,7 @@ object ClimateHoldPanel {
         // Left: the mode's main control (maximum duration, or start time)
         val left = kit.column().apply {
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(kit.color(R.color.button_idle)); cornerRadius = kit.dp(18).toFloat() }
+            background = GradientDrawable().apply { setColor(kit.color(R.color.button_idle)); corners(a, kit.dp(18).toFloat()) }
             setPadding(kit.dp(20), kit.dp(14), kit.dp(20), kit.dp(16))
         }
         body.addView(left, kit.lp(0, kit.dp(318), 1f))

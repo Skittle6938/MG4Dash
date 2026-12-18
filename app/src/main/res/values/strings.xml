@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Background</string>
     <string name="st_theme_accent">Button colour</string>
     <string name="st_more_colors">More colours…</string>
-    <string name="st_theme_desc">Battery green, heating orange, cooling cyan and alert red keep their meaning whatever the theme. MG4Radio follows the theme the next time the radio opens.</string>
+    <string name="st_theme_desc">Battery green, heating orange, cooling cyan and alert red keep their meaning whatever the theme. MG4Radio follows the theme the next time the radio opens. Soft style: no outlines, rounder shapes, what is on filled with the button colour. Until you choose one, the Simple home is Soft, the others Classic.</string>
     <string name="st_update">UPDATE</string>
     <string name="st_update_installed">Installed version: %1$s</string>
     <string name="st_update_desc">Checks the latest MG4Dash release on GitHub and installs it (internet connection needed). The screen restarts at the end of the installation.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Sync started: contacts and calls will appear in a few moments.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Light or dark</string>
+    <string name="st_look_style">Style</string>
+    <string name="st_look_classic">Classic</string>
+    <string name="st_look_soft">Soft</string>
     <string name="st_mode_auto">Auto (day / night)</string>
     <string name="st_mode_dark">Dark</string>
     <string name="st_mode_light">Light</string>

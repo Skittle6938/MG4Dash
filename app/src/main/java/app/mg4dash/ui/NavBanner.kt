@@ -28,9 +28,9 @@ class NavBanner(context: Context) : LinearLayout(context) {
         gravity = Gravity.CENTER_VERTICAL
         // Opaque background: the map and its title must not show through under the guidance
         background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = 16 * d
+            corners(context, 16 * d)
             setColor(Themes.color(context, R.color.bg_bottom))
-            setStroke((2 * d).toInt(), Themes.color(context, R.color.accent_action))
+            edge(context, (2 * d).toInt(), Themes.color(context, R.color.accent_action))
         }
         elevation = 8 * d
         setPadding((14 * d).toInt(), (10 * d).toInt(), (20 * d).toInt(), (10 * d).toInt())

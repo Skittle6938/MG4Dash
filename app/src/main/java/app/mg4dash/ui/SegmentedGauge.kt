@@ -20,7 +20,7 @@ class SegmentedGauge @JvmOverloads constructor(
     var value: Int = 0
         set(v) { if (field != v) { field = v; invalidate() } }
 
-    var onColor: Int = app.mg4dash.ui.Themes.color(context, R.color.accent_cold)
+    var onColor: Int = app.mg4dash.ui.Themes.color(context, R.color.fan)
         set(v) { if (field != v) { field = v; invalidate() } }
 
     /** Touching a slot: its index 0..segments-1 (null = non-touch gauge). */
@@ -92,17 +92,22 @@ class SegmentedGauge @JvmOverloads constructor(
     private val offColor = app.mg4dash.ui.Themes.color(context, R.color.gauge_off)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
-    private val gap = resources.displayMetrics.density * 4f
-    private val radius = resources.displayMetrics.density * 3f
+    /** Soft: pills, 22 dp high in the middle of the view (its touch area may be taller). */
+    private val soft = Soft.on(context)
+    private val gap = resources.displayMetrics.density * if (soft) 6f else 4f
+    private val radius = resources.displayMetrics.density * if (soft) 11f else 3f
+    private val pill = resources.displayMetrics.density * 22f
 
     override fun onDraw(canvas: Canvas) {
         val w = width - paddingLeft - paddingRight
         val h = height - paddingTop - paddingBottom
         if (w <= 0 || h <= 0) return
+        val top = if (soft) ((height - pill) / 2).coerceAtLeast(0f) else paddingTop.toFloat()
+        val bottom = if (soft) height - top else (paddingTop + h).toFloat()
         val segW = (w - gap * (segments - 1)) / segments
         for (i in 0 until segments) {
             val left = paddingLeft + i * (segW + gap)
-            rect.set(left, paddingTop.toFloat(), left + segW, (paddingTop + h).toFloat())
+            rect.set(left, top, left + segW, bottom)
             paint.color = if (value > i) onColor else offColor
             canvas.drawRoundRect(rect, radius, radius, paint)
         }

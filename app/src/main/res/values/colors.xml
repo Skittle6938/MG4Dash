@@ -29,4 +29,17 @@
     <!-- MG4Radio's line in the data counter: apart from every other line's colour -->
     <color name="du_radio">#FFFF4F9A</color>
     <color name="gauge_off">#FF262D3D</color>
+
+    <!-- Classic's values of what the style changes (Themes.color gives the current style's) -->
+    <color name="outline">#FF2A3142</color>
+    <color name="lit">#2696DFFF</color>
+    <color name="on_lit">#FF96DFFF</color>
+    <color name="lit_icon">#FF40C4FF</color>
+    <color name="icon">#FFFFFFFF</color>
+    <color name="idle_icon">#FFA0AEC0</color>
+    <color name="bar_icon">#FF40C4FF</color>
+    <color name="bar_idle">#FFA0AEC0</color>
+    <color name="fan">#FF00D2FF</color>
+    <color name="fan_icon">#FF00D2FF</color>
+    <color name="panel_warm">#D912161F</color>
 </resources>

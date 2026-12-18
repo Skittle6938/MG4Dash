@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_selected="true" android:color="?attr/mgAction" />
+    <item android:state_selected="true" android:color="?attr/mgBarIcon" />
     <item android:state_pressed="true" android:color="?attr/mgTextValue" />
-    <item android:color="?attr/mgTextSub" />
+    <item android:color="?attr/mgBarIdle" />
 </selector>

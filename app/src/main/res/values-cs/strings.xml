@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Pozadí</string>
     <string name="st_theme_accent">Barva tlačítek</string>
     <string name="st_more_colors">Další barvy…</string>
-    <string name="st_theme_desc">Zelená baterie, oranžový ohřev, azurové chlazení a červené upozornění si zachovávají svůj význam v jakémkoli motivu. MG4Radio převezme motiv při příštím otevření rádia.</string>
+    <string name="st_theme_desc">Zelená baterie, oranžový ohřev, azurové chlazení a červené upozornění si zachovávají svůj význam v jakémkoli motivu. MG4Radio převezme motiv při příštím otevření rádia. Styl Jemný: bez obrysů, kulatější tvary, zapnuté prvky vyplněné barvou tlačítek. Bez volby je Jednoduchá domovská obrazovka Jemná, ostatní Klasické.</string>
     <string name="st_update">AKTUALIZACE</string>
     <string name="st_update_installed">Nainstalovaná verze: %1$s</string>
     <string name="st_update_desc">Zkontroluje nejnovější verzi MG4Dash na GitHubu a nainstaluje ji (vyžaduje připojení k internetu). Na konci instalace se obrazovka restartuje.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Synchronizace spuštěna: kontakty a hovory se za chvíli zobrazí.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Světlý nebo tmavý</string>
+    <string name="st_look_style">Styl</string>
+    <string name="st_look_classic">Klasický</string>
+    <string name="st_look_soft">Jemný</string>
     <string name="st_mode_auto">Auto (den / noc)</string>
     <string name="st_mode_dark">Tmavý</string>
     <string name="st_mode_light">Světlý</string>

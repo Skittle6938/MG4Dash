@@ -7,6 +7,7 @@ import android.text.style.RelativeSizeSpan
 import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 
 /**
@@ -26,7 +27,8 @@ object AutoAirVolume {
         val sb = SpannableStringBuilder("$word  ")
         listOf("▂", "▄", "▆").forEachIndexed { i, s ->
             val st = sb.length; sb.append(s)
-            sb.setSpan(ForegroundColorSpan(Themes.color(c, if (i < bars) R.color.accent_action else R.color.text_disabled)), st, sb.length, 0)
+            // Soft: the chip's own colour, lit or not; only the missing bars are dimmed
+            if (i >= bars || !Soft.on(c)) sb.setSpan(ForegroundColorSpan(Themes.color(c, if (i < bars) R.color.accent_action else R.color.text_disabled)), st, sb.length, 0)
             sb.setSpan(RelativeSizeSpan(0.8f), st, sb.length, 0)
         }
         if (chip.text.toString() != sb.toString() || chip.tag != bars) { chip.text = sb; chip.tag = bars }

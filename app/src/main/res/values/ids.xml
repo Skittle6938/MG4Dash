@@ -12,4 +12,7 @@
     <!-- Last image and last tint written on a view (QuietViews) -->
     <item name="tag_shown_image" type="id" />
     <item name="tag_shown_tint" type="id" />
+    <!-- Soft style: a panel with the climate's warm gradient; a panel's own corner radius, in dp (the bar) -->
+    <item name="card_warm" type="id" />
+    <item name="card_radius" type="id" />
 </resources>

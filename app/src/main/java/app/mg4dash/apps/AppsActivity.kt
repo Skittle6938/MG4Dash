@@ -17,6 +17,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import app.mg4dash.R
 import app.mg4dash.system.Log
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.titleSpacing
 
 /**
  * List of installed apps (long press on "Home" in the dock), with open apps at the top
@@ -54,7 +56,7 @@ class AppsActivity : AppCompatActivity() {
         head.addView(TextView(this).apply {
             setText(R.string.apps_close_all); gravity = Gravity.CENTER
             setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setBackgroundResource(R.drawable.bg_chip); setPadding(dp(22), 0, dp(22), 0)
+            setBackgroundResource(R.drawable.bg_chip); Soft.onPage(this, R.drawable.bg_chip); setPadding(dp(22), 0, dp(22), 0)
             setOnClickListener { closeAll() }
         }, LinearLayout.LayoutParams(-2, dp(44)).apply { rightMargin = dp(6) })
         openSection.addView(head)
@@ -164,8 +166,8 @@ class AppsActivity : AppCompatActivity() {
 
     private fun sectionTitle(res: Int) = TextView(this).apply {
         setText(res); setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        letterSpacing = 0.12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        setPadding(dp(6), 0, 0, 0)
+        titleSpacing = 0.12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        setPadding(dp(6), 0, 0, 0); Soft.words(this)
     }
 
     private fun color(res: Int) = app.mg4dash.ui.Themes.color(this, res)

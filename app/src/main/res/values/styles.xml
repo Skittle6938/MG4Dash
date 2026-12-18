@@ -35,6 +35,59 @@
         <item name="mgActionBorder">#FF62CFFF</item>
         <item name="mgActionTint">#2640C4FF</item>
         <item name="mgSelectTint">#2696DFFF</item>
+        <!-- Classic: what is on is tinted and outlined -->
+        <item name="mgSoft">false</item>
+        <item name="mgRootStart">?attr/mgBgBottom</item>
+        <item name="mgOutline">?attr/mgPanelBorder</item>
+        <item name="mgPressedLine">?attr/mgSelect</item>
+        <item name="mgLit">?attr/mgSelectTint</item>
+        <item name="mgLitLine">?attr/mgSelect</item>
+        <item name="mgOnLit">?attr/mgSelect</item>
+        <item name="mgLitIcon">?attr/mgAction</item>
+        <item name="mgHeatLit">#26FF9100</item>
+        <item name="mgHeatLine">@color/accent_heat</item>
+        <item name="mgOnHeat">@color/accent_heat</item>
+        <item name="mgPlay">?attr/mgAction</item>
+        <item name="mgPlayEnd">?attr/mgActionDeep</item>
+        <item name="mgBarLit">?attr/mgActionTint</item>
+        <item name="mgBarIcon">?attr/mgAction</item>
+        <item name="mgBarIdle">?attr/mgTextSub</item>
+        <item name="mgIcon">?attr/mgTextValue</item>
+        <item name="mgOff">?attr/mgTextSub</item>
+        <item name="mgCold">@color/accent_cold</item>
+        <item name="mgHeat">@color/accent_heat</item>
+        <item name="mgEnergy">@color/accent_energy</item>
+        <item name="mgFan">@color/accent_cold</item>
+        <item name="mgFanIcon">@color/accent_cold</item>
+        <item name="mgPanelWarm">?attr/mgPanel</item>
+        <item name="mgRadiusPanel">@dimen/radius_panel</item>
+        <item name="mgRadiusButton">@dimen/radius_button</item>
+        <item name="mgRadiusBig">@dimen/radius_button</item>
+        <item name="mgRadiusChip">@dimen/radius_button</item>
+        <item name="mgRadiusPill">14dp</item>
+        <item name="mgRadiusBar">@dimen/radius_panel</item>
+        <item name="mgRadiusCell">@dimen/radius_button</item>
+    </style>
+
+    <!-- Soft (laid over the background and the button colour, with themes_soft.xml's colours): no outline, large round
+         corners, what is on shown by a full background. -->
+    <!-- Soft, light: a button straight on the page (ui/Soft.kt) -->
+    <style name="MgSoftOnPage"><item name="mgButtonIdle">?attr/mgPanel</item></style>
+    <style name="MgSoftShape">
+        <item name="mgSoft">true</item>
+        <item name="mgOutline">@android:color/transparent</item>
+        <item name="mgPressedLine">@android:color/transparent</item>
+        <item name="mgLitLine">@android:color/transparent</item>
+        <item name="mgHeatLine">@android:color/transparent</item>
+        <item name="mgActionBorder">@android:color/transparent</item>
+        <item name="mgLitIcon">?attr/mgOnLit</item>
+        <item name="mgRadiusPanel">36dp</item>
+        <item name="mgRadiusButton">30dp</item>
+        <item name="mgRadiusBig">32dp</item>
+        <item name="mgRadiusChip">28dp</item>
+        <item name="mgRadiusPill">28dp</item>
+        <item name="mgRadiusBar">48dp</item>
+        <item name="mgRadiusCell">32dp</item>
     </style>
 
     <style name="MG4Dialog" parent="android:Theme.Material.Dialog.Alert">
@@ -120,7 +173,7 @@
         <item name="android:background">@drawable/bg_button</item>
         <item name="android:padding">14dp</item>
         <item name="android:scaleType">fitCenter</item>
-        <item name="android:tint">?attr/mgTextValue</item>
+        <item name="android:tint">?attr/mgIcon</item>
     </style>
 
     <style name="Chip">

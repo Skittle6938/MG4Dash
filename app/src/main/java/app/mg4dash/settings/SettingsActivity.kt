@@ -1,5 +1,9 @@
 package app.mg4dash.settings
 
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
+import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.windowTextSize
 import android.app.AlertDialog
 import android.content.Context
@@ -130,7 +134,7 @@ class SettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12) })
         // Profiles (study v4, step 10): the current one, its menu on every tab
         top.addView(ProfileWindow.button(this, pageContext) { recreate() }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(16) })
-        top.addView(app.mg4dash.ui.Rows.closeButton(this) { finish() })
+        top.addView(app.mg4dash.ui.Rows.closeButton(this, Soft.idleOnPage(this)) { finish() })
         root.addView(top, LinearLayout.LayoutParams(-1, -2))
         root.addView(app.mg4dash.ui.Rows.divider(this), LinearLayout.LayoutParams(-1, maxOf(1, dp(1))).apply { bottomMargin = dp(12) })
         val pages = android.widget.FrameLayout(this)
@@ -217,14 +221,14 @@ class SettingsActivity : AppCompatActivity() {
         lateinit var paintStyle: () -> Unit
         fun styleMenu(v: View, big: Boolean) = app.mg4dash.ui.LayoutPicker.show(this, v,
             app.mg4dash.ui.HomeSlots.layoutOf(prefs, big).takeIf { (prefs.homeStyle == Prefs.STYLE_BIG) == big && prefs.homeStyle != 1 }, big = big) {
-            app.mg4dash.ui.HomeSlots.choose(prefs, it); paintStyle()
+            app.mg4dash.ui.HomeSlots.choose(prefs, it); paintStyle(); followHome()
         }
         val (layoutBtn) = choiceButtons(listOf(getString(R.string.st_style_standard) + "\u00A0▾"), { if (prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG) 0 else -1 }) {}
         layoutBtn.setOnClickListener { styleMenu(it, big = false) }
         // Grand affichage (accessibility): everything bigger; Settings itself keeps its size
         val (bigBtn) = choiceButtons(listOf(getString(R.string.st_style_big) + "\u00A0▾"), { if (prefs.homeStyle == Prefs.STYLE_BIG) 0 else -1 }) {}
         bigBtn.setOnClickListener { styleMenu(it, big = true) }
-        val (simpleBtn) = choiceButtons(listOf(getString(R.string.st_style_simple)), { if (prefs.homeStyle == 1) 0 else -1 }) { prefs.homeStyle = 1; paintStyle() }
+        val (simpleBtn) = choiceButtons(listOf(getString(R.string.st_style_simple)), { if (prefs.homeStyle == 1) 0 else -1 }) { prefs.homeStyle = 1; paintStyle(); followHome() }
         row(style, layoutBtn, bigBtn, simpleBtn)
         fun toHome(extra: String) {
             startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java).putExtra(extra, true)
@@ -288,6 +292,11 @@ class SettingsActivity : AppCompatActivity() {
         dropdown(theme, getString(R.string.st_theme_mode), listOf(R.string.st_mode_auto, R.string.st_mode_dark, R.string.st_mode_light).map { getString(it) }, { prefs.themeMode }) {
             if (prefs.themeMode != it) { prefs.themeMode = it; onThemeChanged() }
         }
+        dropdown(theme, getString(R.string.st_look_style), listOf(R.string.st_look_classic, R.string.st_look_soft).map { getString(it) }, { if (prefs.softStyle) 1 else 0 }) {
+            val before = prefs.softStyle
+            prefs.themeStyle = it + 1
+            if (prefs.softStyle != before) onThemeChanged()
+        }
         // Background and button colour side by side
         val colors = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val bgCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -312,10 +321,13 @@ class SettingsActivity : AppCompatActivity() {
         val auto = prefs.themeMode == 0
         (0 until night.childCount).map { night.getChildAt(it) }.forEach { it.alpha = if (auto) 1f else 0.4f; it.isEnabled = auto }
         tab.advanced += night to 1
-        dropdown(theme, getString(R.string.st_panel_outline), listOf(R.string.st_panel_fade, R.string.st_panel_full, R.string.st_panel_none).map { getString(it) }, { prefs.panelOutline }) {
-            if (prefs.panelOutline != it) { prefs.panelOutline = it; recreate() }
+        // No outline in Soft
+        if (!prefs.softStyle) {
+            dropdown(theme, getString(R.string.st_panel_outline), listOf(R.string.st_panel_fade, R.string.st_panel_full, R.string.st_panel_none).map { getString(it) }, { prefs.panelOutline }) {
+                if (prefs.panelOutline != it) { prefs.panelOutline = it; recreate() }
+            }
+            tab.advancedLast(theme)
         }
-        tab.advancedLast(theme)
         explain(theme, R.string.st_theme, getString(R.string.st_theme_desc))
         val bright = panel(tab.left, getString(R.string.br_title))
         brightnessSetting(bright)
@@ -1118,7 +1130,7 @@ class SettingsActivity : AppCompatActivity() {
         if (b.tag != ALWAYS) b.visibility = if (on) View.VISIBLE else View.GONE
         if (on) {
             val accent = TypedValue().also { theme.resolveAttribute(R.attr.mgSelect, it, true) }.data
-            val tint = android.graphics.drawable.GradientDrawable().apply { setColor((accent and 0x00ffffff) or 0x1f000000); cornerRadius = dp(10).toFloat() }
+            val tint = android.graphics.drawable.GradientDrawable().apply { setColor((accent and 0x00ffffff) or 0x1f000000); corners(this@SettingsActivity, dp(10).toFloat()) }
             val bar = android.graphics.drawable.GradientDrawable().apply { setColor(accent); cornerRadius = dp(2).toFloat() }
             line.background = android.graphics.drawable.LayerDrawable(arrayOf(tint, bar)).apply {
                 setLayerSize(1, dp(4), -1); setLayerGravity(1, Gravity.START or Gravity.FILL_VERTICAL)
@@ -1679,6 +1691,9 @@ class SettingsActivity : AppCompatActivity() {
         d = app.mg4dash.ui.Windows.show(this, title, content, sub = getString(R.string.bg_screen, sw, sh), widthDp = 1000)
     }
 
+    /** Until a style is chosen it follows the home (Soft on Simple): drawn again at once. */
+    private fun followHome() { if (prefs.softStyle != Soft.on(this)) onThemeChanged() }
+
     private fun onThemeChanged() {
         app.mg4dash.ui.Themes.publish(this)
         recreate()
@@ -1979,15 +1994,17 @@ class SettingsActivity : AppCompatActivity() {
 
     /** A tab in the banner: a button, tinted and outlined in the theme's colour when chosen. */
     private fun tabButton(label: String): TextView = TextView(pageContext).apply {
-        fun shape(fill: Int, line: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(fill); cornerRadius = dp(14).toFloat(); setStroke(dp(2), line) }
+        fun shape(fill: Int, line: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(fill); corners(this@SettingsActivity, dp(14).toFloat()); edge(this@SettingsActivity, dp(2), line) }
         val select = app.mg4dash.ui.Themes.select(this@SettingsActivity)
         background = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_selected), shape((select and 0x00ffffff) or 0x26000000, select))
+            addState(intArrayOf(android.R.attr.state_selected), shape(Soft.lit(this@SettingsActivity, (select and 0x00ffffff) or 0x26000000), select))
             addState(intArrayOf(android.R.attr.state_pressed), shape(color(R.color.button_pressed), color(R.color.panel_border)))
-            addState(intArrayOf(), shape(color(R.color.button_idle), color(R.color.panel_border)))
+            addState(intArrayOf(), shape(Soft.idleOnPage(this@SettingsActivity), color(R.color.panel_border)))
         }
         text = label; gravity = Gravity.CENTER; maxLines = 1; setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_SP)
-        minWidth = dp(164); setPadding(dp(20), 0, dp(20), 0); setTextColor(color(R.color.text_value))
+        minWidth = dp(164); setPadding(dp(20), 0, dp(20), 0)
+        setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
+            intArrayOf(Soft.onLit(this@SettingsActivity, color(R.color.text_value)), color(R.color.text_value))))
         isClickable = true
     }
 
@@ -2038,7 +2055,7 @@ class SettingsActivity : AppCompatActivity() {
         buttons = labels.mapIndexed { i, l -> button(l) { onPick(i); paint() }.apply {
             setBackgroundResource(R.drawable.bg_chip)
             setTextColor(androidx.core.content.ContextCompat.getColorStateList(this@SettingsActivity, R.color.chip_text))
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0.04f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); titleSpacing = 0.04f
         } }
         paint()
         return buttons.toTypedArray()

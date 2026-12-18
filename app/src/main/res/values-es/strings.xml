@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Fondo</string>
     <string name="st_theme_accent">Color de los botones</string>
     <string name="st_more_colors">Más colores…</string>
-    <string name="st_theme_desc">El verde de la batería, el naranja de la calefacción, el cian del frío y el rojo de las alertas mantienen su significado con cualquier tema. MG4Radio sigue el tema la próxima vez que se abra la radio.</string>
+    <string name="st_theme_desc">El verde de la batería, el naranja de la calefacción, el cian del frío y el rojo de las alertas mantienen su significado con cualquier tema. MG4Radio sigue el tema la próxima vez que se abra la radio. Estilo Suave: sin contornos, formas más redondas, lo activo relleno con el color de los botones. Sin elección, el inicio Sencillo es Suave y los demás Clásico.</string>
     <string name="st_update">ACTUALIZACIÓN</string>
     <string name="st_update_installed">Versión instalada: %1$s</string>
     <string name="st_update_desc">Comprueba la última versión de MG4Dash en GitHub y la instala (se necesita conexión a internet). La pantalla se reinicia al final de la instalación.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Sincronización iniciada: los contactos y las llamadas aparecerán en unos instantes.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Claro u oscuro</string>
+    <string name="st_look_style">Estilo</string>
+    <string name="st_look_classic">Clásico</string>
+    <string name="st_look_soft">Suave</string>
     <string name="st_mode_auto">Auto (día / noche)</string>
     <string name="st_mode_dark">Oscuro</string>
     <string name="st_mode_light">Claro</string>

@@ -2,6 +2,7 @@ package app.mg4dash.system
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.mg4dash.ui.Soft
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -560,6 +561,12 @@ class Prefs(context: Context) {
     var themeAccent: Int
         get() = sp.getInt("theme_accent", app.mg4dash.ui.Themes.DEFAULT_ACCENT)
         set(v) = sp.edit().putInt("theme_accent", v).commit().let { }
+    /** Style of every screen: 0 = never chosen (it follows the home), 1 = Classic, 2 = Soft. */
+    var themeStyle: Int
+        get() = sp.getInt("theme_style", 0)
+        set(v) = sp.edit().putInt("theme_style", v).commit().let { }
+    /** The style shown: the one chosen; until then Soft on the Simple home, Classic on the others. */
+    val softStyle: Boolean get() = when (themeStyle) { 1 -> false; 2 -> true; else -> homeStyle == 1 }
 
     /**
      * Shortcuts menu (pulled down from the top of the screen), on by default: it also hides MG's fog light button

@@ -76,7 +76,7 @@ internal object ValetBanner {
             background = GradientDrawable().apply {
                 setColor(0xF712161F.toInt())
                 cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(30).toFloat(), dp(30).toFloat(), dp(30).toFloat(), dp(30).toFloat())
-                setStroke(1, col(R.color.panel_border))
+                edge(c, 1, col(R.color.panel_border))
             }
             isClickable = true
         }
@@ -93,11 +93,11 @@ internal object ValetBanner {
         fun button(label: Int, filled: Boolean, onClick: () -> Unit) = TextView(c).apply {
             text = c.getString(label); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(if (filled) 0xFFFFFFFF.toInt() else col(R.color.text_value))
+            setTextColor(if (filled) Soft.onLit(c, 0xFFFFFFFF.toInt()) else col(R.color.text_value))
             setPadding(dp(28), 0, dp(28), 0)
             background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                if (filled) setColor(accent) else { setColor(col(R.color.button_idle)); setStroke(1, col(R.color.panel_border)) }
+                corners(c, dp(18).toFloat(), Soft.BUTTON)
+                if (filled) setColor(Soft.lit(c, accent)) else { setColor(col(R.color.button_idle)); edge(c, 1, col(R.color.panel_border)) }
             }
             setOnClickListener { onClick() }
         }

@@ -21,7 +21,12 @@ import app.mg4dash.ui.ChargeChart
 import app.mg4dash.ui.ChargePrice
 import app.mg4dash.ui.ChargeText
 import app.mg4dash.ui.PageActivity
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.TripText
+import app.mg4dash.ui.caps
+import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -66,12 +71,12 @@ class ChargeActivity : PageActivity() {
     private inner class Tile(highlight: Boolean) {
         val view: LinearLayout = kit.column().apply {
             background = GradientDrawable().apply {
-                cornerRadius = kit.dp(16).toFloat()
-                setColor(kit.color(R.color.panel_raised)); setStroke(1, kit.color(R.color.panel_border))
+                corners(this@ChargeActivity, kit.dp(16).toFloat())
+                setColor(kit.color(R.color.panel_raised)); edge(this@ChargeActivity, 1, kit.color(R.color.panel_border))
             }
             setPadding(kit.dp(14), kit.dp(12), kit.dp(14), kit.dp(10))
         }
-        val title: TextView = kit.text("", 13f, R.color.text_title).apply { letterSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        val title: TextView = kit.text("", 13f, R.color.text_title).apply { titleSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
         // A long value ("385 V · 285 A") gets smaller to fit, rather than cut
         val value: TextView = kit.text("—", 32f, light = true).apply {
             isSingleLine = true
@@ -82,8 +87,8 @@ class ChargeActivity : PageActivity() {
             set(v) {
                 field = v
                 (view.background as GradientDrawable).apply {
-                    if (v != null) { setColor((v and 0x00FFFFFF) or (0x24 shl 24)); setStroke(kit.dp(2), (v and 0x00FFFFFF) or (0x90 shl 24)) }
-                    else { setColor(kit.color(R.color.panel_raised)); setStroke(1, kit.color(R.color.panel_border)) }
+                    if (v != null) { setColor((v and 0x00FFFFFF) or (0x24 shl 24)); edge(this@ChargeActivity, kit.dp(2), (v and 0x00FFFFFF) or (0x90 shl 24)) }
+                    else { setColor(kit.color(R.color.panel_raised)); edge(this@ChargeActivity, 1, kit.color(R.color.panel_border)) }
                 }
                 value.setTextColor(v ?: kit.color(R.color.text_value))
             }
@@ -94,7 +99,7 @@ class ChargeActivity : PageActivity() {
             view.addView(sub)
             if (highlight) accent = null
         }
-        fun set(t: String, v: CharSequence, s: String) { title.text = t.uppercase(); value.text = v; sub.text = s }
+        fun set(t: String, v: CharSequence, s: String) { title.text = t.caps(this@ChargeActivity); value.text = v; sub.text = s }
     }
 
     private fun setBySoc(v: Boolean) {
@@ -103,9 +108,9 @@ class ChargeActivity : PageActivity() {
     }
 
     private fun chip(label: String, color: Int = R.color.text_value, onClick: () -> Unit) = kit.text(label, 16f, color).apply {
-        gravity = Gravity.CENTER; isSingleLine = true; letterSpacing = .04f
+        gravity = Gravity.CENTER; isSingleLine = true; titleSpacing = .04f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        background = GradientDrawable().apply { setColor(kit.color(R.color.button_idle)); cornerRadius = kit.dp(14).toFloat(); setStroke(1, kit.color(R.color.panel_border)) }
+        background = GradientDrawable().apply { setColor(Soft.idleOnPage(this@ChargeActivity)); corners(this@ChargeActivity, kit.dp(14).toFloat()); edge(this@ChargeActivity, 1, kit.color(R.color.panel_border)) }
         setPadding(kit.dp(18), 0, kit.dp(18), 0)
         setOnClickListener { onClick() }
     }
@@ -116,7 +121,7 @@ class ChargeActivity : PageActivity() {
         // Header: the kind, its name and place, then Limit, price, the charge button, History
         val info = kit.row()
         badge = kit.text("", 14f).apply {
-            setPadding(kit.dp(8), kit.dp(3), kit.dp(8), kit.dp(3)); typeface = android.graphics.Typeface.DEFAULT_BOLD; letterSpacing = .08f
+            setPadding(kit.dp(8), kit.dp(3), kit.dp(8), kit.dp(3)); typeface = android.graphics.Typeface.DEFAULT_BOLD; titleSpacing = .08f
         }
         info.addView(badge)
         headTitle = kit.text("", 20f).apply { isSingleLine = true }
@@ -154,7 +159,7 @@ class ChargeActivity : PageActivity() {
         // Right: the curve
         val right = kit.panel()
         val top = kit.row()
-        chartTitle = kit.text("", 14f, R.color.text_title).apply { letterSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        chartTitle = kit.text("", 14f, R.color.text_title).apply { titleSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
         top.addView(chartTitle)
         legend = kit.text("", 14f, R.color.text_sub).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
         top.addView(legend, kit.lp(0, -2, 1f, l = 16))
@@ -237,7 +242,7 @@ class ChargeActivity : PageActivity() {
         actionChip.isEnabled = !busy; actionChip.alpha = if (busy) .5f else 1f
         val c = ChargeButton.color(this, car)
         actionChip.setTextColor(c)
-        (actionChip.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); setStroke(kit.dp(2), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
+        (actionChip.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); edge(this@ChargeActivity, kit.dp(2), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
     }
 
     private fun paint() {
@@ -249,7 +254,7 @@ class ChargeActivity : PageActivity() {
         if (s != null) {
             badge.text = ChargeText.badge(s.kind)
             badge.setTextColor(c)
-            badge.background = GradientDrawable().apply { cornerRadius = kit.dp(8).toFloat(); setColor((c and 0x00FFFFFF) or (0x22 shl 24)); setStroke(1, (c and 0x00FFFFFF) or (0x66 shl 24)) }
+            badge.background = GradientDrawable().apply { cornerRadius = kit.dp(8).toFloat(); setColor((c and 0x00FFFFFF) or (0x22 shl 24)); edge(this@ChargeActivity, 1, (c and 0x00FFFFFF) or (0x66 shl 24)) }
         }
         headTitle.text = when {
             s == null -> getString(R.string.chg_none_yet)
@@ -280,12 +285,12 @@ class ChargeActivity : PageActivity() {
         bySocBtn.isSelected = bySoc; byTimeBtn.isSelected = !bySoc
         listOf(bySocBtn to bySoc, byTimeBtn to !bySoc).forEach { (b, on) ->
             (b.background as GradientDrawable).apply {
-                setColor(if (on) (c and 0x00FFFFFF) or (0x26 shl 24) else kit.color(R.color.button_idle))
-                setStroke(if (on) kit.dp(2) else 1, if (on) c else kit.color(R.color.panel_border))
+                setColor(if (on) Soft.lit(this@ChargeActivity, (c and 0x00FFFFFF) or (0x26 shl 24)) else kit.color(R.color.button_idle))
+                edge(this@ChargeActivity, if (on) kit.dp(2) else 1, if (on) c else kit.color(R.color.panel_border))
             }
-            b.setTextColor(if (on) c else kit.color(R.color.text_sub))
+            b.setTextColor(if (on) Soft.onLit(this, c) else kit.color(R.color.text_sub))
         }
-        chartTitle.text = getString(if (bySoc) R.string.chg_curve_by_soc else R.string.chg_curve_by_time).uppercase()
+        chartTitle.text = getString(if (bySoc) R.string.chg_curve_by_soc else R.string.chg_curve_by_time).caps(this@ChargeActivity)
         legend.text = chart.compare?.let { p ->
             val t = p.tenToEighty?.let { m -> " (" + getString(R.string.chg_10_80_in, ChargeText.minutes(this, Math.round(m).toLong())) + ")" } ?: ""
             getString(R.string.chg_compare_legend, java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(p.start))) + t

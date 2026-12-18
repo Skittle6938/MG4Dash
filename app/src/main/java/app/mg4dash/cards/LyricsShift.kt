@@ -11,6 +11,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.media.LyricsChoices
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.Themes
 
 /**
@@ -57,7 +60,7 @@ internal class LyricsShift(c: Context, private val big: Boolean, private val shi
 
     private fun round(stroke: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL; setColor(Themes.color(context, R.color.button_idle))
-        setStroke((1.5f * d).toInt().coerceAtLeast(1), stroke)
+        edge(context, (1.5f * d).toInt().coerceAtLeast(1), stroke)
     }
 
     /** Shows [shiftMs]: "+1,0 s" in the theme's colour, grey at 0. */
@@ -67,7 +70,7 @@ internal class LyricsShift(c: Context, private val big: Boolean, private val shi
         val tint = if (shiftMs != 0L) Themes.select(context) else Themes.color(context, R.color.text_sub)
         count.setTextColor(tint)
         count.background = GradientDrawable().apply {
-            cornerRadius = dp(20).toFloat(); setColor(0); setStroke((1.5f * d).toInt().coerceAtLeast(1), tint)
+            corners(context, dp(20).toFloat(), Soft.BUTTON); setColor(if (Soft.on(context)) Themes.color(context, R.color.button_idle) else 0); edge(context, (1.5f * d).toInt().coerceAtLeast(1), tint)
         }
         saved.visibility = if (shiftMs != 0L) View.VISIBLE else View.INVISIBLE
     }

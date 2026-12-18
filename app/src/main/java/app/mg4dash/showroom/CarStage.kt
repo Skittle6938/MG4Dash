@@ -13,6 +13,10 @@ import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.Themes
+import app.mg4dash.ui.caps
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
+import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.put
 
 /**
@@ -32,7 +36,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
     private val gearView = GearView(context, kit)
     private val gearBox = kit.column().apply {
         gravity = Gravity.END; visibility = View.GONE
-        addView(kit.text(context.getString(R.string.sr_gear).uppercase(), 17f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true },
+        addView(kit.text(context.getString(R.string.sr_gear).caps(context), 17f, R.color.text_title).apply { titleSpacing = .1f; isSingleLine = true },
             kit.lp(-2, -2).apply { gravity = Gravity.END })
         addView(gearView, kit.lp(-2, -2, t = 2))
     }
@@ -43,7 +47,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         gearView.gear = g
         gearBox.visibility = if (g != null) View.VISIBLE else View.GONE
     }
-    internal val title = kit.text("", 17f, R.color.text_title).apply { letterSpacing = .1f; isSingleLine = true }
+    internal val title = kit.text("", 17f, R.color.text_title).apply { titleSpacing = .1f; isSingleLine = true }
     internal val name = kit.text("", 20f, R.color.text_sub).apply { isSingleLine = true }
     /** The model and the paint's name, above the car: moved and shown with it, both lines in the same frame (07/12). */
     internal val head = kit.column()
@@ -51,7 +55,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
     val rear = TyreLabel(context.getString(R.string.sr_rear_tyres))
     private val hint = kit.text(context.getString(R.string.sr_touch_hint) + "   |   " + context.getString(R.string.sr_long_hint), 17f, R.color.text_sub).apply {
         // Theme colours: the light theme's text was on a background of its own colour (26/11)
-        background = GradientDrawable().apply { setColor(Themes.color(context, R.color.panel_raised)); cornerRadius = kit.dp(20).toFloat(); setStroke(1, Themes.color(context, R.color.panel_border)) }
+        background = GradientDrawable().apply { setColor(Themes.color(context, R.color.panel_raised)); corners(context, kit.dp(20).toFloat()); edge(context, 1, Themes.color(context, R.color.panel_border)) }
         setPadding(kit.dp(16), kit.dp(8), kit.dp(16), kit.dp(8))
         setOnClickListener { onStyle() }
     }
@@ -65,7 +69,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         private var wheelX = 0f
 
         init {
-            view.addView(kit.text(t.uppercase(), 17f, R.color.text_title).apply { letterSpacing = .1f }, kit.lp(-2, -2))
+            view.addView(kit.text(t.caps(context), 17f, R.color.text_title).apply { titleSpacing = .1f }, kit.lp(-2, -2))
             val r = kit.row()
             r.addView(left.view, kit.lp(-2, -2))
             r.addView(View(context).apply { setBackgroundColor(Themes.color(context, R.color.panel_border)) }, kit.lp(1, kit.dp(38), l = 16, r = 16))
@@ -149,7 +153,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
 
     /** The car changed (view, paint, version): placed and painted again. */
     fun refresh() {
-        title.text = "MG4 ${look.version.label}".uppercase()
+        title.text = "MG4 ${look.version.label}".caps(context)
         name.text = look.name(context)
         requestLayout(); place()
     }

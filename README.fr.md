@@ -464,6 +464,8 @@ Les étoiles peuvent aussi ouvrir, fermer ou arrêter toutes les vitres, et la p
 
 **Thème** (Réglages › **Apparence**) : **Auto (jour / nuit)** (par défaut, suit les feux de la voiture ; le réglage jour / nuit de la voiture ne compte qu'au démarrage, le temps de lire les feux), **Sombre** ou **Clair**. En Auto, *Nuit après le coucher du soleil* (activé par défaut) passe en sombre du coucher au lever du soleil à la position de la voiture, calculé sur l'autoradio. Le changement attend que les feux soient stables et se fait en fondu.
 
+**Style** (Réglages › **Apparence**) : **Classique**, avec des contours et des angles serrés, ou **Doux**, sans contour, aux grands arrondis, les boutons allumés en fond plein. Sans choix, l'accueil Épuré est en Doux et les autres en Classique ; un choix vaut ensuite pour tous les accueils, pages et fenêtres, aux mêmes couleurs.
+
 **Couleurs** : 24 fonds et 24 couleurs de boutons, les premières sur l'onglet et *Plus de couleurs…* pour toute la grille. Elles s'appliquent à toutes les pages et à [MG4Radio](https://github.com/Skittle6938/MG4Radio). Le vert batterie, l'orange chauffage, le cyan froid et le rouge alerte gardent leur sens.
 
 ### Images de fond et écran de démarrage

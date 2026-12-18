@@ -464,6 +464,8 @@ The stars can also open, close or stop all the windows, and the Vehicle page has
 
 **Theme** (Settings › **Look**): **Auto** (default, follows the car's lights; the car's own day/night setting only counts at start-up, until the lights are read), **Dark** or **Light**. In Auto, *Night after sunset* (on by default) makes it dark from sunset to sunrise at the car's position, computed on the head unit. The switch waits for stable lights and fades smoothly.
 
+**Style** (Settings › **Look**): **Classic**, with outlines and tight corners, or **Soft**, without outlines, with large corners and buttons filled when they are on. Until you choose, the Simple home is in Soft and the others in Classic; a choice then applies to every home, page and window, with the same colours.
+
 **Colours**: 24 backgrounds and 24 button colours, the first ones on the tab and *More colours…* for the whole grid. They apply to every page and to [MG4Radio](https://github.com/Skittle6938/MG4Radio). Battery green, heating orange, cooling cyan and alert red keep their meaning.
 
 ### Background pictures and startup screen

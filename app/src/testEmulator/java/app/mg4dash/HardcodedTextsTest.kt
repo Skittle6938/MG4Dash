@@ -29,6 +29,9 @@ class HardcodedTextsTest {
         "system/ProfileAtReady.kt" to "val why",              // log reasons
         "system/SaicLog.kt" to "\"every 30 min\"",
         "system/WifiFirst.kt" to "evaluate(\"every",
+        "ui/Soft.kt" to "val KEPT",                           // words recognised to keep their capitals, never shown
+        "ui/Soft.kt" to "val GERMAN",
+        "ui/Soft.kt" to "w == \"AUTO\"",
     )
 
     private val literal = Regex(""""(?:[^"\\]|\\.)*"""")

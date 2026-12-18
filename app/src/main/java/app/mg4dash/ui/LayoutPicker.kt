@@ -62,8 +62,8 @@ object LayoutPicker {
             orientation = LinearLayout.VERTICAL
             // Opaque, in the theme's neutral colours: the edit mode's boxes do not show through
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = activity.resources.getDimension(R.dimen.radius_panel)
-                setColor(Themes.color(activity, R.color.bg_top)); setStroke(dp(2), Themes.color(activity, R.color.panel_border))
+                corners(activity, activity.resources.getDimension(R.dimen.radius_panel), Soft.PANEL)
+                setColor(Themes.color(activity, R.color.bg_top)); edge(activity, dp(2), Themes.color(activity, R.color.panel_border))
             }
             setPadding(dp(10), dp(12), dp(10), dp(14))
             elevation = 12 * d
@@ -73,7 +73,7 @@ object LayoutPicker {
             setOnDismissListener { Fullscreen.apply(activity) }
         }
         box.addView(TextView(activity).apply {
-            text = activity.getString(R.string.ly_title).uppercase(); letterSpacing = 0.12f
+            text = activity.getString(R.string.ly_title).caps(activity); titleSpacing = 0.12f
             setTextColor(Themes.color(activity, R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setPadding(dp(14), 0, 0, dp(6))
         })
@@ -92,9 +92,9 @@ object LayoutPicker {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(glyph(activity, layout, 60, 36), null, if (layout == current) tick(activity) else null, null)
                     compoundDrawablePadding = dp(18)
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(14).toFloat()
-                        setColor(Themes.color(activity, if (layout == current) R.color.button_pressed else R.color.button_idle))
-                        if (layout == current) setStroke(dp(2), Themes.select(activity))   // the accent chosen in Settings › Look
+                        corners(activity, dp(14).toFloat())
+                        setColor(if (layout == current) Soft.lit(activity, Themes.color(activity, R.color.button_pressed)) else Themes.color(activity, R.color.button_idle))
+                        if (layout == current) edge(activity, dp(2), Themes.select(activity))   // the accent chosen in Settings › Look
                     }
                     setOnClickListener { popup.dismiss(); onPick(layout) }
                 }

@@ -1,5 +1,8 @@
 package app.mg4dash.radar
 
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.windowTextSize
 import android.app.Activity
 import android.content.res.ColorStateList
@@ -132,8 +135,8 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         val margins = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         fun paintSeg() = segChips.forEachIndexed { i, c ->
             val on = i == prefs.radarThresholdMode.ordinal
-            c.setTextColor(if (on) sel else col(R.color.text_sub))
-            c.background = if (on) GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor((sel and 0x00FFFFFF) or 0x24000000); setStroke(dp(2), sel) } else null
+            c.setTextColor(if (on) Soft.onLit(a, sel) else col(R.color.text_sub))
+            c.background = if (on) GradientDrawable().apply { corners(a, dp(12).toFloat(), 24); setColor(Soft.lit(a, (sel and 0x00FFFFFF) or 0x24000000)); edge(a, dp(2), sel) } else null
         }
         fun showMargins() {
             margins.removeAllViews()
@@ -189,7 +192,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
             right.addView(vol, LinearLayout.LayoutParams(dp(150), -2).apply { leftMargin = dp(14) })
             right.addView(TextView(a).apply {
                 text = "▶"; gravity = Gravity.CENTER; windowTextSize(20f); setTextColor(sel)
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), sel) }
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; if (Soft.on(a)) setColor(col(R.color.button_pressed)); edge(a, dp(2), sel) }
                 contentDescription = a.getString(R.string.rp_play)
                 setOnClickListener { RadarAlert.play(a, k) }
             }, LinearLayout.LayoutParams(dp(Rows.CONTROL_DP), dp(Rows.CONTROL_DP)).apply { leftMargin = dp(14) })

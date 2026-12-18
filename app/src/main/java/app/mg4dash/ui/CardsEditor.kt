@@ -88,7 +88,11 @@ object CardsEditor {
         // The accent chosen in Settings › Look on the ticked widgets, the buttons and the frames; the rest neutral
         private val accent = Themes.select(context)
         /** A light touch of the accent (owner's choice): a tint, the outline and the text, as the Settings tabs. */
-        private val tint = accent and 0x00FFFFFF or (0x2E shl 24)
+        private val tint = Soft.lit(context, accent and 0x00FFFFFF or (0x2E shl 24))
+        /** What is written on [tint]; a filled button or number, and what is written on it. */
+        private val onTint = Soft.onLit(context, accent)
+        private val full = Soft.lit(context, accent)
+        private val onFull = Soft.onLit(context, ON_ACCENT)
         /** The places' thin outline: the accent at about 35 %. */
         private val outline = accent and 0x00FFFFFF or (0x59 shl 24)
         private val line15 = maxOf(1, (1.5f * d).toInt())
@@ -120,9 +124,9 @@ object CardsEditor {
             fun sized(dr: Drawable, w: Int, h: Int = w) = dr.apply { setBounds(0, 0, w, h) }
             fun button(icon: Drawable, label: Int, go: Boolean, onClick: (View) -> Unit) = TextView(context).apply {
                 gravity = Gravity.CENTER
-                val fg = if (go) ON_ACCENT else ink
+                val fg = if (go) onFull else ink
                 setTextColor(fg); typeface = MEDIUM
-                background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(if (go) accent else idle) }
+                background = GradientDrawable().apply { corners(context, dp(16).toFloat()); setColor(if (go) full else idle) }
                 text = context.getString(label)
                 setCompoundDrawables(null, icon, null, null); compoundDrawablePadding = dp(if (small) 6 else 2)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 17f else 20f)
@@ -136,7 +140,7 @@ object CardsEditor {
                 setOnClickListener { onClick(it) }
             }
             fun vector(res: Int, tint: Int) = sized(context.getDrawable(res)!!.mutate().apply { setTint(tint) }, dp(26))
-            val done = button(vector(R.drawable.ic_check, ON_ACCENT), R.string.wc_done, true) { done() }
+            val done = button(vector(R.drawable.ic_check, onFull), R.string.wc_done, true) { done() }
             val reset = button(vector(R.drawable.ic_reset, ink), R.string.wc_reset, false) { v ->
                 SourceMenu.confirm(activity, v, context.getString(R.string.wc_reset_confirm), context.getString(R.string.wc_reset)) {
                     HomeSlots.reset(prefs, layout); render(); onChange()
@@ -179,7 +183,7 @@ object CardsEditor {
                 profile?.let { controls.addView(it, LinearLayout.LayoutParams(w + dp(8), -2)) }
             } else {
                 // Over the bar's own buttons, in a row in the same order
-                controls.background = GradientDrawable().apply { cornerRadius = resources.getDimension(R.dimen.radius_panel); setColor(ground or (0xFF shl 24)) }
+                controls.background = GradientDrawable().apply { corners(context, resources.getDimension(R.dimen.radius_panel), Soft.PANEL); setColor(ground or (0xFF shl 24)) }
                 controls.setPadding(dp(16), dp(4), dp(16), dp(4))
                 listOf(done, reset, pick).forEachIndexed { i, b ->
                     controls.addView(b, LinearLayout.LayoutParams(dp(130), -1).apply { if (i > 0) leftMargin = dp(12); topMargin = dp(2); bottomMargin = dp(2) })
@@ -247,8 +251,8 @@ object CardsEditor {
             (android.graphics.Color.blue(a) + android.graphics.Color.blue(b)) / 2)
 
         private fun rounded(radius: Int, fill: Int, stroke: Int? = null) = GradientDrawable().apply {
-            cornerRadius = dp(radius).toFloat(); setColor(fill)
-            stroke?.let { setStroke(line15, it) }
+            corners(context, dp(radius).toFloat(), if (radius < 12) 24 else Soft.TILE); setColor(fill)
+            stroke?.let { edge(context, line15, it) }
         }
 
         /**
@@ -259,8 +263,8 @@ object CardsEditor {
             box.removeAllViews()
             box.setPadding(dp(16), dp(12), dp(16), dp(12))
             box.background = GradientDrawable().apply {
-                cornerRadius = resources.getDimension(R.dimen.radius_panel)
-                setColor(panel); setStroke(line15, outline)
+                corners(context, resources.getDimension(R.dimen.radius_panel), Soft.PANEL)
+                setColor(panel); edge(context, line15, outline)
             }
             val id = t.slot.id
             val size = t.slot.size
@@ -369,7 +373,7 @@ object CardsEditor {
          */
         private fun tile(card: Card, order: Int, elsewhere: String?, wide: Boolean, onClick: () -> Unit) = FrameLayout(context).apply {
             val on = order > 0
-            val fg = when { on -> accent; elsewhere != null -> sub; else -> ink }
+            val fg = when { on -> onTint; elsewhere != null -> sub; else -> ink }
             background = if (on) rounded(14, tint, accent) else rounded(14, idle)
             val icon = context.getDrawable(card.icon)!!.mutate().apply { setTint(fg); val s = dp(if (wide) 26 else 22); setBounds(0, 0, s, s) }
             // Every size (29/11): the icon above, the name below over the tile's whole width, on one or two lines;
@@ -398,8 +402,8 @@ object CardsEditor {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = rounded(14, raised); setPadding(dp(20), dp(8), dp(20), dp(8))
             addView(FrameLayout(context).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tint); setStroke(line15, accent) }
-                addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_play); setColorFilter(accent) },
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tint); edge(context, line15, accent) }
+                addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_play); setColorFilter(onTint) },
                     LayoutParams(dp(36), dp(36), Gravity.CENTER))
             }, LinearLayout.LayoutParams(dp(78), dp(78)))
             addView(LinearLayout(context).apply {
@@ -441,7 +445,7 @@ object CardsEditor {
             labels.forEachIndexed { i, l ->
                 val on = i == selected
                 addView(TextView(context).apply {
-                    text = l; setTextColor(if (on) accent else sub); typeface = MEDIUM
+                    text = l; setTextColor(if (on) onTint else sub); typeface = MEDIUM
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(12), 0, dp(12), 0)
                     if (on) background = rounded(9, tint, accent)

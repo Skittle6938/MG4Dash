@@ -50,7 +50,7 @@ class CarKeyboard(
         orientation = VERTICAL
         // Opaque under the translucent panel: the page must not show through the keys
         background = LayerDrawable(arrayOf(
-            GradientDrawable().apply { setColor(Themes.color(context, R.color.bg_bottom)); cornerRadius = resources.getDimension(R.dimen.radius_panel) },
+            GradientDrawable().apply { setColor(Themes.color(context, R.color.bg_bottom)); corners(context, resources.getDimension(R.dimen.radius_panel), Soft.PANEL) },
             ContextCompat.getDrawable(context, R.drawable.bg_panel)!!))
         setPadding(dp(12), dp(12), dp(12), dp(4))
         rebuild()

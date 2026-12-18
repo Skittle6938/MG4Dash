@@ -69,12 +69,13 @@
                     <ImageButton
                         android:id="@+id/tempDown"
                         style="@style/RoundButton"
+                        android:background="@drawable/bg_button_big"
                         android:layout_width="68dp"
                         android:layout_height="68dp"
                         android:contentDescription="@string/cd_temp_down"
                         android:padding="18dp"
                         android:src="@drawable/ic_minus"
-                        app:tint="@color/accent_cold" />
+                        app:tint="?attr/mgCold" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -106,12 +107,13 @@
                     <ImageButton
                         android:id="@+id/tempUp"
                         style="@style/RoundButton"
+                        android:background="@drawable/bg_button_big"
                         android:layout_width="68dp"
                         android:layout_height="68dp"
                         android:contentDescription="@string/cd_temp_up"
                         android:padding="18dp"
                         android:src="@drawable/ic_plus"
-                        app:tint="@color/accent_heat" />
+                        app:tint="?attr/mgHeat" />
                 </LinearLayout>
 
                 <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
@@ -126,6 +128,7 @@
                     <ImageButton
                         android:id="@+id/fanDown"
                         style="@style/RoundButton"
+                        android:background="@drawable/bg_button_big"
                         android:layout_width="68dp"
                         android:layout_height="68dp"
                         android:contentDescription="@string/cd_fan_down"
@@ -146,7 +149,7 @@
                         android:layout_height="28dp"
                         android:layout_marginLeft="20dp"
                         android:src="@drawable/ic_fan"
-                        app:tint="@color/accent_cold" />
+                        app:tint="?attr/mgFanIcon" />
 
                     <app.mg4dash.ui.SegmentedGauge
                         android:id="@+id/fanGauge"
@@ -182,6 +185,7 @@
                     <ImageButton
                         android:id="@+id/fanUp"
                         style="@style/RoundButton"
+                        android:background="@drawable/bg_button_big"
                         android:layout_width="68dp"
                         android:layout_height="68dp"
                         android:contentDescription="@string/cd_fan_up"
@@ -209,7 +213,7 @@
                     </FrameLayout>
                     <FrameLayout android:id="@+id/chipRecirc" style="@style/Chip" android:layout_height="48dp" android:layout_marginLeft="8dp" android:clickable="true" android:focusable="true" android:contentDescription="@string/cl_recirc">
                         <ImageView android:id="@+id/chipRecircIcon" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center" android:duplicateParentState="true" android:scaleType="fitCenter" android:src="@drawable/ic_air_outside" app:tint="@color/chip_text" />
-                        <TextView android:id="@+id/chipRecircAuto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|right" android:layout_marginTop="1dp" android:layout_marginRight="8dp" android:text="A" android:textColor="?attr/mgSelect" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:visibility="gone" />
+                        <TextView android:id="@+id/chipRecircAuto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|right" android:layout_marginTop="1dp" android:layout_marginRight="8dp" android:text="A" android:textColor="?attr/mgOnLit" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:visibility="gone" />
                     </FrameLayout>
                 </LinearLayout>
 
@@ -259,7 +263,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_vertical"
                         android:layout_marginRight="10dp"
-                        android:textColor="@color/accent_energy"
+                        android:textColor="?attr/mgEnergy"
                         android:textSize="19sp"
                         tools:text="En charge · 1 h 20" />
 

@@ -222,7 +222,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         private val light = Themes.isLight(ctx)
         private val accent = Themes.color(ctx, R.color.accent_action)
         /** Icon and state of a lit tile: the selection colour in dark, the accent itself in light (readable on white). */
-        private val accentText = if (light) accent else Themes.select(ctx)
+        private val accentText = Soft.onLit(ctx, if (light) accent else Themes.select(ctx))
         private val accentBorder = Themes.attr(ctx, R.attr.mgActionBorder, accent)
         /** Background of a lit tile: the deepest accent in dark, a light tint of it in light. */
         private val accentTint = if (light) androidx.core.graphics.ColorUtils.blendARGB(panelBg, accent, 0.13f)
@@ -251,17 +251,17 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             val vertical = Dock.vertical(ctx); val right = Dock.rightSide(ctx)
             val side = kit.dp(Dock.keyboardMarginDp(ctx))
             sheet.background = GradientDrawable().apply {
-                setColor(c(R.color.panel)); setStroke(1, c(R.color.panel_border))
-                cornerRadii = kit.dp(28).toFloat().let { r -> floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r) }
+                setColor(c(R.color.panel)); edge(ctx, 1, c(R.color.panel_border))
+                cornerRadii = kit.dp(if (Soft.on(ctx)) Soft.PANEL else 28).toFloat().let { r -> floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r) }
             }
             sheet.elevation = kit.dp(10).toFloat()
             sheet.setPadding(kit.dp(28), kit.dp(22), kit.dp(28), kit.dp(30))
             val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            headTitle.apply { setTextColor(c(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); letterSpacing = 0.06f; isAllCaps = true }
+            headTitle.apply { setTextColor(c(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); titleSpacing = 0.06f; isAllCaps = !Soft.on(ctx) }
             headRight.apply {
                 setTextColor(c(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f); gravity = Gravity.CENTER
                 setPadding(kit.dp(26), 0, kit.dp(26), 0)
-                background = GradientDrawable().apply { setColor(c(R.color.button_idle)); cornerRadius = kit.dp(16).toFloat() }
+                background = GradientDrawable().apply { setColor(c(R.color.button_idle)); corners(ctx, kit.dp(16).toFloat()) }
                 setOnClickListener { edit(false) }
             }
             head.addView(headTitle, LinearLayout.LayoutParams(0, -2, 1f))
@@ -493,7 +493,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             private val icon = ImageView(ctx)
             private val name = TextView(ctx).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); gravity = Gravity.CENTER; maxLines = 1 }
             private val state = TextView(ctx).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); gravity = Gravity.CENTER; maxLines = 1 }
-            private val bg = GradientDrawable().apply { cornerRadius = kit.dp(22).toFloat() }
+            private val bg = GradientDrawable().apply { corners(ctx, kit.dp(22).toFloat()) }
 
             init {
                 orientation = VERTICAL; gravity = Gravity.CENTER; background = bg
@@ -536,11 +536,11 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             /** On / active: background tinted with the theme's accent, its border, icon and state in the accent colour. */
             fun show(s: ShortcutTiles.Shown?) {
                 val lit = tile != null && ShortcutTiles.lit(tile, s)
-                bg.setColor(if (lit) accentTint else c(R.color.button_idle))
-                if (lit) bg.setStroke(kit.dp(2), accentBorder) else bg.setStroke(0, 0)
+                bg.setColor(if (lit) Soft.lit(ctx, accentTint) else c(R.color.button_idle))
+                if (lit) bg.edge(ctx, kit.dp(2), accentBorder) else bg.setStroke(0, 0)
                 icon.setImageResource(tile?.let { ShortcutTiles.icon(it, s) } ?: R.drawable.ic_sc_sun)
-                icon.setColorFilter(if (lit) accentText else c(R.color.text_value))
-                name.setTextColor(c(R.color.text_value))
+                icon.setColorFilter(if (lit) accentText else c(R.color.icon))
+                name.setTextColor(c(R.color.text_value).let { if (lit) Soft.onLit(ctx, it) else it })
                 name.text = s?.label ?: ctx.getString(label)
                 state.setTextColor(if (lit) accentText else c(R.color.text_sub)); state.alpha = 1f
                 state.text = s?.state ?: ""
@@ -563,13 +563,13 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             private var lastWrite = 0L
             private val auto = TextView(ctx).apply {
                 text = ctx.getString(R.string.chip_auto); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); letterSpacing = 0.05f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); titleSpacing = 0.05f
             }
-            private val autoBg = GradientDrawable().apply { cornerRadius = kit.dp(16).toFloat(); setStroke(1, c(R.color.panel_border)) }
+            private val autoBg = GradientDrawable().apply { corners(ctx, kit.dp(16).toFloat()); edge(ctx, 1, c(R.color.panel_border)) }
             private fun stepButton(sign: String, dir: Int) = TextView(ctx).apply {
                 text = sign; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); setTextColor(c(R.color.text_value))
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                background = GradientDrawable().apply { setColor(c(R.color.panel)); cornerRadius = kit.dp(16).toFloat(); setStroke(1, c(R.color.panel_border)) }
+                background = GradientDrawable().apply { setColor(c(R.color.panel)); corners(ctx, kit.dp(16).toFloat()); edge(ctx, 1, c(R.color.panel_border)) }
                 setOnClickListener { step(dir) }
             }
             private val minus = stepButton("\u2212", -1)
@@ -577,7 +577,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
             init {
                 orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = GradientDrawable().apply { setColor(c(R.color.button_idle)); cornerRadius = kit.dp(22).toFloat() }
+                background = GradientDrawable().apply { setColor(c(R.color.button_idle)); corners(ctx, kit.dp(22).toFloat()) }
                 setPadding(kit.dp(24), 0, kit.dp(24), 0)
                 fun sun(size: Int) = ImageView(ctx).apply { setImageResource(R.drawable.ic_sc_sun); setColorFilter(c(R.color.text_value)) }
                 addView(sun(0), LayoutParams(kit.dp(28), kit.dp(28)))
@@ -626,8 +626,8 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
                 minus.visibility = if (smart) View.GONE else View.VISIBLE
                 plus.visibility = if (smart) View.GONE else View.VISIBLE
                 val on = smart || autoOn()
-                autoBg.setColor(if (on) accentTint else c(R.color.panel))
-                if (on) autoBg.setStroke(kit.dp(2), accentBorder) else autoBg.setStroke(1, c(R.color.panel_border))
+                autoBg.setColor(if (on) Soft.lit(ctx, accentTint) else c(R.color.panel))
+                if (on) autoBg.edge(ctx, kit.dp(2), accentBorder) else autoBg.edge(ctx, 1, c(R.color.panel_border))
                 auto.setTextColor(if (on) accentText else c(R.color.text_value))
                 auto.background = autoBg
                 // The smart mode's small star before AUTO (the owner's choice A), star and word centred together (20/11:
@@ -739,7 +739,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
         private fun showBox(content: LinearLayout, width: Int) {
             closeBox()
-            content.background = GradientDrawable().apply { setColor(c(R.color.panel)); setStroke(1, c(R.color.panel_border)); cornerRadius = kit.dp(28).toFloat() }
+            content.background = GradientDrawable().apply { setColor(c(R.color.panel)); edge(ctx, 1, c(R.color.panel_border)); corners(ctx, kit.dp(28).toFloat(), Soft.PANEL) }
             content.elevation = kit.dp(14).toFloat()
             content.isClickable = true
             content.setPadding(kit.dp(36), kit.dp(30), kit.dp(36), kit.dp(28))
@@ -759,7 +759,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
         private fun boxButton(text: Int, onClick: () -> Unit) = TextView(ctx).apply {
             this.text = ctx.getString(text); setTextColor(c(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(c(R.color.button_idle)); cornerRadius = kit.dp(18).toFloat() }
+            background = GradientDrawable().apply { setColor(c(R.color.button_idle)); corners(ctx, kit.dp(18).toFloat(), Soft.BUTTON) }
             setOnClickListener { onClick() }
         }
 
@@ -818,7 +818,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             fun set(v: Boolean) { on = v; invalidate() }
             override fun onDraw(cv: android.graphics.Canvas) {
                 val h = height.toFloat(); val w = width.toFloat(); val r = h / 2
-                paint.color = if (on) accent else c(R.color.button_idle)
+                paint.color = if (on) Soft.lit(ctx, accent) else c(R.color.button_idle)
                 cv.drawRoundRect(0f, 0f, w, h, r, r, paint)
                 paint.color = if (on) 0xFFFFFFFF.toInt() else c(R.color.text_sub)
                 cv.drawCircle(if (on) w - r else r, r, r - kit.dp(4), paint)

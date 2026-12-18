@@ -5,11 +5,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.mg4dash.ui.Soft
 import app.mg4dash.R
 import app.mg4dash.car.VehicleState
 import app.mg4dash.energy.TripLog
 import app.mg4dash.ui.PageActivity
 import app.mg4dash.ui.TripText
+import app.mg4dash.ui.caps
+import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.launch
 
 /**
@@ -46,7 +49,7 @@ class TripsActivity : PageActivity() {
         fun priceLabel() = getString(R.string.st_kwh_price, if (prefs.kwhPrice > 0f) app.mg4dash.ui.TripText.money(prefs.kwhPrice) else getString(R.string.st_kwh_price_none))
         price = kit.text(priceLabel(), 19f, R.color.text_sub).apply {
             setPadding(kit.dp(16), kit.dp(12), kit.dp(16), kit.dp(12))
-            setBackgroundResource(R.drawable.bg_button)
+            setBackgroundResource(R.drawable.bg_button); Soft.onPage(this, R.drawable.bg_button)
             setOnClickListener {
                 app.mg4dash.ui.Ask.show(this@TripsActivity, getString(R.string.st_kwh_price_title), if (prefs.kwhPrice > 0f) prefs.kwhPrice.toString() else "", secret = false, number = true) { v ->
                     prefs.kwhPrice = v.replace(',', '.').trim().toFloatOrNull()?.takeIf { it > 0f && it < 100f } ?: 0f
@@ -57,12 +60,12 @@ class TripsActivity : PageActivity() {
         header.addView(price, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = kit.dp(12) })
         header.addView(kit.text(getString(R.string.tr_clear), 19f, R.color.text_sub).apply {
             setPadding(kit.dp(16), kit.dp(12), kit.dp(16), kit.dp(12))
-            setBackgroundResource(R.drawable.bg_button)
+            setBackgroundResource(R.drawable.bg_button); Soft.onPage(this, R.drawable.bg_button)
             setOnClickListener { confirmClear() }
         })
 
         // ── Today and the manual reading ──
-        val left = kit.panel(getString(R.string.tr_today).uppercase())
+        val left = kit.panel(getString(R.string.tr_today).caps(this))
         todayKm = kit.text("—", 56f, light = true)
         left.addView(todayKm, kit.lp(-1, -2, t = 10))
         todayDetail = kit.text("", 18f, R.color.text_sub)
@@ -70,7 +73,7 @@ class TripsActivity : PageActivity() {
         firstOdo = info(left, R.string.tr_first_odo, 14)
         nowOdo = info(left, R.string.tr_odo_now, 0)
         left.addView(kit.divider(), kit.lp(-1, 1, t = 14, b = 14))
-        left.addView(kit.title(getString(R.string.tr_reading).uppercase()))
+        left.addView(kit.title(getString(R.string.tr_reading).caps(this)))
         left.addView(kit.text(getString(R.string.tr_reading_hint), 17f, R.color.text_sub).apply { maxLines = 3 }, kit.lp(-1, -2, t = 8))
         readingState = kit.text("", 18f, R.color.text_sub)
         left.addView(readingState, kit.lp(-1, -2, t = 14))
@@ -85,7 +88,7 @@ class TripsActivity : PageActivity() {
         body.addView(left, kit.lp(0, -1, 30f, r = 6))
 
         // ── The list ──
-        val right = kit.panel(getString(R.string.wc_trips).uppercase())
+        val right = kit.panel(getString(R.string.wc_trips).caps(this))
         // All, the trips only or the manual readings only (#102)
         var mark: (Int?) -> Unit = {}
         val (filterRow, pickFilter) = kit.segmented(listOf(R.string.tr_filter_all, R.string.tr_filter_trips, R.string.tr_filter_readings).map { getString(it) }) { i ->
@@ -137,7 +140,7 @@ class TripsActivity : PageActivity() {
         cells.forEachIndexed { i, s ->
             addView(kit.text(s, if (head) 15f else 19f, if (head) R.color.text_sub else R.color.text_value).apply {
                 gravity = if (i == 0) Gravity.START else Gravity.END
-                if (head) letterSpacing = 0.08f
+                if (head) titleSpacing = 0.08f
             }, LinearLayout.LayoutParams(0, -2, weights[i]))
         }
     }
@@ -156,7 +159,7 @@ class TripsActivity : PageActivity() {
         head.removeAllViews()
         head.addView(row((listOf(R.string.tr_col_day, R.string.tr_col_time, R.string.tr_col_odo, R.string.tr_col_dist,
             R.string.tr_col_duration, R.string.tr_col_cons, R.string.tr_col_batt) + if (priced) listOf(R.string.tr_col_cost) else emptyList())
-            .map { getString(it).uppercase() }, head = true))
+            .map { getString(it).caps(this) }, head = true))
         todayDetail.text = "${TripText.count(this, day.trips)} · ${getString(R.string.tr_driving, TripText.duration(this, day.minutes))} · ${TripText.cons(this, per100)}" +
             if (priced) " · " + TripText.money(TripLog.costOf(km)) else ""
         firstOdo.text = day.firstKm?.let { TripText.odo(this, it) } ?: "—"

@@ -24,6 +24,9 @@ import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.system.*
 import app.mg4dash.ui.*
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -124,7 +127,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             }
             val accent = Themes.select(a)
             row.background = if (p.id == selected) GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat(); setColor((accent and 0x00ffffff) or 0x33000000); setStroke(dp(2), accent)
+                corners(a, dp(12).toFloat()); setColor(Soft.lit(a, (accent and 0x00ffffff) or 0x33000000)); edge(a, dp(2), accent)
             } else Rows.groupBackground(a)
             row.setPadding(dp(16), dp(5), dp(10), dp(5))
             left.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -171,7 +174,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
             if (!changed) Toasts.show(a, a.getString(R.string.pf_switched, profile.name))
         }.apply {
             val accent = Themes.select(a)
-            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(accent) }
+            background = GradientDrawable().apply { corners(a, dp(14).toFloat()); setColor(accent) }
             setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.18)
                 android.graphics.Color.BLACK else android.graphics.Color.WHITE)
         })

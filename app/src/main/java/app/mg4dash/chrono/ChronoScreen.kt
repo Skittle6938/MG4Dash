@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import app.mg4dash.R
 import app.mg4dash.ui.Themes
+import app.mg4dash.ui.caps
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
@@ -118,7 +119,7 @@ object ChronoScreen {
         private fun header(cv: Canvas, w: Float, kind: ChronoMath.Kind, sport: Boolean, clim: Boolean, pad: Float): Float {
             val y = pad + 26 * d
             k.dial(cv, pad + 18 * d, y - 8 * d, 18 * d, true, null, null, "", null, false)
-            val title = "${context.getString(R.string.ch_title)} · ${k.label(kind).uppercase()}"
+            val title = "${context.getString(R.string.ch_title)} · ${k.label(kind).caps(context)}"
             k.text(cv, title, pad + 50 * d, y, 20f, k.value, k.medium, spacing = 0.12f)
             var x = pad + 50 * d + k.width(title, 20f, k.medium, 0.12f) + 18 * d
             if (sport) x += k.chip(cv, context.getString(R.string.dm_sport), x, y - 7 * d, 15f, k.orange) + 10 * d
@@ -224,7 +225,7 @@ object ChronoScreen {
                 val r = RectF(gx + (i % 3) * (tw + 12 * d), gy + (i / 3) * (th + 12 * d), gx + (i % 3) * (tw + 12 * d) + tw, gy + (i / 3) * (th + 12 * d) + th)
                 if (r.bottom > h - 10 * d) return@forEachIndexed
                 k.p.style = Paint.Style.FILL; k.p.color = k.idle; cv.drawRoundRect(r, 14 * d, 14 * d, k.p)
-                k.text(cv, label.uppercase(), r.left + 14 * d, r.top + 26 * d, 12f, k.title, k.medium, spacing = 0.1f)
+                k.text(cv, label.caps(context), r.left + 14 * d, r.top + 26 * d, 12f, k.title, k.medium, spacing = 0.1f)
                 k.text(cv, v, r.left + 14 * d, r.bottom - 16 * d, 24f, k.value)
             }
             // The curve and the buttons

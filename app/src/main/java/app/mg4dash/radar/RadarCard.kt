@@ -1,5 +1,6 @@
 package app.mg4dash.radar
 
+import app.mg4dash.ui.Soft
 import kotlinx.coroutines.launch
 import android.content.Context
 import android.graphics.Canvas
@@ -156,7 +157,7 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
         p.style = Paint.Style.FILL
         p.color = if (z != null) (col(R.color.accent_danger) and 0x00FFFFFF) or 0x33000000 else (col(R.color.text_sub) and 0x00FFFFFF) or 0x1A000000
         c.drawRoundRect(r, rr, rr, p)
-        if (z != null) {
+        if (z != null && !Soft.on(context)) {
             p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = col(R.color.accent_danger)
             c.drawRoundRect(r, rr, rr, p); p.style = Paint.Style.FILL
         }
@@ -218,7 +219,7 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
             p.style = Paint.Style.FILL
             p.color = if (zone) (col(R.color.accent_danger) and 0x00FFFFFF) or 0x33000000 else (col(R.color.text_sub) and 0x00FFFFFF) or 0x1A000000
             c.drawRoundRect(box, 14 * d, 14 * d, p)
-            if (zone) { p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = col(R.color.accent_danger); c.drawRoundRect(box, 14 * d, 14 * d, p); p.style = Paint.Style.FILL }
+            if (zone && !Soft.on(context)) { p.style = Paint.Style.STROKE; p.strokeWidth = 2 * d; p.color = col(R.color.accent_danger); c.drawRoundRect(box, 14 * d, 14 * d, p); p.style = Paint.Style.FILL }
             p.textSize = 25 * d; p.typeface = if (zone) medium else Typeface.DEFAULT; p.color = col(R.color.text_value)
             c.drawText(ellipsize(text, box.width() - 32 * d), box.left + 16 * d, box.centerY() + 9 * d, p)
             y += rowH

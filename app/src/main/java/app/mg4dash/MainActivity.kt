@@ -28,6 +28,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
+import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.put
 import app.mg4dash.ui.putImage
 import app.mg4dash.ui.putTint
@@ -116,6 +120,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.system.StartTimes.mark("home: before its layout")
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        Soft.wordsIn(b.root)
+        listOf(b.chipAc, b.chipAuto, b.chipEco).forEach { Soft.button(it) }
+        b.climateCard.setTag(R.id.card_warm, true)
         app.mg4dash.system.StartTimes.mark("home: layout inflated")
         homePicture(b.root)
         b.fanGauge.segments = VehicleState.FAN_MAX
@@ -297,7 +304,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.mapCard.tag = app.mg4dash.ui.FadeOutline.FRONT
         // The map's own clip at the cards' corners: rounder (20 dp), it showed under the card's outline and differed
         // from its detached window (#15)
-        b.mapHolder.radiusDp = app.mg4dash.ui.FadeOutline.RADIUS
+        b.mapHolder.radiusDp = app.mg4dash.ui.FadeOutline.radiusDp(this)
         shortcutsHolder = LinearLayout(this, null, 0, R.style.Panel).apply { orientation = LinearLayout.VERTICAL; background = null; elevation = 0f }
         // Web app (#97): the page itself is only loaded when shown
         val web = app.mg4dash.ui.WebCard(this).also { webCard = it }
@@ -541,7 +548,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         handler.removeCallbacks(sleep)
         if (awake !== f) {
             awake?.box?.foreground = null
-            f?.box?.foreground = app.mg4dash.ui.FadeOutline.Awake(resources.displayMetrics.density, color(R.color.accent_action), dp(3).toFloat())
+            f?.box?.foreground = app.mg4dash.ui.FadeOutline.Awake(resources.displayMetrics.density, color(R.color.accent_action), dp(3).toFloat(), radius = app.mg4dash.ui.FadeOutline.radius(this))
             awake = f
             floatWeb?.dockOutline(f?.shown == Card.WEB)
             // The App card's window in its card (#98): its outline lit as the web app's, and the map moved with one finger while awake
@@ -767,13 +774,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // In a quarter, the heated seats are on the climate page ("More")
         if (CarBridge.heatingShown(this)) b.climHeader.visibility = if (size == HomeSlots.Size.HALF || size == null) View.VISIBLE else View.GONE
         val plus = climatePlus ?: TextView(this).apply {
-            text = getString(R.string.big_more); gravity = Gravity.CENTER; isAllCaps = true
+            text = getString(R.string.big_more); gravity = Gravity.CENTER; isAllCaps = !Soft.on(context)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, b.chipAc.textSize); typeface = b.chipAc.typeface
             setTextColor(b.chipAc.textColors); background = b.chipAc.background.constantState?.newDrawable()?.mutate()
             letterSpacing = b.chipAc.letterSpacing
             setOnClickListener { startActivity(Intent(this@MainActivity, ClimateActivity::class.java)) }
             powerRow.addView(this, LinearLayout.LayoutParams(b.chipAc.layoutParams as LinearLayout.LayoutParams))
-            climatePlus = this
+            climatePlus = this; Soft.button(this)
         }
         plus.visibility = if (quarter) View.VISIBLE else View.GONE
         if (size != HomeSlots.Size.BAND) return
@@ -925,7 +932,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             else app.mg4dash.ui.ClimateFx.intensity(set - out)
         if (k <= 0f && climateFx == null) return
         val fx = climateFx ?: app.mg4dash.ui.ClimateFx.Effect(resources.displayMetrics.density,
-            app.mg4dash.ui.FadeOutline.RADIUS * resources.displayMetrics.density,
+            app.mg4dash.ui.FadeOutline.radius(this),
             if (app.mg4dash.ui.Themes.isLight(this)) 1f else 0.75f).also { climateFx = it; b.climateCard.foreground = it }
         fx.set(shown?.level == 1, k)
     }
@@ -1163,14 +1170,16 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         header.gravity = Gravity.CENTER
         val d = resources.displayMetrics.density
         fun chip(icon: Int, mirror: Boolean, onClick: () -> Unit) = android.widget.FrameLayout(this).apply {
-            setBackgroundResource(R.drawable.bg_chip); isClickable = true; isFocusable = true
+            // Soft: heating is lit in its own warm colour
+            val soft = Soft.on(context)
+            setBackgroundResource(if (soft) R.drawable.bg_chip_heat else R.drawable.bg_chip); isClickable = true; isFocusable = true
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(icon); isDuplicateParentStateEnabled = true; if (mirror) scaleX = -1f
-                imageTintList = androidx.core.content.ContextCompat.getColorStateList(this@MainActivity, R.color.chip_text)
+                imageTintList = androidx.core.content.ContextCompat.getColorStateList(this@MainActivity, if (soft) R.color.chip_text_heat else R.color.chip_text)
             }, android.widget.FrameLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt(), Gravity.CENTER))
             // Seat level (1 to 3), small, at the top right
             addView(TextView(this@MainActivity).apply {
-                tag = "level"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setTextColor(color(R.color.accent_action))
+                tag = "level"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setTextColor(color(R.color.lit_icon))
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = (8 * d).toInt() })
             setOnClickListener { onClick() }
@@ -1297,7 +1306,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         val on = s.hvacOn == true
         val known = s.connected && s.hvacOn != null
         b.climPower.isSelected = on
-        b.climPower.putTint(color(if (on) R.color.accent_action else R.color.text_sub))
+        b.climPower.putTint(color(if (on) R.color.lit_icon else R.color.idle_icon))
         b.temp.put(if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else getString(R.string.no_data))
         b.temp.setTextColor(color(if (on) R.color.text_value else R.color.text_disabled))
         renderClimateFx(s)
@@ -1317,10 +1326,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.fanGauge.onColor = when {
             auto -> color(R.color.text_disabled)
             neutralAir -> neutralColour
-            else -> color(R.color.accent_cold)
+            else -> color(R.color.fan)
         }
         // The spinning fan beside it too (05/12)
-        b.fanIcon.imageTintList = android.content.res.ColorStateList.valueOf(if (neutralAir) neutralColour else color(R.color.accent_cold))
+        b.fanIcon.imageTintList = android.content.res.ColorStateList.valueOf(if (neutralAir) neutralColour else color(R.color.fan_icon))
         b.fanGauge.value = if (on && !auto) (s.fanSpeed ?: 0) else 0
         spinFan(on && (auto || (s.fanSpeed ?: 0) > 0))
         // In AUTO the gauge gives way to "AUTO · flow" centred between the fan and the + (#34): "AUTO"
@@ -1348,7 +1357,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 .joinToString("  ·  ")
             else -> s.fanSpeed?.toString() ?: "—"
         })
-        b.fanValue.setTextColor(color(if (auto) R.color.accent_cold else if (on) R.color.text_value else R.color.text_disabled))
+        b.fanValue.setTextColor(color(if (auto) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
         b.fanValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (auto) 20f else if (!on) 16f else 20f)
         b.chipAuto.isSelected = s.autoOn == true
         // AUTO flow shows on the fan line: no more bars in the button (#34)
@@ -2229,7 +2238,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             })
             addView(TextView(this@MainActivity).apply {
                 text = title; setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                letterSpacing = 0.12f; maxLines = 1; gravity = Gravity.CENTER
+                titleSpacing = 0.12f; maxLines = 1; gravity = Gravity.CENTER; Soft.words(this)
             })
         }
 
@@ -2583,7 +2592,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             setPadding((10 * d).toInt(), 0, (14 * d).toInt(), 0)
             compoundDrawablePadding = (7 * d).toInt()
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 17 * d; setColor(color(R.color.button_idle)); setStroke((1.5f * d).toInt(), color(R.color.panel_border))
+                corners(this@MainActivity, 17 * d); setColor(color(R.color.button_idle)); edge(this@MainActivity, (1.5f * d).toInt(), color(R.color.panel_border))
             }
         }.also { consPill = it }
         pill.animate().cancel()

@@ -10,6 +10,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.Themes
 
 /**
@@ -36,7 +39,7 @@ class HaConfirmActivity : Activity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(48), dp(40), dp(48), dp(36))
-            background = GradientDrawable().apply { setColor(color(R.color.panel_raised)); cornerRadius = dp(28).toFloat(); setStroke(dp(2), color(R.color.panel_border)) }
+            background = GradientDrawable().apply { setColor(color(R.color.panel_raised)); corners(c, dp(28).toFloat(), Soft.PANEL); edge(c, dp(2), color(R.color.panel_border)) }
         }
         box.addView(TextView(this).apply {
             text = getString(R.string.ha_confirm_title); setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
@@ -50,9 +53,9 @@ class HaConfirmActivity : Activity() {
         fun button(text: Int, filled: Boolean, onClick: () -> Unit) = TextView(this).apply {
             setText(text); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(if (filled) color(R.color.on_action) else color(R.color.text_value))
+            setTextColor(if (filled) Soft.onLit(c, color(R.color.on_action)) else color(R.color.text_value))
             background = GradientDrawable().apply {
-                setColor(if (filled) Themes.select(c) else color(R.color.button_idle)); cornerRadius = dp(22).toFloat()
+                setColor(if (filled) Soft.lit(c, Themes.select(c)) else color(R.color.button_idle)); corners(c, dp(22).toFloat(), Soft.BUTTON)
             }
             setOnClickListener { onClick() }
         }

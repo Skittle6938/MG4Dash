@@ -1,5 +1,8 @@
 package app.mg4dash.cards
 
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.windowTextSize
 import android.app.Activity
 import android.app.AlertDialog
@@ -77,13 +80,13 @@ internal object LyricsPicker {
     private fun row(a: Activity, f: LyricsRepo.Found, selected: Boolean, onPick: () -> Unit): View {
         val d = a.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
-        val accent = Themes.select(a)
+        val accent = Themes.select(a).let { if (selected) Soft.onLit(a, it) else it }
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(92)
             setPadding(dp(22), dp(14), dp(24), dp(14)); tag = Rows.TAG_ROW
             background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat(); setColor(Themes.color(a, R.color.button_idle))
-                setStroke(dp(2).coerceAtLeast(1), if (selected) accent else Themes.color(a, R.color.panel_border))
+                corners(a, dp(18).toFloat(), Soft.BUTTON); setColor(Themes.color(a, R.color.button_idle).let { if (selected) Soft.lit(a, it) else it })
+                edge(a, dp(2).coerceAtLeast(1), if (selected) accent else Themes.color(a, R.color.panel_border))
             }
             isClickable = true; setOnClickListener { onPick() }
         }
@@ -109,11 +112,12 @@ internal object LyricsPicker {
             val tint = if (synced) accent else Themes.color(a, R.color.text_sub)
             setTextColor(tint); windowTextSize(17f); typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(14), dp(6), dp(14), dp(6))
-            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0); setStroke(dp(2).coerceAtLeast(1), tint) }
+            background = GradientDrawable().apply { corners(a, dp(12).toFloat()); setColor(if (Soft.on(a)) tint and 0x00FFFFFF or 0x24000000 else 0); edge(a, dp(2).coerceAtLeast(1), tint) }
         }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(16) })
         row.addView(TextView(a).apply {
             text = clock(f.durationMs); gravity = Gravity.END; setTextColor(Themes.color(a, R.color.text_sub)); windowTextSize(20f)
         }, LinearLayout.LayoutParams(dp(76), -2).apply { marginStart = dp(12) })
+        if (selected) Soft.ink(row)
         return row
     }
 

@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Arka plan</string>
     <string name="st_theme_accent">Düğme rengi</string>
     <string name="st_more_colors">Daha fazla renk…</string>
-    <string name="st_theme_desc">Batarya yeşili, ısıtma turuncusu, soğutma camgöbeği ve uyarı kırmızısı tema ne olursa olsun anlamlarını korur. MG4Radio, radyo bir sonraki açılışında temaya uyar.</string>
+    <string name="st_theme_desc">Batarya yeşili, ısıtma turuncusu, soğutma camgöbeği ve uyarı kırmızısı tema ne olursa olsun anlamlarını korur. MG4Radio, radyo bir sonraki açılışında temaya uyar. Yumuşak stil: çerçeve yok, daha yuvarlak şekiller, açık olanlar düğme rengiyle dolu. Seçim yapılmazsa Basit ana ekran Yumuşak, diğerleri Klasik olur.</string>
     <string name="st_update">GÜNCELLEME</string>
     <string name="st_update_installed">Yüklü sürüm: %1$s</string>
     <string name="st_update_desc">GitHub\'daki en son MG4Dash sürümünü kontrol eder ve yükler (internet bağlantısı gerekir). Kurulum sonunda ekran yeniden başlar.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Eşitleme başladı: kişiler ve aramalar birkaç dakika içinde görünecek.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Açık veya koyu</string>
+    <string name="st_look_style">Stil</string>
+    <string name="st_look_classic">Klasik</string>
+    <string name="st_look_soft">Yumuşak</string>
     <string name="st_mode_auto">Oto (gündüz / gece)</string>
     <string name="st_mode_dark">Koyu</string>
     <string name="st_mode_light">Açık</string>

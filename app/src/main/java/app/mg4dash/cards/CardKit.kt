@@ -9,6 +9,10 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
+import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.Themes
 
 /**
@@ -37,8 +41,8 @@ object CardKit {
     /** The card's title, small capitals spaced out ("TRIPS"). */
     fun title(c: Context, text: String) = TextView(c).apply {
         this.text = text; setTextColor(Themes.color(c, R.color.text_title))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP); letterSpacing = 0.12f; maxLines = 1
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP); titleSpacing = 0.12f; maxLines = 1
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); Soft.words(this)
     }
 
     /** A line of text, one line high; [value]: the light font of the big numbers. */
@@ -58,11 +62,11 @@ object CardKit {
     /** A thin line between two parts of a card (1 px high). */
     fun divider(c: Context) = View(c).apply { setBackgroundColor(Themes.color(c, R.color.panel_border)) }
 
-    /** A round button's background; [on]: outlined in the text's colour (something running). */
+    /** A round button's background; [on]: outlined in the text's colour (something running), or lit in Soft. */
     fun buttonBackground(c: Context, on: Boolean = false) = GradientDrawable().apply {
         val d = c.resources.displayMetrics.density
-        cornerRadius = (24 * d).toInt().toFloat(); setColor(Themes.color(c, R.color.button_idle))
-        setStroke((1.5f * d).toInt().coerceAtLeast(1), Themes.color(c, if (on) R.color.text_value else R.color.panel_border))
+        corners(c, (24 * d).toInt().toFloat(), Soft.BUTTON); setColor(Themes.color(c, R.color.button_idle).let { if (on) Soft.lit(c, it) else it })
+        edge(c, (1.5f * d).toInt().coerceAtLeast(1), Themes.color(c, if (on) R.color.text_value else R.color.panel_border))
     }
 
     /** "No data yet" (or [text]): centred in the card, instead of an empty card. */

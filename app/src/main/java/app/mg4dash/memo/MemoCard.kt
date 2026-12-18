@@ -89,7 +89,7 @@ class MemoCard(context: Context) : View(context), HomeCard {
         plays.clear()
         if (rec != null) {
             k.p.style = Paint.Style.STROKE; k.p.strokeWidth = 2.5f * d; k.p.color = red
-            val r = app.mg4dash.ui.FadeOutline.RADIUS * d
+            val r = app.mg4dash.ui.FadeOutline.radius(context)
             cv.drawRoundRect(RectF(1.5f * d, 1.5f * d, w - 1.5f * d, h - 1.5f * d), r, r, k.p)
             postInvalidateOnAnimation()
         }

@@ -81,7 +81,7 @@ class FloatWindow(
         clipToOutline = true
     }
     /** The window's corner radius: the cards' one, plus the frame's width when detached. */
-    private fun corner() = FadeOutline.RADIUS * d + if (floating) frame else 0
+    private fun corner() = FadeOutline.radius(activity) + if (floating) frame else 0
     private val chrome = Chrome()
     /** The awake accent outline (#98), in a layer of its own above everything in the window; touches go through. */
     private val glow = View(activity).apply { isClickable = false; isFocusable = false; outlineProvider = null; translationZ = 64 * d }
@@ -110,7 +110,7 @@ class FloatWindow(
         holder.addView(panel, FrameLayout.LayoutParams(-1, -1))
         // The page's own rounded corners, inside the frame when detached (the window's clip only rounds its outer edge)
         panel.outlineProvider = object : android.view.ViewOutlineProvider() {
-            override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, FadeOutline.RADIUS * d) }
+            override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, FadeOutline.radius(activity)) }
         }
         panel.clipToOutline = true
         holder.addView(chrome, FrameLayout.LayoutParams(-1, -1))
@@ -164,7 +164,7 @@ class FloatWindow(
         (panel.layoutParams as FrameLayout.LayoutParams).apply { setMargins(f, f, f, f) }.also { panel.layoutParams = it }
         holder.elevation = if (floating) dp(16).toFloat() else 0f
         holder.background = if (floating && moving) android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = FadeOutline.RADIUS * d + frame; setColor(Themes.color(activity, R.color.bg_bottom))
+            cornerRadius = FadeOutline.radius(activity) + frame; setColor(Themes.color(activity, R.color.bg_bottom))
         } else null
         if (!floating) panel.setPadding(dock.paddingLeft, panel.paddingTop, panel.paddingRight, panel.paddingBottom)
         else panel.setPadding(0, panel.paddingTop, panel.paddingRight, panel.paddingBottom)
@@ -588,7 +588,7 @@ class FloatWindow(
         init { elevation = dp(20).toFloat() }
         override fun onDraw(c: Canvas) {
             rf.set(2 * d, 2 * d, width - 2 * d, height - 2 * d)
-            val rad = FadeOutline.inset(FadeOutline.RADIUS * d, 2 * d)
+            val rad = FadeOutline.inset(FadeOutline.radius(activity), 2 * d)
             c.drawRoundRect(rf, rad, rad, fill); c.drawRoundRect(rf, rad, rad, stroke)
         }
     }

@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Achtergrond</string>
     <string name="st_theme_accent">Knopkleur</string>
     <string name="st_more_colors">Meer kleuren…</string>
-    <string name="st_theme_desc">Accugroen, verwarmingsoranje, koelingscyaan en waarschuwingsrood behouden hun betekenis bij elk thema. MG4Radio volgt het thema bij de volgende keer dat de radio opent.</string>
+    <string name="st_theme_desc">Accugroen, verwarmingsoranje, koelingscyaan en waarschuwingsrood behouden hun betekenis bij elk thema. MG4Radio volgt het thema bij de volgende keer dat de radio opent. Stijl Zacht: geen randen, rondere vormen, wat aan staat gevuld met de knopkleur. Zonder keuze is het startscherm Eenvoudig Zacht, de andere Klassiek.</string>
     <string name="st_update">UPDATE</string>
     <string name="st_update_installed">Geïnstalleerde versie: %1$s</string>
     <string name="st_update_desc">Controleert de nieuwste MG4Dash-versie op GitHub en installeert die (internetverbinding nodig). Het scherm herstart aan het einde van de installatie.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Synchronisatie gestart: contacten en oproepen verschijnen zo.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Licht of donker</string>
+    <string name="st_look_style">Stijl</string>
+    <string name="st_look_classic">Klassiek</string>
+    <string name="st_look_soft">Zacht</string>
     <string name="st_mode_auto">Auto (dag / nacht)</string>
     <string name="st_mode_dark">Donker</string>
     <string name="st_mode_light">Licht</string>

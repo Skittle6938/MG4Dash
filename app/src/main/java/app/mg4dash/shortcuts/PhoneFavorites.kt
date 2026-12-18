@@ -1,5 +1,8 @@
 package app.mg4dash.shortcuts
 
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.windowTextSize
 import android.app.Activity
 import android.app.AlertDialog
@@ -85,7 +88,7 @@ object PhoneFavorites {
                 orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
                 setPadding(dp(12), dp(12), dp(12), dp(10))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(14).toFloat(); setStroke(dp(if (sel) 3 else 1), if (sel) accent else dim and 0x55FFFFFF)
+                    corners(activity, dp(14).toFloat()); if (Soft.on(activity)) setColor(app.mg4dash.ui.Themes.color(activity, if (sel) R.color.lit else R.color.button_idle)); edge(activity, dp(if (sel) 3 else 1), if (sel) accent else dim and 0x55FFFFFF)
                 }
                 isClickable = true
                 setOnClickListener {
@@ -101,7 +104,7 @@ object PhoneFavorites {
                 val line = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
                 for (c in 0 until cols) line.addView(android.view.View(activity).apply {
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(4).toFloat(); setColor(if (sel) accent else dim)
+                        cornerRadius = dp(4).toFloat(); setColor(if (sel) Soft.onLit(activity, accent) else dim)
                     }
                 }, android.widget.LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
                 grid.addView(line, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))

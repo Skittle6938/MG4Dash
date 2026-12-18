@@ -13,7 +13,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.ui.Kit
+import app.mg4dash.ui.Soft
+import app.mg4dash.ui.corners
+import app.mg4dash.ui.edge
 import app.mg4dash.ui.Themes
+import app.mg4dash.ui.caps
+import app.mg4dash.ui.titleSpacing
 
 /** The redesigned pages' small parts (26/11): cards, state tiles, switches, as in the v4 mock-up. */
 /**
@@ -29,19 +34,19 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
     private fun opaque(c: Int, alpha: Int?): Int = if (alpha == null) c else (c and 0xFFFFFF) or (alpha shl 24)
 
     fun card(padH: Int = 18, padV: Int = 16): LinearLayout = kit.column().apply {
-        background = GradientDrawable().apply { setColor(opaque(color(R.color.panel), cardAlpha)); cornerRadius = dp(18).toFloat(); setStroke(1, color(R.color.panel_border)) }
+        background = GradientDrawable().apply { setColor(opaque(color(R.color.panel), cardAlpha)); corners(c, dp(18).toFloat(), Soft.PANEL); edge(c, 1, color(R.color.panel_border)) }
         setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
     }
 
     /** The small upper-case title of a card. */
-    fun label(text: String, sp: Float = 16f): TextView = kit.text(text.uppercase(), sp, R.color.text_title).apply {
-        letterSpacing = .1f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    fun label(text: String, sp: Float = 16f): TextView = kit.text(text.caps(c), sp, R.color.text_title).apply {
+        titleSpacing = .1f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); Soft.words(this)
     }
 
     /** A state tile: label, value, and a line under it; [dot] lights a small green dot (null: none). */
     inner class Tile(compact: Boolean = false) {
         val view: LinearLayout = kit.column().apply {
-            background = GradientDrawable().apply { setColor(opaque(color(R.color.panel_raised), tileAlpha)); cornerRadius = dp(if (compact) 14 else 16).toFloat() }
+            background = GradientDrawable().apply { setColor(opaque(color(R.color.panel_raised), tileAlpha)); corners(c, dp(if (compact) 14 else 16).toFloat()) }
             setPadding(dp(14), dp(if (compact) 8 else 12), dp(14), dp(if (compact) 8 else 12))
         }
         private val head = kit.row()
@@ -68,7 +73,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
     /** A segmented choice; returns the row and how to show the chosen one. */
     fun segments(labels: List<String>, sp: Float = 20f, onPick: (Int) -> Unit): Pair<LinearLayout, (Int?) -> Unit> {
         val row = kit.row().apply {
-            background = GradientDrawable().apply { setColor(color(R.color.panel_raised)); cornerRadius = dp(14).toFloat() }
+            background = GradientDrawable().apply { setColor(color(if (Soft.on(c)) R.color.button_idle else R.color.panel_raised)); corners(c, dp(14).toFloat()) }
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         val cells = labels.mapIndexed { i, l ->
@@ -85,8 +90,8 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
         return row to { sel ->
             cells.forEachIndexed { i, v ->
                 val on = i == sel
-                v.setTextColor(color(if (on) R.color.on_action else R.color.text_sub))
-                v.background = if (on) GradientDrawable().apply { setColor(color(R.color.accent_action)); cornerRadius = dp(11).toFloat() } else null
+                v.setTextColor(if (on) Soft.onLit(c, color(R.color.on_action)) else color(R.color.text_sub))
+                v.background = if (on) GradientDrawable().apply { setColor(Soft.lit(c, color(R.color.accent_action))); corners(c, dp(11).toFloat(), 24) } else null
                 v.typeface = Typeface.create("sans-serif-medium", if (on) Typeface.BOLD else Typeface.NORMAL)
                 app.mg4dash.ui.FitText.refit(v)   // bold is wider
             }

@@ -14,6 +14,7 @@ import app.mg4dash.media.MediaHub
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.LyricsOverlay
 import app.mg4dash.ui.MediaStyle
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,7 +47,8 @@ class MediaLyrics(private val activity: Activity, private val style: MediaStyle)
         setImageResource(R.drawable.ic_lyrics); scaleType = ImageView.ScaleType.FIT_CENTER
         setPadding(pad, pad, pad, pad)
         imageTintList = ColorStateList.valueOf(Themes.color(activity, R.color.text_value))
-        background = CardKit.buttonBackground(activity).apply { cornerRadius = 60 * d }
+        // Soft: a light round on the cover, as the player's other buttons
+        background = if (Soft.on(activity)) style.softRound(MediaStyle.SOFT_CORNER) else CardKit.buttonBackground(activity).apply { cornerRadius = 60 * d }
         contentDescription = activity.getString(R.string.wc_lyrics)
         setOnClickListener { readShift(); karaoke.open(activity); tick() }
     }

@@ -86,7 +86,7 @@ object TrueSocDetails {
                 windowTextSize(ROW_SP); includeFontPadding = false
                 gravity = if (i == 0) Gravity.START else Gravity.END
                 fontFeatureSettings = "tnum"
-                if (head) letterSpacing = 0.04f
+                if (head) titleSpacing = 0.04f
             }, LinearLayout.LayoutParams(0, -2, if (i == 0) 0.8f else 1f))
         }
     }

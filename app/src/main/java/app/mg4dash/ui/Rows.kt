@@ -61,8 +61,8 @@ object Rows {
 
     /** A group's background: a rounded block a step above the window. */
     fun groupBackground(c: Context): GradientDrawable = GradientDrawable().apply {
-        setColor(androidx.core.graphics.ColorUtils.blendARGB(col(c, R.color.button_idle), col(c, R.color.panel) or 0xFF000000.toInt(), 0.3f))
-        cornerRadius = dp(c, 22).toFloat()
+        setColor(androidx.core.graphics.ColorUtils.blendARGB(col(c, R.color.button_idle), col(c, R.color.panel) or 0xFF000000.toInt(), if (Soft.on(c)) 0.7f else 0.3f))
+        corners(c, dp(c, 22).toFloat())
     }
 
     /** A vertical group of rows (dividers are added by [add]). */
@@ -268,7 +268,7 @@ object Rows {
 
     /** A grey section title above a group. */
     fun header(c: Context, title: String) = TextView(c).apply {
-        text = title.uppercase(c.resources.configuration.locales[0]); setTextColor(col(c, R.color.text_title)); windowTextSize(HEADER_SP); typeface = medium; letterSpacing = 0.10f
+        text = title.caps(c, c.resources.configuration.locales[0]); setTextColor(col(c, R.color.text_title)); windowTextSize(HEADER_SP); typeface = medium; titleSpacing = 0.10f
         setPadding(dp(c, 4), dp(c, 14), 0, dp(c, 8))
     }
 
@@ -290,7 +290,7 @@ object Rows {
 
     private fun outlined(c: Context, tint: Int): StateListDrawable {
         fun shape(fill: Int) = GradientDrawable().apply {
-            setColor(fill); cornerRadius = c.resources.getDimension(R.dimen.radius_button); setStroke(dp(c, 2), tint)
+            setColor(fill); corners(c, c.resources.getDimension(R.dimen.radius_button)); edge(c, dp(c, 2), tint)
         }
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), shape((tint and 0x00FFFFFF) or 0x40000000))
@@ -299,21 +299,20 @@ object Rows {
     }
 
     /** The round close button (56 dp), top right of every window and of the Settings page. */
-    fun closeButton(c: Context, onClick: () -> Unit) = ImageView(c).apply {
+    fun closeButton(c: Context, idle: Int = col(c, R.color.button_idle), onClick: () -> Unit) = ImageView(c).apply {
         setImageDrawable(CloseIcon(col(c, R.color.text_value), dp(c, 2).toFloat() + dp(c, 1) / 3f))
-        background = roundBackground(c)
+        background = roundBackground(c, idle = idle)
         val p = dp(c, 16); setPadding(p, p, p, p)
         contentDescription = c.getString(R.string.st_close)
         isClickable = true; setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(dp(c, CONTROL_DP), dp(c, CONTROL_DP))
     }
 
-    private fun roundBackground(c: Context, borderColor: Int? = null): RippleDrawable {
-        val idle = col(c, R.color.button_idle)
+    private fun roundBackground(c: Context, borderColor: Int? = null, idle: Int = col(c, R.color.button_idle)): RippleDrawable {
         val circle = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(if (borderColor == null) idle else androidx.core.graphics.ColorUtils.blendARGB(idle, borderColor, .12f))
-            if (borderColor != null) setStroke(dp(c, 2), borderColor)
+            if (borderColor != null) edge(c, dp(c, 2), borderColor)
         }
         return RippleDrawable(android.content.res.ColorStateList.valueOf(col(c, R.color.button_pressed)), circle, null)
     }
@@ -334,7 +333,7 @@ object Rows {
         if (sub != null) bar.setPadding(0, dp(c, 12), 0, dp(c, 6))
         sub?.let { texts.addView(TextView(c).apply { text = it; tag = TAG_SUB; setTextColor(col(c, R.color.text_sub)); windowTextSize(SUB_SP) }) }
         bar.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-        bar.addView(closeButton(c, onClose))
+        bar.addView(closeButton(c, onClick = onClose))
         return bar
     }
 
@@ -374,8 +373,8 @@ object Rows {
 
     /** A window's background: the panel colour made opaque, large corners, thin outline. */
     fun windowBackground(c: Context) = GradientDrawable().apply {
-        setColor(col(c, R.color.panel) or 0xFF000000.toInt()); cornerRadius = dp(c, 28).toFloat()
-        setStroke(maxOf(1, dp(c, 1)), col(c, R.color.panel_border))
+        setColor(col(c, R.color.panel) or 0xFF000000.toInt()); corners(c, dp(c, 28).toFloat(), Soft.PANEL)
+        edge(c, maxOf(1, dp(c, 1)), col(c, R.color.panel_border))
     }
 
     /** A cross, drawn (no icon file): same stroke as the app's line icons. */
@@ -407,19 +406,22 @@ class SwitchView(c: Context) : View(c) {
     private val r = RectF()
     init { layoutParams = LinearLayout.LayoutParams((Rows.SWITCH_WIDTH_DP * d).toInt(), (Rows.CONTROL_DP * d).toInt()); isClickable = false; isFocusable = false; on = false }
     override fun onDraw(canvas: Canvas) {
-        val sel = Themes.select(context)
+        val soft = Soft.on(context)
+        val sel = Soft.lit(context, Themes.select(context))
         val h = minOf(height.toFloat(), 48 * d)
         val centerY = height / 2f
         val w = width.toFloat(); val stroke = 2 * d
         r.set(stroke / 2, centerY - h / 2 + stroke / 2, w - stroke / 2, centerY + h / 2 - stroke / 2)
-        p.style = Paint.Style.FILL; p.color = if (on) sel else Themes.color(context, R.color.button_idle)
+        p.style = Paint.Style.FILL; p.color = if (on) sel else Themes.color(context, if (soft) R.color.button_pressed else R.color.button_idle)
         canvas.drawRoundRect(r, h / 2, h / 2, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = stroke; p.color = if (on) sel else Themes.color(context, R.color.panel_border)
-        canvas.drawRoundRect(r, h / 2, h / 2, p)
+        if (!soft) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = stroke; p.color = if (on) sel else Themes.color(context, R.color.panel_border)
+            canvas.drawRoundRect(r, h / 2, h / 2, p)
+        }
         val radius = h / 2 - 7 * d
         val cx = if (on) w - h / 2 else h / 2
         p.style = Paint.Style.FILL
-        p.color = if (on) (Themes.color(context, R.color.panel) or 0xFF000000.toInt()) else Themes.color(context, R.color.text_title)
+        p.color = if (on) Soft.onLit(context, Themes.color(context, R.color.panel) or 0xFF000000.toInt()) else Themes.color(context, if (soft) R.color.icon else R.color.text_title)
         canvas.drawCircle(cx, centerY, radius, p)
     }
 }
@@ -433,16 +435,16 @@ class CheckView(c: Context) : View(c) {
     private val tick = android.graphics.Path()
     init { layoutParams = LinearLayout.LayoutParams((40 * d).toInt(), (40 * d).toInt()); isClickable = false; isFocusable = false }
     override fun onDraw(canvas: Canvas) {
-        val sel = Themes.select(context); val s = width.toFloat(); val stroke = 2 * d
+        val soft = Soft.on(context); val sel = Soft.lit(context, Themes.select(context)); val s = width.toFloat(); val stroke = 2 * d
         r.set(stroke / 2, stroke / 2, s - stroke / 2, s - stroke / 2)
-        p.style = Paint.Style.FILL; p.color = if (on) sel else Themes.color(context, R.color.button_idle)
+        p.style = Paint.Style.FILL; p.color = if (on) sel else Themes.color(context, if (soft) R.color.button_pressed else R.color.button_idle)
         canvas.drawRoundRect(r, 12 * d, 12 * d, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = stroke; p.color = if (on) sel else Themes.color(context, R.color.panel_border)
-        canvas.drawRoundRect(r, 12 * d, 12 * d, p)
+        if (!soft) canvas.drawRoundRect(r, 12 * d, 12 * d, p)
         if (on) {
             tick.reset(); tick.moveTo(s * 0.25f, s * 0.52f); tick.lineTo(s * 0.43f, s * 0.70f); tick.lineTo(s * 0.76f, s * 0.32f)
             p.strokeWidth = 3.2f * d; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND
-            p.color = Themes.color(context, R.color.panel) or 0xFF000000.toInt()
+            p.color = Soft.onLit(context, Themes.color(context, R.color.panel) or 0xFF000000.toInt())
             canvas.drawPath(tick, p)
         }
     }

@@ -424,7 +424,7 @@
     <string name="st_theme_bg">Fond</string>
     <string name="st_theme_accent">Couleur des boutons</string>
     <string name="st_more_colors">Plus de couleurs…</string>
-    <string name="st_theme_desc">Le vert de la batterie, l\'orange du chauffage, le cyan du froid et le rouge des alertes gardent leur sens quel que soit le thème. MG4Radio suit le thème à la prochaine ouverture de la radio.</string>
+    <string name="st_theme_desc">Le vert de la batterie, l\'orange du chauffage, le cyan du froid et le rouge des alertes gardent leur sens quel que soit le thème. MG4Radio suit le thème à la prochaine ouverture de la radio. Style Doux : pas de contours, des formes plus rondes, ce qui est allumé rempli de la couleur des boutons. Sans choix, l\'accueil Épuré est Doux, les autres Classique.</string>
     <string name="st_update">MISE À JOUR</string>
     <string name="st_update_installed">Version installée : %1$s</string>
     <string name="st_update_desc">Vérifie la dernière version de MG4Dash sur GitHub et l\'installe (connexion internet nécessaire). L\'écran redémarre à la fin de l\'installation.</string>
@@ -458,6 +458,9 @@
     <string name="ph_sync_started">Synchronisation lancée : contacts et appels vont apparaître dans quelques instants.</string>
     <string name="src_aa">AA</string>
     <string name="st_theme_mode">Clair ou sombre</string>
+    <string name="st_look_style">Style</string>
+    <string name="st_look_classic">Classique</string>
+    <string name="st_look_soft">Doux</string>
     <string name="st_mode_auto">Auto (jour / nuit)</string>
     <string name="st_mode_dark">Sombre</string>
     <string name="st_mode_light">Clair</string>

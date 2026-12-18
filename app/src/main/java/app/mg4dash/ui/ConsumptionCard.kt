@@ -54,7 +54,7 @@ class ConsumptionCard(context: Context) : LinearLayout(context), HomeCard {
     private val total = tv(40f, R.color.text_value)
     /** Period's distance (#44), to the right of the total, small unit as on the Energy card. */
     private val distance = tv(40f, R.color.text_value)
-    private val regenLabel = tv(13f, R.color.text_sub).apply { text = context.getString(R.string.en_regen_short).uppercase(); letterSpacing = 0.1f; includeFontPadding = false }
+    private val regenLabel = tv(13f, R.color.text_sub).apply { text = context.getString(R.string.en_regen_short).caps(context); titleSpacing = 0.1f; includeFontPadding = false }
     private val regen = tv(20f, R.color.accent_energy).apply { setTextColor(Themes.energy(context)); includeFontPadding = false }
     private val legend = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     /** A tap anywhere on the card goes to the next period (#44): only 3, a menu was one step too many. */
@@ -133,7 +133,7 @@ class ConsumptionCard(context: Context) : LinearLayout(context), HomeCard {
         addView(legend, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * d).toInt() })
         addView(LinearLayout(context).apply {
             orientation = HORIZONTAL; gravity = Gravity.BOTTOM
-            addView(tv(15f, R.color.text_title).apply { text = context.getString(R.string.cc_curve_title, app.mg4dash.system.Units.stackUnit(context)); letterSpacing = 0.1f },
+            addView(tv(15f, R.color.text_title).apply { text = context.getString(R.string.cc_curve_title, app.mg4dash.system.Units.stackUnit(context)); titleSpacing = 0.1f },
                 LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             addView(figures, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * d).toInt() })
