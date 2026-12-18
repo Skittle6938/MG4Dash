@@ -146,7 +146,8 @@ class MediaStyle private constructor(
         texts = listOf(title, artist)
         skips = listOf(prev, next)
         // Too little height (a Grand affichage half, 29/11): the frequency under the RDS name goes, then the radio text
-        // on one line, then gone, then the title on one
+        // on one line, then gone, then the title on one,
+        // then both smaller
         val over = FitColumn(a) { step -> fitStep(step) }.apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(14), dp(24), dp(16)) }
         headTitle = (head as? LinearLayout)?.getChildAt(0) as? TextView
         headTitle?.setTextColor(Color.WHITE)
@@ -372,6 +373,7 @@ class MediaStyle private constructor(
     private fun styleTexts(bare: Boolean) {
         if (plain == bare) return
         plain = bare
+        fullSize()
         val (title, artist) = texts
         val main = if (bare) Themes.color(a, R.color.text_value) else Color.WHITE
         val sub = if (bare) Themes.color(a, R.color.text_sub) else 0xFFE6E6E6.toInt()
@@ -411,7 +413,9 @@ class MediaStyle private constructor(
         val artist = texts[1]
         val p = palette ?: if (bare) paletteOf(a) else null
         val sub = p?.sub ?: 0xFFE6E6E6.toInt()
-        artist.textSize = if (bare) (if (analog) 21f else 26f) else (if (analog) 18f else 22f)
+        val size = (if (bare) (if (analog) 21f else 26f) else (if (analog) 18f else 22f)) * a.resources.displayMetrics.scaledDensity
+        // Called at each progress step: a line made smaller for room stays so, without a new layout
+        if (fitSizes?.second != size) { fullSize(); artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size) }
         artist.setTextColor(if (analog && p != null) p.disabled else sub)
         // FM / AM: the RDS name is the title and the frequency the line under it, as in 1.8.1-beta3; it only goes where
         // the card has no room for it (29/11: a Grand affichage half), measured by the column ([fitStep])
@@ -562,6 +566,9 @@ class MediaStyle private constructor(
 
     companion object {
         private const val LINE_GAP_DP = 10
+        /** The title's sizes on a card too short for its own, and the smallest artist line then. */
+        private val FIT_TITLE_SP = floatArrayOf(42f, 36f, 30f, 26f, 22f)
+        private const val FIT_ARTIST_SP = 18f
         /** The corner's button: its size, its distance to the card's edges and to the texts, the narrowest card that has it. */
         internal const val CORNER_DP = 72
         private const val CORNER_GAP_DP = 14
@@ -735,6 +742,7 @@ class MediaStyle private constructor(
         val artist = texts[1]
         when (step) {
             0 -> {
+                fullSize()
                 radioLine.maxLines = 2; title.maxLines = 2; fitHidden = false
                 radioLine.visibility = if (radioLine.text.isNullOrBlank()) View.GONE else View.VISIBLE
                 artist.visibility = if (analog && artist.text.isNullOrBlank()) View.GONE else View.VISIBLE
@@ -743,10 +751,32 @@ class MediaStyle private constructor(
             1 -> { if (!analog || artist.visibility != View.VISIBLE) return fitStep(2); artist.visibility = View.GONE; fitHidden = true }
             2 -> { if (radioLine.visibility != View.VISIBLE || radioLine.lineCount <= 1) return fitStep(3); radioLine.maxLines = 1 }
             3 -> { if (radioLine.visibility != View.VISIBLE) return fitStep(4); radioLine.visibility = View.GONE; fitHidden = true }
-            4 -> { if (title.maxLines <= 1) return false; title.maxLines = 1 }
+            4 -> { if (title.maxLines <= 1) return fitStep(5); title.maxLines = 1 }
+            // Then smaller texts (18/12: without a cover the large title cut the buttons on Grand affichage)
+            in 5 until 5 + FIT_TITLE_SP.size -> {
+                val sp = a.resources.displayMetrics.scaledDensity
+                val size = FIT_TITLE_SP[step - 5] * sp
+                if (title.textSize <= size) return fitStep(step + 1)
+                if (fitSizes == null) fitSizes = title.textSize to artist.textSize
+                title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size)
+                val under = maxOf(size * 0.7f, FIT_ARTIST_SP * sp)
+                if (artist.textSize > under) artist.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, under)
+                fitTo = title.textSize to artist.textSize
+            }
             else -> return false
         }
         return true
+    }
+
+    /** The title's and artist's sizes before [fitStep] made them smaller, and the ones it gave them. */
+    private var fitSizes: Pair<Float, Float>? = null
+    private var fitTo: Pair<Float, Float>? = null
+    /** Back to the full sizes, except for a text given another size since. */
+    private fun fullSize() {
+        val (title, artist) = fitSizes ?: return
+        if (texts[0].textSize == fitTo?.first) texts[0].setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, title)
+        if (texts[1].textSize == fitTo?.second) texts[1].setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, artist)
+        fitSizes = null; fitTo = null
     }
 
     /** FM or AM now: the title is the RDS name (or the frequency) and the artist line the frequency. */
