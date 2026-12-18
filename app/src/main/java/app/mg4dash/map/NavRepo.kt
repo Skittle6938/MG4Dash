@@ -104,7 +104,7 @@ object NavRepo {
         if (app.mg4dash.system.Maintenance.blocks(context, "NavRepo")) return
         if (BuildConfig.MOCK) return
         try {
-            context.applicationContext.registerReceiver(receiver, IntentFilter(ACTION))
+            context.applicationContext.registerReceiver(receiver, IntentFilter(ACTION), app.mg4dash.system.Senders.PERMISSION, null)
         } catch (e: Exception) { Log.w(TAG, "guidance listener failed: ${e.message}") }
     }
 

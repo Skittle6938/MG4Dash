@@ -20,7 +20,10 @@
         <!-- vmSafeMode: compiled without a usage profile ("quicken"), so the rescue itself never gets the
              speed-profile code that sometimes does not load (to check on the car: dumpsys package dexopt) -->
 
-        <receiver android:name=".BootReceiver" android:exported="true">
+        <!-- Its own actions come from MG4Dash and itself (the system's uid) or adb, the others from the system: all hold this
+             permission. Without one, Android 9 notes a system_server "wtf" at each of them (18/12) -->
+        <receiver android:name=".BootReceiver" android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <!-- Sent by MG4Dash right after installation: takes the app out of the "stopped" state -->

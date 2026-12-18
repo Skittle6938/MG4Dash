@@ -28,6 +28,7 @@ import app.mg4dash.car.CarBridge
 import app.mg4dash.media.MediaHub
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.Senders
 import app.mg4dash.ui.ShortcutTiles.Tile
 
 /**
@@ -1009,7 +1010,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
                 }
             }
             val filter = android.content.IntentFilter(ACTION_PULL).apply { addAction(ACTION_LINK_IMMERSIVE) }
-            try { c.registerReceiver(r, filter); receiver = r } catch (e: Exception) { Log.w(TAG, "pull receiver: ${e.message}") }
+            try { c.registerReceiver(r, filter, Senders.PERMISSION, null); receiver = r } catch (e: Exception) { Log.w(TAG, "pull receiver: ${e.message}") }
         }
 
         private fun wm(c: Context) = c.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager

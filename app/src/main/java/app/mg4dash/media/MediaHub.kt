@@ -1711,7 +1711,7 @@ object MediaHub {
                 main.post { publish() }
             }
         }
-        try { context.applicationContext.registerReceiver(receiver, android.content.IntentFilter("app.mg4dash.RDS_TEXT")) }
+        try { context.applicationContext.registerReceiver(receiver, android.content.IntentFilter("app.mg4dash.RDS_TEXT"), app.mg4dash.system.Senders.PERMISSION, null) }
         catch (e: Exception) { Log.w(TAG, "RDS text: ${e.message}") }
         // RDS name (PS) of the FM station, with its frequency (kHz), sent by MG4Radio: the radio's media session only
         // has the name known when tuning, nearly always empty since the PS comes a few seconds later
@@ -1724,7 +1724,7 @@ object MediaHub {
                 main.post { publish() }
             }
         }
-        try { context.applicationContext.registerReceiver(names, android.content.IntentFilter("app.mg4dash.RDS_NAME")) }
+        try { context.applicationContext.registerReceiver(names, android.content.IntentFilter("app.mg4dash.RDS_NAME"), app.mg4dash.system.Senders.PERMISSION, null) }
         catch (e: Exception) { Log.w(TAG, "RDS name: ${e.message}") }
     }
 

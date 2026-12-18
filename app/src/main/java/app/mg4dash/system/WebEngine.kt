@@ -150,7 +150,7 @@ object WebEngine {
                     clean()
                     done(if (status == PackageInstaller.STATUS_SUCCESS) null else Failure.Refused(refusal(status, message)))
                 }
-                app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), null, main)
+                app.registerReceiver(receiver, IntentFilter(ACTION_RESULT), Senders.PERMISSION, main)
                 main.postDelayed(noAnswer, ANSWER_MS)
                 InstallSession.install(app, PKG, signed) { InstallSession.broadcast(app, it, InstallAnswer.tagged(Intent(ACTION_RESULT).setPackage(app.packageName), token)) }
                 Log.i(TAG, "installing WebView $VERSION (in use: ${current(app)}, ${free / 1_000_000} MB free)")
@@ -168,7 +168,7 @@ object WebEngine {
         try {
             val token = InstallAnswer.newToken()
             app.registerReceiver(result(app, token) { status, _ -> done(status == PackageInstaller.STATUS_SUCCESS) },
-                IntentFilter(ACTION_RESULT), null, Handler(Looper.getMainLooper()))
+                IntentFilter(ACTION_RESULT), Senders.PERMISSION, Handler(Looper.getMainLooper()))
             app.packageManager.packageInstaller.uninstall(PKG, InstallSession.broadcast(app, 0, InstallAnswer.tagged(Intent(ACTION_RESULT).setPackage(app.packageName), token)))
             Log.i(TAG, "WebView update removed")
         } catch (e: Exception) { Log.w(TAG, "revert failed: ${e.message}"); done(false) }
