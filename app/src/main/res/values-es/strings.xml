@@ -1852,6 +1852,13 @@
     <string name="hvacpopup_long">Pulsación larga:</string>
     <string name="hvacpopup_off">OFF</string>
     <string name="hvacpopup_second">2.º símbolo</string>
+    <string name="vol_media">Multimedia</string>
+    <string name="vol_guidance">Guiado</string>
+    <string name="vol_phone">Teléfono</string>
+    <string name="vol_ringtone">Tono de llamada</string>
+    <string name="vol_voice">Voz</string>
+    <string name="wh_volume_bar">Barra de volumen de MG4Dash</string>
+    <string name="wh_volume_bar_desc">La barra superior al cambiar el volumen, con el estilo de MG4Dash. Desactivado: la del vehículo.</string>
     <string name="st_air_neutral">Color del aire siempre neutro</string>
     <string name="st_media_hide_art">Ocultar la carátula</string>
     <string name="st_media_lyrics">Botón de letras</string>

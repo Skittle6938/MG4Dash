@@ -80,6 +80,8 @@ class Prefs(context: Context) {
      * redrawn climate popup; on by default. Off: the car's own joystick and popup.
      */
     var wheelClimateLong by bool("wheel_climate_long", true)
+    /** The volume bar at the top in MG4Dash's style over the car's ([app.mg4dash.ui.VolumeBar]); off: the car's own. */
+    var volumeBar by bool("volume_bar", true)
     /** Intermittent A/C taken up on the next trip (#61, default); off: it ends with the trip (#34, 01/12). */
     var acCycleResume by bool("ac_cycle_resume", true)
     /** Intermittent A/C turned on by the driver: stays active from one trip to the next until stopped (#61). */

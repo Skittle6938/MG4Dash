@@ -188,7 +188,7 @@ object PopupLeds {
      * surface yet, or not laid out yet (an empty frame, [0,0][0,0], for a moment after SystemUI adds it: taken for the
      * real one, it moved MG4Dash's drawing off the screen from the second pop-up on, 04/12).
      */
-    fun frameIn(dump: List<String>): IntArray? {
+    fun frameIn(dump: List<String>, window: String = POPUP_WINDOW): IntArray? {
         var inPopup = false
         var frame: IntArray? = null
         var surface: Boolean? = null
@@ -197,7 +197,7 @@ object PopupLeds {
             val t = l.trim()
             if (t.startsWith("Window #")) {
                 if (inPopup) return result()
-                inPopup = t.contains(POPUP_WINDOW)
+                inPopup = t.contains(window)
             } else if (inPopup && t.startsWith("mFrame=")) {
                 val n = Regex("-?\\d+").findAll(t.substringBefore(" last")).map { it.value.toInt() }.toList()
                 if (n.size >= 4) frame = intArrayOf(n[0], n[1], n[2], n[3])

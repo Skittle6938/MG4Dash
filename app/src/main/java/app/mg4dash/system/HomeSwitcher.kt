@@ -295,6 +295,7 @@ object HomeSwitcher {
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
         // The car's own climate popup, bars and brightness back (06/12: in maintenance MG4Dash acts on nothing)
         "climate popup overlay" to { Thread { try { HvacPopupOverlay.apply(context) } catch (e: Exception) { Log.w(TAG, "popup overlay: ${e.message}") } }.start() },
+        "volume bar" to { app.mg4dash.ui.VolumeBar.settingChanged(context) },
         "bars" to { app.mg4dash.ui.EmbeddedApp.refreshImmersive(context) },
         "brightness" to { app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(context) },
     )

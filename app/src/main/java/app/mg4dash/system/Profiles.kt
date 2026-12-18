@@ -84,6 +84,8 @@ object Profiles {
         "hide_saic_climate",
         // The joystick's long presses on the climate (one choice for the car)
         "wheel_climate_long",
+        // The volume bar in MG4Dash's style (one choice for the car)
+        "volume_bar",
         // The state of the moment
         "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "tutorial_shortcuts_seen", app.mg4dash.ui.HomeChooser.PENDING,
     )

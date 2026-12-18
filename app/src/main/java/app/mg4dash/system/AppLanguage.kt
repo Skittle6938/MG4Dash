@@ -1,6 +1,7 @@
 package app.mg4dash.system
 
 import app.mg4dash.ui.PopupLeds
+import app.mg4dash.ui.VolumeBar
 import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
@@ -47,7 +48,7 @@ object AppLanguage {
     fun applyToApp(app: Context) {
         apply(app)
         // The climate pop-up's window, made ahead, keeps its words: made again in the new language
-        PopupLeds.themeChanged()
+        PopupLeds.themeChanged(); VolumeBar.themeChanged()
     }
 
     private fun apply(app: Context) {

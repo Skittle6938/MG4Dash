@@ -25,6 +25,14 @@ internal class WheelWindow(private val a: Activity) {
             Prefs(a).wheelClimateLong = !Prefs(a).wheelClimateLong; sw.on = Prefs(a).wheelClimateLong
             app.mg4dash.system.HvacPopupOverlay.applyAsync(a)
         })
+        // The volume bar in MG4Dash's style: where the car's was measured only
+        if (VolumeBar.fits(a)) {
+            val vol = SwitchView(a).apply { on = Prefs(a).volumeBar }
+            Rows.add(group, Rows.row(a, s(R.string.wh_volume_bar), s(R.string.wh_volume_bar_desc), vol) {
+                Prefs(a).volumeBar = !Prefs(a).volumeBar; vol.on = Prefs(a).volumeBar
+                VolumeBar.settingChanged(a)
+            })
+        }
         content.addView(group, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * a.resources.displayMetrics.density).toInt() })
         Windows.show(a, s(R.string.wh_title), content, widthDp = 1300, sub = s(R.string.pf_all),
             onDismiss = { WheelNative.onStatus = null; closed() })

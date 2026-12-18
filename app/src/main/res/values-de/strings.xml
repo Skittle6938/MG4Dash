@@ -1852,6 +1852,13 @@
     <string name="hvacpopup_long">Lang drücken:</string>
     <string name="hvacpopup_off">AUS</string>
     <string name="hvacpopup_second">2. Symbol</string>
+    <string name="vol_media">Medien</string>
+    <string name="vol_guidance">Navigation</string>
+    <string name="vol_phone">Telefon</string>
+    <string name="vol_ringtone">Klingelton</string>
+    <string name="vol_voice">Sprache</string>
+    <string name="wh_volume_bar">MG4Dash-Lautstärkeleiste</string>
+    <string name="wh_volume_bar_desc">Die Leiste oben beim Ändern der Lautstärke, im Stil von MG4Dash. Aus: die des Fahrzeugs.</string>
     <string name="st_air_neutral">Luftfarbe immer neutral</string>
     <string name="st_media_hide_art">Albumcover ausblenden</string>
     <string name="st_media_lyrics">Liedtext-Taste</string>

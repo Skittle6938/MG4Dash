@@ -1853,6 +1853,13 @@ hvacpopup_exit|Exit|Quitter|Beenden|Salir|Esci|Afsluiten|Çıkış|Ukončit|Έξ
 hvacpopup_long|Long press:|Appui long :|Lang drücken:|Pulsación larga:|Pressione lunga:|Lang drukken:|Uzun basma:|Dlouhý stisk:|Παρατεταμένα:
 hvacpopup_off|OFF|OFF|AUS|OFF|OFF|UIT|KAPALI|VYP|ΑΝΕΝΕΡΓΟ
 hvacpopup_second|2nd symbol|2^e symbole|2. Symbol|2.º símbolo|2º simbolo|2^e symbool|2. simge|2. symbol|2ο σύμβολο
+vol_media|Media|Médias|Medien|Multimedia|Multimedia|Media|Medya|Média|Πολυμέσα
+vol_guidance|Guidance|Guidage|Navigation|Guiado|Navigazione|Navigatie|Navigasyon|Navigace|Πλοήγηση
+vol_phone|Phone|Téléphone|Telefon|Teléfono|Telefono|Telefoon|Telefon|Telefon|Τηλέφωνο
+vol_ringtone|Ringtone|Sonnerie|Klingelton|Tono de llamada|Suoneria|Beltoon|Zil sesi|Vyzvánění|Ήχος κλήσης
+vol_voice|Voice|Voix|Sprache|Voz|Voce|Stem|Ses|Hlas|Φωνή
+wh_volume_bar|MG4Dash volume bar|Barre de volume MG4Dash|MG4Dash-Lautstärkeleiste|Barra de volumen de MG4Dash|Barra del volume MG4Dash|MG4Dash-volumebalk|MG4Dash ses çubuğu|Lišta hlasitosti MG4Dash|Γραμμή έντασης MG4Dash
+wh_volume_bar_desc|The bar at the top when the volume changes, in MG4Dash's style. Off: the car's own.|La barre en haut quand le volume change, dans le style de MG4Dash. Désactivé : celle de la voiture.|Die Leiste oben beim Ändern der Lautstärke, im Stil von MG4Dash. Aus: die des Fahrzeugs.|La barra superior al cambiar el volumen, con el estilo de MG4Dash. Desactivado: la del vehículo.|La barra in alto quando cambia il volume, nello stile di MG4Dash. Disattivato: quella dell'auto.|De balk bovenaan bij het wijzigen van het volume, in de stijl van MG4Dash. Uit: die van de auto.|Ses değişince üstte çıkan çubuk, MG4Dash tarzında. Kapalı: aracın kendi çubuğu.|Lišta nahoře při změně hlasitosti ve stylu MG4Dash. Vypnuto: lišta vozu.|Η γραμμή στο πάνω μέρος όταν αλλάζει η ένταση, στο στιλ του MG4Dash. Ανενεργό: του αυτοκινήτου.
 st_air_neutral|Air colour always neutral|Couleur de l'air toujours neutre|Luftfarbe immer neutral|Color del aire siempre neutro|Colore dell'aria sempre neutro|Luchtkleur altijd neutraal|Hava rengi hep nötr|Barva vzduchu vždy neutrální|Ουδέτερο χρώμα αέρα πάντα
 st_media_hide_art|Hide the album art|Masquer la pochette|Albumcover ausblenden|Ocultar la carátula|Nascondi la copertina|Albumhoes verbergen|Albüm kapağını gizle|Skrýt obal alba|Απόκρυψη εξωφύλλου άλμπουμ
 st_media_lyrics|Lyrics button|Bouton des paroles|Liedtext-Taste|Botón de letras|Pulsante dei testi|Songtekstknop|Şarkı sözü düğmesi|Tlačítko textů|Κουμπί στίχων

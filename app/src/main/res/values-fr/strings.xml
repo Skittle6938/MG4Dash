@@ -1852,6 +1852,13 @@
     <string name="hvacpopup_long">Appui long :</string>
     <string name="hvacpopup_off">OFF</string>
     <string name="hvacpopup_second">2^e symbole</string>
+    <string name="vol_media">Médias</string>
+    <string name="vol_guidance">Guidage</string>
+    <string name="vol_phone">Téléphone</string>
+    <string name="vol_ringtone">Sonnerie</string>
+    <string name="vol_voice">Voix</string>
+    <string name="wh_volume_bar">Barre de volume MG4Dash</string>
+    <string name="wh_volume_bar_desc">La barre en haut quand le volume change, dans le style de MG4Dash. Désactivé : celle de la voiture.</string>
     <string name="st_air_neutral">Couleur de l\'air toujours neutre</string>
     <string name="st_media_hide_art">Masquer la pochette</string>
     <string name="st_media_lyrics">Bouton des paroles</string>
