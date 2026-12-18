@@ -170,7 +170,7 @@ class SimpleHomeTest {
 
     /** The bottom row in the 8 languages: no tab nor shortcut name cut. */
     @Test fun theBottomRowFitsInEveryLanguage() {
-        for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
+        for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")) {
             RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi"); bench.reset()
             val a = bench.open { putString("sc_100", "call|0123|Élodie Gjpq") }
             for (m in listOf(2, 3, 4, 6, 7)) {

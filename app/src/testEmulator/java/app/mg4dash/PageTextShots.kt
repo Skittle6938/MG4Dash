@@ -121,6 +121,40 @@ class PageTextShots {
     @Test fun turkishBottomBar() = run("tr", vertical = false)
     @Test fun czech() = run("cs")
     @Test fun czechBottomBar() = run("cs", vertical = false)
+    @Test fun greek() = run("el")
+    /** Every other main screen, beside English: the homes, the climate, the trips and each Settings tab. */
+    @Test fun greekOtherScreens() = others("el")
+    @Test fun englishOtherScreens() = others("en")
+    private fun others(lang: String) {
+        val sp = RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
+        RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
+        java.util.Locale.setDefault(java.util.Locale(lang))
+        for (home in listOf(0, 1, 3)) {
+            sp.edit().clear().putInt("theme_mode", 1).putInt("home_style", home).putBoolean("tutorial_shortcuts_seen", true).commit()
+            shot(app.mg4dash.MainActivity::class.java, "home${home}_$lang.png")
+        }
+        sp.edit().clear().putInt("theme_mode", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
+        shot(app.mg4dash.pages.ClimateActivity::class.java, "climate_$lang.png")
+        val s = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get()
+        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val root = s.window.decorView
+        fun walk(v: View): List<View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { walk(g.getChildAt(it)) } } ?: emptyList())
+        val names = listOf(R.string.st_tab_screen, R.string.st_tab_home, R.string.st_tab_look, R.string.st_tab_car, R.string.st_tab_net, R.string.st_tab_system, R.string.st_tab_general)
+        for (n in names) {
+            val word = s.getString(n)
+            val t = walk(root).filterIsInstance<android.widget.TextView>().firstOrNull { it.text.toString().equals(word, true) && it.isShown } ?: continue
+            var b: View? = t; while (b != null && !b.hasOnClickListeners()) b = b.parent as? View
+            b?.performClick() ?: continue
+            repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY)); root.layout(0, 0, 1920, 720)
+            val name = "settings_${s.resources.getResourceEntryName(n)}_$lang"
+            val bmp = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888); root.draw(Canvas(bmp))
+            File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "$name.txt").writeText(sizes(root))
+        }
+        s.finish()
+    }
+    @Test fun greekBottomBar() = run("el", vertical = false)
     @Test fun spanish() = run("es")
     @Test fun spanishBottomBar() = run("es", vertical = false)
     @Test fun italian() = run("it")

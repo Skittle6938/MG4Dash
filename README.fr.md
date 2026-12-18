@@ -17,7 +17,7 @@
 
 MG4Dash remplace l'écran d'accueil de la **MG4** par un tableau de bord plein écran conçu pour son écran 1920 × 720 : climatisation, batterie et autonomie, une carte ou l'appli de votre choix, la météo et les médias sur un seul écran, plus des pages Climatisation, Énergie, Véhicule, Son et Téléphone. Chaque carte peut être déplacée ou remplacée, et tout l'affichage suit les feux de la voiture, en mode sombre, clair ou automatique.
 
-Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), en français, anglais, allemand, espagnol, italien, néerlandais, turc et tchèque, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
+Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), en français, anglais, allemand, espagnol, italien, néerlandais, turc, tchèque et grec, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
 
 > [!NOTE]
 > Dernière version stable : **1.9.1** ([versions](https://github.com/Skittle6938/MG4Dash/releases)). Cette page décrit la version actuelle de `main` ; ce qui arrive après la 1.9.1 sort d'abord en bêtas, que l'appli propose par défaut ; désactivez *Inclure les versions bêta (MG4Dash et MG4Radio)* dans Réglages › **Système** (avec *Avancé* activé) pour n'avoir que les versions stables ([Mises à jour](#mises-à-jour-sauvegardes-et-applis-compagnons)).
@@ -696,7 +696,7 @@ override fun options(popup: OptionsPopup): OptionsPopup =
 > [!WARNING]
 > `options()` est aussi appelé une fois à la construction de l'accueil, seulement pour savoir si la carte a des réglages. Cette fenêtre n'est jamais affichée : **ne lancez rien dans `options()`**. Ce qui vit dans la fenêtre (une boucle de rafraîchissement) démarre quand sa vue est attachée et s'arrête quand elle est détachée. Renvoyez `null` si la carte n'a pas de réglages : elle ne réagit alors pas à l'appui long.
 
-**f. Textes.** Tout texte vu par le conducteur va dans `i18n/strings.psv` (clé, puis anglais, français, allemand, espagnol, italien, néerlandais, turc, tchèque), puis :
+**f. Textes.** Tout texte vu par le conducteur va dans `i18n/strings.psv` (clé, puis anglais, français, allemand, espagnol, italien, néerlandais, turc, tchèque, grec), puis :
 
 ```powershell
 python i18n/gen.py

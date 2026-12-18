@@ -17,7 +17,7 @@
 
 MG4Dash replaces the home screen of the **MG4** with a full-screen dashboard made for its 1920 × 720 screen: climate, battery and range, a map or the app of your choice, weather and media on one screen, plus pages for climate, energy, vehicle, sound and phone. Every card can be moved or swapped, and the whole look follows the car's lights in dark, light or automatic mode.
 
-It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), in English, French, German, Spanish, Italian, Dutch, Turkish and Czech, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
+It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), in English, French, German, Spanish, Italian, Dutch, Turkish, Czech and Greek, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
 
 > [!NOTE]
 > Latest stable version: **1.9.1** ([releases](https://github.com/Skittle6938/MG4Dash/releases)). This page describes the current version on `main`; what comes after 1.9.1 is first published as betas, which the app offers by default; turn off *Include beta versions (MG4Dash and MG4Radio)* in Settings › **System** (with *Advanced* on) to get only stable versions ([Updates](#updates-backups-and-companion-apps)).
@@ -704,7 +704,7 @@ override fun options(popup: OptionsPopup): OptionsPopup =
 > [!WARNING]
 > `options()` is also called once when the home screen is built, only to see whether the card has settings. That window is never shown, so **start nothing in `options()`**. Something live in the window (a refresh loop) starts when its view is attached and stops when it is detached. Return `null` if the card has no settings: it then takes no long press.
 
-**f. Texts.** Every text the driver sees goes in `i18n/strings.psv` (key, then English, French, German, Spanish, Italian, Dutch, Turkish, Czech), then:
+**f. Texts.** Every text the driver sees goes in `i18n/strings.psv` (key, then English, French, German, Spanish, Italian, Dutch, Turkish, Czech, Greek), then:
 
 ```powershell
 python i18n/gen.py

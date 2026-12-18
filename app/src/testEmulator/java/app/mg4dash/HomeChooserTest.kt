@@ -32,7 +32,7 @@ import java.io.File
 class HomeChooserTest {
     private val bench = SimpleHomeBench
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
-    private val langs = listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")
+    private val langs = listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")
 
     @Before fun fresh() { bench.reset(); Tutorial.reopen = false; prefs.raw.edit().clear().commit() }
 

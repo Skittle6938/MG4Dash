@@ -6,13 +6,13 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * MG4Dash's language (29/11): the car's, or one of the eight it is written in, chosen in Settings › General ›
+ * MG4Dash's language (29/11): the car's, or one of the nine it is written in, chosen in Settings › General ›
  * Language and formats. A chosen language no longer follows the car's.
  */
 object AppLanguage {
     /** The languages MG4Dash is written in, with their own names. */
-    val CODES = listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")
-    val NAMES = listOf("English", "Français", "Deutsch", "Español", "Italiano", "Nederlands", "Türkçe", "Čeština")
+    val CODES = listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")
+    val NAMES = listOf("English", "Français", "Deutsch", "Español", "Italiano", "Nederlands", "Türkçe", "Čeština", "Ελληνικά")
 
     /** The language chosen ("" = the car's). */
     fun chosen(c: Context): String = try { Prefs(c).appLanguage.takeIf { it in CODES } ?: "" } catch (_: Throwable) { "" }

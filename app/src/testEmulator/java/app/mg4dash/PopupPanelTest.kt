@@ -104,7 +104,7 @@ class PopupPanelTest {
     }
 
     @Test fun legendHoldsInEveryLanguage() {
-        for (l in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
+        for (l in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")) {
             RuntimeEnvironment.setQualifiers("$l-w1920dp-h720dp-land-mdpi")
             val p = PopupPanel(c)
             assertTrue("$l at ${p.legendSize}", p.legendFits()); assertTrue("$l readable: ${p.legendSize}", p.legendSize >= 24f)

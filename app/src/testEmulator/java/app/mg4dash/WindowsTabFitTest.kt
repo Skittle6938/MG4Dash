@@ -51,7 +51,7 @@ class WindowsTabFitTest {
 
     @Test fun oneLinePerWindowInEveryLanguage() {
         val bad = mutableListOf<String>()
-        for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
+        for (lang in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")) {
             RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
             val a = open { ctx ->
                 // The widest values and both buttons: one window calibrated, one at 15.0 s each way

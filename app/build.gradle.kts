@@ -58,7 +58,7 @@ android {
     // Only the app's own languages kept from the libraries' resources (09/12, size pass): the others would show a
     // library's few strings in a language the rest of MG4Dash does not speak
     androidResources {
-        localeFilters += listOf("en", "cs", "de", "es", "fr", "it", "nl", "tr")
+        localeFilters += listOf("en", "cs", "de", "es", "fr", "it", "nl", "tr", "el")
     }
 
     buildFeatures {

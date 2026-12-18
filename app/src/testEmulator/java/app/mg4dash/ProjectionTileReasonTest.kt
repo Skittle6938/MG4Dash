@@ -168,7 +168,7 @@ class ProjectionTileReasonTest {
     @Test fun linesFitTheCards() {
         val sizes = listOf(594 to 273, 595 to 410, 595 to 696, 878 to 336, 1201 to 410)
         val out = File("build/screenshots/aa_reason").apply { mkdirs() }
-        for (lang in listOf("fr", "en", "de", "es", "it", "nl", "tr", "cs")) {
+        for (lang in listOf("fr", "en", "de", "es", "it", "nl", "tr", "cs", "el")) {
             org.robolectric.RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
             val a = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
             for (reason in 1..3) for ((w, h) in sizes) {
