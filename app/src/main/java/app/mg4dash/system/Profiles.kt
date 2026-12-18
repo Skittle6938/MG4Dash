@@ -29,7 +29,7 @@ object Profiles {
         "theme_mode", "theme_bg", "theme_accent", "bg_splash", "bg_home_dark", "bg_home_light", "bg_opacity", "theme_smooth", "night_by_sun", "panel_fade", "panel_none", "climate_fx", "climate_fx_mode", "power_fx",
         "fx_sound", "fx_volume", "power_va", "power_fx_on", "instant_cons",
         // Bar: at the bottom or vertical, side, wide, the Android Auto button's app
-        "vertical_dock", "bar_side", "wide_bar", "dock_aa_target", "dock_slot",
+        "vertical_dock", "bar_side", "wide_bar", "dock_slim", "dock_show_map", "dock_aa_target", "dock_slot",
         // Shortcuts menu: its tiles and the brightness bar (the menu itself stays shared, for MG's fog button)
         "shortcut_tiles", "shortcuts_brightness",
         // Screen: full screen, top bar during calls, MG4Dash's keyboard; the brightness
@@ -99,8 +99,15 @@ object Profiles {
 
     /** What a profile started from the default settings gets: the first install's defaults (LauncherApp, defaults_v1). */
     internal fun firstInstall(): JSONObject = JSONObject()
-        .put("fullscreen", JSONArray().put("b").put(true)).put("vertical_dock", JSONArray().put("b").put(true))
-        .put("wide_bar", JSONArray().put("b").put(true))
+        .put("home_style", JSONArray().put("i").put(Prefs.STYLE_HERO))
+        .put("fullscreen", JSONArray().put("b").put(true))
+        .put("vertical_dock", JSONArray().put("b").put(true))
+        .put("bar_side", JSONArray().put("i").put(1))
+        .put("wide_bar", JSONArray().put("b").put(false))
+        .put("dock_slim", JSONArray().put("b").put(true))
+        .put("dock_show_map", JSONArray().put("b").put(true))
+        .put("panel_none", JSONArray().put("b").put(true))
+        .put("panel_fade", JSONArray().put("b").put(false))
 
     /** [key] is known: personal or shared. */
     fun classified(key: String): Boolean = isPersonal(key) || key in SHARED || SHARED_PREFIXES.any { key.startsWith(it) }

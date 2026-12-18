@@ -145,16 +145,18 @@ class SettingsActivity : AppCompatActivity() {
         // their drawing), Simple stays as it is; each style keeps its layout and cards, the edit mode changes them
         lateinit var paintStyle: () -> Unit
         fun styleMenu(v: View, big: Boolean) = app.mg4dash.ui.LayoutPicker.show(this, v,
-            app.mg4dash.ui.HomeSlots.layoutOf(prefs, big).takeIf { (prefs.homeStyle == Prefs.STYLE_BIG) == big && prefs.homeStyle != 1 }, big = big) {
+            app.mg4dash.ui.HomeSlots.layoutOf(prefs, big).takeIf { (prefs.homeStyle == Prefs.STYLE_BIG) == big && prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_HERO }, big = big) {
             app.mg4dash.ui.HomeSlots.choose(prefs, it); paintStyle()
         }
-        val (layoutBtn) = choiceButtons(listOf(getString(R.string.st_style_standard) + "   ▾"), { if (prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG) 0 else -1 }) {}
+        val (heroBtn) = choiceButtons(listOf(getString(R.string.st_style_hero)), { if (prefs.homeStyle == Prefs.STYLE_HERO) 0 else -1 }) { prefs.homeStyle = Prefs.STYLE_HERO; paintStyle() }
+        val (layoutBtn) = choiceButtons(listOf(getString(R.string.st_style_standard) + "   ▾"), { if (prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG && prefs.homeStyle != Prefs.STYLE_HERO) 0 else -1 }) {}
         layoutBtn.setOnClickListener { styleMenu(it, big = false) }
         // Grand affichage (accessibility): everything bigger; Settings itself keeps its size
         val (bigBtn) = choiceButtons(listOf(getString(R.string.st_style_big) + "   ▾"), { if (prefs.homeStyle == Prefs.STYLE_BIG) 0 else -1 }) {}
         bigBtn.setOnClickListener { styleMenu(it, big = true) }
         val (simpleBtn) = choiceButtons(listOf(getString(R.string.st_style_simple)), { if (prefs.homeStyle == 1) 0 else -1 }) { prefs.homeStyle = 1; paintStyle() }
-        row(style, layoutBtn, bigBtn, simpleBtn)
+        row(style, heroBtn, layoutBtn)
+        row(style, bigBtn, simpleBtn)
         val editBtn = button(getString(R.string.ly_edit)) {
             startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java)
                 .putExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, true)
@@ -165,14 +167,15 @@ class SettingsActivity : AppCompatActivity() {
         val cardsBtn = button(getString(R.string.st_cards_offered)) { cardsOffered() }
         row(style, editBtn, cardsBtn)
         paintStyle = {
+            heroBtn.isSelected = prefs.homeStyle == Prefs.STYLE_HERO
             simpleBtn.isSelected = prefs.homeStyle == 1
-            layoutBtn.isSelected = prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG
+            layoutBtn.isSelected = prefs.homeStyle != 1 && prefs.homeStyle != Prefs.STYLE_BIG && prefs.homeStyle != Prefs.STYLE_HERO
             bigBtn.isSelected = prefs.homeStyle == Prefs.STYLE_BIG
             listOf(layoutBtn to false, bigBtn to true).forEach { (btn, big) ->
                 btn.setCompoundDrawablesRelativeWithIntrinsicBounds(app.mg4dash.ui.LayoutPicker.glyph(this, app.mg4dash.ui.HomeSlots.layoutOf(prefs, big)), null, null, null)
                 btn.setPadding(dp(18), 0, dp(16), 0)
             }
-            (editBtn.parent as View).visibility = if (prefs.homeStyle == 1) View.GONE else View.VISIBLE
+            (editBtn.parent as View).visibility = if (prefs.homeStyle == 1 || prefs.homeStyle == Prefs.STYLE_HERO) View.GONE else View.VISIBLE
         }
         paintStyle()
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
@@ -190,7 +193,9 @@ class SettingsActivity : AppCompatActivity() {
                 app.mg4dash.ui.Themes.publish(this); recreate()
             }
         })
-        toggle(barP, R.string.st_wide_bar, R.string.st_wide_bar_desc, { prefs.wideBar }) { prefs.wideBar = it; recreate() }
+        toggle(barP, R.string.st_slim_dock, R.string.st_slim_dock_desc, { prefs.dockSlim }) { prefs.dockSlim = it; if (it) { prefs.verticalDock = true; prefs.wideBar = false }; recreate() }
+        toggle(barP, R.string.st_dock_map, R.string.st_dock_map_desc, { prefs.dockShowMap }) { prefs.dockShowMap = it; recreate() }
+        toggle(barP, R.string.st_wide_bar, R.string.st_wide_bar_desc, { prefs.wideBar }) { prefs.wideBar = it; if (it) prefs.dockSlim = false; recreate() }
         // Shortcuts menu pulled down from the top; also hides MG's fog light button (gives its corner back)
         toggle(barP, R.string.st_shortcuts_menu, R.string.st_shortcuts_menu_desc, { prefs.shortcutsMenu }) {
             prefs.shortcutsMenu = it; app.mg4dash.system.FogOverlay.settingChanged(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)

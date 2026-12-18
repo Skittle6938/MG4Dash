@@ -1930,4 +1930,26 @@
     <string name="tsoc_reset">Azzera la tabella</string>
     <string name="tsoc_reset_confirm" formatted="false">La tabella viene riappresa da zero guidando. La % dell\'auto non cambia.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
+    <string name="st_style_hero">Hero</string>
+    <string name="st_slim_dock">Barra sinistra sottile</string>
+    <string name="st_slim_dock_desc">Barra verticale pulita con Home, Mappa, Musica, App, Clima (con temp.) e Impostazioni.</string>
+    <string name="st_dock_map">Icona mappa nella barra</string>
+    <string name="st_dock_map_desc">Mostra una scorciatoia Mappa nella barra sottile.</string>
+    <string name="dock_music">Musica</string>
+    <string name="dock_apps">App</string>
+    <string name="dock_map">Mappa</string>
+    <string name="hero_title">MG4 EV</string>
+    <string name="hero_standby">ATTESA</string>
+    <string name="hero_gear_p">P • PARCHEGGIO</string>
+    <string name="hero_gear_r">R • RETROMARCIA</string>
+    <string name="hero_gear_n">N • FOLLE</string>
+    <string name="hero_gear_d">D • MARCIA</string>
+    <string name="hero_range_line">%1$d %% • %2$s autonomia</string>
+    <string name="hero_remaining_line">%1$s rimanenti</string>
+    <string name="hero_doors_closed_locked">Tutte le porte chiuse • Bloccato</string>
+    <string name="hero_doors_closed_unlocked">Tutte le porte chiuse • Sbloccato</string>
+    <string name="hero_lane_label">Assist. corsia:</string>
+    <string name="hero_drive_mode_label">Modalità:</string>
+    <string name="hero_on">ON</string>
+    <string name="hero_trip_a">Viaggio A:</string>
 </resources>

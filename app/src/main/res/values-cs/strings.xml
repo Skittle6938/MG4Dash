@@ -1930,4 +1930,26 @@
     <string name="tsoc_reset">Resetovat tabulku</string>
     <string name="tsoc_reset_confirm" formatted="false">Tabulka se za jízdy naučí znovu od nuly. % auta se nemění.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auta)</string>
+    <string name="st_style_hero">Hero</string>
+    <string name="st_slim_dock">Úzká levá lišta</string>
+    <string name="st_slim_dock_desc">Čistá svislá lišta s Domů, Mapou, Hudbou, Aplikacemi, Klimatizací (s tepl.) a Nastavením.</string>
+    <string name="st_dock_map">Ikona mapy v liště</string>
+    <string name="st_dock_map_desc">Zobrazit zkratku Mapy v úzké liště.</string>
+    <string name="dock_music">Hudba</string>
+    <string name="dock_apps">Aplikace</string>
+    <string name="dock_map">Mapa</string>
+    <string name="hero_title">MG4 EV</string>
+    <string name="hero_standby">POHOTOVOST</string>
+    <string name="hero_gear_p">P • ZAPARKOVÁNO</string>
+    <string name="hero_gear_r">R • ZPÁTEČKA</string>
+    <string name="hero_gear_n">N • NEUTRÁL</string>
+    <string name="hero_gear_d">D • JÍZDA</string>
+    <string name="hero_range_line">%1$d %% • %2$s dojezd</string>
+    <string name="hero_remaining_line">zbývá %1$s</string>
+    <string name="hero_doors_closed_locked">Všechny dveře zavřeny • Zamčeno</string>
+    <string name="hero_doors_closed_unlocked">Všechny dveře zavřeny • Odemčeno</string>
+    <string name="hero_lane_label">Asist. pruhu:</string>
+    <string name="hero_drive_mode_label">Režim:</string>
+    <string name="hero_on">ZAP</string>
+    <string name="hero_trip_a">Jízda A:</string>
 </resources>

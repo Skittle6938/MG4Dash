@@ -1930,4 +1930,26 @@
     <string name="tsoc_reset">Tabloyu sıfırla</string>
     <string name="tsoc_reset_confirm" formatted="false">Tablo sürüşte sıfırdan yeniden öğrenilir. Aracın %\'si değişmez.</string>
     <string name="tsoc_car_suffix" formatted="false">(araç %)</string>
+    <string name="st_style_hero">Hero</string>
+    <string name="st_slim_dock">İnce sol çubuk</string>
+    <string name="st_slim_dock_desc">Ana ekran, Harita, Müzik, Uygulamalar, Klima (sıcaklıklı) ve Ayarlar ile sade dikey çubuk.</string>
+    <string name="st_dock_map">Çubukta harita simgesi</string>
+    <string name="st_dock_map_desc">İnce çubukta Harita kısayolunu göster.</string>
+    <string name="dock_music">Müzik</string>
+    <string name="dock_apps">Uygulamalar</string>
+    <string name="dock_map">Harita</string>
+    <string name="hero_title">MG4 EV</string>
+    <string name="hero_standby">BEKLEME</string>
+    <string name="hero_gear_p">P • PARK</string>
+    <string name="hero_gear_r">R • GERİ</string>
+    <string name="hero_gear_n">N • BOŞTA</string>
+    <string name="hero_gear_d">D • SÜRÜŞ</string>
+    <string name="hero_range_line">%%%1$d • %2$s menzil</string>
+    <string name="hero_remaining_line">%1$s kaldı</string>
+    <string name="hero_doors_closed_locked">Tüm kapılar kapalı • Kilitli</string>
+    <string name="hero_doors_closed_unlocked">Tüm kapılar kapalı • Kilit açık</string>
+    <string name="hero_lane_label">Şerit takip:</string>
+    <string name="hero_drive_mode_label">Sürüş modu:</string>
+    <string name="hero_on">AÇIK</string>
+    <string name="hero_trip_a">Yolculuk A:</string>
 </resources>

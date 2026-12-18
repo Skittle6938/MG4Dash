@@ -1930,4 +1930,26 @@
     <string name="tsoc_reset">Reiniciar la tabla</string>
     <string name="tsoc_reset_confirm" formatted="false">La tabla se aprende de nuevo conduciendo. El % del coche no cambia.</string>
     <string name="tsoc_car_suffix" formatted="false">(% coche)</string>
+    <string name="st_style_hero">Hero</string>
+    <string name="st_slim_dock">Barra izquierda fina</string>
+    <string name="st_slim_dock_desc">Barra vertical limpia con Inicio, Mapa, Música, Apps, Clima (con temp.) y Ajustes.</string>
+    <string name="st_dock_map">Icono de mapa en la barra</string>
+    <string name="st_dock_map_desc">Mostrar un acceso a Mapa en la barra fina.</string>
+    <string name="dock_music">Música</string>
+    <string name="dock_apps">Apps</string>
+    <string name="dock_map">Mapa</string>
+    <string name="hero_title">MG4 EV</string>
+    <string name="hero_standby">ESPERA</string>
+    <string name="hero_gear_p">P • APARCADO</string>
+    <string name="hero_gear_r">R • REVERSA</string>
+    <string name="hero_gear_n">N • NEUTRO</string>
+    <string name="hero_gear_d">D • CONDUCCIÓN</string>
+    <string name="hero_range_line">%1$d %% • %2$s autonomía</string>
+    <string name="hero_remaining_line">%1$s restantes</string>
+    <string name="hero_doors_closed_locked">Todas las puertas cerradas • Bloqueado</string>
+    <string name="hero_doors_closed_unlocked">Todas las puertas cerradas • Desbloqueado</string>
+    <string name="hero_lane_label">Asist. carril:</string>
+    <string name="hero_drive_mode_label">Modo:</string>
+    <string name="hero_on">ON</string>
+    <string name="hero_trip_a">Viaje A:</string>
 </resources>

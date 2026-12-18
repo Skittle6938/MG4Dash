@@ -11,6 +11,8 @@ class Prefs(context: Context) {
     companion object {
         /** [homeStyle] of Grand affichage (2 is taken by the old Map style). */
         const val STYLE_BIG = 3
+        /** [homeStyle] of the default 3-zone Hero view (slim left dock, center car, right media + driving controls). */
+        const val STYLE_HERO = 4
 
         /**
          * The battery taken until one is chosen: 64 kWh on the firmwares only the Luxury 64 kWh has, SWI68 (#166)
@@ -57,6 +59,12 @@ class Prefs(context: Context) {
 
     /** Vertical bar twice as wide, larger icons (#67). */
     var wideBar by bool("wide_bar", false)
+
+    /** Slim left dock: essential icons only (Home, Music, Apps, Climate, Settings; optional Map). */
+    var dockSlim by bool("dock_slim", false)
+
+    /** Opt-in Map icon on the slim left dock (hidden by default). */
+    var dockShowMap by bool("dock_show_map", false)
 
     /** Map layout: without the widget titles (issue #6). */
     /** Consumption widget period: 0 = since the charge, 1 = current trip, 2 = last 1,000 km. */
@@ -518,6 +526,9 @@ class Prefs(context: Context) {
      * (everything bigger, BigDisplay). 2 is the old Map style, still stored on old installs (HomeSlots.layoutOf).
      */
     var homeStyle by int("home_style", 0)
+
+    /** Hero view bottom-right driving tile: 0 = Android Auto (long press Keeper mode), 1 = Keeper mode (long press Android Auto). */
+    var heroFourthTile by int("hero_fourth_tile", 0)
 
     /** Layout of the places (#38), a HomeSlots.Layout key; null: from [homeStyle] (2 = map on the right). */
     var homeLayout by string("home_layout", null)

@@ -1936,3 +1936,25 @@ tsoc_never|Nothing measured yet: the table comes from the voltage|Rien de mesur�
 tsoc_reset|Reset the table|Remettre la table à zéro|Tabelle zurücksetzen|Reiniciar la tabla|Azzera la tabella|Tabel resetten|Tabloyu sıfırla|Resetovat tabulku
 tsoc_reset_confirm|The table is learnt again from nothing while driving. The car's % does not change.|La table est réapprise de zéro en roulant. Le % de la voiture ne change pas.|Die Tabelle wird beim Fahren neu gelernt. Der % des Autos ändert sich nicht.|La tabla se aprende de nuevo conduciendo. El % del coche no cambia.|La tabella viene riappresa da zero guidando. La % dell'auto non cambia.|De tabel wordt opnieuw geleerd tijdens het rijden. Het % van de auto verandert niet.|Tablo sürüşte sıfırdan yeniden öğrenilir. Aracın %'si değişmez.|Tabulka se za jízdy naučí znovu od nuly. % auta se nemění.
 tsoc_car_suffix|(car %)|(% voiture)|(% Auto)|(% coche)|(% auto)|(% auto)|(araç %)|(% auta)
+st_style_hero|Hero|Hero|Hero|Hero|Hero|Hero|Hero|Hero
+st_slim_dock|Slim left dock|Barre gauche fine|Schmale linke Leiste|Barra izquierda fina|Barra sinistra sottile|Smalle linker balk|İnce sol çubuk|Úzká levá lišta
+st_slim_dock_desc|Clean vertical dock with Home, Map, Music, Apps, Climate (with temp) and Settings.|Barre verticale épurée avec Accueil, Carte, Musique, Applis, Clim (avec temp.) et Paramètres.|Schlanke vertikale Leiste mit Start, Karte, Musik, Apps, Klima (mit Temp.) und Einstellungen.|Barra vertical limpia con Inicio, Mapa, Música, Apps, Clima (con temp.) y Ajustes.|Barra verticale pulita con Home, Mappa, Musica, App, Clima (con temp.) e Impostazioni.|Strakke verticale balk met Start, Kaart, Muziek, Apps, Klimaat (met temp.) en Instellingen.|Ana ekran, Harita, Müzik, Uygulamalar, Klima (sıcaklıklı) ve Ayarlar ile sade dikey çubuk.|Čistá svislá lišta s Domů, Mapou, Hudbou, Aplikacemi, Klimatizací (s tepl.) a Nastavením.
+st_dock_map|Map icon in dock|Icône Carte dans la barre|Kartensymbol in der Leiste|Icono de mapa en la barra|Icona mappa nella barra|Kaartpictogram in balk|Çubukta harita simgesi|Ikona mapy v liště
+st_dock_map_desc|Show a Map shortcut on the slim dock.|Afficher un raccourci Carte sur la barre fine.|Karten-Verknüpfung in der schmalen Leiste anzeigen.|Mostrar un acceso a Mapa en la barra fina.|Mostra una scorciatoia Mappa nella barra sottile.|Toon een Kaart-snelkoppeling in de smalle balk.|İnce çubukta Harita kısayolunu göster.|Zobrazit zkratku Mapy v úzké liště.
+dock_music|Music|Musique|Musik|Música|Musica|Muziek|Müzik|Hudba
+dock_apps|Apps|Applis|Apps|Apps|App|Apps|Uygulamalar|Aplikace
+dock_map|Map|Carte|Karte|Mapa|Mappa|Kaart|Harita|Mapa
+hero_title|MG4 EV|MG4 EV|MG4 EV|MG4 EV|MG4 EV|MG4 EV|MG4 EV|MG4 EV
+hero_standby|STANDBY|VEILLE|RUHE|ESPERA|ATTESA|STAND-BY|BEKLEME|POHOTOVOST
+hero_gear_p|P • PARKED|P • STATIONNÉ|P • GEPARKT|P • APARCADO|P • PARCHEGGIO|P • GEPARKEERD|P • PARK|P • ZAPARKOVÁNO
+hero_gear_r|R • REVERSE|R • MARCHE AR.|R • RÜCKWÄRTS|R • REVERSA|R • RETROMARCIA|R • ACHTERUIT|R • GERİ|R • ZPÁTEČKA
+hero_gear_n|N • NEUTRAL|N • NEUTRE|N • NEUTRAL|N • NEUTRO|N • FOLLE|N • NEUTRAAL|N • BOŞTA|N • NEUTRÁL
+hero_gear_d|D • DRIVE|D • CONDUITE|D • FAHREN|D • CONDUCCIÓN|D • MARCIA|D • RIJDEN|D • SÜRÜŞ|D • JÍZDA
+hero_range_line|%1$d%% • %2$s range|%1$d %% • %2$s d'autonomie|%1$d %% • %2$s Reichweite|%1$d %% • %2$s autonomía|%1$d %% • %2$s autonomia|%1$d %% • %2$s bereik|%%%1$d • %2$s menzil|%1$d %% • %2$s dojezd
+hero_remaining_line|%1$s remaining|%1$s restants|noch %1$s|%1$s restantes|%1$s rimanenti|%1$s over|%1$s kaldı|zbývá %1$s
+hero_doors_closed_locked|All doors closed • Locked|Toutes portes fermées • Verrouillé|Alle Türen zu • Verriegelt|Todas las puertas cerradas • Bloqueado|Tutte le porte chiuse • Bloccato|Alle deuren dicht • Vergrendeld|Tüm kapılar kapalı • Kilitli|Všechny dveře zavřeny • Zamčeno
+hero_doors_closed_unlocked|All doors closed • Unlocked|Toutes portes fermées • Déverrouillé|Alle Türen zu • Entriegelt|Todas las puertas cerradas • Desbloqueado|Tutte le porte chiuse • Sbloccato|Alle deuren dicht • Ontgrendeld|Tüm kapılar kapalı • Kilit açık|Všechny dveře zavřeny • Odemčeno
+hero_lane_label|Lane Assist:|Maintien de voie :|Spurhalteassistent:|Asist. carril:|Assist. corsia:|Rijstrook:|Şerit takip:|Asist. pruhu:
+hero_drive_mode_label|Drive Mode:|Mode :|Fahrmodus:|Modo:|Modalità:|Rijmodus:|Sürüş modu:|Režim:
+hero_on|ON|ON|AN|ON|ON|AAN|AÇIK|ZAP
+hero_trip_a|Trip A:|Trajet A :|Fahrt A:|Viaje A:|Viaggio A:|Rit A:|Yolculuk A:|Jízda A:

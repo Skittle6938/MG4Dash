@@ -1930,4 +1930,26 @@
     <string name="tsoc_reset">Reset the table</string>
     <string name="tsoc_reset_confirm" formatted="false">The table is learnt again from nothing while driving. The car\'s % does not change.</string>
     <string name="tsoc_car_suffix" formatted="false">(car %)</string>
+    <string name="st_style_hero">Hero</string>
+    <string name="st_slim_dock">Slim left dock</string>
+    <string name="st_slim_dock_desc">Clean vertical dock with Home, Map, Music, Apps, Climate (with temp) and Settings.</string>
+    <string name="st_dock_map">Map icon in dock</string>
+    <string name="st_dock_map_desc">Show a Map shortcut on the slim dock.</string>
+    <string name="dock_music">Music</string>
+    <string name="dock_apps">Apps</string>
+    <string name="dock_map">Map</string>
+    <string name="hero_title">MG4 EV</string>
+    <string name="hero_standby">STANDBY</string>
+    <string name="hero_gear_p">P • PARKED</string>
+    <string name="hero_gear_r">R • REVERSE</string>
+    <string name="hero_gear_n">N • NEUTRAL</string>
+    <string name="hero_gear_d">D • DRIVE</string>
+    <string name="hero_range_line">%1$d%% • %2$s range</string>
+    <string name="hero_remaining_line">%1$s remaining</string>
+    <string name="hero_doors_closed_locked">All doors closed • Locked</string>
+    <string name="hero_doors_closed_unlocked">All doors closed • Unlocked</string>
+    <string name="hero_lane_label">Lane Assist:</string>
+    <string name="hero_drive_mode_label">Drive Mode:</string>
+    <string name="hero_on">ON</string>
+    <string name="hero_trip_a">Trip A:</string>
 </resources>

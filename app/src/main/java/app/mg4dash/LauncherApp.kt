@@ -214,7 +214,7 @@ class LauncherApp : Application() {
         // First install: Full layout, full screen and the wide vertical bar on the left by default (wide since 29/11).
         // Existing installs keep their settings (the preferences file is not empty).
         if (!BuildConfig.MOCK && firstInstallDefaults(app.mg4dash.system.Prefs(this).raw))
-            Log.i("App", "first install: Full layout, full screen, wide vertical bar")
+            Log.i("App", "first install: Hero view, full screen, slim left dock, no panel outline")
         app.mg4dash.car.VehicleState.tempOffset = app.mg4dash.system.Prefs(this).tempOffset
         app.mg4dash.system.HomeSwitcher.init(this)
         // Default home lost during an update (Android's chooser at the next Home): MG4Dash set as home again
@@ -381,7 +381,15 @@ class LauncherApp : Application() {
             if (sp.contains("defaults_v1")) return false
             val fresh = sp.all.isEmpty()
             sp.edit().apply {
-                if (fresh) putInt("home_style", 0).putBoolean("fullscreen", true).putBoolean("vertical_dock", true).putBoolean("wide_bar", true)
+                if (fresh) putInt("home_style", Prefs.STYLE_HERO)
+                    .putBoolean("fullscreen", true)
+                    .putBoolean("vertical_dock", true)
+                    .putInt("bar_side", 1)
+                    .putBoolean("wide_bar", false)
+                    .putBoolean("dock_slim", true)
+                    .putBoolean("dock_show_map", true)
+                    .putBoolean("panel_none", true)
+                    .putBoolean("panel_fade", false)
                     .putBoolean("tutorial_pending", true)   // gesture tutorial on the first home screen
                 putBoolean("defaults_v1", true)
             }.commit()

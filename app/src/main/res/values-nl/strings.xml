@@ -1930,4 +1930,26 @@
     <string name="tsoc_reset">Tabel resetten</string>
     <string name="tsoc_reset_confirm" formatted="false">De tabel wordt opnieuw geleerd tijdens het rijden. Het % van de auto verandert niet.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
+    <string name="st_style_hero">Hero</string>
+    <string name="st_slim_dock">Smalle linker balk</string>
+    <string name="st_slim_dock_desc">Strakke verticale balk met Start, Kaart, Muziek, Apps, Klimaat (met temp.) en Instellingen.</string>
+    <string name="st_dock_map">Kaartpictogram in balk</string>
+    <string name="st_dock_map_desc">Toon een Kaart-snelkoppeling in de smalle balk.</string>
+    <string name="dock_music">Muziek</string>
+    <string name="dock_apps">Apps</string>
+    <string name="dock_map">Kaart</string>
+    <string name="hero_title">MG4 EV</string>
+    <string name="hero_standby">STAND-BY</string>
+    <string name="hero_gear_p">P • GEPARKEERD</string>
+    <string name="hero_gear_r">R • ACHTERUIT</string>
+    <string name="hero_gear_n">N • NEUTRAAL</string>
+    <string name="hero_gear_d">D • RIJDEN</string>
+    <string name="hero_range_line">%1$d %% • %2$s bereik</string>
+    <string name="hero_remaining_line">%1$s over</string>
+    <string name="hero_doors_closed_locked">Alle deuren dicht • Vergrendeld</string>
+    <string name="hero_doors_closed_unlocked">Alle deuren dicht • Ontgrendeld</string>
+    <string name="hero_lane_label">Rijstrook:</string>
+    <string name="hero_drive_mode_label">Rijmodus:</string>
+    <string name="hero_on">AAN</string>
+    <string name="hero_trip_a">Rit A:</string>
 </resources>

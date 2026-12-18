@@ -52,8 +52,22 @@ class ProfilesTest {
         assertNull(refused)
         assertTrue(Profiles.switchTo(ctx, b!!.id, "test"))
         // B: the defaults, the shared settings as they were
-        // The first install's defaults (full screen, wide vertical bar), nothing else
-        assertEquals("B starts from the defaults", mapOf("fullscreen" to true, "vertical_dock" to true, "wide_bar" to true), mine())
+        // The first install's defaults (Hero view, full screen, slim left dock, no panel outline), nothing else
+        assertEquals(
+            "B starts from the defaults",
+            mapOf(
+                "home_style" to Prefs.STYLE_HERO,
+                "fullscreen" to true,
+                "vertical_dock" to true,
+                "bar_side" to 1,
+                "wide_bar" to false,
+                "dock_slim" to true,
+                "dock_show_map" to true,
+                "panel_none" to true,
+                "panel_fade" to false,
+            ),
+            mine(),
+        )
         assertTrue(sound.all.isEmpty())
         assertEquals(beforeShared, shared())
         // B changes its own settings and a shared one

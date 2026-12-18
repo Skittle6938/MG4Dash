@@ -206,6 +206,21 @@ object Dock {
      * Settings: touch = launcher settings, long press = car settings.
      */
     private const val BAR_DP = 72
+    /** Slim left dock width (Hero view default): narrower than the full vertical bar. */
+    private const val SLIM_BAR_DP = 64
+
+    /** Slim left dock mode: essential icons only (Home, Map, Music, Apps, Climate with temp, Settings). */
+    fun slim(context: android.content.Context): Boolean = Prefs(context).dockSlim && !BigDisplay.on(context)
+
+    /** Label resource IDs shown in the slim vertical dock, in top-to-bottom order (tests). */
+    internal fun slimOrder(showMap: Boolean): List<Int> = buildList {
+        add(R.string.dock_home)
+        if (showMap) add(R.string.dock_map)
+        add(R.string.dock_music)
+        add(R.string.dock_apps)
+        add(R.string.dock_climate)
+        add(R.string.dock_settings)
+    }
 
     /**
      * The height the bottom dock takes from a page. The Vehicle and Energy cars are sized as with it whatever the bar
@@ -220,7 +235,8 @@ object Dock {
      * The "wide bar" setting (#67) gives exactly Grand affichage's bar, for who keeps the standard home and only wants
      * bigger menu buttons (28/11). In Grand affichage it adds nothing: the bar is already enlarged there.
      */
-    fun barDp(context: android.content.Context): Int = Math.round(BAR_DP * wideFactor(context))
+    fun barDp(context: android.content.Context): Int =
+        if (slim(context) && !Prefs(context).wideBar) SLIM_BAR_DP else Math.round(BAR_DP * wideFactor(context))
 
     /** How much the wide bar enlarges the bar and its icons: Grand affichage's own factor, 1 when that mode is on. */
     internal fun wideFactor(context: android.content.Context): Float =
@@ -275,27 +291,63 @@ object Dock {
         fun color(r: Int) = app.mg4dash.ui.Themes.color(activity, r)
         bar.removeAllViews()
         bar.orientation = LinearLayout.VERTICAL
-        bar.setBackgroundResource(R.drawable.bg_panel)
+        val prefsBar = Prefs(activity)
+        val slimBar = slim(activity) && !prefsBar.wideBar
+        val lightMode = Themes.isLight(activity)
+        val slimCyan = if (lightMode) Themes.select(activity) else 0xFF22D3EE.toInt()
+        if (slimBar && !lightMode) {
+            bar.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = kit.dp(16).toFloat()
+                setColor(0xFF131922.toInt())
+                setStroke(kit.dp(1).coerceAtLeast(1), 0xFF253041.toInt())
+            }
+        } else {
+            bar.setBackgroundResource(R.drawable.bg_panel)
+        }
         bar.elevation = kit.dp(6).toFloat()
-        bar.setPadding(kit.dp(4), kit.dp(4), kit.dp(4), kit.dp(6))
+        bar.setPadding(kit.dp(if (slimBar) 6 else 4), kit.dp(if (slimBar) 8 else 4), kit.dp(if (slimBar) 6 else 4), kit.dp(if (slimBar) 8 else 6))
         // Place of the fog light button (overlaid by MG, it cannot be drawn by us);
         // on the right (right-hand drive), it stays on the left: the bar takes the full height
         // (the shortcuts menu hides the button: full height, as on the right)
         if (!rightSide(activity) && fogShown(activity)) bar.addView(android.view.View(activity), LinearLayout.LayoutParams(-1, kit.dp(BigDisplay.unscaled(sized, 68))))   // under MG's fog button: its pixels
-        val order = listOf(
-            ITEMS.first { it.label == R.string.dock_settings },
-            ITEMS.first { it.label == R.string.dock_aa },
-            ITEMS.first { it.label == R.string.dock_phone },
-            ITEMS.first { it.label == R.string.dock_energy },
-            ITEMS.first { it.label == R.string.dock_vehicle },
-            ITEMS.first { it.label == R.string.dock_home },
-        )
+        val order = if (slim(activity)) {
+            buildList {
+                add(Item(R.drawable.ic_home, R.string.dock_home, Page.HOME))
+                if (prefsBar.dockShowMap) add(Item(R.drawable.ic_map, R.string.dock_map, null))
+                add(Item(R.drawable.ic_music, R.string.dock_music, null))
+                add(Item(R.drawable.ic_apps, R.string.dock_apps, Page.APPS))
+                add(Item(R.drawable.ic_fan, R.string.dock_climate, Page.CLIMATE))
+                add(Item(R.drawable.ic_settings, R.string.dock_settings, Page.SETTINGS))
+            }
+        } else {
+            listOf(
+                ITEMS.first { it.label == R.string.dock_settings },
+                ITEMS.first { it.label == R.string.dock_aa },
+                ITEMS.first { it.label == R.string.dock_phone },
+                ITEMS.first { it.label == R.string.dock_energy },
+                ITEMS.first { it.label == R.string.dock_vehicle },
+                ITEMS.first { it.label == R.string.dock_home },
+            )
+        }
         order.forEach { item ->
             val selected = item.page == current
             val cell = android.widget.FrameLayout(activity).apply {
-                setBackgroundResource(R.drawable.bg_dock_item); isSelected = selected
+                isSelected = selected
                 isClickable = true; isFocusable = true
                 contentDescription = activity.getString(item.label)   // an icon alone: its name for TalkBack (and the tests)
+                when {
+                    slimBar && selected -> background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = kit.dp(12).toFloat()
+                        setColor(if (lightMode) slimCyan and 0x00FFFFFF or (0x24 shl 24) else 0xFF172C39.toInt())
+                        setStroke(kit.dp(2).coerceAtLeast(1), slimCyan)
+                    }
+                    slimBar && item.label == R.string.dock_climate -> background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = kit.dp(12).toFloat()
+                        setColor(if (lightMode) color(R.color.button_idle) else 0xFF19212D.toInt())
+                        setStroke(kit.dp(1).coerceAtLeast(1), if (lightMode) color(R.color.panel_border) else 0xFF2A3547.toInt())
+                    }
+                    else -> setBackgroundResource(R.drawable.bg_dock_item)
+                }
             }
             val icon = ImageView(activity)
             val custom = if (item.label == R.string.dock_aa) customAa(activity) else null
@@ -303,9 +355,11 @@ object Dock {
             val projection = item.label == R.string.dock_aa && (custom == null || custom.packageName == Apps.CARPLAY.packageName ||
                 custom.packageName.startsWith("com.allgo.app.androidauto"))
             val appIcon = if (projection) null else custom?.let { Shortcuts.appIcon(activity, it) }
+            val activeTint = if (slimBar) slimCyan else color(R.color.accent_action)
+            val idleTint = if (slimBar && !lightMode) 0xFF94A3B8.toInt() else color(R.color.text_sub)
             if (projection) {
                 icon.setImageResource(R.drawable.ic_projection)
-                icon.setColorFilter(color(if (selected) R.color.accent_action else R.color.text_sub))
+                icon.setColorFilter(if (selected) activeTint else idleTint)
             } else if (appIcon != null) {
                 // App icon in greyscale, to match the bar's other icons
                 icon.setImageDrawable(appIcon.mutate().apply {
@@ -313,20 +367,56 @@ object Dock {
                 })
             } else {
                 icon.setImageResource(item.icon)
-                icon.setColorFilter(color(if (selected) R.color.accent_action else R.color.text_sub))
+                icon.setColorFilter(if (selected) activeTint else idleTint)
             }
             // Vehicle and Home are flatter drawings than the others (and Android Auto taller): resized for
             // an equal visual gap between icons, and recentred (car drawn from y=5 to 21, house from 3 to 20
             // in their 24 frame) so the drawing, not only its frame, is in the centre.
-            val size = when { item.label == R.string.dock_vehicle -> 38; item.label == R.string.dock_home -> 37; projection -> 32; else -> 34 }
-                .let { Math.round(it * wideFactor(sized)) }
+            val size = when {
+                slimBar && item.label == R.string.dock_climate -> 22
+                slimBar -> if (item.label == R.string.dock_home) 28 else 26
+                item.label == R.string.dock_vehicle -> 38
+                item.label == R.string.dock_home -> 37
+                projection -> 32
+                else -> 34
+            }.let { Math.round(it * wideFactor(sized)) }
             icon.translationY = when (item.label) {
                 R.string.dock_vehicle -> -kit.dp(size) / 24f
                 R.string.dock_home -> kit.dp(size) / 48f
                 else -> 0f
             }
             if (item.label == R.string.dock_aa) markOff(activity, icon)
-            cell.addView(icon, android.widget.FrameLayout.LayoutParams(kit.dp(size), kit.dp(size), android.view.Gravity.CENTER))
+            if (slimBar && item.label == R.string.dock_climate) {
+                val climBox = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                }
+                climBox.addView(icon, LinearLayout.LayoutParams(kit.dp(size), kit.dp(size)))
+                val tempTv = TextView(activity).apply {
+                    setTextColor(if (selected) activeTint else if (lightMode) color(R.color.text_value) else 0xFFCBD5E1.toInt())
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    maxLines = 1
+                    includeFontPadding = false
+                    gravity = Gravity.CENTER
+                }
+                climBox.addView(tempTv, LinearLayout.LayoutParams(-2, -2).apply { topMargin = kit.dp(3) })
+                cell.addView(climBox, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+                watchClimateTemp(tempTv)
+            } else {
+                cell.addView(icon, android.widget.FrameLayout.LayoutParams(kit.dp(size), kit.dp(size), android.view.Gravity.CENTER))
+            }
+            if (slimBar && selected) {
+                val glow = android.view.View(activity).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = kit.dp(2).toFloat()
+                        setColor(slimCyan)
+                    }
+                }
+                cell.addView(glow, android.widget.FrameLayout.LayoutParams(kit.dp(20), kit.dp(3), android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply {
+                    bottomMargin = kit.dp(4)
+                })
+            }
             // Replaced by the weather's connection icons, absent from simple home (#86)
             val prefs = app.mg4dash.system.Prefs(activity)
             if (item.label == R.string.dock_vehicle && (!prefs.connectionIcons || prefs.homeStyle == 1)) wifiBadge(activity, cell, size)
@@ -334,6 +424,10 @@ object Dock {
             if (!pageGestures(activity, cell, item, current)) {
                 cell.setOnClickListener { open(activity, item, current) }
                 if (item.label == R.string.dock_home) cell.setOnLongClickListener { if (current != Page.APPS) activity.startActivity(Intent(activity, AppsActivity::class.java)); true }
+                if (item.label == R.string.dock_music) cell.setOnLongClickListener {
+                    activity.startActivity(Intent(activity, app.mg4dash.pages.SoundActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                    true
+                }
                 // Long press: choice of app
                 if (item.label == R.string.dock_aa) aaGestures(activity, cell, { open(activity, item, current) }) { buildVertical(activity, bar, current) }
             }
@@ -360,6 +454,26 @@ object Dock {
             override fun run() { if (cell.isAttachedToWindow) { tintVehicle(activity, icon, selected); cell.postDelayed(this, 3000) } }
         }
         cell.postDelayed(refresh, 3000)
+    }
+
+    /** Live cabin target temperature on the slim dock Climate tile (e.g. 21.5°C). */
+    private fun watchClimateTemp(tv: TextView) {
+        fun update() {
+            val t = app.mg4dash.car.CarBridge.state.value.driverTemp
+            tv.text = if (t != null) String.format(Locale.US, "%.1f°C", t) else "—"
+        }
+        update()
+        val tick = object : Runnable {
+            override fun run() {
+                if (!tv.isAttachedToWindow) return
+                update()
+                tv.postDelayed(this, 3_000L)
+            }
+        }
+        tv.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: android.view.View) { tv.removeCallbacks(tick); tv.post(tick) }
+            override fun onViewDetachedFromWindow(v: android.view.View) { tv.removeCallbacks(tick) }
+        })
     }
 
     /**
@@ -549,6 +663,32 @@ object Dock {
                     Toasts.show(activity, activity.getString(R.string.dock_conn_off, connectionName(activity)), long = true); return
                 }
                 openProjection(activity)
+                return
+            }
+            R.string.dock_music -> {
+                if (app.mg4dash.media.MediaHub.openCarPlayNowPlaying() || app.mg4dash.media.MediaHub.openServiceMediaApp()) return
+                when (val t = app.mg4dash.media.MediaHub.tapTarget()) {
+                    is app.mg4dash.media.MediaHub.Tap.Open -> Apps.open(activity, t.cn, "Media")
+                    app.mg4dash.media.MediaHub.Tap.Radio -> Apps.open(activity, Apps.RADIO, "Radio")
+                    else -> Apps.open(activity, Apps.RADIO, "Radio")
+                }
+                return
+            }
+            R.string.dock_apps -> {
+                if (current == Page.APPS) return
+                activity.startActivity(Intent(activity, AppsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                if (current != Page.HOME) activity.finish()
+                @Suppress("DEPRECATION")
+                activity.overridePendingTransition(0, 0)
+                return
+            }
+            R.string.dock_map -> {
+                val cn = Prefs(activity).mapApp?.let { android.content.ComponentName.unflattenFromString(it) }
+                if (cn != null && activity.packageManager.getLaunchIntentForPackage(cn.packageName) != null) {
+                    Shortcuts.launch(activity, cn)
+                } else {
+                    pressProjection(activity)
+                }
                 return
             }
             // Touch: MG4Dash settings; long press: car settings
