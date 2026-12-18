@@ -30,7 +30,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** The Simple home's top line (18/12): the time, the connections, the sky and the outside temperature. */
+/** The Simple home's line under the middle (18/12): the time, the connections, the sky and the outside temperature. */
 class SimpleHeader(private val a: Activity) {
     private val kit = Kit(a)
     private val clock = kit.text("", 68f, light = true).apply { typeface = Themes.valueFont(a); maxLines = 1 }

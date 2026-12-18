@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standart</string>
     <string name="sc_big">Büyük ekran</string>
     <string name="big_more">Daha fazla</string>
-    <string name="st_style_desc">Basit: üç sütun. Sürücü tarafında klima, sürüş ve enerji; ortada bağlantılar, hava durumu, ardından şarj, Android Auto, sıradaki dönüş veya tahmin; medya diğer tarafta. Kısayol eklemek için ortanın altındaki boş alana basılı tutun. Değişiklik ana ekrana dönünce uygulanır.</string>
+    <string name="st_style_desc">Basit: üç sütun. Sürücü tarafında klima, sürüş ve enerji; ortada şarj, Android Auto, sıradaki dönüş veya tahmin, altında saat, bağlantılar ve hava durumu; diğer tarafta medya ve altında üç kısayol (seçmek için basılı tutun). Değişiklik ana ekrana dönünce uygulanır.</string>
     <string name="en_heating">BATARYA ISITMA</string>
     <string name="st_theme">TEMA</string>
     <string name="st_theme_bg">Arka plan</string>

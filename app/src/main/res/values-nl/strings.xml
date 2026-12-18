@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standaard</string>
     <string name="sc_big">Groot scherm</string>
     <string name="big_more">Meer</string>
-    <string name="st_style_desc">Eenvoudig: drie kolommen. Aan de bestuurderskant klimaat, rijden en energie; in het midden de verbindingen, het weer en dan het laden, Android Auto, de volgende afslag of de voorspelling; media aan de andere kant. Houd de lege ruimte onder het midden ingedrukt om een snelkoppeling te plaatsen. De wijziging geldt zodra je terugkeert naar het startscherm.</string>
+    <string name="st_style_desc">Eenvoudig: drie kolommen. Aan de bestuurderskant klimaat, rijden en energie; in het midden het laden, Android Auto, de volgende afslag of de voorspelling, met daaronder de tijd, de verbindingen en het weer; aan de andere kant de media met daaronder drie snelkoppelingen (houd er een ingedrukt om die te kiezen). De wijziging geldt zodra je terugkeert naar het startscherm.</string>
     <string name="en_heating">ACCUVERWARMING</string>
     <string name="st_theme">THEMA</string>
     <string name="st_theme_bg">Achtergrond</string>

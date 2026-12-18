@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Große Anzeige</string>
     <string name="big_more">Mehr</string>
-    <string name="st_style_desc">Schlicht: drei Spalten. Auf der Fahrerseite Klima, Fahren und Energie; in der Mitte die Verbindungen, das Wetter, dann Laden, Android Auto, der nächste Abbiegehinweis oder die Vorhersage; Medien auf der anderen Seite. Die leere Fläche unter der Mitte gedrückt halten, um eine Verknüpfung abzulegen. Die Änderung gilt beim Zurückkehren zur Startseite.</string>
+    <string name="st_style_desc">Schlicht: drei Spalten. Auf der Fahrerseite Klima, Fahren und Energie; in der Mitte Laden, Android Auto, der nächste Abbiegehinweis oder die Vorhersage, darunter Uhrzeit, Verbindungen und Wetter; auf der anderen Seite die Medien, darunter drei Verknüpfungen (zum Auswählen gedrückt halten). Die Änderung gilt beim Zurückkehren zur Startseite.</string>
     <string name="en_heating">BATTERIEHEIZUNG</string>
     <string name="st_theme">DESIGN</string>
     <string name="st_theme_bg">Hintergrund</string>

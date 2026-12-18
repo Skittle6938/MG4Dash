@@ -259,7 +259,7 @@ The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Lin
 
 - **Standard**: eight layouts: *Full* (default), the map on the right, left or in the centre, a big square on the left or right, a band at the top or bottom.
 - **Large display** (*Grand affichage*): everything a third bigger, with stronger contrast. Seven layouts of two to four places (*Four* by default). The *Large display* tile of the shortcuts menu switches it on and off.
-- **Simple**: three columns, nothing under 28 px, no cards to choose. Next to the driver, the climate, the driving and the energy, changed by a swipe or the tabs (*Left pane* chooses them and the one shown at the start). In the middle, the time, the connections and the weather, then by itself the charge, Android Auto's picture, the next turn or the forecast, and up to three shortcuts: an app, a Home Assistant action, ADB or a contact to call (hold their place to choose). The media on the other side. The bar stays on the driver's side, wide.
+- **Simple**: three columns, nothing under 28 px, no cards to choose. Next to the driver, the climate, the driving and the energy, changed by a swipe or the tabs (*Left pane* chooses them and the one shown at the start). In the middle, by itself, the charge, Android Auto's picture, the next turn or the forecast, and below it the time, the connections and the weather. On the other side, the media and, below it, up to three shortcuts: an app, a Home Assistant action, ADB or a contact to call (hold their place to choose). The bar stays on the driver's side, wide.
 
 | Large display, *Four* | Standard, map on the right |
 |---|---|
@@ -327,6 +327,10 @@ Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering
 While the pop-up is shown, the stars open no page and not Android Auto.
 
 Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climate popup* (on by default) turns these additions off and gives back the car's own joystick and pop-up.
+
+### Volume bar
+
+The bar at the top when the volume changes is drawn in MG4Dash's style, with its theme and colours, over the car's: same place, same size, and the finger still slides it. Only where the car's bar was measured (SystemUI 1.0.0.222, as on SWI69 R45); elsewhere the car's bar stays. Settings › **Car** › *Steering wheel stars* › *MG4Dash volume bar* (on by default) turns it off.
 
 ### Keep climate on
 

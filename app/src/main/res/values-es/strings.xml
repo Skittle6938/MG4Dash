@@ -414,7 +414,7 @@
     <string name="st_style_standard">Estándar</string>
     <string name="sc_big">Pantalla grande</string>
     <string name="big_more">Más</string>
-    <string name="st_style_desc">Sencillo: tres columnas. En el lado del conductor, el clima, la conducción y la energía; en el centro, las conexiones, el tiempo y luego la carga, Android Auto, el próximo giro o la previsión; la multimedia en el otro lado. Mantén pulsado el espacio vacío bajo el centro para poner un acceso directo. El cambio se aplica al volver al inicio.</string>
+    <string name="st_style_desc">Sencillo: tres columnas. En el lado del conductor, el clima, la conducción y la energía; en el centro, la carga, Android Auto, el próximo giro o la previsión, con la hora, las conexiones y el tiempo debajo; en el otro lado, la multimedia con tres accesos directos debajo (mantén pulsado uno para elegirlo). El cambio se aplica al volver al inicio.</string>
     <string name="en_heating">CALEFACCIÓN BATERÍA</string>
     <string name="st_theme">TEMA</string>
     <string name="st_theme_bg">Fondo</string>

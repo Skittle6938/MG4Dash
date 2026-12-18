@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Visualizzazione grande</string>
     <string name="big_more">Altro</string>
-    <string name="st_style_desc">Semplice: tre colonne. Dal lato guida, il clima, la guida e l\'energia; al centro, le connessioni, il meteo, poi la ricarica, Android Auto, la prossima svolta o le previsioni; la multimedia dall\'altro lato. Tieni premuto lo spazio vuoto sotto il centro per mettere una scorciatoia. La modifica vale al ritorno alla home.</string>
+    <string name="st_style_desc">Semplice: tre colonne. Dal lato guida, il clima, la guida e l\'energia; al centro, la ricarica, Android Auto, la prossima svolta o le previsioni, con l\'ora, le connessioni e il meteo sotto; dall\'altro lato, la multimedia con tre scorciatoie sotto (tieni premuto per sceglierle). La modifica vale al ritorno alla home.</string>
     <string name="en_heating">RISCALDAMENTO BATTERIA</string>
     <string name="st_theme">TEMA</string>
     <string name="st_theme_bg">Sfondo</string>

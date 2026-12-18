@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standardní</string>
     <string name="sc_big">Velké zobrazení</string>
     <string name="big_more">Více</string>
-    <string name="st_style_desc">Jednoduché: tři sloupce. Na straně řidiče klimatizace, jízda a energie; uprostřed připojení, počasí, pak nabíjení, Android Auto, další odbočka nebo předpověď; média na druhé straně. Podržením prázdného místa pod středem tam umístíte zkratku. Změna se projeví po návratu na domovskou obrazovku.</string>
+    <string name="st_style_desc">Jednoduché: tři sloupce. Na straně řidiče klimatizace, jízda a energie; uprostřed nabíjení, Android Auto, další odbočka nebo předpověď, pod nimi čas, připojení a počasí; na druhé straně média a pod nimi tři zkratky (vyberete je podržením). Změna se projeví po návratu na domovskou obrazovku.</string>
     <string name="en_heating">OHŘEV BATERIE</string>
     <string name="st_theme">MOTIV</string>
     <string name="st_theme_bg">Pozadí</string>

@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Grand affichage</string>
     <string name="big_more">Plus</string>
-    <string name="st_style_desc">Épuré : trois colonnes. Côté conducteur, la climatisation, la conduite et l\'énergie ; au centre, les connexions, la météo, puis la charge, Android Auto, le prochain virage ou les prévisions ; le multimédia de l\'autre côté. Appui long sur l\'espace vide sous le centre pour y placer un raccourci. Le changement s\'applique au retour sur l\'accueil.</string>
+    <string name="st_style_desc">Épuré : trois colonnes. Côté conducteur, la climatisation, la conduite et l\'énergie ; au centre, la charge, Android Auto, le prochain virage ou les prévisions, avec l\'heure, les connexions et la météo dessous ; de l\'autre côté, le multimédia avec trois raccourcis dessous (appui long sur l\'un d\'eux pour le choisir). Le changement s\'applique au retour sur l\'accueil.</string>
     <string name="en_heating">RÉCHAUFFAGE BATTERIE</string>
     <string name="st_theme">THÈME</string>
     <string name="st_theme_bg">Fond</string>

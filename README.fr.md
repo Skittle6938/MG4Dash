@@ -259,7 +259,7 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 
 - **Standard** : huit dispositions : *Complète* (par défaut), *Carte à droite*, *Carte à gauche*, *Carte au centre*, *Grand carré à gauche* ou *à droite*, *Bandeau en haut* ou *en bas*.
 - **Grand affichage** : tout est un tiers plus grand, avec un contraste renforcé. Sept dispositions de deux à quatre emplacements (*Quatre* par défaut). La tuile *Grand affichage* du menu de raccourcis l'active et le désactive.
-- **Épuré** : trois colonnes, rien sous 28 px, pas de cartes à choisir. Côté conducteur, la climatisation, la conduite et l'énergie, par glissement ou par les onglets (*Volet de gauche* les choisit, avec celle affichée au démarrage). Au centre, l'heure, les connexions et la météo, puis tout seul la charge, l'image d'Android Auto, le prochain virage ou les prévisions, et jusqu'à trois raccourcis : une application, une action Home Assistant, ADB ou un contact à appeler (appui long sur leur place pour les choisir). Le multimédia de l'autre côté. La barre reste côté conducteur, large.
+- **Épuré** : trois colonnes, rien sous 28 px, pas de cartes à choisir. Côté conducteur, la climatisation, la conduite et l'énergie, par glissement ou par les onglets (*Volet de gauche* les choisit, avec celle affichée au démarrage). Au centre, tout seul, la charge, l'image d'Android Auto, le prochain virage ou les prévisions, et dessous l'heure, les connexions et la météo. De l'autre côté, le multimédia et, dessous, jusqu'à trois raccourcis : une application, une action Home Assistant, ADB ou un contact à appeler (appui long sur leur place pour les choisir). La barre reste côté conducteur, large.
 
 | Grand affichage, *Quatre* | Standard, *Carte à droite* |
 |---|---|
@@ -327,6 +327,10 @@ Réglez l'appui court d'une étoile sur *Pop-Up Climatisation* (Réglages › **
 Tant que la pop-up est affichée, les étoiles n'ouvrent ni page ni Android Auto.
 
 Réglages › **Voiture** › *Touches étoile* › *Joystick et popup clim MG4Dash* (activé par défaut) coupe ces ajouts et rend le joystick et la pop-up d'origine.
+
+### Barre de volume
+
+La barre en haut quand le volume change est dessinée dans le style de MG4Dash, avec son thème et ses couleurs, par-dessus celle de la voiture : même place, même taille, et le doigt la fait toujours glisser. Seulement là où la barre de la voiture a été mesurée (SystemUI 1.0.0.222, comme sur SWI69 R45) ; ailleurs, celle de la voiture reste. Réglages › **Voiture** › *Touches étoile* › *Barre de volume MG4Dash* (activée par défaut) la coupe.
 
 ### Clim maintenue
 

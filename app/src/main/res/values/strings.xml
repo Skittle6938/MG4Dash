@@ -414,7 +414,7 @@
     <string name="st_style_standard">Standard</string>
     <string name="sc_big">Large display</string>
     <string name="big_more">More</string>
-    <string name="st_style_desc">Simple: three columns. On the driver\'s side, the climate, the driving and the energy; in the middle, the connections, the weather, then the charge, Android Auto, the next turn or the forecast; media on the other side. Hold the empty space under the middle to place a shortcut. The change applies when you go back to the home screen.</string>
+    <string name="st_style_desc">Simple: three columns. On the driver\'s side, the climate, the driving and the energy; in the middle, the charge, Android Auto, the next turn or the forecast, with the time, the connections and the weather below; on the other side, the media with three shortcuts below (hold one to choose it). The change applies when you go back to the home screen.</string>
     <string name="en_heating">BATTERY HEATING</string>
     <string name="st_theme">THEME</string>
     <string name="st_theme_bg">Background</string>
