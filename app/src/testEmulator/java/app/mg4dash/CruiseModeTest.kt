@@ -153,6 +153,27 @@ class CruiseModeTest {
         assertEquals(listOf("cruiseMode"), sent); assertEquals(CruiseMode.TJA, f.read(CarBridge.state.value))
     }
 
+    /** The Vehicle page's three tiles: every name and mode whole in every language, in both docks. */
+    @Test fun theThreeTilesShowTheirTextsWhole() {
+        val lasModes = listOf(1, 2, 3, 5); val cut = mutableListOf<String>()
+        for (l in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
+            org.robolectric.RuntimeEnvironment.setQualifiers("$l-w1920dp-h720dp-land-mdpi")
+            CarBridge.testState { it.copy(connected = true, cruiseMode = CruiseMode.ACC, lasMode = 3, fcwState = 2, fcwBrakeMode = 2) }
+            val a = org.robolectric.Robolectric.buildActivity(app.mg4dash.pages.VehicleActivity::class.java).setup().get()
+            fun tile(n: String) = app.mg4dash.pages.VehicleActivity::class.java.getDeclaredField(n).apply { isAccessible = true }.get(a) as app.mg4dash.showroom.ShowroomKit.Tile
+            for (i in 0..3) {
+                CarBridge.testState { it.copy(cruiseMode = listOf(CruiseMode.OFF, CruiseMode.ACC, CruiseMode.TJA)[i % 3], lasMode = lasModes[i], fcwState = if (i == 0) 1 else 2, fcwBrakeMode = 1 + i % 2) }
+                repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(250, TimeUnit.MILLISECONDS) }
+                for (n in listOf("cruise", "lane", "aeb")) for (v in tile(n).let { listOf(it.title, it.value) }) {
+                    assertTrue("$l $n shown", v.isShown && v.width > 0)
+                    if (v.layout.getEllipsisCount(0) > 0 || v.paint.measureText(v.text.toString()) > v.width + 1) cut += "$l $n: ${v.text} ${v.paint.measureText(v.text.toString())} in ${v.width}"
+                }
+            }
+            a.finish()
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
     @Test fun textsInEveryLanguage() {
         for (l in listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs")) {
             val x = c.createConfigurationContext(android.content.res.Configuration(c.resources.configuration).apply { setLocale(java.util.Locale(l)) })

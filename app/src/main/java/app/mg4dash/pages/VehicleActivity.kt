@@ -282,9 +282,10 @@ class VehicleActivity : PageActivity() {
         cruise = leftTile(R.string.vh_cruise) { last.cruiseMode?.let { app.mg4dash.system.AidSwitch.set(this, app.mg4dash.system.AidSwitch.Aid.CRUISE, app.mg4dash.car.CruiseMode.next(it), say = false) } }
         lane = leftTile(R.string.vh_lane) { nextLane() }
         aeb = leftTile(R.string.vh_aeb) { nextAeb() }
-        grid.addView(cruise.view, kit.lp(0, -1, 1f, r = 10))
-        grid.addView(lane.view, kit.lp(0, -1, 1f, r = 5))
-        grid.addView(aeb.view, kit.lp(0, -1, 1f, l = 5))
+        cruise.view.visibility = View.GONE // until the car gives its mode
+        grid.addView(cruise.view, kit.lp(0, -1, 1f, r = 8))
+        grid.addView(lane.view, kit.lp(0, -1, 1f, r = 4))
+        grid.addView(aeb.view, kit.lp(0, -1, 1f, l = 4))
         col.addView(grid, kit.lp(-1, 0, 1f, t = if (tight) 6 else 8))
         // Sign recognition and drowsiness warning, under them (27/11)
         val grid2 = kit.row().apply { isBaselineAligned = false }
@@ -294,6 +295,34 @@ class VehicleActivity : PageActivity() {
         grid2.addView(udw.view, kit.lp(0, -1, 1f, l = 5))
         col.addView(grid2, kit.lp(-1, 0, 1f, t = if (tight) 6 else 10))
         return col
+    }
+
+    private var threeAids = false
+
+    /**
+     * The first row of driving aids with the cruise control (#231): three tiles in the width of two, so short names,
+     * and each tile as wide as the widest text it can show in this language asks. Two tiles: as before.
+     */
+    private fun aidRow(three: Boolean) {
+        cruise.view.visibility = if (three) View.VISIBLE else View.GONE
+        if (three == threeAids) return
+        threeAids = three
+        val off = getString(R.string.st_off); val alert = getString(R.string.alert); val pad = kit.dp(if (three) 8 else 12)
+        val m = app.mg4dash.car.CruiseMode
+        val rows = listOf(
+            Triple(cruise, if (three) R.string.vh_cruise_s else R.string.vh_cruise, listOf(off, m.label(m.ACC), m.label(m.TJA))),
+            Triple(lane, if (three) R.string.vh_lane_s else R.string.vh_lane, listOf(off, alert, getString(R.string.assist), getString(R.string.emergency))),
+            Triple(aeb, R.string.vh_aeb, listOf(off, alert, getString(R.string.aeb_alert_brake))),
+        )
+        for ((t, name, values) in rows) {
+            t.title.text = getString(name)
+            t.view.setPadding(pad, t.view.paddingTop, pad, t.view.paddingBottom)
+            fun width(v: TextView, s: String) = android.text.TextPaint(v.paint)
+                .apply { textSize = app.mg4dash.ui.MinText.PAGE_SP * resources.displayMetrics.scaledDensity }.measureText(s)
+            val need = maxOf(width(t.title, getString(name)) + kit.dp(16), values.maxOf { width(t.value, it) })
+            (t.view.layoutParams as LinearLayout.LayoutParams).weight = if (three) need + 2 * pad else 1f
+            t.view.requestLayout()
+        }
     }
 
     private fun cycleCustom(steer: Boolean) {
@@ -446,7 +475,7 @@ class VehicleActivity : PageActivity() {
         savingRow.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
         savingSwitch?.on = s.enduranceMode == 1
         savingText?.text = VehicleState.onOff(s.enduranceMode)
-        cruise.view.visibility = if (s.cruiseMode == null) View.GONE else View.VISIBLE
+        aidRow(s.cruiseMode != null)
         cruise.value.text = app.mg4dash.car.CruiseMode.label(s.cruiseMode); cruise.dot(s.cruiseMode?.let { it != app.mg4dash.car.CruiseMode.OFF })
         lane.value.text = VehicleState.lasLabel(s.lasMode); lane.dot(s.lasMode?.let { it != 1 })
         aeb.value.text = VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode); aeb.dot(s.fcwState?.let { it == 2 })
