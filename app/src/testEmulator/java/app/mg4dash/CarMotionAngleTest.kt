@@ -1,8 +1,10 @@
 package app.mg4dash
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import app.mg4dash.showroom.CarMotion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +23,45 @@ import java.time.Duration
 @Config(sdk = [28])
 class CarMotionAngleTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
+
+    @Test fun failedWheelCutRetriesAfterDelayThenKeepsTheSuccessfulDiscs() {
+        val m = CarMotion(ctx)
+        val pic = Bitmap.createBitmap(320, 144, Bitmap.Config.ARGB_8888)
+        m.picture = { pic }
+        var attempts = 0
+        m.readRims = { view, wheel ->
+            if (++attempts == 1) error("Transient rim failure")
+            m.rims(view, wheel)
+        }
+        assertFalse(m.prepareWheels())
+        ShadowSystemClock.advanceBy(Duration.ofMillis(499))
+        repeat(10) { assertFalse(m.prepareWheels()) }
+        assertEquals(1, attempts)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1))
+        assertTrue(m.prepareWheels())
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        assertTrue(m.prepareWheels())
+        assertEquals(2, attempts)
+    }
+
+    @Test fun persistentWheelFailureHasABudgetPerRender() {
+        val m = CarMotion(ctx)
+        val pic = Bitmap.createBitmap(320, 144, Bitmap.Config.ARGB_8888)
+        m.picture = { pic }
+        var attempts = 0
+        m.readRims = { _, _ -> attempts++; emptyList() }
+        repeat(6) {
+            assertFalse(m.prepareWheels())
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        }
+        assertEquals(3, attempts)
+        m.threeQuarter = true
+        assertFalse(m.prepareWheels())
+        assertEquals(4, attempts)
+        m.pictureChanged()
+        m.readRims = m::rims
+        assertTrue(m.prepareWheels())
+    }
 
     /** The step between two angles, in (-180, 180]. */
     private fun step(a: Float, b: Float): Double {

@@ -579,9 +579,17 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
          * not list is dropped at its first failed read.
          */
         suspend fun readMotionNow(): Triple<Int?, Float?, Int?> = withContext(Dispatchers.IO) {
-            val pedal = try { CarProps.getInt(BRAKE_PRESSURE) } catch (_: Exception) { null }
-            if (BuildConfig.MOCK) Triple(debugTurn, debugSpeed ?: CarBridge.state.value.speedKmh, pedal)
-            else try { Triple(CarProps.getInt(TURN), CarBridge.readSpeed(), pedal) } catch (_: Exception) { Triple(null, null, pedal) }
+            if (BuildConfig.MOCK) readMotionValues({ if (it == TURN) debugTurn else CarProps.getInt(it) }) {
+                debugSpeed ?: CarBridge.state.value.speedKmh
+            } else readMotionValues(CarProps::getInt, CarBridge::readSpeed)
+        }
+
+        /** A missing property on one firmware must not suppress the other animations. */
+        internal fun readMotionValues(readInt: (Int) -> Int?, readSpeed: () -> Float?): Triple<Int?, Float?, Int?> {
+            val pedal = try { readInt(BRAKE_PRESSURE) } catch (_: Exception) { null }
+            val turn = try { readInt(TURN) } catch (_: Exception) { null }
+            val speed = try { readSpeed() } catch (_: Exception) { null }
+            return Triple(turn, speed, pedal)
         }
 
         /** Mock builds (screens, tests): the indicators and the speed. */

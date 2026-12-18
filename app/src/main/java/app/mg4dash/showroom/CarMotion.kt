@@ -92,7 +92,7 @@ class CarMotion(context: Context) : View(context) {
     }
 
     /** Another picture of the car (view, paint, size): the wheels' discs are cut again from it. */
-    fun pictureChanged() { discs = null; discsOf = null; cuttingFor = null; invalidate() }
+    fun pictureChanged() { wheels = null; invalidate() }
 
     // ── Timing ──
 
@@ -161,43 +161,56 @@ class CarMotion(context: Context) : View(context) {
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         val layered get() = still != null
     }
-    private var discs: List<Disc>? = null
-    /** What [discs] were cut for, and what is being cut now (off the main thread). */
-    private var discsOf: Any? = null
-    private var cuttingFor: Any? = null
-    private var cutting: java.util.concurrent.Future<List<Disc>>? = null
-
     /** What the discs depend on: the picture, the view and the wheels. */
     private data class CutKey(val pic: Bitmap, val view: PaintShop.View, val wheel: String?)
+    private class WheelCut(val key: CutKey) {
+        var discs: List<Disc>? = null
+        var pending: java.util.concurrent.Future<List<Disc>>? = null
+        var attempts = 0
+        var retryAt = 0L
+    }
+    private var wheels: WheelCut? = null
+    internal var readRims: (PaintShop.View, String?) -> List<Rim> = ::rims
 
-    /** The discs for [pic], when ready: cut once on a background thread, the view redrawn when they are. */
+    /** Keep one background cut per picture. Failed cuts may retry, never at the frame rate. */
     private fun discsFor(pic: Bitmap): List<Disc>? {
         val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
         val key = CutKey(pic, view, config?.invoke()?.wheel?.id)
-        if (discsOf == key) return discs
-        if (cuttingFor != key) {
-            cuttingFor = key
-            val w = PaintShop.meta(context).getValue(view).w
-            val rims = try { rims(view, key.wheel) } catch (e: Exception) { emptyList() }
-            cutting = CUTTER.submit<List<Disc>> {
-                val d = cut(key, w, rims)
-                post { if (cuttingFor == key) { discs = d; discsOf = key; cutting = null; invalidate() } }
-                d
-            }
+        val work = wheels?.takeIf { it.key == key } ?: WheelCut(key).also { wheels = it }
+        work.discs?.let { return it }
+        if (work.pending != null || work.attempts >= MAX_CUT_ATTEMPTS || SystemClock.uptimeMillis() < work.retryAt) return null
+        val attempt = ++work.attempts
+        work.pending = CUTTER.submit<List<Disc>> {
+            val result = cut(key)
+            post { finishCut(work, attempt, result) }
+            result
         }
         return null
+    }
+
+    private fun finishCut(work: WheelCut, attempt: Int, result: List<Disc>) {
+        if (wheels !== work || work.attempts != attempt || work.pending == null) return
+        work.pending = null
+        if (result.isNotEmpty()) {
+            work.discs = result
+            invalidate()
+        } else if (attempt < MAX_CUT_ATTEMPTS) {
+            work.retryAt = SystemClock.uptimeMillis() + CUT_RETRY_MS
+            // At steady blur there may be no animation frame to trigger another draw.
+            postInvalidateDelayed(CUT_RETRY_MS)
+        }
     }
 
     /** The spokes drawn (tests: without them, what stays still must be the same at every angle). */
     internal var drawSpokes = true
 
     /** The wheels' discs cut now, waiting for the background cut (tests). */
-    internal fun prepareWheels() {
-        val pic = picture?.invoke() ?: return
+    internal fun prepareWheels(): Boolean {
+        val pic = picture?.invoke() ?: return false
         discsFor(pic)
-        val key = cuttingFor
-        val d = cutting?.get() ?: return
-        if (cuttingFor == key) { discs = d; discsOf = key; cutting = null }
+        val work = wheels ?: return false
+        work.pending?.let { finishCut(work, work.attempts, it.get()) }
+        return work.discs != null
     }
 
     private fun drawWheels(c: Canvas) {
@@ -287,7 +300,9 @@ class CarMotion(context: Context) : View(context) {
     }
 
     /** Cut the two rim faces from the rendered car and separate the brake on open alloys. */
-    private fun cut(key: CutKey, renderW: Int, rims: List<Rim>): List<Disc> = try {
+    private fun cut(key: CutKey): List<Disc> = try {
+        val renderW = PaintShop.meta(context).getValue(key.view).w
+        val rims = readRims(key.view, key.wheel)
         val pic = key.pic
         val layered = key.wheel in BRAKE_WHEELS
         val luxuryShade = key.view == PaintShop.View.Q34 && key.wheel == PaintShop.Wheel.LUX18.id
@@ -411,6 +426,8 @@ class CarMotion(context: Context) : View(context) {
     }
 
     companion object {
+        private const val MAX_CUT_ATTEMPTS = 3
+        private const val CUT_RETRY_MS = 500L
         /** Half a blink: on, then off. */
         const val BLINK_MS = 400L
         const val FRAME_MS = 33L

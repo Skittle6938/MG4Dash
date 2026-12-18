@@ -26,6 +26,21 @@ import java.util.Locale
 class CarCardTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
 
+    @Test fun oneFailedMotionPropertyDoesNotMaskTheOthers() {
+        fun read(failing: Int?) = CarCard.readMotionValues({ id ->
+            if (id == failing) error("Property unavailable")
+            when (id) {
+                CarCard.TURN -> 1
+                CarCard.BRAKE_PRESSURE -> 23
+                else -> error("Unexpected property")
+            }
+        }) { if (failing == null) error("Speed unavailable") else 42f }
+
+        assertEquals(Triple(null, 42f, 23), read(CarCard.TURN))
+        assertEquals(Triple(1, 42f, null), read(CarCard.BRAKE_PRESSURE))
+        assertEquals(Triple(1, null, 23), read(null))
+    }
+
     @Test fun pressuresInBarWithTheLanguagesSeparator() {
         assertEquals("2,52", CarCard.pressure(252, Locale.FRANCE))
         assertEquals("2.52", CarCard.pressure(252, Locale.US))
