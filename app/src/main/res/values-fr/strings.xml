@@ -1848,6 +1848,10 @@
     <string name="bg_none">Aucune image sur la clé USB : mettez des fichiers JPG, PNG ou WebP à sa racine ou dans son dossier MG4Dash.</string>
     <string name="bg_copying">Copie de l\'image…</string>
     <string name="bg_failed">Cette image ne peut pas être lue.</string>
+    <string name="hvacpopup_exit">Quitter</string>
+    <string name="hvacpopup_long">Appui long :</string>
+    <string name="hvacpopup_off">OFF</string>
+    <string name="hvacpopup_second">2^e symbole</string>
     <string name="st_air_neutral">Couleur de l\'air toujours neutre</string>
     <string name="st_media_hide_art">Masquer la pochette</string>
     <string name="st_media_lyrics">Bouton des paroles</string>

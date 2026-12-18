@@ -31,9 +31,11 @@ class WheelClimateSettingTest {
             assertTrue(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = false, setting = true))
             assertFalse(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = false, setting = false))
             assertFalse(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = true, setting = true))
-            assertTrue(app.mg4dash.ui.PopupLeds.lampsWanted(c))
+            // No "*" opens the popup from MG4Dash: it draws nothing, the car's own images must stay
+            assertFalse(app.mg4dash.system.HvacPopupOverlay.wanted(fits = true, maintenance = false, setting = true, armed = false))
+            assertTrue(app.mg4dash.ui.PopupLeds.panelWanted(c))
             p.wheelClimateLong = false
-            assertFalse(app.mg4dash.ui.PopupLeds.lampsWanted(c))
+            assertFalse(app.mg4dash.ui.PopupLeds.panelWanted(c))
         } finally { p.wheelClimateLong = true }
     }
 }

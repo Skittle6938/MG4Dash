@@ -68,6 +68,14 @@ class PopupArmedTest {
         org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(s = on.copy(driverTemp = app.mg4dash.car.VehicleState.tempLo)))
         org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(s = on.copy(driverTemp = app.mg4dash.car.VehicleState.tempHi)))
     }
+    /** The whole panel shows "- -", LO and HI itself: opened at once too (18/12). */
+    @Test fun wholePanelAlwaysOpens() {
+        for (s in listOf(on.copy(hvacOn = false), on.copy(driverTemp = null), on.copy(driverTemp = app.mg4dash.car.VehicleState.tempLo)))
+            org.junit.Assert.assertEquals(PopupLeds.Fast.OPEN, PopupLeds.fastOnPress(true, false, true, false, false, true, s, panel = true))
+        org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, PopupLeds.fastOnPress(true, false, true, false, false, false, on, panel = true))
+        org.junit.Assert.assertEquals(PopupLeds.Fast.CLOSE, PopupLeds.fastOnPress(true, false, true, true, false, true, on, panel = true))
+    }
+
     @Test fun otherStarOrNotSetNothing() = org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(sideArmed = false))
     @Test fun releaseAndLongNothing() {
         org.junit.Assert.assertEquals(PopupLeds.Fast.NONE, fast(down = false))
@@ -78,7 +86,10 @@ class PopupArmedTest {
     @Test fun delayFromTheGlobalSetting() {
         val cr = c.contentResolver
         android.provider.Settings.Global.putString(cr, PopupLeds.DELAY_KEY, null)
-        org.junit.Assert.assertEquals(200L, PopupLeds.delayMs(c))
+        org.junit.Assert.assertEquals("the whole panel: at once", 0L, PopupLeds.delayMs(c))
+        app.mg4dash.system.Prefs(c).wheelClimateLong = false
+        org.junit.Assert.assertEquals("the number alone: after the pop-up", 200L, PopupLeds.delayMs(c))
+        app.mg4dash.system.Prefs(c).wheelClimateLong = true
         android.provider.Settings.Global.putInt(cr, PopupLeds.DELAY_KEY, 60)
         org.junit.Assert.assertEquals(60L, PopupLeds.delayMs(c))
         android.provider.Settings.Global.putInt(cr, PopupLeds.DELAY_KEY, 99_999)

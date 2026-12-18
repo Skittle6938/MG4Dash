@@ -464,6 +464,12 @@ object Themes {
         return if (context.theme.resolveAttribute(attr, tv, true) && tv.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT) tv.data else fallback
     }
 
+    /** A size attribute of the current theme in pixels ([fallback] if the theme does not set it). */
+    fun dimen(context: Context, attr: Int, fallback: Float): Float {
+        val tv = TypedValue()
+        return if (context.theme.resolveAttribute(attr, tv, true) && tv.type == TypedValue.TYPE_DIMENSION) tv.getDimension(context.resources.displayMetrics) else fallback
+    }
+
     /** Selection colour (active chips) of the current theme. */
     fun select(context: Context): Int {
         val tv = TypedValue()

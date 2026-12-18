@@ -1848,6 +1848,10 @@
     <string name="bg_none">Na USB disku není žádný obrázek: dejte soubory JPG, PNG nebo WebP do jeho kořene nebo do složky MG4Dash.</string>
     <string name="bg_copying">Kopírování obrázku…</string>
     <string name="bg_failed">Tento obrázek nelze přečíst.</string>
+    <string name="hvacpopup_exit">Ukončit</string>
+    <string name="hvacpopup_long">Dlouhý stisk:</string>
+    <string name="hvacpopup_off">VYP</string>
+    <string name="hvacpopup_second">2. symbol</string>
     <string name="st_air_neutral">Barva vzduchu vždy neutrální</string>
     <string name="st_media_hide_art">Skrýt obal alba</string>
     <string name="st_media_lyrics">Tlačítko textů</string>

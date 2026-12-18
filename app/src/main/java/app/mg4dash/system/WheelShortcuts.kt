@@ -122,12 +122,14 @@ object WheelShortcuts {
         // "None" on the short press: the car told once to do nothing; otherwise the usual sync
         if (p == WheelPress.SHORT && value == null) WheelNative.noneChosen(c, s) else WheelNative.sync(c, s)
         app.mg4dash.ui.PopupLeds.prepare(c)
+        HvacPopupOverlay.applyAsync(c)
     }
     fun clear(c: Context, s: WheelSide) {
         gestures.remove(s)?.reset()
         prefs(c).edit().also { e -> WheelPress.values().forEach { e.remove(key(s, it)) } }.apply()
         WheelNative.sync(c, s)
         app.mg4dash.ui.PopupLeds.prepare(c)
+        HvacPopupOverlay.applyAsync(c)
     }
     fun forgetProfile(c: Context, id: String) {
         for (s in WheelSide.values()) for (p in WheelPress.values())

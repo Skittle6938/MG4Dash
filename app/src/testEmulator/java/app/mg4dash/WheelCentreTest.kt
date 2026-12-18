@@ -96,7 +96,6 @@ class WheelCentreTest {
         assertEquals("no surface yet", null, L.frameIn(noSurface))
         val ready = noSurface.dropLast(1) + "    mHasSurface=true isReadyForDisplay()=true"
         assertTrue(intArrayOf(0, 0, 1920, 720).contentEquals(L.frameIn(ready)))
-        assertEquals(4, L.BARS.size)
     }
 
     /** A held direction (30/11): noted at its first report, the repeats ignored, fired once, afresh after the release. */

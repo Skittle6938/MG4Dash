@@ -322,7 +322,7 @@ The car's real dashboard, with the air flowing from its vents: orange when it he
 Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering wheel stars*): the car's own pop-up opens and the right joystick sets the climate. MG4Dash adds to it:
 
 - **Centre** pressed again in AUTO: back to manual with the previous settings; held: the climate off.
-- **Directions held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right). Lamps on the pop-up show them.
+- **Directions held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right). The pop-up, drawn in MG4Dash's own style and colours, lights the key of each one that is on.
 
 While the pop-up is shown, the stars open no page and not Android Auto.
 

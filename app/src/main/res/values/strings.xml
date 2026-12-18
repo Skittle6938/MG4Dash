@@ -1848,6 +1848,10 @@
     <string name="bg_none">No picture on the USB stick: put JPG, PNG or WebP files at its root or in its MG4Dash folder.</string>
     <string name="bg_copying">Copying the picture…</string>
     <string name="bg_failed">This picture cannot be read.</string>
+    <string name="hvacpopup_exit">Exit</string>
+    <string name="hvacpopup_long">Long press:</string>
+    <string name="hvacpopup_off">OFF</string>
+    <string name="hvacpopup_second">2nd symbol</string>
     <string name="st_air_neutral">Air colour always neutral</string>
     <string name="st_media_hide_art">Hide the album art</string>
     <string name="st_media_lyrics">Lyrics button</string>

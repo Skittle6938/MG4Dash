@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
-import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -31,10 +30,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * The live indicators of the steering wheel's climate pop-up (30/11, the owner's style A): the overlay's cross image
- * holds four symbols (windscreen defrost, rear defrost, recirculation, A/C) each with an unlit bar under it; MG4Dash
- * lights the bar of each function that is on, in a window that takes no touch nor focus, shown only while the
- * pop-up is (wheel function 2).
+ * MG4Dash's drawing over the steering wheel's climate pop-up, in a window that takes no touch nor focus, shown only
+ * while the pop-up is (wheel function 2).
+ *
+ * With MG4Dash's joystick actions on (the default): the whole panel in MG4Dash's style ([PopupPanel], 18/12), the
+ * pop-up's own images emptied by the overlay. Off: the car's own pop-up, only the calibrated set point drawn over it.
  *
  * The pop-up's panel (1257 × 490) is centred in SystemUI's window, whose frame depends on what is in front and on
  * the top bar: it is read from the window list, not assumed, and followed while the pop-up shows.
@@ -53,17 +53,6 @@ object PopupLeds {
     private const val PANEL_W = 1257
     private const val PANEL_H = 490
     private const val WATCH_MS = 500L
-    /** The bars' top left corners in the panel (overlay/hvacpopup, from the cross image's unlit bars). */
-    internal val BARS = mapOf(
-        Lamp.DEFROST_FRONT to (816.5f to 145f),
-        Lamp.AC to (896.5f to 348f),
-        Lamp.DEFROST_REAR to (624.5f to 403f),
-        Lamp.RECIRC to (544.5f to 198f),
-    )
-    private const val BAR_W = 16f
-    private const val BAR_H = 4f
-    private const val LIT = 0xFF4EF4FF.toInt()
-    private const val HALO = 0xAA4EF4FF.toInt()
     /** How often the wheel's function is read after a "*", and for how long. */
     private const val FAST_MS = 50L
     private const val FAST_FOR_MS = 1_500L
@@ -82,9 +71,10 @@ object PopupLeds {
     private const val FAN_ROW_GAP = 20f
     private const val FAN_ROW_H = 90f
 
+    /** The held directions' functions, lit on the panel while on. */
     enum class Lamp { DEFROST_FRONT, DEFROST_REAR, RECIRC, AC }
 
-    /** The lamps are shown while the pop-up is, the wheel on the climate. */
+    /** Drawn while the pop-up is, the wheel on the climate. */
     fun shownFor(function: Int?): Boolean = function == WheelCentre.CLIMATE
 
     /**
@@ -120,10 +110,10 @@ object PopupLeds {
         }
     }
 
-    /** The lamps are MG4Dash's joystick actions shown: drawn only with its setting on. */
-    internal fun lampsWanted(c: Context) = Prefs(c).wheelClimateLong
+    /** The panel shows MG4Dash's joystick actions: drawn only with their setting on, else the car's own pop-up stays. */
+    internal fun panelWanted(c: Context) = Prefs(c).wheelClimateLong
 
-    /** The lamps lit for a climate state. */
+    /** What is on for a climate state. */
     fun lit(s: VehicleState): Set<Lamp> = buildSet {
         if (s.hvacOn == true) {
             if (s.defrostFront == true) add(Lamp.DEFROST_FRONT)
@@ -291,6 +281,9 @@ object PopupLeds {
     /** MG4Dash switched the climate off (the wheel's centre held): its number goes at once, before the car reports it. */
     fun climateOffNow() { main.post { view?.offNow() } }
 
+    /** The look changed (dark or light, style, colours, language): the panel made again, shown or parked. */
+    fun themeChanged() { main.post { parked?.retheme(); view?.takeIf { it !== parked }?.retheme() } }
+
     /** A "*" was pressed: the pop-up may come or go; the wheel's function is read often for a moment. */
     fun starPressed(context: Context, code: Int = 0, down: Boolean = false, long: Boolean = false) {
         if (!armed(context)) { main.post { hide(); unpark() }; return }
@@ -306,7 +299,7 @@ object PopupLeds {
             val st = CarBridge.state.value
             // SystemUI often closes before MG4Dash hears the press: the checks may have removed the drawing just before
             val justHidden = android.os.SystemClock.uptimeMillis() - checkHiddenAt < JUST_HIDDEN_MS
-            val decision = fastOnPress(down, long, sideArmed, view != null || justHidden, fastPending, lastFrame != null, st)
+            val decision = fastOnPress(down, long, sideArmed, view != null || justHidden, fastPending, lastFrame != null, st, panelWanted(c))
             if (down && !long) Log.i(TAG, "fast: press → $decision (armed side $sideArmed, drawn ${view != null}, pending $fastPending, " +
                 "frame ${lastFrame != null}, climate ${st.hvacOn}, set ${st.driverTemp}) +${sinceStar()} ms")
             when (decision) {
@@ -363,6 +356,8 @@ object PopupLeds {
      */
     /** After the press: 200 ms (06/12, tried on the car: at once, then 100 ms, still came before SystemUI's pop-up). */
     internal const val FAST_DELAY_MS = 200L
+    /** The whole panel may come before SystemUI's pop-up, it stands alone: at once, so that SystemUI's is never seen. */
+    internal const val PANEL_DELAY_MS = 0L
     /** How long a fast drawing waits for the pop-up to be listed before the checks may take it away. */
     internal const val FAST_GRACE_MS = 1_000L
     /** A press this soon after the checks removed the drawing (SystemUI closed the pop-up first): a close, not an opening. */
@@ -375,15 +370,17 @@ object PopupLeds {
 
     /**
      * What a raw star event does at once. [sideArmed]: this star's short press opens the pop-up from MG4Dash; [drawn]:
-     * MG4Dash's drawing is shown; [pending]: about to be. Opened only with the climate on, a number set point and a
-     * known frame (else the checks alone, as before).
+     * MG4Dash's drawing is shown; [pending]: about to be. Opened only with a known frame (else the checks alone) and, for
+     * the number alone (no [panel]), with the climate on and a number set point.
      */
     fun fastOnPress(down: Boolean, long: Boolean, sideArmed: Boolean, drawn: Boolean, pending: Boolean, frameKnown: Boolean,
-                    s: VehicleState): Fast = when {
+                    s: VehicleState, panel: Boolean = false): Fast = when {
         !down || long || !sideArmed -> Fast.NONE
         drawn -> Fast.CLOSE
         pending -> Fast.CANCEL
-        !frameKnown || s.hvacOn != true -> Fast.NONE
+        !frameKnown -> Fast.NONE
+        panel -> Fast.OPEN
+        s.hvacOn != true -> Fast.NONE
         s.driverTemp.let { t -> t == null || t <= VehicleState.tempLo || t >= VehicleState.tempHi } -> Fast.NONE
         else -> Fast.OPEN
     }
@@ -391,9 +388,12 @@ object PopupLeds {
     /** The opening's delay, set by adb while trying (`settings put global mg4dash_popup_delay_ms N`), read at each press. */
     internal const val DELAY_KEY = "mg4dash_popup_delay_ms"
 
-    internal fun delayMs(c: Context): Long = try {
-        android.provider.Settings.Global.getInt(c.contentResolver, DELAY_KEY, FAST_DELAY_MS.toInt()).coerceIn(0, 1_000).toLong()
-    } catch (_: Throwable) { FAST_DELAY_MS }
+    internal fun delayMs(c: Context): Long {
+        val usual = if (panelWanted(c)) PANEL_DELAY_MS else FAST_DELAY_MS
+        return try {
+            android.provider.Settings.Global.getInt(c.contentResolver, DELAY_KEY, usual.toInt()).coerceIn(0, 1_000).toLong()
+        } catch (_: Throwable) { usual }
+    }
 
     private var lastFrame: IntArray? = null
     private var fastPending = false
@@ -435,7 +435,7 @@ object PopupLeds {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT).apply {
-        gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash pop-up lamps"; this.x = x
+        gravity = Gravity.TOP or Gravity.START; windowAnimations = 0; title = "MG4Dash climate pop-up"; this.x = x
         // Drawn by the GPU: a full-screen software layer took 75 to 125 ms to draw after the move (04/12)
         flags = flags or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
     }
@@ -483,7 +483,7 @@ object PopupLeds {
                 plp.x = 0
                 (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(p, plp)
                 // 13/12: a window moved without a size change is not drawn again; what was drawn while parked (at
-                // x 10 000, the number and lamps placed off the canvas) stayed on screen, SystemUI's own number
+                // x 10 000, everything placed off the canvas) stayed on screen, SystemUI's own number
                 // showing until a set point change redrew it
                 p.invalidate()
                 v = p
@@ -507,8 +507,8 @@ object PopupLeds {
                 launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS); main.post { v.update(CarBridge.state.value) } } }
                 CarBridge.state.collect { s -> main.post { v.update(s) } }
             }
-            Log.i(TAG, "climate pop-up at [${f.joinToString()}]: lamps shown${if (v === p) " (moved on)" else ""}, panel at ($x, $y), +${sinceStar()} ms after the star")
-        } catch (e: Throwable) { Log.w(TAG, "lamps: ${e.message}") }
+            Log.i(TAG, "climate pop-up at [${f.joinToString()}]: drawing shown${if (v === p) " (moved on)" else ""}, panel at ($x, $y), +${sinceStar()} ms after the star")
+        } catch (e: Throwable) { Log.w(TAG, "drawing: ${e.message}") }
     }
 
     private fun hide() {
@@ -523,12 +523,21 @@ object PopupLeds {
                 (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(v, plp)
             } else (v.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v)
         } catch (_: Throwable) {}
-        Log.i(TAG, "climate pop-up gone: lamps hidden, +${sinceStar()} ms after the star")
+        Log.i(TAG, "climate pop-up gone: drawing hidden, +${sinceStar()} ms after the star")
     }
 
     internal class LampsView(c: Context, var panelX: Float, var panelY: Float) : View(c) {
-        var lamps: Set<Lamp> = emptySet()
-            set(v) { if (v != field) { field = v; invalidate() } }
+        /** The whole panel (MG4Dash's joystick actions on), else the calibrated number alone. */
+        private var panel: PopupPanel? = null
+        /** What the panel shows; null: the number alone. */
+        internal var shown: PopupPanel.Shown? = null; private set
+
+        fun retheme() { panel = null; last?.let { update(it) }; invalidate() }
+
+        override fun onConfigurationChanged(newConfig: android.content.res.Configuration?) {
+            super.onConfigurationChanged(newConfig); retheme()
+        }
+
         /** SystemUI's number and ours (null: nothing drawn over the set point). */
         internal var temp: Pair<String, String>? = null; private set
         /** On the screen over the pop-up (not parked): the set point's changes are logged. */
@@ -540,6 +549,7 @@ object PopupLeds {
         /** The set point drawn or why not, logged when it changes while on the screen. */
         fun logTemp() {
             val s = last ?: return
+            if (shown != null) return
             val switchedOff = offAt > 0L && android.os.SystemClock.uptimeMillis() - offAt < OFF_FOR_MS
             val why = notDrawnWhy(s, on = if (switchedOff) false else s.hvacOn)
             if (why == loggedWhy) return
@@ -552,12 +562,6 @@ object PopupLeds {
             textSize = TEMP_SP * c.resources.displayMetrics.scaledDensity
         }
         private val cover = Paint().apply { color = TEMP_COVER }
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LIT }
-        // The bars' glow without a blur (drawn by the GPU): two wider, fainter bars
-        private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO and 0x00FFFFFF or 0x40000000 }
-        private val halo2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HALO and 0x00FFFFFF or 0x22000000 }
-        private val rh = RectF()
-        private val r = RectF()
         private val loc = IntArray(2)
 
 
@@ -570,12 +574,14 @@ object PopupLeds {
 
         fun update(s: VehicleState) {
             last = s
-            // The joystick setting off: the car's own popup, no lamps (the calibrated temperature still drawn)
-            lamps = if (lampsWanted(context)) lit(s) else emptySet()
             if (s.hvacOn == false) offAt = 0L
             val switchedOff = offAt > 0L && android.os.SystemClock.uptimeMillis() - offAt < OFF_FOR_MS
-            val next = drawnOver(s, on = if (switchedOff) false else s.hvacOn)
-            if (next != temp) { temp = next; invalidate() }
+            val on = if (switchedOff) false else s.hvacOn
+            // The joystick setting off: the car's own popup, only the calibrated temperature drawn
+            val whole = if (panelWanted(context)) PopupPanel.shown(s, on) else null
+            val next = if (whole == null) drawnOver(s, on = on) else null
+            if (whole != null && panel == null) panel = PopupPanel(context)
+            if (next != temp || whole != shown) { temp = next; shown = whole; invalidate() }
             if (onScreen) logTemp()
         }
 
@@ -585,6 +591,12 @@ object PopupLeds {
         override fun onDraw(canvas: Canvas) {
             if (firstFrame) { firstFrame = false; Log.i(TAG, "timing: first frame drawn +${sinceStar()} ms after the press") }
             getLocationOnScreen(loc)
+            val whole = shown; val p = panel
+            if (whole != null && p != null) {
+                // On whole pixels, as SystemUI places its own (331 of 331.5)
+                canvas.save(); canvas.translate(kotlin.math.floor(panelX) - loc[0], kotlin.math.floor(panelY) - loc[1]); p.draw(canvas, whole); canvas.restore()
+                return
+            }
             temp?.let { (saic, ours) ->
                 val (right, base) = tempPlace(saic, tempPaint)
                 val x = panelX + right - loc[0]; val y = panelY + base - loc[1]
@@ -594,14 +606,6 @@ object PopupLeds {
                 canvas.drawRect(left - 4f, y + fm.ascent, x, y + fm.descent, cover)
                 tempPaint.textAlign = Paint.Align.RIGHT
                 canvas.drawText(ours, x, y, tempPaint)
-            }
-            for (l in lamps) {
-                val (bx, by) = BARS[l] ?: continue
-                val x = panelX + bx - loc[0]; val y = panelY + by - loc[1]
-                r.set(x, y, x + BAR_W, y + BAR_H)
-                rh.set(r.left - 6f, r.top - 6f, r.right + 6f, r.bottom + 6f); canvas.drawRoundRect(rh, 6f, 6f, halo2)
-                rh.set(r.left - 3f, r.top - 3f, r.right + 3f, r.bottom + 3f); canvas.drawRoundRect(rh, 4f, 4f, halo)
-                canvas.drawRoundRect(r, 2f, 2f, fill)
             }
         }
     }

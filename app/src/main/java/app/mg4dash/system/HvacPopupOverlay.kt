@@ -7,19 +7,21 @@ import app.mg4dash.BuildConfig
 
 /**
  * The steering wheel's climate popup (SystemUI's HvacLargeDialogImplEH32, opened when a "*" puts the wheel on the
- * climate) on a black background, its bottom line telling what MG4Dash adds to the centre button (pressed again in
- * AUTO: manual; held: off, [app.mg4dash.climate.WheelCentre]); 30/11, the owner. A resource overlay of SystemUI
- * (app.mg4dash.overlay.hvacpopup, embedded in the car version's assets, platform signed, overlay/hvacpopup).
+ * climate) emptied of its drawings, MG4Dash drawing its own panel over it ([app.mg4dash.ui.PopupPanel], 18/12, the
+ * owner). A resource overlay of SystemUI (app.mg4dash.overlay.hvacpopup, embedded in the car version's assets,
+ * platform signed, overlay/hvacpopup).
  *
- * It replaces resources by their names only (the panel's background image, the stars_exit text), no layout: their
- * numbers do not matter, unlike the fog light overlay's layouts (#113). It is enabled on A9 firmwares whose SystemUI
- * has the background, disabled elsewhere. SWI131's popup is the same panel without the bottom line (no stars_exit, #192):
- * the overlay's empty stars_exit then targets nothing and is ignored, its own line drawn in the background still shows.
+ * It replaces images by their names only (the panel, the cross, the AUTO key and its symbol: transparent ones of the
+ * same sizes) and the stars_exit text, no layout: their numbers do not matter, unlike the fog light overlay's layouts
+ * (#113). What stays is SystemUI's dimmed background with the set point and the fan, readable on it should MG4Dash
+ * not be there to draw. It is enabled on A9 firmwares whose SystemUI has the panel's image, only while a "*" opens the
+ * popup from MG4Dash, which then draws it; disabled elsewhere. SWI131's popup is the same panel without the bottom
+ * line (no stars_exit, #192): the overlay's empty stars_exit then targets nothing and is ignored.
  */
 object HvacPopupOverlay {
     private const val TAG = "HvacPopup"
     const val PKG = "app.mg4dash.overlay.hvacpopup"
-    internal const val BUNDLED_VERSION = 4L
+    internal const val BUNDLED_VERSION = 5L
     private const val ASSET = "overlay_hvacpopup.apk"
     private const val SYSTEMUI = "com.android.systemui"
     /** The resources the overlay replaces. */
@@ -66,15 +68,15 @@ object HvacPopupOverlay {
 
     /**
      * Enabled where it fits, never in maintenance mode, nor with the wheel shortcuts' joystick setting off (the car's own
-     * popup then, 06/12).
+     * popup then, 06/12), nor when no "*" opens the popup from MG4Dash: it draws nothing over it then ([armed]).
      */
-    internal fun wanted(fits: Boolean, maintenance: Boolean, setting: Boolean = true) = fits && !maintenance && setting
+    internal fun wanted(fits: Boolean, maintenance: Boolean, setting: Boolean = true, armed: Boolean = true) = fits && !maintenance && setting && armed
     /** Null while SystemUI cannot be read: the overlay is then left as it is. */
     private fun wanted(context: Context): Boolean? =
-        if (Maintenance.on(context) || !Prefs(context).wheelClimateLong) false
+        if (Maintenance.on(context) || !Prefs(context).wheelClimateLong || !app.mg4dash.ui.PopupLeds.armed(context)) false
         else fitsOrNull(context)?.let { wanted(it, maintenance = false) }
 
-    /** [apply] off the main thread (the joystick setting changed). */
+    /** [apply] off the main thread (the joystick setting or a "*" changed). */
     fun applyAsync(context: Context) {
         if (BuildConfig.MOCK) return
         val app = context.applicationContext

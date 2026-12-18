@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Builds the SystemUI overlay of the steering wheel's climate popup (black background, bottom line about the centre
-# button) and copies it into the car version's assets. Resources are replaced by their names only: no stub SystemUI
-# is needed (#113 concerns layouts only). Needs the Android SDK build-tools, the API 28 platform and the AOSP
-# platform key (platform.pk8 next to platform.x509.pem in ../../keys).
-# The background is SystemUI's icon_bg_eh32_dialog_not_tai.png (A9_Systemui_V1.0.0.222) with its grey taken down to
-# black: levels (v - 58) * 255 / 197 on each channel, alpha kept. Style A (30/11): icon_middle_eh32_dialog_not_tai is
-# SystemUI's cross image with four framed symbols and unlit lamps added; icon_fan_large_dialog is a power symbol
-# in the original fan colour (MG4Dash lights the lamps, ui/PopupLeds.kt).
+# Builds the SystemUI overlay of the steering wheel's climate popup (its drawings replaced by transparent images of the
+# same sizes, MG4Dash drawing the panel itself: ui/PopupPanel.kt) and copies it into the car version's assets.
+# Resources are replaced by their names only: no stub SystemUI is needed (#113 concerns layouts only). Needs the
+# Android SDK build-tools, the API 28 platform and the AOSP platform key (platform.pk8 next to platform.x509.pem in
+# ../../keys).
 # Usage: overlay/hvacpopup/build.sh
 set -euo pipefail
 cd "$(dirname "$0")"

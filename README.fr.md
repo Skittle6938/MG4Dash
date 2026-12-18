@@ -322,7 +322,7 @@ Le vrai tableau de bord de la voiture, avec l'air qui sort de ses bouches : oran
 Réglez l'appui court d'une étoile sur *Pop-Up Climatisation* (Réglages › **Voiture** › *Touches étoile*) : la pop-up de la voiture s'ouvre et le joystick droit règle la clim. MG4Dash y ajoute :
 
 - **Centre** appuyé à nouveau en AUTO : retour au manuel avec les réglages d'avant ; maintenu : la clim s'éteint.
-- **Directions maintenues** : désembuage du pare-brise (haut), dégivrage arrière (bas), recyclage / air automatique (gauche), A/C (droite). Des voyants sur la pop-up les affichent.
+- **Directions maintenues** : désembuage du pare-brise (haut), dégivrage arrière (bas), recyclage / air automatique (gauche), A/C (droite). La pop-up, dessinée aux couleurs et au style de MG4Dash, allume la touche de chaque fonction active.
 
 Tant que la pop-up est affichée, les étoiles n'ouvrent ni page ni Android Auto.
 
