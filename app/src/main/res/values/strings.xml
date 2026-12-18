@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Reset the table</string>
     <string name="tsoc_reset_confirm" formatted="false">The table is learnt again from nothing while driving. The car\'s % does not change.</string>
     <string name="tsoc_car_suffix" formatted="false">(car %)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Slim left dock</string>
     <string name="st_slim_dock_desc">Clean vertical dock with Home, Map, Music, Apps, Climate (with temp) and Settings.</string>
     <string name="st_dock_map">Map icon in dock</string>

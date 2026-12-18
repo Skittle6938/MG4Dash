@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Azzera la tabella</string>
     <string name="tsoc_reset_confirm" formatted="false">La tabella viene riappresa da zero guidando. La % dell\'auto non cambia.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Barra sinistra sottile</string>
     <string name="st_slim_dock_desc">Barra verticale pulita con Home, Mappa, Musica, App, Clima (con temp.) e Impostazioni.</string>
     <string name="st_dock_map">Icona mappa nella barra</string>

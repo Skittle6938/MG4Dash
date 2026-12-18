@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Resetovat tabulku</string>
     <string name="tsoc_reset_confirm" formatted="false">Tabulka se za jízdy naučí znovu od nuly. % auta se nemění.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auta)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Úzká levá lišta</string>
     <string name="st_slim_dock_desc">Čistá svislá lišta s Domů, Mapou, Hudbou, Aplikacemi, Klimatizací (s tepl.) a Nastavením.</string>
     <string name="st_dock_map">Ikona mapy v liště</string>

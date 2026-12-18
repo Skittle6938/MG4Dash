@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Reiniciar la tabla</string>
     <string name="tsoc_reset_confirm" formatted="false">La tabla se aprende de nuevo conduciendo. El % del coche no cambia.</string>
     <string name="tsoc_car_suffix" formatted="false">(% coche)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Barra izquierda fina</string>
     <string name="st_slim_dock_desc">Barra vertical limpia con Inicio, Mapa, Música, Apps, Clima (con temp.) y Ajustes.</string>
     <string name="st_dock_map">Icono de mapa en la barra</string>

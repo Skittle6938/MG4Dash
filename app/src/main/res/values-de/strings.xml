@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Tabelle zurücksetzen</string>
     <string name="tsoc_reset_confirm" formatted="false">Die Tabelle wird beim Fahren neu gelernt. Der % des Autos ändert sich nicht.</string>
     <string name="tsoc_car_suffix" formatted="false">(% Auto)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Schmale linke Leiste</string>
     <string name="st_slim_dock_desc">Schlanke vertikale Leiste mit Start, Karte, Musik, Apps, Klima (mit Temp.) und Einstellungen.</string>
     <string name="st_dock_map">Kartensymbol in der Leiste</string>

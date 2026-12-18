@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Remettre la table à zéro</string>
     <string name="tsoc_reset_confirm" formatted="false">La table est réapprise de zéro en roulant. Le % de la voiture ne change pas.</string>
     <string name="tsoc_car_suffix" formatted="false">(% voiture)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Barre gauche fine</string>
     <string name="st_slim_dock_desc">Barre verticale épurée avec Accueil, Carte, Musique, Applis, Clim (avec temp.) et Paramètres.</string>
     <string name="st_dock_map">Icône Carte dans la barre</string>

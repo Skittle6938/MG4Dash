@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Tabel resetten</string>
     <string name="tsoc_reset_confirm" formatted="false">De tabel wordt opnieuw geleerd tijdens het rijden. Het % van de auto verandert niet.</string>
     <string name="tsoc_car_suffix" formatted="false">(% auto)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">Smalle linker balk</string>
     <string name="st_slim_dock_desc">Strakke verticale balk met Start, Kaart, Muziek, Apps, Klimaat (met temp.) en Instellingen.</string>
     <string name="st_dock_map">Kaartpictogram in balk</string>

@@ -1930,7 +1930,7 @@
     <string name="tsoc_reset">Tabloyu sıfırla</string>
     <string name="tsoc_reset_confirm" formatted="false">Tablo sürüşte sıfırdan yeniden öğrenilir. Aracın %\'si değişmez.</string>
     <string name="tsoc_car_suffix" formatted="false">(araç %)</string>
-    <string name="st_style_hero">Hero</string>
+    <string name="st_style_hero">MG4 Hero</string>
     <string name="st_slim_dock">İnce sol çubuk</string>
     <string name="st_slim_dock_desc">Ana ekran, Harita, Müzik, Uygulamalar, Klima (sıcaklıklı) ve Ayarlar ile sade dikey çubuk.</string>
     <string name="st_dock_map">Çubukta harita simgesi</string>

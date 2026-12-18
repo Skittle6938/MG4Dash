@@ -155,8 +155,7 @@ class SettingsActivity : AppCompatActivity() {
         val (bigBtn) = choiceButtons(listOf(getString(R.string.st_style_big) + "   ▾"), { if (prefs.homeStyle == Prefs.STYLE_BIG) 0 else -1 }) {}
         bigBtn.setOnClickListener { styleMenu(it, big = true) }
         val (simpleBtn) = choiceButtons(listOf(getString(R.string.st_style_simple)), { if (prefs.homeStyle == 1) 0 else -1 }) { prefs.homeStyle = 1; paintStyle() }
-        row(style, heroBtn, layoutBtn)
-        row(style, bigBtn, simpleBtn)
+        row(style, layoutBtn, bigBtn, simpleBtn, heroBtn)
         val editBtn = button(getString(R.string.ly_edit)) {
             startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java)
                 .putExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, true)
