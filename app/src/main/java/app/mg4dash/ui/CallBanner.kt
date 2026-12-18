@@ -1,6 +1,8 @@
 package app.mg4dash.ui
 
 import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothProfile
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -31,6 +33,7 @@ object CallBanner {
     const val DIALING_ACTION = "android.intent.action.BT_DIALING"
     private const val POLL_MS = 1_500L
     private const val BANNER_TAG = "call_banner"
+    private val hfp = HfpCalls()
 
     /** A phone projected (tests replace it). */
     internal var projecting: () -> Boolean = { app.mg4dash.media.MediaHub.phoneProjecting }
@@ -39,7 +42,7 @@ object CallBanner {
      * A real call: the hands-free profile's calls when it answers (an assistant or an app's ring also put the audio
      * in call mode), the audio mode only while that profile is not reachable yet. Tests replace it.
      */
-    internal var calling: (Context) -> Boolean = { c -> realCall(HfpCalls.count(c)) { Fullscreen.inCall(c) } }
+    internal var calling: (Context) -> Boolean = { c -> realCall(hfp.count(c)) { Fullscreen.inCall(c) } }
 
     /** [hfpCalls] when the profile answered (null: not reachable), else the audio mode. */
     internal fun realCall(hfpCalls: Int?, audioInCall: () -> Boolean): Boolean = hfpCalls?.let { it > 0 } ?: audioInCall()
@@ -136,7 +139,7 @@ object CallBanner {
      * The number of the call in progress (the active one when two are), from the hands-free profile
      * (BluetoothHeadsetClient.getCurrentCalls, hidden API on P, read by reflection); null if not readable.
      */
-    internal var number: (Context) -> String? = { c -> HfpCalls.number(c) }
+    internal var number: (Context) -> String? = { c -> hfp.number(c) }
 
     /** The phone book's name for [n] (contacts synced from the phone, as the Phone page), or null. */
     internal var nameOf: (Context, String) -> String? = { c, n ->
@@ -214,18 +217,27 @@ object CallBanner {
 }
 
 /** The hands-free calls (BluetoothHeadsetClient, profile 16, hidden on P): its proxy kept once connected. */
-private object HfpCalls {
-    @Volatile private var proxy: Any? = null
+@android.annotation.SuppressLint("MissingPermission")
+internal class HfpCalls(
+    private val requestProxy: (Context, BluetoothProfile.ServiceListener) -> Boolean? = { c, listener ->
+        BluetoothAdapter.getDefaultAdapter()?.getProfileProxy(c.applicationContext, listener, 16)
+    }
+) : BluetoothProfile.ServiceListener {
+    @Volatile private var proxy: BluetoothProfile? = null
     @Volatile private var asked = false
 
+    override fun onServiceConnected(profile: Int, p: BluetoothProfile) { proxy = p }
+    override fun onServiceDisconnected(profile: Int) { proxy = null; asked = false }
+
+    private fun state(call: Any) = try { call.javaClass.getMethod("getState").invoke(call) as Int } catch (_: Exception) { -1 }
+
     /** The calls of the connected phones, or null while the profile is not reachable. */
-    @android.annotation.SuppressLint("MissingPermission")
     private fun calls(c: Context): List<Any>? {
         val p = proxy ?: run { ask(c); return null }
         return try {
             val devices = p.javaClass.getMethod("getConnectedDevices").invoke(p) as? List<*> ?: return null
             devices.flatMap { d -> (p.javaClass.getMethod("getCurrentCalls", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? List<*>).orEmpty() }
-                .filterNotNull()
+                .filterNotNull().filterNot { state(it) == 7 } // CALL_STATE_TERMINATED can linger after hang-up.
         } catch (_: Throwable) { null }
     }
 
@@ -234,7 +246,6 @@ private object HfpCalls {
     fun number(c: Context): String? {
         val calls = calls(c) ?: return null
         return try {
-            fun state(x: Any) = try { x.javaClass.getMethod("getState").invoke(x) as Int } catch (_: Exception) { -1 }
             // CALL_STATE_ACTIVE = 0 first, then any other (dialling, alerting, incoming)
             val call = calls.firstOrNull { state(it) == 0 } ?: calls.firstOrNull() ?: return null
             call.javaClass.getMethod("getNumber").invoke(call) as? String
@@ -245,10 +256,8 @@ private object HfpCalls {
         if (asked) return
         asked = true
         try {
-            android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.getProfileProxy(c.applicationContext, object : android.bluetooth.BluetoothProfile.ServiceListener {
-                override fun onServiceConnected(profile: Int, p: android.bluetooth.BluetoothProfile) { proxy = p }
-                override fun onServiceDisconnected(profile: Int) { proxy = null; asked = false }
-            }, 16)
+            // A rejected request won't get a callback. Try again on the next poll.
+            if (requestProxy(c, this) != true) asked = false
         } catch (_: Throwable) { asked = false }
     }
 }

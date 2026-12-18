@@ -1,12 +1,16 @@
 package app.mg4dash
 
 import android.app.Activity
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.Intent
 import android.os.Looper
 import android.view.View
 import app.mg4dash.system.Apps
 import app.mg4dash.ui.CallBanner
 import app.mg4dash.ui.Fullscreen
+import app.mg4dash.ui.HfpCalls
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +39,51 @@ class CallBannerTest {
     private val end = CallBanner.endCall
     private val number = CallBanner.number
     private val nameOf = CallBanner.nameOf
+
+    // Public getters mirror the hidden BluetoothHeadsetClient APIs used by reflection.
+    class Call(val state: Int, val number: String)
+    class Phone(var calls: List<Call>) : BluetoothProfile {
+        private val phone = requireNotNull(RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java))
+            .adapter.getRemoteDevice("00:11:22:33:44:55")
+        override fun getConnectedDevices() = listOf(phone)
+        override fun getConnectionState(device: BluetoothDevice) = BluetoothProfile.STATE_CONNECTED
+        override fun getDevicesMatchingConnectionStates(states: IntArray) = connectedDevices
+        fun getCurrentCalls(device: BluetoothDevice) = if (device == phone) calls else emptyList()
+    }
+
+    @Test fun failedRequestsRetryOnNextPollWithoutDuplicatingAPendingRequest() {
+        var requests = 0
+        val hfp = HfpCalls { _, _ ->
+            when (++requests) {
+                1 -> null // No adapter yet.
+                2 -> false
+                3 -> throw SecurityException()
+                else -> true
+            }
+        }
+        repeat(5) { assertNull(hfp.count(ctx)) }
+        assertEquals(4, requests)
+        hfp.onServiceConnected(16, Phone(emptyList()))
+        assertEquals(0, hfp.count(ctx))
+        hfp.onServiceDisconnected(16)
+        assertNull(hfp.count(ctx))
+        assertEquals(5, requests)
+    }
+
+    @Test fun lingeringTerminatedCallsNeitherKeepTheBannerNorSupplyTheNumber() {
+        val phone = Phone(listOf(Call(7, "ended")))
+        val hfp = HfpCalls { _, _ -> true }
+        hfp.onServiceConnected(16, phone)
+        assertEquals(0, hfp.count(ctx))
+        assertFalse(CallBanner.realCall(hfp.count(ctx)) { true })
+        assertNull(hfp.number(ctx))
+        phone.calls += Call(4, "incoming")
+        assertEquals(1, hfp.count(ctx))
+        assertEquals("incoming", hfp.number(ctx))
+        phone.calls += Call(0, "active")
+        assertEquals(2, hfp.count(ctx))
+        assertEquals("active", hfp.number(ctx))
+    }
 
     private fun phones(btcall: Boolean, btphone: Boolean) {
         CallBanner.present = { _, n -> (n == Apps.BT_CALL && btcall) || (n == Apps.BT_PHONE && btphone) }
