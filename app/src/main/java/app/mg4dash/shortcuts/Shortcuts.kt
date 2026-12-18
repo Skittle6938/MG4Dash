@@ -38,16 +38,24 @@ object Shortcuts {
     sealed class Slot {
         object Empty : Slot()
         data class App(val component: ComponentName) : Slot()
-        data class Ha(val entityId: String, val label: String) : Slot() {
-            fun encode() = "ha|$entityId|$label"
+        /**
+         * [ask]: asked first or not, this shortcut's own choice (18/12: the same command may ask on a star and not on the
+         * screen); null: kept before that, it follows the old list by command ([asksFirst]). Written after the label, so
+         * that an older version still runs the command.
+         */
+        data class Ha(val entityId: String, val label: String, val ask: Boolean? = null) : Slot() {
+            fun encode() = "ha|$entityId|$label" + when (ask) { null -> ""; true -> "${ASK}1"; false -> "${ASK}0" }
 
             companion object {
                 fun decode(value: String?): Ha? {
                     if (value?.startsWith("ha|") != true) return null
                     val parts = value.split('|', limit = 3)
                     if (parts.size != 3 || parts[1].isBlank()) return null
-                    return Ha(parts[1], parts[2])
+                    val mark = parts[2].lastIndexOf(ASK)
+                    if (mark < 0) return Ha(parts[1], parts[2])
+                    return Ha(parts[1], parts[2].substring(0, mark), parts[2].substring(mark + 1) == "1")
                 }
+                private const val ASK = '\u001f'
             }
         }
         /** Turns ADB on, as the adbutil app (instead of launching it), with its state. */
@@ -180,7 +188,7 @@ object Shortcuts {
             }
             is Slot.Ha -> {
                 // Marked when it asks first (28/11)
-                label.text = if (asksFirst(prefs, slot.entityId)) "${slot.label} · ${activity.getString(R.string.ha_confirm_short)}" else slot.label
+                label.text = if (asksFirst(prefs, slot)) "${slot.label} · ${activity.getString(R.string.ha_confirm_short)}" else slot.label
                 bindHaState(activity, prefs, i, slot, icon, state)
             }
             Slot.Adb -> {
@@ -362,7 +370,7 @@ object Shortcuts {
         app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_edit), choices.toList()) { w ->
                 when (choices[w]) {
                     choices[0] -> pickApp(activity, choices[0]) { cn -> if (cn != null) { set(prefs, i, Slot.App(cn)); refresh() } }
-                    choices[1] -> pickHa(activity) { set(prefs, i, it); refresh() }
+                    choices[1] -> pickHa(activity, get(prefs, i) as? Slot.Ha) { set(prefs, i, it); refresh() }
                     activity.getString(R.string.sc_clear) -> { set(prefs, i, Slot.Empty); refresh() }
                     activity.getString(R.string.sc_adb) -> { set(prefs, i, Slot.Adb); refresh() }
                     activity.getString(R.string.sc_call) -> pickCall(activity) { set(prefs, i, it); refresh() }
@@ -420,8 +428,8 @@ object Shortcuts {
 
     private val HA_DOMAINS = listOf("script", "automation", "scene", "button", "input_button", "cover", "switch", "light", "lock", "input_boolean")
 
-    /** Lists Home Assistant's actionable entities and lets the user choose. */
-    internal fun pickHa(activity: Activity, onPick: (Slot.Ha) -> Unit) {
+    /** Lists Home Assistant's actionable entities and lets the user choose; [current]: what the shortcut runs now. */
+    internal fun pickHa(activity: Activity, current: Slot.Ha? = null, onPick: (Slot.Ha) -> Unit) {
         val prefs = Prefs(activity)
         if (!prefs.haConfigured) {
             app.mg4dash.ui.Toasts.show(activity, R.string.ha_not_configured, long = true); return
@@ -445,7 +453,7 @@ object Shortcuts {
                 searchList(activity, activity.getString(R.string.sc_ha), labels) { w ->
                     result[w].let { (id, name) ->
                         val slot = Slot.Ha(id, name.ifBlank { id.substringAfter('.') })
-                        confirmChoice(activity, prefs, slot, onPick)
+                        confirmChoice(activity, prefs, slot, current, onPick)
                     }
                 }
             }
@@ -456,15 +464,15 @@ object Shortcuts {
      * The chosen HA command's last step (28/11): a box "Ask for confirmation first" (for a garage door, a gate…),
      * the shortcut kept only with the usual OK button.
      */
-    private fun confirmChoice(activity: Activity, prefs: Prefs, slot: Slot.Ha, onPick: (Slot.Ha) -> Unit) {
-        var ask = asksFirst(prefs, slot.entityId)
+    private fun confirmChoice(activity: Activity, prefs: Prefs, slot: Slot.Ha, current: Slot.Ha?, onPick: (Slot.Ha) -> Unit) {
+        var ask = asksFirst(prefs, current?.takeIf { it.entityId == slot.entityId } ?: slot)
         val sw = app.mg4dash.ui.SwitchView(activity).apply { on = ask }
         val group = app.mg4dash.ui.Rows.group(activity)
         app.mg4dash.ui.Rows.add(group, app.mg4dash.ui.Rows.row(activity, activity.getString(R.string.ha_send_ask),
             activity.getString(R.string.ha_send_ask_desc), sw) { ask = !ask; sw.on = ask })
         lateinit var d: android.app.AlertDialog
         val ok = app.mg4dash.ui.Rows.actionButton(activity, activity.getString(R.string.sc_done)) {
-            setAsksFirst(prefs, slot.entityId, ask); d.dismiss(); onPick(slot)
+            d.dismiss(); onPick(slot.copy(ask = ask))
         }
         d = app.mg4dash.ui.Windows.show(activity, slot.label, group, buttons = listOf(ok))
     }
@@ -543,16 +551,11 @@ object Shortcuts {
         else -> "homeassistant/toggle"
     }
 
-    /** Commands sent only after a big confirmation window (28/11: a garage door, a gate). */
+    /** Commands sent only after a big confirmation window (28/11: a garage door, a gate), for the shortcuts kept before 18/12; no longer written. */
     private const val KEY_CONFIRM = "ha_confirm"
 
-    fun asksFirst(prefs: Prefs, entityId: String) = entityId in (prefs.raw.getStringSet(KEY_CONFIRM, null) ?: emptySet())
-
-    fun setAsksFirst(prefs: Prefs, entityId: String, ask: Boolean) {
-        val set = (prefs.raw.getStringSet(KEY_CONFIRM, null) ?: emptySet()).toMutableSet()
-        if (ask) set += entityId else set -= entityId
-        prefs.raw.edit().putStringSet(KEY_CONFIRM, set).apply()
-    }
+    /** This shortcut asks first: its own choice, else the old list's for its command. */
+    fun asksFirst(prefs: Prefs, slot: Slot.Ha) = slot.ask ?: (slot.entityId in (prefs.raw.getStringSet(KEY_CONFIRM, null) ?: emptySet()))
 
     /** Runs an HA command, or first asks with a big window when it is marked so ([asksFirst]). */
     fun runHa(context: Context, slot: Slot.Ha) {
@@ -562,7 +565,7 @@ object Shortcuts {
             ToastsUi.show(app, R.string.ha_not_configured, long = true)
             return
         }
-        if (asksFirst(prefs, slot.entityId)) {
+        if (asksFirst(prefs, slot)) {
             app.startActivity(android.content.Intent(app, HaConfirmActivity::class.java)
                 .putExtra(HaConfirmActivity.EXTRA_ENTITY, slot.entityId).putExtra(HaConfirmActivity.EXTRA_LABEL, slot.label)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -134,7 +134,7 @@ class ProfileWindowTest {
             // The "ask first" box left off, kept with OK
             row(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, a.getString(R.string.sc_done)).performClick()
             shadowOf(Looper.getMainLooper()).idle()
-            val action = Shortcuts.Slot.Ha("script.arrival", "Arrivée | maison")
+            val action = Shortcuts.Slot.Ha("script.arrival", "Arrivée | maison", ask = false)
             assertEquals(action.encode(), WheelShortcuts.action(a, WheelSide.RIGHT, WheelPress.DOUBLE))
             assertTrue(texts(wheel).any { it.text == "Home Assistant · Arrivée | maison" })
             assertTrue(Shortcuts.get(prefs, 0) === Shortcuts.Slot.Empty)

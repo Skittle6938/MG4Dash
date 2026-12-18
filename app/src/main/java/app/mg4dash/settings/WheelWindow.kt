@@ -91,7 +91,7 @@ internal class WheelWindow(private val a: Activity) {
                     val pages = WheelPage.values()
                     Windows.pick(a, s(R.string.wh_page), pages.map { s(it.title) }, selected = pages.indexOfFirst { current == "page/" + it.name }) { set("page/" + pages[it].name) }
                 }
-                R.string.sc_ha -> Shortcuts.pickHa(a) { set(it.encode()) }
+                R.string.sc_ha -> Shortcuts.pickHa(a, Shortcuts.Slot.Ha.decode(current)) { set(it.encode()) }
                 else -> set(heat.firstOrNull { WheelShortcuts.heatLabel(it) == id } ?: windows.first { WheelShortcuts.windowLabel(it) == id })
             }
         }
