@@ -19,7 +19,8 @@ import java.util.concurrent.Executors
  * No original value is kept nor put back any more (the "Restore" buttons are gone).
  *
  * Written where the car's own settings write it (06/12, every firmware): ICarIpkService on the A9 family (SWI69 tried,
- * SWI173 same service and codes), VehicleSettingManager on the older firmwares (right "*" only). A value counts only
+ * SWI173 same service and codes), VehicleSettingManager on the older firmwares, where "no function" has another value
+ * ([noFunction]). A value counts only
  * once read back; where it cannot be written or is not read back, nothing more is written and the choice says to set
  * the "*" in the car's settings ([manual]).
  */
@@ -28,6 +29,19 @@ internal object WheelNative {
     const val CLIMATE_POPUP = 0
     /** No function: the car does nothing on the press (the owner's value; tried on the left, SWI69 R45, 30/11). The car keeps one byte: it reads back 255. */
     const val NONE = -1
+    /**
+     * The value that makes the car do nothing on a press; null where it is not known (then nothing is written). Never -1 on
+     * the older firmwares: their service takes it for an invalid value and answers the function it had, or after a restart
+     * its own default, regeneration (left) or drive mode (right), and SystemUI asks it at each press. SWI68 (R67): 1,
+     * accepted, does nothing on either "*".
+     */
+    internal fun noFunction(gen: Firmware.Gen): Int? = when {
+        Firmware.familyOf(gen) == Firmware.Family.A9 -> NONE
+        gen == Firmware.Gen.SWI68 -> 1
+        else -> null
+    }
+    /** [want] as this firmware writes it. */
+    internal fun carValue(want: Int, gen: Firmware.Gen): Int? = if (want == NONE) noFunction(gen) else want
     /** Write tries before giving up (the car's services may connect late after a start). */
     private const val TRIES = 5
     private val io = Executors.newSingleThreadExecutor()
@@ -64,9 +78,9 @@ internal object WheelNative {
                 override fun read() = if (right) ipk.hvacCustomSwitch() else ipk.leftCustomSwitch()
                 override fun write(v: Int) { if (right) ipk.setHvacCustomSwitch(v) else ipk.setLeftCustomSwitch(v) }
             } }
-            Firmware.Family.LEGACY -> if (!right) null else object : Switch {
-                override fun read() = app.mg4dash.car.LegacyCar.rightStarFunction()
-                override fun write(v: Int) { app.mg4dash.car.LegacyCar.setRightStarFunction(v) }
+            Firmware.Family.LEGACY -> object : Switch {
+                override fun read() = app.mg4dash.car.LegacyCar.starFunction(right)
+                override fun write(v: Int) { app.mg4dash.car.LegacyCar.setStarFunction(right, v) }
             }
             else -> null
         }
@@ -119,7 +133,8 @@ internal object WheelNative {
     internal fun same(current: Int?, want: Int) = current != null && (current and 0xFF) == (want and 0xFF)
 
     /** True once the car has [want] (read back); otherwise writes it, the next pass reads it back. */
-    private fun reconcile(side: WheelSide, want: Int, attempt: Int): Boolean {
+    private fun reconcile(side: WheelSide, asked: Int, attempt: Int): Boolean {
+        val want = carValue(asked, Firmware.gen) ?: return false
         val sw = switchFor(side) ?: return false
         val current = sw.read()
         if (same(current, want)) return true

@@ -268,13 +268,13 @@ object LegacyCar {
     }
 
     /**
-     * The right "*" function (0x21407b15), as the car's own settings write it on these firmwares
-     * (VehicleSettingManager get/setHvacCustomSwitch, SWI68 R67); the left one has no setter there.
+     * The "*" functions, as the car's own settings write them on these firmwares (VehicleSettingManager, SWI68 R67): the
+     * right one HvacCustomSwitch (0x21407b15), the left one SteeringWheelDefine (0x21407b19). The service takes 0 to 4.
      */
-    fun rightStarFunction(): Int? = vsInt("getHvacCustomSwitch")
-    fun setRightStarFunction(v: Int): Boolean {
+    fun starFunction(right: Boolean): Int? = vsInt(if (right) "getHvacCustomSwitch" else "getSteeringWheelDefine")
+    fun setStarFunction(right: Boolean, v: Int): Boolean {
         val c = settingManager() ?: return false
-        return try { c.javaClass.getMethod("setHvacCustomSwitch", Int::class.javaPrimitiveType).invoke(c, v); true } catch (_: Exception) { false }
+        return try { c.javaClass.getMethod(if (right) "setHvacCustomSwitch" else "setSteeringWheelDefine", Int::class.javaPrimitiveType).invoke(c, v); true } catch (_: Exception) { false }
     }
 
     /**
