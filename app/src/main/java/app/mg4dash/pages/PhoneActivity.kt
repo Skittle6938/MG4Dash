@@ -326,8 +326,7 @@ class PhoneActivity : PageActivity() {
     }
 
     private fun filterContacts(q: String) {
-        fun norm(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").lowercase()
+        fun norm(t: String) = app.mg4dash.system.SearchText.key(t)
         val words = norm(q).split(' ').filter { it.isNotBlank() }
         contactAdapter.items = if (words.isEmpty()) contacts else contacts.filter { e ->
             val key = norm(e.name) + " " + e.number.filter { it.isDigit() }

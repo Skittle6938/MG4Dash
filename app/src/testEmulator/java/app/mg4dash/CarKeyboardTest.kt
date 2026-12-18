@@ -21,8 +21,8 @@ class CarKeyboardTest {
 
     @Before fun setUp() { keyboard = make() }
 
-    private fun make(numeric: Boolean = false) = CarKeyboard(
-        RuntimeEnvironment.getApplication(), "fr", numeric,
+    private fun make(numeric: Boolean = false, language: String = "fr", latin: Boolean = false) = CarKeyboard(
+        RuntimeEnvironment.getApplication(), language, numeric, startOnLatin = latin,
         onText = { typed.append(it) },
         onBackspace = { typed.setLength(maxOf(typed.length - 1, 0)) },
         onClear = { clears++ },
@@ -100,5 +100,62 @@ class CarKeyboardTest {
     @Test fun numericFieldsOnlyOfferNumbers() {
         keyboard = make(numeric = true)
         assertEquals(setOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", ".", "OK"), keys().map { it.text.toString() }.toSet())
+    }
+
+    // ---- Greek (#237) ----
+    private fun greek(latin: Boolean = false) { keyboard = make(language = "el", latin = latin) }
+    private fun press(vararg labels: String) = labels.forEach { key(it).performClick() }
+    private fun labels() = keys().map { it.text.toString() }
+
+    @Test fun greekRowsHaveEveryLetterOnce() {
+        val rows = CarKeyboard.lettersFor("el")
+        assertEquals("αβγδεζηθικλμνξοπρςστυφχψω".toList(), rows.joinToString("").filter { it.isLetter() }.toList().sorted())
+        assertEquals(listOf(10, 10, 7), rows.map { it.length })
+        greek(); press("⇧"); assertEquals(2, labels().count { it == "Σ" })
+    }
+
+    @Test fun tonosGoesOnTheNextVowelOnly() {
+        greek(); press("΄", "ά", "α"); assertEquals("άα", typed.toString()); typed.clear()
+        press("⇧", "΄", "Ό", "ο"); assertEquals("Όο", typed.toString()); typed.clear()
+        press("΄", "⇧", "Ώ", "ω"); assertEquals("Ώω", typed.toString()); typed.clear()
+        press("΄", "τ", "α"); assertEquals("τα", typed.toString()); typed.clear()
+        press("΄", "΄", "α"); assertEquals("α", typed.toString()); typed.clear()
+        press("΄", ",", "ε"); assertEquals(",ε", typed.toString()); typed.clear()
+        press("΄"); for (v in "άέήίόύώ") assertTrue("$v shown", v.toString() in labels())
+        keys().first { it.text.isEmpty() }.performClick(); press("η"); assertEquals(" η", typed.toString())
+    }
+
+    @Test fun greekLongPresses() {
+        greek(); key("ι").performLongClick(); assertEquals(listOf("ί", "ϊ", "ΐ"), labels().take(3)); press("ΐ")
+        key("υ").performLongClick(); assertEquals(listOf("ύ", "ϋ", "ΰ"), labels().take(3)); press("ϋ")
+        key("α").performLongClick(); press("ά"); assertEquals("ΐϋά", typed.toString()); typed.clear()
+        press("⇧"); key("Ι").performLongClick(); assertEquals(listOf("Ί", "Ϊ", "✕"), labels().take(3)); press("Ϊ"); assertEquals("Ϊ", typed.toString())
+    }
+
+    @Test fun greekAndLatinSwitch() {
+        greek(); press("⇧", "΄", "ABC", "q"); assertEquals("q", typed.toString())
+        key("e").performLongClick(); press("é", "123", "ABC", "a", "ΑΒΓ", "α", "123")
+        assertTrue("back to the Greek letters", "ΑΒΓ" in labels()); press("ΑΒΓ", "β"); assertEquals("qéaαβ", typed.toString())
+    }
+
+    @Test fun otherLanguagesHaveNoSwitch() {
+        for (l in app.mg4dash.system.AppLanguage.CODES - "el") { keyboard = make(language = l)
+            assertTrue(l, "ΑΒΓ" !in labels() && "ABC" !in labels() && "΄" !in labels()) }
+    }
+
+    @Test fun addressesAndPasswordsStartInLatin() {
+        val ctx = RuntimeEnvironment.getApplication()
+        org.robolectric.RuntimeEnvironment.setQualifiers("el")
+        fun first(type: Int): String { keyboard = CarKeyboard.forField(android.widget.EditText(ctx).apply { inputType = type }) {}; return labels()[0] }
+        val text = android.text.InputType.TYPE_CLASS_TEXT
+        assertEquals(";", first(text)); assertEquals(";", first(text or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS))
+        for (v in listOf(android.text.InputType.TYPE_TEXT_VARIATION_URI, android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD, android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
+            assertEquals("q", first(text or v))
+        greek(latin = true); assertEquals("q", labels()[0])
+    }
+
+    @Test fun searchIgnoresAccentsAndTheFinalSigma() {
+        val k = { s: String -> app.mg4dash.system.SearchText.key(s) }
+        assertEquals(k("Γιώργος"), k("γιωργοσ")); assertEquals(k("Γιώργος"), k("ΓΙΩΡΓΟΣ")); assertEquals("elodie", k("Élodie"))
     }
 }

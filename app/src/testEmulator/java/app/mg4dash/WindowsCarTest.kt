@@ -304,7 +304,7 @@ class WindowsCarTest {
         assertEquals("2 ouvertes", OpeningsColumn.windowsWord(ctx, listOf(1f, 1f, 0f, 0f)))
     }
 
-    /** Every new string in the 8 languages, none empty. */
+    /** Every new string in every language, none empty. */
     @Test fun stringsInEveryLanguage() {
         val f = listOf(File("../i18n/strings.psv"), File("i18n/strings.psv")).first { it.isFile }
         val rows = f.readLines().associate { l -> l.substringBefore('|') to l.split('|') }
@@ -313,6 +313,6 @@ class WindowsCarTest {
             "wc_beep_desc", "wc_last", "wc_last_none", "wc_last_done", "wc_last_partial", "wc_last_cancelled", "wc_panel_windows",
             "wc_sensor_note", "wc_mg4control", "wc_beep_volume", "wcal_down", "wcal_up", "wcal_desc", "wcal_default_desc")
         keys.forEach { assertTrue(it, it in rows) }
-        keys.forEach { k -> val cols = rows.getValue(k); assertEquals(k, 9, cols.size); assertTrue(k, cols.drop(1).all { it.isNotBlank() }) }
+        keys.forEach { k -> val cols = rows.getValue(k); assertEquals(k, app.mg4dash.system.AppLanguage.CODES.size + 1, cols.size); assertTrue(k, cols.drop(1).all { it.isNotBlank() }) }
     }
 }

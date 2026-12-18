@@ -261,7 +261,9 @@ public class WebActivity extends Activity {
         + "function kind(e) {"
         + "  var m = (e.getAttribute('inputmode') || '').toLowerCase();"
         + "  if (e.type === 'number' || m === 'numeric' || m === 'decimal') return 'number';"
-        + "  return e.type === 'tel' || m === 'tel' ? 'tel' : 'text';"
+        + "  if (e.type === 'tel' || m === 'tel') return 'tel';"
+        // Latin letters first, whatever MG4Dash's language
+        + "  return /^(password|url|email)$/.test(e.type) || m === 'url' || m === 'email' ? 'latin' : 'text';"
         + "}"
         + "var tapped = 0;"
         + "function show() { var e = active(); if (editable(e)) MG4DashFields.field(true, kind(e)); }"
@@ -499,7 +501,7 @@ public class WebActivity extends Activity {
     }
 
     /**
-     * A field touched (MG4Dash opens its keyboard: [kind] "number" for digits only, "tel" for numbers and
+     * A field touched (MG4Dash opens its keyboard: [kind] "number" for digits only, "latin" for an address or a password, "tel" for numbers and
      * symbols first, otherwise "text") or left (MG4Dash closes it).
      */
     private void field(boolean on, String kind) {

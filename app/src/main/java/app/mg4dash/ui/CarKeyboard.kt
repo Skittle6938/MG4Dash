@@ -24,7 +24,8 @@ import app.mg4dash.system.Prefs
 /**
  * MG4Dash's own keyboard (#93): full width, large keys, the theme's colours. Android's keyboard does not fill
  * this screen. It serves MG4Dash's text fields, through [attach], and the Web app card's page ([over]). Letter keys show and type lower case
- * letters, and capitals while shift is on; a long press on a letter offers its accents in the top row.
+ * letters, and capitals while shift is on; a long press on a letter offers its accents in the top row. In Greek (#237),
+ * a key switches between the Greek and the Latin letters, and the tonos is a key of its own, pressed before its vowel.
  */
 class CarKeyboard(
     context: Context,
@@ -36,10 +37,17 @@ class CarKeyboard(
     private val onDone: () -> Unit = {},
     /** Opens on the numbers and symbols (a phone number in a web page: +, *, #). */
     startOnSymbols: Boolean = false,
+    /** In Greek: opens on the Latin letters (an address, a token, a password, an e-mail). */
+    startOnLatin: Boolean = false,
 ) : LinearLayout(context) {
     private enum class Shift { OFF, ONCE, LOCK }
 
+    private val bothAlphabets = language == GREEK
+    private var latin = !bothAlphabets || startOnLatin
     private val letters = lettersFor(language)
+    private val latinLetters = if (bothAlphabets) lettersFor("en") else letters
+    /** The tonos key was pressed: the next vowel carries it. */
+    private var tonos = false
     private var symbols = startOnSymbols
     private var shift = Shift.OFF
     private var accentsOf: Char? = null
@@ -67,21 +75,25 @@ class CarKeyboard(
                 addRow { "1234567890".forEach { char(it) } }
                 addRow { "-/:;()€&@\"".forEach { char(it) } }
                 addRow { "%_+=?!*#'".forEach { char(it) }; backspace(1.5f) }
-                bottomRow("ABC")
+                bottomRow(if (latin) LATIN_LABEL else GREEK_LABEL, switch = false)
             }
             else -> {
-                addRow { accentsOf?.let { accentKeys(it) } ?: letters[0].forEach { letter(it) } }
-                addRow { letters[1].forEach { letter(it) } }
-                addRow { shiftKey(); letters[2].forEach { letter(it) }; backspace(1.5f) }
-                bottomRow("123")
+                val rows = if (latin) latinLetters else letters
+                addRow { accentsOf?.let { accentKeys(it) } ?: rows[0].forEach { letter(it) } }
+                addRow { rows[1].forEach { letter(it) } }
+                addRow { shiftKey(); rows[2].forEach { letter(it) }; backspace(1.5f) }
+                bottomRow("123", switch = bothAlphabets)
             }
         }
     }
 
-    private fun bottomRow(layerLabel: String) = addRow {
-        key(layerLabel, 1.5f, sp = 22f) { symbols = !symbols; accentsOf = null; rebuild() }
+    private fun bottomRow(layerLabel: String, switch: Boolean) = addRow {
+        key(layerLabel, 1.5f, sp = 22f) { symbols = !symbols; accentsOf = null; tonos = false; rebuild() }
+        if (switch) key(if (latin) GREEK_LABEL else LATIN_LABEL, 1f, sp = 22f) {
+            latin = !latin; shift = Shift.OFF; tonos = false; accentsOf = null; rebuild()
+        }
         char(',')
-        key("", 6f) { onText(" ") }
+        key("", if (switch) 5f else 6f) { onText(" "); disarm() }
         char('.')
         done(1.5f)
     }
@@ -90,16 +102,27 @@ class CarKeyboard(
         addView(LinearLayout(context).apply { orientation = HORIZONTAL; fill() }, LayoutParams(-1, dp(KEY_DP)).apply { bottomMargin = dp(GAP_DP) })
     }
 
-    private fun LinearLayout.char(c: Char) = key(c.toString(), 1f) { onText(c.toString()) }
+    private fun LinearLayout.char(c: Char) = key(c.toString(), 1f) { onText(c.toString()); disarm() }
 
-    private fun LinearLayout.letter(c: Char) {
+    /** The tonos waits for a vowel only: any other key is typed as it is and forgets it. */
+    private fun disarm() { if (tonos) { tonos = false; rebuild() } }
+
+    private fun LinearLayout.letter(key: Char) {
+        if (key == TONOS) { tonosKey(); return }
+        val c = if (tonos) withTonos(key) else key
         val v = key(cased(c), 1f) { type(c) }
-        if (accents(c).isNotEmpty()) v.setOnLongClickListener { accentsOf = c; rebuild(); true }
+        if (accents(key).isNotEmpty()) v.setOnLongClickListener { accentsOf = key; rebuild(); true }
+    }
+
+    /** The sign alone is small and high in its line: larger than the letters, and brought down in its key. */
+    private fun LinearLayout.tonosKey() {
+        key(TONOS.toString(), 1f, sp = 44f, accent = tonos) { tonos = !tonos; rebuild() }.apply { includeFontPadding = false; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; setPadding(0, dp(12), 0, 0) }
     }
 
     /** The row of a long pressed letter: its accents, then a key to go back to the letters. */
     private fun LinearLayout.accentKeys(c: Char) {
-        val choices = accents(c)
+        // "ΐ" and "ΰ" have no capital
+        val choices = accents(c).filter { shift == Shift.OFF || it !in "ΐΰ" }
         choices.forEach { a -> key(cased(a), 1f) { accentsOf = null; type(a); rebuild() } }
         repeat(ROW_KEYS - 1 - choices.length) { addKey(View(context).apply { isClickable = true }, 1f).background = null }
         key("✕", 1f) { accentsOf = null; rebuild() }
@@ -110,7 +133,7 @@ class CarKeyboard(
 
     private fun type(c: Char) {
         onText(cased(c))
-        if (shift == Shift.ONCE) { shift = Shift.OFF; rebuild() }
+        if (shift == Shift.ONCE || tonos) { if (shift == Shift.ONCE) shift = Shift.OFF; tonos = false; rebuild() }
     }
 
     private fun LinearLayout.shiftKey() {
@@ -126,7 +149,7 @@ class CarKeyboard(
             setImageResource(R.drawable.ic_backspace); scaleType = ImageView.ScaleType.CENTER
             setColorFilter(Themes.color(context, R.color.text_value))
             contentDescription = "⌫"
-            setOnClickListener { onBackspace() }
+            setOnClickListener { onBackspace(); disarm() }
             // As on the phone page's keypad
             setOnLongClickListener { onClear(); true }
         }, weight)
@@ -158,7 +181,17 @@ class CarKeyboard(
         /** Height of the letters layer: four rows and the padding. */
         const val HEIGHT_DP = 4 * (KEY_DP + GAP_DP) + 16
 
+        private const val GREEK = "el"
+        private const val LATIN_LABEL = "ABC"
+        private const val GREEK_LABEL = "ΑΒΓ"
+        internal const val TONOS = '΄'
+
+        /** A Greek vowel with its tonos, any other letter as it is. */
+        internal fun withTonos(c: Char): Char = "αεηιουω".indexOf(c).let { if (it < 0) c else "άέήίόύώ"[it] }
+
         internal fun lettersFor(language: String): List<String> = when (language) {
+            // The Greek PC keyboard's: the question mark ";" and the tonos have their keys
+            GREEK -> listOf(";ςερτυθιοπ", "ασδφγηξκλ$TONOS", "ζχψωβνμ")
             "fr" -> listOf("azertyuiop", "qsdfghjklm", "wxcvbn'")
             // Czech keyboards are QWERTZ too (#121)
             "de", "cs" -> listOf("qwertzuiop", "asdfghjkl", "yxcvbnm")
@@ -180,7 +213,9 @@ class CarKeyboard(
             'u' -> "ùûüúů"
             'y' -> "ÿý"
             'z' -> "ž"
-            else -> ""
+            'ι' -> "ίϊΐ"
+            'υ' -> "ύϋΰ"
+            else -> withTonos(c).let { if (it == c) "" else it.toString() }
         }
 
         /**
@@ -198,17 +233,17 @@ class CarKeyboard(
         /**
          * The keyboard for a field MG4Dash does not own: a page of the Web app card, in MG4Dash Web (#98). Over
          * [anchor]'s window, placed as by [attach]; [numeric]: digits only, [symbols]: on the numbers and symbols
-         * first (a phone number). Each key goes to [onText], [onBackspace], [onClear], and OK to
+         * first (a phone number), [latin]: on the Latin letters first, in Greek (an address, a password). Each key goes to [onText], [onBackspace], [onClear], and OK to
          * [onDone], which closes it. A touch outside it closes it too, unless [keepOn] says the touch is on the page.
          * [onClosed]: closed, by OK, a touch or the returned function.
          */
         fun over(anchor: View, numeric: Boolean, symbols: Boolean, span: (() -> IntArray?)?, keepOn: (Float, Float) -> Boolean,
                  onText: (String) -> Unit, onBackspace: () -> Unit, onClear: () -> Unit, onDone: () -> Unit,
-                 onClosed: () -> Unit): () -> Unit {
+                 onClosed: () -> Unit, latin: Boolean = false): () -> Unit {
             val context = anchor.context
             val popup = Popup(anchor, span, onVisible = { if (!it) onClosed() }, keepOn = keepOn) { hide ->
                 CarKeyboard(context, context.resources.configuration.locales[0].language, numeric,
-                    onText, onBackspace, onClear, onDone = { onDone(); hide() }, startOnSymbols = symbols)
+                    onText, onBackspace, onClear, onDone = { onDone(); hide() }, startOnSymbols = symbols, startOnLatin = latin)
             }
             popup.show()
             return { popup.hide() }
@@ -257,6 +292,11 @@ class CarKeyboard(
             return intArrayOf(minOf(a[0], b[0]), maxOf(a[0] + first.width, b[0] + last.width))
         }
 
+        /** An address, a password or an e-mail: never in Greek letters. */
+        internal fun wantsLatin(inputType: Int) = inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
+            inputType and InputType.TYPE_MASK_VARIATION in setOf(InputType.TYPE_TEXT_VARIATION_URI, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+
         internal fun forField(field: EditText, onDone: () -> Unit) = CarKeyboard(
             field.context, field.context.resources.configuration.locales[0].language,
             numeric = field.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER,
@@ -271,6 +311,7 @@ class CarKeyboard(
             },
             onClear = { field.text.clear() },
             onDone = onDone,
+            startOnLatin = wantsLatin(field.inputType),
         )
     }
 

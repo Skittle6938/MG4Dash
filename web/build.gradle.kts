@@ -10,13 +10,15 @@ plugins {
 android {
     namespace = "app.mg4dash.web"
     compileSdk = 34
+    // Java only: no Kotlin library in the APK (2.3 MB, added by the Android plugin otherwise)
+    enableKotlin = false
 
     defaultConfig {
         applicationId = "app.mg4dash.web"
         minSdk = 28
         targetSdk = 28
-        versionCode = 27
-        versionName = "1.25"
+        versionCode = 28
+        versionName = "1.26"
     }
 
     buildTypes {

@@ -193,7 +193,7 @@ class WebCard(private val activity: android.app.Activity) : FrameLayout(activity
         if (keyboard != null && keyboardKind == kind) return
         closeKeyboard()
         keyboardKind = kind
-        keyboard = CarKeyboard.over(this, numeric = kind == "number", symbols = kind == "tel", span = { keyboardSpan?.invoke(this) },
+        keyboard = CarKeyboard.over(this, numeric = kind == "number", symbols = kind == "tel", latin = kind == "latin", span = { keyboardSpan?.invoke(this) },
             // A touch on the page (another field, the caret) keeps it open
             keepOn = { x, y -> IntArray(2).also { getLocationOnScreen(it) }.let { x >= it[0] && x < it[0] + width && y >= it[1] && y < it[1] + height } },
             onText = { WebViewer.key(context, text = it) },

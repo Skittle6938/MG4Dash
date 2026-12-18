@@ -486,8 +486,7 @@ object Shortcuts {
      */
     fun searchList(activity: Activity, title: String, labels: List<String>, onPick: (Int) -> Unit) {
         val kit = Kit(activity)
-        fun norm(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").lowercase()
+        fun norm(t: String) = app.mg4dash.system.SearchText.key(t)
         val keys = labels.map { norm(it) }
         var shown = labels.indices.toList()
         // Close lines: as many as possible stay visible above the keyboard (#93)

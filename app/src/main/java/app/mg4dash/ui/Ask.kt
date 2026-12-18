@@ -8,14 +8,19 @@ import app.mg4dash.R
 object Ask {
     private fun dp(a: Activity, v: Int) = (v * a.resources.displayMetrics.density).toInt()
 
-    fun show(a: Activity, title: String, initial: String, secret: Boolean, number: Boolean = false, onOk: (String) -> Unit) {
+    fun show(a: Activity, title: String, initial: String, secret: Boolean, number: Boolean = false, address: Boolean = false, onOk: (String) -> Unit) {
         val input = android.widget.EditText(a).apply {
             setText(initial); setSingleLine()
             setTextColor(Themes.color(a, R.color.text_value))
             windowTextSize(Rows.VALUE_SP)
             inputType = if (number) android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             else android.text.InputType.TYPE_CLASS_TEXT or
-                (if (secret) android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else android.text.InputType.TYPE_TEXT_VARIATION_URI)
+                (when {
+                    secret -> android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    // In Greek, MG4Dash's keyboard then opens on the Latin letters
+                    address -> android.text.InputType.TYPE_TEXT_VARIATION_URI
+                    else -> android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                })
             setSelection(text.length)
         }
         val box = android.widget.LinearLayout(a).apply {

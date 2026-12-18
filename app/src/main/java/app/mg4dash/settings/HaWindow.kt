@@ -31,7 +31,7 @@ object HaWindow {
         }
         refresh()
         Rows.add(conn, Rows.row(a, a.getString(R.string.st_ha_set_url), null, url) {
-            app.mg4dash.ui.Ask.show(a, a.getString(R.string.st_ha_set_url), prefs.haUrl.ifBlank { "http://homeassistant.local:8123" }, false, false) {
+            app.mg4dash.ui.Ask.show(a, a.getString(R.string.st_ha_set_url), prefs.haUrl.ifBlank { "http://homeassistant.local:8123" }, secret = false, address = true) {
                 prefs.haUrl = it.trim().trimEnd('/'); refresh()
             }
         })

@@ -40,8 +40,8 @@ class AppLanguageTest {
         assertSame(app, AppLanguage.wrap(app))
     }
 
-    @Test fun eightLanguages() {
-        assertEquals(8, AppLanguage.CODES.size)
+    @Test fun nineLanguages() {
+        assertEquals(9, AppLanguage.CODES.size)
         assertEquals(AppLanguage.CODES.size, AppLanguage.NAMES.size)
         assertTrue("fr" in AppLanguage.CODES)
     }

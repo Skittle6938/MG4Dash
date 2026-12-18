@@ -1781,7 +1781,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** Entry of a text (address, masked token) or a number. */
     private fun ask(title: String, initial: String, secret: Boolean, number: Boolean = false, onOk: (String) -> Unit) =
-        app.mg4dash.ui.Ask.show(this, title, initial, secret, number, onOk)
+        app.mg4dash.ui.Ask.show(this, title, initial, secret, number, onOk = onOk)
 
     /**
      * Recent web engine (#98): the car's WebView or Chromium 138 for the web app card, downloaded from the
