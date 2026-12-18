@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Open all windows</string>
     <string name="wh_close_windows">Close all windows</string>
     <string name="wh_stop_windows">Stop all windows</string>
-    <string name="wh_test">Test presses</string>
-    <string name="wh_press">Press either star.</string>
     <string name="wh_configure">Configure shortcuts</string>
-    <string name="wh_input">Identify a physical button</string>
-    <string name="wh_service_desc">If the factory action also opens, enable steering wheel stars in Accessibility. Then return here to identify the button.</string>
-    <string name="wh_learn">Press %1$s on the steering wheel.</string>
+    <string name="wh_service_desc">Reads the steering wheel star identified in MG4Dash.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATE</string>
     <string name="title_energy">ENERGY</string>

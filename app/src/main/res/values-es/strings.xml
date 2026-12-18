@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Abrir todas las ventanillas</string>
     <string name="wh_close_windows">Cerrar todas las ventanillas</string>
     <string name="wh_stop_windows">Detener las ventanillas</string>
-    <string name="wh_test">Probar pulsaciones</string>
-    <string name="wh_press">Pulsa una de las estrellas.</string>
     <string name="wh_configure">Configurar accesos directos</string>
-    <string name="wh_input">Identificar una tecla física</string>
-    <string name="wh_service_desc">Si también se activa la acción de fábrica, habilita las estrellas en Accesibilidad. Vuelve aquí para identificar la tecla.</string>
-    <string name="wh_learn">Pulsa %1$s en el volante.</string>
+    <string name="wh_service_desc">Lee la tecla estrella del volante identificada en MG4Dash.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATIZACIÓN</string>
     <string name="title_energy">ENERGÍA</string>

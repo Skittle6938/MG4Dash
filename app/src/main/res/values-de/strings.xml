@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Alle Fenster öffnen</string>
     <string name="wh_close_windows">Alle Fenster schließen</string>
     <string name="wh_stop_windows">Alle Fenster stoppen</string>
-    <string name="wh_test">Tasten testen</string>
-    <string name="wh_press">Eine Sterntaste drücken.</string>
     <string name="wh_configure">Kurzbefehle einrichten</string>
-    <string name="wh_input">Physische Taste zuordnen</string>
-    <string name="wh_service_desc">Wird auch die Werksfunktion ausgelöst, die Sterntasten unter Bedienungshilfen aktivieren. Danach hier die Taste zuordnen.</string>
-    <string name="wh_learn">%1$s am Lenkrad drücken.</string>
+    <string name="wh_service_desc">Liest die in MG4Dash zugeordnete Sterntaste am Lenkrad.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLIMA</string>
     <string name="title_energy">ENERGIE</string>

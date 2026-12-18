@@ -66,7 +66,7 @@ object StarKey {
                     PopupLeds.starPressed(c, code, i.getBooleanExtra("android.intent.extra.hardkey.down", false),
                         i.getBooleanExtra("android.intent.extra.hardkey.longpress", false))
                 val side = WheelShortcuts.side(code, Firmware.gen)
-                if (side != null && (WheelShortcuts.testing || WheelKeyFilter.learningActive || WheelShortcuts.assigned(app, side))) return
+                if (side != null && WheelShortcuts.assigned(app, side)) return
                 val down = i.getBooleanExtra("android.intent.extra.hardkey.down", false)
                 val long = i.getBooleanExtra("android.intent.extra.hardkey.longpress", false)
                 // Diagnostic (#33): each wheel button received, visible in the settings log
@@ -141,7 +141,7 @@ object StarKey {
         val shortcuts = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 val side = WheelShortcuts.side(code(i), Firmware.gen) ?: return
-                if (WheelKeyFilter.learningActive || WheelKeyFilter.routes(app, side)) return
+                if (WheelKeyFilter.routes(app, side)) return
                 val down = i.getBooleanExtra("android.intent.extra.hardkey.down", false) || i.getBooleanExtra("down", false)
                 val long = i.getBooleanExtra("android.intent.extra.hardkey.longpress", false) || i.getBooleanExtra("longpress", false)
                 WheelShortcuts.report(app, side, down, long)

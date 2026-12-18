@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Apri tutti i finestrini</string>
     <string name="wh_close_windows">Chiudi tutti i finestrini</string>
     <string name="wh_stop_windows">Ferma i finestrini</string>
-    <string name="wh_test">Prova le pressioni</string>
-    <string name="wh_press">Premi una delle stelle.</string>
     <string name="wh_configure">Configura scorciatoie</string>
-    <string name="wh_input">Identifica un tasto fisico</string>
-    <string name="wh_service_desc">Se parte anche l’azione originale, attiva i tasti stella in Accessibilità. Poi torna qui per identificare il tasto.</string>
-    <string name="wh_learn">Premi %1$s sul volante.</string>
+    <string name="wh_service_desc">Legge il tasto stella del volante identificato in MG4Dash.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATIZZAZIONE</string>
     <string name="title_energy">ENERGIA</string>

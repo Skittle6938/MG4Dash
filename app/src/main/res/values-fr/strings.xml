@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Ouvrir toutes les vitres</string>
     <string name="wh_close_windows">Fermer toutes les vitres</string>
     <string name="wh_stop_windows">Arrêter les vitres</string>
-    <string name="wh_test">Tester les appuis</string>
-    <string name="wh_press">Appuie sur l’une des étoiles.</string>
     <string name="wh_configure">Configurer les raccourcis</string>
-    <string name="wh_input">Identifier une touche physique</string>
-    <string name="wh_service_desc">Si l’action d’origine se lance aussi, active les touches étoile dans Accessibilité. Reviens ici pour identifier la touche.</string>
-    <string name="wh_learn">Appuie sur %1$s au volant.</string>
+    <string name="wh_service_desc">Lit la touche étoile du volant identifiée dans MG4Dash.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATISATION</string>
     <string name="title_energy">ÉNERGIE</string>

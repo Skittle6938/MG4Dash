@@ -51,8 +51,11 @@ class SimpleHomeTest {
                 assertEquals("$what, right $right", if (right) android.graphics.Rect(1920 - r, t, 1920 - l, b) else android.graphics.Rect(l, t, r, b), at(v))
             check(h.pane.view, 121, 708, 12, 708, "pane")
             check(h.header.view, 721, 1308, 12, 108, "header")
-            check(h.slot.view, 721, 1308, 121, 579, "middle")
-            check(h.slot.tile, 721, 1308, 121, 579, "Android Auto")
+            check(h.slot.view, 721, 1308, 121, 708, "middle")
+            check(h.slot.tile, 721, 1308, 121, 708, "Android Auto")
+            val media = all(a.window.decorView).first { it.isLongClickable && it.height == 567 && it.width == 587 }
+            check(media, 1321, 1908, 12, 579, "media")
+            shortcuts(a).sortedBy { at(it).left }.let { if (right) it.reversed() else it }.forEachIndexed { i, v -> val l = 1321 + i * 200; check(v, l, l + 187, 592, 708, "shortcut $i") }
             val bar = all(a.window.decorView).first { it.id == R.id.dock && it.width > 0 }
             check(bar, 12, 108, 12, 708, "bar")
         }
@@ -79,7 +82,7 @@ class SimpleHomeTest {
             bench.reset()
             val a = bench.open { for (i in 0 until n) putString("sc_${100 + i}", "adb") }; val t = home(a).slot.tile
             val surface = all(t).filterIsInstance<android.view.SurfaceView>().single()
-            fun size(what: String) { bench.idle(); bench.layout(a); assertEquals("$n shortcuts, $what", 587 to 458, surface.width to surface.height) }
+            fun size(what: String) { bench.idle(); bench.layout(a); assertEquals("$n shortcuts, $what", 587 to 587, surface.width to surface.height) }
             size("weather"); bench.nav.value = bench.turn; size("guidance"); bench.charging(); size("charge")
         }
     }
@@ -120,13 +123,20 @@ class SimpleHomeTest {
         home(a).pane.refresh(); bench.layout(a); assertEquals(2, tabs(a).size)
     }
 
-    @Test fun shortcutsDrawnOnlyWhenChosen() {
+    private fun shortcuts(a: MainActivity) = shown(a.window.decorView).filter { at(it).top == 592 && at(it).height() == 116 && at(it).width() in 186..188 && it.background != null }
+
+    @Test fun threeShortcutsAnEmptyOneIsAPlus() {
         for (n in 0..3) {
             bench.reset()
             val a = bench.open { for (i in 0 until n) putString("sc_${100 + i}", "call|012345678$i|Contact $i") }
-            val below = shown(a.window.decorView).filter { at(it).top == 592 && at(it).left in 721..1308 && at(it).width() == 187 }
-            assertEquals("$n drawn", n, below.count { it.background != null })
-            assertEquals("three places to hold", 3, below.count { it.isLongClickable && it.background == null })
+            val cells = shortcuts(a)
+            assertEquals("always three", 3, cells.size); assertTrue(cells.all { it.isLongClickable && it.isClickable })
+            val empty = cells.filter { it.contentDescription == a.getString(R.string.sc_edit) }
+            assertEquals("$n chosen", 3 - n, empty.size)
+            for (v in empty) {
+                org.robolectric.shadows.ShadowDialog.reset(); v.performClick(); bench.idle()
+                assertTrue("a touch chooses it", org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true)
+            }
         }
     }
 

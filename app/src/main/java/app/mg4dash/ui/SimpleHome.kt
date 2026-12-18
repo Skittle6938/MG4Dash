@@ -27,8 +27,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Simple home (redrawn 18/12): the bar on the driver's side and three equal columns. Next to the driver, [SimplePane]
- * (climate, driving, energy); in the middle the time, the connections and the weather ([SimpleHeader]), what matters now
- * ([SimpleSlot]) and three shortcuts ([SimpleShortcuts]); the media on the other side. No cards to choose, no useful
+ * (climate, driving, energy); in the middle the time, the connections and the weather ([SimpleHeader]) and what matters now
+ * ([SimpleSlot]); on the other side the media, over three shortcuts ([SimpleShortcuts]). No cards to choose, no useful
  * text under 28 sp. Right-hand drive: everything mirrored.
  */
 class SimpleHome(private val a: AppCompatActivity) {
@@ -61,11 +61,13 @@ class SimpleHome(private val a: AppCompatActivity) {
         val centre = kit.column()
         centre.addView(header.view, kit.lp(-1, kit.dp(96)))
         centre.addView(slot.view, kit.lp(-1, 0, 1f, t = GAP))
-        centre.addView(shortcuts.view, kit.lp(-1, kit.dp(116), t = GAP))
 
         val media = FrameLayout(a).apply { addView(buildMedia(right), FrameLayout.LayoutParams(-1, -1)) }
+        val side = kit.column()
+        side.addView(media, kit.lp(-1, 0, 1f))
+        side.addView(shortcuts.view, kit.lp(-1, kit.dp(116), t = GAP))
         val columns = kit.row().apply { isBaselineAligned = false }
-        val order = listOf(pane.view, centre, media)
+        val order = listOf(pane.view, centre, side)
         (if (right) order.reversed() else order).forEachIndexed { i, v -> columns.addView(v, kit.lp(0, -1, 1f, l = if (i > 0) GAP else 0)) }
         root.addView(columns, kit.lp(-1, 0, 1f))
         // Vertical swipe on the music card: next / previous source (like the other homes)

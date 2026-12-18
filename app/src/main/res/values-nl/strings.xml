@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Alle ramen openen</string>
     <string name="wh_close_windows">Alle ramen sluiten</string>
     <string name="wh_stop_windows">Alle ramen stoppen</string>
-    <string name="wh_test">Knoppen testen</string>
-    <string name="wh_press">Druk op een van de sterren.</string>
     <string name="wh_configure">Snelkoppelingen instellen</string>
-    <string name="wh_input">Fysieke knop herkennen</string>
-    <string name="wh_service_desc">Start de fabrieksfunctie ook? Schakel de sterknoppen in bij Toegankelijkheid en wijs hier de knop toe.</string>
-    <string name="wh_learn">Druk op %1$s op het stuur.</string>
+    <string name="wh_service_desc">Leest de sterknop op het stuur die in MG4Dash is toegewezen.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLIMAAT</string>
     <string name="title_energy">ENERGIE</string>

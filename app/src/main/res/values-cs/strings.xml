@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Otevřít všechna okna</string>
     <string name="wh_close_windows">Zavřít všechna okna</string>
     <string name="wh_stop_windows">Zastavit všechna okna</string>
-    <string name="wh_test">Vyzkoušet stisky</string>
-    <string name="wh_press">Stiskněte jednu z hvězdiček.</string>
     <string name="wh_configure">Nastavit zkratky</string>
-    <string name="wh_input">Přiřadit fyzické tlačítko</string>
-    <string name="wh_service_desc">Pokud se spustí i původní funkce, zapněte hvězdičky v nastavení přístupnosti. Pak zde přiřaďte tlačítko.</string>
-    <string name="wh_learn">Na volantu stiskněte %1$s.</string>
+    <string name="wh_service_desc">Čte tlačítko hvězdičky na volantu přiřazené v MG4Dash.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLIMATIZACE</string>
     <string name="title_energy">ENERGIE</string>

@@ -26,7 +26,6 @@ class WheelShortcutsTest {
     private fun tap(k: StarGestures) { k.event(true, false); k.event(false, false) }
 
     @Before fun clearBindings() {
-        WheelShortcuts.test(null)
         WheelSide.values().forEach { WheelShortcuts.clear(c, it) }
     }
 
@@ -84,11 +83,9 @@ class WheelShortcutsTest {
         val filter = org.robolectric.Robolectric.buildService(WheelKeyFilter::class.java).create().get()
         val target = Profiles.create(c, "Driver", false).first!!
         val side = WheelSide.RIGHT
-        var learnt = false
-        WheelKeyFilter.learn(side) { learnt = true }
-        fun key(token: String, down: Boolean, code: Int = 240) = filter.physicalKey(token, code, 31, down, 0, false)
-        assertFalse(key("home", true, android.view.KeyEvent.KEYCODE_HOME))
-        assertTrue(key("wheel/240/31", true)); assertTrue(learnt); assertTrue(key("wheel/240/31", false))
+        // Learnt by an earlier version
+        c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE).edit().putString("input_${Firmware.gen}_${side.name}", "wheel/240/31").commit()
+        fun key(token: String, down: Boolean) = filter.physicalKey(token, down, 0, false)
         assertFalse(key("wheel/240/31", true))
         WheelShortcuts.set(c, side, WheelPress.SHORT, "profile/" + target.id)
         assertFalse(key("keyboard/240/31", true))
@@ -96,6 +93,8 @@ class WheelShortcutsTest {
         assertEquals(target.id, Profiles.current(c).id)
         WheelShortcuts.clear(c, side)
         assertFalse(key("wheel/240/31", true))
+        WheelShortcuts.set(c, side, WheelPress.SHORT, "profile/" + target.id)
+        assertTrue("kept: it cannot be learnt again", key("wheel/240/31", true)); assertTrue(key("wheel/240/31", false))
     }
 
     /** "None" picked on the short press: -1 asked once, then nothing at the starts; never set or maintenance: nothing. */
@@ -192,15 +191,9 @@ class WheelShortcutsTest {
         assertEquals(c.getString(R.string.wh_none), WheelShortcuts.label(c, "heat/other"))
     }
 
-    @Test fun clearingPendingPressAndTesterNeverExecuteVehicleActions() {
-        val test = mutableListOf<Pair<WheelSide, WheelPress>>()
+    @Test fun clearingPendingPressNeverExecutesVehicleActions() {
         val b = Profiles.create(c, "Other", false).first!!
         WheelShortcuts.set(c, WheelSide.LEFT, WheelPress.SHORT, "profile/" + b.id)
-        val before = Profiles.current(c).id
-        WheelShortcuts.test { side, press -> test += side to press }
-        WheelShortcuts.report(c, WheelSide.LEFT, true, false); WheelShortcuts.report(c, WheelSide.LEFT, false, false)
-        advance(300); assertEquals(listOf(WheelSide.LEFT to WheelPress.SHORT), test); assertEquals(before, Profiles.current(c).id)
-        WheelShortcuts.test(null)
         WheelShortcuts.report(c, WheelSide.LEFT, true, false); WheelShortcuts.report(c, WheelSide.LEFT, false, false)
         assertEquals(b.id, Profiles.current(c).id)
         val k = keys(true); tap(k); k.reset(); advance(800); assertTrue(seen.isEmpty())

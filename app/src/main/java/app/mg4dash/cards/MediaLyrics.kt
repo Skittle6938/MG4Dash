@@ -23,7 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The lyrics button of the media card (an option, off by default): there only once the song's lyrics are found, it opens
+ * The lyrics button of the media card (an option, on by default): there only once the song's lyrics are found, it opens
  * them on the full screen ([Karaoke]). Option on, each new song is looked up once, unless the Lyrics card or the pill
  * does it already (their answer is shared, [LyricsRepo.answer]); option off, nothing is looked up.
  */

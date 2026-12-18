@@ -145,7 +145,7 @@ class SimpleSlot(private val a: Activity) {
 
     private inner class ChargeFace {
         private val title = one(30f, R.color.text_title)
-        private val pct = one(116f, light = true)
+        private val pct = one(128f, light = true)
         private val kw = one(56f, light = true)
         private val kwUnit = one(28f, R.color.text_sub).apply { text = "kW" }
         private val bar = LimitBar(a)
@@ -220,7 +220,7 @@ class SimpleSlot(private val a: Activity) {
 
     private inner class GuidanceFace {
         private val arrow = NavArrowView(a)
-        private val distance = one(84f, light = true)
+        private val distance = one(96f, light = true)
         private val exit = one(32f, R.color.text_sub)
         private val road = kit.text("", 42f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
         private val trip = one(34f).apply { gravity = Gravity.CENTER }
@@ -233,7 +233,7 @@ class SimpleSlot(private val a: Activity) {
             setOnClickListener { Dock.openProjection(a) }
             gap()
             addView(kit.row().apply {
-                addView(arrow, LinearLayout.LayoutParams(kit.dp(170), kit.dp(170)))
+                addView(arrow, LinearLayout.LayoutParams(kit.dp(200), kit.dp(200)))
                 addView(kit.column().apply { addView(distance); addView(exit, kit.lp(-1, -2)) }, kit.lp(0, -2, 1f, l = 24))
             }, kit.lp(-1, -2))
             addView(road, kit.lp(-1, -2, t = 8))
@@ -263,7 +263,7 @@ class SimpleSlot(private val a: Activity) {
     private inner class WeatherFace {
         private val date = one(32f, R.color.text_title)
         private val icon = ImageView(a)
-        private val temp = one(104f, light = true)
+        private val temp = one(120f, light = true)
         private val label = kit.text("", 32f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
         private val place = one(28f, R.color.text_sub)
         private val hours = kit.row()
@@ -272,7 +272,7 @@ class SimpleSlot(private val a: Activity) {
             addView(date, kit.lp(-1, -2))
             gap()
             addView(kit.row().apply {
-                addView(icon, LinearLayout.LayoutParams(kit.dp(96), kit.dp(96)))
+                addView(icon, LinearLayout.LayoutParams(kit.dp(112), kit.dp(112)))
                 addView(temp, kit.lp(-2, -2, l = 16))
                 addView(kit.column().apply { addView(label); addView(place, kit.lp(-1, -2, t = 2)) }, kit.lp(0, -2, 1f, l = 20))
             }, kit.lp(-1, -2))
@@ -296,8 +296,8 @@ class SimpleSlot(private val a: Activity) {
             for (h in next) hours.addView(kit.column().apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(kit.text(Clock.hourLabel(a, h.label), 28f, R.color.text_sub).apply { gravity = Gravity.CENTER })
-                addView(ImageView(a).apply { setImageResource(WeatherRepo.icon(h.code)); setColorFilter(kit.color(WeatherRepo.iconColor(h.code))) }, kit.lp(kit.dp(48), kit.dp(48), t = 4))
-                addView(kit.text("${h.tempC}°", 34f).apply { gravity = Gravity.CENTER }, kit.lp(-2, -2, t = 2))
+                addView(ImageView(a).apply { setImageResource(WeatherRepo.icon(h.code)); setColorFilter(kit.color(WeatherRepo.iconColor(h.code))) }, kit.lp(kit.dp(60), kit.dp(60), t = 8))
+                addView(kit.text("${h.tempC}°", 38f).apply { gravity = Gravity.CENTER }, kit.lp(-2, -2, t = 4))
             }, kit.lp(0, -2, 1f))
         }
     }
@@ -307,7 +307,7 @@ class SimpleSlot(private val a: Activity) {
 
 /**
  * The Simple home's three shortcuts (slots 100 to 102 of [Shortcuts]): an app, a Home Assistant action, ADB or a contact
- * to call. Chosen by a long press; an empty one is not drawn, its place still takes the long press.
+ * to call. Chosen by a long press; an empty one is a quiet +, a touch chooses it.
  */
 class SimpleShortcuts(private val a: Activity) {
     private val kit = Kit(a)
@@ -319,9 +319,7 @@ class SimpleShortcuts(private val a: Activity) {
         val slot = FIRST + n; val s = Shortcuts.get(prefs, slot)
         val edit = View.OnLongClickListener { Shortcuts.edit(a, slot, density = false) { render() }; true }
         cell.removeAllViews()
-        cell.setOnLongClickListener(edit); cell.contentDescription = a.getString(R.string.sc_edit)
-        cell.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        if (s == Shortcuts.Slot.Empty) return@forEachIndexed
+        if (s == Shortcuts.Slot.Empty) { cell.addView(empty(slot, edit), FrameLayout.LayoutParams(-1, -1)); return@forEachIndexed }
         val icon = ImageView(a)
         val label = kit.text("", 28f).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         when (s) {
@@ -336,8 +334,8 @@ class SimpleShortcuts(private val a: Activity) {
             Shortcuts.Slot.Adb -> { icon.setImageResource(R.drawable.ic_sc_adb); label.text = a.getString(R.string.sc_adb); tintAdb(icon) }
             is Shortcuts.Slot.Call -> { icon.setImageDrawable(Shortcuts.InitialDrawable(a, s.name)); label.text = s.name }
         }
-        cell.contentDescription = label.text
         cell.addView(kit.panel().apply {
+            contentDescription = label.text
             gravity = Gravity.CENTER; setPadding(kit.dp(10), kit.dp(6), kit.dp(10), kit.dp(6)); isClickable = true; isFocusable = true
             addView(icon, LinearLayout.LayoutParams(kit.dp(52), kit.dp(52)))
             addView(label, kit.lp(-1, -2, t = 4))
@@ -355,6 +353,15 @@ class SimpleShortcuts(private val a: Activity) {
                 }
             }
         }, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    /** Nothing chosen yet: a + on a faint ground, no outline. */
+    private fun empty(slot: Int, edit: View.OnLongClickListener) = FrameLayout(a).apply {
+        val idle = kit.color(R.color.button_idle)
+        background = GradientDrawable().apply { corners(a, FadeOutline.radiusDp(a) * resources.displayMetrics.density); setColor((idle and 0x00FFFFFF) or (0x66 shl 24)) }
+        isClickable = true; isFocusable = true; contentDescription = a.getString(R.string.sc_edit)
+        setOnClickListener { edit.onLongClick(it) }; setOnLongClickListener(edit)
+        addView(ImageView(a).apply { setImageResource(R.drawable.ic_plus); setColorFilter(kit.color(R.color.text_sub)) }, FrameLayout.LayoutParams(kit.dp(36), kit.dp(36), Gravity.CENTER))
     }
 
     private fun tintAdb(icon: ImageView) =

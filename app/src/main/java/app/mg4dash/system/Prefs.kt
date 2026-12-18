@@ -90,8 +90,8 @@ class Prefs(context: Context) {
 
     /** The media card without its cover (#36, 05/12), the home picture seen through it; a home card setting, so per profile. */
     var mediaHideArt by bool("card_media_hide_art", false)
-    /** The media card's lyrics button, on every home ([app.mg4dash.cards.MediaLyrics]); off by default. */
-    var mediaLyricsButton by bool("card_media_lyrics_button", false)
+    /** The media card's lyrics button, on every home ([app.mg4dash.cards.MediaLyrics]); on by default (18/12), a choice already made is kept. */
+    var mediaLyricsButton by bool("card_media_lyrics_button", true)
     /** An FM station logo on the media card: 0 on the right (default), 1 as a watermark (12/12). */
     var fmLogoStyle by int("fm_logo_style", 0)
     /** Radio Dash downloads the FM station logos ([FmLogos]); on by default. */

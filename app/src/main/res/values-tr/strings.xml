@@ -51,12 +51,8 @@
     <string name="wh_open_windows">Tüm camları aç</string>
     <string name="wh_close_windows">Tüm camları kapat</string>
     <string name="wh_stop_windows">Camları durdur</string>
-    <string name="wh_test">Tuşları dene</string>
-    <string name="wh_press">Yıldız tuşlarından birine bas.</string>
     <string name="wh_configure">Kısayolları ayarla</string>
-    <string name="wh_input">Fiziksel tuşu tanımla</string>
-    <string name="wh_service_desc">Fabrika işlevi de çalışıyorsa Erişilebilirlik’te yıldız tuşlarını etkinleştir. Sonra tuşu tanımlamak için buraya dön.</string>
-    <string name="wh_learn">Direksiyonda %1$s tuşuna bas.</string>
+    <string name="wh_service_desc">MG4Dash’te tanımlanan direksiyon yıldız tuşunu okur.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLİMA</string>
     <string name="title_energy">ENERJİ</string>

@@ -41,12 +41,12 @@ class SimpleHomeShots {
     }
     /** A map drawn here in the place of MG4Link's picture. */
     private val map: Bitmap by lazy {
-        val b = Bitmap.createBitmap(587, 458, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF1E2733.toInt())
+        val b = Bitmap.createBitmap(587, 587, Bitmap.Config.ARGB_8888); val c = Canvas(b); c.drawColor(0xFF1E2733.toInt())
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
         p.color = 0xFF3A4656.toInt(); p.strokeWidth = 16f
-        for (i in 0..5) { c.drawLine(-20f, 60f + i * 90, 620f, 10f + i * 95, p); c.drawLine(40f + i * 120, -20f, 10f + i * 125, 480f, p) }
+        for (i in 0..6) { c.drawLine(-20f, 60f + i * 90, 620f, 10f + i * 95, p); c.drawLine(40f + i * 120, -20f, 10f + i * 125, 607f, p) }
         p.color = 0xFF4C8DFF.toInt(); p.strokeWidth = 18f
-        c.drawPath(Path().apply { moveTo(290f, 470f); lineTo(288f, 290f); lineTo(400f, 275f); lineTo(392f, 100f); lineTo(600f, 80f) }, p); b
+        c.drawPath(Path().apply { moveTo(290f, 600f); lineTo(288f, 290f); lineTo(400f, 275f); lineTo(392f, 100f); lineTo(600f, 80f) }, p); b
     }
 
     private fun clip(root: View, bmp: Bitmap, ground: Bitmap) {
@@ -107,6 +107,14 @@ class SimpleHomeShots {
     @Test fun classicDark() = states(1, false)
     @Test fun classicLight() = states(1, true)
 
+    /** None to three shortcuts, the others a quiet +. */
+    @Test fun shortcutsChosen() {
+        for (style in 1..2) for (light in listOf(false, true)) for (n in 0..3) {
+            bench.reset(); val a = open(style, light, n); if (n % 2 == 1) aa(a)
+            save(a, "11_shortcuts_${n}_" + (if (style == 2) "soft" else "classic") + if (light) "_light" else "_dark")
+        }
+    }
+
     @Test fun rightHandDrive() { for (style in 1..2) { bench.reset(); save(open(style) { putBoolean("force_rhd", true) }, "5_right_${if (style == 2) "soft" else "classic"}") } }
 
     @Test fun onePageAndTwo() {
@@ -128,7 +136,7 @@ class SimpleHomeShots {
             val name = java.security.MessageDigest.getInstance("SHA-256").digest(app.mg4dash.media.LyricsRepo.key("Velvet Avenue", "Midnight Boulevard").toByteArray()).joinToString("") { "%02x".format(it) }
             File(File(ctx.filesDir, "lyrics").apply { mkdirs() }, "$name.json").writeText(org.json.JSONObject().put("artistName", "Velvet Avenue").put("trackName", "Midnight Boulevard")
                 .put("instrumental", false).put("syncedLyrics", (0 until 16).joinToString("\n") { String.format(java.util.Locale.ROOT, "[00:%02d.00]Placeholder line %d", it * 4, it + 1) }).put("plainLyrics", org.json.JSONObject.NULL).toString())
-            val a = open(style) { putBoolean("card_media_lyrics_button", true); putBoolean(app.mg4dash.cards.CardPrefs(ctx, app.mg4dash.ui.HomeSlots.Card.LYRICS).key("wifi_only"), true) }
+            val a = open(style) { putBoolean(app.mg4dash.cards.CardPrefs(ctx, app.mg4dash.ui.HomeSlots.Card.LYRICS).key("wifi_only"), true) }
             val end = System.currentTimeMillis() + 2000
             while (System.currentTimeMillis() < end && app.mg4dash.media.LyricsRepo.answer.value == null) { bench.idle(1); Thread.sleep(5) }
             save(a, "10_lyrics_button_${if (style == 2) "soft" else "classic"}")
