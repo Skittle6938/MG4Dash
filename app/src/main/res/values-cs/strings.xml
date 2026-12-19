@@ -826,6 +826,8 @@
     <string name="st_home_style">Styl domovské obrazovky</string>
     <string name="st_pictures">Obrázky</string>
     <string name="st_at_startup">Při startu</string>
+    <string name="st_start_page">Stránka otevřená při startu</string>
+    <string name="st_start_page_desc">Pro tento profil · tlačítko Domů se nemění</string>
     <string name="st_comfort">Komfort a jízda</string>
     <string name="st_energy_services">Energie, média a služby</string>
     <string name="st_energy_charging">Energie a nabíjení</string>

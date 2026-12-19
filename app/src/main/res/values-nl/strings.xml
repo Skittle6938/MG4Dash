@@ -826,6 +826,8 @@
     <string name="st_home_style">Stijl startscherm</string>
     <string name="st_pictures">Afbeeldingen</string>
     <string name="st_at_startup">Bij het opstarten</string>
+    <string name="st_start_page">Pagina geopend bij het starten</string>
+    <string name="st_start_page_desc">Voor dit profiel · de Home-knop verandert niet</string>
     <string name="st_comfort">Comfort en rijden</string>
     <string name="st_energy_services">Energie, media en diensten</string>
     <string name="st_energy_charging">Energie en laden</string>

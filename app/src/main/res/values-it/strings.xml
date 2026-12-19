@@ -826,6 +826,8 @@
     <string name="st_home_style">Stile della home</string>
     <string name="st_pictures">Immagini</string>
     <string name="st_at_startup">All\'avvio</string>
+    <string name="st_start_page">Pagina aperta all\'avvio</string>
+    <string name="st_start_page_desc">Per questo profilo · il tasto Home non cambia</string>
     <string name="st_comfort">Comfort e guida</string>
     <string name="st_energy_services">Energia, multimedia e servizi</string>
     <string name="st_energy_charging">Energia e ricarica</string>

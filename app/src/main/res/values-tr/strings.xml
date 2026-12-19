@@ -826,6 +826,8 @@
     <string name="st_home_style">Ana ekran stili</string>
     <string name="st_pictures">Resimler</string>
     <string name="st_at_startup">Açılışta</string>
+    <string name="st_start_page">Başlangıçta açılan sayfa</string>
+    <string name="st_start_page_desc">Bu profil için · Ana ekran düğmesi değişmez</string>
     <string name="st_comfort">Konfor ve sürüş</string>
     <string name="st_energy_services">Enerji, medya ve hizmetler</string>
     <string name="st_energy_charging">Enerji ve şarj</string>

@@ -49,7 +49,7 @@ class SettingsAdvancedTest {
     @Test fun theCountersSayWhatEachTabHides() {
         prefs.raw.edit().clear().putBoolean("settings_advanced", false).commit()
         val a = settings()
-        assertEquals("Home", 2, a.hiddenIn(SettingsActivity.TAB_HOME))
+        assertEquals("Home", 3, a.hiddenIn(SettingsActivity.TAB_HOME))
         assertEquals("Look", 3, a.hiddenIn(SettingsActivity.TAB_LOOK))
         assertEquals("Car", 0, a.hiddenIn(SettingsActivity.TAB_CAR))
         // The web engine and SAIC's debug log: only on the head units that have them
@@ -57,7 +57,7 @@ class SettingsAdvancedTest {
         val saic = if (app.mg4dash.system.SaicLog.available()) 1 else 0
         assertEquals("System", 12 + engine + saic, a.hiddenIn(SettingsActivity.TAB_SYSTEM))
         val root = a.window.decorView
-        assertTrue(text(root, "2 hidden here").isShown)
+        assertTrue(text(root, "3 hidden here").isShown)
         assertFalse("a hidden setting", text(root, a.getString(R.string.st_cards_offered)).isShown)
         views(root).first { it.tag == "settings_advanced" }.performClick(); idle()
         assertTrue("kept", prefs.settingsAdvanced)

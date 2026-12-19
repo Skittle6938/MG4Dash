@@ -536,6 +536,9 @@ class Prefs(context: Context) {
     var simplePages by int("simple_pages", 7)
     var simpleStart by int("simple_start", 0)
 
+    /** The page opened when the car starts (#239), a [WheelPage] name; null: home. Read through [StartPage.chosen]. */
+    var startPage by string("start_page", null)
+
     /** Layout of the places (#38), a HomeSlots.Layout key; null: from [homeStyle] (2 = map on the right). */
     var homeLayout by string("home_layout", null)
 

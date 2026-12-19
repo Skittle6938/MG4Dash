@@ -826,6 +826,8 @@
     <string name="st_home_style">Estilo de inicio</string>
     <string name="st_pictures">Imágenes</string>
     <string name="st_at_startup">Al arrancar</string>
+    <string name="st_start_page">Página abierta al arrancar</string>
+    <string name="st_start_page_desc">Para este perfil · el botón Inicio no cambia</string>
     <string name="st_comfort">Confort y conducción</string>
     <string name="st_energy_services">Energía, multimedia y servicios</string>
     <string name="st_energy_charging">Energía y carga</string>

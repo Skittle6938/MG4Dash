@@ -826,6 +826,8 @@
     <string name="st_home_style">Style d\'accueil</string>
     <string name="st_pictures">Images</string>
     <string name="st_at_startup">Au démarrage</string>
+    <string name="st_start_page">Page ouverte au démarrage</string>
+    <string name="st_start_page_desc">Pour ce profil · le bouton Accueil ne change pas</string>
     <string name="st_comfort">Confort et conduite</string>
     <string name="st_energy_services">Énergie, média et services</string>
     <string name="st_energy_charging">Énergie et recharge</string>

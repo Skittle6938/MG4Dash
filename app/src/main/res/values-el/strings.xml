@@ -826,6 +826,8 @@
     <string name="st_home_style">Στιλ αρχικής</string>
     <string name="st_pictures">Εικόνες</string>
     <string name="st_at_startup">Κατά την εκκίνηση</string>
+    <string name="st_start_page">Σελίδα που ανοίγει στην εκκίνηση</string>
+    <string name="st_start_page_desc">Για αυτό το προφίλ · το κουμπί Αρχική δεν αλλάζει</string>
     <string name="st_comfort">Άνεση και οδήγηση</string>
     <string name="st_energy_services">Ενέργεια, πολυμέσα και υπηρεσίες</string>
     <string name="st_energy_charging">Ενέργεια και φόρτιση</string>

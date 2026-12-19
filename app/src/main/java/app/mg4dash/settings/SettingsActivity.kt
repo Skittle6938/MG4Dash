@@ -288,6 +288,17 @@ class SettingsActivity : AppCompatActivity() {
         ((barP.getChildAt(barP.childCount - 1) as LinearLayout).getChildAt(0) as LinearLayout).addView(TextView(pageContext).apply {
             text = getString(R.string.pf_all); setTextColor(color(R.color.text_sub)); windowTextSize(Rows.SUB_SP)
         })
+
+        // The page opened at the car's start (#239): few drivers need it, the whole panel in Advanced only
+        val startP = panel(tab.right, getString(R.string.st_at_startup))
+        val start = app.mg4dash.system.StartPage
+        val startDrop = Rows.value(pageContext, getString(start.chosen(prefs).title))
+        Rows.add(startP, Rows.row(pageContext, getString(R.string.st_start_page), getString(R.string.st_start_page_desc), startDrop) {
+            app.mg4dash.ui.SourceMenu.choose(this, startDrop, start.PAGES.map { getString(it.title) }, start.PAGES.indexOf(start.chosen(prefs))) {
+                prefs.startPage = start.PAGES[it].name; startDrop.text = getString(start.PAGES[it].title) + "  ▾"
+            }
+        })
+        tab.advanced += startP to 1
     }
 
     /** The Simple home's pane on the driver's side (18/12): its pages, and the one at the start. */

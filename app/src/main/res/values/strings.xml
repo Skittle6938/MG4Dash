@@ -826,6 +826,8 @@
     <string name="st_home_style">Home style</string>
     <string name="st_pictures">Pictures</string>
     <string name="st_at_startup">At startup</string>
+    <string name="st_start_page">Page opened at startup</string>
+    <string name="st_start_page_desc">For this profile · the Home button does not change</string>
     <string name="st_comfort">Comfort and driving</string>
     <string name="st_energy_services">Energy, media and services</string>
     <string name="st_energy_charging">Energy and charging</string>
