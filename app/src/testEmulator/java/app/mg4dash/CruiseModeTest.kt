@@ -47,7 +47,7 @@ class CruiseModeTest {
     @After fun tearDown() {
         DriveSettings.cruiseHook = null; DriveSettings.testRoute = null; CarBridge.driveSink = null
         AidSwitch.towing = { ProfileVehicle.towingNow() }; AidSwitch.fresh = { it.read(CarBridge.state.value) }
-        ProfileVehicle.sendHook = null
+        ProfileVehicle.sendHook = null; ProfileVehicle.CRUISE_WAIT_MS = 20_000; ProfileVehicle.TOWING_GAP_MS = 500
         LaneModes.setForTest(null, null); CarBridge.clearPending(); CarBridge.testState { before }
     }
 
@@ -171,6 +171,14 @@ class CruiseModeTest {
         assertEquals("waiting", CruiseMode.TJA, CarBridge.settle(CarBridge.state.value, silent, 500).first.cruiseMode)
         val (s, refused) = CarBridge.settle(CarBridge.state.value, silent, 2_000)
         assertEquals(CruiseMode.ACC, s.cruiseMode); assertEquals("cruiseMode", refused)
+        // The earlier mode put back is the one asked for: still not a confirmation
+        CarBridge.testState { it.copy(cruiseMode = CruiseMode.TJA) }
+        CarBridge.driveSink = { _, _ ->
+            CarBridge.keepBefore("cruiseMode", CruiseMode.ACC); CarBridge.setPending("cruiseMode", CruiseMode.ACC, 1_000)
+            CarBridge.settle(CarBridge.state.value, silent, 2_000); CarBridge.clearPending()
+        }
+        Toasts.sent.clear(); AidSwitch.set(c, AidSwitch.Aid.CRUISE, CruiseMode.ACC); wait { said() != null }
+        assertEquals(c.getString(R.string.dv_not_confirmed), said())
     }
 
     /** A profile: never sent blind, and what the driver switched since stays theirs. */
@@ -180,8 +188,15 @@ class CruiseModeTest {
         Profiles.enable(c, id, ProfileCategory.AIDS, true)
         Profiles.saveValues(c, id, ProfileCategory.AIDS, mapOf(PresetField.CRUISE to CruiseMode.ACC, PresetField.LANE to 3))
         CarBridge.testState { it.copy(cruiseMode = null, lasMode = 1) }
+        ProfileVehicle.TOWING_GAP_MS = 0; ProfileVehicle.CRUISE_WAIT_MS = 500
         ProfileVehicle.sendTowingAids(c, id) { true }
         assertEquals("cruise not given by the car", listOf(PresetField.LANE), sent)
+        // Told a little later, as at a start: sent then, after the others
+        sent.clear(); ProfileVehicle.CRUISE_WAIT_MS = 20_000
+        ProfileVehicle.sendHook = { f, _ -> sent += f; if (f == PresetField.LANE) CarBridge.testState { it.copy(cruiseMode = CruiseMode.OFF) }; false }
+        ProfileVehicle.sendTowingAids(c, id) { true }
+        assertEquals("cruise told late", listOf(PresetField.LANE, PresetField.CRUISE), sent)
+        ProfileVehicle.sendHook = { f, _ -> sent += f; false }
         CarBridge.testState { it.copy(cruiseMode = CruiseMode.TJA) }; sent.clear()
         ProfileVehicle.chosenByDriver(PresetField.CRUISE)
         ProfileVehicle.sendTowingAids(c, id, keepDrivers = true) { true }

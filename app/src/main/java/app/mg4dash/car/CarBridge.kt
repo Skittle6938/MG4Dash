@@ -1428,6 +1428,9 @@ object CarBridge {
 
     /** Pending choices: field → (value asked, time it is given up). */
     private val pending = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Long>>()
+    private val refusals = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    /** How many choices of [field] were given up so far. */
+    internal fun refusals(field: String): Int = refusals[field] ?: 0
     /** What was shown before a waiting choice: put back if the car never answers about it. */
     private val before = java.util.concurrent.ConcurrentHashMap<String, Int>()
     /** A choice is shown as made this long unless the car confirms it or reads otherwise after the command (26/11: 4 s was short). */
@@ -1489,7 +1492,7 @@ object CarBridge {
                 p == null -> s.drive(f, got ?: s.drive(f))
                 got == p.first -> { pending.remove(f); before.remove(f); s.drive(f, got) }
                 now < p.second -> s.drive(f, p.first)
-                else -> { pending.remove(f); refused = f; val was = before.remove(f); s.drive(f, got ?: was ?: s.drive(f)) }
+                else -> { pending.remove(f); refused = f; refusals.merge(f, 1, Int::plus); val was = before.remove(f); s.drive(f, got ?: was ?: s.drive(f)) }
             }
         }
         return s.copy(assistUnknown = read.assistUnknown) to refused

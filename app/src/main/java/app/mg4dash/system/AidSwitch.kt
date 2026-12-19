@@ -86,12 +86,13 @@ object AidSwitch {
                 refused(); Toasts.show(c, R.string.dv_unavailable); return@launch
             }
             ProfileVehicle.chosenByDriver(if (aid == Aid.CRUISE) PresetField.CRUISE else PresetField.LANE)
+            val refusals = CarBridge.refusals(aid.field)
             if (aid == Aid.CRUISE) CarBridge.setCruiseMode(target) else CarBridge.setLaneMode(target)
             var waited = 0L
             while (aid.field in CarBridge.drivePending.value && waited < WAIT_MS) { delay(STEP_MS); waited += STEP_MS }
             val now = aid.read(CarBridge.state.value)
-            // Still waiting: shown, never confirmed
-            if (now == target && aid.field !in CarBridge.drivePending.value) { if (say) Toasts.show(c, c.getString(R.string.cr_now, c.getString(aid.title), aid.label(now))) } else { refused(); Toasts.show(c, R.string.dv_not_confirmed) }
+            // Still waiting, or given up with the earlier mode put back: shown, never confirmed
+            if (now == target && CarBridge.refusals(aid.field) == refusals && aid.field !in CarBridge.drivePending.value) { if (say) Toasts.show(c, c.getString(R.string.cr_now, c.getString(aid.title), aid.label(now))) } else { refused(); Toasts.show(c, R.string.dv_not_confirmed) }
         }
     }
 

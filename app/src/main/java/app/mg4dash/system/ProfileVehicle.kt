@@ -347,13 +347,21 @@ object ProfileVehicle {
      */
     internal fun sendTowingAids(c: Context, id: String, keepDrivers: Boolean = false, still: () -> Boolean) {
         val v = towingAids(c, id)
-        val s = CarBridge.state.value
-        for (f in TOWING_HELD) {
+        var s = CarBridge.state.value
+        // The cruise mode not told yet (a start): after the others, once the car gives it
+        val late = PresetField.CRUISE.takeIf { it in v && it.read(s) == null }
+        for (f in TOWING_HELD.filter { it != late } + listOfNotNull(late)) {
             val x = v[f] ?: continue
+            if (f == late) {
+                var waited = 0L
+                while (f.read(CarBridge.state.value) == null && waited < CRUISE_WAIT_MS && still()) { Thread.sleep(CRUISE_STEP_MS); waited += CRUISE_STEP_MS }
+                s = CarBridge.state.value
+                if (f.read(s) == null) { Log.i("Profiles", "CRUISE: not given by the car, not sent"); continue }
+            }
             if (!still()) { Log.i("Profiles", "towing aids: profile $id no longer current, stopped"); return }
             if (!appliesWith(c, f, v, s)) continue
-            // Given by no reading: not sent blind; switched by the driver while towing mode was awaited: theirs
-            if (f == PresetField.CRUISE && f.read(s) == null || keepDrivers && isDriversChoice(f)) continue
+            // Switched by the driver while towing mode was awaited: theirs
+            if (keepDrivers && isDriversChoice(f)) continue
             Log.i("Profiles", "towing mode off: ${f.name} $x sent")
             if (sendHook?.invoke(f, x) == false) continue
             f.send(x)
@@ -363,6 +371,9 @@ object ProfileVehicle {
 
     /** Waits for the settings that follow a lane mode or warning just written. */
     internal var TOWING_GAP_MS = 500L
+    /** A cruise mode not told yet is waited for this long: the driving settings are read every 15 s at the slowest. */
+    internal var CRUISE_WAIT_MS = 20_000L
+    private const val CRUISE_STEP_MS = 250L
     internal const val TOWING_SETTLE_MS = 2_000L
     private const val TOWING_WAIT_MS = 120_000L
 
