@@ -133,6 +133,8 @@ class CruiseModeTest {
         CarBridge.testState { it.copy(cruiseMode = CruiseMode.TJA) }
         assertTrue(WheelShortcuts.aidOffered(WheelShortcuts.CRUISE)); assertTrue(PresetField.CRUISE.availableIn(CarBridge.state.value))
         val shown = ShortcutTiles.read(c, Tile.CRUISE)
+        for ((mode, icon) in listOf(CruiseMode.ACC to R.drawable.ic_sc_cruise, CruiseMode.TJA to R.drawable.ic_sc_tja, CruiseMode.OFF to R.drawable.ic_sc_cruise))
+            assertEquals("icon of mode $mode", icon, ShortcutTiles.icon(Tile.CRUISE, ShortcutTiles.aidShown(AidSwitch.Aid.CRUISE, mode)))
         assertEquals(CruiseMode.label(CruiseMode.TJA), shown.state); assertTrue(ShortcutTiles.lit(Tile.CRUISE, shown))
         CarBridge.testState { it.copy(cruiseMode = CruiseMode.OFF, lasMode = 1) }
         assertFalse(ShortcutTiles.lit(Tile.CRUISE, ShortcutTiles.read(c, Tile.CRUISE)))

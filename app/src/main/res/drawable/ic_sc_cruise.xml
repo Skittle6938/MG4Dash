@@ -1,14 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shortcuts menu tile icon: a gauge and the speed set on it (line drawing, tinted by the code) -->
+<!-- Shortcuts menu tile icon: two cars seen from above and the gap kept between them, ACC (line drawing, tinted by the code) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="48"
+    android:viewportHeight="48">
     <path
-        android:pathData="M5.6,18.4a9,9 0,1 1,12.8 0M12,12l3.5,-3.5M12,12m-1.2,0a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0M18.6,3.2l2.2,2.2l-3,0.8z"
+        android:pathData="M22.2,2.8h3.6a3.15,3.15 0 0 1 3.15,3.15v8.1a3.15,3.15 0 0 1 -3.15,3.15h-3.6a3.15,3.15 0 0 1 -3.15,-3.15v-8.1a3.15,3.15 0 0 1 3.15,-3.15zM20.58,7.75Q24,6.4 27.42,7.75M22,30h4a3.5,3.5 0 0 1 3.5,3.5v9a3.5,3.5 0 0 1 -3.5,3.5h-4a3.5,3.5 0 0 1 -3.5,-3.5v-9a3.5,3.5 0 0 1 3.5,-3.5zM20.2,35.5Q24,34 27.8,35.5"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.8"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M19,21h10"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeAlpha="0.55"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M19,26h10"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:fillColor="#00000000" />

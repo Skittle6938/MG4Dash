@@ -242,6 +242,8 @@ object ShortcutTiles {
             Tile.WIFI -> if (on) tile.icon else R.drawable.ic_sc_wifi_off
             Tile.BLUETOOTH -> if (on) tile.icon else R.drawable.ic_sc_bt_off
             Tile.RADAR -> if (on) tile.icon else R.drawable.ic_radar_off
+            // ACC, and off: the two cars and their gap; TJA: the same between the lane lines
+            Tile.CRUISE -> if (s.level == app.mg4dash.car.CruiseMode.TJA) R.drawable.ic_sc_tja else tile.icon
             Tile.LANE -> if (on) tile.icon else R.drawable.ic_sc_adas_off
             else -> tile.icon
         }
