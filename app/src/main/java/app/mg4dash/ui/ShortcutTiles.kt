@@ -56,7 +56,7 @@ object ShortcutTiles {
         RADAR("radar", R.drawable.ic_radar, R.string.du_radars),
         /** #231: ACC and TJA in turn, never off; and the lane keeping modes the car offers in turn. */
         CRUISE("cruise", R.drawable.ic_sc_cruise, R.string.vh_cruise),
-        LANE("lane", R.drawable.ic_sc_adas, R.string.vh_lane),
+        LANE("lane", R.drawable.ic_sc_lane, R.string.vh_lane),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -244,7 +244,8 @@ object ShortcutTiles {
             Tile.RADAR -> if (on) tile.icon else R.drawable.ic_radar_off
             // ACC, and off: the two cars and their gap; TJA: the same between the lane lines
             Tile.CRUISE -> if (s.level == app.mg4dash.car.CruiseMode.TJA) R.drawable.ic_sc_tja else tile.icon
-            Tile.LANE -> if (on) tile.icon else R.drawable.ic_sc_adas_off
+            // Warning only: the exclamation mark; assistance, emergency and off: the arrows
+            Tile.LANE -> if (s.level == 2) R.drawable.ic_sc_lane_alert else tile.icon
             else -> tile.icon
         }
     }
