@@ -791,6 +791,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             letterSpacing = b.chipAc.letterSpacing
             setOnClickListener { startActivity(Intent(this@MainActivity, ClimateActivity::class.java)) }
             powerRow.addView(this, LinearLayout.LayoutParams(b.chipAc.layoutParams as LinearLayout.LayoutParams))
+            val side = (10 * resources.displayMetrics.density).toInt(); setPadding(side, 0, side, 0)   // a long word never touches the edges
             climatePlus = this; Soft.button(this)
         }
         plus.visibility = if (quarter) View.VISIBLE else View.GONE

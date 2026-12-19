@@ -238,7 +238,7 @@
     <string name="ps_col_ram">RAM</string>
     <string name="ps_service">υπηρεσία</string>
     <string name="ps_self">συμπεριλαμβάνεται η εμφάνιση αυτής της λίστας</string>
-    <string name="ps_hint">Ανά εφαρμογή ›</string>
+    <string name="ps_hint">Πληροφορίες Ανά εφαρμογή ›</string>
     <string name="ps_note">≈ : πρόσφατος μέσος όρος από το σύστημα, για εφαρμογές που δεν μπορούν να διαβαστούν σε πραγματικό χρόνο.</string>
     <string name="unit_mb">MB</string>
     <string name="vh_adas">ΥΠΟΒΟΗΘΗΣΗ ΟΔΗΓΟΥ</string>
@@ -413,7 +413,7 @@
     <string name="st_style_big">Μεγάλη προβολή</string>
     <string name="st_style_standard">Τυπική</string>
     <string name="sc_big">Μεγάλη προβολή</string>
-    <string name="big_more">Άλλα</string>
+    <string name="big_more">Περισσότερα</string>
     <string name="st_style_desc">Απλή: τρεις στήλες. Στην πλευρά του οδηγού, ο κλιματισμός, η οδήγηση και η ενέργεια· στη μέση, η φόρτιση, το Android Auto, η επόμενη στροφή ή η πρόγνωση, με την ώρα, τις συνδέσεις και τον καιρό από κάτω· στην άλλη πλευρά, τα πολυμέσα με τρεις συντομεύσεις από κάτω (κρατήστε πατημένη μία για να την επιλέξετε). Η αλλαγή εφαρμόζεται όταν επιστρέψετε στην αρχική οθόνη.</string>
     <string name="en_heating">ΘΕΡΜΑΝΣΗ ΜΠΑΤΑΡΙΑΣ</string>
     <string name="st_theme">ΘΕΜΑ</string>
@@ -551,7 +551,7 @@
     <string name="cs_last_km">Τελευταίο km</string>
     <string name="cs_car">SAIC</string>
     <string name="cd_cons_source">Κατανάλωση: %1$s, %2$s. Πατήστε για την επόμενη</string>
-    <string name="en_last_year">12 μήνες</string>
+    <string name="en_last_year">Τελευτ. 12 μήνες</string>
     <string name="en_months_note">%1$d μήνες, ένα σημείο ανά μήνα · μέσος όρος %2$s (διακεκομμένη)</string>
     <string name="en_months_wait">Η καμπύλη συμπληρώνεται μήνα με τον μήνα (τουλάχιστον 20 km ανά μήνα).</string>
     <string name="cons_avg_mi">mi/kWh μ.ό.</string>
@@ -1582,7 +1582,7 @@
     <string name="sr_touch_hint">Αγγίξτε το αυτοκίνητο: άλλη προβολή</string>
     <string name="sr_long_hint">Παρατεταμένο πάτημα: χρώματα και στυλ</string>
     <string name="sr_tap_change">Αγγίξτε για αλλαγή</string>
-    <string name="sr_custom_only">Σε Ατομική</string>
+    <string name="sr_custom_only">Προσωποποιημ.</string>
     <string name="sr_gear">Σχέση</string>
     <string name="sr_front_tyres">Εμπρός ελαστικά</string>
     <string name="sr_rear_tyres">Πίσω ελαστικά</string>
