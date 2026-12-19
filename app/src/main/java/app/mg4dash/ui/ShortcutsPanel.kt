@@ -238,8 +238,15 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
          * do fit, the touches between the tiles stay the panel's (long press: choose the tiles).
          */
         private val scroll = object : android.widget.ScrollView(ctx) {
+            private var from = 0f
+            /** At the end of the tiles, going up: left to the menu, which a slide up closes. */
+            private fun past(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) from = e.rawY
+                return !editing && e.actionMasked == MotionEvent.ACTION_MOVE && e.rawY < from && !canScrollVertically(1)
+            }
+            override fun onInterceptTouchEvent(e: MotionEvent) = !past(e) && super.onInterceptTouchEvent(e)
             @android.annotation.SuppressLint("ClickableViewAccessibility")
-            override fun onTouchEvent(e: MotionEvent) = (canScrollVertically(1) || canScrollVertically(-1)) && super.onTouchEvent(e)
+            override fun onTouchEvent(e: MotionEvent) = (canScrollVertically(1) || canScrollVertically(-1)) && (past(e) || super.onTouchEvent(e))
         }.apply { isScrollbarFadingEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(grid, FrameLayout.LayoutParams(-1, -2)) }
         private val headTitle = TextView(ctx)
         private val headRight = TextView(ctx)
@@ -1213,7 +1220,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
                 val p = panel ?: return false
                 when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; dragging = false; candidate = !p.editMode && !p.dialogShown && p.inSheet(e.rawX, e.rawY) }
+                    MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; dragging = false; candidate = !p.editMode && !p.dialogShown && p.inSheet(e.rawX, e.rawY) && !p.scrollsAt(e.rawX, e.rawY) }
                     MotionEvent.ACTION_MOVE -> if (candidate) {
                         val dy = e.rawY - downY; val dx = e.rawX - downX
                         if (dy < -slop * 2 && -dy > Math.abs(dx) * 1.5f) { dragging = true; started = p.progress; downY = e.rawY; return true }

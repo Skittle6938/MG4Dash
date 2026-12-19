@@ -11,7 +11,9 @@ import app.mg4dash.car.VehicleState
 import app.mg4dash.system.AidSwitch
 import app.mg4dash.system.Firmware
 import app.mg4dash.system.PresetField
+import app.mg4dash.system.ProfileCategory
 import app.mg4dash.system.ProfileVehicle
+import app.mg4dash.system.Profiles
 import app.mg4dash.system.WheelPress
 import app.mg4dash.system.WheelShortcuts
 import app.mg4dash.system.WheelSide
@@ -38,13 +40,14 @@ class CruiseModeTest {
 
     @Before fun setUp() {
         DriveSettings.cruiseHook = { name, v -> if (v == null) car[name] else { calls += name to v; null } }
-        AidSwitch.towing = { false }
+        AidSwitch.towing = { false }; AidSwitch.fresh = { it.read(CarBridge.state.value) }
         Toasts.sent.clear()
     }
 
     @After fun tearDown() {
         DriveSettings.cruiseHook = null; DriveSettings.testRoute = null; CarBridge.driveSink = null
-        AidSwitch.towing = { app.mg4dash.car.TowingMode.read() }
+        AidSwitch.towing = { ProfileVehicle.towingNow() }; AidSwitch.fresh = { it.read(CarBridge.state.value) }
+        ProfileVehicle.sendHook = null
         LaneModes.setForTest(null, null); CarBridge.clearPending(); CarBridge.testState { before }
     }
 
@@ -123,6 +126,69 @@ class CruiseModeTest {
         CarBridge.testState { it.copy(cruiseMode = null) }; Toasts.sent.clear()
         assertFalse(AidSwitch.step(c, AidSwitch.Aid.CRUISE))
         assertEquals(c.getString(R.string.dv_unavailable), said())
+    }
+
+    /** Nothing is sent on what the car no longer tells: its towing mode, or the mode itself. */
+    @Test fun notSentWhenTheCarDoesNotAnswer() {
+        val sent = mutableListOf<String>(); CarBridge.driveSink = { f, _ -> sent += f }
+        CarBridge.testState { it.copy(cruiseMode = CruiseMode.ACC, lasMode = 1) }
+        fun refused(what: () -> Unit) {
+            Toasts.sent.clear(); what(); wait { said() != null }
+            assertEquals(c.getString(R.string.dv_unavailable), said()); assertEquals(emptyList<String>(), sent)
+        }
+        AidSwitch.towing = { null }
+        for (a in AidSwitch.Aid.values()) refused { AidSwitch.step(c, a) }
+        AidSwitch.towing = { false }; AidSwitch.fresh = { null }
+        for (a in AidSwitch.Aid.values()) { refused { AidSwitch.step(c, a) }; refused { AidSwitch.set(c, a, 2, say = false) } }
+    }
+
+    /** Changed on the car's own screen a moment ago: the press goes on from there, not from what was last shown. */
+    @Test fun pressGoesOnFromTheModeReadNow() {
+        CarBridge.driveSink = { _, _ -> }; CarBridge.testState { it.copy(cruiseMode = CruiseMode.ACC) }
+        AidSwitch.fresh = { CruiseMode.TJA }
+        AidSwitch.step(c, AidSwitch.Aid.CRUISE); wait { said() != null }
+        assertEquals(CruiseMode.ACC, CarBridge.state.value.cruiseMode)
+        assertEquals(c.getString(R.string.cr_now, c.getString(R.string.vh_cruise), CruiseMode.label(CruiseMode.ACC)), said())
+    }
+
+    /** The lane tiles of the pages and of the driving aids' box are held by towing mode too. */
+    @Test fun laneFromThePagesHeldByTowing() {
+        val sent = mutableListOf<String>(); CarBridge.driveSink = { f, _ -> sent += f }
+        AidSwitch.towing = { true }; CarBridge.testState { it.copy(lasMode = 1) }
+        ShortcutTiles.setLane(c, true); wait { said() != null }
+        assertEquals(c.getString(R.string.cr_towing), said()); assertEquals(emptyList<String>(), sent)
+        // Never read there: as before, the choice made on the page is sent
+        AidSwitch.towing = { null }; Toasts.sent.clear()
+        ShortcutTiles.setLane(c, true); wait { sent.isNotEmpty() }
+        assertEquals(listOf("lasMode"), sent)
+    }
+
+    /** A choice the car never answers about goes back to what was shown before it. */
+    @Test fun givenUpWithoutAnAnswerGoesBack() {
+        CarBridge.testState { it.copy(cruiseMode = CruiseMode.TJA) }
+        CarBridge.keepBefore("cruiseMode", CruiseMode.ACC); CarBridge.setPending("cruiseMode", CruiseMode.TJA, 1_000)
+        val silent = VehicleState()
+        assertEquals("waiting", CruiseMode.TJA, CarBridge.settle(CarBridge.state.value, silent, 500).first.cruiseMode)
+        val (s, refused) = CarBridge.settle(CarBridge.state.value, silent, 2_000)
+        assertEquals(CruiseMode.ACC, s.cruiseMode); assertEquals("cruiseMode", refused)
+    }
+
+    /** A profile: never sent blind, and what the driver switched since stays theirs. */
+    @Test fun profileLeavesUnreadAndDriversChoices() {
+        val sent = mutableListOf<PresetField>(); ProfileVehicle.sendHook = { f, _ -> sent += f; false }
+        val id = Profiles.create(c, "Aids", false).first!!.id
+        Profiles.enable(c, id, ProfileCategory.AIDS, true)
+        Profiles.saveValues(c, id, ProfileCategory.AIDS, mapOf(PresetField.CRUISE to CruiseMode.ACC, PresetField.LANE to 3))
+        CarBridge.testState { it.copy(cruiseMode = null, lasMode = 1) }
+        ProfileVehicle.sendTowingAids(c, id) { true }
+        assertEquals("cruise not given by the car", listOf(PresetField.LANE), sent)
+        CarBridge.testState { it.copy(cruiseMode = CruiseMode.TJA) }; sent.clear()
+        ProfileVehicle.chosenByDriver(PresetField.CRUISE)
+        ProfileVehicle.sendTowingAids(c, id, keepDrivers = true) { true }
+        assertEquals("switched by the driver", listOf(PresetField.LANE), sent); sent.clear()
+        ProfileVehicle.sendTowingAids(c, id) { true }
+        assertEquals("towing ended: the profile's again", listOf(PresetField.CRUISE, PresetField.LANE), sent)
+        Profiles.delete(c, id)
     }
 
     @Test fun offeredOnlyWhenTheCarAnswers() {

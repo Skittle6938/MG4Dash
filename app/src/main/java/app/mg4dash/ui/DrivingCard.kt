@@ -164,7 +164,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     private fun laneRow(h: Int, sp: Float): LinearLayout {
         val modes = app.mg4dash.car.LaneModes.current()
         laneModes = modes
-        return choices("lane", modes.map { VehicleState.lasLabel(it) }, h, sp) { CarBridge.setLaneMode(modes[it]); show() }
+        return choices("lane", modes.map { VehicleState.lasLabel(it) }, h, sp) { app.mg4dash.system.AidSwitch.set(context, app.mg4dash.system.AidSwitch.Aid.LANE, modes[it], say = false); show() }
     }
     private fun fcwRow(h: Int, sp: Float) = choices("fcw", listOf(s(R.string.st_off), s(R.string.alert), s(R.string.aeb_alert_brake)), h, sp) {
         CarBridge.setFcw(it); show()

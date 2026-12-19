@@ -1428,6 +1428,8 @@ object CarBridge {
 
     /** Pending choices: field → (value asked, time it is given up). */
     private val pending = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Long>>()
+    /** What was shown before a waiting choice: put back if the car never answers about it. */
+    private val before = java.util.concurrent.ConcurrentHashMap<String, Int>()
     /** A choice is shown as made this long unless the car confirms it or reads otherwise after the command (26/11: 4 s was short). */
     internal const val PENDING_MS = 7000L
     /** Quick taps on the same setting: only the last one is sent, this long after it. */
@@ -1485,9 +1487,9 @@ object CarBridge {
             val p = pending[f]
             s = when {
                 p == null -> s.drive(f, got ?: s.drive(f))
-                got == p.first -> { pending.remove(f); s.drive(f, got) }
+                got == p.first -> { pending.remove(f); before.remove(f); s.drive(f, got) }
                 now < p.second -> s.drive(f, p.first)
-                else -> { pending.remove(f); refused = f; s.drive(f, got ?: s.drive(f)) }
+                else -> { pending.remove(f); refused = f; val was = before.remove(f); s.drive(f, got ?: was ?: s.drive(f)) }
             }
         }
         return s.copy(assistUnknown = read.assistUnknown) to refused
@@ -1500,7 +1502,9 @@ object CarBridge {
 
     /** For the tests: a choice waiting for the car until [until]. */
     internal fun setPending(field: String, value: Int, until: Long) { pending[field] = value to until; _drivePending.value = pending.keys.toSet() }
-    internal fun clearPending() { pending.clear(); _drivePending.value = emptySet() }
+    /** [value] was the one shown for [field] before the choice now waiting. */
+    internal fun keepBefore(field: String, value: Int?) { if (value != null) before[field] = value else before.remove(field) }
+    internal fun clearPending() { pending.clear(); before.clear(); _drivePending.value = emptySet() }
 
     /**
      * A driving setting command: [targets] shown at once, the command off the main thread, then rereads until the car
@@ -1516,6 +1520,7 @@ object CarBridge {
     }
 
     private fun drive(label: String, targets: Map<String, Int>, action: () -> Boolean) {
+        if (!BuildConfig.MOCK && driveSink == null) _state.value.let { s -> targets.keys.forEach { f -> if (!pending.containsKey(f)) keepBefore(f, s.drive(f)) } }
         _state.write { st -> targets.entries.fold(st) { a, (f, v) -> a.drive(f, v) } }
         driveSink?.let { it(targets.keys.sorted().joinToString(), action); return }
         if (BuildConfig.MOCK) return
@@ -1529,7 +1534,7 @@ object CarBridge {
         driveJobs[group] = scope.launch {
             delay(DRIVE_DEBOUNCE_MS)
             if (stillRequested != null && !stillRequested()) {
-                targets.keys.forEach { pending.remove(it) }
+                targets.keys.forEach { pending.remove(it); before.remove(it) }
                 refreshDrive()
                 return@launch
             }
