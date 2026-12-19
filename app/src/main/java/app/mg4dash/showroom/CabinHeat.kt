@@ -29,6 +29,8 @@ class CabinHeat(context: Context) : View(context) {
         /** The seat pills' centres in the picture, both sides (the note's points). */
         val PILL_L = 690f to 1165f
         val PILL_R = 1710f to 1165f
+        /** The wheel's hub (left-hand drive). */
+        val HUB = 696f to 652f
 
         fun spec(context: Context, rhd: Boolean): Spec? = try {
             val j = org.json.JSONObject(context.assets.open("showroom/cabin_heat.json").bufferedReader().use { it.readText() })
@@ -154,5 +156,25 @@ class SeatPill(context: Context, private val right: Boolean, private val accent:
             r.set(x0 + i * (bw + gap), base - bh, x0 + i * (bw + gap) + bw, base)
             c.drawRoundRect(r, 2 * d, 2 * d, p)
         }
+    }
+}
+
+/** The heated wheel's button at its hub (#242): the seats' glass, [accent] while it heats, white when off. */
+class WheelPill(context: Context, private val accent: Int) : View(context) {
+    var on = false
+        set(v) { if (field != v) { field = v; isSelected = v; invalidate() } }
+    private val d = resources.displayMetrics.density
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val icon = context.getDrawable(app.mg4dash.R.drawable.ic_sc_wheel_heat)!!.mutate()
+
+    init { elevation = 4 * d }
+
+    override fun onDraw(c: Canvas) {
+        val x = width / 2f; val y = height / 2f; val sw = 2 * d; val r = minOf(x, y) - sw / 2
+        p.style = Paint.Style.FILL; p.color = 0xB8090C12.toInt(); c.drawCircle(x, y, r, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.color = if (on) accent else 0x33FFFFFF; c.drawCircle(x, y, r, p)
+        val h = (20 * d).toInt()
+        icon.setTint(if (on) accent else 0xFFD5DCE8.toInt())
+        icon.setBounds(x.toInt() - h, y.toInt() - h, x.toInt() + h, y.toInt() + h); icon.draw(c)
     }
 }

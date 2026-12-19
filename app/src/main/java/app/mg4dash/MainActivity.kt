@@ -123,7 +123,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
         Soft.wordsIn(b.root)
-        listOf(b.chipAc, b.chipAuto, b.chipEco).forEach { Soft.button(it) }
+        listOf(b.chipAc, b.chipAuto, b.chipEco).let { l -> l.forEach { Soft.button(it) }; app.mg4dash.ui.FitText.together(l) }
+        // Beside words as big as their place allows, the power icon as big as the air direction's (#242)
+        if (Soft.on(this)) (7 * resources.displayMetrics.density).toInt().let { p -> b.climPower.setPadding(p, p, p, p) }
         b.climateCard.setTag(R.id.card_warm, true)
         app.mg4dash.system.StartTimes.mark("home: layout inflated")
         homePicture(b.root)
@@ -793,8 +795,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             powerRow.addView(this, LinearLayout.LayoutParams(b.chipAc.layoutParams as LinearLayout.LayoutParams))
             val side = (10 * resources.displayMetrics.density).toInt(); setPadding(side, 0, side, 0)   // a long word never touches the edges
             climatePlus = this; Soft.button(this)
+            app.mg4dash.ui.FitText.together(listOf(b.chipAc, b.chipAuto, b.chipEco, this))
         }
         plus.visibility = if (quarter) View.VISIBLE else View.GONE
+        // ECO and "More" took each other's place: one size again for those shown
+        app.mg4dash.ui.FitText.refit(b.chipAc)
         if (size != HomeSlots.Size.BAND) return
         // A band: temperature and fan on the first line, the eight buttons on the second
         val spaces = climateLines!!.map { it.first }.filter { it is android.widget.Space }

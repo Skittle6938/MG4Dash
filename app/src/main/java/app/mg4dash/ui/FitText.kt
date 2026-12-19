@@ -82,6 +82,12 @@ object FitText {
         later(v) { fit(v) }
     }
 
+    /**
+     * Side by side, at one size (#242): that of the one whose word needs the smallest, whatever the language; the
+     * hidden ones do not count. Each is already fitted ([apply]).
+     */
+    fun together(vs: List<TextView>) = vs.forEach { it.setTag(app.mg4dash.R.id.fit_group, vs); refit(it) }
+
     /** Fitted again now (its font changed, e.g. bold when chosen). */
     fun refit(v: TextView) { later(v) { fit(v) } }
 
@@ -98,9 +104,24 @@ object FitText {
     }
 
     private fun fit(v: TextView) {
-        val f = v.getTag(app.mg4dash.R.id.fit_text) as? Fit ?: return
+        val (own, n) = best(v) ?: return
+        @Suppress("UNCHECKED_CAST") val group = v.getTag(app.mg4dash.R.id.fit_group) as? List<TextView>
+        if (group == null || !v.isShown) { put(v, own, n); return }
+        val fits = group.filter { it.isShown }.mapNotNull { o -> best(o)?.let { Triple(o, it.first, it.second) } }
+        val common = fits.minOf { it.second }
+        fits.forEach { (o, _, lines) -> put(o, common, lines) }
+    }
+
+    private fun put(v: TextView, sp: Float, n: Int) {
+        lines(v, n)
+        if (kotlin.math.abs(v.textSize - sp * v.resources.displayMetrics.scaledDensity) > .1f) v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+    }
+
+    /** The size (sp) and the lines [v] holds best in; null while it has no width. */
+    private fun best(v: TextView): Pair<Float, Int>? {
+        val f = v.getTag(app.mg4dash.R.id.fit_text) as? Fit ?: return null
         val w = v.width - v.compoundPaddingLeft - v.compoundPaddingRight
-        if (w <= 0) return
+        if (w <= 0) return null
         // A view of a set height (a chip): its lines must hold in it too; one sized by its text: no limit
         val lp = v.layoutParams
         val h = if (lp != null && lp.height > 0) v.height - v.compoundPaddingTop - v.compoundPaddingBottom else Int.MAX_VALUE
@@ -109,12 +130,10 @@ object FitText {
         val scale = v.resources.displayMetrics.scaledDensity
         fun best(lines: Int, min: Float) = size(f.max, min, scale) { px -> p.textSize = px; holds(shown, p, w, lines, h, v.includeFontPadding) }
         val wrap = f.wrapBelow
-        val (sp, n) = if (wrap == null) best(f.lines, f.min) to f.lines else {
+        return if (wrap == null) best(f.lines, f.min) to f.lines else {
             val one = best(1, wrap)
             p.textSize = one * scale
             if (holds(shown, p, w, 1, h, v.includeFontPadding)) one to 1 else best(2, f.min) to 2
         }
-        lines(v, n)
-        if (kotlin.math.abs(v.textSize - sp * scale) > .1f) v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
     }
 }

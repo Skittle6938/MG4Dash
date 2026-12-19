@@ -77,4 +77,24 @@ class FitTextTest {
         assertEquals(2, long.maxLines)
         assertTrue(long.textSize / long.resources.displayMetrics.scaledDensity >= 13f)
     }
+
+    /** Side by side at one size (#242): the smallest needed among those shown, again when one takes another's place. */
+    @Test fun togetherAtOneSize() {
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val row = android.widget.LinearLayout(a)
+        val (short, long, other) = listOf("A/C", "Spurhalteassistent", "ECO").map { t -> TextView(a).apply { text = t; FitText.apply(this, 30f, 12f) }.also { row.addView(it, android.widget.LinearLayout.LayoutParams(150, 60)) } }
+        val all = listOf(short, long, other); long.visibility = android.view.View.GONE
+        a.setContentView(row); FitText.together(all)
+        fun settle() {
+            row.measure(android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(60, android.view.View.MeasureSpec.EXACTLY))
+            row.layout(0, 0, 600, 60); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+        fun sp(v: TextView) = v.textSize / v.resources.displayMetrics.scaledDensity
+        settle()
+        assertEquals("the hidden one does not count", listOf(30f, 30f), listOf(sp(short), sp(other)))
+        other.visibility = android.view.View.GONE; long.visibility = android.view.View.VISIBLE; settle(); FitText.refit(short); settle()
+        assertTrue("the long word's size", sp(long) < 30f); assertEquals(sp(long), sp(short), .01f)
+        other.visibility = android.view.View.VISIBLE; long.visibility = android.view.View.GONE; settle(); FitText.refit(short); settle()
+        assertEquals("large again", listOf(30f, 30f), listOf(sp(short), sp(other)))
+    }
 }

@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.lifecycleScope
 import app.mg4dash.ui.Soft
+import app.mg4dash.ui.TileDrawing
 import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.corners
 import app.mg4dash.ui.edge
@@ -33,6 +34,7 @@ class ClimateActivity : PageActivity() {
         /** The seats' pills: the airflow tags' height (66 dp, the owner 29/11). */
         const val PILL_W = 140
         const val PILL_H = 66
+        const val WHEEL_PILL = 72
         const val FADE = .12f
         /** Height of the temperature and fan bars (same as the climate card's), and the touch margin above and below. */
         const val BAR_DP = 18
@@ -47,6 +49,11 @@ class ClimateActivity : PageActivity() {
         const val DAY_VALUE = 0xFF111418.toInt()
         const val DAY_TITLE = 0xFF4A5366.toInt()
         const val DAY_OFF = 0xFF9AA4B6.toInt()
+        const val SMALL_SP = 20f
+        /** The icons alone on their tile; two of them side by side; the tags' on the picture. */
+        const val ICON_DP = 60
+        const val PAIR_DP = 46
+        const val TAG_ICON_DP = 40
         /** The centre screen in the 2400 × 900 cabin picture (left-hand drive): top left, top right, bottom right, bottom left. */
         val SCREEN_L = floatArrayOf(1080f, 436.5f, 1350f, 440f, 1350f, 545f, 1080f, 539.5f)
     }
@@ -114,18 +121,24 @@ class ClimateActivity : PageActivity() {
         wheelTouch = object : View(this) {
             override fun onTouchEvent(e: android.view.MotionEvent) = heat.onTouchEvent(e)
             override fun performClick(): Boolean { super.performClick(); return true }
-        }.apply { visibility = View.GONE; contentDescription = getString(R.string.cl_wheel_heat) }
+        }.apply { visibility = View.GONE; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         cab.addView(wheelTouch, android.widget.FrameLayout.LayoutParams(0, 0))
+        // At its hub, the button that tells it can be touched (#242)
+        wheelPill = app.mg4dash.showroom.WheelPill(this, app.mg4dash.showroom.AirFlow.colour(heat = true, day = day)).apply {
+            visibility = View.GONE; isClickable = true; contentDescription = getString(R.string.cl_wheel_heat)
+            setOnClickListener { CarBridge.toggleWheelHeat() }
+        }
+        cab.addView(wheelPill, android.widget.FrameLayout.LayoutParams(kit.dp(WHEEL_PILL), kit.dp(WHEEL_PILL)))
         pills = listOf(true, false).map { left ->
             app.mg4dash.showroom.SeatPill(this, right = !left, accent = app.mg4dash.showroom.AirFlow.colour(heat = true, day = day)).apply {
                 visibility = View.GONE; isClickable = true
                 setOnClickListener { CarBridge.stepSeatHeat(left) }
             }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(kit.dp(PILL_W), kit.dp(PILL_H))) }
         }
-        screen = tag(cab, getString(R.string.cl_windshield), R.drawable.ic_flow_screen) { toggleFlow(2) }
-        face = tag(cab, getString(R.string.cl_face), R.drawable.ic_flow_face) { toggleFlow(0) }
-        feet = tag(cab, getString(R.string.cl_feet), R.drawable.ic_flow_feet) { toggleFlow(1) }
-        rearTag = tag(cab, getString(R.string.cl_rear_window), R.drawable.ic_sc_defrost) {}.apply { isClickable = false; textSize = 15f }
+        screen = outlet(cab, getString(R.string.cl_windshield), R.drawable.ic_flow_screen) { toggleFlow(2) }
+        face = outlet(cab, getString(R.string.cl_face), R.drawable.ic_flow_face) { toggleFlow(0) }
+        feet = outlet(cab, getString(R.string.cl_feet), R.drawable.ic_flow_feet) { toggleFlow(1) }
+        rearTag = tag(cab, getString(R.string.cl_rear_window), R.drawable.ic_sc_defrost) {}.apply { isClickable = false; textSize = if (Soft.on(context)) SMALL_SP else 15f }
 
         // ── Driver's glass: temperature and fan ──
         val tPanel = glass()
@@ -151,7 +164,7 @@ class ClimateActivity : PageActivity() {
             // From the car's range (#107): 20 / 24 / 28 with 18 to 32, 18 / 22 / 26 with 16 to 30
             val f = VehicleState.tempFirst.toInt()
             listOf("LO", "${f + 2}°", "${f + 6}°", "${f + 10}°", "HI").forEachIndexed { i, s ->
-                addView(kit.text(s, 17f, R.color.text_title).apply {
+                addView(kit.text(s, small(17f), R.color.text_title).apply {
                     setTextColor(GLASS_TITLE)
                     gravity = when (i) { 0 -> Gravity.START; 4 -> Gravity.END; else -> Gravity.CENTER }
                 }, kit.lp(0, -2, 1f))
@@ -177,7 +190,7 @@ class ClimateActivity : PageActivity() {
         fRow.addView(fDown); fRow.addView(fanValue, kit.lp(0, -2, 1f)); fRow.addView(fUp)
         tPanel.addView(fRow, kit.lp(-1, -2, t = 8))
         tPanel.addView(fanGauge, kit.lp(-1, kit.dp(BAR_DP + 2 * BAR_TOUCH), t = 10 - BAR_TOUCH))
-        autoNote = kit.text("", 16f, R.color.text_title).apply { setTextColor(GLASS_TITLE) }
+        autoNote = kit.text("", small(16f), R.color.text_title).apply { setTextColor(GLASS_TITLE) }
         tPanel.addView(autoNote, kit.lp(-1, -2, t = 6))
         controls += listOf(down, up, fDown, fUp, face, feet, screen)
         driverGlass = tPanel
@@ -198,8 +211,13 @@ class ClimateActivity : PageActivity() {
         defLink = kit.toggleTile(getString(R.string.cl_defrost_link)) { CarBridge.setDefrostLinked(CarBridge.state.value.defrostLinked != true) }
         ecoLink = kit.toggleTile(getString(R.string.cl_eco_link)) { CarBridge.setEcoLinked(CarBridge.state.value.ecoLinked != true) }
         // Bigger words, filling the tiles (28/11), on two lines where they need it
-        listOf(auto, ac, eco, recirc, defFront, defRear).forEach { it.textSize = 23f; it.maxLines = 2; Soft.button(it, lines = 2) }
-        listOf(defLink, ecoLink).forEach { it.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f); it.maxLines = 2; Soft.button(it, lines = 2) }
+        listOf(auto, ac, eco).let { l -> l.forEach { it.textSize = 23f; it.maxLines = 2; Soft.button(it, lines = 2) }; app.mg4dash.ui.FitText.together(l) }
+        // The others told by drawings, the same size in every language (#242)
+        fun icon(res: Int, dp: Int = ICON_DP) = TileDrawing.Part.Icon(res, dp)
+        TileDrawing.set(defFront, getString(R.string.cl_def_front), listOf(icon(R.drawable.ic_defrost_windscreen)))
+        TileDrawing.set(defRear, getString(R.string.cl_def_rear), listOf(icon(R.drawable.ic_sc_defrost)))
+        TileDrawing.set(defLink, getString(R.string.cl_defrost_link), listOf(icon(R.drawable.ic_defrost_windscreen, PAIR_DP), TileDrawing.Part.Plus, icon(R.drawable.ic_sc_defrost, PAIR_DP)))
+        TileDrawing.set(ecoLink, getString(R.string.cl_eco_link), listOf(icon(R.drawable.ic_sc_mode_eco, PAIR_DP), TileDrawing.Part.Arrow, icon(R.drawable.ic_fan, PAIR_DP)), top = "ECO")
         listOf(auto, ac, eco, recirc, defFront, defRear, defLink, ecoLink).forEach {
             it.setPadding(kit.dp(8), kit.dp(4), kit.dp(8), kit.dp(4)); it.setLineSpacing(0f, .95f)
         }
@@ -209,7 +227,7 @@ class ClimateActivity : PageActivity() {
             pair.forEachIndexed { i, v -> r.addView(v, kit.lp(0, -1, 1f, l = if (i > 0) 9 else 0)) }
             mPanel.addView(r, kit.lp(-1, 0, 1f, t = 9))
         }
-        val origin = kit.text(getString(R.string.cl_stock), 17f, R.color.accent_action).apply {
+        val origin = kit.text(getString(R.string.cl_stock), small(17f), R.color.accent_action).apply {
             gravity = Gravity.CENTER; setPadding(0, kit.dp(11), 0, kit.dp(2))
             setOnClickListener { Apps.open(this@ClimateActivity, Apps.stock(this@ClimateActivity, Apps.HVAC, Apps.HVAC_HMI), "SAIC") }
         }
@@ -218,7 +236,7 @@ class ClimateActivity : PageActivity() {
         modesGlass = mPanel
         cab.addView(mPanel, android.widget.FrameLayout.LayoutParams(kit.dp(436), kit.dp(540)))
 
-        val hint = kit.text(getString(R.string.cl_side_hint), 15f, R.color.text_title).apply {
+        val hint = kit.text(getString(R.string.cl_side_hint), small(15f), R.color.text_title).apply {
             setTextColor(GLASS_TITLE)
             background = android.graphics.drawable.GradientDrawable().apply { setColor(if (day) 0xC8FFFFFF.toInt() else 0xB810151F.toInt()); corners(this@ClimateActivity, kit.dp(20).toFloat()); edge(this@ClimateActivity, 1, 0x12FFFFFF) }
             setPadding(kit.dp(16), kit.dp(9), kit.dp(16), kit.dp(9))
@@ -239,6 +257,7 @@ class ClimateActivity : PageActivity() {
     private lateinit var tint: View
     private lateinit var heat: app.mg4dash.showroom.CabinHeat
     private lateinit var wheelTouch: View
+    private lateinit var wheelPill: app.mg4dash.showroom.WheelPill
     /** The seats' pills, left then right of the picture. */
     private lateinit var pills: List<app.mg4dash.showroom.SeatPill>
     /** The tall picture, its seats in sight: only on a car with heated seats and wheel. */
@@ -358,6 +377,9 @@ class ClimateActivity : PageActivity() {
     private val GLASS_TITLE get() = if (day) DAY_TITLE else NIGHT_TITLE
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
 
+    /** The Soft style's notes, all at one size (#242). */
+    private fun small(classic: Float) = if (Soft.on(this)) SMALL_SP else classic
+
     /** A glass' heading (driver's temperature, fan, modes): half as large again, only its first letter capital (28/11). */
     private fun label(t: String) = kit.text(t, 27f, R.color.text_title).apply { titleSpacing = .02f; setTextColor(GLASS_TITLE) }
 
@@ -375,7 +397,14 @@ class ClimateActivity : PageActivity() {
         if (day) elevation = kit.dp(4).toFloat()
     }
 
-    /** A tag on the picture where an outlet blows: windscreen, face, feet. */
+    /** An outlet's button on the picture (windscreen, face, feet): its drawing alone, as large as the seats' pills (#242). */
+    private fun outlet(parent: android.widget.FrameLayout, meaning: String, icon: Int, onClick: () -> Unit) = tag(parent, "", icon, onClick).apply {
+        setCompoundDrawables(null, null, null, null); setPadding(0, 0, 0, 0)
+        layoutParams = android.widget.FrameLayout.LayoutParams(kit.dp(PILL_W), kit.dp(PILL_H))
+        TileDrawing.set(this, meaning, listOf(TileDrawing.Part.Icon(icon, TAG_ICON_DP)))
+    }
+
+    /** A tag on the picture: the rear window's. */
     private fun tag(parent: android.widget.FrameLayout, text: String, icon: Int, onClick: () -> Unit): TextView = TextView(this).apply {
         this.text = text; textSize = 21f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -422,6 +451,11 @@ class ClimateActivity : PageActivity() {
         heat.visibility = if (tall) View.VISIBLE else View.GONE
         // Only what the car has: the wheel's touch, the seats' pills
         wheelTouch.visibility = if (tall && CarBridge.wheelShown(this)) View.VISIBLE else View.GONE
+        wheelPill.visibility = wheelTouch.visibility
+        app.mg4dash.showroom.CabinHeat.HUB.let { (px, py) ->
+            wheelPill.translationX = ox + (if (rhd) 2400f - px else px) * K * s - kit.dp(WHEEL_PILL) / 2f
+            wheelPill.translationY = imgTop + py * K * s - kit.dp(WHEEL_PILL) / 2f
+        }
         val seatPills = if (tall && CarBridge.seatsShown(this)) View.VISIBLE else View.GONE
         listOf(app.mg4dash.showroom.CabinHeat.PILL_L, app.mg4dash.showroom.CabinHeat.PILL_R).forEachIndexed { i, (px, py) ->
             val pill = pills[i]
@@ -608,6 +642,7 @@ class ClimateActivity : PageActivity() {
         // Heated seats and wheel: the picture follows the car (the tall picture appears once the car shows it has them)
         if (CarBridge.heatingShown(this) != tall) placeCabin()
         heat.seatL = s.seatHeatL ?: 0; heat.seatR = s.seatHeatR ?: 0; heat.wheelOn = s.wheelHeat == 1; heat.invalidate()
+        wheelPill.on = s.wheelHeat == 1
         pills[0].level = s.seatHeatL ?: 0; pills[1].level = s.seatHeatR ?: 0
         tint.setBackgroundColor(if (on) (k and 0x00FFFFFF) or 0x14000000 else 0)
         cabImage.colorFilter = if (on) null else android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
@@ -626,7 +661,13 @@ class ClimateActivity : PageActivity() {
         app.mg4dash.climate.AcCycle.paint(ac)
         eco.isSelected = s.ecoOn == true
         recirc.isSelected = s.recirc == 2   // highlighted in auto mode, as on home
-        recirc.text = when (s.recirc) { 0 -> getString(R.string.cl_air_recirc); 1 -> getString(R.string.cl_air_outside); 2 -> getString(R.string.cl_air_auto); else -> getString(R.string.cl_recirc) }
+        val inside = TileDrawing.Part.Icon(R.drawable.ic_air_recirc, ICON_DP); val outdoors = R.drawable.ic_air_outside
+        when (s.recirc) {
+            0 -> TileDrawing.set(recirc, getString(R.string.cl_air_recirc), listOf(inside))
+            1 -> TileDrawing.set(recirc, getString(R.string.cl_air_outside), listOf(TileDrawing.Part.Icon(outdoors, ICON_DP)))
+            2 -> TileDrawing.set(recirc, getString(R.string.cl_air_auto), listOf(TileDrawing.Part.Icon(outdoors, PAIR_DP), TileDrawing.Part.Word(getString(R.string.chip_auto))))
+            else -> TileDrawing.set(recirc, getString(R.string.cl_recirc), listOf(inside))
+        }
         defFront.isSelected = s.defrostFront == true
         defRear.isSelected = s.defrostRear == true
     }
