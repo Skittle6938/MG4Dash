@@ -1871,6 +1871,8 @@
     <string name="cc_opt_power_desc">Verbrauchte und rekuperierte Leistung, nur in READY angezeigt.</string>
     <string name="cc_opt_motion">Animationen (Blinker und Räder)</string>
     <string name="cc_opt_motion_desc">Die Blinker blinken am Auto, die Räder drehen sich mit der Geschwindigkeit.</string>
+    <string name="flow_opt_tyres">Reifen</string>
+    <string name="flow_opt_tyres_desc">Druck und Temperatur an jedem Rad.</string>
     <string name="cc_opt_temps">Reifentemperaturen</string>
     <string name="cc_opt_temps_desc">Unter dem Druck jedes Reifens.</string>
     <string name="st_clim_start">Klima beim Start</string>

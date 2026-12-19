@@ -196,4 +196,56 @@ class EnergyFlowCardTest {
         card.render(FlowFrame())
         assertEquals(View.VISIBLE, empty.visibility)
     }
+
+    @Test fun tyresAreAnOptionOffByDefaultAndPersonal() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val opts = CardPrefs(ctx, HomeSlots.Card.ENERGY_FLOW)
+        val read = listOf(Triple<Int?, Int?, Int?>(250, 0, 28), Triple(235, 0, 27), Triple(40, 0, 200), Triple(null, null, null))
+        fun shown(): List<EnergyFlowDiagram.Tyre>? {
+            val card = HomeCards.create(HomeSlots.Card.ENERGY_FLOW, ctx) as EnergyFlowCard
+            card.showTyres(read)
+            return card.descendants.filterIsInstance<EnergyFlowDiagram>().single().tyres
+        }
+        try {
+            assertTrue(app.mg4dash.system.Profiles.isPersonal(opts.key(EnergyFlowCard.TYRES)))
+            assertEquals("off: nothing drawn", null, shown())
+            opts.setBool(EnergyFlowCard.TYRES, true)
+            val tyres = shown()!!
+            assertEquals(app.mg4dash.system.Units.pressureNumber(ctx, 250), tyres[0].pressure)
+            assertEquals("28°", tyres[0].temp)
+            // Outside what a sensor can say: no figure rather than a wrong one
+            assertEquals(listOf("—", "—"), tyres.drop(2).map { it.pressure })
+            assertEquals(listOf(null, null), tyres.drop(2).map { it.temp })
+        } finally { opts.setBool(EnergyFlowCard.TYRES, false) }
+    }
+
+    @Test fun tyreLabelsStayInTheDrawingApartAndAtTheirWheel() {
+        val ctx = RuntimeEnvironment.getApplication()
+        // Every place of the home, in its real size
+        val places = mapOf(HomeSlots.Size.SMALL to (594 to 274), HomeSlots.Size.MEDIUM to (594 to 410), HomeSlots.Size.TALL to (595 to 696),
+            HomeSlots.Size.WIDE to (1197 to 410), HomeSlots.Size.LARGE to (1189 to 696), HomeSlots.Size.QUARTER to (659 to 252),
+            HomeSlots.Size.HALF to (659 to 516), HomeSlots.Size.BAND to (1330 to 252))
+        assertEquals(HomeSlots.Size.entries.toSet(), places.keys)
+        for ((size, dp) in places) {
+            val themed = app.mg4dash.ui.Themes.themed(ctx, big = size.big)
+            val d = themed.resources.displayMetrics.density
+            val card = HomeCards.create(HomeSlots.Card.ENERGY_FLOW, themed) as EnergyFlowCard
+            card.place(CardPlace(size))
+            val (cw, ch) = (dp.first * d).toInt() to (dp.second * d).toInt()
+            card.measure(View.MeasureSpec.makeMeasureSpec(cw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ch, View.MeasureSpec.EXACTLY))
+            card.layout(0, 0, cw, ch)
+            val diagram = card.descendants.filterIsInstance<EnergyFlowDiagram>().single()
+            val (width, height, portrait) = Triple(diagram.width.toFloat(), diagram.height.toFloat(), diagram.portrait)
+            run {
+                val r = EnergyFlowDiagram.places(width, height, portrait, 72 * d, 66 * d, 6 * d)
+                val at = "$size $width x $height portrait $portrait: $r"
+                for (p in r) assertTrue(at, p.left >= 0 && p.right <= width && p.top >= 0 && p.bottom <= height)
+                for (i in r.indices) for (j in i + 1 until r.size) assertFalse(at, android.graphics.RectF.intersects(r[i], r[j]))
+                val (fl, fr, rl, rr) = r
+                if (portrait) assertTrue(at, fl.left < fr.left && rl.left < rr.left && fl.top < rl.top && fr.top < rr.top)
+                // Lying, nose left: the left side is the lower one
+                else assertTrue(at, fl.left < rl.left && fr.left < rr.left && fl.top > fr.top && rl.top > rr.top)
+            }
+        }
+    }
 }

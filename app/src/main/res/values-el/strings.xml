@@ -1871,6 +1871,8 @@
     <string name="cc_opt_power_desc">Ισχύς κατανάλωσης και ανάκτησης, εμφανίζεται μόνο σε READY.</string>
     <string name="cc_opt_motion">Κινούμενα εφέ (φλας και τροχοί)</string>
     <string name="cc_opt_motion_desc">Τα φλας αναβοσβήνουν στο αυτοκίνητο, οι τροχοί γυρίζουν ανάλογα με την ταχύτητα.</string>
+    <string name="flow_opt_tyres">Ελαστικά</string>
+    <string name="flow_opt_tyres_desc">Πίεση και θερμοκρασία σε κάθε τροχό.</string>
     <string name="cc_opt_temps">Θερμοκρασίες ελαστικών</string>
     <string name="cc_opt_temps_desc">Κάτω από την πίεση κάθε ελαστικού.</string>
     <string name="st_clim_start">Κλιματισμός κατά την εκκίνηση</string>

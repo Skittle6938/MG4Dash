@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
+import app.mg4dash.showroom.TyreStatus
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.PowerBar
 import app.mg4dash.ui.Themes
@@ -24,11 +25,20 @@ import kotlin.math.sin
 internal class EnergyFlowDiagram(context: Context) : View(context) {
     val renderWidth = MutableStateFlow(0)
     var portrait = false
+        set(value) { field = value; placed = null }
+    /** The tyre labels' places, kept between two frames of the animation. */
+    private var placed: List<RectF>? = null
     var live = false
     var body: Bitmap? = null
         set(value) { field = value; invalidate() }
     var frame = FlowFrame()
         set(value) { if (field != value) { field = value; invalidate() } }
+
+    /** A tyre's label (#241): its pressure, its temperature (null: unknown) and what they are worth. */
+    data class Tyre(val pressure: String, val temp: String?, val status: TyreStatus)
+    /** Front left, front right, rear left, rear right; null: not shown. */
+    var tyres: List<Tyre>? = null
+        set(value) { if (field != value) { field = value; placed = null; invalidate() } }
 
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private fun colour(id: Int) = Themes.color(context, id)
@@ -65,6 +75,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     private fun scale(w: Int, h: Int) = if (portrait) min(w / 554f, h / 1200f) else min(w / 1200f, h / 554f)
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
+        placed = null
         renderWidth.value = (720 * scale(width, height)).toInt()
     }
 
@@ -91,7 +102,77 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
             canvas.drawBitmap(it, null, photoBox, photo)
         }
         canvas.restore()
+        tyres?.let { labels(canvas, it) }
         if (animated && isShown) postInvalidateDelayed(40)
+    }
+
+    // ── The tyres' labels ──
+
+    private fun dp(v: Float) = v * resources.displayMetrics.density
+    private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER; textSize = dp(24f)
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+    }
+    private val round = dp(14f)
+    private val edge = colour(R.color.panel_border)
+    private val value = colour(R.color.text_value)
+    private val sub = colour(R.color.text_sub)
+    private val danger = colour(R.color.accent_danger)
+    private val ground = ColorUtils.setAlphaComponent(
+        ColorUtils.compositeColors(colour(R.color.panel), colour(R.color.bg_top) or 0xFF000000.toInt()), if (light) 224 else 209)
+
+    private fun labels(c: Canvas, t: List<Tyre>) {
+        val at = placed ?: run {
+            val w = maxOf(t.maxOf { word.measureText(it.pressure) }, t.maxOf { it.temp?.let(word::measureText) ?: 0f }) + dp(20f)
+            places(width.toFloat(), height.toFloat(), portrait, maxOf(w, dp(72f)), dp(66f), dp(6f)).also { placed = it }
+        }
+        at.forEachIndexed { i, r ->
+            val tyre = t.getOrNull(i) ?: return@forEachIndexed
+            pen.shader = null; pen.style = Paint.Style.FILL; pen.color = ground; c.drawRoundRect(r, round, round, pen)
+            pen.style = Paint.Style.STROKE; pen.strokeWidth = dp(1.5f); pen.color = edge; c.drawRoundRect(r, round, round, pen)
+            word.color = TyreStatus.color(tyre.status, light, value, danger)
+            val middle = r.centerY() - (word.ascent() + word.descent()) / 2
+            if (tyre.temp == null) c.drawText(tyre.pressure, r.centerX(), middle, word)
+            else {
+                c.drawText(tyre.pressure, r.centerX(), middle - dp(14f), word)
+                word.color = sub
+                c.drawText(tyre.temp, r.centerX(), middle + dp(14f), word)
+            }
+        }
+    }
+
+    companion object {
+        /**
+         * Where the four labels ([w] × [h], [gap] around) go in a drawing of [width] × [height]: front left, front right,
+         * rear left, rear right. Beside the car where it leaves room: upright on both sides at each axle, lying (nose
+         * left) before its nose and behind it. Otherwise on the car, between the two wheels of each side.
+         */
+        internal fun places(width: Float, height: Float, portrait: Boolean, w: Float, h: Float, gap: Float): List<RectF> {
+            val s = if (portrait) min(width / 554f, height / 1200f) else min(width / 1200f, height / 554f)
+            fun at(x: Float, y: Float): RectF {
+                val cx = x.coerceIn(w / 2 + 1, maxOf(w / 2 + 1, width - w / 2 - 1)); val cy = y.coerceIn(h / 2 + 1, maxOf(h / 2 + 1, height - h / 2 - 1))
+                return RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+            }
+            val mx = width / 2; val my = height / 2
+            if (portrait) {
+                val side = 260f * s + gap + w / 2
+                val front = my + (271f - 600f) * s; val rear = my + (978f - 600f) * s
+                return listOf(at(mx - side, front), at(mx + side, front), at(mx - side, rear), at(mx + side, rear))
+            }
+            val between = (901f - 348f) * s
+            // Only where they leave the battery in sight, or where there is no room beside the car
+            val clear = 219f * s >= h + gap; val beside = (width - 1200f * s) / 2 >= w + gap
+            if (between >= 2 * w + 3 * gap && (clear || !beside)) {
+                // On the car, at the wheels' level: the left side is the lower one
+                val front = mx + (348f - 600f) * s + gap + w / 2; val rear = mx + (901f - 600f) * s - gap - w / 2
+                val off = maxOf(196f * s, 58f * s + gap + h / 2)
+                return listOf(at(front, my + off), at(front, my - off), at(rear, my + off), at(rear, my - off))
+            }
+            // Two on top of each other: a little lower where the drawing is, their texts keep their size
+            val low = min(h, (height - 2 - gap) / 2); val side = 600f * s + gap + w / 2; val off = low / 2 + gap / 2
+            return listOf(at(mx - side, my + off), at(mx - side, my - off), at(mx + side, my + off), at(mx + side, my - off))
+                .mapIndexed { i, r -> val cy = if (i % 2 == 0) my + off else my - off; RectF(r.left, cy - low / 2, r.right, cy + low / 2) }
+        }
     }
 
     private fun box(c: Canvas, x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int, shader: Shader? = null) {

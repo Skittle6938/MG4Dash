@@ -14,14 +14,18 @@ import app.mg4dash.car.CarProps
 import app.mg4dash.energy.EnergyLogger
 import app.mg4dash.showroom.CarLook
 import app.mg4dash.showroom.PaintShop
+import app.mg4dash.showroom.TyreStatus
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.Units
 import app.mg4dash.ui.ChargeText
 import app.mg4dash.ui.HomeSlots
+import app.mg4dash.ui.OptionsPopup
 import app.mg4dash.ui.caps
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -62,6 +66,33 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
     // A missing/stalled calibration must not interrupt the live flow property.
     private val flowReader = Mutex()
     private val configReader = Mutex()
+
+    private val opts = CardPrefs(context, card)
+    /** The four tyres on the car (#241): an option, off by default. */
+    private var showTyres = opts.bool(TYRES, false)
+    private val tyresWanted = MutableStateFlow(showTyres)
+
+    override fun options(popup: OptionsPopup): OptionsPopup = popup
+        .toggle(context.getString(R.string.flow_opt_tyres), context.getString(R.string.flow_opt_tyres_desc), { showTyres }) {
+            opts.setBool(TYRES, it); readOptions()
+        }
+
+    /** As stored for the current profile (read again when the card is shown: a profile may have changed). */
+    private fun readOptions() {
+        showTyres = opts.bool(TYRES, false)
+        tyresWanted.value = showTyres
+        // Nothing until the first reading: never the figures of before
+        diagram.tyres = null
+    }
+
+    /** Pressure (kPa), sensor state and temperature (°C) as read: front left, front right, rear left, rear right. */
+    internal fun showTyres(read: List<Triple<Int?, Int?, Int?>>) {
+        if (!showTyres) return
+        diagram.tyres = read.map { (kpa, state, temp) ->
+            val p = kpa?.takeIf { it in 50..600 }
+            EnergyFlowDiagram.Tyre(p?.let { Units.pressureNumber(context, it) } ?: "—", temp?.takeIf { it in -40..150 }?.let { CarCard.tempText(it) }, TyreStatus.from(p, state))
+        }
+    }
 
     init {
         content.addView(CardKit.row(title, model))
@@ -121,6 +152,7 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
 
     private fun setLive(on: Boolean) {
         if (life.running == on) return
+        if (on) readOptions()
         diagram.live = on
         diagram.invalidate()
         life.set(on) {
@@ -174,6 +206,17 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
                     if (transferCase == null) delay(30_000)
                 }
             }
+            // The tyres, as the Vehicle page reads them; nothing read with the option off
+            launch {
+                tyresWanted.collectLatest { on ->
+                    while (on) {
+                        showTyres(withContext(Dispatchers.IO) {
+                            (0..3).map { i -> Triple(CarProps.getInt(0x21401553 + i), CarProps.getInt(0x21401557 + i), CarProps.getInt(0x2140155b + i)) }
+                        })
+                        delay(5_000)
+                    }
+                }
+            }
             // Age the flow and pack readings even if a property call is stalled.
             launch { while (isActive) { delay(400); update() } }
         }
@@ -199,4 +242,6 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
             "$sign${ChargeText.kw(abs(it))} kW"
         } ?: "—"
     }
+
+    companion object { const val TYRES = "tyres" }
 }

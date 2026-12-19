@@ -1871,6 +1871,8 @@
     <string name="cc_opt_power_desc">Power drawn and regenerated, shown in READY only.</string>
     <string name="cc_opt_motion">Animations (indicators and wheels)</string>
     <string name="cc_opt_motion_desc">The indicators blink on the car, the wheels turn with the speed.</string>
+    <string name="flow_opt_tyres">Tyres</string>
+    <string name="flow_opt_tyres_desc">Pressure and temperature at each wheel.</string>
     <string name="cc_opt_temps">Tyre temperatures</string>
     <string name="cc_opt_temps_desc">Under each tyre\'s pressure.</string>
     <string name="st_clim_start">Climate at start</string>

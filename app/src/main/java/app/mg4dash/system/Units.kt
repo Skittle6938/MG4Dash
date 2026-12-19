@@ -52,6 +52,9 @@ object Units {
         else -> String.format(Locale.getDefault(), "%.2f bar", kpa / 100f)
     }
 
+    /** The same without its unit, where the place is small. */
+    fun pressureNumber(c: Context, kpa: Int): String = pressureText(c, kpa).substringBefore(' ')
+
     fun consText(c: Context, per100: Float): String = String.format(Locale.getDefault(), "%.1f", cons(c, per100))
 
     /** A guidance distance: km above 1 km, rounded metres below; miles above 0.1 mi, then yards (British usage). */

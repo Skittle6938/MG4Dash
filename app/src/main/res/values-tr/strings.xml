@@ -1871,6 +1871,8 @@
     <string name="cc_opt_power_desc">Harcanan ve geri kazanılan güç, yalnızca READY\'de gösterilir.</string>
     <string name="cc_opt_motion">Animasyonlar (sinyaller ve tekerlekler)</string>
     <string name="cc_opt_motion_desc">Sinyaller araçta yanıp söner, tekerlekler hızla döner.</string>
+    <string name="flow_opt_tyres">Lastikler</string>
+    <string name="flow_opt_tyres_desc">Her tekerlekte basınç ve sıcaklık.</string>
     <string name="cc_opt_temps">Lastik sıcaklıkları</string>
     <string name="cc_opt_temps_desc">Her lastiğin basıncının altında.</string>
     <string name="st_clim_start">Çalıştırmada klima</string>
