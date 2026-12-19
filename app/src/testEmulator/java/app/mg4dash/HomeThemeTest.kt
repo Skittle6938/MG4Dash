@@ -8,6 +8,7 @@ import app.mg4dash.ui.Themes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,10 +36,11 @@ class HomeThemeTest {
     }
     @After fun end() { Themes.recreateForTest = null; Themes.readyForTest = null; Themes.resetNight(); lights(false) }
 
-    private fun home(style: Int): MainActivity {
+    private fun home(style: Int): MainActivity = homeController(style).get()
+    private fun homeController(style: Int): org.robolectric.android.controller.ActivityController<MainActivity> {
         Prefs(RuntimeEnvironment.getApplication()).raw.edit().clear().putInt("theme_mode", 0).putBoolean("night_by_sun", false)
-            .putInt("home_style", style).putBoolean("tutorial_seen", true).commit()
-        return Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            .putInt("home_style", style).putBoolean("tutorial_seen", true).putBoolean("tutorial_shortcuts_seen", true).commit()
+        return Robolectric.buildActivity(MainActivity::class.java).setup()
     }
 
     private fun followsTheLights(style: Int) {
@@ -60,8 +62,41 @@ class HomeThemeTest {
         val a = home(style); assertFalse(Themes.isLight(a)); pass(1_000)
         assertEquals(emptyList<Activity>(), asked.toList())
         Themes.readyForTest = true; pass(6_000)
-        assertEquals("style $style", a, asked.firstOrNull())
+        assertEquals("style $style", listOf<Activity>(a), asked)
     }
+    /** The look changed while home was away: built again once when it comes back, not by each watcher. */
+    private fun builtOnceComingBack(style: Int) {
+        lights(on = true)
+        val home = homeController(style); val a = home.get(); pass(6_000)
+        home.pause().stop(); val was = Themes.isLight(a)
+        Prefs(a).raw.edit().putInt("theme_mode", if (was) 1 else 2).commit()
+        assertNotEquals("the look did change", was, Themes.isLight(a))
+        home.start().resume()
+        assertEquals("style $style", listOf<Activity>(a), asked)
+    }
+    @Test fun standardBuiltOnceComingBack() = builtOnceComingBack(0)
+    @Test fun simpleBuiltOnceComingBack() = builtOnceComingBack(1)
+
+    /** A panel drawn in home's window is not taken away: the change waits for it to close. */
+    @Test fun aPanelOverHomeHoldsTheChange() {
+        lights(on = true)
+        val a = home(1); pass(6_000)
+        app.mg4dash.ui.Tutorial.show(a)
+        lights(on = false); pass(21_000)
+        assertEquals(emptyList<Activity>(), asked.toList())
+        a.findViewById<android.view.ViewGroup>(android.R.id.content).let { it.removeViewAt(it.childCount - 1) }
+        pass(6_000)
+        assertEquals(listOf<Activity>(a), asked)
+    }
+
+    @Test fun theAppsDrawerFollowsTheLights() {
+        home(1); asked.clear(); lights(on = true); pass(21_000); asked.clear()
+        val a = Robolectric.buildActivity(app.mg4dash.apps.AppsActivity::class.java).setup().get(); pass(6_000)
+        assertEquals(emptyList<Activity>(), asked.toList())
+        lights(on = false); pass(21_000)
+        assertEquals(1, asked.count { it === a })
+    }
+
     @Test fun standardLightOnceTheCarAnswers() = lightOnceTheCarAnswers(0)
     @Test fun simpleLightOnceTheCarAnswers() = lightOnceTheCarAnswers(1)
 }

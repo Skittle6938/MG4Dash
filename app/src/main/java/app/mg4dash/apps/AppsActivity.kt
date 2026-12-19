@@ -30,6 +30,16 @@ class AppsActivity : AppCompatActivity() {
     /** Closed at once in maintenance mode (its onCreate went no further). */
     private var closedForMaintenance = false
 
+    private var themeSig = 0
+    /** Day / night (lights) followed while the drawer is open, as on the pages. */
+    private val themeWatch = object : Runnable {
+        override fun run() {
+            val t = app.mg4dash.ui.Themes
+            if (t.signature(this@AppsActivity) != themeSig && !t.popupOpen(this@AppsActivity)) { t.publish(this@AppsActivity); t.recreateSmooth(this@AppsActivity); return }
+            openRow.postDelayed(this, 5_000)
+        }
+    }
+
     private lateinit var openSection: LinearLayout
     private lateinit var openRow: LinearLayout
 
@@ -37,6 +47,7 @@ class AppsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
         app.mg4dash.ui.Themes.apply(this)
+        themeSig = app.mg4dash.ui.Themes.signature(this)
         val pm = packageManager
         val apps: List<ResolveInfo> = pm.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0,
@@ -99,8 +110,14 @@ class AppsActivity : AppCompatActivity() {
     override fun onResume() {
         if (closedForMaintenance) { super.onResume(); return }
         super.onResume()
+        if (app.mg4dash.ui.Themes.signature(this) != themeSig) { app.mg4dash.ui.Themes.recreateSmooth(this); return }
         app.mg4dash.ui.Fullscreen.apply(this)
-        if (::openRow.isInitialized) renderOpen()
+        if (::openRow.isInitialized) { renderOpen(); openRow.postDelayed(themeWatch, 5_000) }
+    }
+
+    override fun onPause() {
+        if (::openRow.isInitialized) openRow.removeCallbacks(themeWatch)
+        super.onPause()
     }
 
     /** Open apps: running tasks, without MG4Dash, the SAIC launchers or the system UI. */

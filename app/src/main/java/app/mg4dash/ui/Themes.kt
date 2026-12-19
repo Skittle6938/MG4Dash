@@ -319,6 +319,8 @@ object Themes {
     }
 
     @Volatile private var recreating = false
+    /** A screen is already being built again. */
+    internal val changing: Boolean get() = recreating
     /** Tests: called instead of building the screen again (no copy of the pixels there). */
     @Volatile internal var recreateForTest: ((Activity) -> Unit)? = null
 

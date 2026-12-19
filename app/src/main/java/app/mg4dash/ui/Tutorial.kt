@@ -110,7 +110,7 @@ object Tutorial {
     fun show(activity: Activity, from: Int = 0, only: Boolean = false) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         root.findViewWithTag<View>(TAG)?.let { root.removeView(it) }
-        root.addView(Overlay(activity, from, only).apply { tag = TAG }, FrameLayout.LayoutParams(-1, -1))
+        root.addView(Overlay(activity, from, only).apply { tag = TAG; setTag(R.id.home_panel, true) }, FrameLayout.LayoutParams(-1, -1))
     }
 
     /** Closed (Finish or Skip): no longer comes back by itself (the shortcuts menu's step either, seen in it). */
