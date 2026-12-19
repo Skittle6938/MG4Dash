@@ -97,9 +97,14 @@ class SimplePane(private val a: Activity) {
     private fun key() = prefs.simplePages * 10 + prefs.simpleStart
 
     /** Home in sight or not: the driving page only follows the car while shown. */
-    fun shown(on: Boolean) { seen = on; driving?.shown(on && page == SimplePages.Page.DRIVING) }
+    fun shown(on: Boolean) {
+        seen = on
+        if (!on) handler.removeCallbacksAndMessages(null)
+        driving?.shown(on && page == SimplePages.Page.DRIVING)
+    }
 
     private fun fill() {
+        handler.removeCallbacksAndMessages(null)
         driving?.shown(false)
         builtFor = key()
         panel.removeAllViews(); while (view.childCount > 1) view.removeViewAt(1); views.clear(); tabs.clear()
@@ -204,6 +209,10 @@ class SimplePane(private val a: Activity) {
                 }
                 true
             }
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) { v.isPressed = false; handler.removeCallbacks(repeat) }
+            })
         }
 
     private inner class ClimatePage {

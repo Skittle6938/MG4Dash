@@ -402,7 +402,9 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Ho
     }
 
     private fun paintOverlayButtons() {
-        Karaoke.paintOverlay(overlayButton); karaoke.paintOverlayButton()
+        Karaoke.paintOverlay(overlayButton)
+        overlayButton.background = roundButton(LyricsOverlay.active)
+        karaoke.paintOverlayButton()
     }
 
     private fun hostActivity(): Activity? {

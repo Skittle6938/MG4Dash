@@ -68,6 +68,8 @@ object ClimateHold {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
+    private var chosenJob: Job? = null
+    private var acJob: Job? = null
     private var wake: PowerManager.WakeLock? = null
 
     /** The set point and fan level chosen in the menu (#26), null for the climate's own. */
@@ -78,12 +80,15 @@ object ClimateHold {
 
     /** Once the climate is on (its own start takes a moment): the chosen set point and fan sent. */
     private fun applyChosen() {
+        chosenJob?.cancel(); chosenJob = null
         val c = chosen ?: return
-        scope.launch {
+        chosenJob = scope.launch {
             delay(2500)
+            if (_status.value.phase == Phase.IDLE) return@launch
             Log.i(TAG, "set point ${c.first}, fan ${c.second}")
             CarBridge.setTempValue(c.first)
             delay(600)
+            if (_status.value.phase == Phase.IDLE) return@launch
             CarBridge.setFanLevel(c.second)
         }
     }
@@ -127,6 +132,8 @@ object ClimateHold {
 
     /** Stopped by the driver: the car and climate stay in their current state. */
     fun stop(reason: String) {
+        chosenJob?.cancel(); chosenJob = null
+        acJob?.cancel(); acJob = null
         if (job == null && _status.value.phase == Phase.IDLE) return
         Log.i(TAG, "stop: $reason")
         job?.cancel(); job = null
@@ -169,7 +176,11 @@ object ClimateHold {
                     CarBridge.setHvac(true); offReads = 0
                     applyChosen()
                     // Compressor too at each cycle (#26), once the climate is on
-                    scope.launch { delay(2500); if (CarBridge.state.value.acOn != true) CarBridge.toggleAc() }
+                    acJob?.cancel()
+                    acJob = scope.launch {
+                        delay(2500)
+                        if (_status.value.phase == Phase.ON && CarBridge.state.value.acOn != true) CarBridge.toggleAc()
+                    }
                     _status.value = st.copy(phase = Phase.ON)
                 }
                 Phase.ON -> {
@@ -191,6 +202,8 @@ object ClimateHold {
 
     /** Normal end: climate off, car switched off, result shown for 5 minutes. */
     private suspend fun end(phase: Phase) {
+        chosenJob?.cancel(); chosenJob = null
+        acJob?.cancel(); acJob = null
         CarBridge.setHvac(false)
         delay(3000)
         val powerOffSent = CarBridge.powerOffCar()

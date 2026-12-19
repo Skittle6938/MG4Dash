@@ -168,7 +168,7 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
             corners(activity, dp(9).toFloat()); if (Soft.on(activity)) setColor(color(R.color.button_idle)); edge(activity, (1.5f * d).toInt().coerceAtLeast(2), color(R.color.panel_border))
         } else null
         phoneGroup.setPadding(if (framed) dp(8) else 0, 0, if (framed) dp(8) else 0, 0)
-        (phoneSignal.layoutParams as LayoutParams).leftMargin = if (phoneBattery.visibility == View.VISIBLE) dp(8) else 0
+        if (!large) (phoneSignal.layoutParams as LayoutParams).leftMargin = if (phoneBattery.visibility == View.VISIBLE) dp(8) else 0
     }
 
     /** Long press: one yes / no button per icon. The panel keeps showing everything. */

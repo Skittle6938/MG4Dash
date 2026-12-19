@@ -14,10 +14,12 @@ import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 import app.mg4dash.system.Units
 import app.mg4dash.ui.HomeSlots
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -207,7 +209,7 @@ object ChronoEngine {
         // ── Armed: waiting for the car to move (or to reach the reprise's start) ──
         var startAt: Double? = null
         try {
-            while (scope.isActive) {
+            while (currentCoroutineContext().isActive) {
                 if (cancelAsked) { cancelled = ""; break }
                 if (SystemClock.elapsedRealtime() - armedAt > ARM_TIMEOUT_MS) { cancelled = ""; break }
                 val now = now()
@@ -224,10 +226,12 @@ object ChronoEngine {
                 }
                 delay(if (kind == ChronoMath.Kind.STANDING) 15 else 30)
             }
-        } catch (e: kotlinx.coroutines.CancellationException) { cancelled = "" }
-        if (cancelled != null || startAt == null) {
+        } catch (_: CancellationException) {
             // Disarmed from outside (the dial, Cancel, Home): that already put everything back
-            if (!scope.isActive || job?.isCancelled == true) return
+            return
+        }
+        if (cancelled != null || startAt == null) {
+            if (!currentCoroutineContext().isActive) return
             finishCancelled(c, kind, null); return
         }
 
@@ -310,7 +314,8 @@ object ChronoEngine {
     }
 
     private suspend fun finishCancelled(c: Context, kind: ChronoMath.Kind, reason: String?) {
-        job = null
+        if (!currentCoroutineContext().isActive) return
+        if (job === currentCoroutineContext()[Job]) job = null
         if (reason == null) _phase.value = Phase.Idle
         else {
             Log.i(TAG, "run cancelled: $reason")

@@ -243,7 +243,7 @@ object Shortcuts {
                 // Its state is not followed on the card: read first
                 is Slot.Menu -> thread {
                     val s = readTile(activity, slot.tile)
-                    main.post { if (!activity.isFinishing) ShortcutsPanel.touch(activity, slot.tile, s) {} }
+                    main.post { if (!activity.isFinishing && !activity.isDestroyed) ShortcutsPanel.touch(activity, slot.tile, s) {} }
                 }
             }
         }

@@ -597,9 +597,9 @@ object DriveSettings {
 
     /** setElkMode (l. 3053). */
     fun setLaneMode(mode: Int): Boolean = when (route) {
-        Route.VPM_133 -> if (vsm() != null) { callVsm133("setLaneKeepingAsstMode", mode); true } else elkBinderSet(TX_ELK_SET_MODE, mode)
-        Route.A9 -> { callVsm("setLasMode", mode); true }
-        Route.VSM_68 -> { callVsm("setLaneKeepingAsstMode", mode); true }
+        Route.VPM_133 -> invokeVoid(vsm(), "setLaneKeepingAsstMode", mode) || elkBinderSet(TX_ELK_SET_MODE, mode)
+        Route.A9 -> callVsmVoid("setLasMode", mode)
+        Route.VSM_68 -> callVsmVoid("setLaneKeepingAsstMode", mode)
     }
 
     /** setAebEnabled (l. 2427). */

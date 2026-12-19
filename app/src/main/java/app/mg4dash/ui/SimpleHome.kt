@@ -92,6 +92,7 @@ class SimpleHome(private val a: AppCompatActivity) {
                 launch { MediaHub.now.collect { renderMedia(it) } }
                 launch { mediaLyrics?.follow() }
                 launch { WeatherRepo.shown.collect { weather() } }
+                launch { CarBridge.driveRefused.collect { Toasts.show(a, R.string.dv_not_confirmed) } }
                 launch { shortcuts.follow() }
                 try { awaitCancellation() } finally { pane.shown(false); slot.shown(false) }
             }

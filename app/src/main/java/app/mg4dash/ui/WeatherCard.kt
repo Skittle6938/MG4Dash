@@ -98,13 +98,14 @@ class WeatherCard(context: Context, private val daily: Boolean) : HomeCard {
             Ask.show(a, a.getString(R.string.wx_city_search), "", secret = false) { query ->
                 if (query.isBlank()) return@show
                 Thread {
-                    val found = app.mg4dash.weather.Geocoding.search(a, query)
+                    val places = app.mg4dash.weather.Geocoding.search(a, query)
                     a.runOnUiThread {
+                        if (a.isFinishing || a.isDestroyed) return@runOnUiThread
                         when {
-                            found == null -> Toasts.show(a, R.string.wx_city_offline, long = true)
-                            found.isEmpty() -> Toasts.show(a, a.getString(R.string.wx_city_none, query), long = true)
-                            else -> Windows.pick(a, a.getString(R.string.st_wx_city), found.map { it.label }) { k ->
-                                val p = found[k]
+                            places == null -> Toasts.show(a, R.string.wx_city_offline, long = true)
+                            places.isEmpty() -> Toasts.show(a, a.getString(R.string.wx_city_none, query), long = true)
+                            else -> Windows.pick(a, a.getString(R.string.st_wx_city), places.map { it.label }) { k ->
+                                val p = places[k]
                                 app.mg4dash.system.Prefs(a).apply { weatherCity = p.name; weatherLat = p.lat.toFloat(); weatherLon = p.lon.toFloat() }
                                 WeatherRepo.refreshNow(a); found()
                             }

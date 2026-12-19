@@ -56,7 +56,12 @@ object SmartBrightness {
         Prefs(c).raw.edit().putBoolean(KEY_ON, on).apply()
         Log.i(TAG, if (on) "smart brightness on" else "smart brightness off: Android's automatic mode")
         if (on) { start(c); worker.post { retarget(LIGHTS_RAMP_MS) } }
-        else try { Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 1) } catch (_: Exception) {}
+        else {
+            rampToken = Any()
+            worker.removeCallbacks(learn)
+            pending = -1
+            try { Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 1) } catch (_: Exception) {}
+        }
     }
 
     /** Maintenance mode: the car's automatic brightness given back if MG4Dash had taken it (the setting kept). */
@@ -209,16 +214,16 @@ object SmartBrightness {
 
     private fun current(c: Context): Int = try { Settings.System.getInt(c.contentResolver, "screen_brightness") } catch (_: Exception) { 128 }
 
-    private var rampToken = Any()
+    @Volatile private var rampToken = Any()
 
     /** From [from] to [to] over [ms], in [STEP_MS] steps: no jump, no flicker. */
     internal fun ramp(c: Context, from: Int, to: Int, ms: Long) {
-        if (stopped(c)) return
+        if (!enabled(c) || stopped(c)) return
         val token = Any().also { rampToken = it }
         val steps = (ms / STEP_MS).toInt().coerceAtLeast(1)
         try { if (Settings.System.getInt(c.contentResolver, "screen_brightness_mode", 0) != 0) Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 0) } catch (_: Exception) {}
         for (k in 1..steps) worker.postDelayed({
-            if (rampToken !== token || stopped(c) || SystemClock.uptimeMillis() < userUntil) return@postDelayed
+            if (rampToken !== token || !enabled(c) || stopped(c) || SystemClock.uptimeMillis() < userUntil) return@postDelayed
             val v = from + Math.round((to - from) * k / steps.toFloat())
             write(c, v)
         }, k * STEP_MS)
@@ -250,6 +255,7 @@ object SmartBrightness {
 
     private fun learnNow() {
         val c = ctx ?: return
+        if (!enabled(c) || stopped(c)) { pending = -1; return }
         val v = pending.takeIf { it >= 0 } ?: return
         pending = -1
         val key = curveKey(c)
@@ -260,6 +266,7 @@ object SmartBrightness {
         // Read and written on the main thread, where a profile switch replaces the curves: never one profile's
         // curve written into another's
         android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (!enabled(c) || stopped(c)) return@post
             if (pendingFor != app.mg4dash.system.Profiles.current(c).id to curveKey(c)) { Log.i(TAG, "not learnt: profile or look changed since the release"); return@post }
             val cur = curve(c)
             // Only a correction: a value the curve already gives is not a point

@@ -164,7 +164,7 @@ object SoundTrigger {
 
     /** Play an audio file for startup playback or preview. */
     fun playSoundFile(context: Context, file: File, isTest: Boolean = false, onComplete: (() -> Unit)? = null) {
-        val appCtx = context.applicationContext
+        val ctx = context.applicationContext.also { appCtx = it }
         threadHandler.post {
             stopPlayback("new playback request")
 
@@ -200,9 +200,9 @@ object SoundTrigger {
             mediaPlayer = player
             val duration = player.duration.coerceAtLeast(500).toLong()
 
-            acquireWakeLock(appCtx, duration)
-            requestAudioFocus(appCtx)
-            applyTargetVolume(appCtx)
+            acquireWakeLock(ctx, duration)
+            requestAudioFocus(ctx)
+            applyTargetVolume(ctx)
 
             player.setOnCompletionListener {
                 threadHandler.post {
