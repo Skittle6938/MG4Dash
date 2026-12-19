@@ -330,7 +330,7 @@ Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climat
 
 ### Volume bar
 
-The bar at the top when the volume changes is MG4Dash's own: half as high as the car's, with its theme and colours; a finger slides it. The car's bar is kept shut meanwhile, and the car's quick panel at the top no longer opens either. Only with MG4Dash as the home screen and where it was tried (SystemUI 1.0.0.222, as on SWI69 R45); elsewhere the car's bar stays. Settings › **Car** › *Steering wheel stars* › *MG4Dash volume bar* (on by default) turns it off and gives both back.
+The bar at the top when the volume changes is MG4Dash's own: half as high as the car's, with its theme and colours; a finger slides it. The car's bar is emptied meanwhile by an overlay of SystemUI. Only with MG4Dash as the home screen, and on the SystemUI versions whose bar is known (SWI69 R45, SWI132 R43, SWI173, SWI86 R14, SWI131 R27, SWI165, SWI68 R46 and R73, SWI133 R42); elsewhere the car's bar stays, and the compatibility report gives what is needed to add it. Turning it on or off can make the car's bars blink for a second. Settings › **Car** › *Steering wheel stars* › *MG4Dash volume bar* (on by default).
 
 ### Keep climate on
 
@@ -794,11 +794,11 @@ Release builds are shrunk, optimised and renamed with R8; what is looked up by n
   - `settings/`: the Settings page, profiles, Home Assistant window, compatibility report
   - `ui/`: home screen pieces, windows (`Windows`, `Rows`, `OptionsPopup`), themes
   - `system/`: firmware detection, updates, Rescue link, backup, maintenance mode
-- `app/src/car/`: car manifest (`sharedUserId=android.uid.system`) and the embedded `rescue.apk`, `web.apk`, `overlay_nofog.apk`, `overlay_hvacpopup.apk`
+- `app/src/car/`: car manifest (`sharedUserId=android.uid.system`) and the embedded `rescue.apk`, `web.apk`, `overlay_nofog.apk`, `overlay_hvacpopup.apk`, `overlay_volume_*.apk`
 - `app/src/emulator/`: build without the system uid, with simulated data
 - `rescue/`: MG4Dash Rescue, the safety net
 - `web/`: MG4Dash Web, which shows the web app card's page on the car
-- `overlay/`: the SystemUI overlays that hide MG's fog light button and restyle the climate pop-up, each built apart by its own `build.sh` (`overlay/nofog/`, `overlay/hvacpopup/`) into `app/src/car/assets/`
+- `overlay/`: the SystemUI overlays that hide MG's fog light button, restyle the climate pop-up and empty the car's volume bar, each built apart by its own `build.sh` (`overlay/nofog/`, `overlay/hvacpopup/`, `overlay/volume/`) into `app/src/car/assets/`
 - `i18n/`: translations (`strings.psv`) and their generator
 - `keys/`: the AOSP platform test certificate
 

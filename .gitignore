@@ -24,3 +24,4 @@ dist/
 __pycache__/
 !app/src/car/assets/rescue.apk
 !app/src/car/assets/web.apk
+!app/src/car/assets/overlay_volume_*.apk

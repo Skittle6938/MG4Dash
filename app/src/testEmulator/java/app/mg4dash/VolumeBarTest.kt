@@ -3,7 +3,6 @@ package app.mg4dash
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import app.mg4dash.system.Firmware
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.PopupLeds
 import app.mg4dash.ui.VolumeBar
@@ -52,14 +51,11 @@ class VolumeBarTest {
         assertNull(VolumeBar.kind(-1, 1, Kind.MEDIA))
     }
 
-    /** SystemUI restarted: told again; a SystemUI that opens its bar all the same keeps it. */
-    @Test fun leftToTheCar() { assertFalse(VolumeBar.leftToCar(1)); assertFalse(VolumeBar.leftToCar(2)); assertTrue(VolumeBar.leftToCar(3)) }
-
-    /** Only where it was tried. */
-    @Test fun onlyTheMeasuredSystemUi() {
-        assertTrue(VolumeBar.fits(Firmware.Family.A9, "A9_Systemui_V1.0.0.222"))
-        for (v in listOf("A9_Systemui_V1.0.0.223", "A9_Systemui_V1.0.0.22", null)) assertFalse("$v", VolumeBar.fits(Firmware.Family.A9, v))
-        assertFalse(VolumeBar.fits(Firmware.Family.LEGACY, "A9_Systemui_V1.0.0.222"))
+    /** The older firmwares' SystemUI opens no bar over some screens. */
+    @Test fun notOverTheScreensLeftAlone() {
+        for (p in listOf("com.saicmotor.hmi.aroundview", "com.saicmotor.voicevui", "com.saicmotor.hmi.setupwizard")) assertTrue(p, VolumeBar.leftAlone(p, "x"))
+        assertTrue(VolumeBar.leftAlone("com.saicmotor.hmi.btcall", "com.saicmotor.hmi.btcall.ECallActivity"))
+        assertFalse(VolumeBar.leftAlone("com.saicmotor.hmi.btcall", "com.saicmotor.hmi.btcall.MainActivity")); assertFalse(VolumeBar.leftAlone(null, null))
     }
 
     @Test fun theCarsBarInTheWindowList() {

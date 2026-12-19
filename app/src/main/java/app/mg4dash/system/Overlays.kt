@@ -6,7 +6,7 @@ import android.os.IBinder
 import java.io.File
 
 /**
- * SystemUI's resource overlays embedded in the car version's assets (fog light, climate popup): installed from there,
+ * SystemUI's resource overlays embedded in the car version's assets (fog light, climate popup, volume bar): installed from there,
  * enabled or disabled through the system's overlay manager (platform signature).
  */
 internal object Overlays {
@@ -15,7 +15,7 @@ internal object Overlays {
 
     /**
      * Maintenance left, whatever the way (MG4Dash home back, SAIC home kept, the crash guard's maintenance left after the
-     * rescue): both overlays follow their settings again at once. 09/12: only the fog light's was put back, so after an
+     * rescue): the overlays follow their settings again at once. 09/12: only the fog light's was put back, so after an
      * automatic maintenance the car's own climate popup stayed one start longer.
      */
     fun maintenanceLeft(context: Context, why: String) = afterMaintenance(context, why)
@@ -24,6 +24,7 @@ internal object Overlays {
     internal var afterMaintenance: (Context, String) -> Unit = { c, why ->
         FogOverlay.maintenanceLeft(c, why)
         HvacPopupOverlay.applyAsync(c)
+        app.mg4dash.ui.VolumeBar.start(c)
     }
 
     fun manager(): Any? = try {

@@ -330,7 +330,7 @@ Réglages › **Voiture** › *Touches étoile* › *Joystick et popup clim MG4D
 
 ### Barre de volume
 
-La barre en haut quand le volume change est celle de MG4Dash : moitié moins haute que celle de la voiture, avec son thème et ses couleurs ; on la fait glisser au doigt. Celle de la voiture ne s'ouvre plus pendant ce temps, et son panneau rapide en haut de l'écran non plus. Seulement avec MG4Dash comme accueil et là où elle a été essayée (SystemUI 1.0.0.222, comme sur SWI69 R45) ; ailleurs, la barre de la voiture reste. Réglages › **Voiture** › *Touches étoile* › *Barre de volume MG4Dash* (activée par défaut) la coupe et rend les deux.
+La barre en haut quand le volume change est celle de MG4Dash : moitié moins haute que celle de la voiture, avec son thème et ses couleurs ; on la fait glisser au doigt. Celle de la voiture est vidée pendant ce temps par une surcouche de SystemUI. Seulement avec MG4Dash comme écran d'accueil, et sur les versions de SystemUI dont la barre est connue (SWI69 R45, SWI132 R43, SWI173, SWI86 R14, SWI131 R27, SWI165, SWI68 R46 et R73, SWI133 R42) ; ailleurs, la barre de la voiture reste, et le rapport de compatibilité donne ce qu'il faut pour l'ajouter. L'activer ou la retirer peut faire clignoter une seconde les barres de la voiture. Réglages › **Voiture** › *Touches étoile* › *Barre de volume MG4Dash* (activée par défaut).
 
 ### Clim maintenue
 
@@ -786,11 +786,11 @@ Les versions publiées sont réduites, optimisées et renommées avec R8 ; ce qu
   - `settings/` : la page Réglages, les profils, la fenêtre Home Assistant, le rapport de compatibilité
   - `ui/` : les éléments de l'accueil, les fenêtres (`Windows`, `Rows`, `OptionsPopup`), les thèmes
   - `system/` : détection du firmware, mises à jour, lien avec Rescue, sauvegarde, Mode Entretien
-- `app/src/car/` : manifeste voiture (`sharedUserId=android.uid.system`) et les `rescue.apk`, `web.apk`, `overlay_nofog.apk`, `overlay_hvacpopup.apk` embarqués
+- `app/src/car/` : manifeste voiture (`sharedUserId=android.uid.system`) et les `rescue.apk`, `web.apk`, `overlay_nofog.apk`, `overlay_hvacpopup.apk`, `overlay_volume_*.apk` embarqués
 - `app/src/emulator/` : version sans l'uid système, avec des données simulées
 - `rescue/` : MG4Dash Rescue, le filet de sécurité
 - `web/` : MG4Dash Web, qui affiche la page de la carte Web app dans la voiture
-- `overlay/` : les surcouches SystemUI qui cachent le bouton antibrouillard de MG et habillent la pop-up clim, compilées chacune à part par son propre `build.sh` (`overlay/nofog/`, `overlay/hvacpopup/`) dans `app/src/car/assets/`
+- `overlay/` : les surcouches SystemUI qui cachent le bouton antibrouillard de MG, habillent la pop-up clim et vident la barre de volume de la voiture, compilées chacune à part par son propre `build.sh` (`overlay/nofog/`, `overlay/hvacpopup/`, `overlay/volume/`) dans `app/src/car/assets/`
 - `i18n/` : les traductions (`strings.psv`) et leur générateur
 - `keys/` : le certificat de test de la plateforme AOSP
 

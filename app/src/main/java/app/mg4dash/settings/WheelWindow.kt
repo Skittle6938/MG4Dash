@@ -25,7 +25,7 @@ internal class WheelWindow(private val a: Activity) {
             Prefs(a).wheelClimateLong = !Prefs(a).wheelClimateLong; sw.on = Prefs(a).wheelClimateLong
             app.mg4dash.system.HvacPopupOverlay.applyAsync(a)
         })
-        // The volume bar in MG4Dash's style: where the car's was measured only
+        // The volume bar in MG4Dash's style: where the car's can be emptied only
         if (VolumeBar.fits(a)) {
             val vol = SwitchView(a).apply { on = Prefs(a).volumeBar }
             Rows.add(group, Rows.row(a, s(R.string.wh_volume_bar), s(R.string.wh_volume_bar_desc), vol) {

@@ -131,13 +131,13 @@ object SystemUiRace {
 
     private fun enabledOverlays(): List<String> {
         val om = Overlays.manager() ?: return emptyList()
-        return listOf(FogOverlay.PKG, HvacPopupOverlay.PKG).filter { Overlays.enabled(om, it) == true }
+        return (listOf(FogOverlay.PKG, HvacPopupOverlay.PKG) + VolumeOverlay.PKGS).filter { Overlays.enabled(om, it) == true }
     }
 
-    private fun sysuiPid(): Int? = try {
-        java.io.File("/proc").listFiles()?.firstNotNullOfOrNull { d ->
-            d.name.toIntOrNull()?.takeIf { (try { java.io.File(d, "cmdline").readText() } catch (_: Exception) { "" }).trimEnd('\u0000') == SYSUI }
-        }
+    internal fun isSysui(pid: Int) = (try { java.io.File("/proc/$pid/cmdline").readText() } catch (_: Exception) { "" }).trimEnd('\u0000') == SYSUI
+
+    internal fun sysuiPid(): Int? = try {
+        java.io.File("/proc").listFiles()?.firstNotNullOfOrNull { d -> d.name.toIntOrNull()?.takeIf { isSysui(it) } }
     } catch (_: Exception) { null }
 
     /** Whether SystemUI's process has one of [pkgs]'s files mapped; null when its memory map is unreadable. */
@@ -148,19 +148,21 @@ object SystemUiRace {
         return pkgs.any { maps.contains("/$it-") }
     }
 
+    /** SystemUI's process ended, Android starting it again at once; false when refused. */
+    internal fun kill(c: Context, why: String): Boolean = try {
+        val before = sysuiPid()
+        val uid = c.packageManager.getApplicationInfo(SYSUI, 0).uid
+        val am = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)
+        am.javaClass.getMethod("killApplicationProcess", String::class.java, Int::class.javaPrimitiveType).invoke(am, SYSUI, uid)
+        Log.i(TAG, "SystemUI restarted (pid $before): $why"); true
+    } catch (e: Exception) { Log.w(TAG, "restart: ${(e.cause ?: e).message}"); false }
+
     private fun restart(c: Context, boot: Int, on: List<String>) {
         // Written before the restart: never a second one in this boot, whatever happens next
         Settings.Global.putString(c.contentResolver, KEY, boot.toString())
         val before = sysuiPid()
-        try {
-            val uid = c.packageManager.getApplicationInfo(SYSUI, 0).uid
-            val am = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)
-            am.javaClass.getMethod("killApplicationProcess", String::class.java, Int::class.javaPrimitiveType).invoke(am, SYSUI, uid)
-            Log.i(TAG, "SystemUI restarted (pid $before) to load the overlays")
-        } catch (e: Exception) { Log.w(TAG, "restart: ${(e.cause ?: e).message}"); return }
+        if (!kill(c, "to load the overlays")) return
         Thread.sleep(VERIFY_MS)
-        // A SystemUI started again opens its own volume bar
-        app.mg4dash.ui.VolumeBar.settingChanged(c)
         val after = sysuiPid()
         Log.i(TAG, "SystemUI back: pid $after${if (after == before) " (same process!)" else ""}, overlays loaded ${loaded(on)}")
     }

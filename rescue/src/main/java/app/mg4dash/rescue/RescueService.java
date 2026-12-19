@@ -1094,11 +1094,26 @@ public class RescueService extends Service {
         putGlobal(KEY_STOCK_RADIO_OFF, "0");
     }
 
+    /** VolumeOverlay.PKGS. */
+    static final String[] VOLUME_OVERLAYS = {"app.mg4dash.overlay.volume", "app.mg4dash.overlay.volume.swi165", "app.mg4dash.overlay.volume.swi68", "app.mg4dash.overlay.volume.swi68r46",
+        "app.mg4dash.overlay.volume.swi133"};
+
     /**
-     * MG4Dash's volume bar keeps the car's shut by telling SystemUI the 360 camera is shown (VolumeBar.kt): taken back,
-     * for an MG4Dash gone or stopped. Nothing happens where it was not told.
+     * MG4Dash's volume bar empties the car's with an overlay of SystemUI (VolumeOverlay.kt): switched off for an MG4Dash
+     * gone or stopped (SWI69 and SWI173: at SystemUI's next start). 2.3.1-beta18 told SystemUI the 360 camera was shown
+     * instead: taken back.
      */
     private void carVolumeBar() {
+        try {
+            Object b = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "overlay");
+            Object om = Class.forName("android.content.om.IOverlayManager$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+            for (String pkg : VOLUME_OVERLAYS) {
+                Object info = om.getClass().getMethod("getOverlayInfo", String.class, int.class).invoke(om, pkg, 0);
+                if (info == null || !Boolean.TRUE.equals(info.getClass().getMethod("isEnabled").invoke(info))) continue;
+                om.getClass().getMethod("setEnabled", String.class, boolean.class, int.class).invoke(om, pkg, false, 0);
+                Log.i(TAG, "car's volume bar back: " + pkg + " disabled");
+            }
+        } catch (Exception e) { Log.w(TAG, "car's volume bar, overlay: " + (e.getCause() != null ? e.getCause() : e).getMessage()); }
         try { sendBroadcast(new Intent("com.saicmotor.360camera.close").setPackage("com.android.systemui")); }
         catch (Exception e) { Log.w(TAG, "car's volume bar: " + e.getMessage()); }
     }

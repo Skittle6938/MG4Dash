@@ -19,23 +19,23 @@ import android.view.View
 import android.view.WindowManager
 import app.mg4dash.BuildConfig
 import app.mg4dash.car.CarProps
-import app.mg4dash.system.Firmware
 import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
 import app.mg4dash.system.Maintenance
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.SystemUiRace
+import app.mg4dash.system.VolumeOverlay
+import app.mg4dash.system.VolumeOverlay.Variant
 import app.mg4dash.ui.VolumePanel.Kind
 import app.mg4dash.ui.VolumePanel.Shown
 
 /**
- * MG4Dash's volume bar (18/12, the owner), half as high as the car's (SystemUI's VolumeDialogImpl), which does not open
- * meanwhile: SystemUI alone is told the 360° camera is shown ([CAMERA_SHOW]), the one state in which it opens none.
- * Nothing of SystemUI is replaced. It also keeps its quick panel at the top shut then, and closes the climate pop-up if
- * it is there at that moment. The real camera's closing undoes it: told again at once. The bar left to the car
- * (setting, maintenance, Rescue): [CAMERA_CLOSE].
+ * MG4Dash's volume bar (18/12, the owner), half as high as the car's, which opens empty meanwhile ([VolumeOverlay], 19/12:
+ * on every firmware whose SystemUI is known).
  *
  * The volume changes come from the car's audio service, the same callback as SystemUI's; a finger on the bar sets the
- * volume as SystemUI's slider does.
+ * volume as SystemUI's slider does. It opens when the car's would: not over the 360° camera, nor on the older firmwares
+ * over the screens their SystemUI leaves alone ([NOT_OVER]).
  */
 @SuppressLint("StaticFieldLeak")
 object VolumeBar {
@@ -44,8 +44,6 @@ object VolumeBar {
     private const val TYPE = 2021
     private const val WINDOW = "VolumeDialogImpl"
     private const val SYSTEMUI = "com.android.systemui"
-    /** The SystemUI whose code was read and tried (SWI69 R45). */
-    private const val MEASURED = "A9_Systemui_V1.0.0.222"
     private const val PARKED_X = 10_000
 
     /** SystemUI opens its bar for these flags (a key), follows the level without opening for [FLAG_FOLLOW] (its own slider), ignores the others. */
@@ -75,28 +73,38 @@ object VolumeBar {
         else -> null
     }
 
-    /** The car's bar opened all the same ([times] in a row): SystemUI restarted, told again; still there, the bar is left to the car. */
-    internal fun leftToCar(times: Int): Boolean = times >= 3
+    /** The older firmwares' SystemUI opens no bar over these (CommonUtils.needShowDialog): the 360° camera, the voice assistant, the emergency call... */
+    private val NOT_OVER = setOf("com.saicmotor.hmi.aroundview", "com.saicmotor.hmi.engmode", "com.saicmotor.voicevui", "com.saicvehicleservice", "com.saicmotor.hmi.setupwizard")
+    internal fun leftAlone(pkg: String?, activity: String?) = pkg in NOT_OVER || activity == "com.saicmotor.hmi.btcall.ECallActivity"
+    @Suppress("DEPRECATION")
+    private fun leftAlone(c: Context): Boolean = VolumeOverlay.variant(c) != Variant.A9 && try {
+        (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity.let { leftAlone(it?.packageName, it?.className) }
+    } catch (_: Exception) { false }
 
     // ---- Where it applies ----
-    @Volatile private var fits: Boolean? = null
     @Volatile internal var fitsForTest: Boolean? = null
-
-    internal fun fits(family: Firmware.Family, version: String?) = family == Firmware.Family.A9 && version == MEASURED
-
-    fun fits(c: Context): Boolean {
-        fitsForTest?.let { return it }
-        fits?.let { return it }
-        val v = try { c.packageManager.getPackageInfo(SYSTEMUI, 0).versionName } catch (e: Exception) { Log.w(TAG, "SystemUI unreadable for now: ${e.message}"); return false }
-        return fits(Firmware.family, v).also { fits = it; Log.i(TAG, "SystemUI $v: volume bar ${if (it) "MG4Dash's" else "left to the car"}") }
-    }
+    fun fits(c: Context): Boolean = fitsForTest ?: (VolumeOverlay.variant(c) != null)
 
     /** MG4Dash opened as an app, the SAIC home kept: the car's bar stays, nothing would give it back if Android closed MG4Dash. */
-    private fun home(c: Context) = try { HomeSwitcher.currentHome(c)?.packageName == c.packageName } catch (_: Exception) { false }
+    private fun home(c: Context) = homeNow(c) == true
+    /** Null: not known for now (a start). */
+    private fun homeNow(c: Context): Boolean? = try { HomeSwitcher.currentHome(c)?.let { it.packageName == c.packageName } } catch (_: Exception) { null }
     /** MG4Dash being removed. */
     @Volatile private var leaving = false
 
-    private fun wanted(c: Context) = !leaving && Prefs(c).volumeBar && !Maintenance.on(c) && fits(c) && home(c)
+    /** The volume changes cannot be followed on this car. */
+    @Volatile private var deaf = false
+
+    private fun allowed(c: Context) = !leaving && !deaf && !Maintenance.on(c) && fits(c) && home(c)
+    private fun wanted(c: Context) = Prefs(c).volumeBar && allowed(c)
+
+    // ---- A9's SystemUI builds its bar once: which one its running process has, found at an opening of ours ----
+    /** SystemUI's process whose bar is still the car's: both would show. */
+    private var carsIn: Int? = null
+    /** SystemUI's process whose bar is empty: switched off, ours goes on until its next start, or there would be none. */
+    private var emptyIn: Int? = null
+    private fun runs(pid: Int?) = pid != null && SystemUiRace.isSysui(pid)
+    private fun draws(c: Context) = allowed(c) && (Prefs(c).volumeBar || runs(emptyIn))
 
     // ---- The car's volume changes ----
     private val main by lazy { Handler(HandlerThread("volume-ui", android.os.Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
@@ -122,49 +130,45 @@ object VolumeBar {
         }
     }
 
-    /** At MG4Dash's start: the window made ahead, the car's volume changes asked for. */
+    /** At MG4Dash's start, or maintenance left: the window made ahead, the car's volume changes asked for. */
     fun start(c: Context) {
         if (BuildConfig.MOCK) return
         val a = c.applicationContext
-        // Maintenance: a signal left by the MG4Dash before this one taken back
-        if (Maintenance.blocks(c, "VolumeBar")) { main.post { if (fits(a)) carBar(a, true) }; return }
-        main.post {
-            if (app != null || !fits(a)) return@post
-            app = a
+        if (Maintenance.blocks(c, "VolumeBar")) { VolumeOverlay.apply(a, false, "maintenance"); return }
+        main.post { if (app == null) begin(a, 0) else settingChanged(a) }
+    }
+
+    private fun begin(a: Context, again: Int) {
+        if (app != null || Maintenance.on(a)) return
+        if (!VolumeOverlay.readable(a)) { if (again < 6) main.postDelayed({ begin(a, again + 1) }, 10_000); return }
+        // Another SystemUI since: nothing of ours left in it
+        if (!fits(a)) { VolumeOverlay.apply(a, false, "not for this SystemUI"); return }
+        app = a
+        if (VolumeOverlay.variant(a) == Variant.A9) {
+            // What SystemUI itself listens to for its volume bar: the car's reversing and 360° cameras
             a.registerReceiver(object : BroadcastReceiver() {
-                override fun onReceive(c: Context, i: Intent) {
-                    camera = i.action == CAMERA_SHOW
-                    // Its closing gives the car its bar back: told again
-                    main.post { if (camera) hide("360° camera") else if (ready(a)) carBar(a, false) }
-                }
+                override fun onReceive(c: Context, i: Intent) { camera = i.action == CAMERA_SHOW; main.post { if (camera) hide("360° camera") } }
             }, IntentFilter(CAMERA_SHOW).apply { addAction(CAMERA_CLOSE) })
-            register()
+            signalTakenBack(a)
         }
+        register()
     }
     private const val CAMERA_SHOW = "com.saicmotor.360camera.show"
     private const val CAMERA_CLOSE = "com.saicmotor.360camera.close"
 
-    /** To SystemUI only: the car's volume bar opens ([own]) or not. Never while the real camera is shown: its closing decides. */
-    private fun carBar(c: Context, own: Boolean) {
-        told = !own
-        if (camera) return
-        try {
-            c.sendBroadcast(Intent(if (own) CAMERA_CLOSE else CAMERA_SHOW).setPackage(SYSTEMUI).addFlags(Intent.FLAG_RECEIVER_FOREGROUND))
-            Log.i(TAG, if (own) "the car's volume bar given back" else "the car's volume bar kept shut")
-        } catch (e: Throwable) { Log.w(TAG, "signal: ${e.message}") }
+    /** 2.3.1-beta18 kept the car's bar shut by telling SystemUI the camera was shown: taken back, once. */
+    private fun signalTakenBack(c: Context) {
+        val p = Prefs(c).raw
+        if (p.getBoolean("volume_signal_taken_back", false)) return
+        try { c.sendBroadcast(Intent(CAMERA_CLOSE).setPackage(SYSTEMUI)); p.edit().putBoolean("volume_signal_taken_back", true).apply() }
+        catch (e: Throwable) { Log.w(TAG, "signal: ${e.message}") }
     }
-
-    /** The car's bar is kept shut. */
-    private var told = false
-    /** Kept shut only once ours can open: the volume changes followed, the window there. */
-    private fun ready(c: Context) = wanted(c) && audio != null && view != null
 
     /** MG4Dash about to be removed: the car's own bar from now on; [undone]: not removed in the end. */
     fun giveBack(c: Context, undone: Boolean = false) {
         if (BuildConfig.MOCK || !fits(c)) return
         leaving = !undone
-        val a = c.applicationContext
-        if (undone) settingChanged(a) else main.post { hide("MG4Dash removed"); carBar(a, true) }
+        settingChanged(c.applicationContext)
     }
 
     private fun register() {
@@ -176,7 +180,7 @@ object VolumeBar {
             Log.i(TAG, "volume changes followed")
             app?.let { settingChanged(it) }
         } catch (e: Throwable) {
-            if (++tries >= 30) { Log.w(TAG, "volume changes not followed, bar left to the car: ${(e.cause ?: e).message}"); fits = false; app?.let { carBar(it, true) }; return }
+            if (++tries >= 30) { Log.w(TAG, "volume changes not followed, bar left to the car: ${(e.cause ?: e).message}"); deaf = true; app?.let { settingChanged(it) }; return }
             main.postDelayed({ register() }, 2_000)
         }
     }
@@ -192,7 +196,7 @@ object VolumeBar {
         val c = app ?: return
         val what = onChange(flags, drawn, camera)
         if (what == Do.NOTHING) return
-        if (!wanted(c)) { if (told) settingChanged(c); return }
+        if (!draws(c) || runs(carsIn) || what == Do.OPEN && leftAlone(c)) return
         val k = kind(type(group), usage, shown?.kind) ?: return
         // Under the finger, the bar follows the finger
         if (finger) return
@@ -235,14 +239,21 @@ object VolumeBar {
     private var held = false
     private var shownGroup = -1
     private var min = 0
-    /** Times in a row the car's bar opened under ours. */
-    private var carShown = 0
     private var changedAt = 0L
 
-    /** The setting or the look changed, or maintenance mode: the window made ready, or removed. */
+    /** The setting or the home changed, or maintenance mode: the window made ready or removed, the car's bar emptied or given back. */
     fun settingChanged(c: Context) {
         if (BuildConfig.MOCK) return
-        main.post { if (app != null) { if (wanted(c)) { if (audio != null) { park(c.applicationContext); carBar(app!!, view == null) } } else { hide("switched off"); remove(); carBar(app!!, true) } } }
+        main.post {
+            val a = app ?: return@post
+            // An unknown home changes nothing: SystemUI would be restarted for it
+            if (!wanted(a) && homeNow(a) != null) VolumeOverlay.apply(a, false, "bar not wanted")
+            if (!draws(a)) { hide("switched off"); remove(); return@post }
+            if (audio == null) return@post
+            park(a)
+            // Emptied only once ours can open
+            if (wanted(a) && view != null) VolumeOverlay.apply(a, true, "bar ready")
+        }
     }
 
     fun themeChanged() { if (!BuildConfig.MOCK) main.post { view?.retheme() } }
@@ -279,7 +290,8 @@ object VolumeBar {
             try { wm(c).updateViewLayout(v, p) } catch (e: Throwable) { Log.w(TAG, "show: ${e.message}") }
             v.invalidate()
             Log.i(TAG, "shown: $s")
-            main.removeCallbacks(check); main.postDelayed(check, CHECK_MS)
+            main.removeCallbacks(check); main.removeCallbacks(alive)
+            if (VolumeOverlay.variant(c) != Variant.A9) main.postDelayed(alive, ALIVE_MS) else if (!runs(emptyIn)) main.postDelayed(check, CHECK_MS)
         }
     }
 
@@ -296,7 +308,7 @@ object VolumeBar {
         Log.i(TAG, "hidden: $why, ${SystemClock.uptimeMillis() - changedAt} ms after the last change")
     }
 
-    /** Once at each opening: the car's bar must not be there (SystemUI restarted since the signal). */
+    /** Once at each opening on A9: the car's bar, if this SystemUI started before the overlay; it keeps it until its next start. */
     private val check = Runnable {
         reader.execute {
             val there = try {
@@ -304,13 +316,27 @@ object VolumeBar {
                 val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
                 PopupLeds.frameIn(lines, WINDOW) != null
             } catch (e: Throwable) { Log.w(TAG, "window list: ${e.message}"); return@execute }
+            val pid = SystemUiRace.sysuiPid()
             main.post {
-                val c = app ?: return@post
-                if (!there) { carShown = 0; return@post }
-                if (camera || !wanted(c)) return@post
-                carShown++
-                Log.w(TAG, "the car's bar opened too ($carShown)")
-                if (leftToCar(carShown)) { fits = false; hide("left to the car"); remove(); carBar(c, true) } else carBar(c, false)
+                if (!there) { emptyIn = pid; return@post }
+                carsIn = pid; emptyIn = null
+                Log.i(TAG, "the car's bar opened too: kept until SystemUI's next start ($pid)")
+                hide("the car's bar is there")
+            }
+        }
+    }
+
+    /** The older SystemUI builds its bar at each opening: still the same process after one, or it went down on it. */
+    private var lastPid: Int? = null
+    private var downs = 0
+    private const val ALIVE_MS = 2_000L
+    private val alive = Runnable {
+        reader.execute {
+            val pid = SystemUiRace.sysuiPid() ?: return@execute
+            main.post {
+                if (lastPid != null && pid != lastPid) downs++ else downs = 0
+                lastPid = pid
+                if (downs >= 2) app?.let { VolumeOverlay.refuse(it) }
             }
         }
     }

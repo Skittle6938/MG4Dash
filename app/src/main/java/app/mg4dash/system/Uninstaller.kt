@@ -79,7 +79,7 @@ object Uninstaller {
         RadioDashGuard.KEY, app.mg4dash.energy.TrueSoc.KEY)
 
     /** The resource overlays MG4Dash installs. */
-    val OVERLAYS = listOf(FogOverlay.PKG, HvacPopupOverlay.PKG)
+    val OVERLAYS = listOf(FogOverlay.PKG, HvacPopupOverlay.PKG) + VolumeOverlay.PKGS
 
     /** MG4Dash's own uninstall, in its safe order. */
     fun uninstallDash(ops: Ops, self: String): Result {

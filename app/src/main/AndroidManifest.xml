@@ -274,6 +274,7 @@
         <receiver android:name=".system.Rescue$Result" android:exported="false" />
         <receiver android:name=".system.FogOverlay$Result" android:exported="false" />
         <receiver android:name=".system.HvacPopupOverlay$Result" android:exported="false" />
+        <receiver android:name=".system.VolumeOverlay$Result" android:exported="false" />
         <receiver
             android:name=".system.Updater$Relaunch"
             android:exported="true">

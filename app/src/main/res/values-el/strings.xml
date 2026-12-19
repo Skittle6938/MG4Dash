@@ -1860,7 +1860,7 @@
     <string name="vol_ringtone">Ήχος κλήσης</string>
     <string name="vol_voice">Φωνή</string>
     <string name="wh_volume_bar">Γραμμή έντασης MG4Dash</string>
-    <string name="wh_volume_bar_desc">Μια λεπτότερη γραμμή στο πάνω μέρος όταν αλλάζει η ένταση, στο στιλ του MG4Dash. Όσο είναι ενεργή, ο γρήγορος πίνακας του αυτοκινήτου στο πάνω μέρος δεν ανοίγει. Ανενεργό: η γραμμή του αυτοκινήτου και ο γρήγορος πίνακάς του.</string>
+    <string name="wh_volume_bar_desc">Μια λεπτότερη γραμμή στο πάνω μέρος όταν αλλάζει η ένταση, στο στιλ του MG4Dash, στη θέση αυτής του αυτοκινήτου. Όταν αλλάζετε τη ρύθμιση, οι γραμμές του αυτοκινήτου μπορεί να αναβοσβήσουν για ένα δευτερόλεπτο.</string>
     <string name="st_air_neutral">Ουδέτερο χρώμα αέρα πάντα</string>
     <string name="st_media_hide_art">Απόκρυψη εξωφύλλου άλμπουμ</string>
     <string name="st_media_lyrics">Κουμπί στίχων</string>
