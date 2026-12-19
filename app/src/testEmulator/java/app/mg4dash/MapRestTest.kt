@@ -24,7 +24,7 @@ class MapRestTest {
     @Test fun wakesThenRestsInItsCard() {
         org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
             .putInt("theme_mode", 1).putInt("home_style", 2).putString("wc_map", "map,consumption,shortcuts,web").putInt("home_widget", 0)
-            .putBoolean("map_float", true).putBoolean("map_floating", false).putInt("web_wake_s", 2).commit()
+            .putBoolean("map_float", true).putBoolean("map_floating", false).putInt("web_wake_s", 2).putBoolean("tutorial_shortcuts_seen", true).commit()
         val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         repeat(6) { idle(200) }
         val decor = act.window.decorView
