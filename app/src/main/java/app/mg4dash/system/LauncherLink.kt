@@ -98,7 +98,7 @@ object LauncherLink {
         val intent = cameraIntent(pkg, type)
         Log.i(TAG, "stock launcher asks to launch $pkg, type $type${if (intent == null) ": ignored" else ""}")
         if (intent == null) return
-        if (type != 0 && Camera360.its(pkg)) { Camera360.open(appContext, pkg!!); return }
+        if (Camera360.its(pkg)) { if (type != 0) Camera360.open(appContext, pkg!!) else Camera360.close(appContext, pkg!!); return }
         try { appContext.startService(intent) } catch (e: Exception) { Log.w(TAG, "camera: ${e.message}") }
     }
 

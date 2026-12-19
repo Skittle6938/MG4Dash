@@ -193,15 +193,16 @@ object StarKey {
     }
 
     /** Opened a short time ago. Not asked where the camera is a screen: it is the top task while shown, and the driver may have closed it since. */
-    private fun recent(pkg: String) = !Camera360.asScreen(pkg, Firmware.gen) &&
+    private fun recent(pkg: String) = !Camera360.shownAsScreen(pkg, Firmware.gen) &&
         avmStartedAt != 0L && android.os.SystemClock.elapsedRealtime() - avmStartedAt < AVM_OPEN_MS
 
     fun toggleAvm(context: Context): Boolean {
         val pkg = Camera360.installed(context) ?: return false
         val top = avmTop(context, pkg)
         val shown = top || recent(pkg)
-        if (!shown && !Camera360.starAllowed(pkg, Firmware.gen, app.mg4dash.car.CarBridge.readSpeed())) { Log.i(TAG, "360 camera: too fast, as the car's own key"); return false }
-        avmStartedAt = if (shown) 0L else android.os.SystemClock.elapsedRealtime()
-        return if (shown) Camera360.close(context, pkg) else Camera360.open(context, pkg)
+        if (!shown && !Camera360.starAllowed(pkg, Firmware.gen) { app.mg4dash.car.CarBridge.run { readSpeed() ?: state.value.speedKmh } }) { Log.i(TAG, "360 camera: too fast, as the car's own key"); return false }
+        if (shown) { avmStartedAt = 0L; return Camera360.close(context, pkg) }
+        // Nothing opened: the next press opens, it does not close
+        return Camera360.open(context, pkg).also { avmStartedAt = if (it) android.os.SystemClock.elapsedRealtime() else 0L }
     }
 }
