@@ -34,13 +34,18 @@ class HomeThemeTest {
     @Before fun start() {
         Themes.resetNight(); Themes.readyForTest = true; Themes.recreateForTest = { asked += it }
     }
-    @After fun end() { Themes.recreateForTest = null; Themes.readyForTest = null; Themes.resetNight(); lights(false) }
+    private val open = mutableListOf<org.robolectric.android.controller.ActivityController<MainActivity>>()
+    @After fun end() {
+        // Left running, a home follows the song in the next tests, with this one's files (LyricsCardTest)
+        open.forEach { try { it.pause().stop().destroy() } catch (_: Exception) {} }
+        Themes.recreateForTest = null; Themes.readyForTest = null; Themes.resetNight(); lights(false)
+    }
 
     private fun home(style: Int): MainActivity = homeController(style).get()
     private fun homeController(style: Int): org.robolectric.android.controller.ActivityController<MainActivity> {
         Prefs(RuntimeEnvironment.getApplication()).raw.edit().clear().putInt("theme_mode", 0).putBoolean("night_by_sun", false)
             .putInt("home_style", style).putBoolean("tutorial_seen", true).putBoolean("tutorial_shortcuts_seen", true).commit()
-        return Robolectric.buildActivity(MainActivity::class.java).setup()
+        return Robolectric.buildActivity(MainActivity::class.java).setup().also { open += it }
     }
 
     private fun followsTheLights(style: Int) {

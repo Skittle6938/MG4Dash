@@ -132,8 +132,8 @@ object Themes {
     /** Tests: the car ready or not; null = the real state. */
     @Volatile internal var readyForTest: Boolean? = null
 
-    /** Tests: the stabilised state forgotten (a new start). */
-    internal fun resetNight() { stableNight = null; pendingSince = 0L }
+    /** Tests: the stabilised state forgotten (a new start), and the menus another test left open: they held the theme change back. */
+    internal fun resetNight() { stableNight = null; pendingSince = 0L; popups.clear() }
     @Volatile private var stableNight: Boolean? = null
     @Volatile private var pendingSince = 0L
 
