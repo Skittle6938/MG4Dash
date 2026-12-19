@@ -2,6 +2,19 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta19 (2026-12-19)
+
+## What's new
+
+- **Volume bar on more firmwares**: MG4Dash's volume bar now replaces the car's on SWI69, SWI86, SWI131, SWI132, SWI173, SWI68, SWI133 and SWI165, for the versions already checked. The car's bar is now hidden another way, so the car's quick panel at the top opens again. Tried on a real car on SWI69 only so far: feedback from the other firmwares is welcome, SWI68, SWI133 and SWI165 above all. On a version not known yet, the car's bar stays. The bar can be turned off in Settings › Car › Steering wheel stars › MG4Dash volume bar; the car's bars can blink for a second when it changes.
+- **ACC / TJA and lane keeping within reach** (#231): a steering wheel star or a shortcut can now switch between ACC and TJA, or go to the next lane keeping mode, each mode with its own icon. The Vehicle page has a Cruise control tile, and a profile can choose the cruise mode. Only where the car has these modes, and not available in towing mode.
+- **Page opened at startup** (#239): Settings › Home › At startup, shown with the Advanced switch on. Choose the page MG4Dash opens when the car starts, for each profile. The Home button still goes to the home screen.
+- **Simple home** (#238): the Android Auto map now only shows during guidance, then the centre goes back to the weather or the charge. Simple and the apps drawer now follow day and night while they stay on screen.
+- **360 camera on SWI165 and SWI68** (#238): MG4Dash now opens it the way these cars do. Not tried on a real car yet, feedback is welcome.
+- **Plugging in** (#240): the live charge page no longer opens empty. The Energy page shows first, then the charge page once the charge is being recorded.
+- **Climate pop-up**: larger icons and a larger close cross.
+- **Other fixes**: the shortcuts menu scrolls when its tiles do not all fit, the floating lyrics follow the theme while open, and the Greek corrections are in (#237). MG4Dash Rescue 1.19 also gives back the car's volume bar.
+
 ## 1.9.2-beta18 (2026-12-18)
 
 ## What's new
