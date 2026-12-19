@@ -45,11 +45,6 @@ object StarKey {
     private const val KEY_RIGHT_STAR_ALT = 18
     private const val FUNCTION_AVM = 3
 
-    private val AVM = listOf(
-        "com.saicmotor.avm" to "com.saicmotor.avm.service.SaicMotorAvmService",
-        "com.saicmotor.hmi.aroundview" to "com.saicmotor.hmi.aroundview.AvmService",
-    )
-
     internal fun code(i: Intent) = i.getIntExtra("android.intent.extra.hardkey.keycode",
         i.getIntExtra("keycode", i.getIntExtra("keyCode", -1)))
 
@@ -177,8 +172,8 @@ object StarKey {
      * nothing changed; otherwise it opened the camera then closed it at once over the launcher.
      */
     private fun starAvm(context: Context) {
-        val pkg = AVM.firstOrNull { Firmware.installed(context, it.first) }?.first ?: return
-        val recent = avmStartedAt != 0L && android.os.SystemClock.elapsedRealtime() - avmStartedAt < AVM_OPEN_MS
+        val pkg = Camera360.installed(context) ?: return
+        val recent = recent(pkg)
         val topBefore = avmTop(context, pkg)
         val wasShown = topBefore || recent
         handler.postDelayed({
@@ -197,23 +192,16 @@ object StarKey {
         }, 700)
     }
 
+    /** Opened a short time ago. Not asked where the camera is a screen: it is the top task while shown, and the driver may have closed it since. */
+    private fun recent(pkg: String) = !Camera360.asScreen(pkg, Firmware.gen) &&
+        avmStartedAt != 0L && android.os.SystemClock.elapsedRealtime() - avmStartedAt < AVM_OPEN_MS
+
     fun toggleAvm(context: Context): Boolean {
-        for ((pkg, svc) in AVM) {
-            if (!Firmware.installed(context, pkg)) continue
-            @Suppress("DEPRECATION")
-            val top = try {
-                (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
-                    .getRunningTasks(1).firstOrNull()?.topActivity?.packageName
-            } catch (_: Exception) { null }
-            val recent = avmStartedAt != 0L && android.os.SystemClock.elapsedRealtime() - avmStartedAt < AVM_OPEN_MS
-            val shown = top == pkg || recent
-            val action = if (shown) "com.saicmotor.avm.STOP" else "com.saicmotor.avm.START_ENTER"
-            avmStartedAt = if (shown) 0L else android.os.SystemClock.elapsedRealtime()
-            return try {
-                context.startService(Intent(action).setComponent(ComponentName(pkg, svc)))
-                Log.i(TAG, "360 camera: $action → $svc (top task: $top)"); true
-            } catch (e: Exception) { Log.w(TAG, "360 camera: $svc: ${e.message}"); false }
-        }
-        return false
+        val pkg = Camera360.installed(context) ?: return false
+        val top = avmTop(context, pkg)
+        val shown = top || recent(pkg)
+        if (!shown && !Camera360.starAllowed(pkg, Firmware.gen, app.mg4dash.car.CarBridge.readSpeed())) { Log.i(TAG, "360 camera: too fast, as the car's own key"); return false }
+        avmStartedAt = if (shown) 0L else android.os.SystemClock.elapsedRealtime()
+        return if (shown) Camera360.close(context, pkg) else Camera360.open(context, pkg)
     }
 }
