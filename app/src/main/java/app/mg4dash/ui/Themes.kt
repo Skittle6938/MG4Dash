@@ -302,6 +302,7 @@ object Themes {
 
     fun recreateSmooth(activity: Activity) {
         // Always the smooth transition (24/11: its setting is gone)
+        recreateForTest?.let { it(activity); return }
         if (recreating) return
         recreating = true
         val v = activity.window.decorView
@@ -318,6 +319,8 @@ object Themes {
     }
 
     @Volatile private var recreating = false
+    /** Tests: called instead of building the screen again (no copy of the pixels there). */
+    @Volatile internal var recreateForTest: ((Activity) -> Unit)? = null
 
     /** Old image window placed, then recreation once it is drawn. */
     private fun overlayThenRecreate(activity: Activity, shot: android.graphics.Bitmap) {
