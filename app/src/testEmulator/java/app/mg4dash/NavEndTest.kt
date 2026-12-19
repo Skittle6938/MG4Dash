@@ -21,7 +21,9 @@ import java.util.concurrent.TimeUnit
 class NavEndTest {
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
     private fun send(vararg x: Pair<String, Int>) = NavRepo.take(NavRepo.fromExtras(Bundle().apply {
-        // Always there, also at the stop
+        // Always there, also at the stop: MG4Link's NavigationUpdateIntent puts -1 for what it does not have
+        for (k in listOf("distance_meters", "time_seconds", "total_distance_meters", "turn_number", "turn_angle", "arrival_battery_percent")) putInt(k, -1)
+        putLong("total_time_seconds", -1L); putInt("next_event_type", 0)
         putString("road", "—"); putString("action_text", "Unknown"); x.forEach { putInt(it.first, it.second) }
     }))
     private fun stop() = send("next_event_type" to 0)

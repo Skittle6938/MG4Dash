@@ -104,7 +104,7 @@ object NavRepo {
     private var ending = false
 
     /** No manoeuvre, no distance, nothing left to drive: what MG4Link sends at the phone's stop, and when no guidance runs. */
-    internal fun empty(n: Nav) = n.eventType == 0 && n.distanceMeters == null && n.totalMeters == null && n.totalSeconds == null
+    internal fun empty(n: Nav) = n.eventType <= 0 && n.distanceMeters == null && n.totalMeters == null && n.totalSeconds == null
 
     /** A message from MG4Link; false when it says nothing. An empty one never starts a guidance, nor keeps one going. */
     internal fun take(n: Nav): Boolean {
@@ -166,11 +166,13 @@ object NavRepo {
     internal fun fromExtras(x: android.os.Bundle): Nav {
             fun int(k: String) = (x.get(k) as? Number)?.toInt()
             fun str(k: String) = (x.get(k) as? CharSequence)?.toString()?.trim().orEmpty()
+            // MG4Link sends every extra, -1 for a figure it does not have: that is no figure (#238)
+            fun figure(k: String) = (x.get(k) as? Number)?.toLong()?.takeIf { it >= 0 }
             return Nav(
-                distanceMeters = int("distance_meters"), timeSeconds = int("time_seconds"),
+                distanceMeters = figure("distance_meters")?.toInt(), timeSeconds = figure("time_seconds")?.toInt(),
                 road = str("road"), eventType = int("next_event_type") ?: 0, actionText = str("action_text"),
                 side = int("turn_side"), exitNumber = int("turn_number"), angle = int("turn_angle"),
-                totalMeters = int("total_distance_meters"), totalSeconds = (x.get("total_time_seconds") as? Number)?.toLong(),
+                totalMeters = figure("total_distance_meters")?.toInt(), totalSeconds = figure("total_time_seconds"),
                 arrival = str("estimated_arrival"),
                 then = int("next2_event_type")?.takeIf { it > 0 }?.let {
                     Then(it, int("next2_side"), int("next2_exit")?.takeIf { e -> e > 0 }, int("next2_angle")?.takeIf { a -> a >= 0 }, str("next2_road"))
