@@ -76,6 +76,11 @@ public class RescueServiceTest {
         boolean holdThreads = false;
         @Override void spawn(Runnable task, String name) { if (holdThreads) spawned.add(task); else super.spawn(task, name); }
         @Override boolean responds() { pings++; return answers.isEmpty() ? answersAfter : answers.poll(); }
+        /** The volume bar's overlays that are on, and SystemUI's restarts. */
+        final java.util.Set<String> overlays = new java.util.HashSet<>();
+        int sysuiRestarts = 0;
+        @Override Object overlayManager() { return new Overlays(overlays); }
+        @Override void restartSystemUi() { sysuiRestarts++; }
         @Override void pause(long ms) {
             pauses.add(ms);
             if (ms == RETRY_WAIT_MS) {
@@ -83,6 +88,15 @@ public class RescueServiceTest {
                 onRelaunch.run();
             }
         }
+    }
+
+    /** The calls of the system's overlay manager the rescue makes. */
+    public static class Overlays {
+        private final java.util.Set<String> on;
+        Overlays(java.util.Set<String> on) { this.on = on; }
+        public static class Info { private final boolean on; Info(boolean on) { this.on = on; } public boolean isEnabled() { return on; } }
+        public Info getOverlayInfo(String pkg, int user) { return new Info(on.contains(pkg)); }
+        public boolean setEnabled(String pkg, boolean enable, int user) { if (enable) on.add(pkg); else on.remove(pkg); return true; }
     }
 
     private Checked service;
@@ -217,8 +231,10 @@ public class RescueServiceTest {
     @Test public void dashUninstalledBringsSaicHomeBack() throws Exception {
         home(SAIC_HOME);
         pm.setComponentEnabledSetting(SAIC_HOME, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        service.overlays.add(RescueService.VOLUME_OVERLAYS[0]);
         service.run(0);
         assertTrue(saicHomeEnabled());
+        assertTrue(service.overlays.isEmpty()); assertEquals(1, service.sysuiRestarts);
         assertEquals(SAIC_HOME, preferredHome());
         assertEquals(SAIC_HOME, opened());
         assertTrue(rescued(), rescued().startsWith("stock:"));
@@ -244,6 +260,19 @@ public class RescueServiceTest {
         Settings.Global.putString(cr, RescueService.KEY_BUSY, "keep");
         service.run(0, RescueService.MODE_WATCH, -1);
         assertEquals("untouched", "keep", Settings.Global.getString(cr, RescueService.KEY_BUSY));
+    }
+
+    /** Removed from outside, SAIC home never switched off: the car's volume bar is given back all the same. */
+    @Test public void dashUninstalledGivesTheVolumeBarBack() throws Exception {
+        home(SAIC_HOME);
+        service.overlays.add(RescueService.VOLUME_OVERLAYS[0]);
+        service.run(0);
+        assertTrue(service.overlays.isEmpty()); assertEquals("its bar is built once", 1, service.sysuiRestarts);
+        service.run(0);
+        assertEquals("nothing more at the next boots", 1, service.sysuiRestarts);
+        service.overlays.add(RescueService.VOLUME_OVERLAYS[1]);
+        service.run(0);
+        assertTrue(service.overlays.isEmpty()); assertEquals("the older one builds it each time", 1, service.sysuiRestarts);
     }
 
     @Test public void dashUninstalledDuringMaintenanceSwitchesRadioDashOnAgain() throws Exception {

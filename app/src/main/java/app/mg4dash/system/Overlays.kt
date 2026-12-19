@@ -27,7 +27,10 @@ internal object Overlays {
         app.mg4dash.ui.VolumeBar.start(c)
     }
 
-    fun manager(): Any? = try {
+    /** Tests: the overlay manager. */
+    @Volatile internal var managerForTest: Any? = null
+
+    fun manager(): Any? = managerForTest ?: try {
         val b = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "overlay") as? IBinder
         b?.let { Class.forName("android.content.om.IOverlayManager\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, it) }
     } catch (e: Exception) { Log.w(TAG, "overlay manager: ${e.message}"); null }

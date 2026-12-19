@@ -148,8 +148,16 @@ object SystemUiRace {
         return pkgs.any { maps.contains("/$it-") }
     }
 
+    /** How many times MG4Dash restarted SystemUI itself: those are no crash. */
+    @Volatile internal var asked = 0
+        private set
+    /** Tests: called instead of the restart. */
+    @Volatile internal var killForTest: ((String) -> Unit)? = null
+
     /** SystemUI's process ended, Android starting it again at once; false when refused. */
     internal fun kill(c: Context, why: String): Boolean = try {
+        asked++
+        killForTest?.let { it(why); return true }
         val before = sysuiPid()
         val uid = c.packageManager.getApplicationInfo(SYSUI, 0).uid
         val am = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)

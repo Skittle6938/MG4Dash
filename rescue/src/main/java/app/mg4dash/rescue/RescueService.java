@@ -406,6 +406,7 @@ public class RescueService extends Service {
         // MG4Dash uninstalled while it had disabled SAIC home: restore it
         if (!dashInstalled) {
             if (stockDisabled) restoreStock(pm, stock, "MG4Dash not installed");
+            else volumeOverlaysOff();
             radioDashBack(pm);
             stockRadioBack(pm);
             return;
@@ -1100,22 +1101,45 @@ public class RescueService extends Service {
 
     /**
      * MG4Dash's volume bar empties the car's with an overlay of SystemUI (VolumeOverlay.kt): switched off for an MG4Dash
-     * gone or stopped (SWI69 and SWI173: at SystemUI's next start). 2.3.1-beta18 told SystemUI the 360 camera was shown
-     * instead: taken back.
+     * gone or stopped. 2.3.1-beta18 told SystemUI the 360 camera was shown instead: taken back.
      */
     private void carVolumeBar() {
+        volumeOverlaysOff();
+        try { sendBroadcast(new Intent("com.saicmotor.360camera.close").setPackage("com.android.systemui")); }
+        catch (Exception e) { Log.w(TAG, "car's volume bar: " + e.getMessage()); }
+    }
+
+    /** The system's overlay manager; replaced in the tests. */
+    Object overlayManager() throws Exception {
+        Object b = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "overlay");
+        return Class.forName("android.content.om.IOverlayManager$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+    }
+
+    /** The overlays that are on switched off; nothing without any. The first one's SystemUI builds its bar once: restarted, or it would stay empty. */
+    private void volumeOverlaysOff() {
         try {
-            Object b = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "overlay");
-            Object om = Class.forName("android.content.om.IOverlayManager$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+            Object om = overlayManager();
+            boolean restart = false;
             for (String pkg : VOLUME_OVERLAYS) {
                 Object info = om.getClass().getMethod("getOverlayInfo", String.class, int.class).invoke(om, pkg, 0);
                 if (info == null || !Boolean.TRUE.equals(info.getClass().getMethod("isEnabled").invoke(info))) continue;
                 om.getClass().getMethod("setEnabled", String.class, boolean.class, int.class).invoke(om, pkg, false, 0);
                 Log.i(TAG, "car's volume bar back: " + pkg + " disabled");
+                if (pkg.equals(VOLUME_OVERLAYS[0])) restart = true;
             }
+            // The system gives the resources back to the processes a moment later
+            if (restart) { SystemClock.sleep(700); restartSystemUi(); }
         } catch (Exception e) { Log.w(TAG, "car's volume bar, overlay: " + (e.getCause() != null ? e.getCause() : e).getMessage()); }
-        try { sendBroadcast(new Intent("com.saicmotor.360camera.close").setPackage("com.android.systemui")); }
-        catch (Exception e) { Log.w(TAG, "car's volume bar: " + e.getMessage()); }
+    }
+
+    /** As MG4Dash does it (SystemUiRace.kill): Android starts it again at once; replaced in the tests. */
+    void restartSystemUi() {
+        try {
+            int uid = getPackageManager().getApplicationInfo("com.android.systemui", 0).uid;
+            Object am = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null);
+            am.getClass().getMethod("killApplicationProcess", String.class, int.class).invoke(am, "com.android.systemui", uid);
+            Log.i(TAG, "SystemUI restarted: the car's volume bar back");
+        } catch (Exception e) { Log.w(TAG, "SystemUI restart: " + (e.getCause() != null ? e.getCause() : e).getMessage()); }
     }
 
     private void restoreStock(PackageManager pm, ComponentName stock, String why) { restoreStock(pm, stock, why, "stock"); }

@@ -44,6 +44,14 @@ class VolumeBarTest {
         assertEquals("MG4Dash's own changes", Do.NOTHING, VolumeBar.onChange(0, drawn = false, camera = false))
     }
 
+    /** Always one bar, never two: able, wanted, the overlay active, the car's bar seen empty. */
+    @Test fun alwaysOneBar() {
+        assertTrue(VolumeBar.draws(able = true, wanted = true, active = true, empty = false))
+        assertFalse("the overlay not there yet: the car's", VolumeBar.draws(able = true, wanted = true, active = false, empty = false))
+        assertTrue("switched off, or another home: until SystemUI's next start", VolumeBar.draws(able = true, wanted = false, active = false, empty = true))
+        assertFalse(VolumeBar.draws(able = true, wanted = false, active = true, empty = false)); assertFalse(VolumeBar.draws(able = false, wanted = true, active = true, empty = true))
+    }
+
     @Test fun kinds() {
         assertEquals(Kind.MEDIA, VolumeBar.kind(0, 1, null)); assertEquals(Kind.PHONE, VolumeBar.kind(1, 2, null)); assertEquals(Kind.RINGTONE, VolumeBar.kind(3, 6, null))
         assertEquals(Kind.GUIDANCE, VolumeBar.kind(2, 12, null)); assertEquals(Kind.VOICE, VolumeBar.kind(2, 11, Kind.GUIDANCE)); assertEquals(Kind.VOICE, VolumeBar.kind(2, 16, null))

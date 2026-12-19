@@ -1,15 +1,26 @@
 package app.mg4dash
 
+import android.content.pm.PackageInfo
+import app.mg4dash.system.Overlays
+import app.mg4dash.system.SystemUiRace
 import app.mg4dash.system.VolumeOverlay
 import app.mg4dash.system.VolumeOverlay.Variant
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.io.File
 
 /** The car's volume bar is emptied only on a SystemUI whose every number is known: a wrong one crashes it (#113). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
 class VolumeOverlayTest {
     private fun systemUi(layout: String, ids: Map<String, Int>) = { type: String, name: String -> if (type == "layout") (if (name == layout) 1 else 0) else ids[name] ?: 0 }
     private fun of(v: Variant, numbers: List<Int>, layout: String = v.layout) = systemUi(layout, v.ids.zip(numbers).toMap())
@@ -34,8 +45,64 @@ class VolumeOverlayTest {
 
     /** The start asked for is one; any further one within the minute gives the car its bar back. */
     @Test fun aSystemUiThatGoesDown() {
-        assertFalse(VolumeOverlay.goesDown(listOf(10, null, 20, 20))); assertFalse(VolumeOverlay.goesDown(listOf(null, 20, 20)))
-        assertTrue(VolumeOverlay.goesDown(listOf(10, null, 20, null, 30)))
+        fun down(vararg pidAndAsked: Pair<Int?, Int>) = VolumeOverlay.Starts().let { s -> pidAndAsked.map { s.goesDown(it.first, it.second) }.any { it } }
+        assertFalse(down(10 to 1, null to 1, 20 to 1, 20 to 1)); assertFalse(down(null to 1, 20 to 1, 20 to 1))
+        assertTrue(down(10 to 1, null to 1, 20 to 1, null to 1, 30 to 1))
+        // The setting switched several times within the minute: MG4Dash's own restarts
+        assertFalse(down(10 to 1, 20 to 1, 20 to 2, 30 to 2, 30 to 3, 40 to 3))
+        assertTrue("and a crash after them", down(10 to 1, 20 to 1, 20 to 2, 30 to 2, 40 to 2))
+    }
+
+    // ── The system's overlay manager played ──
+
+    /** Same calls as the system's. [obeys]: an overlay whose resources cannot be read stays off. */
+    class Manager(var obeys: Boolean = true) {
+        val on = HashSet<String>()
+        class Info(private val on: Boolean) { fun isEnabled() = on }
+        fun getOverlayInfo(pkg: String, user: Int): Info = Info(pkg in on)
+        fun setEnabled(pkg: String, enable: Boolean, user: Int): Boolean { if (enable && obeys) on += pkg else on -= pkg; return obeys }
+    }
+    private val c get() = RuntimeEnvironment.getApplication()
+    private val kills = ArrayList<String>()
+    private fun car(v: Variant, m: Manager = Manager()): Manager {
+        VolumeOverlay.resetForTests(); VolumeOverlay.settleMs = 0
+        VolumeOverlay.idsForTest = of(v, v.known[0].numbers)
+        val pm = shadowOf(c.packageManager)
+        pm.installPackage(PackageInfo().apply { packageName = "com.android.systemui"; versionName = v.known[0].name })
+        for (p in VolumeOverlay.PKGS) pm.installPackage(PackageInfo().apply { packageName = p; longVersionCode = VolumeOverlay.BUNDLED_VERSION })
+        Overlays.managerForTest = m; kills.clear(); SystemUiRace.killForTest = { kills += it }
+        return m
+    }
+    @After fun real() { Overlays.managerForTest = null; SystemUiRace.killForTest = null; VolumeOverlay.resetForTests() }
+
+    @Test fun emptiedThenGivenBack() {
+        for (v in Variant.values()) {
+            val m = car(v); val restarts = if (v == Variant.A9) 1 else 0
+            VolumeOverlay.now(c, true, "test")
+            assertEquals(setOf(v.pkg), m.on); assertTrue(VolumeOverlay.active); assertEquals("$v", restarts, kills.size)
+            // MG4Dash's next start: nothing more
+            VolumeOverlay.now(c, true, "test"); assertEquals(restarts, kills.size)
+            VolumeOverlay.now(c, false, "test")
+            assertTrue(m.on.isEmpty()); assertFalse(VolumeOverlay.active); assertEquals(2 * restarts, kills.size)
+            VolumeOverlay.now(c, false, "test"); assertEquals(2 * restarts, kills.size)
+        }
+    }
+
+    /** Never restarted for an overlay the system does not take, at any start; and ours does not open on top of the car's. */
+    @Test fun refusedByTheSystem() {
+        for (v in listOf(Variant.A9, Variant.SWI165)) {
+            car(v, Manager(obeys = false))
+            repeat(3) { VolumeOverlay.now(c, true, "test") }
+            assertTrue("$v", kills.isEmpty()); assertFalse(VolumeOverlay.active)
+        }
+    }
+
+    /** SystemUI changed by an update of the car with the overlay on: off, whichever was made for the old one. */
+    @Test fun anotherSystemUiSince() {
+        val m = car(Variant.A9); VolumeOverlay.now(c, true, "test"); assertEquals(1, kills.size)
+        VolumeOverlay.resetForTests(); VolumeOverlay.settleMs = 0; VolumeOverlay.idsForTest = { _, _ -> 1 }
+        VolumeOverlay.now(c, true, "test")
+        assertTrue(m.on.isEmpty()); assertFalse(VolumeOverlay.active); assertEquals(2, kills.size)
     }
 
     @Test fun theReportGivesWhatANewOneNeeds() {

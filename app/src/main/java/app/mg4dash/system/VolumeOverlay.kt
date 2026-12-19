@@ -94,30 +94,53 @@ object VolumeOverlay {
         worker.execute { try { now(app, on, why) } catch (e: Throwable) { Log.w(TAG, "$why: ${(e.cause ?: e).message}") } }
     }
 
-    private fun now(c: Context, on: Boolean, why: String) {
+    /** The car's bar is emptied by the overlay of this SystemUI, read back from the system; false until then: ours would come on top of the car's. */
+    @Volatile var active = false
+        internal set
+    /** The system gives the new resources to the processes a moment after the change: restarted before it, SystemUI would keep the old ones. */
+    @Volatile internal var settleMs = 700L
+
+    internal fun now(c: Context, on: Boolean, why: String) {
         if (on && !readable(c)) return
         val v = if (on) variant(c) else null
         val om = Overlays.manager() ?: return
         for (p in PKGS) if (p != v?.pkg && Overlays.enabled(om, p) == true) {
-            Overlays.setEnabled(om, p, false); Log.i(TAG, "$p disabled ($why)")
-            if (p == Variant.A9.pkg) SystemUiRace.kill(c, "the car's volume bar back")
+            Overlays.setEnabled(om, p, false); active = false; Log.i(TAG, "$p disabled ($why)")
+            if (p == Variant.A9.pkg) { watching++; Thread.sleep(settleMs); SystemUiRace.kill(c, "the car's volume bar back") }
         }
+        if (v == null) active = false
         if (v == null || !Overlays.ensureInstalled(c, v.pkg, v.asset, BUNDLED_VERSION, Result::class.java, TAG)) return
-        if (Overlays.enabled(om, v.pkg) == true) return
-        Overlays.setEnabled(om, v.pkg, true); Log.i(TAG, "${v.pkg} enabled ($why)")
+        if (Overlays.enabled(om, v.pkg) == true) { active = true; return }
+        Overlays.setEnabled(om, v.pkg, true)
+        Thread.sleep(settleMs)
+        // Refused by the system: no restart for nothing, at this start nor at the next ones
+        if (Overlays.enabled(om, v.pkg) != true) { active = false; Log.w(TAG, "${v.pkg} not enabled by the system ($why): the car's bar stays"); return }
+        active = true; Log.i(TAG, "${v.pkg} enabled ($why)")
         if (v == Variant.A9 && SystemUiRace.kill(c, "the car's volume bar emptied")) watch(c)
     }
 
     private const val WATCH_S = 60
-    /** More than the start asked for, within a minute. */
-    internal fun goesDown(pids: List<Int?>): Boolean = pids.filterNotNull().distinct().size > 2
+    /** One watch at a time: it ends when the bar is given back or emptied again. */
+    @Volatile private var watching = 0
+
+    /** SystemUI's process seen each second: more starts than the one MG4Dash asked for. Each further one it asks for counts afresh. */
+    internal class Starts {
+        private val seen = HashSet<Int>(); private var asked = -1
+        fun goesDown(pid: Int?, asked: Int): Boolean {
+            if (asked != this.asked) { this.asked = asked; seen.clear() }
+            pid?.let { seen += it }
+            // The process that ends may still be seen, then the one asked for
+            return seen.size > 2
+        }
+    }
     /** SystemUI's process each second for a minute after it was restarted with its bar emptied. */
     private fun watch(c: Context) {
+        val mine = ++watching
         Thread({
-            val seen = ArrayList<Int?>()
+            val starts = Starts()
             for (i in 0 until WATCH_S) {
-                seen += SystemUiRace.sysuiPid()
-                if (goesDown(seen)) { refuse(c); return@Thread }
+                if (mine != watching) return@Thread
+                if (starts.goesDown(SystemUiRace.sysuiPid(), SystemUiRace.asked)) { refuse(c); return@Thread }
                 Thread.sleep(1_000)
             }
             Log.i(TAG, "SystemUI stays up with its bar emptied")
@@ -133,5 +156,5 @@ object VolumeOverlay {
         }
     }
 
-    internal fun resetForTests() { read = null; idsForTest = null }
+    internal fun resetForTests() { read = null; idsForTest = null; active = false; settleMs = 700L; watching++ }
 }

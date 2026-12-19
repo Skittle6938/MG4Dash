@@ -95,7 +95,8 @@ object VolumeBar {
     /** The volume changes cannot be followed on this car. */
     @Volatile private var deaf = false
 
-    private fun allowed(c: Context) = !leaving && !deaf && !Maintenance.on(c) && fits(c) && home(c)
+    private fun able(c: Context) = !deaf && !Maintenance.on(c) && fits(c)
+    private fun allowed(c: Context) = !leaving && able(c) && home(c)
     private fun wanted(c: Context) = Prefs(c).volumeBar && allowed(c)
 
     // ---- A9's SystemUI builds its bar once: which one its running process has, found at an opening of ours ----
@@ -104,7 +105,13 @@ object VolumeBar {
     /** SystemUI's process whose bar is empty: switched off, ours goes on until its next start, or there would be none. */
     private var emptyIn: Int? = null
     private fun runs(pid: Int?) = pid != null && SystemUiRace.isSysui(pid)
-    private fun draws(c: Context) = allowed(c) && (Prefs(c).volumeBar || runs(emptyIn))
+    private fun draws(c: Context) = draws(able(c), wanted(c), VolumeOverlay.active, runs(emptyIn))
+
+    /**
+     * Ours opens when the car's is emptied ([active]) and the driver wants it; and whatever the home and the setting
+     * while SystemUI's process still has its bar empty ([empty]). Never on top of the car's.
+     */
+    internal fun draws(able: Boolean, wanted: Boolean, active: Boolean, empty: Boolean) = able && (empty || wanted && active)
 
     // ---- The car's volume changes ----
     private val main by lazy { Handler(HandlerThread("volume-ui", android.os.Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
@@ -140,7 +147,7 @@ object VolumeBar {
 
     private fun begin(a: Context, again: Int) {
         if (app != null || Maintenance.on(a)) return
-        if (!VolumeOverlay.readable(a)) { if (again < 6) main.postDelayed({ begin(a, again + 1) }, 10_000); return }
+        if (!VolumeOverlay.readable(a)) { if (again < 60) main.postDelayed({ begin(a, again + 1) }, 10_000); return }
         // Another SystemUI since: nothing of ours left in it
         if (!fits(a)) { VolumeOverlay.apply(a, false, "not for this SystemUI"); return }
         app = a
@@ -196,6 +203,8 @@ object VolumeBar {
         val c = app ?: return
         val what = onChange(flags, drawn, camera)
         if (what == Do.NOTHING) return
+        // Another launcher chosen as the home meanwhile (#222): the car's bar given back, or there would be none
+        if (!wanted(c)) settingChanged(c)
         if (!draws(c) || runs(carsIn) || what == Do.OPEN && leftAlone(c)) return
         val k = kind(type(group), usage, shown?.kind) ?: return
         // Under the finger, the bar follows the finger
@@ -248,7 +257,7 @@ object VolumeBar {
             val a = app ?: return@post
             // An unknown home changes nothing: SystemUI would be restarted for it
             if (!wanted(a) && homeNow(a) != null) VolumeOverlay.apply(a, false, "bar not wanted")
-            if (!draws(a)) { hide("switched off"); remove(); return@post }
+            if (!wanted(a) && !draws(a)) { hide("switched off"); remove(); return@post }
             if (audio == null) return@post
             park(a)
             // Emptied only once ours can open
@@ -291,7 +300,8 @@ object VolumeBar {
             v.invalidate()
             Log.i(TAG, "shown: $s")
             main.removeCallbacks(check); main.removeCallbacks(alive)
-            if (VolumeOverlay.variant(c) != Variant.A9) main.postDelayed(alive, ALIVE_MS) else if (!runs(emptyIn)) main.postDelayed(check, CHECK_MS)
+            main.postDelayed(alive, ALIVE_MS)
+            if (VolumeOverlay.variant(c) == Variant.A9 && !runs(emptyIn)) main.postDelayed(check, CHECK_MS)
         }
     }
 
@@ -326,16 +336,18 @@ object VolumeBar {
         }
     }
 
-    /** The older SystemUI builds its bar at each opening: still the same process after one, or it went down on it. */
+    /** SystemUI still the same process after an opening, or it went down on it (the older ones build their bar each time); a restart by MG4Dash is none. */
     private var lastPid: Int? = null
+    private var lastAsked = 0
     private var downs = 0
     private const val ALIVE_MS = 2_000L
     private val alive = Runnable {
         reader.execute {
             val pid = SystemUiRace.sysuiPid() ?: return@execute
             main.post {
-                if (lastPid != null && pid != lastPid) downs++ else downs = 0
-                lastPid = pid
+                val asked = SystemUiRace.asked
+                if (lastPid != null && pid != lastPid && asked == lastAsked) downs++ else downs = 0
+                lastPid = pid; lastAsked = asked
                 if (downs >= 2) app?.let { VolumeOverlay.refuse(it) }
             }
         }
