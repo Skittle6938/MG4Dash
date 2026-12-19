@@ -14,12 +14,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What happens when a cable is plugged in (#29), both options off by default, in the energy card's options:
- * - the Energy page opens (charger or V2L adapter);
+ * - the Energy page opens (charger or V2L adapter), then the live charge page once the charge is being recorded;
  * - the car is switched off when the charger is a slow (AC) one, once the charge has started.
  * Only a real plugging in counts (a known "unplugged" before): starting the car with the cable already in
  * does nothing, so the driver can still use the car while it charges.
@@ -41,6 +43,24 @@ object PlugActions {
         !VehicleState.isDischargeMode(status) && ac == PLUGGED && dc != PLUGGED
 
     private var powerOff: Job? = null
+    private var pages: Job? = null
+
+    /**
+     * The live charge page shows the charge being recorded (Q8, 01/12/2026), which starts a moment after the cable: opened
+     * before, it was empty (#240). So the Energy page first, then the live one if the driver is still [onEnergy].
+     */
+    internal suspend fun openPages(history: Boolean, live: StateFlow<ChargeSession?>, onEnergy: () -> Boolean, waitMs: Long = CHARGE_WAIT_MS, open: (Class<*>) -> Unit) {
+        if (history && live.value != null) { open(ChargeActivity::class.java); return }
+        open(EnergyActivity::class.java)
+        if (!history) return
+        withTimeoutOrNull(waitMs) { live.first { it != null } } ?: return
+        if (onEnergy()) open(ChargeActivity::class.java)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun onEnergyPage(c: Context): Boolean = try {
+        (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity?.className == EnergyActivity::class.java.name
+    } catch (_: Exception) { false }
 
     fun start(context: Context) {
         if (app.mg4dash.system.Maintenance.blocks(context, "PlugActions")) return
@@ -53,11 +73,13 @@ object PlugActions {
                 val status = s.chargeStatus ?: return@collect
                 if (pluggedIn(previous, status)) {
                     if (prefs.plugEnergyPage) {
-                        // The live charge page when the history records it (Q8, 01/12/2026), else the Energy page
-                        val page = if (prefs.chargeHistory) ChargeActivity::class.java else EnergyActivity::class.java
-                        Log.i(TAG, "plugged in (state $status): ${page.simpleName}")
-                        withContext(Dispatchers.Main) {
-                            app.startActivity(Intent(app, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        Log.i(TAG, "plugged in (state $status)")
+                        pages?.cancel()
+                        pages = scope.launch(Dispatchers.Main) {
+                            openPages(prefs.chargeHistory, ChargeLog.live, { onEnergyPage(app) }) { page ->
+                                Log.i(TAG, "opened: ${page.simpleName}")
+                                app.startActivity(Intent(app, page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                            }
                         }
                     }
                     if (prefs.plugPowerOff && !VehicleState.isDischargeMode(status)) {
@@ -65,7 +87,7 @@ object PlugActions {
                         powerOff = scope.launch { switchOffWhenCharging(prefs) }
                     }
                 }
-                if (!VehicleState.isPlugged(status)) powerOff?.cancel()
+                if (!VehicleState.isPlugged(status)) { powerOff?.cancel(); pages?.cancel() }
                 previous = status
             }
         }
