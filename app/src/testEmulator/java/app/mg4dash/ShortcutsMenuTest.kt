@@ -54,6 +54,42 @@ class ShortcutsMenuTest {
         assertTrue(hasBar())
     }
 
+    /** Every tile can be chosen: the list scrolls when the screen is too short for it, and does not take the touches otherwise. */
+    @Test @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi") fun everyTileCanBeReached() {
+        val decor = FrameLayout(ctx)
+        val panel = ShortcutsPanel.Panel(ctx, null, decor)
+        panel.setProgress(1f)
+        fun views(v: View): Sequence<View> = sequence {
+            yield(v)
+            if (v is ViewGroup) for (i in 0 until v.childCount) yieldAll(views(v.getChildAt(i)))
+        }
+        fun layout() { decor.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY)); decor.layout(0, 0, 1920, 720) }
+        val scroll = views(decor).filterIsInstance<android.widget.ScrollView>().single()
+        layout()
+        assertFalse("the default tiles fit", scroll.canScrollVertically(1)); assertFalse(panel.scrollsAt(960f, 100f))
+        assertEquals("as tall as its tiles", scroll.getChildAt(0).height, scroll.height)
+        views(decor).first { it.isLongClickable }.performLongClick(); layout()
+        assertTrue(panel.editMode); assertTrue(scroll.canScrollVertically(1)); assertTrue(panel.scrollsAt(960f, 300f))
+        val sheet = scroll.parent as View
+        assertTrue("within the screen", sheet.bottom <= 720 && scroll.bottom <= sheet.height - sheet.paddingBottom)
+        // A slide between the tiles and on them
+        fun slide(x: Float) {
+            fun send(a: Int, y: Float, t: Long) = android.view.MotionEvent.obtain(0, t, a, x, y, 0).let { decor.dispatchTouchEvent(it); it.recycle() }
+            send(android.view.MotionEvent.ACTION_DOWN, 600f, 0); for (i in 1..10) send(android.view.MotionEvent.ACTION_MOVE, 600f - i * 40, i * 16L)
+            send(android.view.MotionEvent.ACTION_UP, 200f, 400)
+        }
+        val before = ShortcutTiles.chosen(prefs)
+        slide(900f); assertTrue("scrolled", scroll.scrollY > 0)
+        scroll.scrollTo(0, 10_000); assertFalse(scroll.canScrollVertically(1))
+        assertEquals("nothing chosen by the slide", before, ShortcutTiles.chosen(prefs))
+        // The last tile, wholly in view, is added by a touch; the list stays where it was
+        val last = Tile.values().last()
+        val tile = views(decor).filterIsInstance<TextView>().first { it.text == ctx.getString(last.label) }.parent as View
+        val r = android.graphics.Rect(); assertTrue(tile.getGlobalVisibleRect(r)); assertEquals(tile.height, r.height())
+        val y = scroll.scrollY; tile.performClick(); layout()
+        assertTrue(last in ShortcutTiles.chosen(prefs)); assertEquals(y, scroll.scrollY)
+    }
+
     @Test fun powerOffRequiresParkAndAValidNearZeroSpeed() {
         assertTrue(CarBridge.canPowerOff(true, 0f))
         assertTrue(CarBridge.canPowerOff(true, 1f))
