@@ -57,15 +57,18 @@ object LyricsOverlay {
     private var previous = ""
     private var closeView: TextView? = null
     private var rootView: LinearLayout? = null
+    /** The pill's background, made anew each time: Soft has no outline, and would keep the one drawn before. */
+    private fun ground(c: Context) = GradientDrawable().apply {
+        setColor(Themes.color(c, R.color.panel_raised)); corners(c, dp(20).toFloat())
+        edge(c, dp(1), Themes.color(c, R.color.panel_border))
+    }
     private fun applyScale() {
         val c = themedContext ?: app ?: return
         val s = LyricsCardPrefs(c).overlayScale
         val (sw, sh) = screenSize(c)
         val root = rootView ?: return
-        (root.background as? GradientDrawable)?.apply {
-            setColor(Themes.color(c, R.color.panel_raised))
-            edge(c, dp(1), Themes.color(c, R.color.panel_border))
-        }
+        root.background = ground(c)
+        closeView?.setTextColor(Themes.color(c, R.color.text_value))
         activeTextView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f * s)
         activeTextView?.setTextColor(Themes.color(c, R.color.text_value))
         nextTextView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f * s)
@@ -124,6 +127,12 @@ object LyricsOverlay {
         val ny=lp.y.coerceIn(0,maxY)
         if(nx!=lp.x || ny!=lp.y) { lp.x=nx; lp.y=ny; try { wm?.updateViewLayout(v,lp) } catch (_:Exception){} }
     }
+    /** The look changed (day / night, colours, style), whatever is in front: the pill in the new one, its lines and place kept. */
+    fun themeChanged() = scope.launch {
+        if (!active) return@launch
+        themedContext = Themes.themed(app ?: return@launch, big = false)
+        applyScale()
+    }.let { }
     fun setScale(value: Float) { app?.let { LyricsCardPrefs(it).overlayScale=value.coerceIn(.70f,1.40f) }; applyScale() }
     private fun dp(v: Int) = ((app?.resources?.displayMetrics?.density ?: 1f) * v).toInt()
 
@@ -168,10 +177,7 @@ object LyricsOverlay {
         val root = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = GradientDrawable().apply {
-                setColor(Themes.color(c, R.color.panel_raised)); corners(c, dp(20).toFloat())
-                edge(c, dp(1), Themes.color(c, R.color.panel_border))
-            }
+            background = ground(c)
         }
         val texts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         val activeLine = TextView(c).apply { setTextColor(Themes.color(c, R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f); typeface = Typeface.DEFAULT_BOLD; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; text = current }

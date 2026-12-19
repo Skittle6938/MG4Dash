@@ -424,6 +424,7 @@ object Themes {
         // Every change of look comes here: the climate pop-up's panel, made ahead, follows at once
         PopupLeds.themeChanged()
         VolumeBar.themeChanged()
+        LyricsOverlay.themeChanged()
     }
 
     /** The theme's colours for MG4Dash Rescue's update screen (#132), which cannot read MG4Dash's resources meanwhile. */

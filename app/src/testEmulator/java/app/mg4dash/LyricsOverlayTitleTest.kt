@@ -51,6 +51,33 @@ class LyricsOverlayTitleTest {
 
     @After fun tearDown() { LyricsOverlay.stop(); setNow(MediaHub.NowPlaying()) }
 
+    private fun view(name: String) = LyricsOverlay::class.java.getDeclaredField(name).apply { isAccessible = true }.get(LyricsOverlay) as android.view.View
+
+    /** Day / night or the style changed while the pill floats over another app: the open pill follows, its lines kept. */
+    @Test fun followsTheThemeWhileOpen() {
+        ShadowSettings.setCanDrawOverlays(true)
+        val sp = app.mg4dash.system.Prefs(ctx).raw
+        fun look(mode: Int, style: Int) { sp.edit().putInt("theme_mode", mode).putInt("theme_style", style).commit(); app.mg4dash.ui.Themes.publish(ctx); idle(50) }
+        fun check(what: String) {
+            val c = app.mg4dash.ui.Themes.themed(ctx, big = false)
+            fun col(r: Int) = app.mg4dash.ui.Themes.color(c, r)
+            assertEquals("$what: line", col(R.color.text_value), (view("activeTextView") as TextView).currentTextColor)
+            assertEquals("$what: cross", col(R.color.text_value), (view("closeView") as TextView).currentTextColor)
+            val g = view("rootView").background as android.graphics.drawable.GradientDrawable
+            assertEquals("$what: background", col(R.color.panel_raised), g.color!!.defaultColor)
+            assertEquals("$what: corners", if (app.mg4dash.ui.Soft.on(c)) app.mg4dash.ui.Soft.TILE.toFloat() else 20f, g.cornerRadius)
+        }
+        look(1, 1)
+        assertTrue(LyricsOverlay.show(ctx)); LyricsOverlay.update("A line", "The next"); idle(50)
+        val root = view("rootView"); check("dark"); val dark = (view("activeTextView") as TextView).currentTextColor
+        look(2, 1); check("light")
+        org.junit.Assert.assertNotEquals(dark, (view("activeTextView") as TextView).currentTextColor)
+        look(2, 2); check("light, Soft"); look(1, 1); check("dark again")
+        org.junit.Assert.assertSame("same window", root, view("rootView"))
+        LyricsOverlay.stop(); look(2, 1) // nothing open: nothing to do
+        sp.edit().remove("theme_mode").remove("theme_style").commit()
+    }
+
     @Test fun anotherTitleClearsTheLastSongsLines() {
         ShadowSettings.setCanDrawOverlays(true)
         cache("Pill Artist", "First Song")
