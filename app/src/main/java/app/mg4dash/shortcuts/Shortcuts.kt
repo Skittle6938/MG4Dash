@@ -20,6 +20,8 @@ import app.mg4dash.R
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.Kit
+import app.mg4dash.ui.ShortcutTiles
+import app.mg4dash.ui.ShortcutsPanel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
@@ -28,7 +30,7 @@ import kotlin.concurrent.thread
 /**
  * Home shortcuts: 4 × 2 slots, each empty, an app or an action
  * Home Assistant. Toucher = lancer ; appui long = modifier.
- * Storage: "sc_<n>" = "app|<component>", "ha|<entity_id>|<label>", "adb" or "call|<number>|<name>".
+ * Storage: "sc_<n>" = "app|<component>", "ha|<entity_id>|<label>", "adb", "call|<number>|<name>" or "menu|<tile id>".
  */
 object Shortcuts {
     const val COLS = 4
@@ -62,6 +64,8 @@ object Shortcuts {
         object Adb : Slot()
         /** Calls a contact (18/12), kept with its name: callable with the phone's book not read yet. Never logged. */
         data class Call(val number: String, val name: String) : Slot()
+        /** A tile of the shortcuts menu pulled from the top (#243), offered on the Simple home. */
+        data class Menu(val tile: ShortcutTiles.Tile) : Slot()
     }
 
     fun get(prefs: Prefs, i: Int): Slot {
@@ -72,6 +76,7 @@ object Shortcuts {
             "ha" -> Slot.Ha.decode(v) ?: Slot.Empty
             "adb" -> Slot.Adb
             "call" -> v.split('|', limit = 3).let { c -> if (c.size == 3 && c[1].isNotBlank()) Slot.Call(c[1], c[2]) else Slot.Empty }
+            "menu" -> ShortcutTiles.Tile.values().firstOrNull { it.id == p.getOrNull(1) }?.let { Slot.Menu(it) } ?: Slot.Empty
             else -> Slot.Empty
         }
     }
@@ -83,6 +88,7 @@ object Shortcuts {
             is Slot.Ha -> s.encode()
             Slot.Adb -> "adb"
             is Slot.Call -> "call|${s.number.replace("|", "")}|${s.name}"
+            is Slot.Menu -> "menu|${s.tile.id}"
         }
         // A new action starts with the automatic state (#97)
         prefs.raw.edit().putString("sc_$i", v).remove("sc_state_$i").apply()
@@ -199,6 +205,10 @@ object Shortcuts {
             is Slot.Call -> {
                 icon.setImageDrawable(InitialDrawable(activity, slot.name)); label.text = slot.name
             }
+            is Slot.Menu -> {
+                icon.setImageResource(slot.tile.icon); icon.setColorFilter(kit.color(R.color.text_value))
+                label.text = activity.getString(slot.tile.label)
+            }
         }
         cell.addView(icon, LinearLayout.LayoutParams(kit.dp(initial), kit.dp(initial)))
         label.textSize = labelSp(initial); state.textSize = stateSp(initial)
@@ -230,6 +240,11 @@ object Shortcuts {
                 Slot.Adb -> app.mg4dash.ui.ShortcutTiles.act(activity, app.mg4dash.ui.ShortcutTiles.Tile.ADB, adbShown(activity))
                     ?.let { showAdb(activity, state, it) }
                 is Slot.Call -> app.mg4dash.pages.PhoneActivity.placeCall(activity, slot.number)
+                // Its state is not followed on the card: read first
+                is Slot.Menu -> thread {
+                    val s = readTile(activity, slot.tile)
+                    main.post { if (!activity.isFinishing) ShortcutsPanel.touch(activity, slot.tile, s) {} }
+                }
             }
         }
         cell.setOnLongClickListener { edit(activity, i, refresh = refresh); true }
@@ -281,6 +296,21 @@ object Shortcuts {
         if (favs.isEmpty()) { PhoneFavorites.pick(activity) { e -> onPick(Slot.Call(e.number, e.name)) }; return }
         app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_call), favs.map { it.name },
             favs.map { InitialDrawable(activity, it.name) }) { w -> onPick(Slot.Call(favs[w].number, favs[w].name)) }
+    }
+
+    /** A menu tile's state read from the car (off the main thread); unavailable if the reading fails. */
+    internal fun readTile(c: Context, tile: ShortcutTiles.Tile): ShortcutTiles.Shown =
+        try { ShortcutTiles.read(c, tile) } catch (e: Exception) { Log.w(TAG, "${tile.id}: ${e.message}"); ShortcutTiles.Shown("", false, false) }
+
+    /** The shortcuts menu's tiles this car answers for, as the menu offers them; ADB has its own line in the choice. */
+    private fun pickTile(activity: Activity, onPick: (Slot.Menu) -> Unit) = thread {
+        val tiles = (ShortcutTiles.Tile.values().toList() - ShortcutTiles.Tile.ADB).filter { readTile(activity, it).available }
+        main.post {
+            if (activity.isFinishing || activity.isDestroyed) return@post
+            val tint = app.mg4dash.ui.Themes.color(activity, R.color.text_value)
+            app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_menu_tile), tiles.map { activity.getString(it.label) },
+                tiles.map { activity.getDrawable(it.icon) }, iconTint = tiles.map { tint }) { w -> onPick(Slot.Menu(tiles[w])) }
+        }
     }
 
     // ─── Applis ───
@@ -342,7 +372,10 @@ object Shortcuts {
 
     // ─── Editing a slot ───
 
-    /** [density]: the number of shortcuts can be chosen (the card; the Simple home has three). */
+    /**
+     * [density]: the number of shortcuts can be chosen (the card). Without it, the Simple home's three, which also take
+     * the menu's tiles (#243).
+     */
     fun edit(activity: Activity, i: Int, density: Boolean = true, refresh: () -> Unit) {
         val prefs = Prefs(activity)
         val ha = get(prefs, i) as? Slot.Ha
@@ -351,6 +384,7 @@ object Shortcuts {
             activity.getString(R.string.sc_ha),
             activity.getString(R.string.sc_adb),
             activity.getString(R.string.sc_call),
+            if (density) null else activity.getString(R.string.sc_menu_tile),
             ha?.let { activity.getString(R.string.sc_state) },
             activity.getString(R.string.sc_clear),
             if (density) activity.getString(R.string.sw_fav_count) else null,
@@ -363,6 +397,7 @@ object Shortcuts {
                     activity.getString(R.string.sc_clear) -> { set(prefs, i, Slot.Empty); refresh() }
                     activity.getString(R.string.sc_adb) -> { set(prefs, i, Slot.Adb); refresh() }
                     activity.getString(R.string.sc_call) -> pickCall(activity) { set(prefs, i, it); refresh() }
+                    activity.getString(R.string.sc_menu_tile) -> pickTile(activity) { set(prefs, i, it); refresh() }
                     activity.getString(R.string.sw_fav_count) -> pickDensity(activity, refresh)
                     activity.getString(R.string.st_ha_settings) -> app.mg4dash.settings.SettingsActivity.openHa(activity)
                     else -> if (ha != null) pickState(activity, i, ha, refresh)

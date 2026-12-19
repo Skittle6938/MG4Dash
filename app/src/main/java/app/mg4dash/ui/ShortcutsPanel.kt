@@ -142,6 +142,36 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         if (now) { p.remove(); panel = null } else p.animateTo(0f) { p.remove(); if (panel === p) panel = null }
     }
 
+    /**
+     * A touch on [tile] outside the menu (the Simple home's shortcuts, #243), as on the menu itself: the driving aids'
+     * list and the question before a radio is cut come in the same boxes, without the menu. [onNow]: the state to show
+     * at once. Nothing for a tile the car does not answer for.
+     */
+    fun touch(activity: Activity, tile: Tile, shown: ShortcutTiles.Shown?, onNow: (ShortcutTiles.Shown) -> Unit) {
+        if (panel != null || shown?.available != true) return
+        val cuts = ShortcutTiles.radio(tile)?.takeIf { shown.inverted }?.let { app.mg4dash.system.Radios.cuts(activity, it) }.orEmpty()
+        when {
+            tile == Tile.POWER -> powerOff(activity) { sent -> if (!sent) Toasts.show(activity, R.string.power_off_driving) }
+            tile == Tile.AIDS || cuts.isNotEmpty() -> {
+                lastShown[tile] = shown
+                panel = Panel(activity, activity, activity.window.decorView as ViewGroup, boxOnly = true).also { it.openBox(tile, cuts, onNow) }
+            }
+            else -> ShortcutTiles.act(activity, tile, shown)?.let(onNow)
+        }
+    }
+
+    /** The car switched off (refused while driving); [done] on the main thread: it was sent or not. */
+    private var powerOffPending = false
+    private fun powerOff(context: Context, done: (Boolean) -> Unit) {
+        if (powerOffPending) return
+        powerOffPending = true
+        Log.i(TAG, "switch off asked")
+        Thread {
+            val sent = try { CarBridge.powerOffCar() } catch (e: Exception) { Log.w(TAG, "switch off: ${e.message}"); false }
+            main.post { powerOffPending = false; done(sent) }
+        }.start()
+    }
+
     /** Watches the touches of an MG4Dash screen: a slide down from the top edge pulls the menu. */
     private class Hook(val activity: Activity, val base: Window.Callback) : Window.Callback by base {
         private val slop = ViewConfiguration.get(activity).scaledTouchSlop
@@ -209,7 +239,10 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
      * The menu: a shade, the panel of tiles, and a box for the driving aids. Hosted in [decor]: an MG4Dash screen's
      * window ([activity]) or a system window over every app (full screen, [GlobalStrip]).
      */
-    internal class Panel(val ctx: Context, val activity: Activity?, private val decor: ViewGroup, private val onRemoved: () -> Unit = {}) {
+    internal class Panel(val ctx: Context, val activity: Activity?, private val decor: ViewGroup,
+                         /** Only a box over the screen, without the menu ([touch]): it goes with its box. */
+                         private val boxOnly: Boolean = false,
+                         private val onRemoved: () -> Unit = {}) {
         private val kit = Kit(ctx)
         private val prefs = Prefs(ctx)
         /** Theme colour; the panel and the tiles are made opaque (the theme's panels are see-through over the background). */
@@ -303,6 +336,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             decor.addView(root, ViewGroup.LayoutParams(-1, -1))
             render()
             setProgress(0f)
+            if (boxOnly) { sheet.visibility = View.GONE; shade.alpha = 1f }
             root.post { refresh() }
         }
 
@@ -416,6 +450,13 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         /** Tests: a touch on [tile] showing [shown]. */
         @androidx.annotation.VisibleForTesting internal fun touchForTest(tile: Tile, shown: ShortcutTiles.Shown) { lastShown[tile] = shown; touched(tile) }
 
+        /** [touch]'s box: the driving aids' list, or what switching a radio off will cut. */
+        fun openBox(tile: Tile, cuts: List<String>, onNow: (ShortcutTiles.Shown) -> Unit) {
+            this.onNow = onNow
+            if (tile == Tile.AIDS) aidsBox() else radioBox(tile, cuts)
+        }
+        private var onNow: ((ShortcutTiles.Shown) -> Unit)? = null
+
         /** Switching off a radio something uses: what will be cut, then Cancel / Turn off. */
         private fun radioBox(tile: Tile, cuts: List<String>) {
             val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -429,7 +470,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
         private fun actNow(tile: Tile) {
             // The new state at once, as the climate buttons; the car's reading confirms it
-            ShortcutTiles.act(ctx, tile, lastShown[tile])?.let { now -> lastShown[tile] = now; tileViews[tile]?.show(now) }
+            ShortcutTiles.act(ctx, tile, lastShown[tile])?.let { now -> lastShown[tile] = now; tileViews[tile]?.show(now); onNow?.invoke(now) }
             if (tile == Tile.SCREEN || tile == Tile.AA) close(now = false)
             else { main.postDelayed({ refresh() }, 700); main.postDelayed({ refresh() }, 1_800) }
         }
@@ -496,19 +537,8 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         }
 
         @SuppressLint("ViewConstructor")
-        private var powerOffPending = false
-
-        private fun requestPowerOff() {
-            if (powerOffPending) return
-            powerOffPending = true
-            Thread {
-                val sent = CarBridge.powerOffCar()
-                main.post {
-                    powerOffPending = false
-                    if (panel !== this) return@post
-                    if (sent) close(now = false) else Toasts.show(ctx, R.string.power_off_driving)
-                }
-            }.start()
+        private fun requestPowerOff() = powerOff(ctx) { sent ->
+            if (panel === this) { if (sent) close(now = false) else Toasts.show(ctx, R.string.power_off_driving) }
         }
 
         /** A null tile is the edit-only entry for the brightness bar. */
@@ -758,7 +788,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         /** The aids tile follows its list at once. */
         private fun aidsChanged(a: ShortcutTiles.Aids) {
             val now = ShortcutTiles.aidsShown(ctx, a)
-            lastShown[Tile.AIDS] = now; tileViews[Tile.AIDS]?.show(now)
+            lastShown[Tile.AIDS] = now; tileViews[Tile.AIDS]?.show(now); onNow?.invoke(now)
         }
 
         private fun showBox(content: LinearLayout, width: Int) {
@@ -772,8 +802,10 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         }
 
         private fun closeBox() {
-            box?.let { root.removeView(it) }; box = null; aidsRefresh = null
+            val open = box
+            open?.let { root.removeView(it) }; box = null; aidsRefresh = null
             if (zorstControls != null) { zorstControls = null; zorstState = null; zorstIcon = null; syncZorst() }
+            if (boxOnly && open != null) close(now = true)
         }
 
         private fun boxTitle(text: Int) = TextView(ctx).apply {

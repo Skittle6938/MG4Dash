@@ -1984,6 +1984,7 @@
     <string name="sh_arrival">varışta %%%1$d</string>
     <string name="sh_charge_start">Şarjı başlat</string>
     <string name="sh_charge_stop">Şarjı durdur</string>
+    <string name="sc_menu_tile">Kısayol menüsü düğmesi</string>
     <string name="sc_call">Bir kişiyi ara</string>
     <string name="hc_title">Ana ekranınızı seçin</string>
     <string name="hc_simple_t">Yalnızca gerekenler</string>

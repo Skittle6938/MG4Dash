@@ -26,6 +26,10 @@ import app.mg4dash.system.Prefs
 import app.mg4dash.system.TrueSocStore
 import app.mg4dash.system.Units
 import app.mg4dash.weather.WeatherRepo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -306,8 +310,8 @@ class SimpleSlot(private val a: Activity) {
 }
 
 /**
- * The Simple home's three shortcuts (slots 100 to 102 of [Shortcuts]): an app, a Home Assistant action, ADB or a contact
- * to call. Chosen by a long press; an empty one is a quiet +, a touch chooses it.
+ * The Simple home's three shortcuts (slots 100 to 102 of [Shortcuts]): an app, a Home Assistant action, ADB, a contact
+ * to call or a tile of the shortcuts menu (#243), with its state. Chosen by a long press; an empty one is a quiet +, a touch chooses it.
  */
 class SimpleShortcuts(private val a: Activity) {
     private val kit = Kit(a)
@@ -315,10 +319,40 @@ class SimpleShortcuts(private val a: Activity) {
     private val cells = List(COUNT) { FrameLayout(a) }
     val view: LinearLayout = kit.row().apply { cells.forEachIndexed { i, c -> addView(c, kit.lp(0, -1, 1f, l = if (i > 0) 13 else 0)) } }
 
+    /** The menu tiles shown: what shows each one's state. */
+    private val tiles = LinkedHashMap<ShortcutTiles.Tile, MutableList<(ShortcutTiles.Shown) -> Unit>>()
+    /** Their last states, shown at once when the row is built again. */
+    private val states = HashMap<ShortcutTiles.Tile, ShortcutTiles.Shown>()
+
     fun render() {
+        tiles.clear()
         cells.forEachIndexed { n, cell -> fill(n, cell) }
         FadeOutline.applyTo(view)
+        chosen.value = tiles.keys.toSet()
     }
+
+    private val chosen = kotlinx.coroutines.flow.MutableStateFlow<Set<ShortcutTiles.Tile>>(emptySet())
+
+    /**
+     * The menu tiles' states while the home is on screen, as the menu reads them; nothing read without any. Left, they
+     * are forgotten: back here, a touch waits for the first reading rather than act on an old one.
+     */
+    suspend fun follow() = try { followChosen() } finally { states.clear() }
+
+    private suspend fun followChosen() = chosen.collectLatest { set ->
+        if (set.isEmpty()) return@collectLatest
+        try {
+            if (ShortcutTiles.Tile.ZORST in set) app.mg4dash.system.Zorst.listen(a, this) { show(ShortcutTiles.Tile.ZORST, ShortcutTiles.zorst(a)) }
+            while (true) {
+                val read = withContext(Dispatchers.IO) { set.associateWith { Shortcuts.readTile(a, it) } }
+                // A state just touched stays until the car confirms it
+                read.forEach { (t, s) -> show(t, ShortcutTiles.shown(t, s)) }
+                delay(TILES_MS)
+            }
+        } finally { app.mg4dash.system.Zorst.unlisten(this) }
+    }
+
+    private fun show(t: ShortcutTiles.Tile, s: ShortcutTiles.Shown) { states[t] = s; tiles[t]?.forEach { it(s) } }
 
     private fun fill(n: Int, cell: FrameLayout) {
         val slot = FIRST + n; val s = Shortcuts.get(prefs, slot)
@@ -338,12 +372,18 @@ class SimpleShortcuts(private val a: Activity) {
             is Shortcuts.Slot.Ha -> { label.text = s.label; Shortcuts.bindHaState(a, prefs, slot, s, icon, TextView(a)) }
             Shortcuts.Slot.Adb -> { icon.setImageResource(R.drawable.ic_sc_adb); label.text = a.getString(R.string.sc_adb); tintAdb(icon) }
             is Shortcuts.Slot.Call -> { icon.setImageDrawable(Shortcuts.InitialDrawable(a, s.name)); label.text = s.name }
+            // A long name on two lines rather than cut; no "…", which Android put on the first of two lines that hold
+            is Shortcuts.Slot.Menu -> { label.includeFontPadding = false; FitText.apply(label, 28f, 14f, lines = 2, wrapBelow = 20f); label.ellipsize = null }
         }
         cell.addView(kit.panel().apply {
-            contentDescription = label.text
+            if (s is Shortcuts.Slot.Menu) {
+                val paint = { now: ShortcutTiles.Shown? -> paintTile(this, s.tile, icon, label, now) }
+                paint(states[s.tile]); tiles.getOrPut(s.tile) { ArrayList() } += paint
+            } else contentDescription = label.text
             gravity = Gravity.CENTER; setPadding(kit.dp(10), kit.dp(4), kit.dp(10), kit.dp(4)); isClickable = true; isFocusable = true
             addView(icon, LinearLayout.LayoutParams(kit.dp(44), kit.dp(44)))
-            addView(label, kit.lp(-1, -2, t = 2))
+            // The same height for all: the icons stay level
+            addView(label, kit.lp(-1, kit.dp(LABEL_DP), t = 2))
             setOnLongClickListener(edit)
             setOnClickListener {
                 when (s) {
@@ -355,9 +395,20 @@ class SimpleShortcuts(private val a: Activity) {
                         for (ms in longArrayOf(1_500L, 4_000L)) icon.postDelayed({ if (icon.isAttachedToWindow) tintAdb(icon) }, ms)
                     }
                     is Shortcuts.Slot.Call -> app.mg4dash.pages.PhoneActivity.placeCall(a, s.number)
+                    is Shortcuts.Slot.Menu -> ShortcutsPanel.touch(a, s.tile, states[s.tile]) { show(s.tile, it) }
                 }
             }
         }, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    /** A menu tile: its icon for its state, in the selection colour when on; greyed while the car does not answer for it. */
+    private fun paintTile(box: View, tile: ShortcutTiles.Tile, icon: ImageView, label: TextView, s: ShortcutTiles.Shown?) {
+        val known = s?.available == true && !s.disabled
+        icon.setImageResource(ShortcutTiles.icon(tile, s))
+        icon.setColorFilter(when { ShortcutTiles.lit(tile, s) -> Themes.select(a); known -> kit.color(R.color.text_value); else -> kit.color(R.color.text_sub) })
+        ShortcutTiles.word(a, tile, s).let { if (label.text.toString() != it) label.text = it }
+        label.setTextColor(kit.color(if (known) R.color.text_value else R.color.text_sub))
+        box.contentDescription = listOfNotNull(a.getString(tile.label), s?.state?.takeIf { it.isNotEmpty() }).joinToString(", ")
     }
 
     /** Nothing chosen yet: a + on a faint ground, no outline. */
@@ -372,5 +423,5 @@ class SimpleShortcuts(private val a: Activity) {
     private fun tintAdb(icon: ImageView) =
         icon.setColorFilter(if (app.mg4dash.system.AdbSwitch.on(a)) Themes.select(a) else kit.color(R.color.text_value))
 
-    companion object { const val FIRST = 100; const val COUNT = 3 }
+    companion object { const val FIRST = 100; const val COUNT = 3; private const val TILES_MS = 1_500L; private const val LABEL_DP = 42 }
 }

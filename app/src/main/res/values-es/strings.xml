@@ -1984,6 +1984,7 @@
     <string name="sh_arrival">%1$d %% al llegar</string>
     <string name="sh_charge_start">Iniciar la carga</string>
     <string name="sh_charge_stop">Detener la carga</string>
+    <string name="sc_menu_tile">Botón del menú de accesos</string>
     <string name="sc_call">Llamar a un contacto</string>
     <string name="hc_title">Elige tu pantalla de inicio</string>
     <string name="hc_simple_t">Solo lo esencial</string>

@@ -1984,6 +1984,7 @@
     <string name="sh_arrival">%1$d %% at arrival</string>
     <string name="sh_charge_start">Start the charge</string>
     <string name="sh_charge_stop">Stop the charge</string>
+    <string name="sc_menu_tile">Shortcuts menu tile</string>
     <string name="sc_call">Call a contact</string>
     <string name="hc_title">Choose your home screen</string>
     <string name="hc_simple_t">Only the essentials</string>

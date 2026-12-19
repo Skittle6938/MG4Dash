@@ -1984,6 +1984,7 @@
     <string name="sh_arrival">%1$d %% při příjezdu</string>
     <string name="sh_charge_start">Spustit nabíjení</string>
     <string name="sh_charge_stop">Zastavit nabíjení</string>
+    <string name="sc_menu_tile">Dlaždice nabídky zkratek</string>
     <string name="sc_call">Zavolat kontaktu</string>
     <string name="hc_title">Vyberte si domovskou obrazovku</string>
     <string name="hc_simple_t">Jen to podstatné</string>

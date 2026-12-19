@@ -1986,6 +1986,7 @@ sh_limit|Charge limit %1$d %%|Limite de charge %1$d %%|Ladelimit %1$d %%|Límite
 sh_arrival|%1$d %% at arrival|%1$d %% à l'arrivée|%1$d %% bei Ankunft|%1$d %% al llegar|%1$d %% all'arrivo|%1$d %% bij aankomst|varışta %%%1$d|%1$d %% při příjezdu|%1$d %% κατά την άφιξη
 sh_charge_start|Start the charge|Lancer la charge|Laden starten|Iniciar la carga|Avvia la ricarica|Laden starten|Şarjı başlat|Spustit nabíjení|Έναρξη φόρτισης
 sh_charge_stop|Stop the charge|Arrêter la charge|Laden stoppen|Detener la carga|Ferma la ricarica|Laden stoppen|Şarjı durdur|Zastavit nabíjení|Διακοπή φόρτισης
+sc_menu_tile|Shortcuts menu tile|Tuile du menu de raccourcis|Kachel des Schnellzugriff-Menüs|Botón del menú de accesos|Riquadro del menu scorciatoie|Tegel van het snelmenu|Kısayol menüsü düğmesi|Dlaždice nabídky zkratek|Πλακίδιο του μενού συντομεύσεων
 sc_call|Call a contact|Appeler un contact|Kontakt anrufen|Llamar a un contacto|Chiama un contatto|Contact bellen|Bir kişiyi ara|Zavolat kontaktu|Κλήση επαφής
 hc_title|Choose your home screen|Choisissez votre écran d'accueil|Startseite auswählen|Elige tu pantalla de inicio|Scegli la tua schermata home|Kies je startscherm|Ana ekranınızı seçin|Vyberte si domovskou obrazovku|Επιλέξτε την αρχική σας οθόνη
 hc_simple_t|Only the essentials|L'essentiel, rien de plus|Nur das Wesentliche|Solo lo esencial|Solo l'essenziale|Alleen het belangrijkste|Yalnızca gerekenler|Jen to podstatné|Μόνο τα απαραίτητα

@@ -1984,6 +1984,7 @@
     <string name="sh_arrival">%1$d %% κατά την άφιξη</string>
     <string name="sh_charge_start">Έναρξη φόρτισης</string>
     <string name="sh_charge_stop">Διακοπή φόρτισης</string>
+    <string name="sc_menu_tile">Πλακίδιο του μενού συντομεύσεων</string>
     <string name="sc_call">Κλήση επαφής</string>
     <string name="hc_title">Επιλέξτε την αρχική σας οθόνη</string>
     <string name="hc_simple_t">Μόνο τα απαραίτητα</string>

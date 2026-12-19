@@ -214,6 +214,16 @@ object ShortcutTiles {
         }
     }
 
+    /**
+     * The only word beside the icon (the Simple home's shortcuts, #243): its state for a tile that goes through several
+     * (the icon tells which one it is), else its name.
+     */
+    fun word(context: Context, tile: Tile, s: Shown?): String = when {
+        tile in STEPS && s != null && s.available && s.state.isNotEmpty() -> s.state
+        else -> s?.label ?: context.getString(tile.label)
+    }
+    private val STEPS = setOf(Tile.MODE, Tile.CRUISE, Tile.LANE, Tile.PROFILE)
+
     /** Icon of [tile] for the state [s]: padlock open when unlocked, gauge needle on the drive mode (eco left, sport right). */
     fun icon(tile: Tile, s: Shown?): Int {
         // State unknown (not read yet, or not given by the car): the tile's usual icon
@@ -276,6 +286,8 @@ object ShortcutTiles {
         if (!keep) holds.remove(tile)
         return v
     }
+
+    @androidx.annotation.VisibleForTesting internal fun forgetHolds() = holds.clear()
 
     private fun hold(tile: Tile, s: Shown): Shown { holds[tile] = s to System.currentTimeMillis() + HOLD_MS; return s }
 

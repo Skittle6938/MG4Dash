@@ -43,10 +43,13 @@ object SimpleHomeBench {
         car.value = car.value.copy(chargeStatus = 0)
     }
 
+    /** The last home opened, for a test that leaves it. */
+    lateinit var last: org.robolectric.android.controller.ActivityController<MainActivity>
+
     fun open(style: Int = 2, light: Boolean = false, edit: android.content.SharedPreferences.Editor.() -> Unit = {}): MainActivity {
         prefs.raw.edit().clear().putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", 1).putInt("theme_mode", if (light) 2 else 1)
             .putInt("theme_style", style).apply(edit).commit()
-        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().also { last = it }.get()
         idle(); layout(a)
         return a
     }

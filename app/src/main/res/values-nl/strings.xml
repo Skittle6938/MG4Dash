@@ -1984,6 +1984,7 @@
     <string name="sh_arrival">%1$d %% bij aankomst</string>
     <string name="sh_charge_start">Laden starten</string>
     <string name="sh_charge_stop">Laden stoppen</string>
+    <string name="sc_menu_tile">Tegel van het snelmenu</string>
     <string name="sc_call">Contact bellen</string>
     <string name="hc_title">Kies je startscherm</string>
     <string name="hc_simple_t">Alleen het belangrijkste</string>

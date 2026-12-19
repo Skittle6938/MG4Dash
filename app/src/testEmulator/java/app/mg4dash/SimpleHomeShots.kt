@@ -103,6 +103,21 @@ class SimpleHomeShots {
     /** The Simple picture of the home chooser (ui/HomeChooser.kt). */
     @Test fun chooserSimple() { val a = open { putString("sc_102", "ha|light.porch|Porch") }; page(a, Page.CLIMATE); aa(a); save(a, "chooser_simple") }
 
+    /** The shortcuts menu's tiles in the three places (#243), read as the menu reads them, in every style and some languages. */
+    private fun menuTiles(style: Int, light: Boolean) {
+        val sets = listOf(listOf("defrost", "mode", "radar"), listOf("climate", "regen", "seat_heat_l"), listOf("wifi", "lane", "cruise"))
+        for (lang in if (style == 2 && !light) listOf("en", "fr", "de", "el", "tr") else listOf("fr")) sets.forEachIndexed { i, ids ->
+            bench.reset(); RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
+            val a = open(style, light) { ids.forEachIndexed { n, id -> putString("sc_${100 + n}", "menu|$id") }; putBoolean("radar_on", true) }
+            bench.car.value = bench.car.value.copy(defrostRear = true, driveMode = 4, regenLevel = 2, onePedal = 0, seatHeatL = 3, lasMode = 3, hvacOn = true, acOn = true)
+            repeat(4) { bench.idle(); Thread.sleep(60) }
+            save(a, "menu_tiles_${i}_${lang}_${if (style == 2) "soft" else "classic"}${if (light) "_light" else "_dark"}")
+        }
+    }
+    @Test fun menuTilesSoft() = menuTiles(2, false)
+    @Test fun menuTilesSoftLight() = menuTiles(2, true)
+    @Test fun menuTilesClassic() { menuTiles(1, false); menuTiles(1, true) }
+
     @Test fun softDark() = states(2, false)
     @Test fun softLight() = states(2, true)
     @Test fun classicDark() = states(1, false)
