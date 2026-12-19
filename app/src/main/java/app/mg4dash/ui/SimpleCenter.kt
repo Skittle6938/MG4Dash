@@ -73,8 +73,8 @@ class SimpleHeader(private val a: Activity) {
 }
 
 /**
- * The middle of the Simple home (18/12), one thing at a time, by itself: the cable plugged in, the charge or V2L; else
- * MG4Link's Android Auto picture; else the next turn; else the day and the forecast. The Android Auto card stays laid
+ * The middle of the Simple home (18/12), one thing at a time, by itself: the cable plugged in, the charge or V2L; else,
+ * only while a guidance runs (#238), MG4Link's Android Auto picture or the next turn; else the day and the forecast. The Android Auto card stays laid
  * out under the others, always at the same size (its size asks the phone for a picture: no reconnection).
  */
 class SimpleSlot(private val a: Activity) {
@@ -122,9 +122,9 @@ class SimpleSlot(private val a: Activity) {
     private fun choose() {
         val want = when {
             plugged() -> Show.CHARGE
+            nav == null -> Show.WEATHER
             tile.look != ProjectionTileCard.Look.FACE -> Show.AA
-            nav != null -> Show.GUIDANCE
-            else -> Show.WEATHER
+            else -> Show.GUIDANCE
         }
         if (want == now) return
         now = want

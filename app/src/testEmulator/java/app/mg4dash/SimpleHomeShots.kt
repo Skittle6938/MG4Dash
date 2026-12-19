@@ -87,6 +87,7 @@ class SimpleHomeShots {
         home(a).pane.javaClass.getDeclaredMethod("show", Page::class.java, Int::class.java).apply { isAccessible = true }.invoke(home(a).pane, p, 0)
     }
     private fun aa(a: MainActivity) {
+        bench.nav.value = bench.turn; bench.idle()   // the map only while a guidance runs
         bench.look(home(a), ProjectionTileCard.Look.PICTURE)
         home(a).slot.tile.foreground = BitmapDrawable(a.resources, map)
     }

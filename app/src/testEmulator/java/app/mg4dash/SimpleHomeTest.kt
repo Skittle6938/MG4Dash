@@ -68,13 +68,16 @@ class SimpleHomeTest {
         assertEquals(SimpleSlot.Show.WEATHER, s.now)
         bench.nav.value = bench.turn; bench.idle()
         assertEquals(SimpleSlot.Show.GUIDANCE, s.now)
+        // The map only while a guidance runs (#238), although MG4Link still has a picture
         bench.look(home(a), ProjectionTileCard.Look.PICTURE)
+        bench.nav.value = null; bench.idle()
+        assertEquals("guidance over", SimpleSlot.Show.WEATHER, s.now)
+        bench.nav.value = bench.turn; bench.idle()
         assertEquals("the picture over the guidance", SimpleSlot.Show.AA, s.now)
         bench.charging(); bench.idle(); bench.layout(a)
         assertEquals("the cable over all", SimpleSlot.Show.CHARGE, s.now)
         assertTrue(bench.texts(s.view).toString(), "Stop the charge" in bench.texts(s.view))
         bench.car.value = bench.car.value.copy(chargeStatus = 0); bench.nav.value = null; bench.idle()
-        bench.look(home(a), ProjectionTileCard.Look.FACE)
         assertEquals(SimpleSlot.Show.WEATHER, s.now)
     }
 
