@@ -1019,6 +1019,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (!BuildConfig.MOCK) app.mg4dash.ui.CallBanner.attach(this)
         if (closedForMaintenance) { super.onResume(); return }
         super.onResume()
+        app.mg4dash.system.StartPage.homeShown(this)
         app.mg4dash.system.Profiles.onSwitch(onProfileSwitch)
         CarBridge.setForeground(true)
         // The speed camera alerter, on every home style: this profile's switch (its card no longer decides)

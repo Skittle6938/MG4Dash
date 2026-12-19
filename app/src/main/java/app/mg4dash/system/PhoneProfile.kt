@@ -50,6 +50,9 @@ object PhoneProfile {
         if (started) check(context.applicationContext, "after the start profile")
     }
 
+    /** A paired phone may still bring its profile at this start. */
+    fun mayCome(context: Context): Boolean = !decided && !Profiles.manualThisStart && Profiles.list(context).any { it.phoneEnabled }
+
     /** A phone connected now: its profile, once per start. */
     fun check(context: Context, why: String) {
         if (decided) return

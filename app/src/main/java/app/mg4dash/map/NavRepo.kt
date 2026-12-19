@@ -25,7 +25,7 @@ object NavRepo {
     const val ACTION = "com.andrerinas.headunitrevived.NAVIGATION_UPDATE"
     private const val TIMEOUT_MS = 8_000L
     /** After an empty message: MG4Link empties its figures at the stop, but also at a reroute, whose next message comes a second later. */
-    internal const val ENDING_MS = 3_000L
+    internal const val ENDING_MS = 6_000L
 
     /** Manoeuvre types (Android Auto's NextTurnEnum). */
     object Turn {

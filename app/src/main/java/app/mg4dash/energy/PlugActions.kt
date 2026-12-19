@@ -47,9 +47,10 @@ object PlugActions {
 
     /**
      * The live charge page shows the charge being recorded (Q8, 01/12/2026), which starts a moment after the cable: opened
-     * before, it was empty (#240). So the Energy page first, then the live one if the driver is still [onEnergy].
+     * before, it was empty (#240). So the Energy page first, then the live one if the driver is still [onEnergy]: as long
+     * as the cable is in (a charger started by card, a scheduled charge), unplugging ends the wait.
      */
-    internal suspend fun openPages(history: Boolean, live: StateFlow<ChargeSession?>, onEnergy: () -> Boolean, waitMs: Long = CHARGE_WAIT_MS, open: (Class<*>) -> Unit) {
+    internal suspend fun openPages(history: Boolean, live: StateFlow<ChargeSession?>, onEnergy: () -> Boolean, waitMs: Long = Long.MAX_VALUE, open: (Class<*>) -> Unit) {
         if (history && live.value != null) { open(ChargeActivity::class.java); return }
         open(EnergyActivity::class.java)
         if (!history) return

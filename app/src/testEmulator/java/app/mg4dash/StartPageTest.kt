@@ -39,13 +39,32 @@ class StartPageTest {
         assertEquals(Step.OVER, run { home(it).copy(homeInFront = false) }.first)
     }
     @Test fun overForGood() {
-        val ends = listOf<(Seen) -> Seen>({ it.copy(touched = true) }, { it.copy(projection = true) }, { it.copy(call = true) }, { it.copy(plugPage = true) })
+        val ends = listOf<(Seen) -> Seen>({ it.copy(touched = true) }, { it.copy(moving = true) }, { it.copy(homeInFront = false, elsewhere = true) }, { it.copy(projection = true) }, { it.copy(call = true) }, { it.copy(plugPage = true) })
         ends.forEachIndexed { i, end -> assertEquals("case $i", Step.OVER to 1_000L, run { t -> home(t).let { if (t >= 1_000) end(it) else it } }) }
         assertEquals("too late", Step.OVER, StartPage.Watch().step(home(StartPage.WINDOW_MS + 1)))
     }
 
+    /** A paired phone's profile may still come: waited for, not for long. */
+    @Test fun waitsALittleForAPhone() {
+        assertEquals(Step.OPEN to 12_000L, run { home(it).copy(late = it < 12_000) })
+        assertEquals(Step.OPEN to StartPage.LATE_MS, run { home(it).copy(late = true) })
+    }
+
+    /** A screen in front before home ever was: the car starting, not the driver. */
+    @Test fun screensOfTheStart() {
+        assertEquals(Step.OPEN to 6_000L, run { home(it).copy(homeInFront = it >= 4_000, elsewhere = it < 4_000) })
+        assertTrue(StartPage.byItself("com.saicmotor.launcher")); assertTrue(StartPage.byItself("com.saicmotor.hmi.aroundview")); assertFalse(StartPage.byItself(c.packageName))
+    }
+
+    @Test fun aSwitchUnderway() {
+        Profiles.current(c); val f = c.getSharedPreferences(Profiles.FILE, 0)
+        assertFalse(Profiles.switching(c)); f.edit().putString("switching", "a>b").commit(); assertTrue(Profiles.switching(c)); f.edit().remove("switching").commit()
+    }
+
     @Test fun oncePerStart() {
         assertTrue(StartPage.newStart(c, 7)); StartPage.over(c, 7)
+        // MG4Dash's process gone at once: read again from the disk
+        app.mg4dash.system.DataFiles.resetForTest()
         assertFalse("MG4Dash restarted", StartPage.newStart(c, 7)); assertTrue("the next start", StartPage.newStart(c, 8))
         assertFalse("start not known", StartPage.newStart(c, null))
     }

@@ -20,7 +20,7 @@ class PlugPagesTest {
     /** What opens, the recording starting meanwhile or not, the driver still on the Energy page or not. */
     private fun opened(history: Boolean = true, already: Boolean = false, starts: Boolean = true, onEnergy: Boolean = true): List<Class<*>> = runBlocking {
         val live = MutableStateFlow(if (already) session else null); val seen = ArrayList<Class<*>>()
-        val job = async { PlugActions.openPages(history, live, { onEnergy }, waitMs = 200) { seen += it } }
+        val job = async { PlugActions.openPages(history, live, { onEnergy }, waitMs = 60) { seen += it } }
         yield()
         if (!already) assertEquals("nothing recorded yet", listOf<Class<*>>(energy), seen.toList())
         if (starts) live.value = session

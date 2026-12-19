@@ -252,6 +252,9 @@ object Profiles {
     @Volatile var startPending = false
         internal set
 
+    /** A switch underway: the settings shown are still the previous profile's. */
+    fun switching(c: Context): Boolean = store(c).contains("switching")
+
     /** The car link is ready for a profile: connected, its driving mode read (05/12). */
     internal fun linkReady(s: app.mg4dash.car.VehicleState): Boolean = s.connected && s.driveMode != null
 
