@@ -194,4 +194,20 @@ class CarPlayBinderAndSessionTest {
         for (pkg in listOf("com.allgo.remoteui.mediabrowserservice", "com.android.bluetooth", "com.saicmotor.media"))
             assertFalse(pkg, MediaHub.reconnectsWhenEmpty(pkg))
     }
+
+    /** #245: #142's repair after a skip keeps the link to AllGo's player. */
+    @Test
+    fun skipRepairKeepsAllGosPlayer() {
+        @Suppress("UNCHECKED_CAST")
+        val browsers = MediaHub::class.java.getDeclaredField("browserControllers").apply { isAccessible = true }.get(MediaHub)
+            as MutableMap<String, MediaController>
+        val aa = "com.allgo.remoteui.mediabrowserservice"
+        val c = android.media.session.MediaSession(RuntimeEnvironment.getApplication(), "allgo").controller
+        val saved = browsers[aa]
+        browsers[aa] = c
+        try {
+            MediaHub.repairAfterSkip()
+            assertSame("still linked", c, browsers[aa])
+        } finally { if (saved != null) browsers[aa] = saved else browsers.remove(aa) }
+    }
 }

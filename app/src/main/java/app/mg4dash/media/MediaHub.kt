@@ -2354,9 +2354,18 @@ object MediaHub {
     private fun hash(s: String?) = s?.let { Integer.toHexString(it.hashCode()) }
 
     /**
+     * #142's repair: the sessions watched again. AllGo's media browser is never disconnected there any more: the car's
+     * own CarPlay info reads the same player, and the card could stay stuck after it (#245).
+     */
+    internal fun repairAfterSkip() {
+        watched.clear()
+        reevaluate()
+    }
+
+    /**
      * #142: CarPlay's song not changed 4 s after a skip, while the music goes on. Logged with every session of the
-     * player, the lyrics card's state and whether a lyrics request is running; then MG4Dash's link to AllGo's player
-     * is rebuilt (sessions watched again, its media browser reconnected), once a minute at most.
+     * player, the lyrics card's state and whether a lyrics request is running; then its sessions are watched again,
+     * once a minute at most.
      */
     private fun watchCarPlaySkip(what: String) {
         if (!carPlay || current?.let { isAndroidAuto(it.packageName) } != true) return
@@ -2381,9 +2390,7 @@ object MediaHub {
             val now = android.os.SystemClock.uptimeMillis()
             if (now - lastSkipRepairAt < 60_000) return@postDelayed
             lastSkipRepairAt = now
-            watched.clear()
-            if (browserControllers[c.packageName] != null) reconnectBrowser(c.packageName, "#142: same song 4 s after a skip ($verdict)")
-            reevaluate()
+            repairAfterSkip()
         }, 4_000)
     }
 
