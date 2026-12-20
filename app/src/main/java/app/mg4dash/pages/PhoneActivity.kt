@@ -34,8 +34,8 @@ import kotlinx.coroutines.withContext
 /**
  * Phone page: recent calls, contacts with search, keypad.
  * Data comes from the phone connected over Bluetooth (PBAP → ContactsProvider and call
- * log, like the SAIC app); calls go through Telecom's HFP account, and the in-call screen
- * stays the SAIC app's (its InCallService).
+ * log, like the SAIC app); calls go through Telecom's HFP account. The car keeps its own in-call
+ * screen (its InCallService), shrunk to its small card for a call placed here ([SaicPhone.keepBehind]).
  */
 class PhoneActivity : PageActivity() {
     /** Its lists scroll on their own (Grand affichage). */
@@ -73,7 +73,7 @@ class PhoneActivity : PageActivity() {
                     val out = ArrayList<Entry>()
                     while (c.moveToNext() && out.size < max) {
                         val number = c.getString(1) ?: continue
-                        val name = c.getString(0)?.takeIf { it.isNotBlank() } ?: number
+                        val name = app.mg4dash.system.PhoneNumbers.name(ctx, c.getString(0)?.takeIf { it.isNotBlank() } ?: number)
                         val ago = DateUtils.getRelativeTimeSpanString(c.getLong(3), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
                         out.add(Entry(name, number, ago, c.getInt(2)))
                     }
@@ -109,6 +109,7 @@ class PhoneActivity : PageActivity() {
                 if (hfp == null) { app.mg4dash.ui.Toasts.show(ctx, R.string.ph_no_phone, long = true); return }
                 val extras = Bundle().apply { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, hfp) }
                 tm.placeCall(Uri.fromParts("tel", n, null), extras)
+                app.mg4dash.system.SaicPhone.keepBehind(ctx)
                 Log.i("Phone", "call started")
                 // hmi.btcall firmwares: its call screen opened as its own call service does for a call it dials (#213)
                 app.mg4dash.ui.CallBanner.open(ctx)
@@ -144,7 +145,7 @@ class PhoneActivity : PageActivity() {
                         val number = c.getString(1) ?: continue
                         if (!seen.add(name + "|" + number.filter { it.isDigit() })) continue
                         val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(ctx.resources, c.getInt(2), c.getString(3)).toString()
-                        out.add(Entry(name, number, "$label · $number"))
+                        out.add(Entry(app.mg4dash.system.PhoneNumbers.name(ctx, name), number, "$label · ${app.mg4dash.system.PhoneNumbers.show(ctx, number)}"))
                     }
                     out
                 } ?: emptyList()
@@ -194,6 +195,9 @@ class PhoneActivity : PageActivity() {
     private lateinit var recentEmpty: TextView
     private lateinit var contactEmpty: TextView
     private lateinit var dialed: TextView
+    /** What the keypad typed; [dialed] shows it as the country writes it. */
+    private var typed = ""
+    private fun enter(value: String) { typed = value; dialed.text = app.mg4dash.system.PhoneNumbers.show(this, value) }
     private var contacts: List<Entry> = emptyList()
     private lateinit var recentCard: View
     private lateinit var padCard: View
@@ -261,17 +265,17 @@ class PhoneActivity : PageActivity() {
         dialed = kit.text("", 40f, light = true).apply { gravity = Gravity.CENTER; ellipsize = android.text.TextUtils.TruncateAt.START }
         val dRow = kit.row()
         dRow.addView(dialed, kit.lp(0, kit.dp(64), 1f))
-        dRow.addView(kit.roundButton(R.drawable.ic_backspace, 56) { dialed.text = dialed.text.dropLast(1) }.apply {
-            setOnLongClickListener { dialed.text = ""; true }
+        dRow.addView(kit.roundButton(R.drawable.ic_backspace, 56) { enter(typed.dropLast(1)) }.apply {
+            setOnLongClickListener { enter(""); true }
         })
         pad.addView(dRow, kit.lp(-1, -2, t = 4))
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#")
         keys.chunked(3).forEach { rowKeys ->
             val r = kit.row()
             rowKeys.forEachIndexed { i, k ->
-                r.addView(kit.toggleTile(k) { dialed.append(k) }.apply {
+                r.addView(kit.toggleTile(k) { enter(typed + k) }.apply {
                     textSize = 28f
-                    if (k == "0") setOnLongClickListener { dialed.append("+"); true }
+                    if (k == "0") setOnLongClickListener { enter("$typed+"); true }
                 }, kit.lp(0, -1, 1f, l = if (i > 0) 10 else 0))
             }
             pad.addView(r, kit.lp(-1, 0, 1f, t = 10))
@@ -282,7 +286,7 @@ class PhoneActivity : PageActivity() {
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_phone, 0, 0, 0)
             compoundDrawablePadding = kit.dp(12)
             setPadding(kit.dp(24), 0, kit.dp(24), 0)
-            setOnClickListener { call(dialed.text.toString()) }
+            setOnClickListener { call(typed) }
         }, kit.lp(-1, kit.dp(64), t = 12))
 
         body.addView(recent, kit.lp(0, -1, 1f, r = 6))

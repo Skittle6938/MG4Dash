@@ -22,6 +22,7 @@ import app.mg4dash.BuildConfig
 import app.mg4dash.R
 import app.mg4dash.pages.PhoneActivity.Entry
 import app.mg4dash.shortcuts.PhoneFavorites
+import app.mg4dash.system.PhoneNumbers
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.CallBanner
 import app.mg4dash.ui.CarKeyboard
@@ -159,7 +160,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
     }
 
     private fun enter(value: String) { typed = value; update() }
-    private fun selected() = if (b.driver.index != 2) chosen else typed.takeIf { it.isNotBlank() }?.let { Entry(it, it, "") }
+    private fun selected() = if (b.driver.index != 2) chosen else typed.takeIf { it.isNotBlank() }?.let { Entry(PhoneNumbers.show(a, it), it, "") }
 
     private fun choose(entry: Entry) {
         hideKeyboard()
@@ -200,7 +201,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
     private fun slots() = List(PhoneFavorites.count(prefs)) { PhoneFavorites.get(prefs, it) }
 
     private fun refresh() {
-        favourites.set(slots().filterNotNull().map { Entry(it.name, it.number, it.number) }, R.string.sw_fav_pick)
+        favourites.set(slots().filterNotNull().map { Entry(PhoneNumbers.name(a, it.name), it.number, PhoneNumbers.show(a, it.number)) }, R.string.sw_fav_pick)
         update()
     }
 
@@ -256,7 +257,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
         name.text = label
         number.text = if (live?.ringing == true) a.getString(R.string.call_incoming)
             else if (onCall && live?.who != null) a.getString(R.string.call_banner)
-            else entry?.number?.takeIf { !onCall && it != label }.orEmpty()
+            else entry?.let { PhoneNumbers.show(a, it.number) }?.takeIf { !onCall && it != label }.orEmpty()
         val timed = live?.active == true
         number.visibility = if (timed) View.GONE else View.VISIBLE
         timer.visibility = if (timed) View.VISIBLE else View.GONE

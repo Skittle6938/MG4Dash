@@ -173,7 +173,7 @@ object CallBanner {
     /** Who the call is with: the contact's name, else the number, else null ("Call in progress" alone). */
     fun peer(c: Context): String? {
         val n = number(c)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return nameOf(c, n) ?: n
+        return nameOf(c, n) ?: app.mg4dash.system.PhoneNumbers.show(c, n)
     }
 
     /**
@@ -184,7 +184,7 @@ object CallBanner {
     internal fun live(c: Context): LiveCall? {
         val call = hfp.current(c) ?: return if (shown(c)) LiveCall(peer(c), false) else null
         val number = call.number?.trim()?.takeIf { it.isNotEmpty() }
-        return LiveCall(number?.let { nameOf(c, it) ?: it }, call.active, call.ringing, call.since)
+        return LiveCall(number?.let { nameOf(c, it) ?: app.mg4dash.system.PhoneNumbers.show(c, it) }, call.active, call.ringing, call.since)
     }
 
     /** Red pill (both themes), twice the first size: phone icon, the caller over "Call in progress", a hang-up button. */
