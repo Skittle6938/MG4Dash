@@ -256,12 +256,12 @@ class SimpleHomeTest {
         assertEquals(Page.ENERGY, SimplePages.start(prefs))
     }
 
-    /** MG4Radio copies the bar: told that it is on the side and wide. */
+    /** MG4Radio copies the bar: told that it is on the side, wide, and Simple home. */
     @Test fun theBarIsToldToRadio() {
         fun told(style: Int): String { prefs.raw.edit().clear().putInt("home_style", style).putInt("theme_style", 1).commit(); return app.mg4dash.ui.Themes.published(RuntimeEnvironment.getApplication()) }
         val standard = told(0).split(",", ";"); val simple = told(1).split(",", ";")
         assertEquals(standard.size, simple.size)
         val changed = standard.indices.filter { standard[it] != simple[it] }
-        assertTrue("$standard / $simple", changed.size == 2 && changed.all { standard[it] == "0" && simple[it] == "1" })
+        assertTrue("$standard / $simple", changed == listOf(3, 5, 13) && changed.all { standard[it] == "0" && simple[it] == "1" })
     }
 }

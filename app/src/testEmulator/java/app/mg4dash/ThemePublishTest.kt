@@ -39,7 +39,7 @@ class ThemePublishTest {
     @Test fun wideBarOnTheRight() {
         prefs().edit().putBoolean("vertical_dock", true).putBoolean("wide_bar", true).putInt("bar_side", 2).commit()
         val f = Themes.published(app).split(",")
-        assertEquals(12, f.size)
+        assertEquals(14, f.size)
         assertEquals(listOf("1", "0", "1", "1"), bar(f))
     }
 
@@ -75,5 +75,23 @@ class ThemePublishTest {
         assertEquals("1", Themes.published(app).split(",")[11])
         prefs().edit().putInt("home_style", 1).remove("dock_aa_target").commit()
         assertEquals(listOf("", "0"), Themes.published(app).split(",").subList(10, 12))
+    }
+
+    /** The 13th and 14th fields (Soft style and Simple home, for MG4Radio to match the sidebar style). */
+    @Test fun softStyleAndSimpleHome() {
+        // Explicit Classic on Standard home: soft=0, simple=0
+        prefs().edit().putInt("home_style", Prefs.STYLE_STANDARD).putInt("theme_style", 1).commit()
+        assertEquals(listOf("0", "0"), Themes.published(app).split(",").subList(12, 14))
+        // Explicit Soft on Standard home: soft=1, simple=0
+        prefs().edit().putInt("theme_style", 2).commit()
+        assertEquals(listOf("1", "0"), Themes.published(app).split(",").subList(12, 14))
+        // Explicit Classic on Simple home: soft=0, simple=1
+        prefs().edit().putInt("home_style", Prefs.STYLE_SIMPLE).putInt("theme_style", 1).commit()
+        assertEquals(listOf("0", "1"), Themes.published(app).split(",").subList(12, 14))
+        // Default theme_style (0) follows home: Soft on Simple (1, 1), Classic on Standard (0, 0) and Big (0, 0)
+        prefs().edit().putInt("theme_style", 0).putInt("home_style", Prefs.STYLE_SIMPLE).commit()
+        assertEquals(listOf("1", "1"), Themes.published(app).split(",").subList(12, 14))
+        prefs().edit().putInt("home_style", Prefs.STYLE_BIG).commit()
+        assertEquals(listOf("0", "0"), Themes.published(app).split(",").subList(12, 14))
     }
 }

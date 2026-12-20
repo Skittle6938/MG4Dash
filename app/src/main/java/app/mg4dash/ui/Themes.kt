@@ -398,7 +398,7 @@ object Themes {
     /**
      * What Radio Dash reads: background, accent, light, vertical bar, 0, wide bar, bar on the right
      * (the last two for its own bar, Radio Dash #2), AM band allowed (Radio Dash #2, off by default), fog light button hidden by the shortcuts menu, the Android Auto
-     * button's choice and app (MG4Radio #5), Grand affichage (12th, 1 or 0).
+     * button's choice and app (MG4Radio #5), Grand affichage (12th, 1 or 0), Soft style (13th, 1 or 0), Simple home (14th, 1 or 0).
      */
     fun published(context: Context): String {
         val p = Prefs(context)
@@ -410,7 +410,9 @@ object Themes {
             // component (empty otherwise), so Radio Dash names it and opens it through MG4Dash (MG4Radio #5)
             "${Dock.aaChoice(p.dockAaTarget)},${p.dockAaTarget?.takeIf { Dock.aaChoice(it) == 2 } ?: ""}," +
             // 12th: Grand affichage (study v4, step 13), for MG4Radio to follow; published again at each profile switch
-            "${if (p.homeStyle == Prefs.STYLE_BIG) 1 else 0}"
+            "${if (p.homeStyle == Prefs.STYLE_BIG) 1 else 0}," +
+            // 13th, 14th: Soft style and Simple home, so MG4Radio matches the Soft vs Classic sidebar style
+            "${if (p.softStyle) 1 else 0},${if (p.homeStyle == Prefs.STYLE_SIMPLE) 1 else 0}"
     }
 
     /**

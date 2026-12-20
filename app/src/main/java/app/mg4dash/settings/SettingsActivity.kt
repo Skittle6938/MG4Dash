@@ -1741,7 +1741,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** Until a style is chosen it follows the home (Soft on Simple): drawn again at once. */
-    private fun followHome() { if (prefs.softStyle != Soft.on(this) || (prefs.homeStyle == 1) != builtSimple) onThemeChanged() }
+    private fun followHome() {
+        if (prefs.softStyle != Soft.on(this) || (prefs.homeStyle == 1) != builtSimple) onThemeChanged()
+        else app.mg4dash.ui.Themes.publish(this)
+    }
     /** The Simple home chosen when this screen was built: its own rows, the bar on the side. */
     private var builtSimple = false
 

@@ -152,6 +152,7 @@ object CardsEditor {
                     if (chosen == layout) return@show
                     // Another grid of places: home is rebuilt with it, the edit mode opens again over it
                     HomeSlots.choose(prefs, chosen)
+                    Themes.publish(activity)
                     reopen = true
                     close(activity)
                     Themes.recreateSmooth(activity)
