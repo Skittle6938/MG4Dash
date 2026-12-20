@@ -15,8 +15,11 @@ object PhoneNumbers {
     /** [number] as shown; anything that is not a plain number (letters, pauses, codes) stays as it is. */
     fun show(c: Context, number: String): String = show(number, country(c))
 
-    /** A caller's or contact's [name], formatted too when it is only its number. */
-    fun name(c: Context, name: String): String = if (name.count { it.isDigit() } >= 4) show(c, name) else name
+    /** A caller's or contact's [name], formatted too when it is only its [number] (a date or a code is left alone). */
+    fun name(c: Context, name: String, number: String): String = if (isNumber(name, number)) show(c, number) else name
+
+    internal fun isNumber(name: String, number: String): Boolean =
+        name.none { it.isLetter() } && name.any { it.isDigit() } && name.filter { it.isDigit() } == number.filter { it.isDigit() }
 
     internal fun show(number: String, country: String): String {
         if (number.isBlank() || number.any { it.isLetter() || it in "*#,;@" }) return number
@@ -30,10 +33,14 @@ object PhoneNumbers {
 
     /** The car's country: its own language setting's, not MG4Dash's. American English is also the "no country" choice. */
     internal fun country(c: Context): String {
-        val car = AppLanguage.car().country.uppercase()
-        if (car.length == 2 && car != "US") return car
+        val car = AppLanguage.car().country
+        if (car.length == 2 && car.uppercase() != "US") return car.uppercase()
         val phone = c.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-        val network = listOf(phone?.networkCountryIso, phone?.simCountryIso).firstOrNull { it?.length == 2 }?.uppercase()
-        return network ?: car.ifEmpty { "FR" }
+        return pick(car, listOf(phone?.networkCountryIso, phone?.simCountryIso))
+    }
+
+    internal fun pick(car: String, networks: List<String?>): String = when {
+        car.length == 2 && car.uppercase() != "US" -> car.uppercase()
+        else -> networks.firstOrNull { it?.length == 2 }?.uppercase() ?: car.uppercase().ifEmpty { "FR" }
     }
 }

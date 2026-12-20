@@ -73,7 +73,7 @@ class PhoneActivity : PageActivity() {
                     val out = ArrayList<Entry>()
                     while (c.moveToNext() && out.size < max) {
                         val number = c.getString(1) ?: continue
-                        val name = app.mg4dash.system.PhoneNumbers.name(ctx, c.getString(0)?.takeIf { it.isNotBlank() } ?: number)
+                        val name = app.mg4dash.system.PhoneNumbers.name(ctx, c.getString(0)?.takeIf { it.isNotBlank() } ?: number, number)
                         val ago = DateUtils.getRelativeTimeSpanString(c.getLong(3), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
                         out.add(Entry(name, number, ago, c.getInt(2)))
                     }
@@ -145,7 +145,7 @@ class PhoneActivity : PageActivity() {
                         val number = c.getString(1) ?: continue
                         if (!seen.add(name + "|" + number.filter { it.isDigit() })) continue
                         val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(ctx.resources, c.getInt(2), c.getString(3)).toString()
-                        out.add(Entry(app.mg4dash.system.PhoneNumbers.name(ctx, name), number, "$label · ${app.mg4dash.system.PhoneNumbers.show(ctx, number)}"))
+                        out.add(Entry(app.mg4dash.system.PhoneNumbers.name(ctx, name, number), number, "$label · ${app.mg4dash.system.PhoneNumbers.show(ctx, number)}"))
                     }
                     out
                 } ?: emptyList()
@@ -297,6 +297,8 @@ class PhoneActivity : PageActivity() {
     override fun onResume() {
         super.onResume()
         if (closedForMaintenance) return
+        // Back from the 360° view or another screen: SAIC's phone opens its full window again
+        if (!BuildConfig.MOCK) app.mg4dash.system.SaicPhone.pageBack(this)
         load()
         contentResolver.registerContentObserver(ContactsContract.AUTHORITY_URI, true, observer)
         contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer)

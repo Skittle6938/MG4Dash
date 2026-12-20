@@ -143,11 +143,13 @@ object PhoneFavorites {
                 }
             }
             remember(prefs, book)
+            val labels = book.map { "${it.name}  ·  ${app.mg4dash.system.PhoneNumbers.show(activity, it.number)}" }
+            // Found by its digits too, typed without the spaces shown
+            val digits = book.map { it.number.filter(Char::isDigit) }
             main.post {
                 if (activity.isFinishing) return@post
                 if (book.isEmpty()) { app.mg4dash.ui.Toasts.show(activity, R.string.ph_no_contacts, long = true); return@post }
-                val labels = book.map { "${it.name}  ·  ${app.mg4dash.system.PhoneNumbers.show(activity, it.number)}" }
-                Shortcuts.searchList(activity, activity.getString(R.string.ph_contacts), labels) { w -> onPick(book[w]) }
+                Shortcuts.searchList(activity, activity.getString(R.string.ph_contacts), labels, digits) { w -> onPick(book[w]) }
             }
         }
     }

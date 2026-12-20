@@ -3,6 +3,7 @@ package app.mg4dash
 import app.mg4dash.system.PhoneNumbers
 import app.mg4dash.system.SaicPhone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,9 +32,18 @@ class PhoneNumbersTest {
     }
 
     @Test fun aNameThatIsANumberToo() {
+        assertTrue(PhoneNumbers.isNumber("061-234-5678", "0612345678"))
+        for (n in listOf("Garage 24", "Claire Martin", "12/04/1985", "2024 - 75")) assertFalse(n, PhoneNumbers.isNumber(n, "0612345678"))
         val c = RuntimeEnvironment.getApplication()
-        assertEquals("Garage 24", PhoneNumbers.name(c, "Garage 24"))
-        assertEquals("Claire Martin", PhoneNumbers.name(c, "Claire Martin"))
+        assertEquals("12/04/1985", PhoneNumbers.name(c, "12/04/1985", "0612345678"))
+    }
+
+    @Test fun theCarsCountryFirst() {
+        assertEquals("FR", PhoneNumbers.pick("fr", listOf("de")))
+        // American English on a car sold in Europe: the network's country
+        assertEquals("DE", PhoneNumbers.pick("US", listOf("", "de")))
+        assertEquals("US", PhoneNumbers.pick("US", listOf(null, "")))
+        assertEquals("FR", PhoneNumbers.pick("", emptyList()))
     }
 
     private fun run(callAt: Long, over: Long = Long.MAX_VALUE): Pair<Int, Long> {
@@ -44,12 +54,12 @@ class PhoneNumbersTest {
 
     @Test fun theWindowIsShrunkFromTheCallsFirstMoment() {
         val (n, first) = run(callAt = 700)
-        assertTrue("$first", first in 700..720)
-        assertEquals((SaicPhone.BURST_MS / SaicPhone.STEP_MS).toInt() + 1, n)
+        assertEquals("before Telecom counts the call", 0L, first)
+        assertEquals(((700 + SaicPhone.BURST_MS) / SaicPhone.STEP_MS).toInt() + 1, n)
     }
 
-    @Test fun nothingSentWithoutACallNorAfterIt() {
-        assertEquals(0, run(callAt = Long.MAX_VALUE).first)
-        assertTrue(run(callAt = 0, over = 300).first in 10..30)
+    @Test fun endsWithoutACallAndWithIt() {
+        assertEquals((SaicPhone.WAIT_MS / SaicPhone.STEP_MS).toInt() + 1, run(callAt = Long.MAX_VALUE).first)
+        assertEquals(15, run(callAt = 0, over = 300).first)
     }
 }

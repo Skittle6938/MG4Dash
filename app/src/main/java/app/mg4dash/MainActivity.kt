@@ -2787,7 +2787,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 setColorFilter(color(if (fav == null) R.color.text_title else R.color.accent_energy))
             }, LinearLayout.LayoutParams((icon * d).toInt(), (icon * d).toInt()))
             if (fav != null) cell.addView(TextView(this).apply {
-                text = fav.name; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER
+                text = app.mg4dash.system.PhoneNumbers.name(this@MainActivity, fav.name, fav.number); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER
                 setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ((if (twoRows) 4 else 8) * d).toInt() })
             target.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply {

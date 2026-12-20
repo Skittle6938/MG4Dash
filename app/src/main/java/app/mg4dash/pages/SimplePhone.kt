@@ -201,12 +201,12 @@ internal class SimplePhone(private val a: PhoneActivity) {
     private fun slots() = List(PhoneFavorites.count(prefs)) { PhoneFavorites.get(prefs, it) }
 
     private fun refresh() {
-        favourites.set(slots().filterNotNull().map { Entry(PhoneNumbers.name(a, it.name), it.number, PhoneNumbers.show(a, it.number)) }, R.string.sw_fav_pick)
+        favourites.set(slots().filterNotNull().map { Entry(PhoneNumbers.name(a, it.name, it.number), it.number, PhoneNumbers.show(a, it.number)) }, R.string.sw_fav_pick)
         update()
     }
 
     private fun pickSlot(pick: (Int) -> Unit) {
-        val labels = slots().mapIndexed { i, f -> "${i + 1}    " + (f?.name ?: "—") }
+        val labels = slots().mapIndexed { i, f -> "${i + 1}    " + (f?.let { PhoneNumbers.name(a, it.name, it.number) } ?: "—") }
         Windows.pick(a, a.getString(R.string.simple_fav), labels, onPick = pick)
     }
 

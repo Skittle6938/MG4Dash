@@ -203,7 +203,7 @@ object Shortcuts {
                 showAdb(activity, state, null)
             }
             is Slot.Call -> {
-                icon.setImageDrawable(InitialDrawable(activity, slot.name)); label.text = slot.name
+                icon.setImageDrawable(InitialDrawable(activity, slot.name)); label.text = app.mg4dash.system.PhoneNumbers.name(activity, slot.name, slot.number)
             }
             is Slot.Menu -> {
                 icon.setImageResource(slot.tile.icon); icon.setColorFilter(kit.color(R.color.text_value))
@@ -294,7 +294,7 @@ object Shortcuts {
     private fun pickCall(activity: Activity, onPick: (Slot.Call) -> Unit) {
         val favs = PhoneFavorites.all(Prefs(activity))
         if (favs.isEmpty()) { PhoneFavorites.pick(activity) { e -> onPick(Slot.Call(e.number, e.name)) }; return }
-        app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_call), favs.map { it.name },
+        app.mg4dash.ui.Windows.pick(activity, activity.getString(R.string.sc_call), favs.map { app.mg4dash.system.PhoneNumbers.name(activity, it.name, it.number) },
             favs.map { InitialDrawable(activity, it.name) }) { w -> onPick(Slot.Call(favs[w].number, favs[w].name)) }
     }
 
@@ -506,12 +506,13 @@ object Shortcuts {
 
     /**
      * List with a search field filtering as you type (ignoring accents
-     * and case; several words = all must appear). Returns the original index.
+     * and case; several words = all must appear), [also]: what each line is found by besides its label. Returns the
+     * original index.
      */
-    fun searchList(activity: Activity, title: String, labels: List<String>, onPick: (Int) -> Unit) {
+    fun searchList(activity: Activity, title: String, labels: List<String>, also: List<String>? = null, onPick: (Int) -> Unit) {
         val kit = Kit(activity)
         fun norm(t: String) = app.mg4dash.system.SearchText.key(t)
-        val keys = labels.map { norm(it) }
+        val keys = labels.mapIndexed { i, l -> norm(if (also == null) l else "$l ${also[i]}") }
         var shown = labels.indices.toList()
         // Close lines: as many as possible stay visible above the keyboard (#93)
         val adapter = object : android.widget.ArrayAdapter<String>(activity, android.R.layout.simple_list_item_1, labels.toMutableList()) {

@@ -32,33 +32,54 @@ object SaicPhone {
         if (applies(context)) shrink(context)
     }
 
-    /** One command every [STEP_MS], from the moment Telecom has the call and for [BURST_MS]; gives up after [WAIT_MS]. */
+    /** One command every [STEP_MS], at once and until [BURST_MS] after Telecom has the call; given up after [WAIT_MS]. */
     internal const val STEP_MS = 20L
     internal const val BURST_MS = 1_500L
-    internal const val WAIT_MS = 8_000L
+    internal const val WAIT_MS = 4_000L
+
+    /** The call in progress was placed by MG4Dash (until no call is seen when a page comes back). */
+    @Volatile private var ours = false
 
     /**
      * A call was just placed by MG4Dash: its own page stays in front. The phone opens its full-screen window when its
      * service hears of the call; the same service handles our commands on the same thread, does nothing while that window
-     * is not there, and once shrunk the call stays a small card until it ends (PhonePresenter.shrinkBTCallingWindow).
+     * is not there, and once shrunk the call stays a small card (PhonePresenter.shrinkBTCallingWindow), until it ends or
+     * the 360° view closes ([pageBack]). It opens the window while the call is still connecting, before Telecom counts it
+     * as a call: the commands start at once.
      */
     fun keepBehind(context: Context) {
         if (!applies(context)) return
+        ours = true
+        burstFor(context)
+    }
+
+    /** MG4Dash's Phone page in front again: a call placed here shrinks once more, SAIC's window reopens after the 360° view. */
+    fun pageBack(context: Context) {
+        if (!ours || !applies(context)) return
+        if (inCall(context)) burstFor(context) else ours = false
+    }
+
+    private fun burstFor(context: Context) {
         val app = context.applicationContext
         Thread({
             val sent = burst({ inCall(app) }, { shrink(app) })
-            Log.i(TAG, if (sent > 0) "call placed here: SAIC's window shrunk ($sent commands)" else "call placed here: no call seen")
+            Log.i(TAG, "call placed here: SAIC's window asked to shrink ($sent commands)")
         }, "call-behind").start()
     }
 
-    /** The commands sent: none until [calling], then every [STEP_MS]; stopped with the call. */
+    /** The number of commands sent, one every [STEP_MS]; stopped with the call. */
     internal fun burst(calling: () -> Boolean, shrink: () -> Unit, now: () -> Long = android.os.SystemClock::elapsedRealtime, sleep: (Long) -> Unit = Thread::sleep): Int {
         val from = now()
-        while (!calling()) { if (now() - from > WAIT_MS) return 0; sleep(STEP_MS) }
-        val seen = now()
+        var seen = -1L
         var sent = 0
-        while (now() - seen <= BURST_MS && (sent % 10 != 0 || calling())) { shrink(); sent++; sleep(STEP_MS) }
-        return sent
+        while (true) {
+            val on = calling()
+            if (on && seen < 0) seen = now()
+            if (seen < 0 && now() - from > WAIT_MS) return sent
+            if (seen >= 0 && (!on || now() - seen > BURST_MS)) return sent
+            shrink(); sent++
+            sleep(STEP_MS)
+        }
     }
 
     @android.annotation.SuppressLint("MissingPermission")

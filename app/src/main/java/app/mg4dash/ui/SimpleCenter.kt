@@ -371,7 +371,7 @@ class SimpleShortcuts(private val a: Activity) {
             // Its state is told by the icon's colour: no room for a third line
             is Shortcuts.Slot.Ha -> { label.text = s.label; Shortcuts.bindHaState(a, prefs, slot, s, icon, TextView(a)) }
             Shortcuts.Slot.Adb -> { icon.setImageResource(R.drawable.ic_sc_adb); label.text = a.getString(R.string.sc_adb); tintAdb(icon) }
-            is Shortcuts.Slot.Call -> { icon.setImageDrawable(Shortcuts.InitialDrawable(a, s.name)); label.text = s.name }
+            is Shortcuts.Slot.Call -> { icon.setImageDrawable(Shortcuts.InitialDrawable(a, s.name)); label.text = app.mg4dash.system.PhoneNumbers.name(a, s.name, s.number) }
             // A long name on two lines rather than cut; no "…", which Android put on the first of two lines that hold
             is Shortcuts.Slot.Menu -> { label.includeFontPadding = false; FitText.apply(label, 28f, 14f, lines = 2, wrapBelow = 20f); label.ellipsize = null }
         }
