@@ -948,6 +948,7 @@
     <string name="tu_bar_3">Sol veya sağ kenardan içeri tek parmakla kaydırma: telefon bağlıyken Android Auto’yu açar.</string>
     <string name="tu_climate_t">Klima</string>
     <string name="tu_climate_1">Sıcaklığa dokunun: Klima sayfası. Ona veya fana uzun basın: klima ayarları (kalibrasyon). A/C’ye uzun bas: aralıklı A/C.</string>
+    <string name="tu_climate_simple">Sıcaklığa dokunun: Klima sayfası. Ona uzun basın: klima ayarları (kalibrasyon). A/C’ye uzun bas: aralıklı A/C.</string>
     <string name="tu_climate_2">En düşük fanda −: klima kapanır. − / + uzun bas: en düşük / en yüksek hız.</string>
     <string name="tu_energy_t">Enerji</string>
     <string name="tu_energy_1">KERS bölümüne dokun: rejenerasyon seviyesi; uzun bas: tek pedal sürüş.</string>
@@ -2047,6 +2048,6 @@
     <string name="tu_pages_1">Klima, Telefon, Enerji ve Araç: alttaki bir sekmeye dokunun veya yan bölmeyi kaydırın.</string>
     <string name="tu_pages_2">Tam sayfaya dönmek için, tek tek: Ayarlar › Ana ekran › Sayfa düzeni.</string>
     <string name="tu_quick_t">Üç kısayol</string>
-    <string name="tu_quick_1">Medyanın altında. Seçmek için birine uzun basın: bir kişi, bir uygulama, bir Home Assistant eylemi veya kısayol menüsünden bir kutucuk.</string>
+    <string name="tu_quick_1">Medyanın altında. Seçmek için birine uzun basın: bir kişi, bir uygulama, bir Home Assistant eylemi veya kısayol menüsünden bir düğme.</string>
     <string name="tu_climate_3">Klima sayfası: direksiyon ısıtmalıysa ortasındaki düğme ısıtmayı açar veya kapatır.</string>
 </resources>

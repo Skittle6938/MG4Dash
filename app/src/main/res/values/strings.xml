@@ -948,6 +948,7 @@
     <string name="tu_bar_3">One finger sliding in from the left or right edge: open Android Auto, when a phone is connected.</string>
     <string name="tu_climate_t">Climate</string>
     <string name="tu_climate_1">Touch the temperature: Climate page. Long press it or the fan: the climate’s settings (calibration). Long press A/C: intermittent A/C.</string>
+    <string name="tu_climate_simple">Touch the temperature: Climate page. Long press it: the climate’s settings (calibration). Long press A/C: intermittent A/C.</string>
     <string name="tu_climate_2">Fan − at the lowest speed: climate off. Long press − / +: lowest / highest speed.</string>
     <string name="tu_energy_t">Energy</string>
     <string name="tu_energy_1">Touch a KERS segment: regeneration level; long press: one-pedal driving.</string>
@@ -963,7 +964,7 @@
     <string name="tu_widget_t">Widgets with several cards</string>
     <string name="tu_widget_1">Swipe left / right: next card (trip, power, phone, weather…).</string>
     <string name="tu_widget_2">Long press a phone shortcut to change it.</string>
-    <string name="tu_widget_3">Long press a widget for its settings (radar, app, climate, energy, tyres on the energy flow…).</string>
+    <string name="tu_widget_3">Long press a widget for its settings (speed cameras, app, climate, energy, tyres on the energy flow…).</string>
     <string name="tu_end_t">That\'s it!</string>
     <string name="tu_end_1">You can see this tour again in Settings › Home.</string>
     <string name="tu_skip">Skip</string>

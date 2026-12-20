@@ -948,6 +948,7 @@
     <string name="tu_bar_3">Un dedo deslizado desde el borde izquierdo o derecho: abrir Android Auto, cuando hay un teléfono conectado.</string>
     <string name="tu_climate_t">Climatización</string>
     <string name="tu_climate_1">Toque la temperatura: página Clima. Pulsación larga en ella o en el ventilador: ajustes del clima (calibración). Pulsación larga en A/C: A/C intermitente.</string>
+    <string name="tu_climate_simple">Toque la temperatura: página Clima. Pulsación larga en ella: ajustes del clima (calibración). Pulsación larga en A/C: A/C intermitente.</string>
     <string name="tu_climate_2">Ventilador − al mínimo: clima apagado. Pulsación larga en − / +: velocidad mínima / máxima.</string>
     <string name="tu_energy_t">Energía</string>
     <string name="tu_energy_1">Toca un segmento KERS: nivel de regeneración; pulsación larga: conducción con un pedal.</string>
@@ -2047,6 +2048,6 @@
     <string name="tu_pages_1">Clima, Teléfono, Energía y Vehículo: toca una pestaña abajo o desliza un panel lateral.</string>
     <string name="tu_pages_2">Volver a una página completa, una por una: Ajustes › Inicio › Diseño de las páginas.</string>
     <string name="tu_quick_t">Los tres accesos directos</string>
-    <string name="tu_quick_1">Debajo de la música. Pulsación larga en uno para elegirlo: un contacto, una aplicación, una acción de Home Assistant o un mosaico del menú de accesos directos.</string>
+    <string name="tu_quick_1">Debajo de la música. Pulsación larga en uno para elegirlo: un contacto, una aplicación, una acción de Home Assistant o un botón del menú de accesos.</string>
     <string name="tu_climate_3">Página Clima: si el volante es calefactado, el botón de su centro enciende o apaga el calor.</string>
 </resources>

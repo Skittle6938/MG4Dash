@@ -948,6 +948,7 @@
     <string name="tu_bar_3">Jeden prst přetažený od levého nebo pravého okraje: otevře Android Auto, když je připojen telefon.</string>
     <string name="tu_climate_t">Klimatizace</string>
     <string name="tu_climate_1">Klepněte na teplotu: stránka Klimatizace. Dlouhé podržení na ní nebo na ventilátoru: nastavení klimatizace (kalibrace). Dlouhé podržení A/C: přerušovaná A/C.</string>
+    <string name="tu_climate_simple">Klepněte na teplotu: stránka Klimatizace. Dlouhé podržení na ní: nastavení klimatizace (kalibrace). Dlouhé podržení A/C: přerušovaná A/C.</string>
     <string name="tu_climate_2">Ventilátor − na nejnižší rychlosti: klimatizace vypnuta. Dlouhé podržení − / +: nejnižší / nejvyšší rychlost.</string>
     <string name="tu_energy_t">Energie</string>
     <string name="tu_energy_1">Dotkněte se segmentu KERS: úroveň rekuperace; dlouhé podržení: jízda jedním pedálem.</string>

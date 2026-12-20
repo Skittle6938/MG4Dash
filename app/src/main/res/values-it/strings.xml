@@ -948,6 +948,7 @@
     <string name="tu_bar_3">Un dito trascinato dal bordo sinistro o destro: apre Android Auto, quando un telefono è collegato.</string>
     <string name="tu_climate_t">Climatizzazione</string>
     <string name="tu_climate_1">Tocca la temperatura: pagina Clima. Pressione lunga su di essa o sulla ventola: impostazioni del clima (calibrazione). Pressione lunga su A/C: A/C intermittente.</string>
+    <string name="tu_climate_simple">Tocca la temperatura: pagina Clima. Pressione lunga su di essa: impostazioni del clima (calibrazione). Pressione lunga su A/C: A/C intermittente.</string>
     <string name="tu_climate_2">Ventola − al minimo: clima spento. Pressione lunga su − / +: velocità minima / massima.</string>
     <string name="tu_energy_t">Energia</string>
     <string name="tu_energy_1">Tocca un segmento KERS: livello di rigenerazione; pressione lunga: guida a un pedale.</string>

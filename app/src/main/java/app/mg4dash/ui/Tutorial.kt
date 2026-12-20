@@ -226,7 +226,11 @@ object Tutorial {
             step.lines.forEach { l ->
                 // The heated wheel's button is on the full Climate page
                 if (l == R.string.tu_climate_3 && Prefs(context).let { it.simpleLayout(it.climateLayout) }) return@forEach
-                bubble.addView(text("•  " + context.getString(l), 25f, Themes.color(context, R.color.text_value)),
+                val simple = Prefs(context).homeStyle == Prefs.STYLE_SIMPLE
+                // The Simple home's energy pane has no KERS segment, and its fan no long press
+                if (simple && l == R.string.tu_energy_1) return@forEach
+                val line = if (simple && l == R.string.tu_climate_1) R.string.tu_climate_simple else l
+                bubble.addView(text("•  " + context.getString(line), 25f, Themes.color(context, R.color.text_value)),
                     LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
             }
             val bottom = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

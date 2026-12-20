@@ -76,7 +76,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
             else -> CallBanner.hangUp(a)
         }
     }
-    private val decline = b.button(R.string.call_decline) { CallBanner.hangUp(a) }.apply { visibility = View.GONE }
+    private val decline = b.button(R.string.call_decline) { if (settled) CallBanner.hangUp(a) }.apply { visibility = View.GONE }
     private val bt = b.label(0, 39f, lines = 2).apply { gravity = Gravity.CENTER }
     private val total = b.Line(R.string.ph_contacts, R.drawable.ic_sc_profile)
     private val log = b.Line(R.string.simple_recent, R.drawable.ic_chrono)

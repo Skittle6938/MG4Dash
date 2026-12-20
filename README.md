@@ -109,7 +109,7 @@ To help support your firmware, open Settings › **System**, turn on *Advanced*,
 
 The default home screen (*Standard* style, *Full* layout) shows, from left to right:
 
-- **The bar**: Settings, Android Auto, Phone, Climate, Energy, Vehicle and Home, vertical on the driver's side by default. Each icon also has a long press or a double tap, see [Gestures](#gestures).
+- **The bar**: Settings, Android Auto, Phone, Climate, Energy, Vehicle and Home, vertical on the driver's side by default. Each icon also has a long press, see [Gestures](#gestures).
 - **Climate**: set temperature and outside temperature (with a snowflake at 3 °C or below: risk of ice), fan, power, A/C, AUTO, ECO, air directions and recirculation, and heated seats and wheel on equipped cars.
 - **Energy**: battery % to the tenth, range, average consumption, drive mode and the regeneration gauge (*KERS*).
 - **App card**: the OpenStreetMap map following the car, or another app of your choice.
@@ -283,7 +283,7 @@ The **bar** can be vertical on the driver's side (default), forced left or right
 
 Slide one finger down from the very top of the screen. The panel follows the finger, over every MG4Dash screen and over other apps, Android Auto included. Slide it back up or touch beside it to close it.
 
-- Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, heated wheel, left and right heated seats (with their level), doors, charge lock, V2L, lane keeping and ACC / TJA (one icon per mode, on cars that have them), screen off, cut Android Auto, profile, large display. Tiles the car does not support are not offered.
+- Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, heated wheel, left and right heated seats (with their level), doors, charge lock, V2L, lane keeping and ACC / TJA (one icon per mode, on cars that have them), screen off, cut Android Auto, profile, large display, speed cameras, Wi-Fi, Bluetooth, towing mode (cars with parking sensors) and the engine sound of MG4Zorst when it is installed. Tiles the car does not support are not offered.
 - **Long press** the menu to choose its tiles. In this edit mode, the brightness bar is a tile of its own: touch it to hide or show the bar.
 - **Screen brightness** under the tiles, with **AUTO** (see [brightness](#look-themes-colours-and-brightness)).
 - Settings › **Home** › *Shortcuts menu* (on by default, shown with *Advanced* on, the same for all profiles) also hides MG's fog light button with an overlay, from the head unit's next start, and gives its corner back to the bar.
@@ -323,7 +323,7 @@ Place the optional **Lyrics** card from the home screen's edit mode. When a song
 
 ![Climate page](docs/screenshots/climate.png)
 
-The car's real dashboard, with the air flowing from its vents: orange when it heats, blue when it cools, faster as the fan goes up. Touch the windscreen, face or feet to choose where the air goes. The glass panels hold the temperature and fan on the driver's side, and AUTO, A/C, ECO, recirculation and defrost on the other. On equipped cars the front seats and the steering wheel glow with their heat, the seats with their level; a touch on the wheel, or on the button at its centre, turns its heat on or off. The buttons are told by icons, the same size in every language. A long press on the picture switches between left- and right-hand drive. In the light theme it is a day picture. Open it from the temperature area of the climate card.
+The car's real dashboard, with the air flowing from its vents: orange when it heats, blue when it cools, faster as the fan goes up. Touch the windscreen, face or feet to choose where the air goes. The glass panels hold the temperature and fan on the driver's side, and AUTO, A/C, ECO, recirculation and defrost on the other. On equipped cars the front seats and the steering wheel glow with their heat, the seats with their level; a touch on the wheel, or on the button at its centre, turns its heat on or off. The buttons are told by icons, the same size in every language. A long press on the picture switches between left- and right-hand drive. In the light theme it is a day picture. Open it from the bar's fan button or the temperature area of the climate card.
 
 ![Climate page, light theme](docs/screenshots/climate_light.png)
 
@@ -365,14 +365,14 @@ The **battery** line under the car estimates the battery's health: while driving
 
 Every AC and DC charge and every V2L session is recorded (energy card's long press › *Record charges*, on by default): its power curve, kWh, 10 → 80 % time, place (the nearest charging station from OpenStreetMap, else the address) and price (the Trips page's kWh price by default; per kWh, total paid or free for a given charge, asked on the card at the start of a fast charge).
 
-- **While charging**, the energy card shows the live curve; a tap opens the charge page: power by battery level or over time, with the last charge at the same place dashed, and a button to start or stop the charge. With the three-pane Energy page, *Stop the charge* asks first.
+- **While charging**, the energy card shows the live curve; a tap opens the charge page: power by battery level or over time, with the last charge at the same place dashed, and a button to start or stop the charge. With the three-pane Energy page, this button stops the charge after a question, and otherwise opens the Energy page.
 - **Energy page › Charges**: the live charge and the last ones; *Whole history* opens the **Charge history**: sessions as cards to slide, filtered by fast, slow or V2L, and a month calendar. Each session can be renamed, priced or deleted.
 
 ### Vehicle
 
 ![Vehicle page](docs/screenshots/vehicle.png)
 
-Your car in the centre, in your colours: touch it for the other view (three-quarter or profile), long press it for **Colours and style** (version, wheels, black roof, MG and fun colours, liveries). Tyre pressures and temperatures hang under the wheels. As on the Car card, the indicators blink, the stop lights come on when you brake and the wheels turn with the car's speed. A label below each reading marks pressures under 2.40 bar in amber and under 2.20 bar in red. Warnings from the vehicle appear in red as “TPMS · Check”. Top right, the gear engaged (P R N D), with the parking brake telltale in P. The daytime running lights always glow softly; with the lights on, in the dark theme, the headlights, the rear lamp and the light on the road ahead come on too. On the left, drive mode, steering and brake pedal (Custom mode), regeneration and one-pedal driving, energy saving, lane keeping (only the modes the car offers for this model), emergency braking, cruise control (ACC or TJA), sign recognition and drowsiness warning, each changed with a touch, on the cars that have them. A cable plugged in for charging or V2L shows going into the charge port, in both views. On the right, range, today's trips, the car's state, and the running apps of the head unit (tap the head unit section). Right of the car, a padlock locks or unlocks the doors, and a toggle closes (up) or opens (down) all the windows, with Stop between them; the windows go down in the car's doors as they open. Where the firmware has no windows access, only the padlock stays.
+Your car in the centre, in your colours: touch it for the other view (three-quarter or profile), long press it for **Colours and style** (version, wheels, black roof, MG and fun colours, liveries). Tyre pressures and temperatures hang under the wheels. As on the Car card, the indicators blink, the stop lights come on when you brake and the wheels turn with the car's speed. A label below each reading marks pressures under 2.40 bar in amber and under 2.20 bar in red. Warnings from the vehicle appear in red as “TPMS · Check”. Top right, the gear engaged (P R N D), with the parking brake telltale in P. The daytime running lights always glow softly; with the lights on, in the dark theme, the headlights, the rear lamp and the light on the road ahead come on too. On the left, drive mode, steering and brake pedal (Custom mode), regeneration and one-pedal driving, energy saving, lane keeping (only the modes the car offers for this model), emergency braking, cruise control (ACC or TJA), sign recognition and drowsiness warning, each changed with a touch, on the cars that have them. A cable plugged in for charging or V2L shows going into the charge port, in both views. On the right, range, today's trips, the car's state, and the running apps of the head unit (tap the head unit section). Right of the car, a padlock locks or unlocks the doors, and a toggle closes (up) or opens (down) all the windows, with Stop between them and *C* (*Memo* on the three-pane page) for the position you saved; the windows go down in the car's doors as they open. Where the firmware has no windows access, only the padlock stays.
 
 ![Vehicle page, light theme](docs/screenshots/vehicle_light.png)
 
@@ -401,7 +401,7 @@ Tap the **gear** on the bar. Settings has four tabs, and the last one used opens
 | **Home** | Home style and layout, edit the layout and the cards, the gesture tour, the bar (position, wide bar), page layouts; *Advanced*: cards offered, shortcuts menu, page opened at startup (for each profile) |
 | **Look** | Light, dark or automatic, background and button colours (24 each), brightness, [background pictures and startup screen](#background-pictures-and-startup-screen), startup sound; *Advanced*: night after sunset, panel outline, the learnt brightness curve |
 | **Car** | One row each, with what is set now: climate, windows, steering wheel stars, speed cameras, energy and charging, battery, media and radio, weather, Home Assistant |
-| **System** | *Language and formats*, 4G data, replace SAIC home, maintenance mode, updates, settings backup; *Advanced*: MG4Dash keyboard, beta versions, uninstalling, what the backup includes, diagnostics (compatibility test, log, storage and *Clean now*, *Limit the car's own system logs*, ADB) |
+| **System** | *Language and formats*, 4G data, replace SAIC home, maintenance mode, updates, settings backup; *Advanced*: MG4Dash keyboard, beta versions, uninstalling, what the backup includes, diagnostics (compatibility test, log, storage and *Clean now*, *Limit the car's own system logs*) |
 
 | Home | Look |
 |---|---|
@@ -574,7 +574,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 | Pinch with two fingers | home screen | choose the cards |
 | One finger down from the top | anywhere | shortcuts menu |
 | One finger in from the left or right edge | anywhere | Android Auto, when a phone is connected |
-| Double tap | Android Auto button | cut / restore the phone connection |
+| Touch | *Cut Android Auto* tile of the shortcuts menu | cut / restore the phone connection |
 | Long press | Android Auto button | Android Auto, CarPlay or another app |
 | Long press | gear | the car's settings |
 | Swipe | a card place | next card |

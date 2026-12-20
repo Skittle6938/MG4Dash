@@ -50,7 +50,9 @@ class PagesReadmeShots {
             root.layout(0, 0, 1920, 720)
             return Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
         }
-        draw(); settle(root, 6_000); draw()
+        draw(); settle(root, 6_000)
+        // The car's appearance, and the labels that follow it, move on from one drawing to the next
+        repeat(12) { draw(); Thread.sleep(60); shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS) }
         File(File("build/screenshots").apply { mkdirs() }, name).outputStream().use { draw().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

@@ -109,7 +109,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 
 L'accueil par défaut (style *Standard*, disposition *Complète*) affiche, de gauche à droite :
 
-- **La barre** : Réglages, Android Auto, Téléphone, Climatisation, Énergie, Véhicule et Accueil, verticale côté conducteur par défaut. Chaque icône a aussi un appui long ou un double appui, voir [Gestes](#gestes).
+- **La barre** : Réglages, Android Auto, Téléphone, Climatisation, Énergie, Véhicule et Accueil, verticale côté conducteur par défaut. Chaque icône a aussi un appui long, voir [Gestes](#gestes).
 - **Climatisation** : température de consigne et température extérieure, ventilation, marche, A/C, AUTO, ECO, diffusion de l'air et recyclage, et sièges et volant chauffants sur les voitures équipées.
 - **Énergie** : % de batterie au dixième, autonomie, consommation moyenne, mode de conduite et jauge de régénération (*KERS*).
 - **Application** : la carte OpenStreetMap qui suit la voiture, ou une autre appli de votre choix.
@@ -283,7 +283,7 @@ La **barre** peut être verticale côté conducteur (par défaut), forcée à ga
 
 Glissez un doigt vers le bas depuis tout en haut de l'écran. Le panneau suit le doigt, sur tous les écrans de MG4Dash et sur les autres applis, Android Auto compris. Remontez-le ou touchez à côté pour le fermer.
 
-- Chaque tuile envoie une commande et affiche l'état de la voiture : antibrouillard arrière, éteindre la voiture (refusé en roulant), ESP, aides à la conduite, dégivrage arrière, mode de conduite, et à ajouter : régénération, one pedal, clim, préchauffage batterie, volant chauffant, sièges chauffants gauche et droit (avec leur niveau), portes, verrou de charge, V2L, maintien de voie et ACC / TJA (une icône par mode, sur les voitures qui les ont), écran éteint, couper Android Auto, profil, grand affichage. Les tuiles que la voiture ne gère pas ne sont pas proposées.
+- Chaque tuile envoie une commande et affiche l'état de la voiture : antibrouillard arrière, éteindre la voiture (refusé en roulant), ESP, aides à la conduite, dégivrage arrière, mode de conduite, et à ajouter : régénération, one pedal, clim, préchauffage batterie, volant chauffant, sièges chauffants gauche et droit (avec leur niveau), portes, verrou de charge, V2L, maintien de voie et ACC / TJA (une icône par mode, sur les voitures qui les ont), écran éteint, couper Android Auto, profil, grand affichage, radars, Wi-Fi, Bluetooth, mode remorque (voitures à radars de stationnement) et le son moteur de MG4Zorst s'il est installé. Les tuiles que la voiture ne gère pas ne sont pas proposées.
 - **Appui long** sur le menu pour choisir ses tuiles. Dans ce mode édition, la barre de luminosité est une tuile à part : touchez-la pour masquer ou afficher la barre.
 - **Luminosité de l'écran** sous les tuiles, avec **AUTO** (voir [luminosité](#apparence--thèmes-couleurs-et-luminosité)).
 - Réglages › **Accueil** › *Menu de raccourcis* (activé par défaut, affiché avec *Avancé* activé, commun à tous les profils) cache aussi le bouton antibrouillard de MG avec une surcouche, à partir du prochain démarrage de l'autoradio, et rend son coin à la barre.
@@ -323,7 +323,7 @@ Placez la carte facultative **Paroles** depuis le mode édition de l'accueil. Qu
 
 ![Page Climatisation](docs/screenshots/climate.png)
 
-Le vrai tableau de bord de la voiture, avec l'air qui sort de ses bouches : orange quand ça chauffe, bleu quand ça refroidit, plus rapide quand la ventilation monte. Touchez le pare-brise, le visage ou les pieds pour choisir où va l'air. Les panneaux vitrés portent la température et la ventilation côté conducteur, et AUTO, A/C, ECO, recyclage et dégivrage de l'autre côté. Sur les voitures équipées, les sièges avant et le volant s'éclairent de leur chauffage, les sièges avec leur niveau ; un toucher sur le volant, ou sur le bouton en son centre, allume ou coupe son chauffage. Les boutons portent des icônes, de même taille dans toutes les langues. Un appui long sur l'image passe de la conduite à gauche à la conduite à droite. En thème clair, c'est une image de jour. Ouvrez-la depuis la zone de température de la carte clim.
+Le vrai tableau de bord de la voiture, avec l'air qui sort de ses bouches : orange quand ça chauffe, bleu quand ça refroidit, plus rapide quand la ventilation monte. Touchez le pare-brise, le visage ou les pieds pour choisir où va l'air. Les panneaux vitrés portent la température et la ventilation côté conducteur, et AUTO, A/C, ECO, recyclage et dégivrage de l'autre côté. Sur les voitures équipées, les sièges avant et le volant s'éclairent de leur chauffage, les sièges avec leur niveau ; un toucher sur le volant, ou sur le bouton en son centre, allume ou coupe son chauffage. Les boutons portent des icônes, de même taille dans toutes les langues. Un appui long sur l'image passe de la conduite à gauche à la conduite à droite. En thème clair, c'est une image de jour. Ouvrez-la depuis le bouton ventilateur de la barre ou la zone de température de la carte clim.
 
 ![Page Climatisation, thème clair](docs/screenshots/climate_light.png)
 
@@ -365,14 +365,14 @@ La ligne **batterie** sous la voiture estime la santé de la batterie : en roula
 
 Chaque recharge AC et DC et chaque session V2L est enregistrée (appui long sur la carte énergie › *Enregistrer les recharges*, activé par défaut) : sa courbe de puissance, les kWh, le temps de 10 → 80 %, le lieu (la borne la plus proche selon OpenStreetMap, sinon l'adresse) et le prix (par défaut le prix du kWh de la page Trajets ; au kWh, total payé ou gratuit pour une recharge donnée, demandé sur la carte au début d'une recharge rapide).
 
-- **Pendant la recharge**, la carte énergie affiche la courbe en direct ; un toucher ouvre la page de recharge : puissance selon le niveau de batterie ou dans le temps, avec en pointillé la dernière recharge au même endroit, et un bouton pour lancer ou arrêter la charge. Avec la page Énergie en trois volets, *Arrêter la charge* demande d'abord confirmation.
+- **Pendant la recharge**, la carte énergie affiche la courbe en direct ; un toucher ouvre la page de recharge : puissance selon le niveau de batterie ou dans le temps, avec en pointillé la dernière recharge au même endroit, et un bouton pour lancer ou arrêter la charge. Avec la page Énergie en trois volets, ce bouton arrête la charge après confirmation, et sinon ouvre la page Énergie.
 - **Page Énergie › Recharges** : la recharge en cours et les dernières ; *Tout l'historique* ouvre l'**Historique des recharges** : les sessions en cartes à faire glisser, filtrées en rapides, lentes ou V2L, et un calendrier du mois. Chaque session peut être renommée, chiffrée ou supprimée.
 
 ### Véhicule
 
 ![Page Véhicule](docs/screenshots/vehicle.png)
 
-Votre voiture au centre, à vos couleurs : touchez-la pour l'autre vue (trois-quarts ou profil), appui long pour **Couleurs et style** (version, jantes, toit noir, couleurs MG et fun, livrées). Pression et température des pneus sous les roues, avec un anneau rouge sur un pneu à vérifier. En haut à droite, le rapport engagé (P R N D), avec le témoin de frein de parking en P. Les feux de jour sont toujours doucement allumés ; feux allumés, en thème sombre, les phares, le feu arrière et la lumière sur la route devant s'allument aussi. À gauche, mode de conduite, direction et pédale de frein (mode Perso), récupération et conduite à une pédale, économie d'énergie, maintien de voie (seulement les modes que la voiture propose pour ce modèle), freinage d'urgence, régulateur (ACC ou TJA), reconnaissance des panneaux et alerte de somnolence, chacun se change d'un toucher, sur les voitures qui les ont. Un câble branché pour la recharge ou le V2L s'affiche dans la trappe, dans les deux vues. À droite, autonomie, trajets du jour, état de la voiture et applis en cours de l'autoradio (touchez la section autoradio). À droite de la voiture, un cadenas verrouille ou déverrouille les portes, et une bascule ferme (haut) ou ouvre (bas) toutes les vitres, avec Stop entre les deux ; les vitres descendent dans les portes de la voiture à mesure qu'elles s'ouvrent. Là où le firmware ne donne pas accès aux vitres, seul le cadenas reste.
+Votre voiture au centre, à vos couleurs : touchez-la pour l'autre vue (trois-quarts ou profil), appui long pour **Couleurs et style** (version, jantes, toit noir, couleurs MG et fun, livrées). Pression et température des pneus sous les roues. Comme sur la carte Voiture, les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent à la vitesse de la voiture. Une mention sous chaque valeur signale en ambre une pression sous 2,40 bar et en rouge sous 2,20 bar. Les alertes de la voiture s'affichent en rouge : « TPMS · À vérifier ». En haut à droite, le rapport engagé (P R N D), avec le témoin de frein de parking en P. Les feux de jour sont toujours doucement allumés ; feux allumés, en thème sombre, les phares, le feu arrière et la lumière sur la route devant s'allument aussi. À gauche, mode de conduite, direction et pédale de frein (mode Perso), récupération et conduite à une pédale, économie d'énergie, maintien de voie (seulement les modes que la voiture propose pour ce modèle), freinage d'urgence, régulateur (ACC ou TJA), reconnaissance des panneaux et alerte de somnolence, chacun se change d'un toucher, sur les voitures qui les ont. Un câble branché pour la recharge ou le V2L s'affiche dans la trappe, dans les deux vues. À droite, autonomie, trajets du jour, état de la voiture et applis en cours de l'autoradio (touchez la section autoradio). À droite de la voiture, un cadenas verrouille ou déverrouille les portes, et une bascule ferme (haut) ou ouvre (bas) toutes les vitres, avec Stop entre les deux et *C* (*Mémo* sur la page en trois volets) pour la position mémorisée ; les vitres descendent dans les portes de la voiture à mesure qu'elles s'ouvrent. Là où le firmware ne donne pas accès aux vitres, seul le cadenas reste.
 
 ![Page Véhicule, thème clair](docs/screenshots/vehicle_light.png)
 
@@ -401,7 +401,7 @@ Touchez la **roue dentée** de la barre. Les Réglages ont quatre onglets, et le
 | **Accueil** | Style et disposition de l'accueil, modifier la disposition et les cartes, le tuto des gestes, la barre (position, barre large), présentation des pages ; *Avancé* : cartes proposées, menu de raccourcis, page ouverte au démarrage (pour chaque profil) |
 | **Apparence** | Clair, sombre ou automatique, couleurs du fond et des boutons (24 chacune), luminosité, [images de fond et écran de démarrage](#images-de-fond-et-écran-de-démarrage), son de démarrage ; *Avancé* : nuit après le coucher du soleil, contour des panneaux, courbe de luminosité apprise |
 | **Voiture** | Une ligne chacun, avec ce qui est réglé : climatisation, vitres, touches étoile, radars, énergie et recharge, batterie, média et radio, météo, Home Assistant |
-| **Système** | *Langue et formats*, données 4G, remplacer l'accueil SAIC, Mode Entretien, mises à jour, sauvegarde des réglages ; *Avancé* : clavier MG4Dash, versions bêta, désinstallation, contenu de la sauvegarde, diagnostic (test de compatibilité, journal, stockage et *Nettoyer maintenant*, *Limiter les journaux du système d'origine*, ADB) |
+| **Système** | *Langue et formats*, données 4G, remplacer l'accueil SAIC, Mode Entretien, mises à jour, sauvegarde des réglages ; *Avancé* : clavier MG4Dash, versions bêta, désinstallation, contenu de la sauvegarde, diagnostic (test de compatibilité, journal, stockage et *Nettoyer maintenant*, *Limiter les journaux du système d'origine*) |
 
 | Accueil | Apparence |
 |---|---|
@@ -566,7 +566,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 | Pincement à deux doigts | l'accueil | choisir les cartes |
 | Un doigt vers le bas depuis le haut | partout | menu de raccourcis |
 | Un doigt depuis le bord gauche ou droit | partout | Android Auto, quand un téléphone est connecté |
-| Double appui | bouton Android Auto | couper / rétablir la connexion du téléphone |
+| Toucher | tuile *Couper Android Auto* du menu de raccourcis | couper / rétablir la connexion du téléphone |
 | Appui long | bouton Android Auto | Android Auto, CarPlay ou une autre appli |
 | Appui long | roue dentée | les réglages de la voiture |
 | Balayage | un emplacement de cartes | carte suivante |
