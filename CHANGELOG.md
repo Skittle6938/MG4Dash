@@ -2,6 +2,13 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta24 (2026-12-20)
+
+## What's new
+
+- **CarPlay**: the media card shows CarPlay's music again. MG4Dash no longer reconnects to CarPlay's player, which cut its music info (#245).
+- If AllGo refuses MG4Dash's link to its CarPlay service, MG4Dash asks again once a minute instead of every second.
+
 ## 1.9.2-beta23 (2026-12-20)
 
 ## What's new
