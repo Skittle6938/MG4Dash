@@ -4,6 +4,7 @@ import app.mg4dash.car.CarProps
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.Themes
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -65,6 +66,48 @@ class ThemeNightTest {
         Themes.resetNight()
         Prefs(ctx).nightBySun = false
         assertFalse("sun down, option off, lights off: light", Themes.isNight(ctx))
+    }
+
+    /** The 3rd field of mg4dash_theme, read by Radio Dash and MG4Link: 1 light, 0 dark. */
+    private fun published(): String {
+        Themes.publish(ctx)
+        return android.provider.Settings.Global.getString(ctx.contentResolver, "mg4dash_theme").split(',')[2]
+    }
+    private fun publishedBefore(light: Int) =
+        android.provider.Settings.Global.putString(ctx.contentResolver, "mg4dash_theme", "0,23,$light,1,0,0,0,0,1,0,,0")
+
+    @Test fun dayStartNeverPublishesDark() {
+        publishedBefore(1); Themes.readyForTest = false
+        sunAt(day = true); car(0, 1)
+        assertFalse("our own screen waits in the dark (#64)", Themes.isLight(ctx))
+        assertEquals("lights not read yet: the look published before", "1", published())
+        Themes.readyForTest = true
+        assertEquals("lights read, off: light", "1", published())
+    }
+
+    @Test fun nightStartPublishesDarkOnceTheLightsAreRead() {
+        publishedBefore(1); Themes.readyForTest = false
+        sunAt(day = true); car(3, 3)
+        assertEquals("lights not read yet", "1", published())
+        Themes.readyForTest = true
+        assertEquals("lights on: dark at the first read", "0", published())
+    }
+
+    @Test fun theOtherFieldsFollowBeforeTheLightsAreRead() {
+        publishedBefore(1); Themes.readyForTest = false
+        Prefs(ctx).themeAccent = 5
+        Themes.publish(ctx)
+        assertEquals("5", android.provider.Settings.Global.getString(ctx.contentResolver, "mg4dash_theme").split(',')[1])
+    }
+
+    @Test fun forcedLookOrNothingPublishedBefore() {
+        Themes.readyForTest = false
+        android.provider.Settings.Global.putString(ctx.contentResolver, "mg4dash_theme", null)
+        assertEquals("nothing published before: the look shown", "0", published())
+        publishedBefore(1); Prefs(ctx).raw.edit().putInt("theme_mode", 1).commit()
+        assertEquals("dark chosen: at once", "0", published())
+        publishedBefore(0); Prefs(ctx).raw.edit().putInt("theme_mode", 2).commit()
+        assertEquals("light chosen: at once", "1", published())
     }
 
     @Test fun reportLine() {

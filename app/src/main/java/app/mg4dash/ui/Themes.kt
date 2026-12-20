@@ -402,7 +402,7 @@ object Themes {
      */
     fun published(context: Context): String {
         val p = Prefs(context)
-        return "${p.themeBackground},${p.themeAccent},${if (isLight(context)) 1 else 0},${if (Dock.vertical(context)) 1 else 0},0," +
+        return "${p.themeBackground},${p.themeAccent},${if (publishedLight(context)) 1 else 0},${if (Dock.vertical(context)) 1 else 0},0," +
             "${if (Dock.wide(context)) 1 else 0},${if (Dock.rightSide(context)) 1 else 0},${if (p.radioDashAm) 1 else 0}," +
             // 9th: MG's fog light button hidden by the shortcuts menu (Radio Dash's left bar then takes the full height)
             "${if (app.mg4dash.system.FogOverlay.hides(context)) 1 else 0}," +
@@ -411,6 +411,17 @@ object Themes {
             "${Dock.aaChoice(p.dockAaTarget)},${p.dockAaTarget?.takeIf { Dock.aaChoice(it) == 2 } ?: ""}," +
             // 12th: Grand affichage (study v4, step 13), for MG4Radio to follow; published again at each profile switch
             "${if (p.homeStyle == Prefs.STYLE_BIG) 1 else 0}"
+    }
+
+    /**
+     * The look given to the other apps (Radio Dash, MG4Link): the one shown, except in auto until the car's lights are read:
+     * our own screen waits in the dark then (#64), the others keep the look published before instead of blinking (20/12).
+     */
+    private fun publishedLight(context: Context): Boolean {
+        val shown = isLight(context)   // reads the lights: first, so that stableNight is up to date
+        if (Prefs(context).themeMode in 1..2 || (carReady() && stableNight != null)) return shown
+        val before = try { Settings.Global.getString(context.contentResolver, GLOBAL_KEY) } catch (_: Exception) { null }
+        return when (before?.split(',')?.getOrNull(2)) { "1" -> true; "0" -> false; else -> shown }
     }
 
     /** Publishes the theme for Radio Dash (system uid required; no effect otherwise). */
