@@ -10,11 +10,6 @@
 
 </div>
 
-> [!CAUTION]
-> **Utilisateurs de MG4Launcher : ne pas installer MG4Dash à côté de MG4Launcher.**
-> Avec les deux applis installées, l'écran central peut rester bloqué sur le logo MG au démarrage à froid suivant, et seul le mode sans échec d'Android permet de s'en sortir sans le concessionnaire (voir [Récupération](#récupération--écran-bloqué-sur-le-logo-mg) et [l'issue #222](https://github.com/Skittle6938/MG4Dash/issues/222)). L'écran de démarrage de MG4Launcher est copié du code de MG4Dash et réécrit en Java : Android l'ouvre avant le déverrouillage de la session, et avec deux, très probablement, Android n'en ouvre aucun. Le Rescue de MG4Dash n'y peut rien, car il ne démarre qu'une fois Android complètement démarré. En plus, avec ses réglages par défaut, MG4Launcher se remet de force lanceur principal à chacun de ses démarrages, et ses versions récentes aussi après chaque installation ou mise à jour d'appli, même quand un autre lanceur a été choisi.
-> Avec MG4Launcher, il faut d'abord le désinstaller par son propre menu Désinstaller, puis installer MG4Dash. Si les deux sont déjà installés, il faut en désinstaller un tout de suite, avant d'éteindre la voiture.
-
 MG4Dash remplace l'écran d'accueil de la **MG4** par un tableau de bord plein écran conçu pour son écran 1920 × 720 : climatisation, batterie et autonomie, une carte ou l'appli de votre choix, la météo et les médias sur un seul écran, plus des pages Climatisation, Énergie, Véhicule, Son et Téléphone. Chaque carte peut être déplacée ou remplacée, et tout l'affichage suit les feux de la voiture, en mode sombre, clair ou automatique.
 
 Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), en français, anglais, allemand, espagnol, italien, néerlandais, turc, tchèque et grec, en km ou en miles. C'est un logiciel libre, fait par un propriétaire de MG4, pas par SAIC / MG.
@@ -848,12 +843,12 @@ Pour l'autonomie, fiez-vous aux valeurs « 0 % affiché » : ce sont celles que 
 
 ## Récupération : écran bloqué sur le logo MG
 
-Si l'écran reste sur le logo MG à chaque démarrage, Android ne finit jamais de démarrer, et rien de ce qui est installé ne peut aider : ni MG4Dash Rescue, ni sa clé USB, ni les deux étoiles. C'est arrivé avec MG4Launcher et MG4Dash installés ensemble (voir [l'issue #222](https://github.com/Skittle6938/MG4Dash/issues/222)). Le **mode sans échec** d'Android permet de récupérer l'écran : pour un démarrage, il désactive toutes les applis installées.
+Si l'écran reste sur le logo MG à chaque démarrage, Android ne finit jamais de démarrer, et rien de ce qui est installé ne peut aider : ni MG4Dash Rescue, ni sa clé USB, ni les deux étoiles. Le **mode sans échec** d'Android permet de récupérer l'écran : pour un démarrage, il désactive toutes les applis installées.
 
 1. Brancher un clavier USB qui a une touche **Volume bas** sur la prise USB-A (la plus grande, rectangulaire).
 2. Redémarrer l'écran en maintenant le bouton **Accueil** de la voiture.
 3. Dès qu'il redémarre, appuyer encore et encore, vite, sur la touche **Volume bas** du clavier, pendant environ 30 secondes. Si Volume bas partage sa touche avec une autre fonction (souvent F2 ou F3), tenir **Fn** en même temps.
 4. *Mode sécurisé* doit alors s'afficher en bas à gauche de l'écran. Sinon, recommencer, puis avec un autre clavier.
-5. En mode sans échec, ouvrir les paramètres d'Android de la même façon que pour la [première installation](#installer-mg4dash), désinstaller MG4Launcher ou MG4Dash, puis redémarrer la voiture normalement.
+5. En mode sans échec, ouvrir les paramètres d'Android de la même façon que pour la [première installation](#installer-mg4dash), désinstaller l'appli en cause ou MG4Dash, puis redémarrer la voiture normalement.
 
 Seule la touche multimédia du clavier fonctionne : l'écran ignore les lettres des claviers USB (le S ne fait donc rien), et Android ne lit pas encore les boutons de volume de la voiture à ce moment du démarrage.
