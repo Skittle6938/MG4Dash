@@ -99,7 +99,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 - **Appui long sur une carte** pour ses réglages. La plupart des réglages sont maintenant là où ils agissent : dans la fenêtre de la carte, pas dans la page Réglages.
 - **Pincez l'accueil** à deux doigts pour choisir quelles cartes s'affichent où.
 - **Glissez un doigt vers le bas depuis le haut** de l'écran pour le menu de raccourcis (antibrouillard, ESP, aides à la conduite, luminosité…).
-- Touchez la roue dentée de la barre pour ouvrir les **réglages** de Dash.
+- Touchez la roue dentée de la barre pour ouvrir les **réglages** de Dash ; un appui long dessus ouvre les réglages de la voiture.
 
 > Les captures de cette page sont rendues sur PC avec des données simulées et les réglages par défaut, sauf mention contraire, à deux exceptions près : les cartes sont choisies pour en montrer le plus possible, et la barre latérale est l'étroite (*Barre latérale large*, activée par défaut sur une nouvelle installation, l'élargit d'un tiers). Elles montrent l'appli en anglais.
 
@@ -560,7 +560,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 | Un doigt depuis le bord gauche ou droit | partout | Android Auto, quand un téléphone est connecté |
 | Double appui | bouton Android Auto | couper / rétablir la connexion du téléphone |
 | Appui long | bouton Android Auto | Android Auto, CarPlay ou une autre appli |
-| Appui long | roue dentée, hors accueil et pages épurés | les réglages de la voiture |
+| Appui long | roue dentée | les réglages de la voiture |
 | Balayage | un emplacement de cartes | carte suivante |
 | Balayage haut / bas, gauche / droite | carte média | source suivante, morceau suivant / précédent |
 | Double appui | carte Application, Web app | plein écran, ou fenêtre détachée |
@@ -569,7 +569,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 <summary>Tous les gestes</summary>
 
 - Appui long sur « Accueil » dans le dock du bas : applis installées. Appui long sur l'horloge : réglages de l'horloge ou du Wi-Fi.
-- Sur l’accueil et les pages en mode Épuré, la barre donne accès aux quatre pages Dash. Les raccourcis par appui long vers les écrans d’origine y sont désactivés.
+- Barre : un appui sur Véhicule, Clim, Énergie, Téléphone ou la roue dentée ouvre la page de Dash, un appui long l'écran d'origine de la voiture, quel que soit le style d'accueil.
 - Touchez la zone de température : page Climatisation. Appui long sur ventilation moins : vitesse la plus basse. Appui long sur A/C : clim intermittente.
 - Appui long sur lecture / pause : page Son. Touchez le nom de la source de la carte média : menu des sources.
 - Touchez un segment de la jauge de régénération : niveau de régénération ; appui long : conduite à une pédale, sur les voitures qui l'ont.

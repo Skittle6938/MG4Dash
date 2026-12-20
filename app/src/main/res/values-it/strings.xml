@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Corsia</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Assist. corsia · modalità successiva</string>
+    <string name="call_answer">Rispondi</string>
+    <string name="call_decline">Rifiuta</string>
+    <string name="call_incoming">Chiamata in arrivo</string>
+    <string name="simple_mode_normal">Norm.</string>
+    <string name="simple_mode_custom">Perso.</string>
 </resources>

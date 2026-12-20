@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Λωρίδα</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Διατήρηση λωρίδας · επόμενη λειτουργία</string>
+    <string name="call_answer">Απάντηση</string>
+    <string name="call_decline">Απόρριψη</string>
+    <string name="call_incoming">Εισερχόμενη κλήση</string>
+    <string name="simple_mode_normal">Κανον.</string>
+    <string name="simple_mode_custom">Ατομ.</string>
 </resources>

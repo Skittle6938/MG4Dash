@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Lane</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Lane keeping · next mode</string>
+    <string name="call_answer">Answer</string>
+    <string name="call_decline">Decline</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="simple_mode_normal">Normal</string>
+    <string name="simple_mode_custom">Custom</string>
 </resources>

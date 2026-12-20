@@ -2040,3 +2040,8 @@ vh_cruise_s|Cruise|Régul.|Tempo|Crucero|Cruise|Cruise|Hız|Tempo|Cruise
 vh_lane_s|Lane|Voie|Spur|Carril|Corsia|Rijstrook|Şerit|Pruh|Λωρίδα
 wh_cruise|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA|ACC / TJA
 wh_lane|Lane keeping · next mode|Maintien de voie · mode suivant|Spurhalten · nächster Modus|Mantener carril · modo siguiente|Assist. corsia · modalità successiva|Rijstrook · volgende modus|Şerit takip · sonraki mod|Udržení v pruhu · další režim|Διατήρηση λωρίδας · επόμενη λειτουργία
+call_answer|Answer|Répondre|Annehmen|Responder|Rispondi|Opnemen|Yanıtla|Přijmout|Απάντηση
+call_decline|Decline|Refuser|Ablehnen|Rechazar|Rifiuta|Weigeren|Reddet|Odmítnout|Απόρριψη
+call_incoming|Incoming call|Appel entrant|Eingehender Anruf|Llamada entrante|Chiamata in arrivo|Inkomende oproep|Gelen arama|Příchozí hovor|Εισερχόμενη κλήση
+simple_mode_normal|Normal|Normal|Normal|Normal|Norm.|Norm.|Normal|Normal|Κανον.
+simple_mode_custom|Custom|Perso|Indiv.|Perso.|Perso.|Eigen|Özel|Vlastní|Ατομ.

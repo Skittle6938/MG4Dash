@@ -51,7 +51,8 @@ class PhoneActivity : PageActivity() {
             fun norm(t: String) = app.mg4dash.system.SearchText.key(t)
             val digits = q.filter { it.isDigit() }
             if (digits.isNotEmpty() && q.none { it.isLetter() }) {
-                return contacts.filter { digits in it.number.filter(Char::isDigit) }
+                // A number typed as it is written ("06 12"), or digits that belong to a name ("Garage 24")
+                return contacts.filter { digits in it.number.filter(Char::isDigit) || norm(q).trim() in norm(it.name) }
             }
             val words = norm(q).split(' ').filter { it.isNotBlank() }
             return if (words.isEmpty()) contacts else contacts.filter { e ->
@@ -197,7 +198,7 @@ class PhoneActivity : PageActivity() {
     private lateinit var recentCard: View
     private lateinit var padCard: View
 
-    private var simpleView: SimplePhone? = null
+    internal var simpleView: SimplePhone? = null
 
     override fun buildBody() {
         if (simple) {

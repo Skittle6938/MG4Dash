@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Spur</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Spurhalten · nächster Modus</string>
+    <string name="call_answer">Annehmen</string>
+    <string name="call_decline">Ablehnen</string>
+    <string name="call_incoming">Eingehender Anruf</string>
+    <string name="simple_mode_normal">Normal</string>
+    <string name="simple_mode_custom">Indiv.</string>
 </resources>

@@ -89,6 +89,17 @@ object CallBanner {
         if (endCall(c)) Log.i(TAG, "call ended from the banner") else { Log.i(TAG, "end call refused: call screen"); open(c) }
     }
 
+    /** Answers the ringing call through Telecom (API 26, the same permission); refused: the car's call screen instead. */
+    @android.annotation.SuppressLint("MissingPermission")
+    internal var acceptCall: (Context) -> Boolean = { c ->
+        try { (c.getSystemService(Context.TELECOM_SERVICE) as android.telecom.TelecomManager).acceptRingingCall(); true }
+        catch (e: Exception) { Log.w(TAG, "answer call: ${e.message}"); false }
+    }
+
+    fun answer(c: Context) {
+        if (acceptCall(c)) Log.i(TAG, "call answered from the phone page") else open(c)
+    }
+
     /** Whether the banner shows: such a phone, and a call in progress (MG4Dash's screen is the one in front). */
     fun shown(c: Context): Boolean = applies(c) && calling(c)
 
@@ -157,12 +168,15 @@ object CallBanner {
         return nameOf(c, n) ?: n
     }
 
-    /** Read once per tick for the Simple phone card. A media audio mode alone is not a call. */
-    internal data class LiveCall(val who: String?, val active: Boolean)
+    /**
+     * Read once per tick for the Simple phone card. A media audio mode alone is not a call.
+     * [since]: when an active call began (elapsedRealtime), null while it rings or is being dialled.
+     */
+    internal data class LiveCall(val who: String?, val active: Boolean, val ringing: Boolean = false, val since: Long? = null)
     internal fun live(c: Context): LiveCall? {
         val call = hfp.current(c) ?: return if (shown(c)) LiveCall(peer(c), false) else null
-        val number = call.first?.trim()?.takeIf { it.isNotEmpty() }
-        return LiveCall(number?.let { nameOf(c, it) ?: it }, call.second)
+        val number = call.number?.trim()?.takeIf { it.isNotEmpty() }
+        return LiveCall(number?.let { nameOf(c, it) ?: it }, call.active, call.ringing, call.since)
     }
 
     /** Red pill (both themes), twice the first size: phone icon, the caller over "Call in progress", a hang-up button. */
@@ -251,16 +265,38 @@ internal class HfpCalls(
 
     fun count(c: Context): Int? = calls(c)?.size
 
-    fun number(c: Context): String? = current(c)?.first
+    fun number(c: Context): String? = current(c)?.number
 
-    fun current(c: Context): Pair<String?, Boolean>? {
+    /** The call to show. [since]: when it was answered (elapsedRealtime), null while it is not active. */
+    internal data class Current(val number: String?, val active: Boolean, val ringing: Boolean, val since: Long?)
+
+    /** The last call read, and when it became active: kept between readings, pages and recreations. */
+    private var seen: Any? = null
+    private var since: Long? = null
+
+    @Synchronized fun current(c: Context): Current? {
         val calls = calls(c) ?: return null
         return try {
             // CALL_STATE_ACTIVE = 0 first, then any other (dialling, alerting, incoming)
-            val call = calls.firstOrNull { state(it) == 0 } ?: calls.firstOrNull() ?: return null
-            (call.javaClass.getMethod("getNumber").invoke(call) as? String) to (state(call) == 0)
+            val call = calls.firstOrNull { state(it) == 0 } ?: calls.firstOrNull()
+            if (call == null) { seen = null; since = null; return null }
+            val number = call.javaClass.getMethod("getNumber").invoke(call) as? String
+            val created = created(call)
+            val key = number to created
+            val known = seen == key
+            if (!known) { seen = key; since = null }
+            val active = state(call) == 0
+            // Seen ringing or dialled: it starts now. Already active at the first reading: since the car has known it.
+            if (active && since == null) since = if (known) now() else created ?: now()
+            Current(number, active, state(call) == 4, since.takeIf { active })   // CALL_STATE_INCOMING = 4
         } catch (_: Throwable) { null }
     }
+
+    internal var now: () -> Long = android.os.SystemClock::elapsedRealtime
+
+    /** When the car first knew of the call (elapsedRealtime), or null if this firmware does not tell. */
+    private fun created(call: Any): Long? =
+        try { (call.javaClass.getMethod("getCreationElapsedMilli").invoke(call) as? Long)?.takeIf { it in 1..now() } } catch (_: Exception) { null }
 
     private fun ask(c: Context) {
         if (asked) return

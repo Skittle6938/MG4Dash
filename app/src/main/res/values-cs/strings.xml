@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Pruh</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Udržení v pruhu · další režim</string>
+    <string name="call_answer">Přijmout</string>
+    <string name="call_decline">Odmítnout</string>
+    <string name="call_incoming">Příchozí hovor</string>
+    <string name="simple_mode_normal">Normal</string>
+    <string name="simple_mode_custom">Vlastní</string>
 </resources>

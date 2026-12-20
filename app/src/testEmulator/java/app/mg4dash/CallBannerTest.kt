@@ -85,6 +85,42 @@ class CallBannerTest {
         assertEquals("active", hfp.number(ctx))
     }
 
+    class DatedCall(val state: Int, val number: String, val creationElapsedMilli: Long)
+    class DatedPhone(var calls: List<DatedCall>) : BluetoothProfile {
+        private val phone = requireNotNull(RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java))
+            .adapter.getRemoteDevice("00:11:22:33:44:55")
+        override fun getConnectedDevices() = listOf(phone)
+        override fun getConnectionState(device: BluetoothDevice) = BluetoothProfile.STATE_CONNECTED
+        override fun getDevicesMatchingConnectionStates(states: IntArray) = connectedDevices
+        fun getCurrentCalls(device: BluetoothDevice) = if (device == phone) calls else emptyList()
+    }
+
+    /** The timer of the three-pane phone page: from the answer, kept between readings, never from 0 on a call under way. */
+    @Test fun aCallsTimeCountsFromItsAnswerOrFromWhenTheCarKnewOfIt() {
+        val phone = DatedPhone(listOf(DatedCall(4, "a", 1_000)))
+        val hfp = HfpCalls { _, _ -> true }
+        var now = 5_000L
+        hfp.now = { now }
+        hfp.onServiceConnected(16, phone)
+        assertTrue(hfp.current(ctx)!!.ringing)
+        assertNull(hfp.current(ctx)!!.since)
+        now = 9_000; phone.calls = listOf(DatedCall(0, "a", 1_000))
+        assertEquals(9_000L, hfp.current(ctx)!!.since)
+        now = 60_000
+        assertEquals("kept", 9_000L, hfp.current(ctx)!!.since)
+        assertFalse(hfp.current(ctx)!!.ringing)
+        // Another call, under way before the page opened
+        phone.calls = listOf(DatedCall(0, "a", 20_000))
+        assertEquals(20_000L, hfp.current(ctx)!!.since)
+        phone.calls = emptyList()
+        assertNull(hfp.current(ctx))
+        // A firmware that does not tell: the first reading
+        val plain = HfpCalls { _, _ -> true }
+        plain.now = { now }
+        plain.onServiceConnected(16, Phone(listOf(Call(0, "b"))))
+        assertEquals(60_000L, plain.current(ctx)!!.since)
+    }
+
     private fun phones(btcall: Boolean, btphone: Boolean) {
         CallBanner.present = { _, n -> (n == Apps.BT_CALL && btcall) || (n == Apps.BT_PHONE && btphone) }
         CallBanner.reset()

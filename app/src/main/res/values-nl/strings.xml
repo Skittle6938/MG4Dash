@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Rijstrook</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Rijstrook · volgende modus</string>
+    <string name="call_answer">Opnemen</string>
+    <string name="call_decline">Weigeren</string>
+    <string name="call_incoming">Inkomende oproep</string>
+    <string name="simple_mode_normal">Norm.</string>
+    <string name="simple_mode_custom">Eigen</string>
 </resources>

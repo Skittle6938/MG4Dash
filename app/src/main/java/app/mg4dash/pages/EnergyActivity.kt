@@ -205,10 +205,10 @@ class EnergyActivity : PageActivity() {
         }.apply { textSize = 18f; setPadding(kit.dp(20), 0, kit.dp(20), 0) }
 
         energyCar = app.mg4dash.showroom.EnergyCar(this).apply { wheel = app.mg4dash.showroom.CarLook(this@EnergyActivity).wheel; body = app.mg4dash.showroom.CarLook(this@EnergyActivity).version.body; limitText = { getString(R.string.sr_limit_at, it) } }
-        action = kit.toggleTile("—") { onMainAction() }.apply { textSize = 19f; titleSpacing = .08f; Soft.button(this); Soft.onPage(this) }
+        action = kit.toggleTile("—") { onMainAction() }.apply { textSize = 19f; titleSpacing = .08f; Soft.button(this); if (!simple) Soft.onPage(this) }
         gunLock = kit.toggleTile(getString(R.string.en_gun_unlock)) {
             CarBridge.toggleChargeLock(); gunLock.postDelayed({ refreshProps() }, 1500)
-        }.apply { textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0); visibility = android.view.View.GONE; Soft.onPage(this) }
+        }.apply { textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0); visibility = android.view.View.GONE; if (!simple) Soft.onPage(this) }
         schedule = kit.toggleTile(getString(R.string.en_schedule)) {
             val on = reser == 1 || reser == 3
             CarProps.setInt(CarProps.RESER_CTRL, if (on) 2 else 1, "schedule"); refreshProps()

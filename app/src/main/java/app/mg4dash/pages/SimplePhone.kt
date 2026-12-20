@@ -2,7 +2,6 @@ package app.mg4dash.pages
 
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.os.SystemClock
 import android.provider.CallLog.Calls
 import android.view.Gravity
 import android.view.View
@@ -12,6 +11,7 @@ import android.widget.Chronometer
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.widget.doAfterTextChanged
@@ -59,8 +59,14 @@ internal class SimplePhone(private val a: PhoneActivity) {
     private val number = b.label(0, 31f, R.color.text_sub).apply { gravity = Gravity.CENTER }
     private val timer = Chronometer(a).apply { textSize = 31f; gravity = Gravity.CENTER; setTextColor(k.color(R.color.text_sub)) }
     private val call = b.button(R.string.ph_call) {
-        if (live != null) CallBanner.hangUp(a) else selected()?.let { dial(it) }
+        val current = live
+        when {
+            current == null -> selected()?.let { dial(it) }
+            current.ringing -> CallBanner.answer(a)
+            else -> CallBanner.hangUp(a)
+        }
     }
+    private val decline = b.button(R.string.call_decline) { CallBanner.hangUp(a) }.apply { visibility = View.GONE }
     private val bt = b.label(0, 39f, lines = 2).apply { gravity = Gravity.CENTER }
     private val total = b.Line(R.string.ph_contacts, R.drawable.ic_sc_profile)
     private val log = b.Line(R.string.simple_recent, R.drawable.ic_chrono)
@@ -111,7 +117,11 @@ internal class SimplePhone(private val a: PhoneActivity) {
             addView(name, k.lp(-1, 0, 1f, t = 10))
             addView(number, k.lp(-1, k.dp(54)))
             addView(timer, k.lp(-1, k.dp(54)))
-            addView(call, k.lp(-1, k.dp(100), t = 22))
+            addView(k.row().apply {
+                isBaselineAligned = false
+                addView(call, k.lp(0, -1, 1f))
+                addView(decline, k.lp(0, -1, 1f, l = 12))
+            }, k.lp(-1, k.dp(100), t = 22))
         }
         b.mount(body)
         refresh()
@@ -234,32 +244,54 @@ internal class SimplePhone(private val a: PhoneActivity) {
         }
         avatar.text = letters(label)
         name.text = label
-        number.text = if (onCall && live?.who != null) a.getString(R.string.call_banner)
+        number.text = if (live?.ringing == true) a.getString(R.string.call_incoming)
+            else if (onCall && live?.who != null) a.getString(R.string.call_banner)
             else entry?.number?.takeIf { !onCall && it != label }.orEmpty()
         val timed = live?.active == true
         number.visibility = if (timed) View.GONE else View.VISIBLE
         timer.visibility = if (timed) View.VISIBLE else View.GONE
         call.isEnabled = onCall || entry != null
         call.alpha = if (call.isEnabled) 1f else .4f
-        if (call.tag != onCall) paintCall(onCall)
+        paintCalls()
         recent.notifyDataSetChanged(); contacts.notifyDataSetChanged(); favourites.notifyDataSetChanged()
     }
 
-    private fun paintCall(onCall: Boolean) {
-        call.tag = onCall
-        call.text = a.getString(if (onCall) R.string.call_hang_up else R.string.ph_call)
-        val tint = if (onCall) k.color(R.color.accent_danger) else Themes.energy(a)
-        call.setBackgroundResource(R.drawable.bg_chip)
+    /** Call; Answer and Decline while it rings; Hang up for any other call. */
+    private fun paintCalls() {
+        val ringing = live?.ringing == true
+        decline.visibility = if (ringing) View.VISIBLE else View.GONE
+        val label = if (ringing) R.string.call_answer else if (live != null) R.string.call_hang_up else R.string.ph_call
+        if (call.tag == label) return
+        call.tag = label
+        paint(call, label, danger = live != null && !ringing, half = ringing)
+        if (ringing) {
+            paint(decline, R.string.call_decline, danger = true, half = true)
+            FitText.together(listOf(call, decline))
+        } else call.setTag(R.id.fit_group, null)
+    }
+
+    private fun paint(key: TextView, label: Int, danger: Boolean, half: Boolean) {
+        key.text = a.getString(label)
+        val tint = if (danger) k.color(R.color.accent_danger) else Themes.energy(a)
+        key.setBackgroundResource(R.drawable.bg_chip)
         if (Soft.on(a)) {
-            call.backgroundTintList = android.content.res.ColorStateList.valueOf(tint)
-            call.setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(tint) > .3) Color.BLACK else Color.WHITE)
-        } else call.setTextColor(tint)
-        val icon = AppCompatResources.getDrawable(a, if (onCall) R.drawable.ic_call_end else R.drawable.ic_phone)?.mutate()
-        icon?.setTint(call.currentTextColor)
+            key.backgroundTintList = android.content.res.ColorStateList.valueOf(tint)
+            key.setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(tint) > .3) Color.BLACK else Color.WHITE)
+        } else key.setTextColor(tint)
+        val icon = AppCompatResources.getDrawable(a, if (danger) R.drawable.ic_call_end else R.drawable.ic_phone)?.mutate()
+        icon?.setTint(key.currentTextColor)
         icon?.setBounds(0, 0, k.dp(38), k.dp(38))
-        call.setCompoundDrawables(icon, null, null, null)
-        call.setPadding(k.dp(52), 0, k.dp(90), 0)
-        FitText.apply(call, 35f, 22f)
+        key.setCompoundDrawables(icon, null, null, null)
+        key.setPadding(k.dp(if (half) 20 else 52), 0, k.dp(if (half) 20 else 90), 0)
+        FitText.apply(key, 35f, 20f)
+    }
+
+    /** The call read by the last tick: its card, and its time since it was answered. */
+    internal fun show(current: CallBanner.LiveCall?) {
+        if (current == live) return
+        current?.since?.let { timer.base = it }
+        live = current
+        update()
     }
 
     /** The car owns its call screen. Show the real HFP call here while Dash is in front. */
@@ -270,13 +302,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
                 try {
                     while (true) {
                         val current = withContext(Dispatchers.IO) { CallBanner.live(a) }
-                        if (current != live) {
-                            if (current?.active == true && (live?.active != true || current.who != live?.who)) {
-                                timer.base = SystemClock.elapsedRealtime()
-                            }
-                            live = current
-                            update()
-                        }
+                        show(current)
                         if (current?.active == true) timer.start() else timer.stop()
                         if (++tick % 5 == 0 && withContext(Dispatchers.IO) { PhoneActivity.connectedPhone() } != device) a.load()
                         delay(1000)

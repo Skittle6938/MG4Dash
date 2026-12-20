@@ -400,8 +400,6 @@ object Dock {
      * Returns false if this button has none: it then keeps its simple touch.
      */
     private fun pageGestures(activity: Activity, cell: android.view.View, item: Item, current: Page): Boolean {
-        // Simple screens only navigate inside Dash. Keep the projection and app chooser gestures.
-        if (simpleScreen(activity, current)) return false
         val stock = stockScreens(item.page)
         if (stock.isEmpty()) return false
         cell.setOnClickListener { open(activity, item, current) }

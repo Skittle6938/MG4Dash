@@ -87,7 +87,9 @@ internal class SimpleVehicle(
         adjust.layoutParams = k.lp(k.dp(180), k.dp(62))
         val pane = b.panel(R.string.wc_driving, R.drawable.ic_speed, end = adjust)
         pane.addView(b.label(R.string.vh_drive_mode, 28f, R.color.text_sub), k.lp(-1, k.dp(40)))
-        showMode = b.options(pane, modes.map { a.getString(it.second) }) { CarBridge.setDriveMode(modes[it].first) }
+        // Five on one row: the long names shortened rather than all of them made small
+        val short = mapOf(R.string.dm_normal to R.string.simple_mode_normal, R.string.dm_custom to R.string.simple_mode_custom)
+        showMode = b.options(pane, modes.map { a.getString(short[it.second] ?: it.second) }) { CarBridge.setDriveMode(modes[it].first) }
         pane.addView(b.label(R.string.flow_regen, 28f, R.color.text_sub), k.lp(-1, k.dp(40), t = 14))
         regen = b.options(pane, (0..2).map { VehicleState.regenLabel(it, 0) }) { CarBridge.setRegenLevel(it) }
         pane.addView(k.row().apply {

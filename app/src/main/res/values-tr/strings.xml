@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Şerit</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Şerit takip · sonraki mod</string>
+    <string name="call_answer">Yanıtla</string>
+    <string name="call_decline">Reddet</string>
+    <string name="call_incoming">Gelen arama</string>
+    <string name="simple_mode_normal">Normal</string>
+    <string name="simple_mode_custom">Özel</string>
 </resources>

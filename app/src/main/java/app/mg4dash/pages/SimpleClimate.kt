@@ -30,6 +30,7 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
     private val prefs = Prefs(a)
     private val controls = mutableListOf<View>()
     private val title = b.label(R.string.dm_temp, 33f)
+    private val modeIcon = b.icon(R.drawable.ic_sc_clim)
     val temp = number().apply { setOnLongClickListener { TempCalibration.showOptions(a, refresh); true } }
     val fan = number()
     private fun number() = k.text("—", 74f, light = true).apply {
@@ -116,7 +117,7 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
         for (temperature in listOf(true, false)) {
             val part = k.column().apply { gravity = Gravity.CENTER_VERTICAL }
             val head = k.row()
-            head.addView(b.icon(if (temperature) R.drawable.ic_sc_clim else R.drawable.ic_fan), k.lp(k.dp(37), k.dp(37)))
+            head.addView(if (temperature) modeIcon else b.icon(R.drawable.ic_fan), k.lp(k.dp(37), k.dp(37)))
             head.addView(if (temperature) title else b.label(R.string.dm_fan, 33f), k.lp(0, -1, 1f, l = 14, r = 8))
             if (temperature) {
                 power.setPadding(k.dp(12), k.dp(12), k.dp(12), k.dp(12))
@@ -220,7 +221,11 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
 
     fun render(s: VehicleState, known: Boolean, parts: BooleanArray?, windscreen: Boolean) {
         controls.forEach { it.isEnabled = known }
-        title.text = ShortcutTiles.climateMode(a, s)?.second ?: a.getString(R.string.dm_temp)
+        // Heat for "Heating", the snowflake for "Cooling", as the full page
+        val mode = ShortcutTiles.climateMode(a, s)
+        title.text = mode?.second ?: a.getString(R.string.dm_temp)
+        val drawing = mode?.first ?: R.drawable.ic_sc_clim
+        if (modeIcon.tag != drawing) { modeIcon.tag = drawing; modeIcon.setImageResource(drawing) }
         val enabled = s.hvacOn == true
         auto.isSelected = s.autoOn == true; AutoAirVolume.paint(auto, s.autoAirVolume)
         ac.isSelected = s.acOn == true; AcCycle.paint(ac)

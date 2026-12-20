@@ -99,7 +99,7 @@ To help support your firmware, open Settings › **System**, turn on *Advanced*,
 - **Long press any card** for its settings. Most settings now live where they act: in the card's window, not in the Settings page.
 - **Pinch the home screen** with two fingers to choose which cards show where.
 - **Slide one finger down from the top** of the screen for the shortcuts menu (fog light, ESP, driving aids, brightness…).
-- Tap the gear on the bar to open Dash **settings**.
+- Tap the gear on the bar to open Dash **settings**; a long press on it opens the car's own settings.
 
 > Screenshots on this page are rendered on a PC with simulated data and the default settings, unless stated otherwise, with two exceptions: the cards are picked to show as many as possible, and the side bar is the narrow one (*Wide side bar*, on by default on a new install, makes it a third wider).
 
@@ -568,7 +568,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 | One finger in from the left or right edge | anywhere | Android Auto, when a phone is connected |
 | Double tap | Android Auto button | cut / restore the phone connection |
 | Long press | Android Auto button | Android Auto, CarPlay or another app |
-| Long press | gear, outside the Simple home and Simple pages | the car's settings |
+| Long press | gear | the car's settings |
 | Swipe | a card place | next card |
 | Swipe up / down, left / right | media card | next source, next / previous track |
 | Double tap | App card, web app | full screen, or detach as a window |
@@ -577,7 +577,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 <summary>All gestures</summary>
 
 - Long press "Home" in the bottom dock: installed apps. Long press the clock: clock or Wi-Fi settings.
-- On the Simple home and Simple pages, the bar opens all four Dash pages. Long presses on these buttons and Settings do not open the car's own screens.
+- Bar: a tap on Vehicle, Climate, Energy, Phone or the gear opens Dash's page, a long press the car's own screen, whatever the home style.
 - Tap the temperature area: Climate page. Long press fan minus: lowest fan speed. Long press A/C: intermittent A/C.
 - Long press play / pause: Sound page. Tap the media card's source name: source menu.
 - Tap a segment of the regeneration gauge: regeneration level; long press: one-pedal driving, on cars that have it.

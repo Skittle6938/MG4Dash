@@ -2038,4 +2038,9 @@
     <string name="vh_lane_s">Carril</string>
     <string name="wh_cruise">ACC / TJA</string>
     <string name="wh_lane">Mantener carril · modo siguiente</string>
+    <string name="call_answer">Responder</string>
+    <string name="call_decline">Rechazar</string>
+    <string name="call_incoming">Llamada entrante</string>
+    <string name="simple_mode_normal">Normal</string>
+    <string name="simple_mode_custom">Perso.</string>
 </resources>
