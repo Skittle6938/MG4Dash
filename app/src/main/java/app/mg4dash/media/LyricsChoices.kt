@@ -27,7 +27,7 @@ object LyricsChoices {
     fun start(context: Context) {
         val f = File(context.applicationContext.filesDir, "lyrics_choices.json")
         synchronized(map) {
-            if (file?.path == f.path) return
+            if (file != null) return   // one folder per process: a screen started again keeps what is set
             file = f; map.clear()
             try {
                 if (f.isFile) {
