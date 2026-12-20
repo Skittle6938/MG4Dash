@@ -2418,6 +2418,7 @@ object MediaHub {
         }
         override fun onNullBinding(name: ComponentName?) {
             Log.w(TAG, "CarPlay service null binding")
+            cpNullAt = android.os.SystemClock.uptimeMillis()
             dropCarPlayService()
         }
     }
@@ -2428,9 +2429,13 @@ object MediaHub {
         try { appContext?.unbindService(cpConnection) } catch (_: Exception) {}
     }
 
+    /** When AllGo last answered a bind with no service: asked again a minute later only, not at every second's check. */
+    @Volatile internal var cpNullAt = 0L
+
     private fun bindCarPlay() {
         val ctx = appContext ?: return
         if (cpService != null || cpBinding) return
+        if (cpNullAt != 0L && android.os.SystemClock.uptimeMillis() - cpNullAt < 60_000) return
         try {
             val ok = ctx.bindService(Intent().setComponent(ComponentName("com.allgo.carplay.service", "com.allgo.carplay.service.CarPlayService")),
                 cpConnection, android.content.Context.BIND_AUTO_CREATE)

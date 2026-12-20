@@ -64,6 +64,7 @@ class CarPlayBinderAndSessionTest {
         appContextField.set(MediaHub, spyContext)
         MediaHub.cpService = null
         MediaHub.cpBinding = false
+        MediaHub.cpNullAt = 0L
     }
 
     @After
@@ -71,6 +72,7 @@ class CarPlayBinderAndSessionTest {
         appContextField.set(MediaHub, savedAppContext)
         MediaHub.cpService = savedCpService
         MediaHub.cpBinding = savedCpBinding
+        MediaHub.cpNullAt = 0L
     }
 
     private fun fakeBinder(alive: Boolean = true, onTransact: (Int, Parcel, Parcel?) -> Boolean = { _, _, _ -> true }): IBinder =
@@ -209,5 +211,16 @@ class CarPlayBinderAndSessionTest {
             MediaHub.repairAfterSkip()
             assertSame("still linked", c, browsers[aa])
         } finally { if (saved != null) browsers[aa] = saved else browsers.remove(aa) }
+    }
+
+    /** A null binding: no new bind at once (the CarPlay check runs every second), one a minute later. */
+    @Test
+    fun nullBindingNotRetriedEverySecond() {
+        MediaHub.cpConnection.onNullBinding(ComponentName("com.allgo.carplay.service", "com.allgo.carplay.service.CarPlayService"))
+        assertFalse(MediaHub.cpCall(4, 87, 2))
+        assertEquals("no bind right after", 0, bindCalls)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(61))
+        assertFalse(MediaHub.cpCall(4, 87, 2))
+        assertEquals("bound again a minute later", 1, bindCalls)
     }
 }
