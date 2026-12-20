@@ -60,6 +60,7 @@ class Karaoke(private val context: Context, private val host: Host) {
     private val lyricsFace: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     private var textPx = 0f
     private var gap = 0
+    private var screenHeight = 0
     private var reel: LyricsReel? = null
     private var shift: LyricsShift? = null
     private var box: FrameLayout? = null
@@ -82,16 +83,16 @@ class Karaoke(private val context: Context, private val host: Host) {
         val labels = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val songTitle = TextView(activity).apply {
             text = host.karaokeNow.title.ifBlank { activity.getString(R.string.wc_lyrics) }; maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 48f); includeFontPadding = false
             setTextColor(Themes.color(activity, R.color.text_value)); typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         }
         val artist = TextView(activity).apply {
             text = host.karaokeNow.artist; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTextColor(Themes.color(activity, R.color.text_sub)); alpha = .7f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 33f); includeFontPadding = false; setTextColor(Themes.color(activity, R.color.text_sub)); alpha = .7f
         }
         labels.addView(songTitle)
         labels.addView(artist, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
-        header.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(labels, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(24) })
         val cross = TextView(activity).apply {
             text = "×"; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f); includeFontPadding = false
             setTextColor(Themes.color(activity, R.color.text_value)); background = CardKit.buttonBackground(activity)
@@ -200,8 +201,8 @@ class Karaoke(private val context: Context, private val host: Host) {
                 d.window?.decorView?.post {
                     val dialogHeight = d.window?.decorView?.height ?: 0
                     if (dialogHeight > 0) {
-                        titleView?.setTextSize(TypedValue.COMPLEX_UNIT_PX, dialogHeight * .042f)
-                        artistView?.setTextSize(TypedValue.COMPLEX_UNIT_PX, dialogHeight * .030f)
+                        screenHeight = dialogHeight
+                        fitSong()
                         gap = (dialogHeight * .012f).toInt()
                         rowViews.forEach { row ->
                             val lp = row.layoutParams as? LinearLayout.LayoutParams
@@ -307,7 +308,21 @@ class Karaoke(private val context: Context, private val host: Host) {
     fun paintOverlayButton() { overlayButton?.let { paintOverlay(it); it.background = roundButton(LyricsOverlay.active) } }
 
     /** Another song: its title and artist. */
-    fun song(m: MediaHub.NowPlaying) { titleView?.text = m.title; artistView?.text = m.artist }
+    fun song(m: MediaHub.NowPlaying) { titleView?.text = m.title; artistView?.text = m.artist; fitSong() }
+
+    /** The title and the artist as large as the buttons' row allows (the lyrics lose no room), a long one smaller so it shows whole. */
+    private fun fitSong() {
+        if (screenHeight <= 0) return
+        fun fit(v: TextView?, large: Float, small: Float) {
+            v ?: return
+            val px = screenHeight * large
+            v.setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
+            val room = (v.parent as? View)?.width ?: 0
+            val wide = v.paint.measureText(v.text.toString())
+            if (room > 0 && wide > room) v.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxOf(px * room / wide * .99f, screenHeight * small))
+        }
+        fit(titleView, .068f, .042f); fit(artistView, .046f, .030f)
+    }
 
     fun dismiss() { dialog?.dismiss() }
 

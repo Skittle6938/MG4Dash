@@ -148,6 +148,29 @@ class KaraokeShots {
         d?.dismiss(); card.shown(false)
     }
 
+    /** The song's title and artist above the lyrics (20/12): a short and a very long title, with the shift's arrows. */
+    @Test fun karaokeTitles() {
+        val songs = listOf("short" to ("Midnight Boulevard" to "Velvet Avenue"),
+            "long" to ("Midnight Boulevard (Extended Anniversary Remix) [Remastered 2024]" to "Velvet Avenue, The Long Distance Orchestra & Friends of the Harbour"))
+        for ((name, song) in songs) {
+            app.mg4dash.system.Prefs(ctx).raw.edit().clear().putInt("theme_mode", 2).commit()
+            cache(song.second, song.first, lines = listOf("Headlights on the water", "The city hums below", "We take the long way home", "With nowhere else to go", "Let the radio play", "Until the morning light"))
+            LyricsRepo.start(ctx); app.mg4dash.media.LyricsChoices.clear()
+            val now = MediaHub.NowPlaying(available = true, packageName = "test.player", title = song.first, artist = song.second, playing = true, durationMs = 180_000, positionMs = 4_500)
+            setNow(now)
+            val a = Robolectric.buildActivity(Activity::class.java).setup().get()
+            app.mg4dash.ui.Themes.apply(a)
+            val card = LyricsCard(a)
+            val holder = FrameLayout(a)
+            holder.addView(card, FrameLayout.LayoutParams(620, 340)); a.setContentView(holder)
+            card.shown(true); card.show(now); idle(1500)
+            card.performClick(); idle(1500)
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            save(d.window!!.decorView, "karaoke_title_$name.png")
+            d.dismiss(); card.shown(false)
+        }
+    }
+
     @Test fun karaoke() {
         for (theme in listOf(1, 2)) for (withLyrics in listOf(true, false)) shoot(theme, withLyrics)
     }
