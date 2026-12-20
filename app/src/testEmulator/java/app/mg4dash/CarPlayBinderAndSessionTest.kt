@@ -186,4 +186,12 @@ class CarPlayBinderAndSessionTest {
         val empty2 = controller()
         assertSame("fallback to first when none match", empty1, MediaHub.pickBestController(listOf(empty1, empty2)))
     }
+
+    /** #245: only the radio is reconnected when it looks empty; the car's shared players are never cut. */
+    @Test
+    fun onlyTheRadioIsReconnectedWhenEmpty() {
+        assertTrue(MediaHub.reconnectsWhenEmpty("com.saicmotor.radio"))
+        for (pkg in listOf("com.allgo.remoteui.mediabrowserservice", "com.android.bluetooth", "com.saicmotor.media"))
+            assertFalse(pkg, MediaHub.reconnectsWhenEmpty(pkg))
+    }
 }

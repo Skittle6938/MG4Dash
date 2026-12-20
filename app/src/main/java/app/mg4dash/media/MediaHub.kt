@@ -1548,12 +1548,17 @@ object MediaHub {
         connectBrowser(component)
     }
 
+    /**
+     * Players reconnected when they look empty: the radio only. Disconnecting from the car's Bluetooth player could stop
+     * the music (issue #10, cut at the phone's first notification), and from AllGo's player cut CarPlay's music info for
+     * Dash and the car alike (#245: with CarPlay it looks empty for good, so it was cut every 20 s).
+     */
+    internal fun reconnectsWhenEmpty(pkg: String) = pkg == RADIO
+
     /** Periodic check: a browser controller left with no state or title for more than 20 s is restarted. */
     private fun checkStaleBrowsers() {
         val now = System.currentTimeMillis()
-        // Radio and active projection only: disconnecting from the car's Bluetooth player could stop the music
-        // (issue #10, cut at the phone's first notification).
-        browserControllers.toMap().filterKeys { it == RADIO || (it == AA_MBS && !gone(AA_MBS)) }.forEach { (pkg, c) ->
+        browserControllers.toMap().filterKeys { reconnectsWhenEmpty(it) }.forEach { (pkg, c) ->
             val empty = try { c.metadata == null && c.playbackState == null } catch (_: Exception) { true }
             if (!empty) { emptySince.remove(pkg); return@forEach }
             val since = emptySince.getOrPut(pkg) { now }
@@ -1709,7 +1714,7 @@ object MediaHub {
         override fun onMetadataChanged(metadata: MediaMetadata?) { metadataCallbacks++; publish() }
         override fun onSessionDestroyed() {
             // The callback does not say which player: restart browsers whose session disappeared.
-            browserControllers.toMap().filterKeys { it == RADIO || (it == AA_MBS && !gone(AA_MBS)) }.forEach { (pkg, c) ->
+            browserControllers.toMap().filterKeys { reconnectsWhenEmpty(it) }.forEach { (pkg, c) ->
                 val dead = try { c.playbackState == null && c.metadata == null } catch (_: Exception) { true }
                 if (dead) main.postDelayed({ reconnectBrowser(pkg, "session destroyed") }, 1_000)
             }
