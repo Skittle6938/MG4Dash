@@ -86,6 +86,30 @@ class SimpleScreenShots {
         for ((page, name) in listOf(ClimateActivity::class.java to "climate", PhoneActivity::class.java to "phone", VehicleActivity::class.java to "vehicle", EnergyActivity::class.java to "energy"))
             shots(page, "readme_$name", sides = listOf(false))
     }
+    /** The streams over the cabin, dark and light, cooling and heating, every outlet open. */
+    @Test fun airflow() {
+        val ctx = RuntimeEnvironment.getApplication()
+        for (light in listOf(false, true)) for (heat in listOf(false, true)) {
+            val prefs = Prefs(ctx)
+            prefs.raw.edit().clear().putInt("heated_seats", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
+            prefs.homeStyle = 1; prefs.themeMode = if (light) 2 else 1; prefs.themeStyle = 1; prefs.barSide = 1
+            app.mg4dash.showroom.CarLook(ctx).rhd = false
+            val previous = ClimatePageBench.flow.value
+            val now = state.copy(hvacOn = true, fanSpeed = 4, fanDirection = 5, driverTemp = if (heat) 24f else 18f, outsideTemp = if (heat) 5f else 31f)
+            ClimatePageBench.flow.value = now
+            val c = Robolectric.buildActivity(ClimateActivity::class.java).setup().visible()
+            val root = c.get().window.decorView
+            try {
+                repeat(25) { ClimatePageBench.flow.value = now; ClimatePageBench.layout(root); Thread.sleep(90) }
+                shadowOf(Looper.getMainLooper()).idleFor(350, TimeUnit.MILLISECONDS)
+                repeat(3) { ClimatePageBench.layout(root) }
+                val bitmap = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(bitmap))
+                File(dir, "airflow-${if (light) "light" else "dark"}-${if (heat) "heat" else "cool"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                bitmap.recycle()
+            } finally { c.pause().stop().destroy(); ClimatePageBench.flow.value = previous }
+        }
+    }
     @Test fun climate() = shots(ClimateActivity::class.java, "climate", R.string.simple_hold to R.string.simple_options)
     @Test fun phone() = shots(PhoneActivity::class.java, "phone", R.string.ph_contacts to R.string.conn_bt, R.string.ph_keypad to R.string.simple_fav)
     @Test fun vehicle() = shots(VehicleActivity::class.java, "vehicle", R.string.simple_aids to R.string.tr_filter_trips, R.string.simple_access to R.string.st_tab_system)
