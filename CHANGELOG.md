@@ -2,6 +2,25 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta20 (2026-12-20)
+
+## What's new
+
+- **New pages with the Simple home**: Climate, Phone, Energy and Vehicle now open in three panes, with larger buttons and tabs at the bottom, the controls on the driver's side. This is on by default with the Simple home only. To change it, page by page: Settings › Home › Page layouts (Match home, Simple or Full).
+- **Climate in every bar**: the bar now has seven buttons on every home, with a fan for the Climate page. A long press on Vehicle, Climate, Energy, Phone or the gear still opens the car's own screen.
+- **Calls on the new Phone page**: Answer and Decline while a call comes in, then Hang up and the time since the call began. Searching digits also finds names that hold them. Not tried on a real incoming call yet, feedback is welcome.
+- **Stop a charge from the charge page**: with the new Energy page, "Stop the charge" is now on the live charge page, after a confirmation.
+- **Full Climate page** (#242): icons instead of long texts, buttons of the same size in every language, and a button in the middle of the heated steering wheel.
+- **Energy flow card** (#241): a new option, off by default, shows the pressure and temperature of each tyre (long press on the card › Tyres).
+- **Simple home shortcuts** (#243): the three shortcuts can now also hold the tiles of the shortcuts menu.
+- **Gesture tour**: two new steps for the Simple home, on its pages and its three shortcuts.
+- **Updates** (#238): a new beta is now found even when GitHub limits the requests, instead of "up to date".
+- **Other fixes**: from #244, the Simple home now says when the car refuses a drive setting, the lane keeping setting has a second way to reach the car on SWI133, the start-up sound preview gives the volume back, and a city search no longer opens a list after leaving the page.
+
+![Climate, three panes](https://raw.githubusercontent.com/Skittle6938/MG4Dash/main/docs/screenshots/simple_climate.png)
+
+![Phone, three panes](https://raw.githubusercontent.com/Skittle6938/MG4Dash/main/docs/screenshots/simple_phone.png)
+
 ## 1.9.2-beta19 (2026-12-19)
 
 ## What's new
