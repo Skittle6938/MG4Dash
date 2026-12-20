@@ -576,9 +576,10 @@ public class RescueServiceTest {
     @Test public void nativeCrashesCount() throws Exception {
         dashIsHome();
         alive(BOOT);
+        long now = System.currentTimeMillis();
         for (int i = 0; i < RescueService.CRASH_LIMIT; i++)
             shadowOf(service.getSystemService(DropBoxManager.class)).addData("system_app_native_crash",
-                    System.currentTimeMillis() - 5000 - i, ("Process: " + DASH + "\nSignal 11 (SIGSEGV)\n").getBytes(StandardCharsets.UTF_8));
+                    now - 5000 - i, ("Process: " + DASH + "\nSignal 11 (SIGSEGV)\n").getBytes(StandardCharsets.UTF_8));
         service.onRelaunch = () -> alive(BOOT);
         service.run(0);
         assertTrue(rescued(), rescued().startsWith("recompiled:"));
