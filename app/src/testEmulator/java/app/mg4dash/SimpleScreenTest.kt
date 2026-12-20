@@ -179,9 +179,10 @@ class SimpleScreenTest {
     }
 
     @Test fun phoneCardFollowsTheCall() {
-        val end = CallBanner.endCall; val accept = CallBanner.acceptCall
+        val end = CallBanner.endCall; val accept = CallBanner.acceptCall; val screen = CallBanner.screen
+        fun wait(ms: Long) = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
         val done = mutableListOf<String>()
-        CallBanner.endCall = { done += "end"; true }; CallBanner.acceptCall = { done += "answer"; true }
+        CallBanner.endCall = { done += "end"; true }; CallBanner.acceptCall = { done += "answer"; true }; CallBanner.screen = { done += "screen" }
         try {
             checkPage(PhoneActivity::class.java) {
                 fun key(id: Int) = views().filterIsInstance<TextView>().singleOrNull { it.isClickable && it.text.toString() == getString(id) }
@@ -190,19 +191,29 @@ class SimpleScreenTest {
                 ui.show(CallBanner.LiveCall("Alice", active = false, ringing = true)); layout()
                 assertTrue(views().filterIsInstance<TextView>().any { it.text.toString() == getString(R.string.call_incoming) })
                 assertNull(key(R.string.call_hang_up))
-                key(R.string.call_answer)!!.performClick(); key(R.string.call_decline)!!.performClick()
-                assertEquals(listOf("answer", "end"), done)
+                key(R.string.call_answer)!!.performClick()
+                assertTrue("a tap meant for Call", done.isEmpty())
+                wait(1100)
+                key(R.string.call_decline)!!.performClick(); key(R.string.call_answer)!!.performClick()
+                assertEquals(listOf("end", "answer"), done)
+                // Still ringing as far as the page knows: the car's own screen
+                ui.show(CallBanner.LiveCall("Alice", active = false, ringing = true)); wait(3100)
+                assertEquals("screen", done.last())
                 val since = android.os.SystemClock.elapsedRealtime() - 600_000
                 ui.show(CallBanner.LiveCall("Alice", active = true, since = since)); layout()
                 assertNull(key(R.string.call_decline)); assertNull(key(R.string.call_answer))
                 assertEquals(since, views().filterIsInstance<android.widget.Chronometer>().single().base)
+                val before = done.size
                 key(R.string.call_hang_up)!!.performClick()
-                assertEquals(3, done.size)
+                assertEquals("the second tap of Answer", before, done.size)
+                wait(1100)
+                key(R.string.call_hang_up)!!.performClick()
+                assertEquals("end", done.last()); assertEquals(before + 1, done.size)
                 ui.show(null); layout()
                 assertNull(key(R.string.call_hang_up))
                 assertNotNull(key(R.string.ph_call))
             }
-        } finally { CallBanner.endCall = end; CallBanner.acceptCall = accept }
+        } finally { CallBanner.endCall = end; CallBanner.acceptCall = accept; CallBanner.screen = screen }
     }
 
     @Test fun climateHeadingTellsHeatFromCold() = checkPage(ClimateActivity::class.java) {

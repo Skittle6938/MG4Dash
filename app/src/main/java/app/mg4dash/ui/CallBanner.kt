@@ -86,7 +86,14 @@ object CallBanner {
     }
 
     fun hangUp(c: Context) {
-        if (endCall(c)) Log.i(TAG, "call ended from the banner") else { Log.i(TAG, "end call refused: call screen"); open(c) }
+        if (endCall(c)) Log.i(TAG, "call ended from the banner") else { Log.i(TAG, "end call refused: call screen"); screen(c) }
+    }
+
+    /** The car's own call screen: the banner's where it has one, else the phone app's. */
+    internal var screen: (Context) -> Unit = { c ->
+        if (applies(c)) open(c) else (c as? Activity)?.let { a ->
+            Apps.open(a, Apps.stock(a, *Dock.stockScreens(Dock.Page.PHONE).toTypedArray()), "SAIC")
+        }
     }
 
     /** Answers the ringing call through Telecom (API 26, the same permission); refused: the car's call screen instead. */
@@ -97,7 +104,8 @@ object CallBanner {
     }
 
     fun answer(c: Context) {
-        if (acceptCall(c)) Log.i(TAG, "call answered from the phone page") else open(c)
+        // Telecom does not tell whether it answered: the page looks again a moment later
+        if (acceptCall(c)) Log.i(TAG, "answer asked from the phone page") else screen(c)
     }
 
     /** Whether the banner shows: such a phone, and a call in progress (MG4Dash's screen is the one in front). */
@@ -281,22 +289,19 @@ internal class HfpCalls(
             val call = calls.firstOrNull { state(it) == 0 } ?: calls.firstOrNull()
             if (call == null) { seen = null; since = null; return null }
             val number = call.javaClass.getMethod("getNumber").invoke(call) as? String
-            val created = created(call)
-            val key = number to created
-            val known = seen == key
-            if (!known) { seen = key; since = null }
+            // The same call from one reading to the next. Not its creation date: Android 9 sets it again at every reading.
+            val key = uuid(call) ?: number
+            if (seen != key) { seen = key; since = null }
             val active = state(call) == 0
-            // Seen ringing or dialled: it starts now. Already active at the first reading: since the car has known it.
-            if (active && since == null) since = if (known) now() else created ?: now()
+            // Seen ringing or dialled: it starts now. Already active at the first reading: counted from there.
+            if (active && since == null) since = now()
             Current(number, active, state(call) == 4, since.takeIf { active })   // CALL_STATE_INCOMING = 4
         } catch (_: Throwable) { null }
     }
 
     internal var now: () -> Long = android.os.SystemClock::elapsedRealtime
 
-    /** When the car first knew of the call (elapsedRealtime), or null if this firmware does not tell. */
-    private fun created(call: Any): Long? =
-        try { (call.javaClass.getMethod("getCreationElapsedMilli").invoke(call) as? Long)?.takeIf { it in 1..now() } } catch (_: Exception) { null }
+    private fun uuid(call: Any): Any? = try { call.javaClass.getMethod("getUUID").invoke(call) } catch (_: Exception) { null }
 
     private fun ask(c: Context) {
         if (asked) return

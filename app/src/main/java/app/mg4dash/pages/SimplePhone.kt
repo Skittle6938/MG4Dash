@@ -58,11 +58,21 @@ internal class SimplePhone(private val a: PhoneActivity) {
     private val name = b.label(0, 45f, lines = 2).apply { gravity = Gravity.CENTER; transformationMethod = null }
     private val number = b.label(0, 31f, R.color.text_sub).apply { gravity = Gravity.CENTER }
     private val timer = Chronometer(a).apply { textSize = 31f; gravity = Gravity.CENTER; setTextColor(k.color(R.color.text_sub)) }
+    /** The button changes with the call: a tap meant for what it said just before does nothing. */
+    private var changedAt = 0L
+    private val settled get() = android.os.SystemClock.uptimeMillis() - changedAt >= 1000
     private val call = b.button(R.string.ph_call) {
         val current = live
         when {
+            !settled -> {}
             current == null -> selected()?.let { dial(it) }
-            current.ringing -> CallBanner.answer(a)
+            current.ringing -> {
+                CallBanner.answer(a)
+                // Still ringing: Telecom did not answer, the car's own screen can
+                name.postDelayed({
+                    if (live?.ringing == true && a.lifecycle.currentState == Lifecycle.State.RESUMED) CallBanner.screen(a)
+                }, 3000)
+            }
             else -> CallBanner.hangUp(a)
         }
     }
@@ -262,6 +272,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
         decline.visibility = if (ringing) View.VISIBLE else View.GONE
         val label = if (ringing) R.string.call_answer else if (live != null) R.string.call_hang_up else R.string.ph_call
         if (call.tag == label) return
+        if (call.tag != null) changedAt = android.os.SystemClock.uptimeMillis()
         call.tag = label
         paint(call, label, danger = live != null && !ringing, half = ringing)
         if (ringing) {
