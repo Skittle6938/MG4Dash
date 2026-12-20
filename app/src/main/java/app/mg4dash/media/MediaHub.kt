@@ -1152,7 +1152,17 @@ object MediaHub {
     private const val BAND_RETRY_MS = 800L
     /** Radio Dash's requests, every [BAND_RETRY_MS]: about 6 s, the radio starting after another source can take that long. */
     private const val DIRECT_BAND_TRIES = 8
-    private val radioDashInstalled by lazy { appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it) } == true }
+    /** Radio Dash is the radio: read once, and again after an install from MG4Dash ([radioDashUpdated]). */
+    private val radioDashInstalled: Boolean
+        get() = radioDashSeen ?: (appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it) } == true).also { radioDashSeen = it }
+    @Volatile private var radioDashSeen: Boolean? = null
+
+    /** Radio Dash just installed or updated from MG4Dash: looked for again, and its session linked as at start-up. */
+    fun radioDashUpdated() {
+        if (appContext == null) return
+        radioDashSeen = null; radioDashCheckedAt = 0L
+        main.post { reconnectBrowser(RADIO, "Radio Dash installed"); reevaluate() }
+    }
     /** Wanted band, until the radio gets there. */
     @Volatile private var bandTarget: String? = null
     @Volatile private var sourceRequest = 0L

@@ -71,10 +71,10 @@ object Uninstaller {
 
     /** The global settings MG4Dash and its rescue app keep. */
     val SETTINGS_KEYS = listOf("mg4dash_alive", "mg4dash_home", "mg4dash_rescued", "mg4dash_rescue_ok", "mg4dash_rescue_busy",
-        "mg4dash_rescue_disabled", "mg4dash_rescue_recompiled", StockRadioSwitch.KEY, StockRadioTakeover.KEY, app.mg4dash.ui.PopupLeds.DELAY_KEY,
+        "mg4dash_rescue_disabled", "mg4dash_rescue_recompiled", RadioBridge.OFF_KEY, app.mg4dash.ui.PopupLeds.DELAY_KEY,
         // Its policy_control claims (emptied just before), the rescue's colours, the shortcuts strip, Radio Dash off for
         // maintenance. Kept: mg4dash_theme (MG4Radio's colours and AM band), mg4dash_updates_wifi_only (MG4Link's
-        // updates), immersive_managed (shared with MG4Control)
+        // updates), immersive_managed (shared with MG4Control), radiodash_stock_takeover (Radio Dash's own)
         ImmersivePolicy.OWNER_KEYS.getValue(ImmersivePolicy.MG4DASH), "mg4dash_rescue_colors", "mg4dash_shortcuts_strip",
         RadioDashGuard.KEY, app.mg4dash.energy.TrueSoc.KEY)
 
@@ -139,5 +139,15 @@ object Uninstaller {
     }
 
     /** MG4Radio or MG4Link: its update removed, the car's own app back. Off the main thread. */
-    fun removeApp(context: Context, pkg: String): Boolean = CarOps(context).remove(pkg).also { if (it) forget(context, pkg) }
+    fun removeApp(context: Context, pkg: String): Boolean =
+        removeApp(CarOps(context), pkg, RadioBridge.installed(context)).also { if (it) forget(context, pkg) }
+
+    /**
+     * [pkg] removed; Radio Dash's [bridge] before it, or the car would be left with two radio apps that have no radio
+     * behind them. One of them refused: Radio Dash stays, so the car keeps a radio.
+     */
+    internal fun removeApp(ops: Ops, pkg: String, bridge: List<String>): Boolean {
+        if (pkg == RadioDashUpdater.PKG) for (b in bridge) if (!ops.remove(b)) { Log.w(TAG, "$b not removed: $pkg kept"); return false }
+        return ops.remove(pkg)
+    }
 }

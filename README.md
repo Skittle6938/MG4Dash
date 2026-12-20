@@ -73,7 +73,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 - **Charge limit**: shown only where the car applies it itself. MG4Dash cannot stop a charge for the car: it is shut down when the car is locked.
 - **Connection bars** (mobile network) need a readable T-box, so they are missing on older firmwares.
 - **Old firmwares** (SWI68, SWI133, SWI165): the stock launcher opens its own climate screen; MG4Dash can come back in front of it (climate card options).
-- **MG4Radio** replaces the stock radio on SWI69; on SWI68, SWI133 and SWI165 it runs beside the stock radio, which takes over again in maintenance mode. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
+- **MG4Radio** replaces the stock radio on SWI69; on SWI68, SWI133 and SWI165 it runs beside the stock radio, which takes over again in maintenance mode. On SWI68 and SWI133, its own setting *Replace the stock radio* puts it in the stock radio's place; MG4Dash then leaves it on in maintenance mode, and uninstalling it puts the stock radio back. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
 - **Recent web engine** (for the web app card): offered on the firmwares where it can replace the car's own.
 
 All known MG4 firmwares share the screen and the system signature, so the same APK installs on every one of them.
@@ -295,7 +295,7 @@ The media card follows the car's active source (DAB / FM radio, Bluetooth, USB, 
 - **Swipe** up / down for the next source, left / right for the next / previous track.
 - **Tap the source name** for the source menu: it lists only the sources available now.
 - **Tap the picture** to open the source's app (for MG4Dash's web app, its page); **long press play / pause** for the Sound page.
-- **Long press the card** for its settings, by category: source and playback at startup, *Pause when leaving READY*, *Hide the album art*, MG4Radio's bands (and, on older firmwares, *Switch off the stock radio (trial)*), and the FM station logos.
+- **Long press the card** for its settings, by category: source and playback at startup, *Pause when leaving READY*, *Hide the album art*, MG4Radio's bands, and the FM station logos.
 - **Station logos**: with MG4Radio, the FM station's logo (and the DAB+ station's) shows on the card, *On the right* or *As a watermark*; see-through logos get a background. The logos' options set the FM country (*Automatic* from the position, or a country), switch their download off, and show how many are kept, with *Clear all*.
 - **Open Android Auto from anywhere**: with a phone connected, slide one finger in from the left or right edge of the screen.
 - **Cut the phone connection**: the *Cut Android Auto* tile of the shortcuts menu turns the connection app off; the bar's Android Auto icon turns red and crossed out, and the phone stays on Bluetooth for calls and music. Touch the tile again to bring Android Auto back.

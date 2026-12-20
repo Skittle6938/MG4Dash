@@ -125,14 +125,6 @@ object CardWindows {
             }
             if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
                 popup.toggle(a.getString(R.string.st_radio_am), a.getString(R.string.st_radio_am_desc), { prefs.radioDashAm }) { prefs.radioDashAm = it; app.mg4dash.ui.Themes.publish(a) }
-            // Trial (MG4Radio #6): the stock radio switched off, the wheel's keys then only reach Radio Dash (LEGACY only)
-            if (app.mg4dash.system.StockRadioSwitch.offered(a))
-                popup.toggle(a.getString(R.string.st_stock_radio_off), a.getString(R.string.st_stock_radio_off_desc),
-                    { app.mg4dash.system.StockRadioSwitch.option(a) }) { on -> Thread({ app.mg4dash.system.StockRadioSwitch.setOption(a, on) }, "stock-radio").start() }
-            // Trial: Radio Dash takes the radio back from the stock radio's service (LEGACY only)
-            if (app.mg4dash.system.StockRadioTakeover.offered(a))
-                popup.toggle(a.getString(R.string.st_stock_radio_takeover), a.getString(R.string.st_stock_radio_takeover_desc),
-                    { app.mg4dash.system.StockRadioTakeover.option(a) }) { on -> Thread({ app.mg4dash.system.StockRadioTakeover.setOption(a, on) }, "stock-radio").start() }
             // FM station logos (#210, 12/12): layout, download, what Radio Dash keeps
             val logos = app.mg4dash.system.FmLogos
             popup.column()

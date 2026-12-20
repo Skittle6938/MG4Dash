@@ -920,10 +920,6 @@
     <string name="st_radio_bands_desc">Σύρετε στην κάρτα μουσικής ή χρησιμοποιήστε το μενού πηγών της για εναλλαγή μεταξύ τους.</string>
     <string name="st_radio_am">MG4Radio: μπάντα AM</string>
     <string name="st_radio_am_desc">Εμφανίζει την καρτέλα AM στο MG4Radio και προσθέτει το AM στην αλλαγή μπάντας, αν το υποστηρίζει το ραδιόφωνο του αυτοκινήτου. Ελάχιστα δοκιμασμένο, ανενεργό από προεπιλογή.</string>
-    <string name="st_stock_radio_off">Απενεργοποίηση εργοστασιακού ραδιοφώνου (δοκιμαστικά)</string>
-    <string name="st_stock_radio_off_desc">Τα πλήκτρα του τιμονιού τότε ελέγχουν μόνο το Radio Dash. Ενεργοποιείται ξανά αυτόματα σε λειτουργία συντήρησης ή χωρίς Radio Dash.</string>
-    <string name="st_stock_radio_takeover">Ανάκτηση ραδιοφώνου από το εργοστασιακό (δοκιμαστικά)</string>
-    <string name="st_stock_radio_takeover_desc">Το Radio Dash ανακτά τον δέκτη όταν η υπηρεσία ραδιοφώνου του αυτοκινήτου προσπαθεί να τον ελέγξει. Απενεργοποιείται αυτόματα σε λειτουργία συντήρησης.</string>
     <string name="st_start_playback">Αναπαραγωγή κατά την εκκίνηση</string>
     <string name="st_play_resume">Όπως όταν σβήστηκε το αυτοκίνητο</string>
     <string name="st_play_pause">Πάντα σε παύση</string>

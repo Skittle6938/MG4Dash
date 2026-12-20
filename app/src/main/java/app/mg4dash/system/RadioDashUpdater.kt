@@ -102,7 +102,11 @@ object RadioDashUpdater {
             Log.i(TAG, "install result: $status $msg")
             val sp = Prefs(context).raw
             val ok = status == PackageInstaller.STATUS_SUCCESS
-            if (ok) sp.edit().putString("radio_dash_version", sp.getString("radio_dash_pending", null)).apply()
+            if (ok) {
+                sp.edit().putString("radio_dash_version", sp.getString("radio_dash_pending", null)).apply()
+                // Its session linked at once, as at start-up: Radio Dash then runs, and puts its bridge in place
+                app.mg4dash.media.MediaHub.radioDashUpdated()
+            }
             listener?.invoke(ok)
         }
     }

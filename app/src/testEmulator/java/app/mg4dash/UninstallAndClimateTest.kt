@@ -66,7 +66,23 @@ class UninstallAndClimateTest {
 
     @Test fun settingsClearedIncludeTheTrialsAndThePopupDelay() {
         assertTrue("mg4dash_stock_radio_off" in Uninstaller.SETTINGS_KEYS)
+        assertFalse("Radio Dash's own", "radiodash_stock_takeover" in Uninstaller.SETTINGS_KEYS)
         assertTrue("mg4dash_popup_delay_ms" in Uninstaller.SETTINGS_KEYS)
+    }
+
+    @Test fun radioDashGoesWithItsBridge() {
+        val bridge = listOf("com.saicmotor.service.radio", "com.saicmotor.hmi.radio")
+        val f = Fake(installed = all)
+        assertTrue(Uninstaller.removeApp(f, "com.saicmotor.radio", bridge))
+        assertEquals(bridge.map { "remove $it" } + "remove com.saicmotor.radio", f.log)
+        // The bridge refused: Radio Dash stays, the car keeps a radio
+        val g = Fake(installed = all, failing = setOf("com.saicmotor.hmi.radio"))
+        assertFalse(Uninstaller.removeApp(g, "com.saicmotor.radio", bridge))
+        assertFalse(g.log.any { it == "remove com.saicmotor.radio" })
+        // Another app never touches the bridge
+        val h = Fake(installed = all)
+        Uninstaller.removeApp(h, "com.allgo.app.androidauto", bridge)
+        assertEquals(listOf("remove com.allgo.app.androidauto"), h.log)
     }
 
     @Test fun missingAddOnsSkipped() {

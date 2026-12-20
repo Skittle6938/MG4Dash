@@ -379,6 +379,8 @@ public class RescueService extends Service {
         try {
             if (MODE_UPDATED.equals(mode)) afterInstall(delay, true);
             else check(delay, mode, sinceElapsed);
+            // Last, its own wait never holds a repair back
+            if (!MODE_WATCH.equals(mode)) orphanBridge(getPackageManager());
         } finally {
             undoInterruptedRepair();
             if (busy) putGlobal(KEY_BUSY, null);
@@ -1073,7 +1075,7 @@ public class RescueService extends Service {
         putGlobal(KEY_RADIO_OFF, "0");
     }
 
-    /** Set by MG4Dash while its trial keeps the car's own radio switched off (MG4Radio #6, older firmwares). */
+    /** Set by MG4Dash up to 1.9.2-beta20 while its trial kept the car's own radio switched off (MG4Radio #6, older firmwares). */
     static final String KEY_STOCK_RADIO_OFF = "mg4dash_stock_radio_off";
     static final String STOCK_RADIO = "com.saicmotor.hmi.radio";
     /** The car's own radio service, switched off with the app since MG4Dash #215. */
@@ -1093,6 +1095,38 @@ public class RescueService extends Service {
             Log.i(TAG, "MG4Dash gone: the car's own radio service switched on again");
         } catch (Exception e) { Log.w(TAG, "stock radio service back: " + e.getMessage()); }
         putGlobal(KEY_STOCK_RADIO_OFF, "0");
+    }
+
+    /** Radio Dash's bridge and its shortcut, under the names of the car's radio: their versionName (MG4Radio, bridge/). */
+    static final String BRIDGE_PREFIX = "radiodash-";
+    /** Radio Dash absent for a moment while it is updated: looked for again after this before anything is removed. */
+    static final long BRIDGE_RECHECK_MS = 20_000;
+
+    /**
+     * Radio Dash gone while its bridge still stands in for the car's radio: both updates removed, the car's own radio comes
+     * back. Never with Radio Dash there, switched off included, whatever becomes of MG4Dash.
+     */
+    void orphanBridge(PackageManager pm) throws InterruptedException {
+        if (installed(pm, RADIO_DASH) || (!bridge(pm, STOCK_RADIO_SERVICE) && !bridge(pm, STOCK_RADIO))) return;
+        pause(BRIDGE_RECHECK_MS);
+        if (installed(pm, RADIO_DASH)) return;
+        for (String pkg : new String[]{STOCK_RADIO_SERVICE, STOCK_RADIO}) if (bridge(pm, pkg)) {
+            Log.w(TAG, "Radio Dash gone, " + pkg + " is still its bridge: the car's own radio put back");
+            try { removeUpdate(pkg); } catch (Exception e) { Log.w(TAG, "removing the bridge " + pkg + ": " + e.getMessage()); }
+        }
+    }
+
+    private static boolean bridge(PackageManager pm, String pkg) {
+        try {
+            String v = pm.getPackageInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS).versionName;
+            return v != null && v.startsWith(BRIDGE_PREFIX);
+        } catch (PackageManager.NameNotFoundException e) { return false; }
+    }
+
+    /** The update of [pkg] removed, the car's own version back; package-private for the tests. */
+    void removeUpdate(String pkg) {
+        getPackageManager().getPackageInstaller().uninstall(pkg, android.app.PendingIntent.getBroadcast(this, pkg.hashCode(),
+                new Intent("app.mg4dash.rescue.REMOVED").setPackage(getPackageName()), android.app.PendingIntent.FLAG_IMMUTABLE).getIntentSender());
     }
 
     /** VolumeOverlay.PKGS. */

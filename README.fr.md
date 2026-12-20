@@ -73,7 +73,7 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 - **Limite de charge** : affichée seulement là où la voiture l'applique elle-même. MG4Dash ne peut pas arrêter une charge à la place de la voiture : il est éteint quand la voiture est verrouillée.
 - **Barres de réseau mobile** : il faut une T-box lisible, elles manquent donc sur les anciens firmwares.
 - **Anciens firmwares** (SWI68, SWI133, SWI165) : le launcher d'origine ouvre son propre écran clim ; MG4Dash peut revenir devant (réglages de la carte clim).
-- **MG4Radio** remplace la radio d'origine sur SWI69 ; sur SWI68, SWI133 et SWI165, elle tourne à côté de la radio d'origine, qui reprend la main en mode Entretien. Elle n'est refusée que là où Android ne peut pas l'accepter (une radio plus récente, ou signée avec une autre clé).
+- **MG4Radio** remplace la radio d'origine sur SWI69 ; sur SWI68, SWI133 et SWI165, elle tourne à côté de la radio d'origine, qui reprend la main en mode Entretien. Sur SWI68 et SWI133, son propre réglage *Remplacer la radio d'origine* la met à la place de la radio d'origine ; MG4Dash la laisse alors allumée en mode Entretien, et sa désinstallation remet la radio d'origine. Elle n'est refusée que là où Android ne peut pas l'accepter (une radio plus récente, ou signée avec une autre clé).
 - **Moteur web récent** (pour la carte Web app) : proposé sur les firmwares où il peut remplacer celui de la voiture.
 
 Tous les firmwares MG4 connus partagent l'écran et la signature système : le même APK s'installe sur chacun.
@@ -295,7 +295,7 @@ La carte média suit la source active de la voiture (radio DAB / FM, Bluetooth, 
 - **Balayez** vers le haut / le bas pour la source suivante, à gauche / à droite pour le morceau suivant / précédent.
 - **Touchez le nom de la source** pour le menu des sources : il ne liste que les sources disponibles maintenant.
 - **Touchez l'image** pour ouvrir l'appli de la source (pour la Web app de MG4Dash, sa page) ; **appui long sur lecture / pause** pour la page Son.
-- **Appui long sur la carte** pour ses réglages, par catégories : source et lecture au démarrage, *Pause en sortie du mode READY*, *Masquer la pochette*, les bandes de MG4Radio (et, sur les anciens firmwares, *Couper la radio d'origine (essai)*) et les logos des stations FM.
+- **Appui long sur la carte** pour ses réglages, par catégories : source et lecture au démarrage, *Pause en sortie du mode READY*, *Masquer la pochette*, les bandes de MG4Radio et les logos des stations FM.
 - **Logos des stations** : avec MG4Radio, le logo de la station FM (et celui de la station DAB+) s'affiche sur la carte, *À droite* ou *En filigrane* ; les logos transparents ont un fond. Les options des logos règlent le pays FM (*Automatique* d'après la position, ou un pays), coupent leur téléchargement et montrent combien sont gardés, avec *Tout effacer*.
 - **Ouvrir Android Auto de partout** : avec un téléphone connecté, glissez un doigt depuis le bord gauche ou droit de l'écran.
 - **Couper la connexion du téléphone** : la tuile *Couper Android Auto* du menu de raccourcis coupe l'appli de connexion ; l'icône Android Auto de la barre passe au rouge, barrée, et le téléphone reste en Bluetooth pour les appels et la musique. Touchez à nouveau la tuile pour ramener Android Auto.

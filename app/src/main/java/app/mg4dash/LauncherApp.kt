@@ -128,15 +128,12 @@ class LauncherApp : Application() {
         // MG4Dash's own language when one is chosen (29/11): services, toasts and cards drawn with this context
         app.mg4dash.system.AppLanguage.applyToApp(this)
         installCrashGuard()
-        // The stock radio switched off or on again as it should be (trial, MG4Radio #6), in maintenance mode too; and
-        // again whenever Radio Dash is installed, removed, switched on or off
-        Thread({ app.mg4dash.system.StockRadioSwitch.apply(this, "start"); app.mg4dash.system.StockRadioTakeover.apply(this, "start") }, "stock-radio").start()
+        // The car's own radio switched on again if an older MG4Dash had it off (its trial is gone), in maintenance mode too
+        Thread({ app.mg4dash.system.RadioBridge.stockRadioBack(this, "start") }, "stock-radio").start()
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
                 if (!BuildConfig.MOCK && i.data?.schemeSpecificPart != c.packageName)
                     Thread({ app.mg4dash.system.BootScreenGuard.apply(c, "${i.data?.schemeSpecificPart} ${i.action?.substringAfterLast('.')}") }, "boot-screen").start()
-                if (i.data?.schemeSpecificPart == app.mg4dash.system.StockRadioSwitch.RADIO_DASH)
-                    Thread({ app.mg4dash.system.StockRadioSwitch.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}"); app.mg4dash.system.StockRadioTakeover.apply(c, "Radio Dash ${i.action?.substringAfterLast('.')}") }, "stock-radio").start()
             }
         }, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_PACKAGE_REMOVED); addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
