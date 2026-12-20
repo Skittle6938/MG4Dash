@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta22 (2026-12-20)
+
+## What's new
+
+- **Full-screen lyrics**: the song's title and artist are much larger. A very long title shrinks just enough to show whole.
+- **Light and dark**: MG4Link and Radio Dash, which can follow MG4Dash's look, no longer flash dark while MG4Dash starts in daylight.
+- **Updating MG4Link and Radio Dash from MG4Dash**: the app is no longer stopped in the middle of its install, which could leave it unable to start. It restarts once the install is over.
+
 ## 1.9.2-beta21 (2026-12-20)
 
 ## What's new
