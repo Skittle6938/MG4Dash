@@ -32,9 +32,10 @@ object Tutorial {
     /** [bottomTitle]: title when the bar is the bottom one. */
     /** [wide]: a wider bubble, for long lines (the detached windows' steps). */
     /** [widgets]: about the widgets and their places, left out of the tour in the Simple style, which has none. */
+    /** [simple]: about the Simple home only. */
     private class Step(val target: Int?, val title: Int, val lines: List<Int>, val images: List<Pair<Int, Int>> = emptyList(),
                        val swipes: String = "", val homePanel: Boolean = false, val bottomTitle: Int? = null,
-                       val wide: Boolean = false, val widgets: Boolean = false) {
+                       val wide: Boolean = false, val widgets: Boolean = false, val simple: Boolean = false) {
         /** Width of the bubble, in dp: wider for the layout miniatures and the long lines. */
         val width get() = if (images.isEmpty() && !wide) 760 else 1000
     }
@@ -67,10 +68,13 @@ object Tutorial {
         ), widgets = true),
         // The bar in use: vertical (side) or at the bottom
         Step(R.id.dock, R.string.tu_bar_t, listOf(R.string.tu_bar_1, R.string.tu_bar_2, R.string.tu_bar_3), bottomTitle = R.string.tu_bar_bottom_t),
+        // The Simple home's own: its pages in three panes, its three shortcuts
+        Step(null, R.string.tu_pages_t, listOf(R.string.tu_pages_1, R.string.tu_pages_2), simple = true),
+        Step(R.id.simple_shortcuts, R.string.tu_quick_t, listOf(R.string.tu_quick_1), simple = true),
         // Shortcuts menu pulled down from the very top, over every app; shown alone once to those who update
         SHORTCUTS_STEP,
         // The widgets where they are now (#97): each step points at its card's place
-        Step(R.id.climateCard, R.string.tu_climate_t, listOf(R.string.tu_climate_1, R.string.tu_climate_2)),
+        Step(R.id.climateCard, R.string.tu_climate_t, listOf(R.string.tu_climate_1, R.string.tu_climate_2, R.string.tu_climate_3)),
         Step(R.id.energyCard, R.string.tu_energy_t, listOf(R.string.tu_energy_1, R.string.tu_energy_2)),
         // The map, and the web app or an app in a card, at rest until a touch wakes them (#98)
         Step(R.id.mapCard, R.string.tu_map_t, listOf(R.string.tu_map_1, R.string.tu_map_2, R.string.tu_map_3), swipes = "H", widgets = true),
@@ -83,14 +87,14 @@ object Tutorial {
     )
 
     /** The steps for the home in use. */
-    private fun steps(context: android.content.Context) = if (Prefs(context).homeStyle == Prefs.STYLE_SIMPLE) STEPS.filter { !it.widgets } else STEPS
+    private fun steps(context: android.content.Context) = Prefs(context).homeStyle.let { style -> STEPS.filter { if (style == Prefs.STYLE_SIMPLE) !it.widgets else !it.simple } }
 
     /** Home is being rebuilt for the style just chosen ([HomeChooser]): the tour opens over it. */
     @Volatile internal var reopen = false
 
-    /** Number of steps, and the Music step's index (screenshot tests). */
-    internal val stepCount get() = STEPS.size
-    internal val musicStep get() = STEPS.indexOf(MUSIC_STEP)
+    /** Number of steps for the home in use, and the Music step's index (screenshot tests). */
+    internal fun stepCount(context: android.content.Context) = steps(context).size
+    internal fun musicStep(context: android.content.Context) = steps(context).indexOf(MUSIC_STEP)
 
     /**
      * First install: the tutorial opens once on full home. An update that brings the shortcuts menu: its step alone,
@@ -220,8 +224,9 @@ object Tutorial {
             }
             if (step.homePanel) bubble.addView(homePanel(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
             step.lines.forEach { l ->
-                val line = if (l == R.string.tu_bar_1 && Prefs(context).homeStyle == Prefs.STYLE_SIMPLE) R.string.tu_bar_simple else l
-                bubble.addView(text("•  " + context.getString(line), 25f, Themes.color(context, R.color.text_value)),
+                // The heated wheel's button is on the full Climate page
+                if (l == R.string.tu_climate_3 && Prefs(context).let { it.simpleLayout(it.climateLayout) }) return@forEach
+                bubble.addView(text("•  " + context.getString(l), 25f, Themes.color(context, R.color.text_value)),
                     LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
             }
             val bottom = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

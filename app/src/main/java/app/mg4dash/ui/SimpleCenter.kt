@@ -317,7 +317,7 @@ class SimpleShortcuts(private val a: Activity) {
     private val kit = Kit(a)
     private val prefs = Prefs(a)
     private val cells = List(COUNT) { FrameLayout(a) }
-    val view: LinearLayout = kit.row().apply { cells.forEachIndexed { i, c -> addView(c, kit.lp(0, -1, 1f, l = if (i > 0) 13 else 0)) } }
+    val view: LinearLayout = kit.row().apply { id = R.id.simple_shortcuts; cells.forEachIndexed { i, c -> addView(c, kit.lp(0, -1, 1f, l = if (i > 0) 13 else 0)) } }
 
     /** The menu tiles shown: what shows each one's state. */
     private val tiles = LinkedHashMap<ShortcutTiles.Tile, MutableList<(ShortcutTiles.Shown) -> Unit>>()

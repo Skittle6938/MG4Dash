@@ -83,8 +83,8 @@ class HomeChooserTest {
         assertNull(chooser(a)); assertNotNull(tour(a))
     }
 
-    @Test fun simpleIsSoftAndItsTourLeavesTheWidgetsOut() = rebuilt(null, Prefs.STYLE_SIMPLE, soft = true, steps = Tutorial.stepCount - 4)
-    @Test fun largeDisplayStaysClassic() = rebuilt(R.string.st_style_big, Prefs.STYLE_BIG, soft = false, steps = Tutorial.stepCount)
+    @Test fun simpleIsSoftAndItsTourLeavesTheWidgetsOut() = rebuilt(null, Prefs.STYLE_SIMPLE, soft = true, steps = 10)
+    @Test fun largeDisplayStaysClassic() = rebuilt(R.string.st_style_big, Prefs.STYLE_BIG, soft = false, steps = 12)
 
     private fun rebuilt(tile: Int?, style: Int, soft: Boolean, steps: Int) {
         choose(tile)

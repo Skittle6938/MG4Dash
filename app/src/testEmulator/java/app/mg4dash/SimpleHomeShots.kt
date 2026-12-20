@@ -103,6 +103,13 @@ class SimpleHomeShots {
     /** The Simple picture of the home chooser (ui/HomeChooser.kt). */
     @Test fun chooserSimple() { val a = open { putString("sc_102", "ha|light.porch|Porch") }; page(a, Page.CLIMATE); aa(a); save(a, "chooser_simple") }
 
+    /** The gesture tour over the Simple home (build/screenshots/simple/tour_*). */
+    @Test fun tour() { for (lang in listOf("fr", "de", "el", "tr")) {
+        bench.reset(); RuntimeEnvironment.setQualifiers("$lang-w1920dp-h720dp-land-mdpi")
+        val a = open { putString("sc_102", "menu|defrost") }
+        for (i in 0 until app.mg4dash.ui.Tutorial.stepCount(a)) { app.mg4dash.ui.Tutorial.show(a, i); save(a, "tour_${lang}_$i") }
+    } }
+
     /** The shortcuts menu's tiles in the three places (#243), read as the menu reads them, in every style and some languages. */
     private fun menuTiles(style: Int, light: Boolean) {
         val sets = listOf(listOf("defrost", "mode", "radar"), listOf("climate", "regen", "seat_heat_l"), listOf("wifi", "lane", "cruise"))

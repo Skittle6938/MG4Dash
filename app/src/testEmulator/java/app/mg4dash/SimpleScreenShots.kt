@@ -33,9 +33,9 @@ class SimpleScreenShots {
         driveMode = 7, steeringMode = 1, brakePedalMode = 2, enduranceMode = 1, lasMode = 3, fcwState = 2,
         fcwBrakeMode = 2, regenLevel = 1, onePedal = 0, tsr = 1, udw = 0, fanDirection = 5)
 
-    private fun shots(page: Class<out PageActivity>, name: String, vararg pairs: Pair<Int, Int>) {
+    private fun shots(page: Class<out PageActivity>, name: String, vararg pairs: Pair<Int, Int>, sides: List<Boolean> = listOf(false, true)) {
         val ctx = RuntimeEnvironment.getApplication()
-        for (right in listOf(false, true)) {
+        for (right in sides) {
             val prefs = Prefs(ctx)
             prefs.raw.edit().clear().putInt("heated_seats", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
             prefs.homeStyle = 1
@@ -80,6 +80,12 @@ class SimpleScreenShots {
         }
     }
 
+    /** The README's, in English (docs/screenshots/simple_*.png). */
+    @Config(qualifiers = "en-w1920dp-h720dp-land-mdpi")
+    @Test fun readme() {
+        for ((page, name) in listOf(ClimateActivity::class.java to "climate", PhoneActivity::class.java to "phone", VehicleActivity::class.java to "vehicle", EnergyActivity::class.java to "energy"))
+            shots(page, "readme_$name", sides = listOf(false))
+    }
     @Test fun climate() = shots(ClimateActivity::class.java, "climate", R.string.simple_hold to R.string.simple_options)
     @Test fun phone() = shots(PhoneActivity::class.java, "phone", R.string.ph_contacts to R.string.conn_bt, R.string.ph_keypad to R.string.simple_fav)
     @Test fun vehicle() = shots(VehicleActivity::class.java, "vehicle", R.string.simple_aids to R.string.tr_filter_trips, R.string.simple_access to R.string.st_tab_system)
