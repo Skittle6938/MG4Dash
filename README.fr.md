@@ -99,7 +99,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 - **Appui long sur une carte** pour ses réglages. La plupart des réglages sont maintenant là où ils agissent : dans la fenêtre de la carte, pas dans la page Réglages.
 - **Pincez l'accueil** à deux doigts pour choisir quelles cartes s'affichent où.
 - **Glissez un doigt vers le bas depuis le haut** de l'écran pour le menu de raccourcis (antibrouillard, ESP, aides à la conduite, luminosité…).
-- **Les réglages** sont derrière la roue dentée de la barre ; un appui long dessus ouvre les réglages de la voiture.
+- Touchez la roue dentée de la barre pour ouvrir les **réglages** de Dash.
 
 > Les captures de cette page sont rendues sur PC avec des données simulées et les réglages par défaut, sauf mention contraire, à deux exceptions près : les cartes sont choisies pour en montrer le plus possible, et la barre latérale est l'étroite (*Barre latérale large*, activée par défaut sur une nouvelle installation, l'élargit d'un tiers). Elles montrent l'appli en anglais.
 
@@ -260,6 +260,8 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 - **Standard** : huit dispositions : *Complète* (par défaut), *Carte à droite*, *Carte à gauche*, *Carte au centre*, *Grand carré à gauche* ou *à droite*, *Bandeau en haut* ou *en bas*.
 - **Grand affichage** : tout est un tiers plus grand, avec un contraste renforcé. Sept dispositions de deux à quatre emplacements (*Quatre* par défaut). La tuile *Grand affichage* du menu de raccourcis l'active et le désactive.
 - **Épuré** : trois colonnes, rien sous 28 px, pas de cartes à choisir. Côté conducteur, la climatisation, la conduite et l'énergie, par glissement ou par les onglets (*Volet de gauche* les choisit, avec celle affichée au démarrage). Au centre, tout seul, la charge, l'image d'Android Auto, le prochain virage ou les prévisions, et dessous l'heure, les connexions et la météo. De l'autre côté, le multimédia et, dessous, jusqu'à trois raccourcis : une application, une action Home Assistant, ADB ou un contact à appeler (appui long sur leur place pour les choisir). La barre reste côté conducteur, large.
+
+Dans **Réglages › Accueil › Présentation des pages**, choisissez **Selon l’accueil**, **Épuré** ou **Complet** séparément pour la clim, le téléphone, l’énergie et le véhicule. Par défaut, seul l’accueil Épuré ouvre ces pages en trois volets. Touchez les onglets du bas ou balayez le volet voulu. Les commandes restent côté conducteur.
 
 | Grand affichage, *Quatre* | Standard, *Carte à droite* |
 |---|---|
@@ -558,7 +560,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 | Un doigt depuis le bord gauche ou droit | partout | Android Auto, quand un téléphone est connecté |
 | Double appui | bouton Android Auto | couper / rétablir la connexion du téléphone |
 | Appui long | bouton Android Auto | Android Auto, CarPlay ou une autre appli |
-| Appui long | roue dentée | les réglages de la voiture |
+| Appui long | roue dentée, hors accueil et pages épurés | les réglages de la voiture |
 | Balayage | un emplacement de cartes | carte suivante |
 | Balayage haut / bas, gauche / droite | carte média | source suivante, morceau suivant / précédent |
 | Double appui | carte Application, Web app | plein écran, ou fenêtre détachée |
@@ -567,7 +569,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 <summary>Tous les gestes</summary>
 
 - Appui long sur « Accueil » dans le dock du bas : applis installées. Appui long sur l'horloge : réglages de l'horloge ou du Wi-Fi.
-- Barre verticale : double appui sur Énergie éteint l'écran, appui long sur Énergie éteint la voiture (jamais en roulant) ; double appui sur Véhicule verrouille / déverrouille les portes, appui long sur Véhicule coupe / remet l'ESC.
+- Sur l’accueil et les pages en mode Épuré, la barre donne accès aux quatre pages Dash. Les raccourcis par appui long vers les écrans d’origine y sont désactivés.
 - Touchez la zone de température : page Climatisation. Appui long sur ventilation moins : vitesse la plus basse. Appui long sur A/C : clim intermittente.
 - Appui long sur lecture / pause : page Son. Touchez le nom de la source de la carte média : menu des sources.
 - Touchez un segment de la jauge de régénération : niveau de régénération ; appui long : conduite à une pédale, sur les voitures qui l'ont.

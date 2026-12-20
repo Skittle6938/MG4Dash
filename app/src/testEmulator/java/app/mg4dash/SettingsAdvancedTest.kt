@@ -116,7 +116,8 @@ class SettingsAdvancedTest {
     @Test fun carRowsOpenTheirWindow() {
         prefs.raw.edit().clear().putBoolean("settings_advanced", false).commit()
         val a = settings(android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, SettingsActivity.TAB_CAR))
-        val root = a.window.decorView
+        // "Climate" can also label the dock and the Home tab's page layout selector.
+        val root = views(a.window.decorView).filterIsInstance<android.widget.ScrollView>().first { it.isShown }
         for ((name, inside) in listOf(
             R.string.wc_kind_climate to R.string.temp_cal_title, R.string.st_tab_windows to R.string.wc_enable, R.string.wh_title to R.string.wh_climate_long,
             R.string.du_radars to R.string.rp_thresholds, R.string.st_energy_charging to R.string.chg_record, R.string.vh_battery to R.string.en_battery_model,

@@ -25,6 +25,8 @@ class AirFlow(context: Context) : View(context) {
     /** Heating, cooling or neutral (#34). */
     var tone = app.mg4dash.climate.AirTone.COOL
     var rhd = false
+    /** Smaller picture on the simple page. Keep the same outlet geometry but soften the tint. */
+    var subtle = false
     /** 0: off (nothing drawn), up to 1 at full fan. */
     var power = 0f
     var defrost = false
@@ -147,13 +149,17 @@ class AirFlow(context: Context) : View(context) {
         canvas.save()
         canvas.scale(w / CW, h / CH)
         if (rhd) { canvas.scale(-1f, 1f, CW / 2, 0f) }
-        val c = colour(tone, day)
+        val c = if (subtle) when (tone) {
+            app.mg4dash.climate.AirTone.HEAT -> if (day) 0xFFA88267.toInt() else 0xFFEACBAA.toInt()
+            app.mg4dash.climate.AirTone.COOL -> if (day) 0xFF5895AF.toInt() else 0xFFABDBF2.toInt()
+            else -> colour(tone, day)
+        } else colour(tone, day)
         val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
         val sp = .14f + .42f * power
         for ((k, on) in listOf("screen" to screen, "face" to face, "feet" to feet)) {
             if (!on) continue
             val boost = if (k == "screen") (if (defrost) 1.5f else 1.15f) else 1f
-            val a0 = (.3f + .7f * power) * boost
+            val a0 = (.3f + .7f * power) * boost * (if (subtle) .72f else 1f)
             for (gl in GLOW.getValue(k)) {
                 val cx = gl[0] * K; val cy = gl[1] * K + OY; val rr = gl[2] * K * (1 + .25f * power)
                 fill.shader = RadialGradient(cx, cy, rr, argb(min(1f, .42f * a0), r, g, b), argb(0f, r, g, b), Shader.TileMode.CLAMP)

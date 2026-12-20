@@ -40,12 +40,26 @@ import kotlinx.coroutines.withContext
 class PhoneActivity : PageActivity() {
     /** Its lists scroll on their own (Grand affichage). */
     override val scrollsWhenBig = false
+    override fun simpleLayout(prefs: app.mg4dash.system.Prefs) = prefs.simpleLayout(prefs.phoneLayout)
     override val pageTitle get() = getString(R.string.title_phone)
     override val page = Dock.Page.PHONE
 
     data class Entry(val name: String, val number: String, val detail: String, val type: Int = 0)
 
     companion object {
+        internal fun search(contacts: List<Entry>, q: String): List<Entry> {
+            fun norm(t: String) = app.mg4dash.system.SearchText.key(t)
+            val digits = q.filter { it.isDigit() }
+            if (digits.isNotEmpty() && q.none { it.isLetter() }) {
+                return contacts.filter { digits in it.number.filter(Char::isDigit) }
+            }
+            val words = norm(q).split(' ').filter { it.isNotBlank() }
+            return if (words.isEmpty()) contacts else contacts.filter { e ->
+                val key = norm(e.name) + " " + e.number.filter { it.isDigit() }
+                words.all { it in key }
+            }
+        }
+
         /** Recent calls of the connected phone (log synced by PBAP), newest to oldest. */
         fun recentCalls(ctx: Context, max: Int = 100): List<Entry> {
             if (BuildConfig.MOCK) return mockCalls()
@@ -183,7 +197,13 @@ class PhoneActivity : PageActivity() {
     private lateinit var recentCard: View
     private lateinit var padCard: View
 
+    private var simpleView: SimplePhone? = null
+
     override fun buildBody() {
+        if (simple) {
+            simpleView = SimplePhone(this).also { it.mount(body) }
+            return
+        }
         deviceLabel = kit.text("", 18f, R.color.text_sub)
         header.addView(deviceLabel, kit.lp(-2, -2, r = 16))
         header.addView(kit.text(getString(R.string.ph_sync), 19f, R.color.text_value).apply {
@@ -280,6 +300,7 @@ class PhoneActivity : PageActivity() {
     override fun onPause() {
         super.onPause()
         if (closedForMaintenance) return
+        body.removeCallbacks(reload)
         contentResolver.unregisterContentObserver(observer)
     }
 
@@ -308,30 +329,32 @@ class PhoneActivity : PageActivity() {
 
     // ── Data ──
 
-    private fun load() {
-        lifecycleScope.launch {
-            val device = connectedPhone()
-            val (calls, book) = withContext(Dispatchers.IO) { readCalls() to contacts(this@PhoneActivity) }
-            deviceLabel.text = device ?: getString(R.string.ph_not_connected)
-            contacts = book
+    private var loading: kotlinx.coroutines.Job? = null
+    internal fun load() {
+        loading?.cancel()
+        loading = lifecycleScope.launch {
+            val (device, calls, book) = withContext(Dispatchers.IO) {
+                Triple(connectedPhone(), readCalls(), contacts(this@PhoneActivity))
+            }
             app.mg4dash.shortcuts.PhoneFavorites.remember(app.mg4dash.system.Prefs(this@PhoneActivity), book)
-            recentAdapter.items = calls
-            recentEmpty.visibility = if (calls.isEmpty()) View.VISIBLE else View.GONE
-            recentEmpty.text = getString(if (device == null) R.string.ph_no_phone else R.string.ph_no_calls)
-            contactEmpty.text = getString(if (device == null) R.string.ph_no_phone else R.string.ph_no_contacts)
-            filterContacts("")
+            if (simple) {
+                simpleView?.bind(device, calls, book)
+            } else {
+                deviceLabel.text = device ?: getString(R.string.ph_not_connected)
+                contacts = book
+                recentAdapter.items = calls
+                recentEmpty.visibility = if (calls.isEmpty()) View.VISIBLE else View.GONE
+                recentEmpty.text = getString(if (device == null) R.string.ph_no_phone else R.string.ph_no_calls)
+                contactEmpty.text = getString(if (device == null) R.string.ph_no_phone else R.string.ph_no_contacts)
+                filterContacts("")
+            }
             // Phone connected but nothing received: start the sync once
             if (device != null && book.isEmpty() && calls.isEmpty() && !autoSyncDone) { autoSyncDone = true; sync(this@PhoneActivity, manual = false) }
         }
     }
 
     private fun filterContacts(q: String) {
-        fun norm(t: String) = app.mg4dash.system.SearchText.key(t)
-        val words = norm(q).split(' ').filter { it.isNotBlank() }
-        contactAdapter.items = if (words.isEmpty()) contacts else contacts.filter { e ->
-            val key = norm(e.name) + " " + e.number.filter { it.isDigit() }
-            words.all { it in key }
-        }
+        contactAdapter.items = search(contacts, q)
         contactEmpty.visibility = if (contactAdapter.items.isEmpty()) View.VISIBLE else View.GONE
     }
 

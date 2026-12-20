@@ -148,7 +148,7 @@ object Dock {
      * Vertical bar chosen in the settings (all screens); always in Grand affichage, where a bottom bar ate a quarter of
      * each place (study v4, A), and with the Simple home, whose three columns take the whole height (18/12).
      */
-    fun vertical(context: android.content.Context): Boolean = Prefs(context).let { it.verticalDock || it.homeStyle == 1 } || BigDisplay.on(context)
+    fun vertical(context: android.content.Context): Boolean = (context as? PageActivity)?.simple == true || Prefs(context).let { it.verticalDock || it.homeStyle == 1 } || BigDisplay.on(context)
 
     /**
      * Right-hand drive: vertical bar on the right, at full height (the fog light button
@@ -236,7 +236,7 @@ object Dock {
         if (!wide(context) || BigDisplay.factor(context) > 1f) 1f else BigDisplay.DPI / 160f
 
     /** The wide bar: its setting, or the Simple home (on every page, so that the bar does not change size). */
-    internal fun wide(context: android.content.Context): Boolean = Prefs(context).let { it.wideBar || it.homeStyle == 1 }
+    internal fun wide(context: android.content.Context): Boolean = (context as? PageActivity)?.simple == true || Prefs(context).let { it.wideBar || it.homeStyle == 1 }
 
     /**
      * The context the vertical bar is sized with: in Grand affichage, the enlarged one even on a screen kept at its normal
@@ -290,7 +290,7 @@ object Dock {
         bar.setBackgroundResource(R.drawable.bg_bar)
         if (Soft.on(activity)) bar.setTag(R.id.card_radius, 48f)
         // With the Simple home (18/12): the corners of its blocks around the bar, of its tabs and shortcuts on the lit item
-        val corner = if (Prefs(activity).homeStyle == 1) FadeOutline.radius(activity) else null
+        val corner = if (Prefs(activity).homeStyle == 1 || (activity as? PageActivity)?.simple == true) FadeOutline.radius(activity) else null
         if (corner != null) { bar.setTag(R.id.card_radius, FadeOutline.radiusDp(activity)); round(bar, corner) }
         bar.elevation = kit.dp(6).toFloat()
         bar.setPadding(kit.dp(4), kit.dp(4), kit.dp(4), kit.dp(6))
@@ -298,10 +298,11 @@ object Dock {
         // on the right (right-hand drive), it stays on the left: the bar takes the full height
         // (the shortcuts menu hides the button: full height, as on the right)
         if (!rightSide(activity) && fogShown(activity)) bar.addView(android.view.View(activity), LinearLayout.LayoutParams(-1, kit.dp(BigDisplay.unscaled(sized, 68))))   // under MG's fog button: its pixels
-        val order = listOf(
+        val order = listOfNotNull(
             ITEMS.first { it.label == R.string.dock_settings },
             ITEMS.first { it.label == R.string.dock_aa },
             ITEMS.first { it.label == R.string.dock_phone },
+            ITEMS.first { it.label == R.string.dock_climate }.takeIf { simpleScreen(activity, current) },
             ITEMS.first { it.label == R.string.dock_energy },
             ITEMS.first { it.label == R.string.dock_vehicle },
             ITEMS.first { it.label == R.string.dock_home },
@@ -345,7 +346,7 @@ object Dock {
             cell.addView(icon, android.widget.FrameLayout.LayoutParams(kit.dp(size), kit.dp(size), android.view.Gravity.CENTER))
             // Replaced by the connection icons, over the weather or at the top of the Simple home (#86)
             val prefs = app.mg4dash.system.Prefs(activity)
-            if (item.label == R.string.dock_vehicle && !prefs.connectionIcons && prefs.homeStyle != 1) wifiBadge(activity, cell, size)
+            if (item.label == R.string.dock_vehicle && !prefs.connectionIcons && prefs.homeStyle != 1 && (activity as? PageActivity)?.simple != true) wifiBadge(activity, cell, size)
             if (item.label == R.string.dock_vehicle) watchEsc(activity, cell, icon, selected)
             if (!pageGestures(activity, cell, item, current)) {
                 cell.setOnClickListener { open(activity, item, current) }
@@ -399,6 +400,8 @@ object Dock {
      * Returns false if this button has none: it then keeps its simple touch.
      */
     private fun pageGestures(activity: Activity, cell: android.view.View, item: Item, current: Page): Boolean {
+        // Simple screens only navigate inside Dash. Keep the projection and app chooser gestures.
+        if (simpleScreen(activity, current)) return false
         val stock = stockScreens(item.page)
         if (stock.isEmpty()) return false
         cell.setOnClickListener { open(activity, item, current) }
@@ -408,6 +411,9 @@ object Dock {
         }
         return true
     }
+
+    private fun simpleScreen(activity: Activity, current: Page) =
+        (activity as? PageActivity)?.simple == true || (current == Page.HOME && Prefs(activity).homeStyle == Prefs.STYLE_SIMPLE)
 
     /** Android Wi-Fi settings, otherwise the car's settings. */
     fun openWifi(activity: Activity) {

@@ -54,10 +54,17 @@ class VehicleActivity : PageActivity() {
 
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
+    override fun simpleLayout(prefs: app.mg4dash.system.Prefs) = prefs.simpleLayout(prefs.vehicleLayout)
     override val pageTitle get() = getString(R.string.title_vehicle)
     /** No text smaller than the drive modes' names (04/12). */
     override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
     override val page = app.mg4dash.ui.Dock.Page.VEHICLE
+
+    private var simpleView: SimpleVehicle? = null
+
+    internal fun toggleDoors(locked: Boolean?) {
+        lifecycleScope.launch(Dispatchers.IO) { if (locked != null) CarBridge.setDoors(!locked) else CarBridge.lockDoors() }
+    }
 
     private lateinit var sk: ShowroomKit
     private lateinit var look: CarLook
@@ -111,6 +118,15 @@ class VehicleActivity : PageActivity() {
         val dark = !app.mg4dash.ui.Themes.isLight(this)
         sk = ShowroomKit(this, kit, cardAlpha = if (dark) 0xBF else 0xF2, tileAlpha = if (dark) 0xBF else 0xF7)
         look = CarLook(this)
+        stage = CarStage(this, kit, look) { StyleWindow.show(this, look) { stage.refresh() } }
+        if (simple) {
+            simpleView = SimpleVehicle(this, stage, modes) { StyleWindow.show(this, look) { stage.refresh() } }.also { it.mount(body) }
+        } else buildFull()
+        stage.refresh()
+        watchVehicle()
+    }
+
+    private fun buildFull() {
         header.addView(headButton(R.string.vh_sound) { startActivity(android.content.Intent(this, SoundActivity::class.java)) }, kit.lp(-2, -2, r = 12))
         header.addView(headButton(R.string.vh_saic) { Apps.open(this, Apps.stock(this, Apps.VEHICLE, Apps.VEHICLE_HMI), "SAIC") }, kit.lp(-2, -2, r = 12))
         // MG4Control's button only when it is installed (28/11)
@@ -121,13 +137,11 @@ class VehicleActivity : PageActivity() {
         })
 
         body.addView(left(), kit.lp(kit.dp(412), -1))
-        stage = CarStage(this, kit, look) { StyleWindow.show(this, look) { stage.refresh() } }
         body.addView(stage, kit.lp(0, -1, 1f, l = 6, r = 6))
         body.addView(right(), kit.lp(kit.dp(412), -1))
-        stage.refresh()
         // Doors and windows (28/11, validated mock-up): the column right of the car, the windows drawn in its doors
         openings = app.mg4dash.showroom.OpeningsColumn(this,
-            onLock = { val l = openings.locked; lifecycleScope.launch(Dispatchers.IO) { if (l != null) CarBridge.setDoors(!l) else CarBridge.lockDoors() } },
+            onLock = { toggleDoors(openings.locked) },
             onWindows = { open -> app.mg4dash.car.CarWindows.all(open, "vehicle page") },
             onStop = { app.mg4dash.car.CarWindows.stopAll("vehicle page") },
             // C, the windows' stored position, shared with the home card (04/12)
@@ -147,7 +161,9 @@ class VehicleActivity : PageActivity() {
         stage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> beamOverlay.post { beamOverlay.refresh(); floor.invalidate() } }
         // The pool of light with the car, never before it (07/12)
         stage.car.followers.add(beamOverlay)
+    }
 
+    private fun watchVehicle() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 launch { while (true) { refreshTires(); renderTrips(); kotlinx.coroutines.delay(5_000) } }
@@ -174,16 +190,22 @@ class VehicleActivity : PageActivity() {
                     while (true) {
                         val (gear, lightsOn) = withContext(Dispatchers.IO) { readGear() to readLights() }
                         gearNow = gear
-                        stage.showGear(gear); stage.lights.lightsOn = lightsOn; beamOverlay.refresh()
+                        stage.lights.lightsOn = lightsOn
+                        if (!simple) { stage.showGear(gear); beamOverlay.refresh() }
                         val (windows, locked) = withContext(Dispatchers.IO) { readOpenings() }
-                        openings.windows = windows; openings.locked = locked; openings.moving = app.mg4dash.car.CarWindows.moving
-                        openings.windowsShown = app.mg4dash.BuildConfig.MOCK || app.mg4dash.car.CarWindows.available
+                        val available = app.mg4dash.BuildConfig.MOCK || app.mg4dash.car.CarWindows.available
+                        if (simple) simpleView?.openings(gear, windows, locked, available)
+                        else {
+                            openings.windows = windows; openings.locked = locked; openings.moving = app.mg4dash.car.CarWindows.moving
+                            openings.windowsShown = available
+                        }
                         stage.car.showWindows(windows[0], windows[2])
                         kotlinx.coroutines.delay(GEAR_POLL_MS)
                     }
                 }
                 while (true) {
                     val (c, m) = withContext(Dispatchers.IO) { app.mg4dash.system.HeadUnitLoad.cpuPercent() to app.mg4dash.system.HeadUnitLoad.memoryMb() }
+                    if (simple) { simpleView?.load(c, m); kotlinx.coroutines.delay(2_000); continue }
                     cpu.first.text = c?.let { "$it %" } ?: "—"; cpu.second.progress = c ?: 0
                     ram.first.text = m?.let { (u, t) -> String.format(Locale.getDefault(), "%,d / %,d %s", u, t, getString(R.string.unit_mb)) } ?: "—"
                     unitLine?.text = getString(R.string.vh_cpu) + " " + (c?.let { "$it %" } ?: "—") + "  ·  " + getString(R.string.vh_ram) + " " +
@@ -435,12 +457,14 @@ class VehicleActivity : PageActivity() {
     }
 
     private fun renderTrips(now: Long = System.currentTimeMillis()) {
-        if (!::todayKm.isInitialized) return
+        if (!::todayKm.isInitialized && !simple) return
         val trips = app.mg4dash.energy.TripLog.trips.value
         val day = app.mg4dash.energy.TripLog.today(trips, app.mg4dash.energy.TripLog.current.value, now)
+        val lastTrip = trips.firstOrNull()?.let { getString(R.string.tr_last, TripText.span(this, it)) } ?: getString(R.string.tr_none)
+        simpleView?.let { it.trips(TripText.dist(this, day.km), TripText.count(this, day.trips), lastTrip.takeIf { trips.isNotEmpty() }); return }
         todayKm.text = TripText.dist(this, day.km)
         todayCount.text = TripText.count(this, day.trips)
-        todayLast.text = trips.firstOrNull()?.let { getString(R.string.tr_last, TripText.span(this, it)) } ?: getString(R.string.tr_none)
+        todayLast.text = lastTrip
     }
 
     /** Pressure (kPa, shown in bar), temperature (°C) and sensor state: FL, FR, RL, RR. */
@@ -451,6 +475,10 @@ class VehicleActivity : PageActivity() {
         data.forEachIndexed { i, (kpa, temp, state) ->
             val pressure = kpa?.takeIf { it in 50..600 }
             val p = pressure?.let { Units.pressureText(this, it) } ?: "—"
+            if (simple) {
+                simpleView?.tyre(i, p, temp?.takeIf { it in -40..150 }, TyreStatus.from(pressure, state))
+                return@forEachIndexed
+            }
             val side = getString(if (i % 2 == 0) R.string.sr_left else R.string.sr_right)
             val sub = temp?.takeIf { it in -40..150 }?.let { "$side $it °C" } ?: side
             (if (i < 2) stage.front else stage.rear).set(i % 2 == 0, p, sub, TyreStatus.from(pressure, state))
@@ -460,6 +488,7 @@ class VehicleActivity : PageActivity() {
     override fun render(s: VehicleState) {
         last = s
         stage.plug.update(PlugState.from(s))
+        simpleView?.let { it.render(s); return }
         showMode(modes.indexOfFirst { it.first == s.driveMode }.takeIf { it >= 0 })
         val custom = s.driveMode == 7
         // Old firmwares give neither steering nor brake pedal: the row goes, no hole

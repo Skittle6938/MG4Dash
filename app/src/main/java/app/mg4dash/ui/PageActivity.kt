@@ -18,7 +18,8 @@ import kotlinx.coroutines.launch
 abstract class PageActivity : AppCompatActivity() {
     /** Grand affichage: this screen enlarged (BigDisplay), Android's own setting untouched. */
     override fun attachBaseContext(newBase: android.content.Context) =
-        super.attachBaseContext(app.mg4dash.ui.BigDisplay.wrap(newBase, big = enlargedWhenBig && app.mg4dash.ui.BigDisplay.on(newBase)))
+        super.attachBaseContext(app.mg4dash.ui.BigDisplay.wrap(newBase, big = enlargedWhenBig && app.mg4dash.ui.BigDisplay.on(newBase) &&
+            !simpleLayout(app.mg4dash.system.Prefs(newBase))))
 
     /**
      * Enlarged in Grand affichage. False for the pages laid out to the screen's exact size (Energy, Vehicle, Climate:
@@ -35,11 +36,18 @@ abstract class PageActivity : AppCompatActivity() {
     protected lateinit var body: LinearLayout
     private var themeSig = 0
     private var builtVertical = false
+    /** Only the four main pages opt in. Their detail activities can share the same dock entry. */
+    protected open fun simpleLayout(prefs: app.mg4dash.system.Prefs): Boolean = false
+    internal var simple = false
+        private set
+    private fun wantsSimple() = simpleLayout(app.mg4dash.system.Prefs(this))
+    private var builtRight = false
+    private fun layoutChanged() = simple != wantsSimple() || (simple && builtRight != Dock.rightSide(this))
 
     /** Auto mode: day / night switch (lights) while the page is open. */
     private val themeWatch = object : Runnable {
         override fun run() {
-            if (Themes.signature(this@PageActivity) != themeSig && !Themes.popupOpen(this@PageActivity)) { Themes.publish(this@PageActivity); Themes.recreateSmooth(this@PageActivity); return }
+            if ((Themes.signature(this@PageActivity) != themeSig || layoutChanged()) && !Themes.popupOpen(this@PageActivity)) { Themes.publish(this@PageActivity); Themes.recreateSmooth(this@PageActivity); return }
             body.postDelayed(this, 5000)
         }
     }
@@ -69,6 +77,8 @@ abstract class PageActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
+        simple = wantsSimple()
+        builtRight = simple && Dock.rightSide(this)
         Themes.apply(this)
         themeSig = Themes.signature(this)
         kit = Kit(this)
@@ -83,11 +93,14 @@ abstract class PageActivity : AppCompatActivity() {
         // Fixed height: the header keeps the same size on all pages.
         val title = kit.title(pageTitle).apply { textSize = 20f; gravity = android.view.Gravity.CENTER_VERTICAL }
         header.addView(title, kit.lp(0, kit.dp(52), 1f, l = 8))
-        root.addView(header, kit.lp(-1, -2))
+        if (!simple) root.addView(header, kit.lp(-1, -2))
         body = kit.row().apply { isBaselineAligned = false }
         // Grand affichage: the panels that do not fit scroll, never cut (the page has 456 dp of height instead of 636),
         // unless the page scrolls its own lists
-        if (BigDisplay.factor(this) > 1f && scrollsWhenBig) root.addView(android.widget.ScrollView(this).apply {
+        if (simple) {
+            root.setPadding(kit.dp(if (builtRight) 12 else 16), kit.dp(12), kit.dp(if (builtRight) 16 else 12), kit.dp(12))
+            root.addView(body, kit.lp(-1, 0, 1f))
+        } else if (BigDisplay.factor(this) > 1f && scrollsWhenBig) root.addView(android.widget.ScrollView(this).apply {
             isFillViewport = true; isVerticalScrollBarEnabled = true; overScrollMode = android.view.View.OVER_SCROLL_NEVER
             addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))
         }, kit.lp(-1, 0, 1f, t = 8))
@@ -95,7 +108,7 @@ abstract class PageActivity : AppCompatActivity() {
         // Same dock as on home: move directly from one page to another.
         val dock = LinearLayout(this)   // appearance set by Dock.build(), as on home
         root.addView(dock, kit.lp(-1, kit.dp(84), t = 12))
-        Dock.mount(this, root, dock, page)
+        Dock.mount(this, root, dock, page, gapDp = if (simple) SimpleHome.GAP else 12)
         builtVertical = Dock.vertical(this)
         setContentView(root)
         buildBody()
@@ -109,9 +122,9 @@ abstract class PageActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!app.mg4dash.BuildConfig.MOCK) CallBanner.attach(this)
+        if (!app.mg4dash.BuildConfig.MOCK && !(simple && page == Dock.Page.PHONE)) CallBanner.attach(this)
         if (closedForMaintenance) return
-        if (Themes.signature(this) != themeSig || Dock.vertical(this) != builtVertical) { Themes.recreateSmooth(this); return }
+        if (Themes.signature(this) != themeSig || Dock.vertical(this) != builtVertical || layoutChanged()) { Themes.recreateSmooth(this); return }
         CarBridge.setForeground(true)
         body.postDelayed(themeWatch, 5000)
         Fullscreen.apply(this)

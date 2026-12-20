@@ -1,4 +1,29 @@
 key|en|fr|de|es|it|nl|tr|cs|el
+simple_no_match|No matching contacts|Aucun contact trouvé|Keine passenden Kontakte|No se encontraron contactos|Nessun contatto trovato|Geen contacten gevonden|Eşleşen kişi yok|Žádný odpovídající kontakt|Δεν βρέθηκαν επαφές
+tu_bar_simple|Tap an icon to open a Dash page. In the three-pane layout, tap a bottom tab or swipe either side pane.|Touchez une icône pour ouvrir une page Dash. Sur les pages à trois volets, touchez un onglet en bas ou balayez le volet voulu.|Ein Symbol öffnet die Dash-Seite. Bei drei Bereichen unten einen Reiter antippen oder im Seitenbereich wischen.|Toca un icono para abrir una página de Dash. En las de tres paneles, toca una pestaña inferior o desliza un panel lateral.|Tocca un’icona per aprire una pagina di Dash. Nelle pagine a tre riquadri, tocca una scheda in basso o scorri un riquadro laterale.|Tik op een pictogram om een Dash-pagina te openen. Tik bij drie panelen onderaan op een tabblad of veeg in een zijpaneel.|Dash sayfasını açmak için bir simgeye dokunun. Üç panelli düzende alttaki bir sekmeye dokunun veya yan paneli kaydırın.|Klepnutím na ikonu otevřete stránku Dash. U tří panelů klepněte na kartu dole nebo přejeďte po bočním panelu.|Πατήστε ένα εικονίδιο για να ανοίξετε μια σελίδα Dash. Στη διάταξη τριών πλαισίων πατήστε μια καρτέλα κάτω ή σύρετε σε ένα πλαϊνό πλαίσιο.
+simple_manage_charge|Manage charging|Gérer la charge|Laden verwalten|Gestionar la carga|Gestisci ricarica|Laden beheren|Şarjı yönet|Spravovat nabíjení|Διαχείριση φόρτισης
+simple_manage_v2l|Manage V2L|Gérer le V2L|V2L verwalten|Gestionar V2L|Gestisci V2L|V2L beheren|V2L yönetimi|Spravovat V2L|Διαχείριση V2L
+simple_page_layouts|Page layouts|Présentation des pages|Seitenlayout|Diseño de las páginas|Layout delle pagine|Pagina-indeling|Sayfa düzeni|Rozložení stránek|Διάταξη σελίδων
+simple_follow|Match home|Selon l’accueil|Wie Startseite|Según inicio|Come la schermata iniziale|Zoals startscherm|Ana ekran gibi|Podle domovské stránky|Όπως η αρχική
+simple_aids|Assistance|Aides|Assistenz|Asistentes|Assistenza|Assistentie|Destek|Asistenti|Βοηθήματα
+simple_access|Access|Accès|Zugang|Acceso|Accesso|Toegang|Erişim|Přístup|Πρόσβαση
+simple_customize|Customize|Personnaliser|Anpassen|Personalizar|Personalizza|Aanpassen|Özelleştir|Přizpůsobit|Προσαρμογή
+simple_adjust|Adjust|Ajuster|Einstellen|Ajustar|Regola|Aanpassen|Ayarla|Upravit|Ρύθμιση
+simple_trips|Trip log|Journal des trajets|Fahrtenbuch|Registro de viajes|Registro viaggi|Rittenlogboek|Yolculuk kaydı|Kniha jízd|Ιστορικό διαδρομών
+simple_schedule|Schedule|Horaires|Zeitplan|Horarios|Orari|Planning|Program|Plán|Πρόγραμμα
+simple_graph|View chart|Voir la courbe|Diagramm öffnen|Ver gráfica|Vedi grafico|Grafiek tonen|Grafiği göster|Zobrazit graf|Προβολή γραφήματος
+simple_recent|Recent|Récents|Letzte|Recientes|Recenti|Recent|Son aramalar|Poslední|Πρόσφατες
+simple_fav|Favourites|Favoris|Favoriten|Favoritos|Preferiti|Favorieten|Favoriler|Oblíbené|Αγαπημένα
+simple_edit|Edit|Modifier|Bearbeiten|Editar|Modifica|Bewerken|Düzenle|Upravit|Επεξεργασία
+simple_hold|Keep on|Maintien|Klimahalt|Mantener|Mantieni|Aan laten|Açık tut|Udržovat|Διατήρηση
+simple_air|Airflow|Diffusion|Luftstrom|Flujo de aire|Flusso aria|Luchtstroom|Hava akışı|Proudění|Ροή αέρα
+simple_intake|Air intake|Entrée d’air|Lufteinlass|Entrada de aire|Presa d’aria|Luchtinlaat|Hava girişi|Přívod vzduchu|Εισαγωγή αέρα
+simple_options|Options|Options|Optionen|Opciones|Opzioni|Opties|Seçenekler|Možnosti|Επιλογές
+simple_cycle|Intermittent A/C|A/C intermittent|A/C-Intervall|A/C intermitente|A/C intermittente|A/C-interval|Aralıklı klima|Přerušovaná A/C|Διακοπτόμενο A/C
+simple_air_auto|Auto fan|Débit en AUTO|Automatiklüfter|Ventilador auto|Ventola auto|Automatische ventilatie|Otomatik fan|Automatický ventilátor|Αυτόματος ανεμιστήρας
+simple_start_hold|Set up and start|Régler et démarrer|Einstellen und starten|Configurar e iniciar|Imposta e avvia|Instellen en starten|Ayarla ve başlat|Nastavit a spustit|Ρύθμιση και έναρξη
+simple_battery|Battery settings|Réglages batterie|Akkueinstellungen|Ajustes de batería|Impostazioni batteria|Accu-instellingen|Batarya ayarları|Nastavení baterie|Ρυθμίσεις μπαταρίας
+simple_soh|SOH %1$s|SOH %1$s|SOH %1$s|SOH %1$s|SOH %1$s|SOH %1$s|SOH %1$s|SOH %1$s|SOH %1$s
 wc_energy_flow|Energy flow|Flux d’énergie|Energiefluss|Flujo de energía|Flusso di energia|Energiestroom|Enerji akışı|Tok energie|Ροή ενέργειας
 flow_pack_power|Battery power|Puissance batterie|Batterieleistung|Potencia de la batería|Potenza batteria|Accuvermogen|Batarya gücü|Výkon baterie|Ισχύς μπαταρίας
 flow_model_rear|RWD|Propulsion|Heckantrieb|Tracción trasera|Trazione posteriore|Achterwielaandrijving|Arkadan itiş|Zadní pohon|RWD

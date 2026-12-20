@@ -40,7 +40,7 @@ object PhoneFavorites {
     /** Every favourite kept, those beyond the number shown included. */
     fun all(prefs: Prefs): List<Fav> = (0 until COUNTS.last()).mapNotNull { get(prefs, it) }
 
-    private fun set(prefs: Prefs, i: Int, f: Fav?) {
+    internal fun set(prefs: Prefs, i: Int, f: Fav?) {
         prefs.raw.edit().apply { if (f == null) remove("fav_phone_$i") else putString("fav_phone_$i", f.name + SEP + f.number) }.apply()
     }
 

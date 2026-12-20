@@ -137,6 +137,13 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         addView(hint, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dp(12) })
     }
 
+    /** In a simple pane the gear and tyres have their own space outside the picture. */
+    private var pictureOnly = false
+    internal fun pictureOnly() {
+        pictureOnly = true
+        listOf(head, front.view, rear.view, gearBox, hint).forEach { it.visibility = View.GONE }
+    }
+
     /** The doors and windows' column (Vehicle page), right of the car; the car is centred in the room left of it. */
     var openings: View? = null
         private set
@@ -174,8 +181,8 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         val groundAt1 = (if (q) 42f - 78f * unit else 58f) + maxOf(g("front"), g("rear")) * unit
         val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
-        val below = front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
-        val sh = (height - below - app.mg4dash.ui.Dock.bottomRoomPx(context)) / (groundAt1 + 40f)
+        val below = if (pictureOnly) 0 else front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        val sh = (height - below - (if (pictureOnly) 0 else app.mg4dash.ui.Dock.bottomRoomPx(context))) / (groundAt1 + 40f)
         val s = app.mg4dash.ui.Dock.CAR_SCALE * if (height > 0 && sh > 0f) minOf(sw, sh) else sw
         return if (q) 1196f * s else 952f * s
     }
@@ -197,9 +204,9 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         val groundAt1 = (if (q) 42f - 78f * unit else 58f) + maxOf(pt("front", "ground", 1), pt("rear", "ground", 1)) * unit
         val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
-        val below = front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        val below = if (pictureOnly) 0 else front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
         // As with the bottom dock whatever the bar (27/11); with the side bar the car comes down by half the rest
-        val sh = (height - below - app.mg4dash.ui.Dock.bottomRoomPx(context)) / (groundAt1 + 40f)
+        val sh = (height - below - (if (pictureOnly) 0 else app.mg4dash.ui.Dock.bottomRoomPx(context))) / (groundAt1 + 40f)
         val s = app.mg4dash.ui.Dock.CAR_SCALE * if (height > 0 && sh > 0f) minOf(sw, sh) else sw
         val dy = if (height > 0) ((height - below - s * (groundAt1 + 40f)) / 2f).coerceAtLeast(0f) else 0f
         // Placed as in the mock-up (a 956 px wide stage): the three-quarter car is bigger and goes beyond the sides

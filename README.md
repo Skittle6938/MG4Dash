@@ -99,7 +99,7 @@ To help support your firmware, open Settings › **System**, turn on *Advanced*,
 - **Long press any card** for its settings. Most settings now live where they act: in the card's window, not in the Settings page.
 - **Pinch the home screen** with two fingers to choose which cards show where.
 - **Slide one finger down from the top** of the screen for the shortcuts menu (fog light, ESP, driving aids, brightness…).
-- **Settings** are behind the gear on the bar; a long press on the gear opens the car's own settings.
+- Tap the gear on the bar to open Dash **settings**.
 
 > Screenshots on this page are rendered on a PC with simulated data and the default settings, unless stated otherwise, with two exceptions: the cards are picked to show as many as possible, and the side bar is the narrow one (*Wide side bar*, on by default on a new install, makes it a third wider).
 
@@ -260,6 +260,8 @@ The card needs MG4Link 2.2.8-beta13 or later; the reasons above come with MG4Lin
 - **Standard**: eight layouts: *Full* (default), the map on the right, left or in the centre, a big square on the left or right, a band at the top or bottom.
 - **Large display** (*Grand affichage*): everything a third bigger, with stronger contrast. Seven layouts of two to four places (*Four* by default). The *Large display* tile of the shortcuts menu switches it on and off.
 - **Simple**: three columns, nothing under 28 px, no cards to choose. Next to the driver, the climate, the driving and the energy, changed by a swipe or the tabs (*Left pane* chooses them and the one shown at the start). In the middle, by itself, the charge, Android Auto's picture, the next turn or the forecast, and below it the time, the connections and the weather. On the other side, the media and, below it, up to three shortcuts: an app, a Home Assistant action, ADB or a contact to call (hold their place to choose). The bar stays on the driver's side, wide.
+
+In **Settings › Home › Page layouts**, choose **Match home**, **Simple** or **Full** separately for Climate, Phone, Energy and Vehicle. By default, only the Simple home opens these pages with three panes. Tap a bottom tab or swipe either side pane. The controls stay on the driver's side.
 
 | Large display, *Four* | Standard, map on the right |
 |---|---|
@@ -566,7 +568,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 | One finger in from the left or right edge | anywhere | Android Auto, when a phone is connected |
 | Double tap | Android Auto button | cut / restore the phone connection |
 | Long press | Android Auto button | Android Auto, CarPlay or another app |
-| Long press | gear | the car's settings |
+| Long press | gear, outside the Simple home and Simple pages | the car's settings |
 | Swipe | a card place | next card |
 | Swipe up / down, left / right | media card | next source, next / previous track |
 | Double tap | App card, web app | full screen, or detach as a window |
@@ -575,7 +577,7 @@ The most useful ones; the [gesture tour](#first-steps) shows them on screen.
 <summary>All gestures</summary>
 
 - Long press "Home" in the bottom dock: installed apps. Long press the clock: clock or Wi-Fi settings.
-- Vertical bar: double tap Energy turns the screen off, long press Energy switches the car off (never while moving); double tap Vehicle locks / unlocks the doors, long press Vehicle turns ESC off / on.
+- On the Simple home and Simple pages, the bar opens all four Dash pages. Long presses on these buttons and Settings do not open the car's own screens.
 - Tap the temperature area: Climate page. Long press fan minus: lowest fan speed. Long press A/C: intermittent A/C.
 - Long press play / pause: Sound page. Tap the media card's source name: source menu.
 - Tap a segment of the regeneration gauge: regeneration level; long press: one-pedal driving, on cars that have it.

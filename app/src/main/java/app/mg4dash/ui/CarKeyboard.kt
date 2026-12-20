@@ -223,11 +223,15 @@ class CarKeyboard(
          * [span] gives the keyboard's left and right edges on screen, e.g. those of two cards (#93); without it, or if it
          * returns null, the keyboard takes two thirds of the screen on the driver's side.
          */
-        fun attach(field: EditText, span: (() -> IntArray?)? = null, onVisible: (Boolean) -> Unit = {}) {
-            if (!Prefs(field.context).ownKeyboard) return
+        fun attach(field: EditText, span: (() -> IntArray?)? = null, onVisible: (Boolean) -> Unit = {}): () -> Unit {
+            if (!Prefs(field.context).ownKeyboard) return {
+                val imm = field.context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.hideSoftInputFromWindow(field.windowToken, 0)
+            }
             field.showSoftInputOnFocus = false
             val popup = Popup(field, span, onVisible) { hide -> forField(field, hide) }
             field.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_UP) field.post { popup.show() }; false }
+            return { popup.hide() }
         }
 
         /**
@@ -330,7 +334,7 @@ class CarKeyboard(
         }
 
         fun show() {
-            if (window != null || !anchor.isAttachedToWindow) return
+            if (window != null || !anchor.isAttachedToWindow || !anchor.isShown) return
             val density = context.resources.displayMetrics.density
             // The real width: the one Android gives apps is narrower than this screen
             val real = android.util.DisplayMetrics()

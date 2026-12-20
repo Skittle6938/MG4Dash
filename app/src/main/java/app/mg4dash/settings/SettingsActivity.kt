@@ -259,6 +259,13 @@ class SettingsActivity : AppCompatActivity() {
         }
         paintStyle()
 
+        val pages = panel(tab.left, getString(R.string.simple_page_layouts))
+        val layouts = listOf(R.string.simple_follow, R.string.st_style_simple, R.string.st_style_full).map { getString(it) }
+        listOf(R.string.dock_climate to prefs::climateLayout, R.string.dock_phone to prefs::phoneLayout,
+            R.string.dock_energy to prefs::energyLayout, R.string.dock_vehicle to prefs::vehicleLayout).forEach { (name, choice) ->
+            dropdown(pages, getString(name), layouts, { choice.get() }) { choice.set(it) }
+        }
+
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
         val barP = panel(tab.right, getString(R.string.st_bar_section))
         // Grand affichage (#175) and Simple (18/12): the bar stays on the side, the bottom choice greyed; the saved choice comes back after

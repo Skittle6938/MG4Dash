@@ -1,6 +1,10 @@
 package app.mg4dash.pages
 
 import android.view.Gravity
+import android.view.View
+import app.mg4dash.ui.FitText
+import app.mg4dash.ui.SimpleBoard
+import app.mg4dash.ui.Windows
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.lifecycle.Lifecycle
@@ -17,6 +21,7 @@ import app.mg4dash.system.Prefs
 import app.mg4dash.ui.LineChart
 import app.mg4dash.ui.PageActivity
 import app.mg4dash.ui.Soft
+import app.mg4dash.ui.Themes
 import app.mg4dash.ui.caps
 import app.mg4dash.ui.corners
 import app.mg4dash.ui.edge
@@ -35,6 +40,7 @@ class EnergyActivity : PageActivity() {
     private companion object { const val V2L_CONFIRM_MS = 10_000L; const val ACTIONS_DP = 145 }
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
+    override fun simpleLayout(prefs: app.mg4dash.system.Prefs) = prefs.simpleLayout(prefs.energyLayout)
     override val pageTitle get() = getString(R.string.title_energy)
     /** No text smaller than the Vehicle page's drive modes (04/12). */
     override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
@@ -85,7 +91,7 @@ class EnergyActivity : PageActivity() {
     private lateinit var heatLine: android.view.View
     private lateinit var v2lBanner: TextView
     private lateinit var v2lBox: LinearLayout
-    private lateinit var v2lInfo: List<app.mg4dash.showroom.ShowroomKit.Tile>
+    private lateinit var v2lInfo: List<TextView>
     private var v2lStopPct: Int? = null
     private var limitTitle: TextView? = null
     private var v2lStopTitle: TextView? = null
@@ -101,20 +107,24 @@ class EnergyActivity : PageActivity() {
     /** V2L running: the banner and the three figures in place of the charge button and settings. */
     private fun paintV2lBottom(s: VehicleState) {
         val on = VehicleState.isDischarging(s)
-        v2lBanner.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
-        v2lBox.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
-        (action.parent as android.view.View).visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
-        (currentRow.parent.parent as android.view.View).visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
-        if (!on) return
+        if (simple) {
+            v2lBox.visibility = if (VehicleState.isDischargeMode(s.chargeStatus)) View.VISIBLE else View.INVISIBLE
+        } else {
+            v2lBanner.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
+            v2lBox.visibility = if (on) android.view.View.VISIBLE else android.view.View.GONE
+            (action.parent as android.view.View).visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
+            (currentRow.parent.parent as android.view.View).visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
+        }
+        if (!on && !(simple && VehicleState.isDischargeMode(s.chargeStatus))) return
         val stop = v2lStopPct
-        v2lBanner.text = stop?.let { getString(R.string.sr_v2l_banner, it) } ?: VehicleState.chargeStatusLabel(s.chargeStatus)
+        if (!simple) v2lBanner.text = stop?.let { getString(R.string.sr_v2l_banner, it) } ?: VehicleState.chargeStatusLabel(s.chargeStatus)
         val soc = s.batteryPercent
         val left = if (soc != null && stop != null) (soc - stop).coerceAtLeast(0) else null
         val kwh = left?.let { it * app.mg4dash.system.Prefs(this).batteryKwh / 100f }
         val kw = packKw?.let { kotlin.math.abs(it) }?.takeIf { it >= .1f }
-        v2lInfo[0].value.text = left?.let { "$it %" } ?: "—"
-        v2lInfo[1].value.text = kwh?.let { String.format(Locale.getDefault(), "≈ %.0f kWh", it) } ?: "—"
-        v2lInfo[2].value.text = if (kwh != null && kw != null) (kwh / kw * 60).toInt().let { m -> "≈ " + getString(R.string.cc_dur_hm, m / 60, m % 60) } else "—"
+        v2lInfo[0].text = left?.let { "$it %" } ?: "—"
+        v2lInfo[1].text = kwh?.let { String.format(Locale.getDefault(), "≈ %.0f kWh", it) } ?: "—"
+        v2lInfo[2].text = if (kwh != null && kw != null) (kwh / kw * 60).toInt().let { m -> "≈ " + getString(R.string.cc_dur_hm, m / 60, m % 60) } else "—"
     }
 
     private fun LinearLayout.children() = (0 until childCount).map { getChildAt(it) }
@@ -172,16 +182,18 @@ class EnergyActivity : PageActivity() {
     private var reser: Int? = null
     private var stH = 22; private var stM = 0; private var spH = 6; private var spM = 0
 
+    private val limits = listOf(50, 60, 70, 80, 90, 100)
+    private val v2ls = listOf(20, 30, 40, 50, 60, 70, 80)
+    private fun currentLabels() = listOf("6 A", "8 A", "16 A", getString(R.string.en_max))
+    private fun chooseCurrent(i: Int) {
+        CarProps.setInt(CarProps.ALTNG_CHRG_CRNT, i + 1, "AC current"); refreshProps()
+    }
+    private fun chooseV2l(i: Int) {
+        CarProps.setInt(CarProps.V2X_SP_SOC, CarProps.v2lCode(v2ls[i]), "V2L threshold ${v2ls[i]} %"); refreshProps()
+    }
+
     override fun buildBody() {
         prefs = Prefs(this)
-        header.addView(kit.text(getString(R.string.en_stock), 19f, R.color.accent_action).apply {
-            setPadding(kit.dp(16), kit.dp(12), kit.dp(16), kit.dp(12))
-            setBackgroundResource(R.drawable.bg_button); Soft.onPage(this, R.drawable.bg_button)
-            // Stock Energy app, or its charging page on SWI165 (#60); button hidden if neither exists
-            val stock = listOf(Apps.ENERGY, Apps.ENERGY_SWI165).firstOrNull { Apps.available(this@EnergyActivity, it) }
-            setOnClickListener { stock?.let { Apps.open(this@EnergyActivity, it, "SAIC") } }
-            if (stock == null) visibility = android.view.View.GONE
-        })
         // Battery heating while driving (same setting as the SAIC Energy app)
         heating = kit.toggleTile(getString(R.string.en_heating), heat = true) {
             // Write 1 = on, 2 = off (like the SAIC app); reading returns 0 when on
@@ -192,10 +204,257 @@ class EnergyActivity : PageActivity() {
             heating.postDelayed({ refreshProps() }, 3000)
         }.apply { textSize = 18f; setPadding(kit.dp(20), 0, kit.dp(20), 0) }
 
+        energyCar = app.mg4dash.showroom.EnergyCar(this).apply { wheel = app.mg4dash.showroom.CarLook(this@EnergyActivity).wheel; body = app.mg4dash.showroom.CarLook(this@EnergyActivity).version.body; limitText = { getString(R.string.sr_limit_at, it) } }
+        action = kit.toggleTile("—") { onMainAction() }.apply { textSize = 19f; titleSpacing = .08f; Soft.button(this); Soft.onPage(this) }
+        gunLock = kit.toggleTile(getString(R.string.en_gun_unlock)) {
+            CarBridge.toggleChargeLock(); gunLock.postDelayed({ refreshProps() }, 1500)
+        }.apply { textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0); visibility = android.view.View.GONE; Soft.onPage(this) }
+        schedule = kit.toggleTile(getString(R.string.en_schedule)) {
+            val on = reser == 1 || reser == 3
+            CarProps.setInt(CarProps.RESER_CTRL, if (on) 2 else 1, "schedule"); refreshProps()
+        }
+        finish = kit.toggleTile(getString(R.string.en_finish)) {
+            CarProps.setInt(CarProps.RESER_CTRL, if (reser == 3) 1 else 3, "continue after end time"); refreshProps()
+        }
+        v2lAction = kit.toggleTile(getString(R.string.en_v2l_start), heat = true) {
+            val s = CarBridge.state.value
+            val on = !v2lShownOn(s)
+            if (on) CarBridge.startV2L() else CarBridge.stopV2L()
+            // The car confirms within a few seconds: the button changes at once
+            v2lWanted = on; v2lWantedUntil = android.os.SystemClock.uptimeMillis() + V2L_CONFIRM_MS
+            paintV2l(s)
+        }.apply { textSize = 18f }
+        period = prefs.consumptionPeriod.coerceIn(0, 2)
+        chart = LineChart(this).apply {
+            labelSp = app.mg4dash.ui.MinText.PAGE_SP
+            // Long press on the curve: erase it (#44)
+            setOnLongClickListener { app.mg4dash.ui.ConsumptionCard.confirmClear(this@EnergyActivity, this, period); true }
+        }
+        if (simple) buildSimple() else buildFull()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { app.mg4dash.energy.ConsumptionCurve.curves.collect { renderHistory() } }
+                launch { app.mg4dash.energy.ChargeLog.live.collect { renderCharges() } }
+                launch { app.mg4dash.energy.ChargeLog.history.collect { renderCharges() } }
+                while (true) { refreshProps(); delay(2_000) }
+            }
+        }
+        renderLimit()
+    }
+
+    // The simple view wires the same buttons, charge controller, counters and history as the full one.
+    private lateinit var board: SimpleBoard
+    private var endRow: LinearLayout? = null
+    private var breakdown: LinearLayout? = null
+    private var simpleLimit: SimpleBoard.Line? = null
+    private var manageV2l: TextView? = null
+
+    private fun buildSimple() {
+        board = SimpleBoard(this)
+        listOf(action, heating, gunLock, schedule, finish, v2lAction).forEach {
+            it.titleSpacing = 0f
+            it.setPadding(kit.dp(12), 0, kit.dp(12), 0)
+            FitText.apply(it, 31f, 20f, lines = 2, wrapBelow = 24f)
+        }
+        board.driver.add(R.drawable.ic_bolt, R.string.vh_charge, simpleCharge())
+        board.driver.add(R.drawable.ic_calendar, R.string.simple_schedule, simpleSchedule())
+        board.driver.add(R.drawable.ic_sc_v2l, R.string.chg_v2l, simpleV2l())
+        simpleMiddle()
+        board.other.add(R.drawable.ic_cons_live, R.string.tr_col_cons, simpleConsumption())
+        val history = board.panel(R.string.chg_tab, R.drawable.ic_calendar, passenger = true)
+        chargesBox = buildCharges()
+        history.addView(chargesBox, kit.lp(-1, 0, 1f))
+        board.other.add(R.drawable.ic_calendar, R.string.chg_tab, history)
+        board.other.changed = { showCharges(it == 1) }
+        if (VehicleState.isDischargeMode(CarBridge.state.value.chargeStatus)) board.driver.select(2, false)
+        board.mount(body)
+        carScaleTitles()
+    }
+
+    private fun simpleCharge(): View {
+        val panel = board.panel(R.string.vh_charge, R.drawable.ic_bolt)
+        panel.addView(action, kit.lp(-1, 0, 1.15f))
+        manageV2l = board.button(R.string.simple_manage_v2l) { board.driver.select(2) }.apply { visibility = View.GONE }
+        panel.addView(manageV2l, kit.lp(-1, 0, 1.15f))
+        if (app.mg4dash.system.Firmware.nativeChargeLimit) {
+            val limit = board.Line(R.string.en_limit) {
+                Windows.pick(this, getString(R.string.en_limit), limits.map { "$it %" }, selected = limits.indexOf(prefs.chargeLimit)) {
+                    ChargeGuard.setLimit(this, limits[it]); refreshProps()
+                }
+            }
+            simpleLimit = limit
+            limitTitle = limit.name
+            setLimit = { i -> limit.value.text = i?.let { "${limits[it]} %" } ?: "—" }
+            panel.addView(limit.view, kit.lp(-1, 0, 1f, t = 10))
+        }
+        currentTitle = board.label(R.string.en_ac_current, 27f, R.color.text_sub)
+        panel.addView(currentTitle, kit.lp(-1, kit.dp(48), t = 4))
+        setCurrent = board.options(panel, currentLabels(), pick = ::chooseCurrent)
+        currentRow = panel.getChildAt(panel.childCount - 1)
+        panel.addView(heating, kit.lp(-1, 0, 1f, t = 10))
+        panel.addView(gunLock, kit.lp(-1, 0, 1f, t = 10))
+        return panel
+    }
+
+    private fun simpleSchedule(): View {
+        val panel = board.panel(R.string.simple_schedule, R.drawable.ic_calendar)
+        panel.addView(schedule, kit.lp(-1, 0, 1f))
+        fun row(start: Boolean): TextView {
+            val r = kit.row()
+            if (!start) endRow = r
+            r.addView(board.label(if (start) R.string.en_start else R.string.en_end), kit.lp(0, -1, 1f))
+            fun step(d: Int) = kit.roundButton(if (d < 0) R.drawable.ic_minus else R.drawable.ic_plus, 86) { shiftTime(start, d) }
+            val time = board.button(0) { pickTime(start) }
+            FitText.apply(time, 42f, 23f)
+            r.addView(step(-30))
+            r.addView(time, kit.lp(kit.dp(170), kit.dp(86), l = 9, r = 9))
+            r.addView(step(30))
+            panel.addView(r, kit.lp(-1, 0, 1.15f, t = 10))
+            return time
+        }
+        startTime = row(true); endTime = row(false)
+        panel.addView(finish, kit.lp(-1, 0, 1f, t = 12))
+        return panel
+    }
+
+    private fun simpleV2l(): View {
+        val panel = board.panel(R.string.en_v2l, R.drawable.ic_sc_v2l)
+        v2lStatus = board.label(0, 27f, R.color.text_sub, 2)
+        panel.addView(v2lStatus, kit.lp(-1, kit.dp(70)))
+        v2lStopTitle = board.label(R.string.en_v2l_stop_at, 28f)
+        panel.addView(v2lStopTitle, kit.lp(-1, kit.dp(46)))
+        setV2l = board.options(panel, v2ls.map { "$it%" }, pick = ::chooseV2l)
+        v2lBox = kit.column()
+        v2lInfo = listOf(R.string.sr_v2l_usable, R.string.sr_v2l_energy, R.string.sr_v2l_time).map { label ->
+            val r = kit.row()
+            r.addView(board.label(label, 25f, R.color.text_sub), kit.lp(0, -1, 1.4f))
+            val v = board.label(0, 28f).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+            r.addView(v, kit.lp(0, -1, 1f))
+            v2lBox.addView(r, kit.lp(-1, 0, 1f))
+            v
+        }
+        panel.addView(v2lBox, kit.lp(-1, kit.dp(165), t = 12))
+        panel.addView(v2lAction, kit.lp(-1, kit.dp(92), t = 14))
+        return panel
+    }
+
+    private fun simpleMiddle() {
+        val middle = board.middle
+        status = board.label(0, 33f, lines = 2).apply { gravity = Gravity.CENTER }
+        middle.addView(status, kit.lp(-1, kit.dp(72)))
+        val values = kit.row()
+        soc = kit.text("—", 70f, light = true).apply { setTextColor(Themes.energy(context)) }
+        range = kit.text("—", 56f, light = true)
+        listOf(soc, range).forEach {
+            it.gravity = Gravity.CENTER
+            FitText.apply(it, if (it === soc) 70f else 56f, 32f)
+            values.addView(it, kit.lp(0, -1, 1f))
+        }
+        middle.addView(values, kit.lp(-1, kit.dp(92)))
+        if (Themes.isLight(this)) energyCar.tintBody(kit.color(R.color.text_sub))
+        middle.addView(energyCar, kit.lp(-1, 0, 1f))
+        energyCar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val w = minOf(energyCar.width.toFloat(), energyCar.height * 1840f / 680f)
+            val h = w * 680f / 1840f
+            val l = (energyCar.width - w) / 2f
+            val t = (energyCar.height - h) / 2f
+            energyCar.box.set(l, t, l + w, t + h)
+            energyCar.invalidate()
+        }
+        power = board.label(0, 29f, lines = 3).apply { gravity = Gravity.CENTER }
+        middle.addView(power, kit.lp(-1, kit.dp(104)))
+        val battery = board.Line(R.string.simple_battery, R.drawable.ic_settings) { openBattery() }
+        battery.value.setTextColor(Themes.energy(this))
+        battery.name.layoutParams = kit.lp(0, -1, 1.9f)
+        batteryButton = battery.value.apply { transformationMethod = null }
+        updateBattery()
+        middle.addView(battery.view, kit.lp(-1, kit.dp(90), t = 8))
+    }
+
+    private lateinit var batteryButton: TextView
+    private fun openBattery() {
+        app.mg4dash.cards.CardWindows.battery(this) { updateBattery(); carScaleTitles(); render(CarBridge.state.value) }
+    }
+    private fun updateBattery() {
+        val bc = app.mg4dash.energy.BatteryCapacity
+        bc.apply(this)
+        val health = bc.health(this)?.let { String.format(Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
+        batteryButton.text = getString(R.string.simple_soh, health)
+    }
+
+    private fun simpleConsumption(): View {
+        val panel = board.panel(R.string.wc_consumption, R.drawable.ic_cons_live, passenger = true)
+        val labels = listOf(R.string.en_since_charge, R.string.en_trip, R.string.en_last_year).map { getString(it) }
+        val select = board.button(0) {
+            Windows.pick(this, getString(R.string.wc_consumption), labels, selected = period) { selected ->
+                period = selected; prefs.consumptionPeriod = period; setPeriod(period); refreshProps(); renderHistory()
+            }
+        }
+        setPeriod = { select.text = "%s  ▾".format(labels[it ?: 0]) }
+        setPeriod(period)
+        panel.addView(select, kit.lp(-1, kit.dp(72)))
+        val amounts = kit.row()
+        consTotal = board.label(0, 35f)
+        regen = board.label(0, 34f).apply { setTextColor(Themes.energy(context)) }
+        regenLabel = board.label(R.string.sw_recovering, 24f, R.color.text_sub)
+        for ((label, value) in listOf(board.label(R.string.sw_drawn, 24f, R.color.text_sub) to consTotal, regenLabel to regen)) {
+            val col = kit.column()
+            col.addView(label, kit.lp(-1, kit.dp(34))); col.addView(value, kit.lp(-1, 0, 1f))
+            amounts.addView(col, kit.lp(0, -1, if (value === consTotal) .82f else 1.18f))
+        }
+        panel.addView(amounts, kit.lp(-1, kit.dp(98), t = 8))
+        breakdown = kit.row()
+        panel.addView(breakdown, kit.lp(-1, kit.dp(15), t = 6))
+        legend = kit.column()
+        panel.addView(legend, kit.lp(-1, 0, 1f, t = 9))
+        val graph = kit.row().apply {
+            setBackgroundResource(R.drawable.bg_button)
+            setOnClickListener { expandGraph() }
+            setOnLongClickListener { chart.performLongClick() }
+        }
+        FitText.together(listOf(consTotal, regen))
+        chart.setOnClickListener { expandGraph() }
+        graph.addView(chart, kit.lp(0, -1, 1f, l = 12))
+        graph.addView(board.label(R.string.simple_graph, 28f, lines = 2).apply { gravity = Gravity.CENTER }, kit.lp(0, -1, .75f))
+        panel.addView(graph, kit.lp(-1, kit.dp(107), t = 8))
+        return panel
+    }
+
+    private fun expandGraph() {
+        val detail = kit.column()
+        val full = LineChart(this).apply {
+            labelSp = 24f
+            setOnLongClickListener { app.mg4dash.ui.ConsumptionCard.confirmClear(this@EnergyActivity, this, period); true }
+        }
+        val note = board.label(0, 26f, R.color.text_sub, 2)
+        detail.addView(full, kit.lp(-1, kit.dp(352)))
+        detail.addView(note, kit.lp(-1, kit.dp(74)))
+        val job = lifecycleScope.launch { app.mg4dash.energy.ConsumptionCurve.curves.collect { fillGraph(full, note) } }
+        Windows.show(this, getString(R.string.wc_consumption), detail, widthDp = 1480) { job.cancel() }
+    }
+
+    private fun updateShares(parts: List<Pair<Float, Int>>) {
+        val bar = breakdown ?: return
+        if (bar.tag == parts) return
+        bar.tag = parts
+        bar.removeAllViews()
+        for ((weight, color) in parts) if (weight > 0) {
+            bar.addView(View(this).apply { setBackgroundColor(color) }, kit.lp(0, -1, weight))
+        }
+    }
+
+    private fun buildFull() {
+        header.addView(kit.text(getString(R.string.en_stock), 19f, R.color.accent_action).apply {
+            setPadding(kit.dp(16), kit.dp(12), kit.dp(16), kit.dp(12))
+            setBackgroundResource(R.drawable.bg_button); Soft.onPage(this, R.drawable.bg_button)
+            // Stock Energy app, or its charging page on SWI165 (#60); button hidden if neither exists
+            val stock = listOf(Apps.ENERGY, Apps.ENERGY_SWI165).firstOrNull { Apps.available(this@EnergyActivity, it) }
+            setOnClickListener { stock?.let { Apps.open(this@EnergyActivity, it, "SAIC") } }
+            if (stock == null) visibility = android.view.View.GONE
+        })
         // ── Centre (redesign "Showroom", 26/11): the charge, the see-through car with its battery, the actions ──
         val sk = app.mg4dash.showroom.ShowroomKit(this, kit)
         val center = android.widget.FrameLayout(this)
-        energyCar = app.mg4dash.showroom.EnergyCar(this).apply { wheel = app.mg4dash.showroom.CarLook(this@EnergyActivity).wheel; body = app.mg4dash.showroom.CarLook(this@EnergyActivity).version.body; limitText = { getString(R.string.sr_limit_at, it) } }
         center.addView(energyCar, android.widget.FrameLayout.LayoutParams(-1, -1))
         val top = kit.row().apply { gravity = Gravity.CENTER }
         soc = kit.text("—", 84f, light = true)
@@ -212,12 +471,8 @@ class EnergyActivity : PageActivity() {
         center.addView(heatLine, android.widget.FrameLayout.LayoutParams(kit.dp(2), 0))
         center.addView(heating, android.widget.FrameLayout.LayoutParams(-2, kit.dp(52)))
         val bottom = kit.column()
-        action = kit.toggleTile("—") { onMainAction() }.apply { textSize = 19f; titleSpacing = .08f; Soft.button(this); Soft.onPage(this) }
         val actRow = kit.row()
         actRow.addView(action, kit.lp(0, kit.dp(60), 1f))
-        gunLock = kit.toggleTile(getString(R.string.en_gun_unlock)) {
-            CarBridge.toggleChargeLock(); gunLock.postDelayed({ refreshProps() }, 1500)
-        }.apply { textSize = 16f; setPadding(kit.dp(18), 0, kit.dp(18), 0); visibility = android.view.View.GONE; Soft.onPage(this) }
         actRow.addView(gunLock, kit.lp(-2, kit.dp(60), l = 10))
         bottom.addView(actRow, kit.lp(-1, -2))
         val chips = kit.row().apply { isBaselineAligned = false }
@@ -232,7 +487,6 @@ class EnergyActivity : PageActivity() {
             limitNote = kit.text("", 16f, R.color.text_title)
             lHead.addView(limitNote)
             lim.addView(lHead, kit.lp(-1, -2))
-            val limits = listOf(50, 60, 70, 80, 90, 100)
             val (lRow, lSet) = kit.segmented(limits.map { "$it %" }) { i ->
                 ChargeGuard.setLimit(this, limits[i]); refreshProps()
             }
@@ -246,9 +500,7 @@ class EnergyActivity : PageActivity() {
         val curHead = kit.row().apply { gravity = Gravity.CENTER_VERTICAL }
         curHead.addView(currentTitle, kit.lp(0, -2, 1f))
         cur.addView(curHead, kit.lp(-1, -2))
-        val (cRow, cSet) = kit.segmented(listOf("6 A", "8 A", "16 A", getString(R.string.en_max))) { i ->
-            CarProps.setInt(CarProps.ALTNG_CHRG_CRNT, i + 1, "AC current"); refreshProps()
-        }
+        val (cRow, cSet) = kit.segmented(currentLabels(), ::chooseCurrent)
         setCurrent = cSet
         currentRow = cRow
         fitChips(cRow); for (i in 0 until cRow.childCount) Soft.onPage(cRow.getChildAt(i))
@@ -264,7 +516,7 @@ class EnergyActivity : PageActivity() {
         v2lInfo = listOf(R.string.sr_v2l_usable, R.string.sr_v2l_energy, R.string.sr_v2l_time).mapIndexed { i, l ->
             val t = sk.Tile(true).apply { title.text = getString(l) }
             infos.addView(t.view, kit.lp(0, -2, 1f, l = if (i > 0) 8 else 0))
-            t
+            t.value
         }
         v2lBox.addView(infos, kit.lp(-1, -2, t = 6))
         bottom.addView(v2lBox, kit.lp(-1, -2, t = 12))
@@ -302,13 +554,6 @@ class EnergyActivity : PageActivity() {
         val leftCol = kit.column()
         val c2 = sk.card().apply { addView(sk.label(getString(R.string.en_scheduled))) }
         val tRow = kit.row()
-        schedule = kit.toggleTile(getString(R.string.en_schedule)) {
-            val on = reser == 1 || reser == 3
-            CarProps.setInt(CarProps.RESER_CTRL, if (on) 2 else 1, "schedule"); refreshProps()
-        }
-        finish = kit.toggleTile(getString(R.string.en_finish)) {
-            CarProps.setInt(CarProps.RESER_CTRL, if (reser == 3) 1 else 3, "continue after end time"); refreshProps()
-        }
         // The two buttons fitted to their half, on two lines at most (the long "finish at the limit")
         listOf(schedule, finish).forEach { it.setPadding(kit.dp(8), 0, kit.dp(8), 0); app.mg4dash.ui.FitText.apply(it, 19f, 14f, lines = 2) }
         tRow.addView(schedule, kit.lp(0, kit.dp(60), 1f))
@@ -328,21 +573,10 @@ class EnergyActivity : PageActivity() {
         v2lStopTitle = kit.text(getString(R.string.en_v2l_stop_at), 18f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 18f, 14f) }
         v2lCard.addView(v2lStopTitle, kit.lp(-1, -2, t = 12))
         carScaleTitles()
-        val v2ls = listOf(20, 30, 40, 50, 60, 70, 80)
-        val (vRow, vSet) = kit.segmented(v2ls.map { "$it" }) { i ->
-            CarProps.setInt(CarProps.V2X_SP_SOC, CarProps.v2lCode(v2ls[i]), "V2L threshold ${v2ls[i]} %"); refreshProps()
-        }
+        val (vRow, vSet) = kit.segmented(v2ls.map { "$it" }, ::chooseV2l)
         setV2l = vSet
         fitChips(vRow)
         v2lCard.addView(vRow, kit.lp(-1, -2, t = 6))
-        v2lAction = kit.toggleTile(getString(R.string.en_v2l_start), heat = true) {
-            val s = CarBridge.state.value
-            val on = !v2lShownOn(s)
-            if (on) CarBridge.startV2L() else CarBridge.stopV2L()
-            // The car confirms within a few seconds: the button changes at once
-            v2lWanted = on; v2lWantedUntil = android.os.SystemClock.uptimeMillis() + V2L_CONFIRM_MS
-            paintV2l(s)
-        }.apply { textSize = 18f }
         v2lCard.addView(LinearLayout(this), kit.lp(-1, 0, 1f))
         v2lCard.addView(v2lAction, kit.lp(-1, kit.dp(56), t = 10))
         leftCol.addView(v2lCard, kit.lp(-1, 0, 1f, t = 10))
@@ -356,7 +590,6 @@ class EnergyActivity : PageActivity() {
             period = i; prefs.consumptionPeriod = i; setPeriod(i); refreshProps(); renderHistory()
         }
         setPeriod = pSet
-        period = prefs.consumptionPeriod.coerceIn(0, 2)
         pSet(period)
         // Two rows of two (04/12: no text under 20 sp): each tab's name on one line, whatever the language
         val tabs = pRow.children(); pRow.removeAllViews()
@@ -388,14 +621,9 @@ class EnergyActivity : PageActivity() {
             addView(ring, kit.lp(kit.dp(if (bottomDock) 88 else 104), kit.dp(if (bottomDock) 88 else 104)))
             addView(legend, kit.lp(0, -2, 1f, l = 16))
         }, kit.lp(-1, -2, t = 8))
-        regen = kit.text("", 22f, R.color.accent_energy).apply { setTextColor(app.mg4dash.ui.Themes.energy(context)) }
+        regen = kit.text("", 22f, R.color.accent_energy).apply { setTextColor(Themes.energy(context)) }
         recovered.addView(regen, kit.lp(-1, -2))
         c3.addView(kit.title(getString(R.string.en_recent, app.mg4dash.system.Units.stackUnit(this))), kit.lp(-1, -2, t = if (bottomDock) 8 else 18))
-        chart = LineChart(this).apply {
-            labelSp = app.mg4dash.ui.MinText.PAGE_SP
-            // Long press on the curve: erase it (#44)
-            setOnLongClickListener { app.mg4dash.ui.ConsumptionCard.confirmClear(this@EnergyActivity, this, period); true }
-        }
         c3.addView(chart, kit.lp(-1, 0, 1f, t = 8))
         chartNote = kit.text("", 17f, R.color.text_title).apply { app.mg4dash.ui.FitText.apply(this, 17f, 15f, lines = 2) }
         c3.addView(chartNote, kit.lp(-1, -2, t = 4))
@@ -411,16 +639,6 @@ class EnergyActivity : PageActivity() {
         body.addView(leftCol, kit.lp(kit.dp(400), -1))
         body.addView(center, kit.lp(0, -1, 1f, l = 6, r = 6))
         body.addView(c3, kit.lp(kit.dp(470), -1))
-
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { app.mg4dash.energy.ConsumptionCurve.curves.collect { renderHistory() } }
-                launch { app.mg4dash.energy.ChargeLog.live.collect { renderCharges() } }
-                launch { app.mg4dash.energy.ChargeLog.history.collect { renderCharges() } }
-                while (true) { refreshProps(); delay(2_000) }
-            }
-        }
-        renderLimit()
     }
 
     // ── Charges tab (design A2, 01/12/2026) ──
@@ -453,16 +671,21 @@ class EnergyActivity : PageActivity() {
         liveKw = kit.text("", 30f)
         liveSub = kit.text("", 18f, R.color.text_sub)
         txt.addView(liveTitle); txt.addView(liveKw, kit.lp(-2, -2, t = 4)); txt.addView(liveSub, kit.lp(-2, -2, t = 2))
-        liveBox.addView(txt, kit.lp(-2, -2))
+        if (simple) {
+            FitText.apply(liveTitle, 25f, 20f)
+            FitText.apply(liveSub, 25f, 20f)
+            liveTitle.titleSpacing = 0f
+        }
+        liveBox.addView(txt, kit.lp(if (simple) kit.dp(329) else -2, -2))
         liveChart = app.mg4dash.ui.ChargeChart(this, mini = true)
         liveBox.addView(liveChart, kit.lp(0, kit.dp(84), 1f, l = 12))
         box.addView(liveBox, kit.lp(-1, -2, b = 12))
-        box.addView(kit.title(getString(R.string.chg_recent).caps(this)), kit.lp(-1, -2))
+        if (!simple) box.addView(kit.title(getString(R.string.chg_recent).caps(this)), kit.lp(-1, -2))
         recentList = kit.column()
         box.addView(recentList, kit.lp(-1, 0, 1f, t = 6))
         box.addView(kit.toggleTile(getString(R.string.chg_all_history) + " ›") {
             startActivity(android.content.Intent(this, ChargeHistoryActivity::class.java))
-        }.apply { textSize = 16f; titleSpacing = .06f }, kit.lp(-1, kit.dp(54), t = 8))
+        }.apply { textSize = if (simple) 27f else 16f; titleSpacing = if (simple) 0f else .06f }, kit.lp(-1, kit.dp(if (simple) 80 else 54), t = 8))
         return box
     }
 
@@ -484,10 +707,13 @@ class EnergyActivity : PageActivity() {
             liveSub.text = app.mg4dash.ui.ChargeText.soc((app.mg4dash.energy.ChargeLog.socOf(CarBridge.state.value) ?: live.socEnd)?.let { app.mg4dash.system.TrueSocStore.shown(it) }) + " · " + app.mg4dash.ui.ChargeText.kwhSigned(live)
             liveChart.session = live; liveChart.live = true
         }
-        val done = app.mg4dash.energy.ChargeLog.history.value.take(if (live != null) 4 else 5)
+        val done = app.mg4dash.energy.ChargeLog.history.value.take(if (simple) { if (live != null) 2 else 3 } else if (live != null) 4 else 5)
         recentList.removeAllViews()
-        if (done.isEmpty()) recentList.addView(kit.text(getString(R.string.chg_none_yet), 17f, R.color.text_sub), kit.lp(-1, -2, t = 10))
-        done.forEach { s -> recentList.addView(recentRow(s), kit.lp(-1, kit.dp(64))) }
+        if (done.isEmpty()) {
+            if (simple) recentList.addView(board.label(R.string.chg_none_yet, 29f, R.color.text_sub, 3).apply { gravity = Gravity.CENTER }, kit.lp(-1, -1))
+            else recentList.addView(kit.text(getString(R.string.chg_none_yet), 17f, R.color.text_sub), kit.lp(-1, -2, t = 10))
+        }
+        done.forEach { s -> recentList.addView(recentRow(s), kit.lp(-1, kit.dp(if (simple) 94 else 64), t = if (simple) 6 else 0)) }
     }
 
     /** A finished session: kind, name and day, its small curve, its kWh. */
@@ -509,6 +735,16 @@ class EnergyActivity : PageActivity() {
         k.addView(kit.text((if (s.kind == app.mg4dash.energy.ChargeKind.V2L) "−" else "+") + app.mg4dash.ui.ChargeText.f1(s.kwh), 18f))
         k.addView(kit.text("kWh", 15f, R.color.text_sub))
         r.addView(k, kit.lp(kit.dp(64), -2, l = 8))
+        if (simple) {
+            r.setBackgroundResource(R.drawable.bg_button)
+            r.setPadding(kit.dp(12), 0, kit.dp(12), 0)
+            r.getChildAt(0).layoutParams = kit.lp(kit.dp(68), kit.dp(44))
+            k.layoutParams = kit.lp(kit.dp(94), -2, l = 8)
+            for (i in 0..1) {
+                FitText.apply(t.getChildAt(i) as TextView, if (i == 0) 28f else 24f, 20f)
+                FitText.apply(k.getChildAt(i) as TextView, 24f, 20f)
+            }
+        }
         return r
     }
 
@@ -560,10 +796,11 @@ class EnergyActivity : PageActivity() {
         heating.isSelected = wanted ?: (p.heat == 0)
         val locked = CarBridge.chargeLockLocked()
         gunLock.visibility = if (locked != null && VehicleState.isPlugged(CarBridge.state.value.chargeStatus)) android.view.View.VISIBLE else android.view.View.GONE
+        if (simple) gunLock.isSelected = locked == true
         gunLock.text = getString(if (locked == false) R.string.en_gun_lock else R.string.en_gun_unlock)
         heating.isEnabled = p.heat != null
         energyCar.heat = heating.isSelected
-        heatLine.setBackgroundColor(kit.color(if (heating.isSelected) R.color.accent_heat else R.color.panel_border))
+        if (!simple) heatLine.setBackgroundColor(kit.color(if (heating.isSelected) R.color.accent_heat else R.color.panel_border))
         val carLimit = CarProps.targetSocPercent(p.target)
         renderLimit(carLimit)
         setCurrent(p.current?.minus(1))
@@ -571,6 +808,7 @@ class EnergyActivity : PageActivity() {
         schedule.isSelected = on
         finish.isSelected = p.reser == 3
         finish.isEnabled = on
+        endRow?.visibility = if (p.reser == 3) View.INVISIBLE else View.VISIBLE
         // Time just set: the car's reread is ignored for a moment (as for the climate),
         // otherwise the display returned to the old time until the car took the new one
         val now = android.os.SystemClock.uptimeMillis()
@@ -588,7 +826,7 @@ class EnergyActivity : PageActivity() {
         }
         val v2lPct = CarProps.v2lPercent(p.v2l)
         v2lStopPct = v2lPct
-        setV2l(v2lPct?.let { listOf(20, 30, 40, 50, 60, 70, 80).indexOf(it) })
+        setV2l(v2lPct?.let { v2ls.indexOf(it) })
         val kw = if (p.volt != null && p.amp != null) p.volt * p.amp / 1000f else null
         packKw = kw
         paintV2lBottom(CarBridge.state.value)
@@ -625,8 +863,8 @@ class EnergyActivity : PageActivity() {
         // chosen in MG4Dash was shown (100 % by default) even if the car was at 80 % (#50)
         val wanted = carLimit?.takeIf { it in 50..100 }?.also { if (it != prefs.chargeLimit) prefs.chargeLimit = it } ?: prefs.chargeLimit
         energyCar.limit = if (wanted < 100) wanted else 0
-        setLimit(listOf(50, 60, 70, 80, 90, 100).indexOf(wanted).takeIf { it >= 0 })
-        limitNote.text = if (wanted >= 100) getString(R.string.en_no_limit) else getString(R.string.sr_car_stops_at, wanted)
+        setLimit(limits.indexOf(wanted).takeIf { it >= 0 })
+        if (!simple) limitNote.text = if (wanted >= 100) getString(R.string.en_no_limit) else getString(R.string.sr_car_stops_at, wanted)
     }
 
     private fun renderConsumption(c: FloatArray) {
@@ -640,8 +878,8 @@ class EnergyActivity : PageActivity() {
         consTotal.text = if (ok) String.format(Locale.getDefault(), "%.1f kWh", total) else "—"
         val green = kit.color(R.color.accent_energy); val cyan = kit.color(R.color.accent_cold); val orange = kit.color(R.color.accent_heat)
         val violet = kit.color(R.color.accent_battery)
-        ring.show(if (ok) listOfNotNull(drive to green, clim.coerceAtLeast(0f) to cyan, (heat to violet).takeIf { showHeat }, acc.coerceAtLeast(0f) to orange) else emptyList(),
-            if (ok) "${Math.round(drive / shared * 100)} %" else "")
+        val parts = if (ok) listOfNotNull(drive to green, clim.coerceAtLeast(0f) to cyan, (heat to violet).takeIf { showHeat }, acc.coerceAtLeast(0f) to orange) else emptyList()
+        if (simple) updateShares(parts) else ring.show(parts, if (ok) "${Math.round(drive / shared * 100)} %" else "")
         val rows = listOfNotNull(Triple(getString(R.string.en_drive), drive, green), Triple(getString(R.string.en_climate), clim, cyan),
             Triple(getString(R.string.en_battery_heat), heat, violet).takeIf { showHeat },
             Triple(getString(R.string.en_accessories), acc, orange))
@@ -656,7 +894,13 @@ class EnergyActivity : PageActivity() {
                 // A long name ("battery heating") on two lines rather than cut
                 r.addView(kit.text(l, 20f, R.color.text_sub).apply { app.mg4dash.ui.FitText.apply(this, 20f, app.mg4dash.ui.MinText.PAGE_SP, lines = 2) }, kit.lp(0, -2, 1f, l = 10, r = 10))
                 legendValues += kit.text("—", app.mg4dash.ui.MinText.PAGE_SP).also { r.addView(it) }
-                legend.addView(r, kit.lp(-1, -2, t = if (bottomDock) 2 else 6))
+                if (simple) {
+                    FitText.apply(r.getChildAt(1) as TextView, 26f, 20f, lines = 2)
+                    FitText.apply(legendValues.last(), 26f, 20f)
+                    legendValues.last().gravity = Gravity.END
+                    legendValues.last().layoutParams = kit.lp(kit.dp(236), -2)
+                    legend.addView(r, kit.lp(-1, 0, 1f))
+                } else legend.addView(r, kit.lp(-1, -2, t = if (bottomDock) 2 else 6))
             }
         }
         rows.forEachIndexed { i, (_, v, _) ->
@@ -668,11 +912,13 @@ class EnergyActivity : PageActivity() {
         regenLabel.visibility = if (rgn > 0f) android.view.View.VISIBLE else android.view.View.INVISIBLE
     }
 
-    private fun renderHistory() {
+    private fun renderHistory() = fillGraph(chart, if (simple) null else chartNote)
+
+    private fun fillGraph(chart: LineChart, chartNote: TextView?) {
         val (points, note) = app.mg4dash.ui.ConsumptionCard.fill(this, chart, period, stacked = true)
         app.mg4dash.ui.ConsumptionCard.axis(this, period, points).let { (a, b) -> chart.startLabel = a; chart.endLabel = b }
         chart.emptyText = if (period == 2) R.string.chart_empty_trips else R.string.chart_empty
-        chartNote.text = note
+        chartNote?.text = note
     }
 
     override fun render(s: VehicleState) {
@@ -681,22 +927,25 @@ class EnergyActivity : PageActivity() {
         status.text = VehicleState.chargeStatusLabel(s.chargeStatus)
         val pct = s.batteryPercent
         val discharge = VehicleState.isDischargeMode(s.chargeStatus)
-        status.setTextColor(kit.color(when {
-            discharge -> R.color.accent_heat
-            VehicleState.isCharging(s.chargeStatus) -> R.color.accent_energy
-            else -> R.color.text_sub
-        }))
+        status.setTextColor(when {
+            discharge -> kit.color(R.color.accent_heat)
+            VehicleState.isCharging(s.chargeStatus) -> Themes.energy(this)
+            else -> kit.color(R.color.text_sub)
+        })
         action.text = mainActionLabel(s)
         action.isEnabled = VehicleState.isPlugged(s.chargeStatus)
         // Charge current meaningless in V2L: the limit comes from the adapter's resistor (#81)
         val currentShown = if (VehicleState.isDischargeMode(s.chargeStatus)) android.view.View.GONE else android.view.View.VISIBLE
         currentTitle.visibility = currentShown
         currentRow.visibility = currentShown
+        simpleLimit?.view?.visibility = currentShown
+        manageV2l?.visibility = if (discharge) View.VISIBLE else View.GONE
         // Start / stop charging and V2L: only where the EV service answers (A9 route)
         // In V2L, only the V2L settings button stays: the charge one was redundant
         action.visibility = when {
             VehicleState.isDischargeMode(s.chargeStatus) -> android.view.View.GONE
             CarBridge.chargeControl -> android.view.View.VISIBLE
+            simple -> View.GONE
             else -> android.view.View.INVISIBLE
         }
         v2lAction.visibility = if (CarBridge.chargeControl) android.view.View.VISIBLE else android.view.View.INVISIBLE
@@ -740,6 +989,11 @@ class EnergyActivity : PageActivity() {
         if (!VehicleState.isPlugged(s.chargeStatus)) return
         when {
             VehicleState.isDischargeMode(s.chargeStatus) -> if (VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
+            simple && s.chargeCtrl == 1 -> Windows.confirm(this, getString(R.string.sh_charge_stop), null, getString(R.string.stop_btn)) {
+                val current = CarBridge.state.value
+                if (CarBridge.chargeControl && VehicleState.isPlugged(current.chargeStatus) &&
+                    !VehicleState.isDischargeMode(current.chargeStatus) && current.chargeCtrl == 1) CarBridge.stopCharge()
+            }
             s.chargeCtrl == 1 -> CarBridge.stopCharge()
             else -> CarBridge.startCharge()
         }

@@ -220,7 +220,8 @@ object Tutorial {
             }
             if (step.homePanel) bubble.addView(homePanel(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
             step.lines.forEach { l ->
-                bubble.addView(text("•  " + context.getString(l), 25f, Themes.color(context, R.color.text_value)),
+                val line = if (l == R.string.tu_bar_1 && Prefs(context).homeStyle == Prefs.STYLE_SIMPLE) R.string.tu_bar_simple else l
+                bubble.addView(text("•  " + context.getString(line), 25f, Themes.color(context, R.color.text_value)),
                     LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
             }
             val bottom = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

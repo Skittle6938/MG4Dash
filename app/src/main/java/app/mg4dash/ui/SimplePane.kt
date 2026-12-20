@@ -71,7 +71,6 @@ class SimplePane(private val a: Activity) {
     private val kit = Kit(a)
     private val prefs = Prefs(a)
     private val handler = Handler(Looper.getMainLooper())
-    private val soft = Soft.on(a)
 
     /** What [fill] built: the pages are built again when the choice changed in the settings. */
     private var builtFor = -1
@@ -171,15 +170,7 @@ class SimplePane(private val a: Activity) {
             do { text.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); sp -= 1f } while (sp >= TAB_MIN_SP && text.paint.measureText(text.text.toString()) > room)
         }
 
-        fun light(on: Boolean) {
-            view.isSelected = on
-            view.background = if (!on) null else GradientDrawable().apply {
-                cornerRadius = FadeOutline.radiusDp(a) * a.resources.displayMetrics.density; setColor(kit.color(R.color.lit))
-                if (!soft) setStroke(kit.dp(2), Themes.select(a))
-            }
-            val c = if (on) Soft.onLit(a, Themes.select(a)) else kit.color(R.color.text_value)
-            icon.setColorFilter(c); text.setTextColor(c)
-        }
+        fun light(on: Boolean) = simpleTab(view, icon, text, on)
     }
 
     private fun buildTabs(): View = kit.row().apply {

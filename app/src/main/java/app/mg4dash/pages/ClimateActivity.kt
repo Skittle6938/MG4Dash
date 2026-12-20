@@ -60,6 +60,7 @@ class ClimateActivity : PageActivity() {
 
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
     override val enlargedWhenBig: Boolean get() = false
+    override fun simpleLayout(prefs: app.mg4dash.system.Prefs) = prefs.simpleLayout(prefs.climateLayout)
     override val pageTitle get() = getString(R.string.title_climate)
     override val page = app.mg4dash.ui.Dock.Page.CLIMATE
 
@@ -83,6 +84,8 @@ class ClimateActivity : PageActivity() {
     private lateinit var defRear: TextView
     private val controls = mutableListOf<View>()
 
+    private var simpleView: SimpleClimate? = null
+
     override fun buildBody() {
         // Header: outside temperature + on/off
         outside = kit.text("", 36f, R.color.text_sub)   // twice as large (28/11)
@@ -91,7 +94,7 @@ class ClimateActivity : PageActivity() {
             .apply { setOnLongClickListener { if (app.mg4dash.system.Prefs(context).climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(context as android.app.Activity); true } else false } }
         // Soft: lit by its full background, as the modes
         if (Soft.on(this)) { power.setBackgroundResource(R.drawable.bg_chip); Soft.onPage(power) }
-        header.addView(power)
+        if (!simple) header.addView(power)
 
         // ── Redesign "Showroom" (26/11): the real dashboard, the air streams from its outlets, glass panels on it ──
         val cab = object : android.widget.FrameLayout(this) {
@@ -113,7 +116,7 @@ class ClimateActivity : PageActivity() {
         stage.addView(tint, android.widget.FrameLayout.LayoutParams(-1, -1))
         mirror = ScreenMirror(this)
         stage.addView(mirror, android.widget.FrameLayout.LayoutParams(-1, -1))
-        air = app.mg4dash.showroom.AirFlow(this)
+        air = app.mg4dash.showroom.AirFlow(this).apply { subtle = simple }
         stage.addView(air, android.widget.FrameLayout.LayoutParams(0, 0))
         // Touch zones on the picture: windscreen, face, feet
         zones = listOf(2, 0, 1).map { k -> android.view.View(this).apply { setOnClickListener { toggleFlow(k) } }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(0, 0)) } }
@@ -123,6 +126,17 @@ class ClimateActivity : PageActivity() {
             override fun performClick(): Boolean { super.performClick(); return true }
         }.apply { visibility = View.GONE; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         cab.addView(wheelTouch, android.widget.FrameLayout.LayoutParams(0, 0))
+        if (simple) {
+            rhd = look.rhd ?: app.mg4dash.ui.Dock.rightSide(this)
+            cab.setOnLongClickListener { chooseSide(); true }
+            zones.forEach { it.setOnLongClickListener { chooseSide(); true } }
+            val ui = SimpleClimate(this, power, ::toggleFlow) { render(CarBridge.state.value) }
+            simpleView = ui
+            temp = ui.temp; fanValue = ui.fan
+            tempGauge = ui.tempGauge; fanGauge = ui.fanGauge
+            ui.mount(body, cab)
+            return
+        }
         // At its hub, the button that tells it can be touched (#242)
         wheelPill = app.mg4dash.showroom.WheelPill(this, app.mg4dash.showroom.AirFlow.colour(heat = true, day = day)).apply {
             visibility = View.GONE; isClickable = true; contentDescription = getString(R.string.cl_wheel_heat)
@@ -435,12 +449,14 @@ class ClimateActivity : PageActivity() {
     /** As in the mock-up (1808 × 644): the picture raised by 20 px, the tags at x = 1196 (mirrored in right-hand drive). */
     private fun placeCabin() {
         val w = cabin.width.toFloat(); val h = cabin.height.toFloat(); if (w <= 0f) return
-        tall = CarBridge.heatingShown(this) && assets.list("showroom")?.contains("cabin_l_tall.webp") == true
+        tall = (simple || CarBridge.heatingShown(this)) && assets.list("showroom")?.contains("cabin_l_tall.webp") == true
         // Tall picture: from its line 230 to its bottom in the page's height, the front seats in sight
-        val s = if (tall) minOf(w * PICTURE_SCALE / 1808f, h / ((1400f - TALL_FROM) * K)) else w * PICTURE_SCALE / 1808f
+        val s = if (simple) minOf(w / 1808f, h / ((if (tall) 1400f else 900f) * K))
+            else if (tall) minOf(w * PICTURE_SCALE / 1808f, h / ((1400f - TALL_FROM) * K)) else w * PICTURE_SCALE / 1808f
         val iw = 1808f * s
         // The picture centred in the page (its rows 0 to 899 are the usual picture: every mark stays)
-        val ox = (w - iw) / 2f; val oy = if (tall) s * (20f - TALL_FROM * K) else (h - 644f * s) / 2f
+        val ox = (w - iw) / 2f; val oy = if (simple) (h - (if (tall) 1400f else 900f) * K * s) / 2f + 20f * s
+            else if (tall) s * (20f - TALL_FROM * K) else (h - 644f * s) / 2f
         val imgTop = oy - 20f * s
         val imgH = (if (tall) 1400f else 900f) * K * s
         fun size(v: View, x: Float, y: Float, vw: Float, vh: Float) { v.layoutParams = (v.layoutParams as android.widget.FrameLayout.LayoutParams).apply { width = vw.toInt(); height = vh.toInt() }; v.translationX = x; v.translationY = y }
@@ -451,28 +467,32 @@ class ClimateActivity : PageActivity() {
         heat.visibility = if (tall) View.VISIBLE else View.GONE
         // Only what the car has: the wheel's touch, the seats' pills
         wheelTouch.visibility = if (tall && CarBridge.wheelShown(this)) View.VISIBLE else View.GONE
-        wheelPill.visibility = wheelTouch.visibility
-        app.mg4dash.showroom.CabinHeat.HUB.let { (px, py) ->
-            wheelPill.translationX = ox + (if (rhd) 2400f - px else px) * K * s - kit.dp(WHEEL_PILL) / 2f
-            wheelPill.translationY = imgTop + py * K * s - kit.dp(WHEEL_PILL) / 2f
-        }
-        val seatPills = if (tall && CarBridge.seatsShown(this)) View.VISIBLE else View.GONE
-        listOf(app.mg4dash.showroom.CabinHeat.PILL_L, app.mg4dash.showroom.CabinHeat.PILL_R).forEachIndexed { i, (px, py) ->
-            val pill = pills[i]
-            pill.visibility = seatPills
-            pill.translationX = ox + px * K * s - kit.dp(PILL_W) / 2f
-            pill.translationY = minOf(imgTop + py * K * s, h - kit.dp(PILL_H) / 2f - kit.dp(8)) - kit.dp(PILL_H) / 2f
+        if (simple) simpleView?.placeSeats(ox, imgTop, iw, imgH) else {
+            wheelPill.visibility = wheelTouch.visibility
+            app.mg4dash.showroom.CabinHeat.HUB.let { (px, py) ->
+                wheelPill.translationX = ox + (if (rhd) 2400f - px else px) * K * s - kit.dp(WHEEL_PILL) / 2f
+                wheelPill.translationY = imgTop + py * K * s - kit.dp(WHEEL_PILL) / 2f
+            }
+            val seatPills = if (tall && CarBridge.seatsShown(this)) View.VISIBLE else View.GONE
+            listOf(app.mg4dash.showroom.CabinHeat.PILL_L, app.mg4dash.showroom.CabinHeat.PILL_R).forEachIndexed { i, (px, py) ->
+                val pill = pills[i]
+                pill.visibility = seatPills
+                pill.translationX = ox + px * K * s - kit.dp(PILL_W) / 2f
+                pill.translationY = minOf(imgTop + py * K * s, h - kit.dp(PILL_H) / 2f - kit.dp(8)) - kit.dp(PILL_H) / 2f
+            }
         }
         size(air, ox, oy, iw, 644f * s)
         // Windscreen, face, feet zones
         size(zones[0], ox + 340f * s, oy, iw - 680f * s, 300f * s)
         size(zones[1], ox + 340f * s, oy + 380f * s, iw - 680f * s, 106f * s)
         size(zones[2], ox + 340f * s, oy + 500f * s, iw - 680f * s, 144f * s)
-        fun x(v: Float) = ox + (if (rhd) 1808f - v else v) * s
-        listOf(screen to 300f, face to 433f, feet to 566f).forEach { (t, y) -> t.post { t.translationX = x(1196f) - t.width / 2f; t.translationY = oy + y * s - t.height / 2f } }
-        rearTag.post { rearTag.translationX = x(894f) - rearTag.width / 2f; rearTag.translationY = oy + 84f * s - rearTag.height / 2f }
-        driverGlass.post { driverGlass.translationX = if (rhd) w - driverGlass.width - kit.dp(16) else kit.dp(16).toFloat(); driverGlass.translationY = (h - driverGlass.height) / 2 }
-        modesGlass.post { modesGlass.translationX = if (rhd) kit.dp(16).toFloat() else w - modesGlass.width - kit.dp(16); modesGlass.translationY = (h - modesGlass.height) / 2 }
+        if (!simple) {
+            fun x(v: Float) = ox + (if (rhd) 1808f - v else v) * s
+            listOf(screen to 300f, face to 433f, feet to 566f).forEach { (t, y) -> t.post { t.translationX = x(1196f) - t.width / 2f; t.translationY = oy + y * s - t.height / 2f } }
+            rearTag.post { rearTag.translationX = x(894f) - rearTag.width / 2f; rearTag.translationY = oy + 84f * s - rearTag.height / 2f }
+            driverGlass.post { driverGlass.translationX = if (rhd) w - driverGlass.width - kit.dp(16) else kit.dp(16).toFloat(); driverGlass.translationY = (h - driverGlass.height) / 2 }
+            modesGlass.post { modesGlass.translationX = if (rhd) kit.dp(16).toFloat() else w - modesGlass.width - kit.dp(16); modesGlass.translationY = (h - modesGlass.height) / 2 }
+        }
         air.rhd = rhd
         // The screen's corners, from the 2400 × 900 picture to this view (mirrored in right-hand drive)
         val k = 1808f / 2400f
@@ -630,9 +650,11 @@ class ClimateActivity : PageActivity() {
             else -> kit.color(R.color.fan)
         }
         val scr = on && (parts?.get(2) == true || s.defrostFront == true)
-        paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
-        rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE
-        paintTag(rearTag, true)
+        if (!simple) {
+            paintTag(face, on && parts?.get(0) == true); paintTag(feet, on && parts?.get(1) == true); paintTag(screen, scr)
+            rearTag.visibility = if (on && s.defrostRear == true) View.VISIBLE else View.GONE
+            paintTag(rearTag, true)
+        }
         air.tone = tone
         air.power = if (!on) 0f else if (autoOn || realFan == null || realFan == 0) .55f else .2f + .8f * realFan / VehicleState.FAN_MAX
         air.day = day
@@ -640,15 +662,22 @@ class ClimateActivity : PageActivity() {
         air.invalidate()
         mirror.state(s)
         // Heated seats and wheel: the picture follows the car (the tall picture appears once the car shows it has them)
-        if (CarBridge.heatingShown(this) != tall) placeCabin()
+        if (!simple && CarBridge.heatingShown(this) != tall) placeCabin()
         heat.seatL = s.seatHeatL ?: 0; heat.seatR = s.seatHeatR ?: 0; heat.wheelOn = s.wheelHeat == 1; heat.invalidate()
-        wheelPill.on = s.wheelHeat == 1
-        pills[0].level = s.seatHeatL ?: 0; pills[1].level = s.seatHeatR ?: 0
-        tint.setBackgroundColor(if (on) (k and 0x00FFFFFF) or 0x14000000 else 0)
+        if (!simple) {
+            wheelPill.on = s.wheelHeat == 1
+            pills[0].level = s.seatHeatL ?: 0; pills[1].level = s.seatHeatR ?: 0
+        }
+        tint.setBackgroundColor(if (on && !simple) (k and 0x00FFFFFF) or 0x14000000 else 0)
         cabImage.colorFilter = if (on) null else android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
             val dim = if (day) .88f else .72f
             setSaturation(.55f); postConcat(android.graphics.ColorMatrix().apply { setScale(dim, dim, dim, 1f) })
         })
+        simpleView?.let {
+            wheelTouch.visibility = if (tall && CarBridge.wheelShown(this)) View.VISIBLE else View.GONE
+            it.render(s, known, parts, scr)
+            return
+        }
         autoNote.text = if (autoOn && s.autoAirVolume in 0..2) getString(R.string.cl_auto_flow, getString(listOf(R.string.cl_level_high, R.string.cl_level_medium, R.string.cl_level_low)[s.autoAirVolume!!])) else ""
         auto.isSelected = s.autoOn == true
         app.mg4dash.climate.AutoAirVolume.paint(auto, s.autoAirVolume)
@@ -672,12 +701,24 @@ class ClimateActivity : PageActivity() {
         defRear.isSelected = s.defrostRear == true
     }
 
-    private fun repeatOnHold(view: View, action: () -> Unit) {
-        val repeat = object : Runnable { override fun run() { action(); handler.postDelayed(this, 350) } }
+    internal fun repeatOnHold(view: View, action: () -> Unit) {
+        var repeated = false
+        val repeat = object : Runnable { override fun run() {
+            if (!view.isShown || !view.isEnabled) return
+            repeated = true; action(); handler.postDelayed(this, 350)
+        } }
+        if (simple) view.setOnClickListener { action() }
         view.setOnTouchListener { v, ev ->
             when (ev.action) {
-                MotionEvent.ACTION_DOWN -> if (v.isEnabled) { v.isPressed = true; action(); handler.postDelayed(repeat, 500) }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v.isPressed = false; handler.removeCallbacks(repeat) }
+                MotionEvent.ACTION_DOWN -> if (v.isEnabled) {
+                    v.isPressed = true; repeated = false
+                    if (!simple) action()
+                    handler.postDelayed(repeat, 500)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false; handler.removeCallbacks(repeat)
+                    if (simple && !repeated && ev.action == MotionEvent.ACTION_UP && v.isEnabled) v.performClick()
+                }
             }
             true
         }

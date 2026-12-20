@@ -532,6 +532,14 @@ class Prefs(context: Context) {
      */
     var homeStyle by int("home_style", 0)
 
+    /** Secondary pages, independent of the button theme: 0 follows home, 1 simple, 2 full. */
+    var climateLayout by int("climate_layout", 0)
+    var phoneLayout by int("phone_layout", 0)
+    var energyLayout by int("energy_layout", 0)
+    var vehicleLayout by int("vehicle_layout", 0)
+
+    fun simpleLayout(choice: Int) = when (choice) { 1 -> true; 2 -> false; else -> homeStyle == 1 }
+
     /** Simple home: the pages of its pane on the driver's side (ui.SimplePages' bits) and the one shown at the start. */
     var simplePages by int("simple_pages", 7)
     var simpleStart by int("simple_start", 0)

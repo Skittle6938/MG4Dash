@@ -157,6 +157,14 @@ object CallBanner {
         return nameOf(c, n) ?: n
     }
 
+    /** Read once per tick for the Simple phone card. A media audio mode alone is not a call. */
+    internal data class LiveCall(val who: String?, val active: Boolean)
+    internal fun live(c: Context): LiveCall? {
+        val call = hfp.current(c) ?: return if (shown(c)) LiveCall(peer(c), false) else null
+        val number = call.first?.trim()?.takeIf { it.isNotEmpty() }
+        return LiveCall(number?.let { nameOf(c, it) ?: it }, call.second)
+    }
+
     /** Red pill (both themes), twice the first size: phone icon, the caller over "Call in progress", a hang-up button. */
     internal fun build(a: Activity): View {
         val red = Themes.color(a, R.color.accent_danger)
@@ -243,12 +251,14 @@ internal class HfpCalls(
 
     fun count(c: Context): Int? = calls(c)?.size
 
-    fun number(c: Context): String? {
+    fun number(c: Context): String? = current(c)?.first
+
+    fun current(c: Context): Pair<String?, Boolean>? {
         val calls = calls(c) ?: return null
         return try {
             // CALL_STATE_ACTIVE = 0 first, then any other (dialling, alerting, incoming)
             val call = calls.firstOrNull { state(it) == 0 } ?: calls.firstOrNull() ?: return null
-            call.javaClass.getMethod("getNumber").invoke(call) as? String
+            (call.javaClass.getMethod("getNumber").invoke(call) as? String) to (state(call) == 0)
         } catch (_: Throwable) { null }
     }
 

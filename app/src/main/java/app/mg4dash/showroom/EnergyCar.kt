@@ -56,6 +56,12 @@ class EnergyCar(context: Context) : View(context) {
         an.optJSONArray("port")?.let { q -> port = floatArrayOf(((q.getJSONArray(0).getDouble(0) + q.getJSONArray(1).getDouble(0)) / 2).toFloat(), ((q.getJSONArray(0).getDouble(1) + q.getJSONArray(1).getDouble(1)) / 2).toFloat()) }
     }
 
+    /** Darken only the translucent shell on a light panel, leaving the battery and cable intact. */
+    internal fun tintBody(color: Int) {
+        img.colorFilter = android.graphics.LightingColorFilter(color, 0)
+        invalidate()
+    }
+
     /** The battery's centre and top in view pixels. */
     fun batteryTop(): Pair<Float, Float> { val k = box.width() / 1840f; return (box.left + battery.centerX() * k) to (box.top + battery.top * k) }
 
