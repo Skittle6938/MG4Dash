@@ -2,6 +2,13 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta23 (2026-12-20)
+
+## What's new
+
+- **Radio Dash side bar style**: MG4Dash now shares the **Soft** / **Classic** style and Simple Home setting with Radio Dash so its side bar matches MG4Dash's look.
+- **CarPlay media card**: fixed CarPlay service reconnection after a disconnect or dead binder (for example with a wireless dongle), and preferred the freshest active session when multiple projection sessions exist (#245).
+
 ## 1.9.2-beta22 (2026-12-20)
 
 ## What's new
