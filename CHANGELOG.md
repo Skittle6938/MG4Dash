@@ -2,6 +2,19 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta21 (2026-12-20)
+
+## What's new
+
+- **Radio Dash takes the stock radio's place by itself** (SWI68 and SWI133): the two trial settings, "Switch off the stock radio" and "Take the radio back", are gone from MG4Dash. With Radio Dash 1.6.5 beta 20, one setting in Radio Dash does it all. If MG4Dash had switched the stock radio off, it switches it on again once. Maintenance mode then leaves Radio Dash on, and uninstalling Radio Dash puts the stock radio back.
+- **Calls placed from MG4Dash keep its page in front** (SWI69 and the other cars with the same phone app): the car's call screen shrinks to its small card instead of covering the whole screen. Not tried on a real call yet, feedback is welcome.
+- **Phone numbers written as in your country**: "06 12 34 56 78" in France, for example, instead of the American way.
+- **Climate page, three panes**: the air streams are easier to see, blue when cooling and orange when heating.
+- **Energy page**: a new icon for consumption.
+- **MG4Dash Rescue 1.20**: if Radio Dash is gone but its replacement of the stock radio was left behind, Rescue puts the stock radio back.
+
+![Climate, three panes](https://raw.githubusercontent.com/Skittle6938/MG4Dash/main/docs/screenshots/simple_climate.png)
+
 ## 1.9.2-beta20 (2026-12-20)
 
 ## What's new
