@@ -1,5 +1,5 @@
 # Relance puis fermeture des issues qui attendent une réponse de l'auteur (needs-info) ou son retour sur
-# une beta (in-beta) : rappel au bout de 4 jours sans activité, fermeture 3 jours plus tard.
+# une beta (in-beta) : rappel au bout de 2 jours sans activité, fermeture 24h plus tard.
 name: Follow-up
 on:
   schedule:
@@ -14,13 +14,13 @@ jobs:
       - uses: actions/stale@v11
         with:
           any-of-issue-labels: needs-info,in-beta
-          days-before-issue-stale: 4
-          days-before-issue-close: 3
+          days-before-issue-stale: 2
+          days-before-issue-close: 1
           days-before-pr-stale: -1
           days-before-pr-close: -1
           stale-issue-label: no-reply
           stale-issue-message: >
             Hi! Just checking in: could you tell us whether this works for you now, or answer the question above?
-            Without news this issue will be closed in 3 days; it can be reopened any time.
+            Without news this issue will be closed in 24 hours; it can be reopened any time.
           close-issue-message: Closed for lack of news. Feel free to reopen it if needed, thanks!
           close-issue-reason: completed
