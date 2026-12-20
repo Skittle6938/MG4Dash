@@ -51,6 +51,30 @@ class UpdaterRateLimitTest {
         assertEquals("size unknown", 0L, Updater.fromPage(api, { "https://github.com/o/r/releases/tag/v1.9.1" }, { html }, { error("x") })!!.size)
     }
 
+    /** #238: the API refused, a car on the betas was told "up to date" from the official release's page. */
+    @Test fun theNewestBetaWithoutTheApi() {
+        val base = "https://github.com/o/r/releases"
+        fun entry(tag: String, notes: String = "") = """<entry><link rel="alternate" type="text/html" href="$base/tag/$tag"/><content type="html">$notes</content></entry>"""
+        val feed = "<feed>" + entry("v1.9.2-beta9", "&lt;a href=&quot;$base/tag/v9.0.0&quot;&gt;") + entry("v1.9.2-beta19") + entry("v1.9.1") + entry("nightly") +
+            """<link href="https://github.com/x/y/releases/tag/v8.0.0"/></feed>"""
+        val assets = """<a href="/o/r/releases/download/v1.9.2-beta19/MG4Dash-1.9.2-beta19.apk">"""
+        val pages = { url: String -> when (url) { "$base.atom" -> feed; "$base/expanded_assets/v1.9.2-beta19" -> assets; else -> error("HTTP 404 $url") } }
+        val r = Updater.fromFeed(api, pages) { 15_000_000L }!!
+        assertEquals("1.9.2-beta19", r.version)
+        assertEquals("$base/download/v1.9.2-beta19/MG4Dash-1.9.2-beta19.apk", r.url)
+        assertNull("no release", Updater.fromFeed(api, { "<feed></feed>" }) { 0L })
+        assertNull("no APK", Updater.fromFeed(api, { if (it.endsWith(".atom")) feed else "" }) { 0L })
+    }
+
+    @Test fun theLimitIsToldWhenThePagesDoNotAnswerEither() {
+        val limit = Updater.RateLimited(null)
+        for (pages in listOf<() -> Updater.Release?>({ null }, { error("HTTP 503") }))
+            assertTrue(limit === try { Updater.orPages({ throw limit }, pages); null } catch (e: Exception) { e })
+        val r = Updater.Release("1.9.2-beta19", "u", 0L, "")
+        assertEquals(r, Updater.orPages({ throw limit }) { r })
+        assertNull("the API's answer is kept", Updater.orPages({ null }) { r })
+    }
+
     @Test fun theClock() {
         val expired = javax.net.ssl.SSLHandshakeException("x").apply { initCause(java.security.cert.CertificateExpiredException()) }
         assertTrue(Updater.clockWrong(expired, now))

@@ -41,19 +41,26 @@ object Updater {
     /**
      * Latest published release (pre-releases included if [beta]), or null if none. Network: off the main thread.
      * When GitHub's API refuses or cannot be reached while github.com answers (#201: a mobile network sharing one
-     * address between many users runs out of the 60 checks an hour), the latest official release read from its page.
+     * address between many users runs out of the 60 checks an hour), the latest one read from its pages, pre-releases
+     * included if [beta] (#238).
      */
-    fun latest(beta: Boolean = true, api: String = API): Release? = orFromPage(api) {
+    fun latest(beta: Boolean = true, api: String = API): Release? = orFromPage(api, beta) {
         val now = System.currentTimeMillis()
         val tags = tagsDue(api, now)
         latest(beta, api, tags, ::get).also { if (tags) tagsReadAt[api] = now }
     }
 
-    /** [block], or when it fails (not for want of any internet) the release page's latest official release. */
-    private fun orFromPage(api: String, block: () -> Release?): Release? = within(CHECK_MS) { orFromPageNow(api, block) }
-    private fun orFromPageNow(api: String, block: () -> Release?): Release? = try { block() } catch (e: Exception) {
+    /**
+     * [block], or when it fails (not for want of any internet) the latest release of github.com's pages. With [beta],
+     * never the official one in place of the newest beta (#238: "up to date" was said to a car one beta behind): the
+     * failure is told when the pages do not give it either.
+     */
+    private fun orFromPage(api: String, beta: Boolean, block: () -> Release?): Release? = within(CHECK_MS) {
+        orPages(block) { if (beta) fromFeed(api, ::page, ::size) else fromPage(api, ::location, ::page, ::size) }
+    }
+    internal fun orPages(block: () -> Release?, pages: () -> Release?): Release? = try { block() } catch (e: Exception) {
         if (e is Download.NoInternet) throw e
-        val page = try { fromPage(api, ::location, ::page, ::size) } catch (p: Exception) { Log.w(TAG, "release page: ${p.message}"); null }
+        val page = try { pages() } catch (p: Exception) { Log.w(TAG, "release page: ${p.message}"); null }
         if (page == null) throw e
         Log.i(TAG, "${page.version} read from the release page (API: ${e.message})")
         page
@@ -112,7 +119,7 @@ object Updater {
     }
 
     /** Latest non-beta release, even older than the last ten pre-releases. Network: off the main thread. */
-    fun latestStable(): Release? = orFromPage(API_STABLE) { parse(JSONObject(get(API_STABLE))) }
+    fun latestStable(): Release? = orFromPage(API_STABLE, beta = false) { parse(JSONObject(get(API_STABLE))) }
 
     /**
      * A server's refusal that holds for every network (4xx but a timeout or a limit): [Download.firstWorking] does
@@ -145,6 +152,24 @@ object Updater {
     internal fun fromPage(api: String, location: (String) -> String?, page: (String) -> String, size: (String) -> Long): Release? {
         val base = "$pageHost/" + api.substringAfter("/repos/").substringBefore("/releases")
         val tag = location("$base/releases/latest")?.substringAfter("/releases/tag/", "")?.substringBefore('?')?.takeIf { it.isNotEmpty() } ?: return null
+        return fromAssets(base, tag, page, size)
+    }
+
+    /** The highest release of github.com's release feed, pre-releases included, without the API (#238). Null without one or without an APK. */
+    internal fun fromFeed(api: String, page: (String) -> String, size: (String) -> Long): Release? {
+        val base = "$pageHost/" + api.substringAfter("/repos/").substringBefore("/releases")
+        var newest: String? = null
+        // The notes are escaped in the feed: a link written in them is not an entry's
+        for (m in Regex("href=\"" + Regex.escape("$base/releases/tag/") + "([^\"/?#]+)\"").findAll(page("$base/releases.atom"))) {
+            val tag = m.groupValues[1]
+            if (tag.trimStart('v').firstOrNull()?.isDigit() != true) continue
+            if (newest == null || isNewer(tag.trimStart('v'), newest.trimStart('v'))) newest = tag
+        }
+        return fromAssets(base, newest ?: return null, page, size)
+    }
+
+    /** The release [tag] with the APK of its asset list, or null. */
+    private fun fromAssets(base: String, tag: String, page: (String) -> String, size: (String) -> Long): Release? {
         val path = Regex("""href="(/[^"]+/releases/download/[^"]+?\.apk)"""").find(page("$base/releases/expanded_assets/$tag"))?.groupValues?.get(1) ?: return null
         val url = "$pageHost$path"
         return Release(java.net.URLDecoder.decode(tag, "UTF-8").trimStart('v'), url, try { size(url) } catch (_: Exception) { 0L }, "")
