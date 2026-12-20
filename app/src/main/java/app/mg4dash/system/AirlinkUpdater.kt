@@ -22,6 +22,12 @@ object AirlinkUpdater {
     private const val API = "https://api.github.com/repos/Skittle6938/MG4Link/releases?per_page=20"
     /** Above AllGo's (1) and the former relay's (1008): the app is Airlink, not the stock AllGo. */
     private const val MIN_AIRLINK_CODE = 2000L
+    /** 2.3.1-beta19: from this one, MG4Link's process ends itself after an update and starts again on the new code (beta18 is 2271). */
+    private const val RESTARTS_ITSELF_CODE = 2272L
+    private const val EXTRA_RESTART = "restart"
+
+    /** The old process, still on the code it was started from, is left to restart itself: it depends on the version replaced. */
+    internal fun restartsItself(replaced: Long): Boolean = replaced >= RESTARTS_ITSELF_CODE
 
     /**
      * One check or update at a time: a double press, or a check while the download runs, would
@@ -45,9 +51,12 @@ object AirlinkUpdater {
     fun download(context: Context, r: Updater.Release, progress: (Int) -> Unit): File =
         Updater.download(context, r, "airlink.apk", progress = progress)
 
-    /** As "adb shell pm install -r -f": Android Auto stops while Android replaces the app, then Airlink starts again by itself. */
+    /** As "adb shell pm install -r -f --dont-kill": the old process stays up until the new code is compiled ([OldProcess]), then restarts. */
     fun install(context: Context, apk: File, version: String) {
-        val id = InstallSession.install(context, PKG, apk) { InstallSession.broadcast(context, it, Intent(context, Result::class.java)) }
+        val replaced = try { context.packageManager.getPackageInfo(PKG, 0).longVersionCode } catch (_: Exception) { 0L }
+        val id = InstallSession.install(context, PKG, apk, InstallSession.INTERNAL or InstallSession.DONT_KILL) {
+            InstallSession.broadcast(context, it, Intent(context, Result::class.java).putExtra(EXTRA_RESTART, !restartsItself(replaced)))
+        }
         Log.i(TAG, "$NAME $version install started (session $id)")
     }
 
@@ -57,10 +66,20 @@ object AirlinkUpdater {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
             val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
             Log.i(TAG, "install result: $status $msg")
-            end()
-            listener?.invoke(status == PackageInstaller.STATUS_SUCCESS)
+            val ok = status == PackageInstaller.STATUS_SUCCESS
+            if (!ok || !intent.getBooleanExtra(EXTRA_RESTART, true)) { done(ok); return }
+            val pending: PendingResult? = goAsync()
+            val app = context.applicationContext
+            background {
+                try { OldProcess.restartMg4Link(app) } catch (e: Exception) { Log.w(TAG, "restart after the update: ${e.message}") }
+                finally { done(true); pending?.finish() }
+            }
         }
     }
+
+    private fun done(ok: Boolean) { end(); listener?.invoke(ok) }
+    /** Tests: run at once. */
+    internal var background: (() -> Unit) -> Unit = { Thread(it, "mg4link-restart").start() }
 
     /** Settings screen open: notified of the result. */
     @Volatile var listener: ((Boolean) -> Unit)? = null

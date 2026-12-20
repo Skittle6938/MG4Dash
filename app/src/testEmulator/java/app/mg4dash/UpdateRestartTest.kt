@@ -1,0 +1,116 @@
+package app.mg4dash
+
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import app.mg4dash.system.AirlinkUpdater
+import app.mg4dash.system.InstallSession
+import app.mg4dash.system.OldProcess
+import app.mg4dash.system.RadioDashUpdater
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+
+/**
+ * MG4Link and Radio Dash updated from MG4Dash (20/12): not killed by the install (Android 9 then let them start again
+ * while it still compiled their code, which ended unusable), their old process ended once it is over.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class UpdateRestartTest {
+    private val ctx get() = RuntimeEnvironment.getApplication()
+    private val realRunning = OldProcess.running
+    private val realKill = OldProcess.kill
+    private val realPause = OldProcess.pause
+    private val realBackground = AirlinkUpdater.background
+    /** What happened, in order. */
+    private val done = mutableListOf<String>()
+    private val told = mutableListOf<Boolean>()
+
+    @Before fun start() {
+        OldProcess.running = { listOf("app.mg4dash" to 1, AirlinkUpdater.PKG to 10, "${AirlinkUpdater.PKG}:x" to 11, "${AirlinkUpdater.PKG}other" to 12,
+            "com.allgo.rui" to 20, RadioDashUpdater.PKG to 30, "com.saicmotor.radioother" to 31) }
+        OldProcess.kill = { done += "kill $it" }
+        OldProcess.pause = { done += "pause, ${sent()} start" }
+        AirlinkUpdater.background = { it() }
+        AirlinkUpdater.listener = { told += it }; RadioDashUpdater.listener = { told += it }
+    }
+
+    @After fun end() {
+        OldProcess.running = realRunning; OldProcess.kill = realKill; OldProcess.pause = realPause
+        AirlinkUpdater.background = realBackground
+        AirlinkUpdater.listener = null; RadioDashUpdater.listener = null; AirlinkUpdater.end()
+    }
+
+    private fun starts() = shadowOf(ctx).broadcastIntents.filter { it.action == "com.fyt.boot.ACCON" }
+    private fun sent() = starts().size
+
+    private fun answer(status: Int, restart: Boolean? = null) = Intent().putExtra(PackageInstaller.EXTRA_STATUS, status)
+        .apply { restart?.let { putExtra("restart", it) } }
+
+    @Test fun mg4LinkUpToBeta18EndedThenStartedThenRui() {
+        AirlinkUpdater.begin()
+        AirlinkUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = true))
+        assertEquals(listOf("kill 10", "kill 11", "pause, 1 start", "kill 20"), done)
+        assertEquals(AirlinkUpdater.PKG, starts().single().component?.packageName)
+        assertEquals("com.andrerinas.openheadunit.app.BootCompleteReceiver", starts().single().component?.className)
+        assertEquals(listOf(true), told)
+        assertFalse("the next update allowed", AirlinkUpdater.running)
+    }
+
+    @Test fun mg4LinkFromBeta19LeftToItself() {
+        AirlinkUpdater.begin()
+        AirlinkUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = false))
+        assertEquals(emptyList<String>(), done); assertEquals(0, sent())
+        assertEquals(listOf(true), told); assertFalse(AirlinkUpdater.running)
+    }
+
+    @Test fun aRefusedInstallEndsNothing() {
+        AirlinkUpdater.begin()
+        AirlinkUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_FAILURE, restart = true))
+        RadioDashUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_FAILURE, restart = true))
+        assertEquals(emptyList<String>(), done); assertEquals(0, sent())
+        assertEquals(listOf(false, false), told); assertFalse(AirlinkUpdater.running)
+    }
+
+    @Test fun radioDashEndedOnlyWhenItDoesNotDoItItself() {
+        RadioDashUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = false))
+        assertEquals(emptyList<String>(), done)
+        RadioDashUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = true))
+        assertEquals("nothing else is ended", listOf("kill 30"), done)
+        assertEquals(listOf(true, true), told)
+    }
+
+    @Test fun theVersionReplacedDecides() {
+        assertFalse("beta18", AirlinkUpdater.restartsItself(2271)); assertTrue("beta19", AirlinkUpdater.restartsItself(2272))
+        assertFalse("unknown", AirlinkUpdater.restartsItself(0))
+        assertFalse("no Radio Dash does yet", RadioDashUpdater.restartsItself("1.6.5-beta.20"))
+        assertFalse(RadioDashUpdater.restartsItself("1.6.5-beta.20", from = "1.6.5-beta.21"))
+        assertTrue(RadioDashUpdater.restartsItself("1.6.5-beta.21", from = "1.6.5-beta.21"))
+        assertTrue(RadioDashUpdater.restartsItself("1.6.5", from = "1.6.5-beta.21"))
+        assertFalse("the stock radio", RadioDashUpdater.restartsItself(null, from = "1.6.5-beta.21"))
+    }
+
+    /** Both sessions carry INSTALL_DONT_KILL_APP, as MG4Dash's own. */
+    @Test fun installedWithoutBeingKilled() {
+        shadowOf(ctx.packageManager).installPackage(PackageInfo().apply { packageName = AirlinkUpdater.PKG; versionCode = 2271 })
+        val apk = File(ctx.cacheDir, "a.apk").apply { writeText("apk") }
+        val flags = mutableListOf<Int>()
+        InstallSession.asked = { flags += it.javaClass.getField("installFlags").getInt(it) }
+        try {
+            AirlinkUpdater.install(ctx, apk, "2.3.1-beta19")
+            RadioDashUpdater.install(ctx, apk, "1.6.5-beta.21")
+        } finally { InstallSession.asked = null }
+        assertEquals(2, flags.size)
+        flags.forEach { assertTrue(it.toString(16), it and InstallSession.DONT_KILL != 0 && it and InstallSession.INTERNAL != 0) }
+    }
+}

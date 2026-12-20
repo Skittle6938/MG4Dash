@@ -13,8 +13,11 @@ import java.io.File
 object InstallSession {
     /** INSTALL_INTERNAL, like "pm install -f": the car refuses non-system apps on internal storage without it. */
     const val INTERNAL = 0x00000010
-    /** INSTALL_DONT_KILL_APP: the app installing itself keeps control to recompile before restarting. */
+    /** INSTALL_DONT_KILL_APP: the app stays up until its new code is compiled, then it is restarted ([Updater], [OldProcess]). */
     const val DONT_KILL = 0x00001000
+
+    /** Tests: each session's parameters (Robolectric's installer does not keep the flags). */
+    internal var asked: ((PackageInstaller.SessionParams) -> Unit)? = null
 
     /** [apk] installed as [pkg] with the installer's [flags]; its answer sent to [sender] (given the session id). The id. */
     fun install(context: Context, pkg: String, apk: File, flags: Int = INTERNAL, sender: (Int) -> IntentSender): Int {
@@ -27,6 +30,7 @@ object InstallSession {
                 f.setInt(this, f.getInt(this) or flags)
             } catch (e: Exception) { Log.w("InstallSession", "install flags: ${e.message}") }
         }
+        asked?.invoke(params)
         val id = pi.createSession(params)
         fill(pi, id) { s ->
             apk.inputStream().use { input -> s.openWrite("base.apk", 0, apk.length()).use { o -> input.copyTo(o, 1 shl 16); s.fsync(o) } }

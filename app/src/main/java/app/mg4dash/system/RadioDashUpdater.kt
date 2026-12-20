@@ -88,9 +88,22 @@ object RadioDashUpdater {
     fun download(context: Context, r: Updater.Release, progress: (Int) -> Unit): File =
         Updater.download(context, r, "radio_dash.apk", progress = progress)
 
+    /**
+     * First Radio Dash whose process ends itself after an update and starts again on the new code; null: none does yet,
+     * MG4Dash ends the old one ([OldProcess]). The stock radio never does.
+     */
+    private val RESTARTS_ITSELF_FROM: String? = null
+    private const val EXTRA_RESTART = "restart"
+
+    internal fun restartsItself(replaced: String?, from: String? = RESTARTS_ITSELF_FROM): Boolean =
+        replaced != null && from != null && (replaced == from || Updater.isNewer(replaced, from))
+
     fun install(context: Context, apk: File, version: String) {
         Prefs(context).raw.edit().putString("radio_dash_pending", version).apply()
-        val id = InstallSession.install(context, PKG, apk) { InstallSession.broadcast(context, it, Intent(context, Result::class.java)) }
+        val replaced = declaredVersion(context)
+        val id = InstallSession.install(context, PKG, apk, InstallSession.INTERNAL or InstallSession.DONT_KILL) {
+            InstallSession.broadcast(context, it, Intent(context, Result::class.java).putExtra(EXTRA_RESTART, !restartsItself(replaced)))
+        }
         Log.i(TAG, "Radio Dash $version install started (session $id)")
     }
 
@@ -104,6 +117,7 @@ object RadioDashUpdater {
             val ok = status == PackageInstaller.STATUS_SUCCESS
             if (ok) {
                 sp.edit().putString("radio_dash_version", sp.getString("radio_dash_pending", null)).apply()
+                if (intent.getBooleanExtra(EXTRA_RESTART, true)) OldProcess.end(context, PKG)
                 // Its session linked at once, as at start-up: Radio Dash then runs, and puts its bridge in place
                 app.mg4dash.media.MediaHub.radioDashUpdated()
             }
