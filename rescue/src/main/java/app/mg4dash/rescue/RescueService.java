@@ -309,6 +309,9 @@ public class RescueService extends Service {
                 Log.e(TAG, "check failed", t);
             } finally {
                 synchronized (this) { running = false; runningMode = null; pending.clear(); }
+                // Once no check runs any more: its own wait never holds a repair back (a new check gets its own thread)
+                try { if (!MODE_WATCH.equals(mode)) orphanBridge(getPackageManager()); }
+                catch (Throwable t) { Log.w(TAG, "bridge check: " + t.getMessage()); }
                 taskDone();
             }
         }, "rescue");
@@ -379,8 +382,6 @@ public class RescueService extends Service {
         try {
             if (MODE_UPDATED.equals(mode)) afterInstall(delay, true);
             else check(delay, mode, sinceElapsed);
-            // Last, its own wait never holds a repair back
-            if (!MODE_WATCH.equals(mode)) orphanBridge(getPackageManager());
         } finally {
             undoInterruptedRepair();
             if (busy) putGlobal(KEY_BUSY, null);
@@ -1123,7 +1124,7 @@ public class RescueService extends Service {
         } catch (PackageManager.NameNotFoundException e) { return false; }
     }
 
-    /** The update of [pkg] removed, the car's own version back; package-private for the tests. */
+    /** Nothing waits for the answer: what is left is looked for again at the next check. [pkg]'s update removed, the car's own version back; package-private for the tests. */
     void removeUpdate(String pkg) {
         getPackageManager().getPackageInstaller().uninstall(pkg, android.app.PendingIntent.getBroadcast(this, pkg.hashCode(),
                 new Intent("app.mg4dash.rescue.REMOVED").setPackage(getPackageName()), android.app.PendingIntent.FLAG_IMMUTABLE).getIntentSender());

@@ -1,6 +1,7 @@
 package app.mg4dash
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,6 +27,12 @@ class EmbeddedApksTest {
         assertEquals(app.mg4dash.system.Rescue.BUNDLED_VERSION, versionOf("rescue.apk"))
         val gradle = File("../rescue/build.gradle.kts").readText()
         assertEquals(Regex("""versionCode = (\d+)""").find(gradle)!!.groupValues[1].toLong(), versionOf("rescue.apk"))
+    }
+
+    /** Its code too, not only its number: what the last changes added is in it. */
+    @Test fun rescueKnowsTheRadioBridge() {
+        val dex = java.util.zip.ZipFile(File("src/car/assets/rescue.apk")).use { z -> z.getInputStream(z.getEntry("classes.dex")).readBytes() }
+        assertTrue("rescue.apk was not rebuilt", String(dex, Charsets.ISO_8859_1).contains(app.mg4dash.system.RadioBridge.PREFIX))
     }
 
     @Test fun overlaysAreTheBundledVersions() {

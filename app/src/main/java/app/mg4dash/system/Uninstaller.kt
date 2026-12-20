@@ -140,14 +140,14 @@ object Uninstaller {
 
     /** MG4Radio or MG4Link: its update removed, the car's own app back. Off the main thread. */
     fun removeApp(context: Context, pkg: String): Boolean =
-        removeApp(CarOps(context), pkg, RadioBridge.installed(context)).also { if (it) forget(context, pkg) }
+        removeApp(CarOps(context), pkg) { RadioBridge.installed(context) }.also { if (it) forget(context, pkg) }
 
     /**
-     * [pkg] removed; Radio Dash's [bridge] before it, or the car would be left with two radio apps that have no radio
+     * [pkg] removed; Radio Dash's [bridge] (read again each time: it may remove its own) before it, or the car would be left with two radio apps that have no radio
      * behind them. One of them refused: Radio Dash stays, so the car keeps a radio.
      */
-    internal fun removeApp(ops: Ops, pkg: String, bridge: List<String>): Boolean {
-        if (pkg == RadioDashUpdater.PKG) for (b in bridge) if (!ops.remove(b)) { Log.w(TAG, "$b not removed: $pkg kept"); return false }
+    internal fun removeApp(ops: Ops, pkg: String, bridge: () -> List<String>): Boolean {
+        if (pkg == RadioDashUpdater.PKG) for (b in bridge()) if (!ops.remove(b) && b in bridge()) { Log.w(TAG, "$b not removed: $pkg kept"); return false }
         return ops.remove(pkg)
     }
 }

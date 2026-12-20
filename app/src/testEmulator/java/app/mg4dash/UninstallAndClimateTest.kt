@@ -73,15 +73,19 @@ class UninstallAndClimateTest {
     @Test fun radioDashGoesWithItsBridge() {
         val bridge = listOf("com.saicmotor.service.radio", "com.saicmotor.hmi.radio")
         val f = Fake(installed = all)
-        assertTrue(Uninstaller.removeApp(f, "com.saicmotor.radio", bridge))
+        assertTrue(Uninstaller.removeApp(f, "com.saicmotor.radio") { bridge })
         assertEquals(bridge.map { "remove $it" } + "remove com.saicmotor.radio", f.log)
         // The bridge refused: Radio Dash stays, the car keeps a radio
         val g = Fake(installed = all, failing = setOf("com.saicmotor.hmi.radio"))
-        assertFalse(Uninstaller.removeApp(g, "com.saicmotor.radio", bridge))
+        assertFalse(Uninstaller.removeApp(g, "com.saicmotor.radio") { bridge })
         assertFalse(g.log.any { it == "remove com.saicmotor.radio" })
+        // Radio Dash removed its shortcut itself meanwhile: nothing refused, it goes too
+        var looks = 0
+        val k = Fake(installed = all, failing = setOf("com.saicmotor.hmi.radio"))
+        assertTrue(Uninstaller.removeApp(k, "com.saicmotor.radio") { if (looks++ == 0) bridge else emptyList() })
         // Another app never touches the bridge
         val h = Fake(installed = all)
-        Uninstaller.removeApp(h, "com.allgo.app.androidauto", bridge)
+        Uninstaller.removeApp(h, "com.allgo.app.androidauto") { bridge }
         assertEquals(listOf("remove com.allgo.app.androidauto"), h.log)
     }
 
