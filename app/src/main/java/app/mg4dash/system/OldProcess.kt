@@ -16,6 +16,8 @@ internal object OldProcess {
     private const val RUI = "com.allgo.rui"
     /** MG4Link back first: rui links to it as soon as it starts again. */
     private const val RUI_AFTER_MS = 3_000L
+    private const val GONE_STEP_MS = 100L
+    private const val GONE_TRIES = 20
 
     /** Tests: the processes running, by name, and what ends one. Same system uid as ours: no permission needed. */
     internal var running: (Context) -> List<Pair<String, Int>> = { c ->
@@ -24,21 +26,32 @@ internal object OldProcess {
     internal var kill: (Int) -> Unit = { android.os.Process.killProcess(it) }
     internal var pause: (Long) -> Unit = { Thread.sleep(it) }
 
-    /** Ends [pkg]'s processes, "pkg:name" ones included (not a force stop: that unbinds the car's services for good). */
-    fun end(context: Context, pkg: String) {
+    /** Ends [pkg]'s processes, "pkg:name" ones included (not a force stop: that unbinds the car's services for good). Their pids. */
+    fun end(context: Context, pkg: String): Set<Int> {
         val found = try { running(context).filter { (name, _) -> name == pkg || name.startsWith("$pkg:") } }
-            catch (e: Exception) { Log.w(TAG, "$pkg: ${e.message}"); return }
+            catch (e: Exception) { Log.w(TAG, "$pkg: ${e.message}"); return emptySet() }
         found.forEach { (name, pid) -> Log.i(TAG, "$name ($pid) ended after its update"); kill(pid) }
+        return found.map { it.second }.toSet()
+    }
+
+    /** Until Android has seen [pids] end, 2 s at most: what is asked before could still go to the process ending. */
+    private fun waitGone(context: Context, pids: Set<Int>) {
+        repeat(GONE_TRIES) {
+            if (running(context).none { it.second in pids }) return
+            pause(GONE_STEP_MS)
+        }
+        Log.w(TAG, "still there: $pids")
     }
 
     /**
-     * MG4Link's old process ended, MG4Link started again by the car's ACC-on signal, then rui restarted: it loses its
-     * link with that process and never binds again by itself, so Android Auto would be gone from the sources. Off the main thread.
+     * MG4Link's old process ended, its service started on the new code as MG4Link does after its own updates, then rui
+     * restarted: it loses its link with that process and never binds again by itself, so Android Auto would be gone from
+     * the sources. Off the main thread.
      */
     fun restartMg4Link(context: Context) {
-        end(context, AirlinkUpdater.PKG)
-        context.sendBroadcast(Intent("com.fyt.boot.ACCON").addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            .setComponent(ComponentName(AirlinkUpdater.PKG, "com.andrerinas.openheadunit.app.BootCompleteReceiver")))
+        waitGone(context, end(context, AirlinkUpdater.PKG))
+        try { context.startForegroundService(Intent().setComponent(ComponentName(AirlinkUpdater.PKG, "com.andrerinas.openheadunit.aap.AapService"))) }
+        catch (e: Exception) { Log.w(TAG, "MG4Link's service: ${e.message}") }
         pause(RUI_AFTER_MS)
         end(context, RUI)
     }

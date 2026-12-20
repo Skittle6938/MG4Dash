@@ -35,12 +35,15 @@ class UpdateRestartTest {
     /** What happened, in order. */
     private val done = mutableListOf<String>()
     private val told = mutableListOf<Boolean>()
+    private val gone = mutableSetOf<Int>()
+    private var slow = false
 
     @Before fun start() {
-        OldProcess.running = { listOf("app.mg4dash" to 1, AirlinkUpdater.PKG to 10, "${AirlinkUpdater.PKG}:x" to 11, "${AirlinkUpdater.PKG}other" to 12,
-            "com.allgo.rui" to 20, RadioDashUpdater.PKG to 30, "com.saicmotor.radioother" to 31) }
-        OldProcess.kill = { done += "kill $it" }
-        OldProcess.pause = { done += "pause, ${sent()} start" }
+        OldProcess.running = { _ -> listOf("app.mg4dash" to 1, AirlinkUpdater.PKG to 10, "${AirlinkUpdater.PKG}:x" to 11, "${AirlinkUpdater.PKG}other" to 12,
+            "com.allgo.rui" to 20, RadioDashUpdater.PKG to 30, "com.saicmotor.radioother" to 31).filter { it.second !in gone } }
+        OldProcess.kill = { done += "kill $it"; if (!slow) gone += it }
+        // A process slow to end: gone at the first wait
+        OldProcess.pause = { done += "pause $it, ${sent()} start"; gone += setOf(10, 11) }
         AirlinkUpdater.background = { it() }
         AirlinkUpdater.listener = { told += it }; RadioDashUpdater.listener = { told += it }
     }
@@ -51,7 +54,8 @@ class UpdateRestartTest {
         AirlinkUpdater.listener = null; RadioDashUpdater.listener = null; AirlinkUpdater.end()
     }
 
-    private fun starts() = shadowOf(ctx).broadcastIntents.filter { it.action == "com.fyt.boot.ACCON" }
+    private val started = mutableListOf<Intent>()
+    private fun starts(): List<Intent> { generateSequence { shadowOf(ctx).nextStartedService }.forEach { started += it }; return started }
     private fun sent() = starts().size
 
     private fun answer(status: Int, restart: Boolean? = null) = Intent().putExtra(PackageInstaller.EXTRA_STATUS, status)
@@ -60,11 +64,17 @@ class UpdateRestartTest {
     @Test fun mg4LinkUpToBeta18EndedThenStartedThenRui() {
         AirlinkUpdater.begin()
         AirlinkUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = true))
-        assertEquals(listOf("kill 10", "kill 11", "pause, 1 start", "kill 20"), done)
+        assertEquals(listOf("kill 10", "kill 11", "pause 3000, 1 start", "kill 20"), done)
         assertEquals(AirlinkUpdater.PKG, starts().single().component?.packageName)
-        assertEquals("com.andrerinas.openheadunit.app.BootCompleteReceiver", starts().single().component?.className)
+        assertEquals("com.andrerinas.openheadunit.aap.AapService", starts().single().component?.className)
         assertEquals(listOf(true), told)
         assertFalse("the next update allowed", AirlinkUpdater.running)
+    }
+
+    @Test fun startedOnlyOnceTheOldProcessIsGone() {
+        slow = true
+        AirlinkUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = true))
+        assertEquals(listOf("kill 10", "kill 11", "pause 100, 0 start", "pause 3000, 1 start", "kill 20"), done)
     }
 
     @Test fun mg4LinkFromBeta19LeftToItself() {
