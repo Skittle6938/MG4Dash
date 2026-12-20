@@ -100,6 +100,7 @@ class WeatherCard(context: Context, private val daily: Boolean) : HomeCard {
                 Thread {
                     val found = app.mg4dash.weather.Geocoding.search(a, query)
                     a.runOnUiThread {
+                        if (a.isFinishing || a.isDestroyed) return@runOnUiThread
                         when {
                             found == null -> Toasts.show(a, R.string.wx_city_offline, long = true)
                             found.isEmpty() -> Toasts.show(a, a.getString(R.string.wx_city_none, query), long = true)
