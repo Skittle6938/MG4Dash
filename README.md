@@ -109,7 +109,7 @@ To help support your firmware, open Settings › **System**, turn on *Advanced*,
 
 The default home screen (*Standard* style, *Full* layout) shows, from left to right:
 
-- **The bar**: Settings, Android Auto, Phone, Energy, Vehicle and Home, vertical on the driver's side by default (the bottom bar adds Climate). Each icon also has a long press or a double tap, see [Gestures](#gestures).
+- **The bar**: Settings, Android Auto, Phone, Climate, Energy, Vehicle and Home, vertical on the driver's side by default. Each icon also has a long press or a double tap, see [Gestures](#gestures).
 - **Climate**: set temperature and outside temperature (with a snowflake at 3 °C or below: risk of ice), fan, power, A/C, AUTO, ECO, air directions and recirculation, and heated seats and wheel on equipped cars.
 - **Energy**: battery % to the tenth, range, average consumption, drive mode and the regeneration gauge (*KERS*).
 - **App card**: the OpenStreetMap map following the car, or another app of your choice.

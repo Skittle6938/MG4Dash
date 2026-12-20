@@ -2043,4 +2043,5 @@
     <string name="call_incoming">Příchozí hovor</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Vlastní</string>
+    <string name="simple_window_memo">Paměť</string>
 </resources>

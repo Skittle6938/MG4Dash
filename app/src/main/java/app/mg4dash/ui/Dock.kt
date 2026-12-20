@@ -37,7 +37,7 @@ object Dock {
     private val ITEMS = listOf(
         Item(R.drawable.ic_home, R.string.dock_home, Page.HOME),
         Item(R.drawable.ic_car, R.string.dock_vehicle, Page.VEHICLE),
-        Item(R.drawable.ic_snow, R.string.dock_climate, Page.CLIMATE),
+        Item(R.drawable.ic_fan, R.string.dock_climate, Page.CLIMATE),
         Item(R.drawable.ic_bolt, R.string.dock_energy, Page.ENERGY),
         Item(R.drawable.ic_phone, R.string.dock_phone, Page.PHONE),
         Item(R.drawable.ic_navigation, R.string.dock_aa, null, accent = true),
@@ -302,7 +302,7 @@ object Dock {
             ITEMS.first { it.label == R.string.dock_settings },
             ITEMS.first { it.label == R.string.dock_aa },
             ITEMS.first { it.label == R.string.dock_phone },
-            ITEMS.first { it.label == R.string.dock_climate }.takeIf { simpleScreen(activity, current) },
+            ITEMS.first { it.label == R.string.dock_climate },
             ITEMS.first { it.label == R.string.dock_energy },
             ITEMS.first { it.label == R.string.dock_vehicle },
             ITEMS.first { it.label == R.string.dock_home },
@@ -409,9 +409,6 @@ object Dock {
         }
         return true
     }
-
-    private fun simpleScreen(activity: Activity, current: Page) =
-        (activity as? PageActivity)?.simple == true || (current == Page.HOME && Prefs(activity).homeStyle == Prefs.STYLE_SIMPLE)
 
     /** Android Wi-Fi settings, otherwise the car's settings. */
     fun openWifi(activity: Activity) {

@@ -133,6 +133,14 @@ class ChargeActivity : PageActivity() {
         priceChip = chip("") { shown?.let { s -> ChargePrice.ask(this, s) { reload() } } }
         actionChip = chip("") {
             if (prefs.simpleLayout(prefs.energyLayout)) {
+                // The charge stops from here, after a question; the rest is on the Energy page
+                if (ChargeButton.canStop(CarBridge.state.value)) {
+                    ChargeButton.confirmStop(this) {
+                        pressed = getString(R.string.sh_charge_stop); pressedAt = android.os.SystemClock.uptimeMillis()
+                        paintAction(CarBridge.state.value)
+                    }
+                    return@chip
+                }
                 startActivity(android.content.Intent(this, EnergyActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP))
                 return@chip
             }
@@ -240,13 +248,14 @@ class ChargeActivity : PageActivity() {
         val here = s?.open == true || (wanted == null && ChargeLog.live.value == null)
         val manage = prefs.simpleLayout(prefs.energyLayout)
         actionChip.visibility = if (here && (ChargeButton.shown(car) || (manage && s?.open == true))) View.VISIBLE else View.GONE
-        val label = if (manage) getString(if (VehicleState.isDischargeMode(car.chargeStatus)) R.string.simple_manage_v2l else R.string.simple_manage_charge)
+        val stop = manage && ChargeButton.canStop(car)
+        val label = if (stop) getString(R.string.sh_charge_stop) else if (manage) getString(if (VehicleState.isDischargeMode(car.chargeStatus)) R.string.simple_manage_v2l else R.string.simple_manage_charge)
             else ChargeButton.label(this, car)
         val busy = pressed == label && android.os.SystemClock.uptimeMillis() - pressedAt < 8_000L
         if (!busy) pressed = null
         actionChip.text = label
         actionChip.isEnabled = !busy; actionChip.alpha = if (busy) .5f else 1f
-        val c = if (manage) kit.color(R.color.accent_action) else ChargeButton.color(this, car)
+        val c = if (manage && !stop) kit.color(R.color.accent_action) else ChargeButton.color(this, car)
         actionChip.setTextColor(c)
         (actionChip.background as GradientDrawable).apply { setColor((c and 0x00FFFFFF) or (0x26 shl 24)); edge(this@ChargeActivity, kit.dp(2), (c and 0x00FFFFFF) or (0xB0 shl 24)) }
     }

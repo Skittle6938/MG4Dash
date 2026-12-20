@@ -18,7 +18,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
-/** Grand affichage, step 4: the bar on the driver's side, its six buttons bigger, MG's fog button zone in pixels. */
+/** Grand affichage, step 4: the bar on the driver's side, its seven buttons bigger, MG's fog button zone in pixels. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
 class BigDockTest {
@@ -48,7 +48,7 @@ class BigDockTest {
         prefs.raw.edit().putBoolean("vertical_dock", true).putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", Prefs.STYLE_BIG).commit()
         val bar = home().findViewById<LinearLayout>(R.id.dock)
         fun clickable(v: View): Int = if (v.isClickable || v.isLongClickable) 1 else if (v is android.view.ViewGroup) (0 until v.childCount).sumOf { clickable(v.getChildAt(it)) } else 0
-        assertTrue("six buttons: ${clickable(bar)}", clickable(bar) >= 6)
+        assertEquals(7, clickable(bar))
     }
 
     /** The wide bar is Grand affichage's bar (28/11), and adds nothing to it in that mode: the same pixels both ways. */

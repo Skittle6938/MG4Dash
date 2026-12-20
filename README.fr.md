@@ -109,7 +109,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 
 L'accueil par défaut (style *Standard*, disposition *Complète*) affiche, de gauche à droite :
 
-- **La barre** : Réglages, Android Auto, Téléphone, Énergie, Véhicule et Accueil, verticale côté conducteur par défaut (la barre du bas ajoute Climatisation). Chaque icône a aussi un appui long ou un double appui, voir [Gestes](#gestes).
+- **La barre** : Réglages, Android Auto, Téléphone, Climatisation, Énergie, Véhicule et Accueil, verticale côté conducteur par défaut. Chaque icône a aussi un appui long ou un double appui, voir [Gestes](#gestes).
 - **Climatisation** : température de consigne et température extérieure, ventilation, marche, A/C, AUTO, ECO, diffusion de l'air et recyclage, et sièges et volant chauffants sur les voitures équipées.
 - **Énergie** : % de batterie au dixième, autonomie, consommation moyenne, mode de conduite et jauge de régénération (*KERS*).
 - **Application** : la carte OpenStreetMap qui suit la voiture, ou une autre appli de votre choix.

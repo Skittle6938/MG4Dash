@@ -2043,4 +2043,5 @@
     <string name="call_incoming">Εισερχόμενη κλήση</string>
     <string name="simple_mode_normal">Κανον.</string>
     <string name="simple_mode_custom">Ατομ.</string>
+    <string name="simple_window_memo">Μνήμη</string>
 </resources>

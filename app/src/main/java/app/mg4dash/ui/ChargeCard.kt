@@ -204,6 +204,15 @@ object ChargeButton {
     /** Where MG4Dash can command the charge, with the cable plugged in. */
     fun shown(car: VehicleState): Boolean = CarBridge.chargeControl && VehicleState.isPlugged(car.chargeStatus)
 
+    /** A charge under way (not V2L) that MG4Dash can stop. */
+    fun canStop(car: VehicleState): Boolean = shown(car) && !v2l(car) && car.chargeCtrl == 1
+
+    /** Asks first; the car is read again at the answer, which may come late. */
+    fun confirmStop(a: Activity, onStop: () -> Unit = {}) =
+        Windows.confirm(a, a.getString(R.string.sh_charge_stop), null, a.getString(R.string.stop_btn)) {
+            if (canStop(CarBridge.state.value)) { CarBridge.stopCharge(); onStop() }
+        }
+
     fun press(car: VehicleState = CarBridge.state.value) {
         if (!VehicleState.isPlugged(car.chargeStatus)) return
         when {

@@ -105,6 +105,30 @@ class ChargeCardTest {
         assertEquals(a.getString(R.string.v2l_start), a.findViewById<TextView>(R.id.chargeAction).text.toString())
     }
 
+    /** With the three-pane Energy page, the charge page stops the charge itself, after a question. */
+    @Test fun theChargePageStopsTheChargeAfterAQuestion() {
+        prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).putInt("energy_layout", 1).commit()
+        ChargeLog.setForTest(ChargeSamples.liveDc(), emptyList())
+        ChargeShots.car(VehicleState(connected = true, batteryPercent = 49, chargeStatus = 10, chargeCtrl = 1))
+        val a = Robolectric.buildActivity(app.mg4dash.pages.ChargeActivity::class.java).setup().visible().get()
+        idle()
+        fun texts(v: View) = all(v).filterIsInstance<TextView>()
+        val stop = a.getString(R.string.sh_charge_stop)
+        fun chip() = texts(a.window.decorView).single { it.isShown && it.text.toString() == stop }
+        fun answer(id: Int) {
+            chip().performClick(); idle()
+            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            assertTrue(d.isShowing)
+            assertEquals("nothing before the answer", 1, CarBridge.state.value.chargeCtrl)
+            texts(d.window!!.decorView).single { it.isClickable && it.text.toString() == a.getString(id) }.performClick(); idle()
+        }
+        answer(R.string.cancel)
+        assertEquals(1, CarBridge.state.value.chargeCtrl)
+        answer(R.string.stop_btn)
+        assertEquals(8, CarBridge.state.value.chargeStatus)
+        a.finish()
+    }
+
     /** the owner, 01/12/2026: on the charge pages, the side bar's Energy button goes back to the Energy page. */
     @Test fun theBarsEnergyButtonGoesBackToTheEnergyPage() {
         for (vertical in listOf(false, true)) {

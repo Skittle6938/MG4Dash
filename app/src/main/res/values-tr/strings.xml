@@ -2043,4 +2043,5 @@
     <string name="call_incoming">Gelen arama</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Özel</string>
+    <string name="simple_window_memo">Kayıt</string>
 </resources>

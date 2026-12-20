@@ -989,11 +989,7 @@ class EnergyActivity : PageActivity() {
         if (!VehicleState.isPlugged(s.chargeStatus)) return
         when {
             VehicleState.isDischargeMode(s.chargeStatus) -> if (VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
-            simple && s.chargeCtrl == 1 -> Windows.confirm(this, getString(R.string.sh_charge_stop), null, getString(R.string.stop_btn)) {
-                val current = CarBridge.state.value
-                if (CarBridge.chargeControl && VehicleState.isPlugged(current.chargeStatus) &&
-                    !VehicleState.isDischargeMode(current.chargeStatus) && current.chargeCtrl == 1) CarBridge.stopCharge()
-            }
+            simple && s.chargeCtrl == 1 -> app.mg4dash.ui.ChargeButton.confirmStop(this)
             s.chargeCtrl == 1 -> CarBridge.stopCharge()
             else -> CarBridge.startCharge()
         }

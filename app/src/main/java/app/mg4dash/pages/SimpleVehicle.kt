@@ -146,7 +146,7 @@ internal class SimpleVehicle(
     private val windows = k.column().apply { visibility = View.GONE }
     private val positions = wheels.map { b.Line(it) }
     private val memory = b.button(0) { WindowMemory.press(a, false) {} }.apply {
-        text = "C"; isSelected = WindowMemory.get(a) != null
+        text = a.getString(R.string.simple_window_memo); isSelected = WindowMemory.get(a) != null
         setOnLongClickListener { WindowMemory.press(a, true) { isSelected = true }; true }
     }
     private fun access() = b.panel(R.string.simple_access, R.drawable.ic_sc_doors).apply {

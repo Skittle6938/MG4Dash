@@ -2043,4 +2043,5 @@
     <string name="call_incoming">Inkomende oproep</string>
     <string name="simple_mode_normal">Norm.</string>
     <string name="simple_mode_custom">Eigen</string>
+    <string name="simple_window_memo">Memo</string>
 </resources>

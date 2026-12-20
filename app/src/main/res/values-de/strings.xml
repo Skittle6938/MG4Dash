@@ -2043,4 +2043,5 @@
     <string name="call_incoming">Eingehender Anruf</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Indiv.</string>
+    <string name="simple_window_memo">Memo</string>
 </resources>
