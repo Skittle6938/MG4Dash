@@ -111,9 +111,9 @@ class SpeedBubbleTest {
         draw(road.copy(limit = null)).let { assertFalse(badge(it, sign)); assertFalse(badge(it, camera)) }
         draw(road.copy(status = Status.OFF_ROAD)).let { assertFalse("no road, no limit", badge(it, sign)) }
         // The sign's ring: red, grey when the limit is only estimated
-        assertEquals(0xFFD32F2F.toInt(), draw(road).getPixel(119, sign))
-        assertEquals(0xFF8A8F98.toInt(), draw(road.copy(estimated = true)).getPixel(119, sign))
-        assertEquals("a zone's own limit is known", 0xFFD32F2F.toInt(), draw(inZone.copy(estimated = true)).getPixel(119, sign))
+        assertEquals(0xFFD32F2F.toInt(), draw(road).getPixel(124, sign))
+        assertEquals(0xFF8A8F98.toInt(), draw(road.copy(estimated = true)).getPixel(124, sign))
+        assertEquals("a zone's own limit is known", 0xFFD32F2F.toInt(), draw(inZone.copy(estimated = true)).getPixel(124, sign))
         assertNull(State().shownLimit)
     }
 }
