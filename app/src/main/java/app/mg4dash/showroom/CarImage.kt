@@ -169,17 +169,27 @@ class CarImage(context: Context) : View(context) {
         if (previous != null || fadeIn) postInvalidateOnAnimation()
     }
 
+    /** The turning wheels ([CarMotion.mirror]): their place in the mirror image is left to them. */
+    internal var reflectedWheels: CarMotion? = null
+    /** Their places are left empty in the mirror image as last drawn. */
+    internal var mirrorCut = false
+        private set
+    /** The mirror's line, in view pixels; null without a mirror image. */
+    internal val mirrorLine: Float? get() = if (reflection) groundY ?: box.bottom else null
+
     private fun drawCar(canvas: Canvas, b: Bitmap, alpha: Float) {
+        mirrorCut = false
         if (reflection) {
             // Mirror below the ground line, fading out, like a showroom floor
             val ground = groundY ?: box.bottom
             val h = box.height()
-            val layer = canvas.saveLayer(box.left, ground, box.right, ground + h * .4f, null)
-            reflPaint.alpha = (alpha * 255 * .27f).toInt()
+            val layer = canvas.saveLayer(box.left, ground, box.right, ground + h * MIRROR_REACH, null)
+            reflPaint.alpha = (alpha * 255 * MIRROR_ALPHA).toInt()
             val m = Matrix().apply { setScale(box.width() / b.width, -box.height() / b.height); postTranslate(box.left, 2 * ground - box.top) }
             canvas.drawBitmap(b, m, reflPaint)
-            maskPaint.shader = LinearGradient(0f, ground, 0f, ground + h * .4f, intArrayOf(0xFF000000.toInt(), 0x00000000), floatArrayOf(.0f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRect(box.left, ground, box.right, ground + h * .4f, maskPaint)
+            mirrorCut = reflectedWheels?.cutMirrored(canvas, ground) == true
+            maskPaint.shader = LinearGradient(0f, ground, 0f, ground + h * MIRROR_REACH, intArrayOf(0xFF000000.toInt(), 0x00000000), floatArrayOf(.0f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(box.left, ground, box.right, ground + h * MIRROR_REACH, maskPaint)
             canvas.restoreToCount(layer)
         }
         paint.alpha = (alpha * 255).toInt()
@@ -236,9 +246,12 @@ class CarImage(context: Context) : View(context) {
     } catch (e: Exception) { b }.also { feathers[b] = it }
 
 
-    private companion object {
-        const val FADE_MS = 280L
+    internal companion object {
+        /** The mirror image on the floor: how strong at the wheels, and how far down it fades out (of the picture's height). */
+        const val MIRROR_ALPHA = .27f
+        const val MIRROR_REACH = .4f
+        private const val FADE_MS = 280L
         /** The outline's fade: the picture's width over this, in its pixels (4 px for the home card's 600). */
-        const val FEATHER_DIV = 150f
+        private const val FEATHER_DIV = 150f
     }
 }

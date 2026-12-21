@@ -31,7 +31,7 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
     /** The lamps over the car (27/11): daytime strips always, lit with the lights on in the dark theme. */
     val lights = HeadLights(context).apply { dark = !app.mg4dash.ui.Themes.isLight(context); car = this@CarStage.car }
     /** The indicators, stop lights and turning wheels, as on the home's car card (#182, the owner 07/12). */
-    val motion = CarMotion(context).apply { picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; car.followers.add(this) }
+    val motion = CarMotion(context).apply { picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; mirror = car; car.followers.add(this) }
     /** The gear engaged, top right (27/11), with the parking brake telltale in P; hidden while unreadable. */
     private val gearView = GearView(context, kit)
     private val gearBox = kit.column().apply {

@@ -254,15 +254,72 @@ class WheelRimLayersTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    /** The silver's level towards [direction], a whole spoke pitch wide: the brightest tenth's mean. */
+    private fun silver(image: Bitmap, map: android.graphics.Matrix, direction: Int): Double {
+        val samples = ArrayList<Int>()
+        val point = FloatArray(2)
+        for (degrees in direction - 36 until direction + 36) for (radius in 30..85 step 2) {
+            val angle = Math.toRadians(degrees.toDouble())
+            point[0] = (radius * .01 * Math.cos(angle)).toFloat(); point[1] = (radius * .01 * Math.sin(angle)).toFloat()
+            map.mapPoints(point)
+            samples += Color.green(image.getPixel(point[0].toInt(), point[1].toInt()))
+        }
+        samples.sort()
+        return samples.takeLast(samples.size / 10).average()
+    }
+
+    /** 21/12: no darker spoke going round. At each fixed place of the car the silver keeps its level at every angle,
+     * in both views, on both axles, on the card and on the page, up to the start of the blur. */
+    @Test fun luxuryLightDoesNotTurnWithTheWheel() {
+        val turns = (0 until 20).map { -(9f + 18f * it) }
+        val failures = mutableListOf<String>()
+        for (view in listOf(PaintShop.View.SIDE, PaintShop.View.Q34)) for (scale in listOf(1f, .32f)) {
+            val s = shoot(view, PaintShop.Wheel.LUX18, turns, speedKmh = 20f, scale = scale)
+            for ((axle, rim) in s.rims.withIndex()) {
+                val map = CarMotion.rimMatrix(rim).apply { postScale(scale, scale) }
+                val change = (0 until 360 step 45).map { d ->
+                    val levels = s.frames.map { silver(it, map, d) }
+                    (levels.max() - levels.min()) / levels.average()
+                }
+                val line = "${view.key} axle $axle scale $scale: " + change.joinToString { "%.3f".format(it) }
+                println("LIGHT $line")
+                if (change.max() > (if (view == PaintShop.View.SIDE) .05 else .085)) failures += line
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /** The parked spokes' tips left no thin still arc between the turning face and the lip (21/12, front rim in 3/4). */
+    @Test fun luxuryParkedTipsAreCovered() {
+        val s = shoot(PaintShop.View.Q34, PaintShop.Wheel.LUX18, listOf(-20f, -28f, -36f, -44f, -52f), speedKmh = 20f)
+        for ((axle, rim) in s.rims.withIndex()) {
+            val map = CarMotion.rimMatrix(rim); val p = FloatArray(2)
+            // Light in every frame with a darker line on both sides, before the lip's own light: an arc
+            var still = 0
+            for (degrees in 0 until 360) {
+                val a = Math.toRadians(degrees.toDouble())
+                val line = (940..1100 step 4).map { r ->
+                    p[0] = (r * .001 * Math.cos(a)).toFloat(); p[1] = (r * .001 * Math.sin(a)).toFloat(); map.mapPoints(p)
+                    s.frames.minOf { Color.green(it.getPixel(p[0].toInt(), p[1].toInt())) }
+                }
+                if ((1 until line.size - 1).any { i -> line[i] > 45 && line.take(i).min() < line[i] - 15 && line.drop(i + 1).let { after -> val gap = after.indices.firstOrNull { after[it] < line[i] - 8 }; gap != null && after.drop(gap).max() > after[gap] + 25 } }) still++
+            }
+            println("ARCS axle $axle: $still°")
+            assertTrue("axle $axle: still arcs over $still°", still < 12)
+        }
+    }
+
     @Test @org.junit.experimental.categories.Category(Screenshot::class)
     fun luxuryLightingFrames() {
         val folder = java.io.File("build/screenshots/luxury-light/frames").apply { mkdirs() }
         val scale = .75f
-        val shot = shoot(PaintShop.View.Q34, PaintShop.Wheel.LUX18, (0 until 48).map { -7.5f * it }, speedKmh = 20f, scale = scale)
+        for (view in listOf(PaintShop.View.Q34, PaintShop.View.SIDE)) {
+        val shot = shoot(view, PaintShop.Wheel.LUX18, (0 until 48).map { -7.5f * it }, speedKmh = 20f, scale = scale)
         for ((i, frame) in shot.frames.withIndex()) for ((axle, rim) in shot.rims.withIndex()) {
             val r = (maxOf(rim.a, rim.b) * scale * 1.65f).toInt()
             val crop = Bitmap.createBitmap(frame, (rim.ex * scale).toInt() - r, (rim.ey * scale).toInt() - r, 2 * r, 2 * r)
-            java.io.File(folder, "${axle}_$i.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            java.io.File(folder, "${view.key}_${axle}_$i.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
         }
     }
 

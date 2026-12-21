@@ -55,7 +55,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private val lights = HeadLights(context).apply { dark = !light; car = this@CarCard.car }
     /** #182: the indicators blinking on the car, its wheels turning with its speed. */
     private val motion = app.mg4dash.showroom.CarMotion(context).apply {
-        picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; car.followers.add(this)
+        picture = { car.picture }; settled = { car.settled }; config = { car.shown }; appear = { car.appear() }; mirror = car; car.followers.add(this)
     }
     private val live = CardScope()
 

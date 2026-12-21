@@ -3,8 +3,11 @@ package app.mg4dash.showroom
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -59,6 +62,9 @@ class CarMotion(context: Context) : View(context) {
     var config: (() -> PaintShop.Config?)? = null
     /** How much of the car is shown ([CarImage.appear]): nothing drawn before it, appearing with it (07/12). */
     var appear: (() -> Float)? = null
+    /** The car under this layer: its mirror image on the floor turns its wheels too (21/12, profile). */
+    var mirror: CarImage? = null
+        set(v) { field = v; v?.reflectedWheels = this }
 
     fun setSignal(s: Signal) {
         if (s == signal) return
@@ -154,9 +160,9 @@ class CarMotion(context: Context) : View(context) {
      * for an open rim. The XPower's silver outer tips belong to the moving face.
      */
     private class Disc(val bmp: Bitmap, val toRender: Matrix, val still: Bitmap? = null, val logo: Disc? = null,
-        val shade: Bitmap? = null) {
+        val shade: Bitmap? = null, val fixedLight: Boolean = still != null) {
         val r = bmp.width / 2f
-        val blurred = RimLayers.motionBlur(bmp, still)
+        val blurred = if (fixedLight && still == null) RimLayers.litMotionBlur(bmp) else RimLayers.motionBlur(bmp, still)
         /** The pictures are round (nothing beyond the circle): drawn centred, smoothed, turned or not. */
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         val layered get() = still != null
@@ -213,22 +219,79 @@ class CarMotion(context: Context) : View(context) {
         return work.discs != null
     }
 
+    /** The wheels drawn turned over the picture's own, null while the picture shows them as they are. */
+    private fun turned(): List<Disc>? {
+        if (settled?.invoke() != true) return null
+        val pic = picture?.invoke() ?: return null
+        if (angle == 0f && degPerSec == 0f && drawSpokes) return null
+        return discsFor(pic)?.takeIf { it.isNotEmpty() }
+    }
+
     private fun drawWheels(c: Canvas) {
-        if (settled?.invoke() != true) return
-        val pic = picture?.invoke() ?: return
-        if (angle == 0f && degPerSec == 0f && drawSpokes) return
-        val list = discsFor(pic) ?: return
-        val view = if (threeQuarter) PaintShop.View.Q34 else PaintShop.View.SIDE
-        val k = box.width() / PaintShop.meta(context).getValue(view).w
-        val blurAlpha = (blurFraction(degPerSec) * 255f).roundToInt()
+        val list = turned()
+        drawMirrored(c, list)
+        if (list == null) return
         c.save()
         c.translate(box.left, box.top)
-        c.scale(k, k)
-        for (d in list) {
-            drawDisc(c, d, blurAlpha)
-            if (drawSpokes) d.logo?.let { drawDisc(c, it, blurAlpha) }
-        }
+        scale().let { c.scale(it, it) }
+        for (d in list) drawWheel(c, d)
         c.restore()
+    }
+
+    private fun drawWheel(c: Canvas, d: Disc) {
+        val blurAlpha = (blurFraction(degPerSec) * 255f).roundToInt()
+        drawDisc(c, d, blurAlpha)
+        if (drawSpokes) d.logo?.let { drawDisc(c, it, blurAlpha) }
+    }
+
+    // The wheels in the floor's mirror (21/12): the car's picture leaves two round holes in its mirror image, drawn once,
+    // and the same discs go in them, upside down, at each frame. Standing at the picture's own angle: neither.
+
+    /** The two holes in the car's mirror image, [ground] being the mirror line. Called by the car while it draws it. */
+    internal fun cutMirrored(c: Canvas, ground: Float): Boolean {
+        val list = turned() ?: return false
+        for (d in list) mirrored(d, ground).let { c.drawCircle(it.centerX(), it.centerY(), it.width() / 2f, holePaint) }
+        return true
+    }
+    private val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+    private val mirrorMask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private var maskKey: Pair<Float, Float>? = null
+
+    /** Where [d] shows in the mirror, in this view's pixels. */
+    private fun mirrored(d: Disc, ground: Float): RectF {
+        val k = scale()
+        val p = floatArrayOf(0f, 0f, 1f, 0f).also { d.toRender.mapPoints(it) }
+        val r = (p[2] - p[0]) * k
+        val x = box.left + p[0] * k; val y = 2 * ground - (box.top + p[1] * k)
+        return RectF(x - r, y - r, x + r, y + r)
+    }
+
+    private fun drawMirrored(c: Canvas, list: List<Disc>?) {
+        val car = mirror ?: return
+        val ground = car.mirrorLine
+        // The holes appear and go with the turning wheels: the car draws itself again only then
+        if (car.mirrorCut != (list != null && ground != null)) post { car.invalidate() }
+        if (list == null || ground == null) return
+        val reach = box.height() * CarImage.MIRROR_REACH
+        if (maskKey != ground to reach) {
+            maskKey = ground to reach
+            mirrorMask.shader = LinearGradient(0f, ground, 0f, ground + reach,
+                (CarImage.MIRROR_ALPHA * 255).toInt() shl 24, 0, Shader.TileMode.CLAMP)
+        }
+        val k = scale()
+        for (d in list) {
+            val at = mirrored(d, ground).apply { inset(-1f, -1f); top = maxOf(top, ground); bottom = minOf(bottom, ground + reach) }
+            if (at.height() <= 0f) continue
+            val layer = c.saveLayer(at, null)
+            c.save()
+            c.scale(1f, -1f, 0f, ground)
+            c.translate(box.left, box.top)
+            c.scale(k, k)
+            drawWheel(c, d)
+            c.restore()
+            c.drawRect(at, mirrorMask)
+            c.restoreToCount(layer)
+        }
     }
 
     private fun drawDisc(c: Canvas, d: Disc, blurAlpha: Int) {
@@ -238,9 +301,9 @@ class CarMotion(context: Context) : View(context) {
         val showFace = drawSpokes || !d.layered
         if (blurAlpha < 255 || !showFace) {
             when {
-                d.still == null -> drawFace(c, d, angle)
+                !d.fixedLight -> drawFace(c, d, angle)
                 drawSpokes -> drawAlloy(c, d)
-                else -> c.drawBitmap(d.still, -d.r, -d.r, d.paint)
+                d.still != null -> c.drawBitmap(d.still, -d.r, -d.r, d.paint)
             }
         }
         if (blurAlpha > 0 && showFace) {
@@ -288,7 +351,9 @@ class CarMotion(context: Context) : View(context) {
                 val (hx, hy) = hub(key)
                 // The ellipse's centre moves towards the hub as the rim gets smaller; the turning centre is the spokes' own
                 val sx = shift?.get(2 * i) ?: 0f; val sy = shift?.get(2 * i + 1) ?: 0f
-                Rim(hx + (e[0] - hx) * k, hy + (e[1] - hy) * k, e[2] * k, e[3] * k, e[4], hx + sx, hy + sy,
+                // The parked spokes' tips reach a little past the front ellipse: covered too, or they stay as thin still arcs
+                val reach = if (i == 0 && wheel == PaintShop.Wheel.LUX18.id) k * LUX_FRONT_REACH else k
+                Rim(hx + (e[0] - hx) * k, hy + (e[1] - hy) * k, e[2] * reach, e[3] * reach, e[4], hx + sx, hy + sy,
                     logo?.let { floatArrayOf(hx + it[2 * i], hy + it[2 * i + 1], LOGO_SIZE) })
             }
         }
@@ -305,7 +370,7 @@ class CarMotion(context: Context) : View(context) {
         val rims = readRims(key.view, key.wheel)
         val pic = key.pic
         val layered = key.wheel in BRAKE_WHEELS
-        val luxuryShade = key.view == PaintShop.View.Q34 && key.wheel == PaintShop.Wheel.LUX18.id
+        val luxury = key.wheel == PaintShop.Wheel.LUX18.id
         val s = pic.width.toFloat() / renderW
         rims.map { rim ->
             val faceSize = (2 * maxOf(rim.a, rim.b) * s).toInt().coerceAtLeast(2)
@@ -315,7 +380,7 @@ class CarMotion(context: Context) : View(context) {
             val extent = cropSize.toFloat() / faceSize
             val toRender = rimMatrix(rim).apply { preScale(extent, extent) }
             // In a small card, keep enough samples through unprojection and rotation to resolve the thin silver faces.
-            val size = if (luxuryShade) minOf(cropSize * 2, (2 * maxOf(rim.a, rim.b)).toInt()) else cropSize
+            val size = if (luxury) minOf(cropSize * 2, (2 * maxOf(rim.a, rim.b)).toInt()) else cropSize
             val out = cutDisc(pic, s, rim, toRender, size, cropSize)
             val r = size / 2f
             val logo = rim.logo?.let { (x, y, fraction) ->
@@ -333,8 +398,8 @@ class CarMotion(context: Context) : View(context) {
             }
             if (layered) RimLayers.split(out, faceSize / 2f, key.view, skip).let { Disc(RimLayers.round(it.spokes), toRender, RimLayers.round(it.still), logo) }
             else {
-                val shade = if (luxuryShade) RimLayers.extractLuxuryShade(out) else null
-                Disc(RimLayers.round(out), toRender, shade = shade)
+                val shade = if (luxury) RimLayers.extractLuxuryShade(out) else null
+                Disc(RimLayers.round(out), toRender, shade = shade, fixedLight = luxury)
             }
         }
     } catch (e: Exception) { app.mg4dash.system.Log.w("CarMotion", "wheels: ${e.message}"); emptyList() }
@@ -487,6 +552,7 @@ class CarMotion(context: Context) : View(context) {
         const val ACCEL = 720f
         /** The disc on the rim's lip: the whole rim turns, never the tyre nor the arch around it. */
         private const val RIM_EDGE = .99f
+        private const val LUX_FRONT_REACH = 1.02f
         /** In profile, car.json's circle just inside the lip (checked on the renders: no wobble). */
         private const val SIDE_EDGE = .97f
         /** The three-quarter XPower artwork has spoke tips up to 5% outside the fitted ellipse. Include their soft edges. */

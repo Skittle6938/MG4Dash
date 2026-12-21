@@ -366,6 +366,50 @@ internal object RimLayers {
         return still?.copy(Bitmap.Config.ARGB_8888, true)?.also { Canvas(it).drawBitmap(blur, 0f, 0f, null) } ?: blur
     }
 
+    /**
+     * The blur of a closed face whose five spokes are cross-faded from one 72° gap to the next (the light stays with the
+     * car): at each place the mean of everything that passes there, so the frames fade into it with no step in the light.
+     * That mean is the face weighed by a triangle of 72° on each side, two sliding means of 72° along each ring.
+     */
+    fun litMotionBlur(face: Bitmap): Bitmap {
+        val n = face.width
+        val r = n / 2f
+        val pixels = IntArray(n * n).also { face.getPixels(it, 0, n, 0, 0, n, n) }
+        fun at(x: Float, y: Float): Int {
+            val x0 = (x - .5f).coerceIn(0f, n - 1.001f); val y0 = (y - .5f).coerceIn(0f, n - 1.001f)
+            val i = y0.toInt() * n + x0.toInt()
+            return mix(mix(pixels[i], pixels[i + 1], x0 % 1f), mix(pixels[i + n], pixels[i + n + 1], x0 % 1f), y0 % 1f)
+        }
+        val turn = 360; val gap = turn / 5
+        val cos = FloatArray(turn) { cos(Math.toRadians(it.toDouble())).toFloat() }
+        val sin = FloatArray(turn) { sin(Math.toRadians(it.toDouble())).toFloat() }
+        val rings = Array(r.toInt() + 2) { ring ->
+            // Inside the soft edge, whose colour is not the face's
+            val distance = (ring + .5f).coerceAtMost(r - 1.5f)
+            val line = IntArray(turn) { at(r + distance * cos[it], r + distance * sin[it]) }
+            val channels = Array(3) { c -> FloatArray(turn) { (line[it] shr (16 - 8 * c) and 255).toFloat() } }
+            for (c in channels.indices) for (first in intArrayOf(-gap / 2, 1 - gap / 2)) {
+                val from = channels[c]
+                var sum = 0f
+                for (j in first until first + gap) sum += from[(j + turn) % turn]
+                channels[c] = FloatArray(turn) { i ->
+                    (sum / gap).also { sum += from[(i + first + gap + turn) % turn] - from[(i + first + turn) % turn] }
+                }
+            }
+            IntArray(turn) { (0xFF shl 24) or (channels[0][it].roundToInt() shl 16) or (channels[1][it].roundToInt() shl 8) or channels[2][it].roundToInt() }
+        }
+        for (i in pixels.indices) {
+            val x = i % n + .5f - r; val y = i / n + .5f - r
+            val from = (hypot(x, y) - .5f).coerceAtLeast(0f)
+            val ring = from.toInt()
+            if (ring + 1 >= rings.size) { pixels[i] = 0; continue }
+            val a = (Math.toDegrees(atan2(y, x).toDouble()).toFloat() + turn) % turn
+            val b = a.toInt() % turn; val next = (b + 1) % turn
+            pixels[i] = mix(mix(rings[ring][b], rings[ring][next], a % 1f), mix(rings[ring + 1][b], rings[ring + 1][next], a % 1f), from - ring)
+        }
+        return round(Bitmap.createBitmap(pixels, n, n, Bitmap.Config.ARGB_8888))
+    }
+
     /** In a full turn the five bright tips cross the same narrow band. Soften that reflection across the wheel
      * face as well, keeping the tyre clear and the brake underneath sharp. */
     private fun blurSpokeTips(colors: IntArray, radius: Float): IntArray {
