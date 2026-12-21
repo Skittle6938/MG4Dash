@@ -54,6 +54,16 @@ class HomeFreezeGuardTest {
         assertFalse(Rescue.hiddenStart(false, c(Rescue.PKG, "app.mg4dash.rescue.UpdatingActivity"), own, homes))
     }
 
+    /** #222: another launcher picked in Android keeps its place, the rescue does not put MG4Dash back over it. */
+    @Test fun anotherLauncherChosenGivesTheSignOfLife() {
+        assertTrue(Rescue.otherHomeChosen(false, c("com.other.launcher", "com.other.launcher.Home"), own))
+        assertFalse("already given", Rescue.otherHomeChosen(true, c("com.other.launcher", "com.other.launcher.Home"), own))
+        for (home in listOf(null, c("com.saicmotor.launcher", "com.saicmotor.launcher.view.MainActivity"), c("com.saicmotor.hmi.launcher", "x.Main"),
+            c("android", "com.android.internal.app.ResolverActivity"), c("com.android.settings", "com.android.settings.FallbackHome"),
+            c(own, "app.mg4dash.MainActivity"), c(Rescue.PKG, "app.mg4dash.rescue.UpdatingActivity")))
+            assertFalse("$home", Rescue.otherHomeChosen(false, home, own))
+    }
+
     @Test fun homeDrawnAlreadyGaveIt() {
         assertFalse(Rescue.hiddenStart(true, c("com.allgo.app.androidauto", "com.allgo.app.MainActivity"), own, homes))
     }

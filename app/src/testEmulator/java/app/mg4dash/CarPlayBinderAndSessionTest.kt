@@ -162,11 +162,11 @@ class CarPlayBinderAndSessionTest {
     fun pickBestControllerPrefersFreshestSessionByLastPositionUpdateTime() {
         val stalePlaying = controller(title = "Old Song", state = PlaybackState.STATE_PLAYING, updateTime = 1_000L)
         val freshPlaying = controller(title = "New Song", state = PlaybackState.STATE_PLAYING, updateTime = 5_000L)
-        assertSame(
-            "freshest playing+metadata controller wins",
-            freshPlaying,
-            MediaHub.pickBestController(listOf(stalePlaying, freshPlaying)),
-        )
+        // Android 9 gives every playing session the time of the reading: their times tell nothing, Android's order does
+        for ((first, second) in listOf(stalePlaying to freshPlaying, freshPlaying to stalePlaying))
+            assertSame("the first of two playing, whatever their times", first, MediaHub.pickBestController(listOf(first, second)))
+        assertSame("a playing one before a fresher paused one", stalePlaying, MediaHub.pickBestController(
+            listOf(controller(title = "Paused", state = PlaybackState.STATE_PAUSED, updateTime = 9_000L), stalePlaying)))
 
         val stalePaused = controller(title = "Old Paused", state = PlaybackState.STATE_PAUSED, updateTime = 2_000L)
         val freshPaused = controller(title = "New Paused", state = PlaybackState.STATE_PAUSED, updateTime = 8_000L)
