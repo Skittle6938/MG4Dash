@@ -129,7 +129,8 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         kindText.setTextColor(c)
         kindText.text = ChargeText.kindLive(a, s.kind).caps(a)
         val p = s.points.lastOrNull()
-        val pct = app.mg4dash.energy.ChargeLog.socOf(car) ?: s.socEnd
+        // In the scale shown everywhere (True SOC)
+        val pct = (app.mg4dash.energy.ChargeLog.socOf(car) ?: s.socEnd)?.let { app.mg4dash.system.TrueSocStore.shown(it) }
         soc.text = spanUnit(pct?.let { Math.round(it).toString() } ?: "—", " %", .48f)
         kwh.text = ChargeText.kwhSigned(s)
         elapsed.text = ChargeText.duration(a, s.durationMs)
