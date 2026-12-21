@@ -235,7 +235,7 @@ class ClimateActivity : PageActivity() {
         listOf(auto, ac, eco, recirc, defFront, defRear, defLink, ecoLink).forEach {
             it.setPadding(kit.dp(8), kit.dp(4), kit.dp(8), kit.dp(4)); it.setLineSpacing(0f, .95f)
         }
-        val grid = listOf(listOf(auto, ac), listOf(eco, recirc), listOf(defFront, defRear), listOf(defLink, ecoLink))
+        val grid = listOf(listOf(auto, ac), listOfNotNull(eco.takeIf { CarBridge.ecoShown }, recirc), listOf(defFront, defRear), listOf(defLink, ecoLink))
         grid.forEach { pair ->
             val r = kit.row()
             pair.forEachIndexed { i, v -> r.addView(v, kit.lp(0, -1, 1f, l = if (i > 0) 9 else 0)) }

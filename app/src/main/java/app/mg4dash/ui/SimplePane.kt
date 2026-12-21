@@ -225,7 +225,7 @@ class SimplePane(private val a: Activity) {
         private val seatL = if (seats) cell(R.drawable.ic_seat_heat_0, R.string.pf_seat_left, heat = true) { CarBridge.stepSeatHeat(true) } else null
         private val seatR = if (seats) cell(R.drawable.ic_seat_heat_0, R.string.pf_seat_right, heat = true) { CarBridge.stepSeatHeat(false) }.apply { getChildAt(0).scaleX = -1f } else null
         private val wheelHeat = if (wheel) cell(R.drawable.ic_wheel_heat, R.string.cl_wheel_heat, heat = true) { CarBridge.toggleWheelHeat() } else null
-        private val eco = if (seats || wheel) word(R.string.cl_eco) { CarBridge.toggleEco() } else null
+        private val eco = if ((seats || wheel) && CarBridge.ecoShown) word(R.string.cl_eco) { CarBridge.toggleEco() } else null
         val view = kit.column()
 
         init {
@@ -293,7 +293,7 @@ class SimplePane(private val a: Activity) {
         private fun cycleMode() {
             val s = CarBridge.state.value
             when {
-                s.hvacOn != true -> { CarBridge.setHvac(true); if (s.autoOn != true) CarBridge.toggleAuto() }
+                s.hvacOn != true -> CarBridge.startInAuto()
                 s.autoOn == true -> { CarBridge.toggleAuto(); if (s.acOn != true) CarBridge.toggleAc() }
                 s.acOn == true -> CarBridge.toggleAc()
                 else -> CarBridge.toggleAuto()

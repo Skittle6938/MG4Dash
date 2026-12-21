@@ -1629,9 +1629,11 @@ object CarBridge {
         maxSteps: Int,
         read: (HvacService) -> Int?,
         advance: (HvacService) -> Unit,
+        /** Run once this one is over (reached or not): a command that must come after it. */
+        then: () -> Unit = {},
     ) {
-        cycleSink?.let { it(label, target); return }
-        if (BuildConfig.MOCK) { MockCar.command(label, _state, target); return }
+        cycleSink?.let { it(label, target); then(); return }
+        if (BuildConfig.MOCK) { MockCar.command(label, _state, target); then(); return }
         ownCommand()
         scope.launch(profileJob.get() ?: kotlin.coroutines.EmptyCoroutineContext) {
             cycleLock.withLock {
@@ -1648,6 +1650,7 @@ object CarBridge {
                 }
                 refreshHvac()
             }
+            then()
         }
     }
 
@@ -1662,6 +1665,18 @@ object CarBridge {
         { it.hvacPowerStatus.asInt() }, { it.switchHvacPowerStatus() }) }
     fun toggleAc() { val on = _state.value.acOn != true; showAtOnce(Toggle.AC, on); if (useLegacy) legacy("ac") { LegacyCar.ac(on) } else cycleTo("ac", if (on) 1 else 0, 2,
         { it.acStatus.asInt() }, { it.switchACStatus() }) }
+    /** The climate turned on in AUTO: the power first, AUTO once it is done (two commands of their own could swap). */
+    fun startInAuto() {
+        showAtOnce(Toggle.POWER, true); showAtOnce(Toggle.AUTO, true)
+        if (useLegacy) legacy("power, auto") {
+            val on = LegacyCar.powerOn()
+            if (!legacyPowerSkip(on, true)) { if (!LegacyCar.power(true)) return@legacy false; Thread.sleep(500) }
+            LegacyCar.auto(true)
+        } else cycleTo("power", 1, 2, { it.hvacPowerStatus.asInt() }, { it.switchHvacPowerStatus() }) {
+            cycleTo("auto", 1, 2, { it.autoStatus.asInt() }, { it.switchAutoStatus() })
+        }
+    }
+
     fun toggleAuto() {
         if (_state.value.autoOn == true && _state.value.hvacOn == true) { showAtOnce(Toggle.AUTO, false); leaveAuto(); return }
         val on = _state.value.autoOn != true
@@ -1779,6 +1794,9 @@ object CarBridge {
         if (BuildConfig.MOCK) { _state.write { mock(it) }; return }
         if (useLegacy) legacy(label, old) else command(label, action)
     }
+
+    /** The ECO button: the old SDK (SWI68, SWI133, SWI165) has no such command, the button did nothing there. */
+    val ecoShown: Boolean get() = app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.LEGACY
 
     fun toggleEco() { val on = _state.value.ecoOn != true; showAtOnce(Toggle.ECO, on); cycleTo("eco", if (on) 1 else 0, 2,
         { it.ecoStatus.asInt() }, { it.switchEcoStatus() }) }

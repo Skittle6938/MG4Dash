@@ -151,7 +151,7 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
             addView(part, k.lp(-1, 0, 1f))
         }
         val row = k.row().apply { isBaselineAligned = false }
-        listOf(auto, ac, eco).forEachIndexed { i, key -> row.addView(key, k.lp(0, -1, 1f, l = if (i == 0) 0 else 10)) }
+        listOfNotNull(auto, ac, eco.takeIf { CarBridge.ecoShown }).forEachIndexed { i, key -> row.addView(key, k.lp(0, -1, 1f, l = if (i == 0) 0 else 10)) }
         FitText.together(listOf(auto, ac, eco))
         addView(row, k.lp(-1, k.dp(88), t = 6))
     }
