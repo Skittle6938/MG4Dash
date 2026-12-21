@@ -228,38 +228,49 @@ class SimplePane(private val a: Activity) {
             setPadding(kit.dp(6), kit.dp(14), kit.dp(6), kit.dp(10))
             FitText.apply(this, 22f, 12f)
         }
+        private val topGap = View(a)
+        private val midGap = View(a)
+        private lateinit var tempRow: LinearLayout
+        private lateinit var fanBlock: LinearLayout
+        private var heroState: Int = -1
         val view = kit.column()
 
         init {
             val box = kit.column().apply { gravity = Gravity.CENTER; isClickable = true; addView(temp, kit.lp(-1, -2)); addView(state, kit.lp(-1, -2, t = -16)) }
             box.setOnClickListener { openClimate() }
             box.setOnLongClickListener { TempCalibration.show(a) { render(CarBridge.state.value) }; true }
-            view.addView(kit.row().apply {
+            tempRow = kit.row().apply {
                 addView(stepButton(R.drawable.ic_minus, 110, R.color.accent_cold, null) { CarBridge.stepTemp(-1) })
-                addView(box, kit.lp(0, kit.dp(130), 1f))
+                addView(box, kit.lp(0, -2, 1f))
                 addView(stepButton(R.drawable.ic_plus, 110, R.color.accent_heat, null) { CarBridge.stepTemp(1) })
-            }, kit.lp(-1, -2))
-            gap()
+            }
             val fanSub = kit.row().apply {
                 gravity = Gravity.CENTER
                 addView(fanIcon, kit.lp(kit.dp(24), kit.dp(24)))
                 addView(fanLabel, kit.lp(-2, -2, l = 8))
             }
             val fanBox = kit.column().apply {
-                gravity = Gravity.CENTER
+                gravity = Gravity.CENTER; isClickable = true
                 addView(fan, kit.lp(-1, -2))
                 addView(fanSub, kit.lp(-2, -2, t = -10))
+                setOnClickListener { openClimate() }
             }
-            view.addView(kit.row().apply {
-                addView(stepButton(R.drawable.ic_minus, 100, R.color.fan, { CarBridge.stepFan(VehicleState.FAN_MIN - level()) }) {
-                    // Below 1: off
-                    val s = CarBridge.state.value
-                    if (s.hvacOn == true && s.autoOn != true && (s.fanSpeed ?: 0) <= VehicleState.FAN_MIN) CarBridge.togglePower() else CarBridge.stepFan(-1)
-                })
-                addView(fanBox, kit.lp(0, -2, 1f))
-                addView(stepButton(R.drawable.ic_plus, 100, R.color.fan, { CarBridge.stepFan(VehicleState.FAN_MAX - level()) }) { CarBridge.stepFan(1) })
-            }, kit.lp(-1, -2))
-            view.addView(gauge, kit.lp(-1, kit.dp(52), t = 8))
+            fanBlock = kit.column().apply {
+                addView(kit.row().apply {
+                    addView(stepButton(R.drawable.ic_minus, 100, R.color.fan, { CarBridge.stepFan(VehicleState.FAN_MIN - level()) }) {
+                        // Below 1: off
+                        val s = CarBridge.state.value
+                        if (s.hvacOn == true && s.autoOn != true && (s.fanSpeed ?: 0) <= VehicleState.FAN_MIN) CarBridge.togglePower() else CarBridge.stepFan(-1)
+                    })
+                    addView(fanBox, kit.lp(0, -2, 1f))
+                    addView(stepButton(R.drawable.ic_plus, 100, R.color.fan, { CarBridge.stepFan(VehicleState.FAN_MAX - level()) }) { CarBridge.stepFan(1) })
+                }, kit.lp(-1, -2))
+                addView(gauge, kit.lp(-1, kit.dp(52), t = 8))
+            }
+            view.addView(topGap, LinearLayout.LayoutParams(1, 0, 1f))
+            view.addView(tempRow, kit.lp(-1, -2))
+            view.addView(midGap, LinearLayout.LayoutParams(1, 0, 1f))
+            view.addView(fanBlock, kit.lp(-1, -2))
             gap()
             val actions = listOf<View>(power, mode, flow, recirc)
             view.addView(kit.row().apply {
@@ -306,6 +317,24 @@ class SimplePane(private val a: Activity) {
 
         fun render(s: VehicleState) {
             val on = s.hvacOn == true; val known = s.connected && s.hvacOn != null
+            // 0 = A/C (both temp + fan), 1 = AUTO/OFF (temp hero), 2 = Fan only (fan hero)
+            val layoutMode = when {
+                !on || s.autoOn == true -> 1
+                s.acOn != true -> 2
+                else -> 0
+            }
+            if (heroState != layoutMode) {
+                heroState = layoutMode
+                topGap.visibility = if (layoutMode == 0) View.GONE else View.VISIBLE
+                tempRow.visibility = if (layoutMode == 2) View.GONE else View.VISIBLE
+                midGap.visibility = if (layoutMode == 0) View.VISIBLE else View.GONE
+                fanBlock.visibility = if (layoutMode == 1) View.GONE else View.VISIBLE
+                temp.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (layoutMode == 1) 132f else 96f)
+                fan.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (layoutMode == 2) 124f else 64f)
+                (gauge.layoutParams as LinearLayout.LayoutParams).topMargin = kit.dp(if (layoutMode == 2) 20 else 8)
+                gauge.requestLayout()
+            }
+
             temp.put(if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else a.getString(R.string.no_data))
             temp.setTextColor(kit.color(if (on) R.color.text_value else R.color.text_disabled))
             val climMode = if (on) ShortcutTiles.climateMode(a, s, always = true)?.second else if (known) a.getString(R.string.sc_off) else null
