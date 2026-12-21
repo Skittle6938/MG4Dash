@@ -54,6 +54,8 @@ object ShortcutTiles {
         /** #231: ACC and TJA in turn, never off; and the lane keeping modes the car offers in turn. */
         CRUISE("cruise", R.drawable.ic_sc_cruise, R.string.vh_cruise),
         LANE("lane", R.drawable.ic_sc_lane, R.string.vh_lane),
+        /** Standalone 7" instrument cluster gauges: touch toggles Navigation takeover, long press opens ClusterWindow. */
+        CLUSTER("cluster", R.drawable.ic_cluster_gauge, R.string.cluster_tile),
     }
 
     /** By default only the first row (13/11): the users add the others. */
@@ -164,6 +166,7 @@ object ShortcutTiles {
             Tile.WIFI -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.WIFI))
             Tile.BLUETOOTH -> onOff(app.mg4dash.system.Radios.on(context, app.mg4dash.system.Radios.Kind.BLUETOOTH))
             Tile.RADAR -> onOff(Prefs(context).radarOn)
+            Tile.CLUSTER -> onOff(Prefs(context).clusterNavTakeover)
             Tile.CRUISE, Tile.LANE -> aidOf(tile)!!.let { a -> a.read(s)?.let { aidShown(a, it) } ?: Shown("", false, false) }
         }
     }
@@ -247,6 +250,7 @@ object ShortcutTiles {
             Tile.WIFI -> if (on) tile.icon else R.drawable.ic_sc_wifi_off
             Tile.BLUETOOTH -> if (on) tile.icon else R.drawable.ic_sc_bt_off
             Tile.RADAR -> if (on) tile.icon else R.drawable.ic_radar_off
+            Tile.CLUSTER -> if (on) tile.icon else R.drawable.ic_cluster_gauge_off
             // ACC, and off: the two cars and their gap; TJA: the same between the lane lines
             Tile.CRUISE -> if (s.level == app.mg4dash.car.CruiseMode.TJA) R.drawable.ic_sc_tja else tile.icon
             // Warning only: the exclamation mark; assistance, emergency and off: the arrows
@@ -293,7 +297,7 @@ object ShortcutTiles {
         val inv = cur.inverted
         return when (tile) {
             // inverted = on
-            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH, Tile.RADAR ->
+            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH, Tile.RADAR, Tile.CLUSTER ->
                 Shown(t(if (!inv) R.string.sc_on else R.string.sc_off), !inv)
             // inverted = off (unusual)
             Tile.ESP -> Shown(t(if (inv) R.string.sc_active else R.string.sc_inactive), !inv)
@@ -396,6 +400,7 @@ object ShortcutTiles {
                 background { if (!app.mg4dash.system.Radios.set(activity, kind, !on)) main.post { Toasts.show(activity, R.string.sc_radio_refused) } }
             }
             Tile.RADAR -> app.mg4dash.radar.RadarWarner.set(activity, shown?.inverted != true)
+            Tile.CLUSTER -> app.mg4dash.cluster.ClusterOverlayController.setNavTakeover(activity, shown?.inverted != true)
             Tile.CRUISE, Tile.LANE -> {
                 val a = aidOf(tile)!!
                 val target = a.next(s) ?: return null

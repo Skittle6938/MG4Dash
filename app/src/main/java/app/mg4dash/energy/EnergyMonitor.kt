@@ -383,6 +383,7 @@ object EnergyMonitor {
                 }
 
                 // Breakdown
+                PowerFlowHistory.record(p / 1000f, plugged = false)
                 var out = 0f; var regen = 0f; var clim = 0f; var acc = 0f; var heat = 0f
                 val hw = if (heatPossible) get("em_bheat", 0f) else 0f
                 batteryHeatW = hw

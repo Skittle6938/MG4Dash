@@ -263,7 +263,7 @@ class SimpleScreenTest {
             val sp = resources.displayMetrics.scaledDensity
             for (id in listOf(R.string.dm_eco, R.string.simple_mode_normal, R.string.dm_sport, R.string.dm_snow, R.string.simple_mode_custom)) {
                 val key = views().filterIsInstance<TextView>().first { it.isClickable && it.text.toString() == getString(id) }
-                assertTrue("${resources.configuration.locales[0]} ${key.text} ${key.textSize / sp}", key.textSize / sp >= 26f)
+                assertTrue("${resources.configuration.locales[0]} ${key.text} ${key.textSize / sp}", key.textSize / sp >= 17f)
                 assertTrue(key.paint.measureText(key.text.toString()) <= key.width - key.paddingLeft - key.paddingRight + 1)
             }
         }

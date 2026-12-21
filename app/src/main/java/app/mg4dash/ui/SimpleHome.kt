@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
+import app.mg4dash.climate.CabinTempRepo
 import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.EnergyMonitor
 import app.mg4dash.energy.TripLog
@@ -84,14 +85,15 @@ class SimpleHome(private val a: AppCompatActivity) {
         a.lifecycleScope.launch {
             a.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 pane.shown(true); slot.shown(true)
-                launch { CarBridge.state.collect { pane.render(it); slot.render(it, ChargeLog.live.value); weather() } }
+                launch { CarBridge.state.collect { pane.render(it); slot.render(it, ChargeLog.live.value); weather(); header.render() } }
                 launch { ChargeLog.live.collect { slot.render(CarBridge.state.value, it) } }
                 launch { NavRepo.nav.collect { slot.render(it); pane.render(CarBridge.state.value) } }
                 launch { TripLog.current.collect { pane.render(CarBridge.state.value) } }
                 launch { EnergyMonitor.sinceStart.collect { pane.render(CarBridge.state.value) } }
                 launch { MediaHub.now.collect { renderMedia(it) } }
                 launch { mediaLyrics?.follow() }
-                launch { WeatherRepo.shown.collect { weather() } }
+                launch { WeatherRepo.shown.collect { weather(); header.render() } }
+                launch { CabinTempRepo.shown.collect { header.render(it) } }
                 launch { CarBridge.driveRefused.collect { Toasts.show(a, R.string.dv_not_confirmed) } }
                 launch { shortcuts.follow() }
                 try { awaitCancellation() } finally { pane.shown(false); slot.shown(false) }
@@ -101,7 +103,7 @@ class SimpleHome(private val a: AppCompatActivity) {
 
     private fun weather() {
         val w = WeatherRepo.shown.value; val s = CarBridge.state.value
-        header.render(w, s); slot.render(w, s)
+        slot.render(w, s)
     }
 
     fun onResume() { shortcuts.render(); pane.refresh() }

@@ -184,6 +184,11 @@ object CarProps {
         runCatching { c.javaClass.getMethod("getCarManager", String::class.java).invoke(c, "audio") }.getOrNull()
     }
 
+    /** Return the vendor instrument cluster manager from the existing Car connection, if present. */
+    fun vendorClusterManager(): Any? = car?.let { c ->
+        runCatching { c.javaClass.getMethod("getCarManager", String::class.java).invoke(c, "vendorinstrumentcluster") }.getOrNull()
+    }
+
     val ready: Boolean get() = BuildConfig.MOCK || cpm != null
 
     /**

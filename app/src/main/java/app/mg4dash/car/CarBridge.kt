@@ -1549,7 +1549,10 @@ object CarBridge {
     }
 
     /** Drive mode: 6 snow, 2 eco, 3 normal, 4 sport, 7 custom. */
-    fun setDriveMode(mode: Int) = drive("drive mode $mode", mapOf("driveMode" to mode)) { DriveSettings.setDriveMode(mode) }
+    fun setDriveMode(mode: Int) {
+        drive("drive mode $mode", mapOf("driveMode" to mode)) { DriveSettings.setDriveMode(mode) }
+        app.mg4dash.cluster.ClusterOverlayController.nudge()
+    }
 
     /** Regeneration level 0..3; one-pedal driving is turned off first (MG4Control's setRegenLevel). */
     fun setRegenLevel(level: Int) = drive("regen $level", mapOf("regenLevel" to level, "onePedal" to 0)) { DriveSettings.setRegenLevel(level) }
@@ -1932,11 +1935,22 @@ object CarBridge {
     }
 
     /** Air direction, 0–6 scale (MG4Control's AirFlow table). */
+    @Volatile private var dirDebounceJob: kotlinx.coroutines.Job? = null
+    private const val DIR_DEBOUNCE_MS = 550L
+
     fun setFanDirection(value: Int) {
         if (value !in 0..6) return
         _state.write { it.copy(fanDirection = value) }
         holdDir = value to clock() + RECIRC_HOLD_MS
-        if (useLegacy) legacy("direction=$value") { LegacyCar.direction(value) }
-        else command("direction=$value") { it.setFanDirection(value) }
+        dirDebounceJob?.cancel()
+        if (BuildConfig.MOCK) {
+            MockCar.command("direction=$value", _state)
+            return
+        }
+        dirDebounceJob = scope.launch {
+            delay(DIR_DEBOUNCE_MS)
+            if (useLegacy) legacy("direction=$value") { LegacyCar.direction(value) }
+            else command("direction=$value") { it.setFanDirection(value) }
+        }
     }
 }

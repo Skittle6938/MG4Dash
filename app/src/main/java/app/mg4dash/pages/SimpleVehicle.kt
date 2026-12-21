@@ -12,7 +12,6 @@ import app.mg4dash.car.CarWindows
 import app.mg4dash.car.CruiseMode
 import app.mg4dash.car.DriveSettings
 import app.mg4dash.car.LaneModes
-import app.mg4dash.car.OnePedalConfig
 import app.mg4dash.car.VehicleState
 import app.mg4dash.cards.WindowMemory
 import app.mg4dash.energy.ConsumptionEstimator
@@ -21,10 +20,12 @@ import app.mg4dash.showroom.TyreStatus
 import app.mg4dash.system.AidSwitch
 import app.mg4dash.system.Apps
 import app.mg4dash.system.Units
+import app.mg4dash.ui.EnergyFlowPanel
 import app.mg4dash.ui.FitText
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.ProcessDialog
 import app.mg4dash.ui.SimpleBoard
+import app.mg4dash.ui.SimpleDrivingPage
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
 import java.util.Locale
@@ -37,6 +38,7 @@ internal class SimpleVehicle(
     private val k = Kit(a)
     private val b = SimpleBoard(a)
     private var car = VehicleState()
+    private var started = false
     private var locked: Boolean? = null
     private val wheels = listOf(R.string.vh_tire_fl, R.string.vh_tire_fr, R.string.vh_tire_rl, R.string.vh_tire_rr)
     private val speed = b.label(0, 31f)
@@ -58,10 +60,14 @@ internal class SimpleVehicle(
         b.driver.add(R.drawable.ic_speed, R.string.wc_driving, driving())
         b.driver.add(R.drawable.ic_sc_adas, R.string.simple_aids, aids())
         b.driver.add(R.drawable.ic_sc_doors, R.string.simple_access, access())
+        b.driver.changed = { drivingPage.shown(started && it == 0) }
         b.other.add(R.drawable.ic_car, R.string.flow_opt_tyres, tyres())
         b.other.add(R.drawable.ic_road, R.string.tr_filter_trips, trips())
         b.other.add(R.drawable.ic_settings, R.string.st_tab_system, system())
-        b.other.changed = { showState() }
+        b.other.changed = {
+            energyFlowPanel.shown(started && it == 1)
+            showState()
+        }
         val head = k.row()
         gear.gravity = Gravity.CENTER
         gear.setBackgroundResource(R.drawable.bg_chip); gear.isSelected = true
@@ -86,30 +92,17 @@ internal class SimpleVehicle(
         b.mount(body)
     }
 
-    private val adjust = b.button(R.string.simple_adjust) { customize() }
-    private lateinit var showMode: (Int?) -> Unit
-    private lateinit var regen: (Int?) -> Unit
-    private val adaptive = b.button(R.string.rg_adaptive) { CarBridge.setRegenLevel(3) }
-    private val onePedal = b.button(R.string.rg_one_pedal) { if (OnePedalConfig.offered()) CarBridge.toggleOnePedal() }
-    private val saving = b.Line(R.string.vh_endurance, R.drawable.ic_sc_power, DriveSettings.enduranceSettable,
-        if (!DriveSettings.enduranceSettable) null else ({ car.enduranceMode?.let { CarBridge.setEndurance(it != 1) } }))
+    private val drivingPage = SimpleDrivingPage(a).apply { onCustomAdjust = { customize() } }
+    private val energyFlowPanel = EnergyFlowPanel(a) { a.startActivity(Intent(a, TripsActivity::class.java)) }
 
-    private fun driving(): View {
-        adjust.layoutParams = k.lp(k.dp(180), k.dp(62))
-        val pane = b.panel(R.string.wc_driving, R.drawable.ic_speed, end = adjust)
-        pane.addView(b.label(R.string.vh_drive_mode, 28f, R.color.text_sub), k.lp(-1, k.dp(40)))
-        // Five on one row: the long names shortened rather than all of them made small
-        val short = mapOf(R.string.dm_normal to R.string.simple_mode_normal, R.string.dm_custom to R.string.simple_mode_custom)
-        showMode = b.options(pane, modes.map { a.getString(short[it.second] ?: it.second) }) { CarBridge.setDriveMode(modes[it].first) }
-        pane.addView(b.label(R.string.flow_regen, 28f, R.color.text_sub), k.lp(-1, k.dp(40), t = 14))
-        regen = b.options(pane, (0..2).map { VehicleState.regenLabel(it, 0) }) { CarBridge.setRegenLevel(it) }
-        pane.addView(k.row().apply {
-            addView(adaptive, k.lp(0, -1, 1f))
-            addView(onePedal, k.lp(0, -1, 1f, l = 9))
-        }, k.lp(-1, 0, 1f, t = 10))
-        FitText.together(listOf(adaptive, onePedal))
-        pane.addView(saving.view, k.lp(-1, 0, 1f, t = 14))
-        return pane
+    fun shown(on: Boolean) {
+        started = on
+        drivingPage.shown(on && b.driver.index == 0)
+        energyFlowPanel.shown(on && b.other.index == 1)
+    }
+
+    private fun driving(): View = k.panel().apply {
+        addView(drivingPage, k.lp(-1, 0, 1f))
     }
 
     private fun customize() {
@@ -240,20 +233,9 @@ internal class SimpleVehicle(
         state.setOnClickListener(if (warning != null) View.OnClickListener { b.other.select(0) } else null)
     }
 
-    private val day = b.Line(R.string.tr_today)
-    private val count = b.label(0, 28f, R.color.text_sub, 2)
-    private val distance = b.Line(R.string.vh_odometer)
-    private val average = b.Line(R.string.vh_avg_cons)
-    private fun trips() = b.panel(R.string.tr_filter_trips, R.drawable.ic_road, passenger = true).apply {
-        addView(day.view, k.lp(-1, 0, 1f))
-        addView(count, k.lp(-1, k.dp(76)))
-        addView(distance.view, k.lp(-1, 0, 1f))
-        addView(average.view, k.lp(-1, 0, 1f, t = 12))
-        addView(b.button(R.string.simple_trips) { a.startActivity(Intent(a, TripsActivity::class.java)) }, k.lp(-1, k.dp(92), t = 14))
-    }
+    private fun trips(): View = energyFlowPanel
     fun trips(km: String, n: String, last: String?) {
-        day.value.text = km
-        count.text = if (last == null) n else "$n  ·  $last"
+        // Trip summary is tucked inside TripsActivity; the Trips pill now showcases live Energy Flow & Battery Mood.
     }
 
     private val cpu = b.Line(R.string.vh_cpu)
@@ -273,16 +255,8 @@ internal class SimpleVehicle(
 
     fun render(s: VehicleState) {
         car = s
-        showMode(modes.indexOfFirst { it.first == s.driveMode })
-        adjust.visibility = if (s.driveMode == 7 && (s.steeringMode != null || s.brakePedalMode != null)) View.VISIBLE else View.GONE
-        val one = s.onePedal == 1 || s.regenLevel == DriveSettings.REGEN_ONE_PEDAL
-        regen(s.regenLevel.takeUnless { one })
-        adaptive.isSelected = !one && s.regenLevel == 3
-        onePedal.visibility = if (OnePedalConfig.offered()) View.VISIBLE else View.GONE
-        onePedal.isSelected = one
-        saving.view.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
-        saving.switch?.on = s.enduranceMode == 1
-        if (saving.switch == null) saving.value.text = VehicleState.onOff(s.enduranceMode)
+        drivingPage.render(s)
+        energyFlowPanel.render(s)
         cruise.view.visibility = if (s.cruiseMode != null) View.VISIBLE else View.GONE
         cruise.value.text = CruiseMode.label(s.cruiseMode)
         lane.enabled(s.lasMode != null); lane.value.text = VehicleState.lasLabel(s.lasMode)
@@ -292,8 +266,6 @@ internal class SimpleVehicle(
         soc.text = VehicleState.socLabel(s) ?: "—"
         range.text = s.rangeKm?.let { Units.distText(a, it.toFloat()) } ?: "—"
         speed.text = s.speedKmh?.let { Units.speedText(a, it) } ?: "—"
-        average.value.text = ConsumptionEstimator.average.value?.let { "${Units.consText(a, it)} ${Units.consUnit(a)}" } ?: "—"
-        distance.value.text = s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(a, it.toFloat())), Units.distUnit(a)) } ?: "—"
         showState()
     }
 }

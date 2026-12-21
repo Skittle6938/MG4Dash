@@ -24,7 +24,7 @@ object Profiles {
     val PERSONAL = setOf(
         // Home: style, layout and cards of each place, the shortcuts card's tiles, the connection bar
         "climate_layout", "phone_layout", "energy_layout", "vehicle_layout",
-        "home_style", "simple_pages", "simple_start", "simple_heating", "start_page", "home_style_before_big", "home_layout", "home_layout_big", "home_widget", "secondary_widget", "stack_page",
+        "home_style", "simple_pages", "simple_start", "simple_heating", "simple_gauge_style", "simple_gauge_hv", "simple_gauge_unit", "simple_gauge_cons", "simple_gauge_shift", "simple_gauge_sweep", "simple_gauge_layout", "simple_gauge_accent", "simple_gauge_regen_color", "simple_gauge_needle", "simple_gauge_finish", "simple_gauge_fx", "start_page", "home_style_before_big", "home_layout", "home_layout_big", "home_widget", "secondary_widget", "stack_page",
         "stack_auto", "weather_page", "shortcuts_page", "energy_card_power", "conn_icons_hidden", "conn_icons_hidden_simple", "conn_usb_shown", "fav_phone_count",
         // Look: theme, background, colour, transitions, night at sunset, effects and their volume
         "theme_mode", "theme_bg", "theme_accent", "theme_style", "bg_splash", "bg_home_dark", "bg_home_light", "bg_opacity", "theme_smooth", "night_by_sun", "panel_fade", "panel_none", "climate_fx", "climate_fx_mode", "power_fx",
@@ -92,7 +92,7 @@ object Profiles {
     )
 
     /** Shared, by family: the energy monitor, the consumption curve, the car's windows, the trips list, the tutorial's steps seen. */
-    val SHARED_PREFIXES = listOf("em_", "cc_", "chg_", "win_", "trip_", "trips_", "tutorial_", "profile_",
+    val SHARED_PREFIXES = listOf("em_", "cc_", "chg_", "win_", "trip_", "trips_", "tutorial_", "profile_", "cabin_", "cluster_",
         // Each profile's own drive choice (24/11), kept in the profiles' file with the profile
         "drive_on_", "wheel_shortcut_")
 

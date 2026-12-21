@@ -40,6 +40,8 @@ object SettingsBackup {
         "mock_offline", "last_playing", "last_playing_at", "playing_before", "tutorial_pending", app.mg4dash.ui.HomeChooser.PENDING, "map_floating", "web_floating",
         "rhd_cached", "hvac", "manual_dir", "manual_fan", "manual_recirc", "ac_cycle_active", "climhold_scheduled", "last_soc",
         "weather_code", "radar_isa_log", "radar_isa_write",
+        "cabin_ismart_token", "cabin_ismart_token_exp",   // ephemeral iSMART session token
+        "cluster_power_learned",                          // per-car learned peak power ceiling
         BatteryStore.COPY, BatteryStore.NMC_SEEN,   // this car's battery (the shared key's copy, the NMC seen)
     )
 
@@ -51,12 +53,13 @@ object SettingsBackup {
     internal val HISTORY_PREFIXES = listOf("em_", "cc_", "trip_", "trips_")
 
     internal const val TOKEN = "ha_token"
+    internal val SECRETS = setOf(TOKEN, "cabin_ismart_pass")
 
     internal fun isHistory(key: String) = key in HISTORY || HISTORY_PREFIXES.any { key.startsWith(it) }
 
     /** [key] of the settings is in a backup made with [o]. */
     internal fun inScope(key: String, o: Options): Boolean = Profiles.classified(key) && key !in LOCAL &&
-        (o.history || !isHistory(key)) && (o.haToken || key != TOKEN)
+        (o.history || !isHistory(key)) && (o.haToken || key !in SECRETS)
 
     /** [key] of the profiles' file: the list, the current one, each profile's settings and drive memory; not a switch underway. */
     private fun profileKey(key: String) = key in setOf("list", "current", "next_id", "dashboard_owner") ||
