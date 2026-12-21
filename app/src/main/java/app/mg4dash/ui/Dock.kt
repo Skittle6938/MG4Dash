@@ -450,7 +450,8 @@ object Dock {
 
     /** Connection cut: red icon, crossed out. */
     private fun markOff(activity: Activity, icon: ImageView) {
-        if (!app.mg4dash.system.ConnectionToggle.isOff(activity)) return
+        // Cut by an older version: being switched on again (at the start, or by the button itself)
+        if (Prefs(activity).connectionOff != null || !app.mg4dash.system.ConnectionToggle.isOff(activity)) return
         val red = ContextCompat.getColor(activity, R.color.accent_danger)
         icon.setColorFilter(red)
         icon.foreground = StrikeDrawable(red, activity.resources.displayMetrics.density * 3f)
