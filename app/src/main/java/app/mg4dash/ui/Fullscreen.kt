@@ -284,6 +284,8 @@ object Fullscreen {
      */
     @Suppress("DEPRECATION")
     fun logBars(activity: Activity, moment: String, delayMs: Long = 0L) {
+        // Only for that line: no window dump where the log keeps errors alone (an official version)
+        if (Log.diskErrorsOnly) return
         val decor = activity.window.decorView
         decor.postDelayed({
             val vis = decor.windowSystemUiVisibility
