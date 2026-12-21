@@ -298,7 +298,8 @@ object CarProps {
     /** Float read on a specific area (e.g. 0x1000000, global area of battery measurements). */
     /** 12 V battery voltage (#90), or null if this firmware does not give a plausible value. */
     fun battery12V(): Float? {
-        if (BuildConfig.MOCK) return 12.6f
+        // No known MG4 firmware gives a real 12 V reading (all report 18.999): hidden in mock / screenshots too
+        if (BuildConfig.MOCK) return null
         val v = readFloatArea(BAT_VOL, 0x1000000) ?: readFloatArea(BAT_VOL, 0)
         return v?.takeIf { it in 8f..17f }
     }
