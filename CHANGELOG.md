@@ -2,6 +2,16 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta25 (2026-12-21)
+
+## What's new
+
+- **Simple Home climate card**: simplified to 4 cycling buttons (Power, Mode, Airflow, Recirculation) and removed More (thanks to @tuckj3569, #247). Cars with heated seats/wheel keep a 2nd row (seats, wheel, ECO), which can also be hidden from the temperature long-press menu.
+- **Connections panel**: closes automatically after 10 s of inactivity, and tapping outside closes it without clicking tiles behind it (#249).
+- **Steering wheel climate popup**: extended immersive policy to all firmwares (including SWI68, SWI133 and SWI165) so SAIC's bars stay hidden.
+- **Car tile**: larger, easier-to-read tyre pressure and temperature readings (#246).
+- **Shortcuts & top menu**: removed the Large
+
 ## 1.9.2-beta24 (2026-12-20)
 
 ## What's new
