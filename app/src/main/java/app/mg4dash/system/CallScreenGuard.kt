@@ -52,6 +52,12 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     internal const val WINDOWS_MS = 1_500L
     /** A screen of ours back this recently: the large window is the 360° view's or Android Auto's, not a tap. */
     internal const val BACK_MS = 3_000L
+    /** The last screen seen in front by the check, used for a call's event come late, for this long. */
+    internal const val SEEN_MS = 10_000L
+    /** Against a loop on a firmware never tried: this many replacements within [LOOP_MS] leave the car alone [REST_MS]. */
+    internal const val LOOP_COUNT = 3
+    internal const val LOOP_MS = 20_000L
+    internal const val REST_MS = 60_000L
 
     /** Names of what is left alone: never covered, replaced nor brought back. */
     private val NEVER = listOf("aroundview", "avm", "camera", "reverse", "ecall", "emergency", "engmode", "setupwizard", "abupdate")
@@ -74,7 +80,8 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
         catch (e: Throwable) { Log.w(TAG, "back to the front: ${e.message}") }
     }
     internal var openPhonePage: (Context) -> Unit = { c ->
-        try { c.startActivity(Intent(c, app.mg4dash.pages.PhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // Single top: the Phone page already in front is not stacked again
+        try { c.startActivity(Intent(c, app.mg4dash.pages.PhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
         catch (e: Throwable) { Log.w(TAG, "phone page: ${e.message}") }
     }
     /** MG4Dash is the chosen home, out of maintenance mode. */
@@ -104,18 +111,25 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     @Volatile internal var backAt = -BACK_MS
     @Volatile private var ourResumed: Activity? = null
     @Volatile private var started = false
+    /** The last screen the check saw in front (neither the car's phone nor one left alone), and when. */
+    @Volatile private var lastSeen: Front? = null
+    @Volatile private var lastSeenAt = 0L
+    /** When [replace] acted lately, and until when it rests. */
+    private val replaced = ArrayDeque<Long>()
+    @Volatile private var restUntil = 0L
 
     internal fun reset() {
         onPurpose = null; onPurposeSeen = false; onPurposeAt = 0L
         synchronized(handled) { handled.clear() }
         lastCallAt = -CALL_WATCH_MS; watching = false; backAt = -BACK_MS; ourResumed = null
+        lastSeen = null; lastSeenAt = 0L; synchronized(replaced) { replaced.clear() }; restUntil = 0L
     }
 
     /** The phone apps' packages. */
     private val PHONES = setOf(Apps.BT_PHONE.packageName, Apps.BT_CALL.packageName)
 
-    /** The car's phone screen (A9 or old phone), not its floating windows. */
-    internal fun phoneScreen(c: ComponentName?): Boolean = c != null && c.packageName in PHONES
+    /** The car's phone screen (A9 or old phone), not its floating windows, nor its emergency call (ECallActivity). */
+    internal fun phoneScreen(c: ComponentName?): Boolean = c != null && c.packageName in PHONES && !never(c)
 
     /** What is left alone. */
     internal fun never(c: ComponentName?): Boolean {
@@ -185,7 +199,9 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
 
     /** [state] of the call [id]. Ringing, waiting or ended: nothing (the banner is the small one). */
     internal fun onCall(c: Context, state: Int, id: Any) {
-        if (state == INCOMING || state == WAITING || state == TERMINATED) return
+        // Ended: forgotten, so another call with the same id (the number, where the call has no UUID) is new
+        if (state == TERMINATED) { synchronized(handled) { handled.remove(id) }; return }
+        if (state == INCOMING || state == WAITING) return
         synchronized(handled) {
             if (id in handled) return
             handled.addLast(id); while (handled.size > 8) handled.removeFirst()
@@ -199,8 +215,10 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
             // A9 over Android Auto or CarPlay: their own phone screen
             a9(c) -> if (!projection(f?.component)) shrink(c, "new call")
             oldPhone(c) -> {
-                // The screen in front before the call's screen comes: brought back if the car covers it
-                val before = f?.takeIf { !phoneScreen(it.component) } ?: return
+                // The screen in front before the call's screen comes: brought back if the car covers it. Already
+                // covered (the event came late): the last one the check saw.
+                val before = f?.takeIf { !phoneScreen(it.component) }
+                    ?: lastSeen?.takeIf { f != null && phoneScreen(f.component) && now() - lastSeenAt <= SEEN_MS } ?: return
                 watchCall(c, before)
             }
         }
@@ -256,6 +274,17 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     internal fun replace(c: Context, f: Front, why: String) {
         if (!allowed(c) || onPurpose(f)) return
         if (watching || now() - lastCallAt <= CALL_WATCH_MS && oldPhone(c)) return
+        if (now() < restUntil) return
+        val t = now()
+        val loop = synchronized(replaced) {
+            while (replaced.isNotEmpty() && t - replaced.first() > LOOP_MS) replaced.removeFirst()
+            (replaced.size >= LOOP_COUNT).also { if (!it) replaced.addLast(t) }
+        }
+        if (loop) {
+            restUntil = t + REST_MS; synchronized(replaced) { replaced.clear() }
+            Log.w(TAG, "the car's phone screen replaced $LOOP_COUNT times in ${LOOP_MS / 1000} s: left alone for ${REST_MS / 1000} s")
+            return
+        }
         Log.i(TAG, "${f.component.flattenToShortString()} came in front ($why): MG4Dash's Phone page instead")
         if (a9(c)) shrink(c, "phone page")
         openPhonePage(c)
@@ -264,6 +293,7 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     /** Every second: the car's phone screen in front without being asked for (steering wheel key, SystemUI). */
     internal fun tick(c: Context) {
         val f = front(c)
+        if (f != null && f.component.packageName !in PHONES && !never(f.component)) { lastSeen = f; lastSeenAt = now() }
         if (onPurpose(f)) return
         if (f != null && phoneScreen(f.component)) replace(c, f, "check")
     }

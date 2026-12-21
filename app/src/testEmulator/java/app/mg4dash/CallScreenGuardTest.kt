@@ -225,10 +225,72 @@ class CallScreenGuardTest {
 
     @Test fun whatIsLeftAlone() {
         for (n in listOf("com.saicmotor.hmi.aroundview/.AroundViewActivity", "com.saicmotor.ecall/.ECallActivity", "com.saicmotor.engmode/.MainActivity",
-            "com.android.setupwizard/.Setup", "com.saicmotor.abupdate/.Main", "com.saicmotor.rvc/.ReverseCameraActivity"))
+            "com.android.setupwizard/.Setup", "com.saicmotor.abupdate/.Main", "com.saicmotor.rvc/.ReverseCameraActivity",
+            "com.saicmotor.hmi.btcall/.ECallActivity"))
             assertTrue(n, g.never(ComponentName.unflattenFromString(n)))
         assertFalse(g.never(home.component)); assertFalse(g.never(btCall.component)); assertFalse(g.never(androidAuto.component))
         assertTrue(g.projection(androidAuto.component))
         assertTrue(g.phoneScreen(Apps.BT_CALL)); assertTrue(g.phoneScreen(Apps.BT_PHONE)); assertFalse(g.phoneScreen(home.component))
+    }
+
+    // ── After the review (21/12) ────────────────────────────────────────────
+
+    private val eCall = Front(30, ComponentName("com.saicmotor.hmi.btcall", "com.saicmotor.hmi.btcall.ECallActivity"))
+
+    @Test fun theEmergencyCallIsNeverReplaced() {
+        a9 = false
+        assertFalse("SOS screen, in the phone's own package", g.phoneScreen(eCall.component))
+        assertTrue(g.never(eCall.component))
+        shows(eCall); g.tick(c)
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        shows(home, eCall); g.onActivityPaused(a)
+        shows(spotify, eCall); g.onCall(c, CallScreenGuard.DIALING, "sos")
+        assertEquals("no Phone page over it", 0, pages)
+        assertTrue("nothing brought back over it", moved.isEmpty())
+    }
+
+    @Test fun thePhonePageIsNotStacked() {
+        @Suppress("UNCHECKED_CAST") val open = saved[2] as (Context) -> Unit
+        open(c)
+        val i = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals("app.mg4dash.pages.PhoneActivity", i.component?.className)
+        assertTrue("single top", i.flags and android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
+        assertTrue(i.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test fun aLateEventBringsBackTheScreenTheCheckSaw() {
+        a9 = false
+        shows(spotify); g.tick(c)
+        shows(btCall); g.onCall(c, CallScreenGuard.DIALING, "late")
+        assertEquals("the call's screen already in front: the last one seen comes back", listOf(spotify.task), moved)
+        assertEquals(0, pages)
+        t += CallScreenGuard.SEEN_MS + 1
+        shows(btCall); g.onCall(c, CallScreenGuard.DIALING, "later")
+        assertEquals("seen too long ago: nothing", 1, moved.size)
+    }
+
+    @Test fun anEndedCallIsForgotten() {
+        shows(home)
+        g.onCall(c, CallScreenGuard.DIALING, "0612345678")
+        g.onCall(c, CallScreenGuard.TERMINATED, "0612345678")
+        g.onCall(c, CallScreenGuard.DIALING, "0612345678")
+        assertEquals("a second call to the same number (no UUID on that firmware)", 2, shrunk.size)
+    }
+
+    @Test fun noLoopWithTheCarsScreen() {
+        a9 = false
+        shows(btCall)
+        repeat(4) { g.tick(c); t += 2_000 }
+        assertEquals("three times, then left alone", 3, pages)
+        t += 30_000; g.tick(c)
+        assertEquals("still resting", 3, pages)
+        t += CallScreenGuard.REST_MS; g.tick(c)
+        assertEquals("after the rest: again", 4, pages)
+    }
+
+    @Test fun theReadmesSayTheBannerIsOnMg4DashsScreens() {
+        fun read(n: String) = listOf(java.io.File("../$n"), java.io.File(n)).first { it.exists() }.readText()
+        assertTrue(read("README.md").contains("a red banner at the top of MG4Dash's screens on some firmwares"))
+        assertTrue(read("README.fr.md").contains("un bandeau rouge en haut des écrans de MG4Dash sur certains firmwares"))
     }
 }
