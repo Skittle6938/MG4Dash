@@ -124,8 +124,15 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     @Volatile private var restUntil = 0L
     /** MG4Dash's task, from its last screen shown. */
     @Volatile internal var ourTask: Front? = null
-    /** MG4Dash's screens started: an app in the map card only pauses MG4Dash, an app full screen stops it. */
+    /**
+     * MG4Dash's screens visible: an app in the map card only pauses MG4Dash, an app full screen stops it. The screens
+     * themselves, not a count: the boot screen and the home can open before the guard is registered (the boot screen
+     * waits for the unlock), so a stop may come without its start. Touched on the main thread only.
+     */
+    private val ourScreens: MutableSet<Activity> = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
     @Volatile private var ourStarted = 0
+    private fun shown(a: Activity) { ourScreens.add(a); ourStarted = ourScreens.size }
+    private fun gone(a: Activity) { ourScreens.remove(a); ourStarted = ourScreens.size }
     /** How many window checks in a row saw SAIC's large window during the call. */
     @Volatile private var largeRun = 0
 
@@ -134,7 +141,7 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
         synchronized(handled) { handled.clear() }
         lastCallAt = -CALL_WATCH_MS; watching = false; backAt = -BACK_MS; ourResumed = null
         lastSeen = null; lastSeenAt = 0L; synchronized(replaced) { replaced.clear() }; restUntil = 0L
-        ourTask = null; largeRun = 0; ourStarted = 0
+        ourTask = null; largeRun = 0; ourScreens.clear(); ourStarted = 0
     }
 
     /** The phone apps' packages. */
@@ -270,6 +277,7 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityResumed(activity: Activity) {
         if (!ours(activity)) return
+        shown(activity)
         ourResumed = activity
         backAt = now()
         ourTask = Front(activity.taskId, activity.componentName)
@@ -278,6 +286,9 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     /** One of MG4Dash's screens is covered: the car's phone screen, if that is what came, is replaced at once. */
     override fun onActivityPaused(activity: Activity) {
         if (!ours(activity)) return
+        // Seen for the first time here when it opened before the guard was registered
+        shown(activity)
+        ourTask = Front(activity.taskId, activity.componentName)
         if (ourResumed === activity) ourResumed = null
         if (activity.isChangingConfigurations || activity.isFinishing) return
         val c = activity.applicationContext
@@ -331,7 +342,8 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     internal fun windows(c: Context) {
         if (!a9(c) || !inCall(c)) { largeRun = 0; return }
         if (!allowed(c)) return
-        val f = front(c)
+        // The map card's app in front over a visible MG4Dash: MG4Dash is what is in front
+        val f = real(c, front(c))
         if (never(f?.component) || projection(f?.component) || onPurpose(f)) return
         if (!largeWindow()) { largeRun = 0; return }
         val run = ++largeRun
@@ -346,8 +358,8 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-    override fun onActivityStarted(activity: Activity) { if (ours(activity)) ourStarted++ }
-    override fun onActivityStopped(activity: Activity) { if (ours(activity) && ourStarted > 0) ourStarted-- }
+    override fun onActivityStarted(activity: Activity) { if (ours(activity)) shown(activity) }
+    override fun onActivityStopped(activity: Activity) { if (ours(activity)) gone(activity) }
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-    override fun onActivityDestroyed(activity: Activity) {}
+    override fun onActivityDestroyed(activity: Activity) { if (ours(activity)) gone(activity) }
 }

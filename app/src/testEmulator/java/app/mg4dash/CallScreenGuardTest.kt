@@ -375,4 +375,46 @@ class CallScreenGuardTest {
         assertTrue(read("README.md").contains("a long press on the bar's phone icon (and with the button in the header of the full page)"))
         assertTrue(read("README.fr.md").contains("un appui long sur l'icône téléphone de la barre (et par le bouton de l'en-tête sur la page complète)"))
     }
+
+    // ── Before the guard (cold start) and the map card's app on the A9 (21/12) ─
+
+    private fun screen() = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+
+    @Test fun theBootScreensStopAloneDoesNotHideTheHome() {
+        a9 = false
+        val splash = screen(); val home = screen()
+        g.onActivityStarted(home); g.onActivityResumed(home)
+        g.onActivityStopped(splash)
+        shows(mapsApp, btCall); g.onCall(c, CallScreenGuard.DIALING, "after a cold start")
+        assertEquals("MG4Dash still visible: its task comes back", listOf(home.taskId), moved)
+    }
+
+    @Test fun aHomeOpenedBeforeTheGuardIsSeenAtItsPause() {
+        a9 = false
+        val home = screen()
+        g.onActivityPaused(home)
+        moved.clear(); pages = 0
+        shows(mapsApp, btCall); g.onCall(c, CallScreenGuard.DIALING, "guard registered late")
+        assertEquals("only its pause seen: MG4Dash's task comes back", listOf(home.taskId), moved)
+    }
+
+    @Test fun a9TheMapCardsAppOverAVisibleMg4DashOpensThePhonePage() {
+        val home = screen()
+        g.onActivityStarted(home); g.onActivityResumed(home)
+        t += 60_000; large = true
+        shows(mapsApp); g.windows(c)
+        assertEquals("shrunk", 1, shrunk.size)
+        assertEquals("and MG4Dash's Phone page, once", 1, pages)
+        g.windows(c)
+        assertEquals(1, pages)
+    }
+
+    @Test fun a9TheSameAppFullScreenIsOnlyShrunk() {
+        val home = screen()
+        g.onActivityStarted(home); g.onActivityResumed(home); g.onActivityStopped(home)
+        t += 60_000; large = true
+        shows(mapsApp); g.windows(c)
+        assertEquals("shrunk", 1, shrunk.size)
+        assertEquals("no Phone page over a full screen app", 0, pages)
+    }
 }
