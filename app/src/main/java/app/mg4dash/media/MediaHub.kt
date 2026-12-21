@@ -1661,9 +1661,10 @@ object MediaHub {
     internal fun pickBestController(all: List<MediaController>, browser: MediaController? = null): MediaController? {
         fun List<MediaController>.freshest(): MediaController? =
             maxByOrNull { it.playbackState?.lastPositionUpdateTime ?: Long.MIN_VALUE }
-        // #142: the playing one with a title first, so a session left behind by the player never hides the live one;
-        // tie-break by most recent playback state update (matching isPlaying()).
-        return all.filter { it.metadata != null && it.playbackState?.state == PlaybackState.STATE_PLAYING }.freshest()
+        // #142: the playing one with a title first, so a session left behind by the player never hides the live one.
+        // Two playing: the first in Android's order. Their times tell nothing, Android 9 gives a playing session the
+        // time of the reading. The others by their last playback state update.
+        return all.firstOrNull { it.metadata != null && it.playbackState?.state == PlaybackState.STATE_PLAYING }
             ?: all.filter { it.metadata != null }.freshest()
             ?: all.filter { it.playbackState != null }.freshest()
             ?: browser
