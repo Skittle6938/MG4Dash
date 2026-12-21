@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Güçlü, şu kadar üstü</string>
     <string name="rp_visual">Renkli hız</string>
     <string name="rp_visual_sub">Kartta hız, sınırın biraz üstünde turuncu, çok üstünde kırmızı olur</string>
+    <string name="rp_on_map">Haritada hız ve bölge</string>
+    <string name="rp_on_map_sub">Ana ekrandaki Android Auto kartının haritası üzerinde: hız, sınır ve radar bölgesindeyken küçük bir kamera</string>
     <string name="rp_banner">Uygulamaların üzerinde şerit</string>
     <string name="rp_banner_sub">Yalnızca radar bölgesinde hız aşıldığında görünür (güçlü uyarı)</string>
     <string name="rp_sounds">Her uyarının sesi</string>

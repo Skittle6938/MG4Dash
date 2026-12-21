@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In a speed camera zone: a camera on its post and its waves -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M10.5,13H26.5A3.5,3.5 0,0 1,30 16.5V26.5A3.5,3.5 0,0 1,26.5 30H21.5V40H25.2A1.8,1.8 0,0 1,25.2 43.6H11.8A1.8,1.8 0,0 1,11.8 40H15.5V30H10.5A3.5,3.5 0,0 1,7 26.5V16.5A3.5,3.5 0,0 1,10.5 13ZM18.5,16.5A5,5 0,1 0,18.5 26.5A5,5 0,1 0,18.5 16.5Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M35,16.5Q39.5,21.5 35,26.5M40,12.5Q48,21.5 40,30.5" />
+</vector>

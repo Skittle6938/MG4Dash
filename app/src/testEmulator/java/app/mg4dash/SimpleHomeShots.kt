@@ -130,6 +130,25 @@ class SimpleHomeShots {
     @Test fun classicDark() = states(1, false)
     @Test fun classicLight() = states(1, true)
 
+    /** The alerter's speed over the map (21/12), over the guidance and in every state. */
+    @Test fun speedBubble() {
+        @Suppress("UNCHECKED_CAST")
+        val state = app.mg4dash.radar.RadarRepo::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.radar.RadarRepo) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.radar.RadarRepo.State>
+        val road = app.mg4dash.radar.RadarRepo.State(app.mg4dash.radar.RadarRepo.Status.OK, 48f, 50)
+        val zone = app.mg4dash.radar.RadarRepo.InZone(app.mg4dash.radar.CamKind.FIXED, 50, 400.0)
+        val sets = listOf("road" to road, "zone" to road.copy(zone = zone), "light" to road.copy(speedKmh = 54f, level = app.mg4dash.radar.Level.LIGHT),
+            "strong" to road.copy(speedKmh = 63f, level = app.mg4dash.radar.Level.STRONG), "estimated" to road.copy(estimated = true),
+            "unknown" to road.copy(limit = null), "fast" to road.copy(speedKmh = 131f, limit = 130, zone = app.mg4dash.radar.RadarRepo.InZone(app.mg4dash.radar.CamKind.FIXED, 130, 400.0)))
+        try {
+            for (light in listOf(false, true)) for ((name, s) in if (light) sets.take(2) else sets) {
+                bench.reset(); val a = open(light = light) { putBoolean("radar_on_map", true) }
+                page(a, Page.CLIMATE); aa(a); home(a).slot.tile.foreground = null
+                (home(a).slot.tile.getChildAt(0)).foreground = BitmapDrawable(a.resources, map)
+                state.value = s; save(a, "12_bubble_${name}_${if (light) "light" else "dark"}")
+            }
+        } finally { state.value = app.mg4dash.radar.RadarRepo.State() }
+    }
+
     /** None to three shortcuts, the others a quiet +. */
     @Test fun shortcutsChosen() {
         for (style in 1..2) for (light in listOf(false, true)) for (n in 0..3) {

@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Sterk boven</string>
     <string name="rp_visual">Snelheid in kleur</string>
     <string name="rp_visual_sub">Op de kaart wordt de snelheid oranje net boven de limiet, rood ruim erboven</string>
+    <string name="rp_on_map">Snelheid en zone op de kaart</string>
+    <string name="rp_on_map_sub">Over de kaart van de Android Auto-tegel op het startscherm: de snelheid, de limiet en een kleine camera in een flitszone</string>
     <string name="rp_banner">Banner boven de apps</string>
     <string name="rp_banner_sub">Verschijnt alleen als je te snel rijdt in een flitszone (sterke waarschuwing)</string>
     <string name="rp_sounds">Geluid per waarschuwing</string>

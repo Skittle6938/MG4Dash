@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Stark über</string>
     <string name="rp_visual">Farbige Geschwindigkeit</string>
     <string name="rp_visual_sub">Auf der Karte wird die Geschwindigkeit leicht über dem Limit orange, deutlich darüber rot</string>
+    <string name="rp_on_map">Tempo und Zone auf der Karte</string>
+    <string name="rp_on_map_sub">Über der Karte der Android-Auto-Kachel auf dem Startbildschirm: Tempo, Limit und eine kleine Kamera in einer Blitzerzone</string>
     <string name="rp_banner">Banner über den Apps</string>
     <string name="rp_banner_sub">Erscheint nur, wenn man in einer Blitzerzone zu schnell fährt (starke Warnung)</string>
     <string name="rp_sounds">Ton jeder Warnung</string>

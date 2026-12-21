@@ -42,7 +42,7 @@ import app.mg4dash.system.Log
  *   attaches again once after [RESIZE_MS]; the binding dead (MG4Link updated or force-stopped) binds again after [REBIND_MS].
  * - One tile at a time; MG4Link takes its surface back by itself if MG4Dash dies.
  *
- * Three looks (29/11): PICTURE, nothing over the surface; WAIT, an opaque cover over it (MG4Link does not clear the
+ * Three looks (29/11): PICTURE, nothing over the surface but the alerter's bubble when asked for (21/12); WAIT, an opaque cover over it (MG4Link does not clear the
  * surface: a frozen frame or black would show); FACE, the cover with Android Auto's icon, name and a line. MG4Link's
  * last word ([linkShowing], kept across the home screen's rebuilds) chooses them: the card's own DETACH never shows the
  * face, so it does not flash at every return to the home screen.
@@ -144,8 +144,14 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    /** The speed and the camera zone over the picture (the alerter's option), above the cover's place. */
+    private val bubble = app.mg4dash.radar.SpeedBubble(context)
+
     /** The main thread's handler: works also before the card is in a window. */
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Shown on screen: the tile service is wanted. */
+    private var wanted = false
 
     /** The look now. */
     var look = Look.FACE
@@ -157,6 +163,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         look = l
         cover.visibility = if (l == Look.PICTURE) View.GONE else View.VISIBLE
         placeholder.visibility = if (l == Look.FACE) View.VISIBLE else View.INVISIBLE
+        bubble.follow(wanted && l == Look.PICTURE)
         onLook?.invoke(l)
     }
 
@@ -174,6 +181,9 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         placeholder.addView(message, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
         cover.addView(placeholder, LayoutParams(-1, -1))
         addView(cover, LayoutParams(-1, -1))
+        addView(bubble, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply {
+            leftMargin = dp(app.mg4dash.radar.SpeedBubble.LEFT); bottomMargin = dp(app.mg4dash.radar.SpeedBubble.BOTTOM)
+        })
         // Before any answer no picture can show: covered while MG4Link last had one, the face otherwise
         show(if (linkShowing) Look.WAIT else Look.FACE)
         // No touch on the picture: the projection full screen
@@ -241,9 +251,6 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         show(Look.FACE)
     }
 
-    /** Shown on screen: the tile service is wanted. */
-    private var wanted = false
-
     private fun bind() {
         if (bound) return
         bound = try {
@@ -255,6 +262,7 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
 
     override fun shown(on: Boolean) {
         wanted = on
+        bubble.follow(on && look == Look.PICTURE)
         // The surface itself hidden with the card (30/11): on Android 9 a SurfaceView follows only its own visibility,
         // not its parents', so a hidden card's surface stayed under MG4Dash's window, at the same place as the card shown
         // in its stead (the App card's app came through the Android Auto card's picture). Hidden, its surface goes

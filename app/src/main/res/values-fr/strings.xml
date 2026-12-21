@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Forte au-delà de</string>
     <string name="rp_visual">Vitesse en couleur</string>
     <string name="rp_visual_sub">Sur la carte, la vitesse passe en orange un peu au-dessus de la limite, en rouge nettement au-dessus</string>
+    <string name="rp_on_map">Vitesse et zone sur la carte</string>
+    <string name="rp_on_map_sub">Sur la carte routière du widget Android Auto de l\'accueil : la vitesse, la limite et un petit radar quand on est dans une zone radar</string>
     <string name="rp_banner">Bandeau par-dessus les applis</string>
     <string name="rp_banner_sub">Apparaît seulement quand on dépasse la vitesse dans une zone radar (alerte forte)</string>
     <string name="rp_sounds">Son de chaque alerte</string>

@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Ισχυρή υπέρβαση</string>
     <string name="rp_visual">Χρωματιστή ταχύτητα</string>
     <string name="rp_visual_sub">Στην κάρτα, η ταχύτητα γίνεται πορτοκαλί λίγο πάνω από το όριο και κόκκινη με σημαντική υπέρβαση</string>
+    <string name="rp_on_map">Ταχύτητα και ζώνη στον χάρτη</string>
+    <string name="rp_on_map_sub">Πάνω στον χάρτη της κάρτας Android Auto στην αρχική: η ταχύτητα, το όριο και μια μικρή κάμερα μέσα σε ζώνη κάμερας</string>
     <string name="rp_banner">Banner πάνω από τις εφαρμογές</string>
     <string name="rp_banner_sub">Εμφανίζεται μόνο όταν υπερβαίνετε το όριο ταχύτητας σε ζώνη κάμερας ταχύτητας (ισχυρή ειδοποίηση)</string>
     <string name="rp_sounds">Ήχος κάθε ειδοποίησης</string>

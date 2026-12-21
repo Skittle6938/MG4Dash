@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Strong over</string>
     <string name="rp_visual">Coloured speed</string>
     <string name="rp_visual_sub">On the card, the speed turns orange slightly over the limit, red well over it</string>
+    <string name="rp_on_map">Speed and zone on the map</string>
+    <string name="rp_on_map_sub">Over the Android Auto card\'s map on home: the speed, the limit and a small camera while in a speed camera zone</string>
     <string name="rp_banner">Banner over the apps</string>
     <string name="rp_banner_sub">Shown only when you are over the speed limit in a speed camera zone (strong alert)</string>
     <string name="rp_sounds">Sound of each alert</string>

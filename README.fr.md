@@ -519,7 +519,7 @@ Activez *Radars* dans Réglages › **Voiture**, avec sa tuile du menu de raccou
 **Appui long sur la carte** pour tous ses réglages, dans une seule fenêtre :
 
 - **Seuils** : une alerte légère (orange) et une alerte forte (rouge) au-dessus de la limite, en km/h, en % ou mixte, réglées avec − et + ou saisies à la valeur près ; une correction de la vitesse GPS.
-- **Affichage** : *Vitesse en couleur* sur la carte, et le *Bandeau par-dessus les applis*, affiché seulement quand on dépasse la vitesse dans une zone radar (alerte forte).
+- **Affichage** : *Vitesse en couleur* sur la carte ; *Vitesse et zone sur la carte* (désactivé par défaut), qui affiche la vitesse, la limite et un petit radar dans une zone radar, par-dessus la carte routière du widget Android Auto de l'accueil ; et le *Bandeau par-dessus les applis*, affiché seulement quand on dépasse la vitesse dans une zone radar (alerte forte).
 - **Sons** : un par alerte, parmi 9 sons ou aucun ; touchez la ligne d'un son pour son volume et sa répétition.
 - **Trajets habituels** : *Préparer mes trajets habituels* télécharge à l'avance les zones dans un rayon de 5 à 50 km autour de la voiture, pour les avoir hors ligne.
 - **En roulant** : téléchargement en Wi-Fi uniquement, et fréquence de rafraîchissement d'une zone.

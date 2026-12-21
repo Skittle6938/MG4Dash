@@ -519,7 +519,7 @@ Turn on *Speed cameras* in Settings › **Car**, with its tile in the shortcuts 
 **Long press the card** for all its settings, in one window:
 
 - **Thresholds**: a light (orange) and a strong (red) alert above the limit, in km/h, % or mixed, set with − and + or typed exactly; a GPS speed correction.
-- **Display**: *Coloured speed* on the card, and the *Banner over the apps*, shown only when you are over the limit in a camera zone (strong alert).
+- **Display**: *Coloured speed* on the card; *Speed and zone on the map* (off by default), which shows the speed, the limit and a small camera while in a camera zone, over the map of the Android Auto card on the home screen; and the *Banner over the apps*, shown only when you are over the limit in a camera zone (strong alert).
 - **Sounds**: one per alert, among 9 sounds or none; touch a sound's row for its volume and its repeat.
 - **Usual trips**: *Prepare my usual trips* downloads in advance the zones within 5 to 50 km around the car, so they are ready offline.
 - **While driving**: download over Wi-Fi only, and how often an area is refreshed.

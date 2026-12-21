@@ -41,7 +41,7 @@ class CardsHomeShots {
         else "$id=" + list.split(",").filter { it != card }.ifEmpty { listOf(if (card == "phone") "trip" else "phone") }.joinToString(",")
     }
 
-    private fun shoot(card: String, sizes: Set<String>) {
+    private fun shoot(card: String, sizes: Set<String>, ready: (View) -> Unit = {}) {
         for ((p, slot) in places) {
             val (size, layout, slots) = p
             if (size !in sizes) continue
@@ -56,6 +56,7 @@ class CardsHomeShots {
                 val frame = frames[slot]!!
                 val box = frame.javaClass.getDeclaredField("box").apply { isAccessible = true }.get(frame) as View
                 val root = act.window.decorView
+                ready(box)
                 val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(bmp))
                 val xy = IntArray(2); box.getLocationInWindow(xy)
                 val crop = Bitmap.createBitmap(bmp, xy[0], xy[1], minOf(box.width, bmp.width - xy[0]), minOf(box.height, bmp.height - xy[1]))
@@ -66,6 +67,22 @@ class CardsHomeShots {
         }
     }
 
+    /** The Android Auto card with the alerter's speed over the picture (a plain ground here). */
+    @Test fun aaSpeed() {
+        @Suppress("UNCHECKED_CAST")
+        val state = app.mg4dash.radar.RadarRepo::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.mg4dash.radar.RadarRepo) as kotlinx.coroutines.flow.MutableStateFlow<app.mg4dash.radar.RadarRepo.State>
+        try {
+            shoot("aa", setOf("medium", "tall", "wide", "large")) { box ->
+                fun all(v: View): List<View> = listOf(v) + if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+                val c = all(box).filterIsInstance<app.mg4dash.ui.ProjectionTileCard>().first()
+                Prefs(c.context).radarOnMap = true
+                app.mg4dash.ui.ProjectionTileCard::class.java.getDeclaredMethod("show", app.mg4dash.ui.ProjectionTileCard.Look::class.java).apply { isAccessible = true }.invoke(c, app.mg4dash.ui.ProjectionTileCard.Look.PICTURE)
+                c.getChildAt(0).foreground = android.graphics.drawable.ColorDrawable(0xFF1E2733.toInt())
+                state.value = app.mg4dash.radar.RadarRepo.State(app.mg4dash.radar.RadarRepo.Status.OK, 48f, 50, zone = app.mg4dash.radar.RadarRepo.InZone(app.mg4dash.radar.CamKind.FIXED, 50, 400.0))
+                repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS) }
+            }
+        } finally { state.value = app.mg4dash.radar.RadarRepo.State() }
+    }
     @Test fun trips() = shoot("trips", setOf("small", "medium", "tall"))
     @Test fun driving() = shoot("driving", setOf("small", "medium", "tall", "wide", "large"))
     @Test fun consumption() = shoot("consumption", all)

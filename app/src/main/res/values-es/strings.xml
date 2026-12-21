@@ -1230,6 +1230,8 @@
     <string name="rp_strong_over">Fuerte sobre</string>
     <string name="rp_visual">Velocidad en color</string>
     <string name="rp_visual_sub">En la tarjeta, la velocidad se pone naranja un poco por encima del límite y roja muy por encima</string>
+    <string name="rp_on_map">Velocidad y zona en el mapa</string>
+    <string name="rp_on_map_sub">Sobre el mapa de la tarjeta Android Auto en el inicio: la velocidad, el límite y un pequeño radar dentro de una zona de radar</string>
     <string name="rp_banner">Banner sobre las apps</string>
     <string name="rp_banner_sub">Solo aparece al superar la velocidad en una zona de radar (alerta fuerte)</string>
     <string name="rp_sounds">Sonido de cada alerta</string>

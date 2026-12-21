@@ -79,6 +79,9 @@ object RadarRepo {
     ) {
         internal val checkedLimit: Int? get() = zone?.limit ?: limit
 
+        /** The limit a sign may show: only while the road is known. */
+        internal val shownLimit: Int? get() = checkedLimit.takeIf { status == Status.OK }
+
         /** Over the high threshold inside a camera zone: the very strong alert. */
         val critical: Boolean get() = zone != null && level == Level.STRONG
     }

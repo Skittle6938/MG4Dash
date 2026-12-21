@@ -73,7 +73,6 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    private val bold = Typeface.create("sans-serif", Typeface.BOLD)
     private fun col(res: Int) = Themes.color(context, res)
     private val d = resources.displayMetrics.density
 
@@ -132,19 +131,10 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
 
     /** The limit sign: red ring with the limit, grey when estimated or unknown. */
     private fun drawSign(c: Canvas, cx: Float, cy: Float, rad: Float) {
-        val limit = s.checkedLimit
-        val known = limit != null && s.status == RadarRepo.Status.OK
-        val grey = !known || (s.zone == null && s.estimated)
-        p.style = Paint.Style.FILL; p.color = 0xFFFFFFFF.toInt()
-        c.drawCircle(cx, cy, rad, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = rad * 0.2f; p.color = if (grey) 0xFF8A8F98.toInt() else 0xFFD32F2F.toInt()
-        c.drawCircle(cx, cy, rad - p.strokeWidth / 2, p)
-        p.style = Paint.Style.FILL; p.color = if (grey) 0xFF5F6670.toInt() else 0xFF111111.toInt()
-        p.textAlign = Paint.Align.CENTER; p.typeface = bold
-        val txt = if (known) Speeds.toUnit(limit!!.toFloat(), miles).toString() else "?"
-        p.textSize = rad * (if (txt.length >= 3) 0.78f else 0.95f)
-        c.drawText(txt, cx, cy + p.textSize * 0.36f, p)
-        if (known && grey) {
+        val limit = s.shownLimit
+        val grey = limit == null || (s.zone == null && s.estimated)
+        drawSign(c, p, cx, cy, rad, limit?.let { Speeds.toUnit(it.toFloat(), miles).toString() } ?: "?", grey)
+        if (limit != null && grey) {
             p.typeface = Typeface.DEFAULT; p.textSize = rad * 0.24f
             c.drawText(context.getString(R.string.rad_estimated), cx, cy + rad * 0.62f, p)
         }
@@ -275,6 +265,20 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
     }
 
     companion object {
+        private val bold = Typeface.create("sans-serif", Typeface.BOLD)
+
+        /** A limit sign: its ring red, or [grey]. */
+        internal fun drawSign(c: Canvas, p: Paint, cx: Float, cy: Float, rad: Float, txt: String, grey: Boolean) {
+            p.style = Paint.Style.FILL; p.color = 0xFFFFFFFF.toInt()
+            c.drawCircle(cx, cy, rad, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = rad * 0.2f; p.color = if (grey) 0xFF8A8F98.toInt() else 0xFFD32F2F.toInt()
+            c.drawCircle(cx, cy, rad - p.strokeWidth / 2, p)
+            p.style = Paint.Style.FILL; p.color = if (grey) 0xFF5F6670.toInt() else 0xFF111111.toInt()
+            p.textAlign = Paint.Align.CENTER; p.typeface = bold
+            p.textSize = rad * (if (txt.length >= 3) 0.78f else 0.95f)
+            c.drawText(txt, cx, cy + p.textSize * 0.36f, p)
+        }
+
         fun kindName(c: Context, k: CamKind?): String = c.getString(when (k) {
             CamKind.FIXED -> R.string.rad_kind_fixed
             CamKind.RED_LIGHT -> R.string.rad_kind_red

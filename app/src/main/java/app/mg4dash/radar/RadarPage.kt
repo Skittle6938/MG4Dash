@@ -166,6 +166,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         // Display
         val show = section(column, a.getString(R.string.rp_display))
         toggleRow(show, a.getString(R.string.rp_visual), a.getString(R.string.rp_visual_sub), { prefs.radarVisual }) { prefs.radarVisual = it }
+        toggleRow(show, a.getString(R.string.rp_on_map), a.getString(R.string.rp_on_map_sub), { prefs.radarOnMap }) { prefs.radarOnMap = it }
         toggleRow(show, a.getString(R.string.rp_banner), a.getString(R.string.rp_banner_sub), { prefs.radarBanner }) { prefs.radarBanner = it }
         // Each alert's sound: the sound on the row, its volume and repeat by touching the row
         val soundTitle = a.getString(R.string.rp_sounds)
