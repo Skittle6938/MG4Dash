@@ -338,7 +338,7 @@
     <string name="temp_cal_title">Temperatuurkalibratie</string>
     <string name="temp_cal_preview">Weergegeven: %1$s</string>
     <string name="temp_cal_reset">Herstellen</string>
-    <string name="st_valet_msg">Het originele SAIC-startscherm wordt weer ingeschakeld en wordt weer het startscherm. MG4Dash blijft geïnstalleerd maar doet intussen niets; om terug te gaan, veeg met drie vingers omlaag vanaf de bovenkant van het scherm. Heeft de auto naast Radio Dash een eigen radio, dan wordt Radio Dash intussen uitgeschakeld. Doorgaan?</string>
+    <string name="st_valet_msg">Het originele SAIC-startscherm wordt weer ingeschakeld en wordt weer het startscherm. MG4Dash blijft geïnstalleerd maar doet intussen niets; om terug te gaan, veeg met drie vingers omlaag vanaf de bovenkant van het scherm. Heeft de auto naast MG4Radio een eigen radio, dan wordt MG4Radio intussen uitgeschakeld. Doorgaan?</string>
     <string name="activate">Activeren</string>
     <string name="st_boot_screen_conflict">Een andere launcher (%1$s) heeft ook een opstartscherm. De opstartanimatie van MG4Dash staat uit zodat de auto kan opstarten.</string>
     <string name="st_home_changed">Startscherm gewijzigd</string>
@@ -553,11 +553,8 @@
     <string name="sr_plug">stekker niet goed aangesloten</string>
     <string name="sr_voltage">spanning past niet</string>
     <string name="sr_other">andere oorzaak</string>
-    <string name="st_rd_state">MG4Radio: %1$s</string>
     <string name="st_rd_none">niet geïnstalleerd</string>
     <string name="st_rd_unknown">geïnstalleerd (versie onbekend)</string>
-    <string name="st_rd_desc">Installeert de nieuwste MG4Radio-versie van GitHub (alleen op deze firmware). De nieuwe radio werkt na een herstart van het scherm (Home ongeveer 20 s ingedrukt houden).</string>
-    <string name="st_rd_check">MG4Radio bijwerken</string>
     <string name="st_rd_available">MG4Radio %1$s beschikbaar</string>
     <string name="st_rd_installing">MG4Radio installeren…</string>
     <string name="st_rd_done">MG4Radio is geïnstalleerd. Herstart het scherm (Home ongeveer 20 s ingedrukt houden) om het te gebruiken.</string>
@@ -565,7 +562,7 @@
     <string name="st_upd_new">Update beschikbaar - %1$s → %2$s</string>
     <string name="st_upd_none_new">niet geïnstalleerd · %1$s beschikbaar</string>
     <string name="st_upd_install_ver">%1$s installeren</string>
-    <string name="st_upd_note">De update van MG4Dash herstart het scherm aan het eind. MG4Radio is alleen voor %1$s; het werkt na een herstart van het centrale scherm (Home ongeveer 20 s ingedrukt houden).</string>
+    <string name="st_upd_note">De update van MG4Dash herstart het scherm aan het eind. MG4Radio is getest op %1$s, waar het de radio van de auto vervangt; op andere firmware wordt het na een waarschuwing aangeboden. Het werkt na een herstart van het centrale scherm (Home ongeveer 20 s ingedrukt houden).</string>
     <string name="st_update_auto">Automatisch controleren: %1$s</string>
     <string name="st_update_auto_desc">Eén keer per week, dagelijks met bèta\'s</string>
     <string name="st_rd_newer_radio">de radio van deze auto is nieuwer dan MG4Radio, dat hem niet kan vervangen</string>
@@ -1330,7 +1327,7 @@
     <string name="st_rd_not_validated">Niet gevalideerd op deze firmware</string>
     <string name="st_rd_not_validated_how">Niet gevalideerd op deze firmware. Om ze te laten valideren: plaats je compatibiliteitsrapport op GitHub</string>
     <string name="st_rd_install_anyway">Toch installeren</string>
-    <string name="st_rd_anyway_msg">Radio Dash is niet officieel getest op deze firmware.</string>
+    <string name="st_rd_anyway_msg">Deze versie van MG4Radio is nog niet bevestigd op deze firmware. Herkent ze de radio van de auto niet, dan draait ze ernaast.</string>
     <string name="un_data_kept">De gegevens (favorieten, instellingen) blijven bewaard.</string>
     <string name="un_data_lost">De gegevens (favorieten, instellingen) worden gewist.</string>
     <string name="pf_main">Hoofd</string>

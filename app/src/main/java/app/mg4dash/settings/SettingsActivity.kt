@@ -1288,7 +1288,8 @@ class SettingsActivity : AppCompatActivity() {
         val installed = R2.installed(this)
         val cur = R2.installedVersion(this)
         val rdNew = prefs.raw.getString("upd_new_rd", null)?.takeIf { !installed || cur == null || app.mg4dash.system.Updater.isNewer(it, cur) }
-        val validated = R2.validated
+        // Installed: the version in place; else the one that would be installed (unknown: the latest)
+        val validated = if (installed) R2.validated(cur, false) else R2.validated(rdNew, prefs.updateBeta)
         fun stateText(): CharSequence {
             val base: CharSequence = when {
                 !installed && rdNew != null -> getString(R.string.st_upd_none_new, rdNew)
@@ -1304,7 +1305,7 @@ class SettingsActivity : AppCompatActivity() {
         // What Android would refuse anyway comes first (a newer stock radio, another signing key)
         val blocker = R2.blocker(this)
         // Not validated on this firmware (#111) and not installed: offered only after a clear warning (#110)
-        val anyway = blocker == null && !validated && !installed
+        var anyway = blocker == null && !validated && !installed
         val (state, rdButton) = updateLine(parent, "MG4Radio",
             blocker?.let { getString(it) } ?: if (anyway) getString(R.string.st_rd_not_validated_how) else stateText(),
             rdNew.takeIf { blocker == null && !anyway })
@@ -1313,7 +1314,8 @@ class SettingsActivity : AppCompatActivity() {
         if (anyway) { rdButton.text = getString(R.string.st_rd_install_anyway); rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
         // Not installed, a version known: its Install button, without the highlight of an update
         else if (!installed && rdNew != null) { rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
-        fun check(offerIt: Boolean) {
+        lateinit var warn: () -> Unit
+        fun check(offerIt: Boolean, warned: Boolean = false) {
             if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return }
             state.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
@@ -1321,6 +1323,15 @@ class SettingsActivity : AppCompatActivity() {
                 val r = withContext(Dispatchers.IO) { try { R2.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "Radio Dash: ${e.message}"); error = e; null } }
                 if (r == null) { state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
                 app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, rd = r.version)
+                // The version found decides (the one remembered may be a beta, the betas unticked since): never without the warning
+                if (!warned && !R2.installed(this@SettingsActivity) && !R2.validated(r.version, prefs.updateBeta)) {
+                    anyway = true
+                    state.text = getString(R.string.st_rd_not_validated_how)
+                    rdButton.text = getString(R.string.st_rd_install_anyway); rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE
+                    if (offerIt && !isFinishing) warn()
+                    return@launch
+                }
+                anyway = false
                 val cur = R2.installedVersion(this@SettingsActivity)
                 if (cur != null && !app.mg4dash.system.Updater.isNewer(r.version, cur)) { state.text = getString(R.string.st_upd_current, cur); return@launch }
                 rdButton.text = getString(R.string.st_upd_install_ver, r.version)
@@ -1355,13 +1366,14 @@ class SettingsActivity : AppCompatActivity() {
                     })) }
             }
         }
-        rdButton.setOnClickListener {
-            if (anyway && !R2.installed(this)) app.mg4dash.ui.Windows.confirm(this, "MG4Radio",
-                getString(R.string.st_rd_anyway_msg), getString(R.string.st_rd_install_anyway)) { check(offerIt = true) }
-            else check(offerIt = true)
+        warn = {
+            app.mg4dash.ui.Windows.confirm(this, "MG4Radio",
+                getString(R.string.st_rd_anyway_msg), getString(R.string.st_rd_install_anyway)) { check(offerIt = true, warned = true) }
         }
-        // Not validated here and not installed: only its own button, behind its warning
-        return if (anyway) null else ({ check(offerIt = false) })
+        rdButton.setOnClickListener { if (anyway && !R2.installed(this)) warn() else check(offerIt = true) }
+        // A firmware never tested, not installed: only its own button, behind its warning. Tested from a version on: the
+        // check tells whether the one offered now is new enough
+        return if (anyway && !R2.firmwareTested) null else ({ check(offerIt = false) })
     }
 
     /** The startup sound's window: its file, the test, its volume (its switch is on the row that opens it). */

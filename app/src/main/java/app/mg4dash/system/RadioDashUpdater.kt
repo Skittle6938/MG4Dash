@@ -22,7 +22,12 @@ object RadioDashUpdater {
      * the firmware it is built from), or one revision confirmed by a driver's compatibility report on GitHub after a
      * few days of use ("SWI133 R30"). One line per firmware.
      */
-    val TESTED = listOf("SWI69", "SWI165 R11")
+    val TESTED = listOf("SWI69", "SWI68", "SWI133", "SWI165 R11")
+    /**
+     * Firmwares of [TESTED] confirmed only from this Radio Dash on (MG4Radio #30): the first one that takes the place of
+     * their radio, another app. An older one runs beside it, and restarted SWI68 R46 (#111).
+     */
+    private val TESTED_FROM = mapOf("SWI68" to "1.6.5-beta.20", "SWI133" to "1.6.5-beta.20")
     val TESTED_ON: String get() = TESTED.joinToString(", ")
 
     /**
@@ -42,8 +47,20 @@ object RadioDashUpdater {
         return parts[1].trimStart('R', 'r').toIntOrNull() == rev.toInt()
     }
 
-    /** Radio Dash validated on this car's firmware. */
-    val validated: Boolean get() = validatedOn(Firmware.version)
+    /**
+     * Whether Radio Dash [version] is validated on the firmware [raw]. An unknown version (null) is taken for the latest
+     * one, new enough only among the betas ([beta]): the latest stable, 1.6.4, is not.
+     */
+    fun validatedOn(raw: String?, version: String?, beta: Boolean): Boolean {
+        if (!validatedOn(raw)) return false
+        val from = TESTED_FROM.entries.firstOrNull { matches(it.key, raw) }?.value ?: return true
+        return if (version == null) beta else version == from || Updater.isNewer(version, from)
+    }
+
+    /** This car's firmware is one Radio Dash was tested on, from some version on. */
+    val firmwareTested: Boolean get() = validatedOn(Firmware.version)
+    /** Radio Dash [version] is validated on this car's firmware. */
+    fun validated(version: String?, beta: Boolean): Boolean = validatedOn(Firmware.version, version, beta)
 
     /** versionCode of Radio Dash, the one of the stock radio it is built from. */
     private const val RADIO_DASH_CODE = 2L

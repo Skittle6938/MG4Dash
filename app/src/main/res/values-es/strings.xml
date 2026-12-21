@@ -338,7 +338,7 @@
     <string name="temp_cal_title">Calibración de la temperatura</string>
     <string name="temp_cal_preview">Mostrado: %1$s</string>
     <string name="temp_cal_reset">Restablecer</string>
-    <string name="st_valet_msg">El inicio original de SAIC se reactivará y volverá a ser la pantalla de inicio. MG4Dash sigue instalado pero no hace nada mientras tanto; para volver, desliza tres dedos hacia abajo desde la parte superior de la pantalla. Si el coche tiene su propia radio junto a Radio Dash, Radio Dash se desactiva mientras tanto. ¿Continuar?</string>
+    <string name="st_valet_msg">El inicio original de SAIC se reactivará y volverá a ser la pantalla de inicio. MG4Dash sigue instalado pero no hace nada mientras tanto; para volver, desliza tres dedos hacia abajo desde la parte superior de la pantalla. Si el coche tiene su propia radio junto a MG4Radio, MG4Radio se desactiva mientras tanto. ¿Continuar?</string>
     <string name="activate">Activar</string>
     <string name="st_boot_screen_conflict">Otro launcher (%1$s) también tiene una pantalla de arranque. La animación de arranque de MG4Dash está desactivada para que el coche termine de arrancar.</string>
     <string name="st_home_changed">Inicio cambiado</string>
@@ -553,11 +553,8 @@
     <string name="sr_plug">conector mal conectado</string>
     <string name="sr_voltage">tensión incompatible</string>
     <string name="sr_other">otra causa</string>
-    <string name="st_rd_state">MG4Radio: %1$s</string>
     <string name="st_rd_none">no instalada</string>
     <string name="st_rd_unknown">instalada (versión desconocida)</string>
-    <string name="st_rd_desc">Instala la última versión de MG4Radio desde GitHub (solo en este firmware). La nueva radio se aplica tras reiniciar la pantalla (mantener Home unos 20 s).</string>
-    <string name="st_rd_check">Actualizar MG4Radio</string>
     <string name="st_rd_available">MG4Radio %1$s disponible</string>
     <string name="st_rd_installing">Instalando MG4Radio…</string>
     <string name="st_rd_done">MG4Radio está instalada. Reinicia la pantalla (mantén Home unos 20 s) para usarla.</string>
@@ -565,7 +562,7 @@
     <string name="st_upd_new">Actualización disponible - %1$s → %2$s</string>
     <string name="st_upd_none_new">no instalada · %1$s disponible</string>
     <string name="st_upd_install_ver">Instalar la %1$s</string>
-    <string name="st_upd_note">La actualización de MG4Dash reinicia la pantalla al final. MG4Radio es solo para %1$s; se aplica tras reiniciar la pantalla central (pulsación larga en Inicio unos 20 s).</string>
+    <string name="st_upd_note">La actualización de MG4Dash reinicia la pantalla al final. MG4Radio está probada en %1$s, donde ocupa el lugar de la radio del coche; en otros firmwares se ofrece tras una advertencia. Se aplica tras reiniciar la pantalla central (pulsación larga en Inicio unos 20 s).</string>
     <string name="st_update_auto">Comprobar automáticamente: %1$s</string>
     <string name="st_update_auto_desc">Una vez por semana, cada día con las betas</string>
     <string name="st_rd_newer_radio">la radio de este coche es más reciente que MG4Radio, que no puede sustituirla</string>
@@ -1330,7 +1327,7 @@
     <string name="st_rd_not_validated">No validada en este firmware</string>
     <string name="st_rd_not_validated_how">No validada en este firmware. Para validarla: publica tu informe de compatibilidad en GitHub</string>
     <string name="st_rd_install_anyway">Instalar de todos modos</string>
-    <string name="st_rd_anyway_msg">Radio Dash no está probada oficialmente en este firmware.</string>
+    <string name="st_rd_anyway_msg">Esta versión de MG4Radio aún no se ha confirmado en este firmware. Si no reconoce la radio del coche, funciona junto a ella.</string>
     <string name="un_data_kept">Sus datos (favoritos, ajustes) se conservan.</string>
     <string name="un_data_lost">Sus datos (favoritos, ajustes) se borran.</string>
     <string name="pf_main">Principal</string>

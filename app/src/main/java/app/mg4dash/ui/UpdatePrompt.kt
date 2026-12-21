@@ -60,9 +60,11 @@ object UpdatePrompt {
         owner.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 val mine = try { Updater.latest(prefs.updateBeta) } catch (e: Exception) { Log.w(TAG, "periodic check: ${e.message}"); return@withContext }
-                // Radio Dash where it is validated (#111), or already installed anyway (#110): its updates
-                val rd = if (!app.mg4dash.system.RadioDashUpdater.validated && !app.mg4dash.system.RadioDashUpdater.installed(activity)) null
-                    else try { app.mg4dash.system.RadioDashUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
+                // Radio Dash where this version is validated (#111), or already installed anyway (#110): its updates
+                val rd = offered(app.mg4dash.system.RadioDashUpdater.firmwareTested, app.mg4dash.system.RadioDashUpdater.installed(activity),
+                    { app.mg4dash.system.RadioDashUpdater.validated(it, prefs.updateBeta) }) {
+                    try { app.mg4dash.system.RadioDashUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
+                }
                 remember(activity, mine?.version, rd?.version)
                 Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, Radio Dash ${rd?.version}")
             }
@@ -76,6 +78,10 @@ object UpdatePrompt {
             Log.i(TAG, "release ${r.version} offered at startup")
         }
     }
+
+    /** The Radio Dash to announce: looked up only where it can be, kept if installed already or validated here. */
+    internal fun offered(tested: Boolean, installed: Boolean, validated: (String) -> Boolean, latest: () -> Updater.Release?): Updater.Release? =
+        if (!tested && !installed) null else latest()?.takeIf { installed || validated(it.version) }
 
     private const val CHECKED_AT = "upd_checked_at"
     private const val DAY_MS = 24 * 60 * 60 * 1000L

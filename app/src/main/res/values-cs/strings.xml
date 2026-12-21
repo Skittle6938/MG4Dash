@@ -338,7 +338,7 @@
     <string name="temp_cal_title">Kalibrace teploty</string>
     <string name="temp_cal_preview">Zobrazeno: %1$s</string>
     <string name="temp_cal_reset">Obnovit výchozí</string>
-    <string name="st_valet_msg">Původní domovská obrazovka SAIC se znovu zapne a opět bude domovskou obrazovkou. MG4Dash zůstane nainstalován, ale mezitím nic nedělá; pro návrat přejeďte třemi prsty dolů od horního okraje obrazovky. Má-li auto vedle Radio Dash vlastní rádio, Radio Dash se mezitím vypne. Pokračovat?</string>
+    <string name="st_valet_msg">Původní domovská obrazovka SAIC se znovu zapne a opět bude domovskou obrazovkou. MG4Dash zůstane nainstalován, ale mezitím nic nedělá; pro návrat přejeďte třemi prsty dolů od horního okraje obrazovky. Má-li auto vedle MG4Radio vlastní rádio, MG4Radio se mezitím vypne. Pokračovat?</string>
     <string name="activate">Aktivovat</string>
     <string name="st_boot_screen_conflict">Jiný launcher (%1$s) má také úvodní obrazovku. Úvodní animace MG4Dash je vypnutá, aby auto mohlo dokončit start.</string>
     <string name="st_home_changed">Domovská obrazovka změněna</string>
@@ -553,11 +553,8 @@
     <string name="sr_plug">konektor není správně připojen</string>
     <string name="sr_voltage">nesoulad napětí</string>
     <string name="sr_other">jiná příčina</string>
-    <string name="st_rd_state">MG4Radio: %1$s</string>
     <string name="st_rd_none">nenainstalováno</string>
     <string name="st_rd_unknown">nainstalováno (verze neznámá)</string>
-    <string name="st_rd_desc">Nainstaluje nejnovější verzi MG4Radio z GitHubu (pouze na tomto firmwaru). Nové rádio se projeví po restartu jednotky (podržte Domů asi 20 s).</string>
-    <string name="st_rd_check">Aktualizovat MG4Radio</string>
     <string name="st_rd_available">K dispozici MG4Radio %1$s</string>
     <string name="st_rd_installing">Instalace MG4Radio…</string>
     <string name="st_rd_done">MG4Radio je nainstalováno. Pro použití restartujte jednotku (podržte Domů asi 20 s).</string>
@@ -565,7 +562,7 @@
     <string name="st_upd_new">K dispozici aktualizace - %1$s → %2$s</string>
     <string name="st_upd_none_new">nenainstalováno · k dispozici %1$s</string>
     <string name="st_upd_install_ver">Nainstalovat %1$s</string>
-    <string name="st_upd_note">Aktualizace MG4Dash na konci restartuje obrazovku. MG4Radio je pouze pro %1$s; projeví se po restartu centrální obrazovky (dlouhý stisk Domů asi 20 s).</string>
+    <string name="st_upd_note">Aktualizace MG4Dash na konci restartuje obrazovku. MG4Radio je otestováno na %1$s, kde nahrazuje rádio vozu; na jiném firmwaru se nabízí po varování. Projeví se po restartu centrální obrazovky (dlouhý stisk Domů asi 20 s).</string>
     <string name="st_update_auto">Kontrolovat automaticky: %1$s</string>
     <string name="st_update_auto_desc">Jednou týdně, s beta verzemi denně</string>
     <string name="st_rd_newer_radio">rádio v tomto voze je novější než MG4Radio, které ho nemůže nahradit</string>
@@ -1330,7 +1327,7 @@
     <string name="st_rd_not_validated">Na tomto firmwaru neověřeno</string>
     <string name="st_rd_not_validated_how">Na tomto firmwaru neověřeno. Pro ověření: zveřejněte svou zprávu o kompatibilitě na GitHubu</string>
     <string name="st_rd_install_anyway">Přesto nainstalovat</string>
-    <string name="st_rd_anyway_msg">Radio Dash není na tomto firmwaru oficiálně otestována.</string>
+    <string name="st_rd_anyway_msg">Tato verze MG4Radio zatím nebyla na tomto firmwaru potvrzena. Pokud nerozpozná rádio vozu, běží vedle něj.</string>
     <string name="un_data_kept">Jeho data (oblíbené, nastavení) zůstanou zachována.</string>
     <string name="un_data_lost">Jeho data (oblíbené, nastavení) budou smazána.</string>
     <string name="pf_main">Hlavní</string>

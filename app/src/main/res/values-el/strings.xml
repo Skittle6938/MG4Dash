@@ -338,7 +338,7 @@
     <string name="temp_cal_title">Βαθμονόμηση θερμοκρασίας</string>
     <string name="temp_cal_preview">Ένδειξη: %1$s</string>
     <string name="temp_cal_reset">Επαναφορά</string>
-    <string name="st_valet_msg">Η αρχική οθόνη SAIC θα ενεργοποιηθεί ξανά και θα γίνει πάλι η αρχική οθόνη. Το MG4Dash παραμένει εγκατεστημένο αλλά ανενεργό στο μεταξύ· για να επιστρέψετε σε αυτό, σύρετε τρία δάχτυλα προς τα κάτω από το επάνω μέρος της οθόνης. Όπου το αυτοκίνητο διαθέτει δικό του ραδιόφωνο δίπλα στο Radio Dash, το Radio Dash απενεργοποιείται στο μεταξύ. Συνέχεια;</string>
+    <string name="st_valet_msg">Η αρχική οθόνη SAIC θα ενεργοποιηθεί ξανά και θα γίνει πάλι η αρχική οθόνη. Το MG4Dash παραμένει εγκατεστημένο αλλά ανενεργό στο μεταξύ· για να επιστρέψετε σε αυτό, σύρετε τρία δάχτυλα προς τα κάτω από το επάνω μέρος της οθόνης. Όπου το αυτοκίνητο διαθέτει δικό του ραδιόφωνο δίπλα στο MG4Radio, το MG4Radio απενεργοποιείται στο μεταξύ. Συνέχεια;</string>
     <string name="activate">Ενεργοποίηση</string>
     <string name="st_boot_screen_conflict">Μια άλλη εφαρμογή εκκίνησης (%1$s) έχει επίσης οθόνη έναρξης. Η κίνηση έναρξης του MG4Dash είναι απενεργοποιημένη, ώστε το αυτοκίνητο να ολοκληρώσει την εκκίνησή του.</string>
     <string name="st_home_changed">Η αρχική οθόνη άλλαξε</string>
@@ -553,11 +553,8 @@
     <string name="sr_plug">το βύσμα δεν είναι σωστά συνδεδεμένο</string>
     <string name="sr_voltage">ασυμφωνία τάσης</string>
     <string name="sr_other">άλλη αιτία</string>
-    <string name="st_rd_state">MG4Radio: %1$s</string>
     <string name="st_rd_none">δεν είναι εγκατεστημένο</string>
     <string name="st_rd_unknown">εγκατεστημένο (άγνωστη έκδοση)</string>
-    <string name="st_rd_desc">Εγκαθιστά την τελευταία έκδοση του MG4Radio από το GitHub (μόνο σε αυτό το υλικολογισμικό). Το νέο ραδιόφωνο ισχύει μετά την επανεκκίνηση της κεντρικής μονάδας (κρατήστε πατημένο το Αρχική για περίπου 20 s).</string>
-    <string name="st_rd_check">Ενημέρωση MG4Radio</string>
     <string name="st_rd_available">Διαθέσιμο MG4Radio %1$s</string>
     <string name="st_rd_installing">Εγκατάσταση MG4Radio…</string>
     <string name="st_rd_done">Το MG4Radio εγκαταστάθηκε. Επανεκκινήστε την κεντρική μονάδα (κρατήστε πατημένο το Αρχική για περίπου 20 s) για να το χρησιμοποιήσετε.</string>
@@ -565,7 +562,7 @@
     <string name="st_upd_new">Διαθέσιμη ενημέρωση - %1$s → %2$s</string>
     <string name="st_upd_none_new">δεν είναι εγκατεστημένο · διαθέσιμο %1$s</string>
     <string name="st_upd_install_ver">Εγκατάσταση %1$s</string>
-    <string name="st_upd_note">Το MG4Dash επανεκκινεί την οθόνη στο τέλος της ενημέρωσής του. Το MG4Radio προορίζεται μόνο για %1$s· ισχύει μετά την επανεκκίνηση της κεντρικής μονάδας (κρατήστε πατημένο το Αρχική για περίπου 20 s).</string>
+    <string name="st_upd_note">Το MG4Dash επανεκκινεί την οθόνη στο τέλος της ενημέρωσής του. Το MG4Radio έχει δοκιμαστεί σε %1$s, όπου παίρνει τη θέση του ραδιοφώνου του αυτοκινήτου· σε άλλο υλικολογισμικό προσφέρεται μετά από προειδοποίηση. Ισχύει μετά την επανεκκίνηση της κεντρικής μονάδας (κρατήστε πατημένο το Αρχική για περίπου 20 s).</string>
     <string name="st_update_auto">Αυτόματος έλεγχος: %1$s</string>
     <string name="st_update_auto_desc">Μία φορά την εβδομάδα, κάθε μέρα με τις εκδόσεις beta</string>
     <string name="st_rd_newer_radio">το ραδιόφωνο αυτού του αυτοκινήτου είναι νεότερο από το MG4Radio, το οποίο δεν μπορεί να το αντικαταστήσει</string>
@@ -1330,7 +1327,7 @@
     <string name="st_rd_not_validated">Δεν έχει επικυρωθεί σε αυτό το υλικολογισμικό</string>
     <string name="st_rd_not_validated_how">Δεν έχει επικυρωθεί σε αυτό το υλικολογισμικό. Για να επικυρωθεί: δημοσιεύστε την αναφορά συμβατότητάς σας στο GitHub</string>
     <string name="st_rd_install_anyway">Εγκατάσταση παρ\' όλα αυτά</string>
-    <string name="st_rd_anyway_msg">Το Radio Dash δεν έχει δοκιμαστεί επίσημα σε αυτό το υλικολογισμικό.</string>
+    <string name="st_rd_anyway_msg">Αυτή η έκδοση του MG4Radio δεν έχει επιβεβαιωθεί ακόμη σε αυτό το υλικολογισμικό. Αν δεν αναγνωρίσει το ραδιόφωνο του αυτοκινήτου, λειτουργεί δίπλα του.</string>
     <string name="un_data_kept">Τα δεδομένα του (αγαπημένα, ρυθμίσεις) διατηρούνται.</string>
     <string name="un_data_lost">Τα δεδομένα του (αγαπημένα, ρυθμίσεις) διαγράφονται.</string>
     <string name="pf_main">Κύριο</string>

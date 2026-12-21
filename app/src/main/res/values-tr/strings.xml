@@ -338,7 +338,7 @@
     <string name="temp_cal_title">Sıcaklık kalibrasyonu</string>
     <string name="temp_cal_preview">Gösterilen: %1$s</string>
     <string name="temp_cal_reset">Sıfırla</string>
-    <string name="st_valet_msg">Orijinal SAIC ana ekranı yeniden açılacak ve tekrar ana ekran olacak. MG4Dash yüklü kalır ama bu sırada hiçbir şey yapmaz; geri dönmek için ekranın üstünden üç parmakla aşağı kaydırın. Araçta Radio Dash’in yanında kendi radyosu varsa, Radio Dash bu sırada kapatılır. Devam edilsin mi?</string>
+    <string name="st_valet_msg">Orijinal SAIC ana ekranı yeniden açılacak ve tekrar ana ekran olacak. MG4Dash yüklü kalır ama bu sırada hiçbir şey yapmaz; geri dönmek için ekranın üstünden üç parmakla aşağı kaydırın. Araçta MG4Radio’in yanında kendi radyosu varsa, MG4Radio bu sırada kapatılır. Devam edilsin mi?</string>
     <string name="activate">Etkinleştir</string>
     <string name="st_boot_screen_conflict">Başka bir başlatıcının (%1$s) da açılış ekranı var. Aracın açılışı tamamlayabilmesi için MG4Dash açılış animasyonu kapalı.</string>
     <string name="st_home_changed">Ana ekran değişti</string>
@@ -553,11 +553,8 @@
     <string name="sr_plug">fiş düzgün takılmamış</string>
     <string name="sr_voltage">voltaj uyumsuzluğu</string>
     <string name="sr_other">başka bir neden</string>
-    <string name="st_rd_state">MG4Radio: %1$s</string>
     <string name="st_rd_none">yüklü değil</string>
     <string name="st_rd_unknown">yüklü (sürüm bilinmiyor)</string>
-    <string name="st_rd_desc">GitHub\'dan en son MG4Radio sürümünü yükler (yalnızca bu yazılımda). Yeni radyo, multimedya ünitesi yeniden başlatıldıktan sonra devreye girer (Home\'a yaklaşık 20 sn basılı tutun).</string>
-    <string name="st_rd_check">MG4Radio\'yu güncelle</string>
     <string name="st_rd_available">MG4Radio %1$s mevcut</string>
     <string name="st_rd_installing">MG4Radio yükleniyor…</string>
     <string name="st_rd_done">MG4Radio yüklendi. Kullanmak için multimedya ünitesini yeniden başlatın (Home\'a yaklaşık 20 sn basılı tutun).</string>
@@ -565,7 +562,7 @@
     <string name="st_upd_new">Güncelleme mevcut - %1$s → %2$s</string>
     <string name="st_upd_none_new">yüklü değil · %1$s mevcut</string>
     <string name="st_upd_install_ver">%1$s yükle</string>
-    <string name="st_upd_note">MG4Dash güncellemesi sonunda ekranı yeniden başlatır. MG4Radio yalnızca %1$s içindir; orta ekran yeniden başlatıldıktan sonra geçerli olur (Ana sayfaya yaklaşık 20 sn basılı tutun).</string>
+    <string name="st_upd_note">MG4Dash güncellemesi sonunda ekranı yeniden başlatır. MG4Radio %1$s üzerinde test edildi ve orada aracın radyosunun yerini alır; diğer yazılımlarda bir uyarıdan sonra sunulur. Orta ekran yeniden başlatıldıktan sonra geçerli olur (Ana sayfaya yaklaşık 20 sn basılı tutun).</string>
     <string name="st_update_auto">Otomatik kontrol: %1$s</string>
     <string name="st_update_auto_desc">Haftada bir, beta sürümleriyle her gün</string>
     <string name="st_rd_newer_radio">bu aracın radyosu MG4Radio\'dan daha yeni, MG4Radio onun yerini alamaz</string>
@@ -1330,7 +1327,7 @@
     <string name="st_rd_not_validated">Bu yazılımda doğrulanmadı</string>
     <string name="st_rd_not_validated_how">Bu yazılımda doğrulanmadı. Doğrulatmak için: uyumluluk raporunuzu GitHub\'da paylaşın</string>
     <string name="st_rd_install_anyway">Yine de yükle</string>
-    <string name="st_rd_anyway_msg">Radio Dash bu yazılımda resmi olarak test edilmedi.</string>
+    <string name="st_rd_anyway_msg">MG4Radio\'nun bu sürümü bu yazılımda henüz doğrulanmadı. Aracın radyosunu tanımazsa onun yanında çalışır.</string>
     <string name="un_data_kept">Verileri (favoriler, ayarlar) korunur.</string>
     <string name="un_data_lost">Verileri (favoriler, ayarlar) silinir.</string>
     <string name="pf_main">Ana</string>
