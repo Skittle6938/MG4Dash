@@ -436,7 +436,6 @@
     <string name="st_style_simple">Απλή</string>
     <string name="st_style_big">Μεγάλη προβολή</string>
     <string name="st_style_standard">Τυπική</string>
-    <string name="sc_big">Μεγάλη προβολή</string>
     <string name="big_more">Περισσότερα</string>
     <string name="st_style_desc">Απλή: τρεις στήλες. Στην πλευρά του οδηγού, ο κλιματισμός, η οδήγηση και η ενέργεια· στη μέση, η φόρτιση, το Android Auto, η επόμενη στροφή ή η πρόγνωση, με την ώρα, τις συνδέσεις και τον καιρό από κάτω· στην άλλη πλευρά, τα πολυμέσα με τρεις συντομεύσεις από κάτω (κρατήστε πατημένη μία για να την επιλέξετε). Η αλλαγή εφαρμόζεται όταν επιστρέψετε στην αρχική οθόνη.</string>
     <string name="en_heating">ΘΕΡΜΑΝΣΗ ΜΠΑΤΑΡΙΑΣ</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Θέτει την αναπαραγωγή σε παύση όταν το αυτοκίνητο βγαίνει από READY.</string>
     <string name="dock_conn_disabled">Το %1$s απενεργοποιήθηκε: το τηλέφωνο δεν θα συνδέεται πλέον. Παρατεταμένο πάτημα ξανά για επαναφορά.</string>
     <string name="dock_conn_enabled">Το %1$s επανήλθε</string>
-    <string name="dock_conn_off">Το %1$s είναι απενεργοποιημένο: το πλακίδιο Διακοπή Android Auto του μενού συντομεύσεων το επαναφέρει.</string>
     <string name="tu_welcome_t">Καλώς ήρθατε στο MG4Dash</string>
     <string name="tu_welcome_1">Οι βασικές κινήσεις, σε λίγα βήματα.</string>
     <string name="tu_home_t">Το MG4Dash ως αρχική οθόνη</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">Ένα πεντάλ</string>
     <string name="sc_clim">Κλιματισμός</string>
     <string name="sc_screen">Σβήσιμο οθόνης</string>
-    <string name="sc_aa">Διακοπή Android Auto</string>
     <string name="sc_v2l">Πρίζα V2L</string>
     <string name="sc_doors">Πόρτες</string>
     <string name="sc_charge_lock">Κλείδωμα φόρτισης</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Κλειδωμένες</string>
     <string name="sc_unlocked">Ξεκλείδωτες</string>
     <string name="sc_connected">Συνδεδεμένο</string>
-    <string name="sc_cut">Διακοπή</string>
     <string name="tu_shortcuts_t">Μενού συντομεύσεων</string>
     <string name="tu_shortcuts_1">Ένα δάχτυλο προς τα κάτω από το πολύ επάνω μέρος της οθόνης, σε κάθε οθόνη και πάνω από τις άλλες εφαρμογές.</string>
     <string name="tu_shortcuts_2">Παρατεταμένο πάτημα στο μενού για επιλογή και μετακίνηση των συντομεύσεων.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Πίεση και θερμοκρασία σε κάθε τροχό.</string>
     <string name="cc_opt_temps">Θερμοκρασίες ελαστικών</string>
     <string name="cc_opt_temps_desc">Κάτω από την πίεση κάθε ελαστικού.</string>
+    <string name="cc_tyre_left">Α</string>
+    <string name="cc_tyre_right">Δ</string>
     <string name="st_clim_start">Κλιματισμός κατά την εκκίνηση</string>
     <string name="st_clim_start_desc">Ορίζεται μόλις το αυτοκίνητο είναι έτοιμο. Το προφίλ εκκίνησης έχει προτεραιότητα αν ορίζει τον κλιματισμό.</string>
     <string name="st_clim_start_nothing">Καμία ενέργεια</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Μπαταρία, αυτονομία, αυτή η διαδρομή</string>
     <string name="sh_start">Σελίδα στην εκκίνηση</string>
     <string name="sh_start_desc">Εμφανίζεται όταν ξεκινά το αυτοκίνητο</string>
+    <string name="sh_heating_desc">Εμφάνιση στην κάρτα κλιματισμού</string>
     <string name="sh_more">Άλλα</string>
     <string name="sh_trip">Αυτή η διαδρομή</string>
     <string name="sh_limit">Όριο φόρτισης %1$d %%</string>

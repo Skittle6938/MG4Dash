@@ -543,6 +543,8 @@ class Prefs(context: Context) {
     /** Simple home: the pages of its pane on the driver's side (ui.SimplePages' bits) and the one shown at the start. */
     var simplePages by int("simple_pages", 7)
     var simpleStart by int("simple_start", 0)
+    /** Simple home: show heated seats and steering wheel row on the climate card when equipped (default on). */
+    var simpleHeating by bool("simple_heating", true)
 
     /** The page opened when the car starts (#239), a [WheelPage] name; null: home. Read through [StartPage.chosen]. */
     var startPage by string("start_page", null)

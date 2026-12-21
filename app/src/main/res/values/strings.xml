@@ -436,7 +436,6 @@
     <string name="st_style_simple">Simple</string>
     <string name="st_style_big">Large display</string>
     <string name="st_style_standard">Standard</string>
-    <string name="sc_big">Large display</string>
     <string name="big_more">More</string>
     <string name="st_style_desc">Simple: three columns. On the driver\'s side, the climate, the driving and the energy; in the middle, the charge, Android Auto, the next turn or the forecast, with the time, the connections and the weather below; on the other side, the media with three shortcuts below (hold one to choose it). The change applies when you go back to the home screen.</string>
     <string name="en_heating">BATTERY HEATING</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Pauses playback when the car leaves READY.</string>
     <string name="dock_conn_disabled">%1$s disabled: the phone will no longer connect. Long press again to restore it.</string>
     <string name="dock_conn_enabled">%1$s restored</string>
-    <string name="dock_conn_off">%1$s is disabled: the Cut Android Auto tile of the shortcuts menu restores it.</string>
     <string name="tu_welcome_t">Welcome to MG4Dash</string>
     <string name="tu_welcome_1">The main gestures, in a few steps.</string>
     <string name="tu_home_t">MG4Dash as the home screen</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">One pedal</string>
     <string name="sc_clim">Climate</string>
     <string name="sc_screen">Screen off</string>
-    <string name="sc_aa">Cut Android Auto</string>
     <string name="sc_v2l">V2L socket</string>
     <string name="sc_doors">Doors</string>
     <string name="sc_charge_lock">Charge lock</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Locked</string>
     <string name="sc_unlocked">Unlocked</string>
     <string name="sc_connected">Connected</string>
-    <string name="sc_cut">Cut</string>
     <string name="tu_shortcuts_t">Shortcuts menu</string>
     <string name="tu_shortcuts_1">One finger down from the very top of the screen, on every screen and over the other apps.</string>
     <string name="tu_shortcuts_2">Long press the menu to choose and move its shortcuts.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Pressure and temperature at each wheel.</string>
     <string name="cc_opt_temps">Tyre temperatures</string>
     <string name="cc_opt_temps_desc">Under each tyre\'s pressure.</string>
+    <string name="cc_tyre_left">L</string>
+    <string name="cc_tyre_right">R</string>
     <string name="st_clim_start">Climate at start</string>
     <string name="st_clim_start_desc">Set once the car is ready. The start profile comes first if it sets the climate.</string>
     <string name="st_clim_start_nothing">Do nothing</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Battery, range, this trip</string>
     <string name="sh_start">Page at start</string>
     <string name="sh_start_desc">Shown when the car starts</string>
+    <string name="sh_heating_desc">Show on the climate card</string>
     <string name="sh_more">More</string>
     <string name="sh_trip">This trip</string>
     <string name="sh_limit">Charge limit %1$d %%</string>

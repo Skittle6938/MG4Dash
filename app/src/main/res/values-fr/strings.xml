@@ -436,7 +436,6 @@
     <string name="st_style_simple">Épuré</string>
     <string name="st_style_big">Grand affichage</string>
     <string name="st_style_standard">Standard</string>
-    <string name="sc_big">Grand affichage</string>
     <string name="big_more">Plus</string>
     <string name="st_style_desc">Épuré : trois colonnes. Côté conducteur, la climatisation, la conduite et l\'énergie ; au centre, la charge, Android Auto, le prochain virage ou les prévisions, avec l\'heure, les connexions et la météo dessous ; de l\'autre côté, le multimédia avec trois raccourcis dessous (appui long sur l\'un d\'eux pour le choisir). Le changement s\'applique au retour sur l\'accueil.</string>
     <string name="en_heating">RÉCHAUFFAGE BATTERIE</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Met la lecture en pause quand la voiture quitte le mode READY.</string>
     <string name="dock_conn_disabled">%1$s désactivé : le téléphone ne se connectera plus. Nouvel appui long pour le rétablir.</string>
     <string name="dock_conn_enabled">%1$s rétabli</string>
-    <string name="dock_conn_off">%1$s est désactivé : la tuile Couper Android Auto du menu de raccourcis le rétablit.</string>
     <string name="tu_welcome_t">Bienvenue dans MG4Dash</string>
     <string name="tu_welcome_1">Les gestes essentiels, en quelques étapes.</string>
     <string name="tu_home_t">MG4Dash comme écran d\'accueil</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">1 pédale</string>
     <string name="sc_clim">Climatisation</string>
     <string name="sc_screen">Éteindre l’écran</string>
-    <string name="sc_aa">Couper Android Auto</string>
     <string name="sc_v2l">Prise V2L</string>
     <string name="sc_doors">Portes</string>
     <string name="sc_charge_lock">Verrou de prise</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Verrouillées</string>
     <string name="sc_unlocked">Déverrouillées</string>
     <string name="sc_connected">Connecté</string>
-    <string name="sc_cut">Coupé</string>
     <string name="tu_shortcuts_t">Menu de raccourcis</string>
     <string name="tu_shortcuts_1">Un doigt glissé vers le bas depuis tout en haut de l\'écran, sur tous les écrans et par-dessus les autres applis.</string>
     <string name="tu_shortcuts_2">Appui long sur le menu pour choisir et déplacer ses raccourcis.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Pression et température à chaque roue.</string>
     <string name="cc_opt_temps">Températures des pneus</string>
     <string name="cc_opt_temps_desc">Sous la pression de chaque pneu.</string>
+    <string name="cc_tyre_left">G</string>
+    <string name="cc_tyre_right">D</string>
     <string name="st_clim_start">Clim au démarrage</string>
     <string name="st_clim_start_desc">Réglée une fois la voiture prête. Le profil de démarrage passe avant s\'il règle la clim.</string>
     <string name="st_clim_start_nothing">Ne rien faire</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Batterie, autonomie, ce trajet</string>
     <string name="sh_start">Page au démarrage</string>
     <string name="sh_start_desc">Affichée quand la voiture démarre</string>
+    <string name="sh_heating_desc">Afficher sur la carte climatisation</string>
     <string name="sh_more">Plus</string>
     <string name="sh_trip">Ce trajet</string>
     <string name="sh_limit">Limite de charge %1$d %%</string>

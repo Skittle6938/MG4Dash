@@ -230,4 +230,89 @@ class CarCardTest {
         t.skip(2_000)
         assertTrue(t.phase(2_000) is Phase.Docked)
     }
+
+    /** #246: one theme-adapted box per axle (L/R + divider), clear of each other, the wheels, the column, live power and gear. */
+    @Test fun axleBoxesClearEveryElementInAllConfigurations() {
+        val look = app.mg4dash.showroom.CarLook(ctx)
+        val opts = CardPrefs(ctx, app.mg4dash.ui.HomeSlots.Card.CAR)
+        val prevGear = app.mg4dash.pages.VehicleActivity.MOCK_GEAR
+        val prevKw = CarCard.debugLiveKw
+        try {
+            app.mg4dash.pages.VehicleActivity.MOCK_GEAR = 1
+            CarCard.debugLiveKw = 12f
+            val sizes = listOf(594 to 410, 595 to 696, 659 to 516, 640 to 300)
+            for (q in listOf(true, false)) {
+                look.threeQuarter = q
+                for (hide in listOf(false, true)) {
+                    opts.setBool(CarCard.HIDE_OPENINGS, hide)
+                    for (power in listOf(false, true)) {
+                        opts.setBool(CarCard.LIVE_POWER, power)
+                        for (temps in listOf(true, false)) {
+                            opts.setBool(CarCard.TYRE_TEMPS, temps)
+                            for ((w, h) in sizes) {
+                                val card = CarCard(ctx)
+                                card.shown(true)
+                                repeat(6) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(100, java.util.concurrent.TimeUnit.MILLISECONDS) }
+                                card.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+                                card.layout(0, 0, w, h)
+                                val tag = "q=$q hide=$hide power=$power temps=$temps ${w}x$h"
+                                val f = card.frontPressures
+                                val r = card.rearPressures
+                                assertTrue("$tag: front box has size", f.width > 0 && f.height > 0)
+                                assertTrue("$tag: rear box has size", r.width > 0 && r.height > 0)
+                                assertTrue("$tag: boxes do not overlap (${f.right} vs ${r.left})", f.right < r.left)
+                                assertTrue("$tag: front inside left margin", f.left >= 0)
+                                if (!hide) {
+                                    assertTrue("$tag: rear left of column (${r.right} vs ${card.columnView!!.left})", r.right <= card.columnView!!.left)
+                                } else {
+                                    assertTrue("$tag: rear inside card (${r.right} vs $w)", r.right <= w)
+                                }
+                                val view = if (q) PaintShop.View.Q34 else PaintShop.View.SIDE
+                                val meta = PaintShop.meta(ctx).getValue(view)
+                                val k = card.carBox.width() / meta.w
+                                val gF = card.carBox.top + meta.anchors.getJSONObject("front").getJSONArray("ground").getDouble(1).toFloat() * k
+                                val gR = card.carBox.top + meta.anchors.getJSONObject("rear").getJSONArray("ground").getDouble(1).toFloat() * k
+                                assertTrue("$tag: front below wheel (${f.top} vs $gF)", f.top >= gF - 1f)
+                                assertTrue("$tag: rear below wheel (${r.top} vs $gR)", r.top >= gR - 1f)
+                                val gear = card.gearBounds
+                                assertTrue("$tag: front above gear (${f.bottom} vs ${gear.top})", f.bottom <= gear.top + 1f)
+                                assertTrue("$tag: rear above gear (${r.bottom} vs ${gear.top})", r.bottom <= gear.top + 1f)
+                                card.powerBounds?.let { pb ->
+                                    assertTrue("$tag: front above power bar (${f.bottom} vs ${pb.top})", f.bottom <= pb.top + 1f)
+                                    assertTrue("$tag: rear above power bar (${r.bottom} vs ${pb.top})", r.bottom <= pb.top + 1f)
+                                }
+                                card.shown(false)
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            look.threeQuarter = true
+            opts.setBool(CarCard.HIDE_OPENINGS, false)
+            opts.setBool(CarCard.LIVE_POWER, false)
+            opts.setBool(CarCard.TYRE_TEMPS, true)
+            app.mg4dash.pages.VehicleActivity.MOCK_GEAR = prevGear
+            CarCard.debugLiveKw = prevKw
+        }
+    }
+
+    /** #246: Soft uses a rounded pill without stroke; Classic uses a chip with border. */
+    @Test fun axleBoxStyleAdaptsToSoftAndClassic() {
+        val prefs = app.mg4dash.system.Prefs(ctx).raw
+        try {
+            for (soft in listOf(false, true)) for (light in listOf(false, true)) {
+                prefs.edit().putInt("theme_style", if (soft) 2 else 1).putInt("theme_mode", if (light) 2 else 1).commit()
+                val themed = app.mg4dash.ui.Themes.themed(ctx, big = false)
+                val card = CarCard(themed)
+                card.measure(android.view.View.MeasureSpec.makeMeasureSpec(594, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(410, android.view.View.MeasureSpec.EXACTLY))
+                card.layout(0, 0, 594, 410)
+                val bg = card.frontPressures.background as android.graphics.drawable.GradientDrawable
+                assertEquals("soft=$soft light=$light radius", if (soft) 16f else 11f, bg.cornerRadius, 0.1f)
+                assertEquals("soft=$soft light=$light fill", app.mg4dash.ui.Themes.color(themed, app.mg4dash.R.color.button_idle), bg.color!!.defaultColor)
+            }
+        } finally {
+            prefs.edit().remove("theme_style").remove("theme_mode").commit()
+        }
+    }
 }

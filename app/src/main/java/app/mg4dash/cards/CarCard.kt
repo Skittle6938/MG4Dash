@@ -2,12 +2,14 @@ package app.mg4dash.cards
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import app.mg4dash.BuildConfig
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
@@ -27,7 +29,9 @@ import app.mg4dash.showroom.PlugState
 import app.mg4dash.showroom.TyreStatus
 import app.mg4dash.system.Units
 import app.mg4dash.ui.HomeSlots
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
+import app.mg4dash.ui.edge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,6 +70,13 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     /** The gear engaged (P R N D, the parking telltale in P), hidden when unreadable, or plugged in (the line is the charge's). */
     private val gear = app.mg4dash.showroom.GearView(context, app.mg4dash.ui.Kit(context)).apply { visibility = View.GONE }
+    /** Left / right label above each tyre (#246), localized and compact. */
+    private val sides = List(4) { i ->
+        tv(R.color.text_title).apply {
+            text = context.getString(if (i % 2 == 0) R.string.cc_tyre_left else R.string.cc_tyre_right)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        }
+    }
     private val tyres = List(4) { tv(R.color.text_value, value = true) }
     /** Each tyre's temperature under its pressure (19:17), "28°"; an option, on by default. */
     private val temps = List(4) { tv(R.color.text_sub, value = true).apply { visibility = View.GONE } }
@@ -75,8 +86,11 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             addView(tyres[i]); addView(temps[i])
         }
     }
-    private val frontPair = pair(cells[0], cells[1])
-    private val rearPair = pair(cells[2], cells[3])
+    private val dividers = List(2) {
+        View(context).apply { setBackgroundColor(ColorUtils.setAlphaComponent(Themes.color(context, R.color.text_title), 0x40)) }
+    }
+    private val frontPair = pair(sides[0], cells[0], dividers[0], cells[1], sides[1])
+    private val rearPair = pair(sides[2], cells[2], dividers[1], cells[3], sides[3])
     private val percent = tv(R.color.text_value, value = true)
     private val plugText = tv(R.color.text_value).apply { alpha = 0f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val plug = PlugAnimation(car, dashScale = 1.5f) { since ->
@@ -202,9 +216,20 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         showLivePower(ready == true && mode == null, kw, if (BuildConfig.MOCK) debugSpeed ?: CarBridge.state.value.speedKmh else app.mg4dash.energy.InstantCons.speedNow())
     }
 
-    private fun pair(a: View, b: View) = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(a); addView(b)
+    private fun pair(leftTag: View, left: View, div: View, right: View, rightTag: View) = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        addView(leftTag)
+        addView(left)
+        addView(div, LinearLayout.LayoutParams(1, LinearLayout.LayoutParams.MATCH_PARENT))
+        addView(right)
+        addView(rightTag)
+    }
+
+    /** Theme-adapted axle pill (#246): filled without outline in Soft, subtle chip with border in Classic. */
+    private fun pairBackground(u: Float) = GradientDrawable().apply {
+        setColor(Themes.color(context, R.color.button_idle))
+        cornerRadius = (if (Soft.on(context)) 16f else 11f) * u
+        edge(context, (1f * u).toInt().coerceAtLeast(1), Themes.color(context, R.color.panel_border))
     }
 
     init {
@@ -269,9 +294,14 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     /** The car's and the column's views (tests: the column drawn over the car's film). */
     internal val carView: View get() = car
     internal val columnView: View? get() = col
+    internal val frontPressures: View get() = frontPair
     internal val rearPressures: View get() = rearPair
     /** The live power's value as shown, null when the row is hidden (tests). */
     internal val powerRow: String? get() = if (powerShown) barKw.text.toString() else null
+    /** The live power bar's bounds when shown (tests). */
+    internal val powerBounds: android.graphics.RectF? get() = if (powerShown) android.graphics.RectF(
+        bar.left.toFloat(), minOf(bar.top, barKw.top).toFloat(), barKw.right.toFloat(), maxOf(bar.bottom, barKw.bottom).toFloat()
+    ) else null
 
     /** The car render's frame in the card (tests). */
     internal val carBox: android.graphics.RectF get() = car.box
@@ -285,9 +315,21 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             unit = u
             column(u)
             fun px(v: TextView, size: Float) = v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u)
-            tyres.forEach { px(it, 20f) }   // 6 % smaller, with the car
-            temps.forEach { px(it, 20f) }   // 20 at least, as the pressures
-            cells[1].setPadding((12 * u).toInt(), 0, 0, 0); cells[3].setPadding((12 * u).toInt(), 0, 0, 0)
+            sides.forEach { px(it, 12f) }
+            tyres.forEach { px(it, 19f) }
+            temps.forEach { px(it, 16f) }
+            val cellMin = (36 * u).toInt()
+            cells.forEach { it.minimumWidth = cellMin }
+            val tagGap = (5 * u).toInt()
+            listOf(0, 2).forEach { (sides[it].layoutParams as? LinearLayout.LayoutParams)?.rightMargin = tagGap }
+            listOf(1, 3).forEach { (sides[it].layoutParams as? LinearLayout.LayoutParams)?.leftMargin = tagGap }
+            val padH = (9 * u).toInt(); val padV = (3 * u).toInt()
+            listOf(frontPair, rearPair).forEach {
+                it.background = pairBackground(u)
+                it.setPadding(padH, padV, padH, padV)
+            }
+            val divH = (7 * u).toInt(); val divV = (2 * u).toInt()
+            dividers.forEach { (it.layoutParams as? LinearLayout.LayoutParams)?.setMargins(divH, divV, divH, divV) }
             px(percent, 46f); px(plugText, 20f); px(range, 20f); px(barKw, 26f)
             plugText.setPadding((14 * u).toInt(), 0, 0, 0)
             (range.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (4 * u).toInt()
@@ -325,7 +367,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         battery.layout((PAD_L * u).toInt(), bTop.toInt(), (PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
         // The free room: from the inner left edge to the column, from the top margin to the bottom line
         val lineTop = minOf(bTop, gb - gear.measuredHeight * gs)
-        val freeL = PAD_L * u; val freeR = colLeft; val freeT = PAD_T * u; var freeB = lineTop - 8f * u
+        val freeL = PAD_L * u; val freeR = colLeft; val freeT = PAD_T * u; var freeB = lineTop - 5f * u
         // #178: the live power above the bottom line, the whole free width, its value on the right; the car above it
         if (powerShown) {
             val rowH = BAR_H * u
@@ -346,8 +388,8 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         fun pt(key: String, part: String, i: Int) = an.getJSONObject(key).getJSONArray(part).getDouble(i).toFloat()
         val (left, top, right) = if (q) Triple(166f, 79f, 1442f) else Triple(61f, 31f, 1782f)
         val gF = pt("front", "ground", 1); val gR = pt("rear", "ground", 1)
-        val labelH = frontPair.measuredHeight.toFloat()
-        val gap = 6f * u
+        val labelH = maxOf(frontPair.measuredHeight, rearPair.measuredHeight).toFloat()
+        val gap = 4f * u
         // The car at its size (CAR_W units wide), smaller only when the free room is too short or too narrow; the
         // car and its pressures centred in it; the plug's film may go on behind the column (drawn over it)
         fun scaleOf(three: Boolean): Float {
@@ -374,13 +416,23 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         lights.box.set(car.box); lights.threeQuarter = q; lights.invalidate()
         motion.box.set(car.box); motion.threeQuarter = q; motion.invalidate()
         car.show(look.config(view), (m.w * k).toInt())
-        fun under(p: LinearLayout, wheel: String, ground: Float) {
-            // Under its wheel, never under the column (the rear pair in three-quarter view)
-            val x = (bx + pt(wheel, "c", 0) * k - p.measuredWidth / 2f).coerceAtMost(colLeft - 6f * u - p.measuredWidth)
-            val y = by + ground * k + gap
-            p.layout(x.toInt(), y.toInt(), x.toInt() + p.measuredWidth, y.toInt() + p.measuredHeight)
+        // Under each wheel, clamped inside the free width and pushed apart if a short card brings both boxes together (#246)
+        val maxR = colLeft - (if (hideOpenings) 0f else 6f) * u
+        val fw = frontPair.measuredWidth.toFloat(); val rw = rearPair.measuredWidth.toFloat()
+        var fx = (bx + pt("front", "c", 0) * k - fw / 2f).coerceIn(freeL, (maxR - fw).coerceAtLeast(freeL))
+        var rx = (bx + pt("rear", "c", 0) * k - rw / 2f).coerceIn(freeL, (maxR - rw).coerceAtLeast(freeL))
+        val pairGap = 8f * u
+        if (fx + fw + pairGap > rx) {
+            val mid = (fx + fw / 2f + rx + rw / 2f) / 2f
+            val total = fw + pairGap + rw
+            val start = (mid - total / 2f).coerceIn(freeL, (maxR - total).coerceAtLeast(freeL))
+            fx = start
+            rx = (start + fw + pairGap).coerceAtMost((maxR - rw).coerceAtLeast(freeL))
         }
-        under(frontPair, "front", gF); under(rearPair, "rear", gR)
+        val fy = by + gF * k + gap
+        val ry = by + gR * k + gap
+        frontPair.layout(fx.toInt(), fy.toInt(), fx.toInt() + frontPair.measuredWidth, fy.toInt() + frontPair.measuredHeight)
+        rearPair.layout(rx.toInt(), ry.toInt(), rx.toInt() + rearPair.measuredWidth, ry.toInt() + rearPair.measuredHeight)
         car.invalidate()
     }
 
@@ -515,7 +567,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             tyres[i].text = pressure(p)
             tyres[i].setTextColor(TyreStatus.color(TyreStatus.from(p, state), light, Themes.color(context, R.color.text_value), Themes.color(context, R.color.accent_danger)))
         }
-        frontPair.requestLayout()
+        frontPair.requestLayout(); rearPair.requestLayout(); requestLayout()
     }
 
     // ── A debug way to show the plug without a charger (debug builds only) ──

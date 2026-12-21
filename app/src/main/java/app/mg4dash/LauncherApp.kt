@@ -130,6 +130,8 @@ class LauncherApp : Application() {
         installCrashGuard()
         // The car's own radio switched on again if an older MG4Dash had it off (its trial is gone), in maintenance mode too
         Thread({ app.mg4dash.system.RadioBridge.stockRadioBack(this, "start") }, "stock-radio").start()
+        // Any phone connection app disabled by the removed Cut Android Auto tile is restored once, in maintenance mode too
+        Thread({ app.mg4dash.system.ConnectionToggle.restore(this) }, "connection-restore").start()
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
                 if (!BuildConfig.MOCK && i.data?.schemeSpecificPart != c.packageName)

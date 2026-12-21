@@ -48,14 +48,12 @@ class BigStylesTest {
         assertEquals(Layout.BIG_LEFT, HomeSlots.layoutOf(prefs, big = true))
     }
 
-    @Test fun tileGoesBackToTheStyleBefore() {
+    @Test fun toggleBigStillGoesBackToTheStyleBefore() {
         prefs.raw.edit().clear().commit()
         for (before in listOf(0, 1)) {
             prefs.homeStyle = before
-            assertFalse(ShortcutTiles.read(ctx, ShortcutTiles.Tile.BIG).inverted)
             HomeSlots.toggleBig(prefs)
             assertEquals(Prefs.STYLE_BIG, prefs.homeStyle)
-            assertTrue("the tile lit", ShortcutTiles.lit(ShortcutTiles.Tile.BIG, ShortcutTiles.read(ctx, ShortcutTiles.Tile.BIG)))
             HomeSlots.toggleBig(prefs)
             assertEquals("back to $before", before, prefs.homeStyle)
         }
@@ -65,9 +63,9 @@ class BigStylesTest {
         assertEquals(0, prefs.homeStyle)
     }
 
-    @Test fun tileOfferedInTheMenu() {
-        assertTrue(ShortcutTiles.Tile.entries.any { it.id == "big" })
-        assertEquals(ShortcutTiles.Tile.BIG, ShortcutTiles.order(listOf("fog", "big")).last())
+    @Test fun bigTileRemovedFromMenuAndFilteredFromSavedPrefs() {
+        assertFalse(ShortcutTiles.Tile.entries.any { it.id == "big" })
+        assertEquals(listOf(ShortcutTiles.Tile.FOG), ShortcutTiles.order(listOf("fog", "big")))
     }
 
     /** Settings › Home: Standard ▾, Grand affichage ▾ and Simple, the style in use selected. */

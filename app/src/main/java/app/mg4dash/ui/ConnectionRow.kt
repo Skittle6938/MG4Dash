@@ -4,12 +4,16 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 import app.mg4dash.R
 import app.mg4dash.system.Apps
@@ -42,7 +46,29 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
     private val usbC = UsbPort(activity, "C").also { addView(it, LayoutParams(sz(33), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) }) }
     private var last: StatusMonitor.Connections? = null
     private var panelClosedAt = 0L
-    private var panel: PopupWindow? = null
+    private var closingByTimeout = false
+    internal var panel: PopupWindow? = null; private set
+    private val main = Handler(Looper.getMainLooper())
+    private val autoClose = Runnable {
+        panel?.takeIf { it.isShowing }?.let {
+            closingByTimeout = true
+            try { it.dismiss() } catch (_: Exception) {} finally { closingByTimeout = false }
+        }
+    }
+
+    private fun resetAutoClose() {
+        main.removeCallbacks(autoClose)
+        if (panel?.isShowing == true) main.postDelayed(autoClose, PANEL_TIMEOUT_MS)
+    }
+
+    private fun cancelAutoClose() {
+        main.removeCallbacks(autoClose)
+    }
+
+    private fun dismissPanel() {
+        cancelAutoClose()
+        panel?.takeIf { it.isShowing }?.let { try { it.dismiss() } catch (_: Exception) {} }
+    }
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -114,7 +140,14 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
 
     override fun onDetachedFromWindow() {
         removeCallbacks(refresh)
+        dismissPanel()
+        panel = null
         super.onDetachedFromWindow()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != View.VISIBLE) dismissPanel()
     }
 
     private fun show(c: StatusMonitor.Connections) {
@@ -173,9 +206,8 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
 
     /** Long press: one yes / no button per icon. The panel keeps showing everything. */
     private fun openChooser() {
-        panel?.dismiss()
+        dismissPanel()
         val box = panelBox()
-        val popup = panelWindow(box)
         box.addView(TextView(activity).apply {
             setText(R.string.conn_icons_title)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -204,6 +236,7 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
                     }
                     paint()
                     setOnClickListener {
+                        resetAutoClose()
                         flip(key)
                         paint(); applyChoice()
                     }
@@ -216,7 +249,7 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
             setTextColor(color(R.color.text_sub))
             setPadding(dp(8), dp(6), 0, 0)
         })
-        place(popup, box)
+        showPanel(box)
     }
 
     private fun panelBox() = LinearLayout(activity).apply {
@@ -231,27 +264,118 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
         elevation = 12 * d
     }
 
-    private fun panelWindow(box: LinearLayout) = PopupWindow(box, dp(520), LayoutParams.WRAP_CONTENT, false).apply {
-        isOutsideTouchable = true
-        setOnDismissListener { panelClosedAt = android.os.SystemClock.uptimeMillis(); Fullscreen.apply(activity) }
-    }
+    /**
+     * Full-screen non-focusable popup with a transparent backdrop (#249): keeps SAIC full screen intact while
+     * consuming any tap outside the panel so tiles behind it are never triggered, and closes after [PANEL_TIMEOUT_MS]
+     * of inactivity (reset on every touch inside the panel).
+     */
+    private fun showPanel(box: LinearLayout) {
+        dismissPanel()
+        box.isClickable = true
+        box.setOnClickListener { resetAutoClose() }
 
-    private fun place(popup: PopupWindow, box: LinearLayout) {
-        panel = popup
-        // Never over the icons: below, above, or beside them if it is too tall (Android would slide it
-        // over them, and a second tap on the icons then landed on a line of the panel)
-        box.measure(MeasureSpec.makeMeasureSpec(popup.width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val frame = android.graphics.Rect()
+        rootView?.getWindowVisibleDisplayFrame(frame)
+        val areaW = frame.width().takeIf { it > 0 } ?: rootView?.width?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val areaH = frame.height().takeIf { it > 0 } ?: rootView?.height?.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        val originX = if (frame.width() > 0) frame.left else 0
+        val originY = if (frame.height() > 0) frame.top else 0
+
+        val margin = dp(8)
+        val panelW = dp(520).coerceAtMost((areaW - 2 * margin).coerceAtLeast(1))
+        box.measure(MeasureSpec.makeMeasureSpec(panelW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val maxH = (areaH - 2 * margin).coerceAtLeast(1)
+        val card: View
+        val cardH: Int
+        if (box.measuredHeight > maxH) {
+            card = ScrollView(activity).apply {
+                isVerticalScrollBarEnabled = true
+                overScrollMode = View.OVER_SCROLL_NEVER
+                background = box.background
+                elevation = box.elevation
+                outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                clipToOutline = true
+                box.background = null
+                box.elevation = 0f
+                addView(box, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            }
+            cardH = maxH
+        } else {
+            card = box
+            cardH = box.measuredHeight
+        }
+
+        // Never over the icons: below, above, or beside them if it is too tall
         val loc = IntArray(2).also { getLocationOnScreen(it) }
-        if (loc[1] + height + dp(4) + box.measuredHeight <= resources.displayMetrics.heightPixels) popup.showAsDropDown(this, width - popup.width, dp(4))
-        else if (loc[1] - box.measuredHeight - dp(4) >= 0) popup.showAtLocation(this, Gravity.TOP or Gravity.START, loc[0] + width - popup.width, loc[1] - box.measuredHeight - dp(4))
-        else popup.showAtLocation(this, Gravity.TOP or Gravity.START, (loc[0] - popup.width - dp(8)).coerceAtLeast(0),
-            (resources.displayMetrics.heightPixels - box.measuredHeight - dp(8)).coerceAtLeast(0))
+        val relX = loc[0] - originX
+        val relY = loc[1] - originY
+        val maxX = (areaW - panelW - margin).coerceAtLeast(0)
+        val minX = margin.coerceAtMost(maxX)
+        val cardX: Int
+        val cardY: Int
+        if (relY + height + dp(4) + cardH <= areaH) {
+            cardX = (relX + width - panelW).coerceIn(minX, maxX)
+            cardY = relY + height + dp(4)
+        } else if (relY - cardH - dp(4) >= 0) {
+            cardX = (relX + width - panelW).coerceIn(minX, maxX)
+            cardY = relY - cardH - dp(4)
+        } else {
+            cardX = (relX - panelW - margin).coerceIn(minX, maxX)
+            cardY = (areaH - cardH - margin).coerceAtLeast(0)
+        }
+        val cardLp = FrameLayout.LayoutParams(panelW, cardH, Gravity.TOP or Gravity.START).apply {
+            leftMargin = cardX
+            topMargin = cardY
+        }
+
+        lateinit var popup: PopupWindow
+        val backdrop = object : FrameLayout(activity) {
+            private var touchInCard = false
+            override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                    val l = if (card.width > 0) card.left else cardLp.leftMargin
+                    val t = if (card.height > 0) card.top else cardLp.topMargin
+                    val r = l + if (card.width > 0) card.width else cardLp.width
+                    val b = t + if (card.height > 0) card.height else cardLp.height
+                    touchInCard = ev.x >= l && ev.x <= r && ev.y >= t && ev.y <= b
+                    if (!touchInCard) {
+                        popup.dismiss()
+                        return true
+                    }
+                }
+                if (touchInCard) {
+                    if (panel === popup && popup.isShowing) resetAutoClose()
+                    if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) touchInCard = false
+                    return super.dispatchTouchEvent(ev)
+                }
+                return true
+            }
+        }.apply {
+            isClickable = true
+            setOnClickListener { popup.dismiss() }
+            addView(card, cardLp)
+        }
+
+        popup = PopupWindow(backdrop, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, false).apply {
+            isOutsideTouchable = true
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            setOnDismissListener {
+                if (panel === this) {
+                    cancelAutoClose()
+                    panel = null
+                }
+                if (!closingByTimeout) panelClosedAt = android.os.SystemClock.uptimeMillis()
+                Fullscreen.apply(activity)
+            }
+        }
+        panel = popup
+        popup.showAtLocation(this, Gravity.TOP or Gravity.START, 0, 0)
         Themes.track(popup)
+        resetAutoClose()
     }
 
     private fun openPanel(c: StatusMonitor.Connections) {
         val box = panelBox()
-        val popup = panelWindow(box)
         box.addView(TextView(activity).apply {
             setText(R.string.conn_title)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
@@ -261,7 +385,7 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
         val off = activity.getString(R.string.conn_off)
         val none = activity.getString(R.string.conn_not_connected)
         fun row(iconRes: Int, on: Boolean, name: Int, state: String, action: String?) {
-            box.addView(panelRow(iconRes, on, name, state, action) { popup.dismiss() }, LayoutParams(-1, dp(60)).apply { topMargin = dp(4) })
+            box.addView(panelRow(iconRes, on, name, state, action) { dismissPanel() }, LayoutParams(-1, dp(60)).apply { topMargin = dp(4) })
         }
         row(R.drawable.ic_bluetooth, c.btConnected, R.string.conn_bt, if (!c.btOn) off else c.btName ?: none, BLUETOOTH_SETTINGS)
         row(R.drawable.ic_wifi, c.wifiConnected, R.string.conn_wifi, if (!c.wifiOn) off else c.wifiName ?: none, WIFI_SETTINGS)
@@ -276,17 +400,14 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
             }, LayoutParams(-1, dp(60)).apply { topMargin = dp(4) })
         }
         c.phone?.let { p ->
-            box.addView(panelRow(null, true, R.string.conn_phone, p.operator ?: "", PHONE_PAGE) { popup.dismiss() }.also { r ->
+            box.addView(panelRow(null, true, R.string.conn_phone, p.operator ?: "", PHONE_PAGE) { dismissPanel() }.also { r ->
                 p.battery?.let { b -> r.addView(BatteryIcon(activity).apply { level = b }, 0, LayoutParams(dp(28), dp(14))) }
                 p.signal?.let { s -> r.addView(SignalBars(activity).apply { level = phoneBars(s) }, r.childCount - 1, LayoutParams(dp(28), dp(24)).apply { leftMargin = dp(12) }) }
             }, LayoutParams(-1, dp(60)).apply { topMargin = dp(4) })
         }
         row(R.drawable.ic_conn_usb, c.usbA, R.string.conn_usb_a, activity.getString(if (c.usbA) R.string.conn_usb_mounted else R.string.conn_not_connected), null)
         row(R.drawable.ic_conn_usb, c.usbC, R.string.conn_usb_c, activity.getString(if (c.usbC) R.string.conn_usb_mounted else R.string.conn_not_connected), null)
-        popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        box.measure(MeasureSpec.makeMeasureSpec(popup.width, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED)
-        popup.height = box.measuredHeight + dp(6)
-        place(popup, box)
+        showPanel(box)
     }
 
     private fun panelRow(iconRes: Int?, on: Boolean, name: Int, state: String, action: String?, close: () -> Unit) = LinearLayout(activity).apply {
@@ -475,30 +596,31 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
         }
     }
 
-    private companion object {
-        const val REFRESH_MS = 5_000L
-        const val REOPEN_GUARD_MS = 400L
-        const val ICON_DP = 26
+    companion object {
+        internal const val PANEL_TIMEOUT_MS = 10_000L
+        private const val REFRESH_MS = 5_000L
+        private const val REOPEN_GUARD_MS = 400L
+        private const val ICON_DP = 26
         /** The large icons: 29 dp become 40. */
-        const val LARGE = 40f / 29
+        private const val LARGE = 40f / 29
         /** Added to the icons beside the network bars, whose "4G" makes them taller (#18). */
-        const val GROW_DP = 3
-        const val PHONE_LEVELS = 5
-        const val KEY_PHONE_BATTERY = "phone_battery"
-        const val KEY_PHONE_NET = "phone_net"
-        const val KEY_BT = "bt"
-        const val KEY_WIFI = "wifi"
-        const val KEY_HOTSPOT = "hotspot"
-        const val KEY_CAR_NET = "car_net"
-        const val KEY_USB_A = "usb_a"
-        const val KEY_USB_C = "usb_c"
-        val USB_KEYS = setOf(KEY_USB_A, KEY_USB_C)
-        const val PHONE_PAGE = "phone_page"
-        const val GAP_DP = 12
-        const val BLUETOOTH_SETTINGS = android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
-        const val WIFI_SETTINGS = android.provider.Settings.ACTION_WIFI_SETTINGS
-        const val TETHER_SETTINGS = "com.android.settings.TetherSettings"
+        private const val GROW_DP = 3
+        private const val PHONE_LEVELS = 5
+        private const val KEY_PHONE_BATTERY = "phone_battery"
+        private const val KEY_PHONE_NET = "phone_net"
+        private const val KEY_BT = "bt"
+        private const val KEY_WIFI = "wifi"
+        private const val KEY_HOTSPOT = "hotspot"
+        private const val KEY_CAR_NET = "car_net"
+        private const val KEY_USB_A = "usb_a"
+        private const val KEY_USB_C = "usb_c"
+        private val USB_KEYS = setOf(KEY_USB_A, KEY_USB_C)
+        private const val PHONE_PAGE = "phone_page"
+        private const val GAP_DP = 12
+        private const val BLUETOOTH_SETTINGS = android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+        private const val WIFI_SETTINGS = android.provider.Settings.ACTION_WIFI_SETTINGS
+        private const val TETHER_SETTINGS = "com.android.settings.TetherSettings"
         /** Reads off the main thread: car service and storage. */
-        val worker by lazy { Handler(HandlerThread("connections").apply { start() }.looper) }
+        private val worker by lazy { Handler(HandlerThread("connections").apply { start() }.looper) }
     }
 }

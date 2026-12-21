@@ -436,7 +436,6 @@
     <string name="st_style_simple">Schlicht</string>
     <string name="st_style_big">Große Anzeige</string>
     <string name="st_style_standard">Standard</string>
-    <string name="sc_big">Große Anzeige</string>
     <string name="big_more">Mehr</string>
     <string name="st_style_desc">Schlicht: drei Spalten. Auf der Fahrerseite Klima, Fahren und Energie; in der Mitte Laden, Android Auto, der nächste Abbiegehinweis oder die Vorhersage, darunter Uhrzeit, Verbindungen und Wetter; auf der anderen Seite die Medien, darunter drei Verknüpfungen (zum Auswählen gedrückt halten). Die Änderung gilt beim Zurückkehren zur Startseite.</string>
     <string name="en_heating">BATTERIEHEIZUNG</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Pausiert die Wiedergabe, wenn das Auto READY verlässt.</string>
     <string name="dock_conn_disabled">%1$s deaktiviert: Das Telefon verbindet sich nicht mehr. Erneut lange drücken zum Wiederherstellen.</string>
     <string name="dock_conn_enabled">%1$s wiederhergestellt</string>
-    <string name="dock_conn_off">%1$s ist deaktiviert: die Kachel „Android Auto trennen“ im Schnellzugriff-Menü stellt es wieder her.</string>
     <string name="tu_welcome_t">Willkommen bei MG4Dash</string>
     <string name="tu_welcome_1">Die wichtigsten Gesten in wenigen Schritten.</string>
     <string name="tu_home_t">MG4Dash als Startbildschirm</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">One Pedal</string>
     <string name="sc_clim">Klima</string>
     <string name="sc_screen">Bildschirm aus</string>
-    <string name="sc_aa">Android Auto trennen</string>
     <string name="sc_v2l">V2L-Steckdose</string>
     <string name="sc_doors">Türen</string>
     <string name="sc_charge_lock">Ladesteckersperre</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Verriegelt</string>
     <string name="sc_unlocked">Entriegelt</string>
     <string name="sc_connected">Verbunden</string>
-    <string name="sc_cut">Getrennt</string>
     <string name="tu_shortcuts_t">Schnellzugriff-Menü</string>
     <string name="tu_shortcuts_1">Ein Finger ganz oben vom Bildschirmrand nach unten, auf jedem Bildschirm und über anderen Apps.</string>
     <string name="tu_shortcuts_2">Menü lange drücken, um Verknüpfungen zu wählen und zu verschieben.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Druck und Temperatur an jedem Rad.</string>
     <string name="cc_opt_temps">Reifentemperaturen</string>
     <string name="cc_opt_temps_desc">Unter dem Druck jedes Reifens.</string>
+    <string name="cc_tyre_left">L</string>
+    <string name="cc_tyre_right">R</string>
     <string name="st_clim_start">Klima beim Start</string>
     <string name="st_clim_start_desc">Eingestellt, sobald das Auto bereit ist. Das Startprofil hat Vorrang, wenn es die Klima einstellt.</string>
     <string name="st_clim_start_nothing">Nichts tun</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Akku, Reichweite, diese Fahrt</string>
     <string name="sh_start">Seite beim Start</string>
     <string name="sh_start_desc">Wird beim Start des Autos gezeigt</string>
+    <string name="sh_heating_desc">Auf der Klimakarte anzeigen</string>
     <string name="sh_more">Mehr</string>
     <string name="sh_trip">Diese Fahrt</string>
     <string name="sh_limit">Ladelimit %1$d %%</string>

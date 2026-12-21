@@ -114,12 +114,11 @@ object ConnectionToggle {
         } catch (e: Throwable) { Log.w(TAG, "DiAuto start: ${e.message}") }
     }
 
-    /** Re-enables the app cut by MG4Dash, if any (app change, Service mode). */
+    /** Re-enables the app cut by MG4Dash, if any (app change, Service mode, startup after tile removal). */
     fun restore(context: Context) {
         val p = Prefs(context)
         val pkg = p.connectionOff ?: return
-        if (isOff(context, pkg)) set(context, pkg, false)
-        p.connectionOff = null
+        if (!isOff(context, pkg) || set(context, pkg, false)) p.connectionOff = null
     }
 
     private fun set(context: Context, pkg: String, off: Boolean): Boolean = try {

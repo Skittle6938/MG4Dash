@@ -225,7 +225,10 @@ class SimpleHomeTest {
                     if (v.textSize < 28f && (on == null || on.height > 130)) bad += "$l $what ${v.textSize}: ${v.text}"
                 }
             }
-            check("climate"); tabs(a)[1].performClick(); bench.nav.value = bench.turn; check("driving, guidance")
+            check("climate")
+            bench.car.value = bench.car.value.copy(hvacOn = true, autoOn = false, acOn = false, recirc = 0); check("climate A/C off + recirc")
+            bench.car.value = bench.car.value.copy(hvacOn = true, autoOn = false, acOn = true, recirc = 1)
+            tabs(a)[1].performClick(); bench.nav.value = bench.turn; check("driving, guidance")
             tabs(a)[2].performClick(); bench.charging(); check("energy, charge"); bench.charging(v2l = true); check("V2L")
         }
         assertEquals("", bad.joinToString("\n"))
@@ -263,5 +266,179 @@ class SimpleHomeTest {
         assertEquals(standard.size, simple.size)
         val changed = standard.indices.filter { standard[it] != simple[it] }
         assertTrue("$standard / $simple", changed == listOf(3, 5, 13) && changed.all { standard[it] == "0" && simple[it] == "1" })
+    }
+
+    /** Simple Home climate card: 1 row of 4 cycling buttons without heating, 2 rows (seats + wheel + ECO) with heating; temp and fan stay visible in every mode. */
+    @Test fun climateCardLayoutAndCycling() {
+        fun climatePage(a: MainActivity): android.view.ViewGroup =
+            ((home(a).pane.view.getChildAt(0) as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup).let { panel ->
+                (panel.getChildAt(0) as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup
+            }
+        fun buttonRows(page: android.view.ViewGroup): List<android.view.ViewGroup> =
+            (0 until page.childCount).map { page.getChildAt(it) }
+                .filterIsInstance<android.view.ViewGroup>()
+                .filter { g -> g.childCount in 1..4 && (0 until g.childCount).all { g.getChildAt(it).isClickable } && at(g).top > 300 }
+
+        // 1) No heated seats/wheel → 1 row of 4 buttons (Power, Mode, Airflow, Intake); no More
+        bench.reset()
+        var a = bench.open { putInt("heated_seats", 2) }
+        var page = climatePage(a)
+        var rows = buttonRows(page)
+        assertEquals("only Row 1 without heating", 1, rows.size)
+        assertEquals("4 buttons on Row 1", 4, rows[0].childCount)
+        assertFalse("More removed", a.getString(R.string.sh_more) in bench.texts(page))
+
+        // 2) With heated seats & wheel → 2 rows: 4 buttons on Row 1 + [Seat L, Wheel, Seat R, ECO] on Row 2
+        bench.reset()
+        a = bench.open { putInt("heated_seats", 1) }
+        page = climatePage(a)
+        rows = buttonRows(page)
+        assertEquals("2 rows with heating", 2, rows.size)
+        assertEquals("4 buttons on Row 1", 4, rows[0].childCount)
+        assertEquals("4 buttons on Row 2", 4, rows[1].childCount)
+        val power = rows[0].getChildAt(0)
+        val mode = rows[0].getChildAt(1) as TextView
+        val flow = rows[0].getChildAt(2)
+        val recirc = rows[0].getChildAt(3) as android.widget.FrameLayout
+        val recircBadge = recirc.getChildAt(1) as TextView
+        val seatL = rows[1].getChildAt(0)
+        val wheel = rows[1].getChildAt(1)
+        val seatR = rows[1].getChildAt(2)
+        val eco = rows[1].getChildAt(3) as TextView
+        assertEquals(a.getString(R.string.cd_power), power.contentDescription)
+        assertEquals(a.getString(R.string.pf_seat_left), seatL.contentDescription)
+        assertEquals(a.getString(R.string.cl_wheel_heat), wheel.contentDescription)
+        assertEquals(a.getString(R.string.pf_seat_right), seatR.contentDescription)
+        assertEquals(a.getString(R.string.cl_eco), eco.text.toString())
+        assertTrue("ECO is text-only (no compound icon)", eco.compoundDrawables.all { it == null })
+
+        // Temp & Fan rows stay visible across AUTO, A/C, A/C off, and OFF
+        val tempRow = page.getChildAt(0)
+        val fanRow = page.getChildAt(2)
+        for ((hvac, auto, ac) in listOf(Triple(true, true, true), Triple(true, false, true), Triple(true, false, false), Triple(false, false, false))) {
+            bench.car.value = bench.car.value.copy(hvacOn = hvac, autoOn = auto, acOn = ac)
+            bench.idle(); bench.layout(a)
+            assertEquals("temp visible for $hvac/$auto/$ac", View.VISIBLE, tempRow.visibility)
+            assertEquals("fan visible for $hvac/$auto/$ac", View.VISIBLE, fanRow.visibility)
+        }
+
+        // Mode cycling: OFF → AUTO → A/C → A/C off (unselected "A/C") → AUTO
+        bench.car.value = bench.car.value.copy(hvacOn = false, autoOn = false, acOn = false)
+        bench.idle()
+        assertEquals(a.getString(R.string.chip_ac), mode.text.toString()); assertFalse(mode.isSelected)
+        mode.performClick(); bench.idle()
+        assertEquals(true, bench.car.value.hvacOn); assertEquals(true, bench.car.value.autoOn)
+        assertEquals(a.getString(R.string.chip_auto), mode.text.toString()); assertTrue(mode.isSelected)
+        mode.performClick(); bench.idle()
+        assertEquals(false, bench.car.value.autoOn); assertEquals(true, bench.car.value.acOn)
+        assertEquals(a.getString(R.string.chip_ac), mode.text.toString()); assertTrue(mode.isSelected)
+        mode.performClick(); bench.idle()
+        assertEquals(false, bench.car.value.autoOn); assertEquals(false, bench.car.value.acOn)
+        assertEquals(a.getString(R.string.chip_ac), mode.text.toString()); assertFalse(mode.isSelected)
+        mode.performClick(); bench.idle()
+        assertEquals(true, bench.car.value.autoOn)
+        assertEquals(a.getString(R.string.chip_auto), mode.text.toString()); assertTrue(mode.isSelected)
+
+        // Airflow cycling: 0 → 1 → 2 → 3 → 4 → 0, plus 5 (all) and 6 (face + screen) display & cycle back to 0
+        bench.car.value = bench.car.value.copy(hvacOn = true, fanDirection = 0)
+        bench.idle()
+        assertTrue(flow.isSelected)
+        assertEquals(a.getString(R.string.cl_face), flow.contentDescription)
+        for (expected in listOf(1, 2, 3, 4, 0)) {
+            flow.performClick(); bench.idle()
+            assertEquals(expected, bench.car.value.fanDirection)
+        }
+        bench.car.value = bench.car.value.copy(fanDirection = 5); bench.idle()
+        assertEquals("${a.getString(R.string.cl_face)} + ${a.getString(R.string.cl_feet)} + ${a.getString(R.string.cl_windshield)}", flow.contentDescription)
+        assertEquals(R.drawable.ic_flow_all, flow.tag)
+        bench.car.value = bench.car.value.copy(fanDirection = 6); bench.idle()
+        assertEquals("${a.getString(R.string.cl_face)} + ${a.getString(R.string.cl_windshield)}", flow.contentDescription)
+        assertEquals(R.drawable.ic_flow_face_screen, flow.tag)
+        flow.performClick(); bench.idle()
+        assertEquals(0, bench.car.value.fanDirection)
+
+        // Recirculation cycling (icon-only + "A" badge for Auto): Outside (1) → Recirculated (0) → Auto (2) → Outside (1)
+        bench.car.value = bench.car.value.copy(recirc = 1); bench.idle()
+        assertEquals(a.getString(R.string.rc_outer), recirc.contentDescription); assertFalse(recirc.isSelected); assertEquals(View.GONE, recircBadge.visibility)
+        recirc.performClick(); bench.idle()
+        assertEquals(0, bench.car.value.recirc); assertEquals(a.getString(R.string.rc_inner), recirc.contentDescription); assertTrue(recirc.isSelected); assertEquals(View.GONE, recircBadge.visibility)
+        recirc.performClick(); bench.idle()
+        assertEquals(2, bench.car.value.recirc); assertEquals(a.getString(R.string.rc_auto), recirc.contentDescription); assertTrue("Auto intake stays highlighted", recirc.isSelected); assertEquals(View.VISIBLE, recircBadge.visibility)
+        recirc.performClick(); bench.idle()
+        assertEquals(1, bench.car.value.recirc); assertEquals(a.getString(R.string.rc_outer), recirc.contentDescription); assertFalse(recirc.isSelected); assertEquals(View.GONE, recircBadge.visibility)
+
+        // ECO toggle
+        bench.car.value = bench.car.value.copy(ecoOn = false); bench.idle()
+        assertFalse(eco.isSelected)
+        eco.performClick(); bench.idle()
+        assertEquals(true, bench.car.value.ecoOn); assertTrue(eco.isSelected)
+        eco.performClick(); bench.idle()
+        assertEquals(false, bench.car.value.ecoOn); assertFalse(eco.isSelected)
+    }
+
+    /** Simple Home climate card long-press popup toggles the heated seats & steering wheel row live on equipped cars, and omits the toggle when unequipped. */
+    @Test fun heatingRowCanBeHiddenOnEquippedCar() {
+        fun climatePage(a: MainActivity): android.view.ViewGroup =
+            ((home(a).pane.view.getChildAt(0) as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup).let { panel ->
+                (panel.getChildAt(0) as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup
+            }
+        fun buttonRows(page: android.view.ViewGroup): List<android.view.ViewGroup> =
+            (0 until page.childCount).map { page.getChildAt(it) }
+                .filterIsInstance<android.view.ViewGroup>()
+                .filter { g -> g.childCount in 1..4 && (0 until g.childCount).all { g.getChildAt(it).isClickable } && at(g).top > 300 }
+        fun tempBox(page: android.view.ViewGroup): View = (page.getChildAt(0) as android.view.ViewGroup).getChildAt(1)
+        fun heatRow(root: View, a: android.content.Context): View? {
+            var v: View? = all(root).firstOrNull { it is TextView && it.text.toString() == a.getString(R.string.st_heated) }
+            while (v != null && v.tag != app.mg4dash.ui.Rows.TAG_ROW) v = v.parent as? View
+            return v
+        }
+
+        // 1) Equipped car: 2 rows by default; long-press on temperature opens climate OptionsPopup with the toggle
+        bench.reset()
+        org.robolectric.shadows.ShadowDialog.reset()
+        val a = bench.open { putInt("heated_seats", 1) }
+        assertTrue("enabled by default", prefs.simpleHeating)
+        var rows = buttonRows(climatePage(a))
+        assertEquals("2 rows when enabled", 2, rows.size)
+        assertEquals("100 dp row height with 2 rows", 100, rows[0].getChildAt(0).height)
+
+        assertTrue(tempBox(climatePage(a)).performLongClick())
+        bench.idle()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertTrue("popup shown", dialog.isShowing)
+        val row = heatRow(dialog.window!!.decorView, a)!!
+
+        // Toggle off: live refresh into 1-row 116 dp layout behind the popup
+        row.performClick(); bench.idle(); bench.layout(a)
+        assertFalse("toggled off", prefs.simpleHeating)
+        rows = buttonRows(climatePage(a))
+        assertEquals("1 row when hidden", 1, rows.size)
+        assertEquals("4 buttons on Row 1", 4, rows[0].childCount)
+        assertEquals("116 dp row height with 1 row", 116, rows[0].getChildAt(0).height)
+
+        // Toggle back on: live refresh back to 2 rows
+        row.performClick(); bench.idle(); bench.layout(a)
+        assertTrue("toggled back on", prefs.simpleHeating)
+        rows = buttonRows(climatePage(a))
+        assertEquals("2 rows restored", 2, rows.size)
+        dialog.dismiss()
+
+        // 2) Car without heated seats/wheel: toggle is NOT shown in the long-press popup
+        bench.reset()
+        org.robolectric.shadows.ShadowDialog.reset()
+        val aNoHeat = bench.open { putInt("heated_seats", 2) }
+        assertTrue(tempBox(climatePage(aNoHeat)).performLongClick())
+        bench.idle()
+        val dialogNoHeat = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertEquals("absent when car has no heating", null, heatRow(dialogNoHeat.window!!.decorView, aNoHeat))
+        dialogNoHeat.dismiss()
+
+        // 3) Standard TempCalibration.show() (used outside Simple Home): toggle is NOT shown even when equipped
+        org.robolectric.shadows.ShadowDialog.reset()
+        prefs.raw.edit().putInt("heated_seats", 1).commit()
+        app.mg4dash.ui.TempCalibration.show(a) {}; bench.idle()
+        val stdDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertEquals("absent in standard climate popup", null, heatRow(stdDialog.window!!.decorView, a))
+        stdDialog.dismiss()
     }
 }

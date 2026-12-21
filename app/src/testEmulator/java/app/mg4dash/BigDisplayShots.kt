@@ -174,8 +174,8 @@ class BigDisplayShots {
     /** The shortcuts menu, pulled down from the top. */
     @Test fun shortcutsMenu() {
         prefs.raw.edit().putBoolean("fullscreen", false).commit()
-        // With the Large display and Profile tiles (steps 8 and 11)
-        prefs.shortcutTiles = listOf("fog", "power", "esp", "aids", "big", "profile")
+        // With the Profile tile (step 11)
+        prefs.shortcutTiles = listOf("fog", "power", "esp", "aids", "defrost", "profile")
         app.mg4dash.ui.ShortcutsPanel.init(RuntimeEnvironment.getApplication())
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get(); idle()
         val cb = a.window.callback

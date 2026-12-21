@@ -65,9 +65,10 @@ class MaintenanceGuardTest {
     }
 
     @Test fun noBarsClaimedInMaintenance() {
-        val out = EmbeddedApp.claimsNow(false, "app.mg4dash", true, "com.maps", true, true)
-        assertTrue(out.isNotEmpty())
-        assertTrue(EmbeddedApp.claimsNow(true, "app.mg4dash", true, "com.maps", true, true).isEmpty())
+        for (f in app.mg4dash.system.Firmware.Family.values()) {
+            assertTrue(EmbeddedApp.claimsNow(false, "app.mg4dash", true, "com.maps", true, f).isNotEmpty())
+            assertTrue(EmbeddedApp.claimsNow(true, "app.mg4dash", true, "com.maps", true, f).isEmpty())
+        }
     }
 
     @Test fun carsAutomaticBrightnessBackInMaintenance() {

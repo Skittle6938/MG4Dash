@@ -436,7 +436,6 @@
     <string name="st_style_simple">Eenvoudig</string>
     <string name="st_style_big">Groot scherm</string>
     <string name="st_style_standard">Standaard</string>
-    <string name="sc_big">Groot scherm</string>
     <string name="big_more">Meer</string>
     <string name="st_style_desc">Eenvoudig: drie kolommen. Aan de bestuurderskant klimaat, rijden en energie; in het midden het laden, Android Auto, de volgende afslag of de voorspelling, met daaronder de tijd, de verbindingen en het weer; aan de andere kant de media met daaronder drie snelkoppelingen (houd er een ingedrukt om die te kiezen). De wijziging geldt zodra je terugkeert naar het startscherm.</string>
     <string name="en_heating">ACCUVERWARMING</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Pauzeert het afspelen wanneer de auto READY verlaat.</string>
     <string name="dock_conn_disabled">%1$s uitgeschakeld: de telefoon maakt geen verbinding meer. Nogmaals lang drukken om te herstellen.</string>
     <string name="dock_conn_enabled">%1$s hersteld</string>
-    <string name="dock_conn_off">%1$s is uitgeschakeld: de tegel Android Auto loskoppelen in het snelmenu herstelt het.</string>
     <string name="tu_welcome_t">Welkom bij MG4Dash</string>
     <string name="tu_welcome_1">De belangrijkste gebaren, in een paar stappen.</string>
     <string name="tu_home_t">MG4Dash als startscherm</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">Eén pedaal</string>
     <string name="sc_clim">Klimaat</string>
     <string name="sc_screen">Scherm uit</string>
-    <string name="sc_aa">Android Auto loskoppelen</string>
     <string name="sc_v2l">V2L-stopcontact</string>
     <string name="sc_doors">Deuren</string>
     <string name="sc_charge_lock">Laadstekkerslot</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Vergrendeld</string>
     <string name="sc_unlocked">Ontgrendeld</string>
     <string name="sc_connected">Verbonden</string>
-    <string name="sc_cut">Losgekoppeld</string>
     <string name="tu_shortcuts_t">Snelmenu</string>
     <string name="tu_shortcuts_1">Eén vinger omlaag vanaf de bovenrand van het scherm, op elk scherm en over andere apps.</string>
     <string name="tu_shortcuts_2">Houd het menu ingedrukt om snelkoppelingen te kiezen en te verplaatsen.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Druk en temperatuur bij elk wiel.</string>
     <string name="cc_opt_temps">Bandentemperaturen</string>
     <string name="cc_opt_temps_desc">Onder de druk van elke band.</string>
+    <string name="cc_tyre_left">L</string>
+    <string name="cc_tyre_right">R</string>
     <string name="st_clim_start">Klimaat bij het starten</string>
     <string name="st_clim_start_desc">Ingesteld zodra de auto klaar is. Het startprofiel gaat voor als het het klimaat instelt.</string>
     <string name="st_clim_start_nothing">Niets doen</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Accu, bereik, deze rit</string>
     <string name="sh_start">Pagina bij het starten</string>
     <string name="sh_start_desc">Wordt getoond als de auto start</string>
+    <string name="sh_heating_desc">Tonen op de klimaatkaart</string>
     <string name="sh_more">Meer</string>
     <string name="sh_trip">Deze rit</string>
     <string name="sh_limit">Laadlimiet %1$d %%</string>

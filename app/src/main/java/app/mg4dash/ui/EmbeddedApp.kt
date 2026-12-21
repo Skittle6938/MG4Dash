@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
+import app.mg4dash.system.Firmware
 import app.mg4dash.system.ImmersiveMode
 import app.mg4dash.system.ImmersivePolicy
 import app.mg4dash.system.Log
@@ -154,20 +155,21 @@ object EmbeddedApp {
 
     /**
      * What MG4Dash claims in policy_control: itself and the map's app in full, the SAIC phone's call window (17/11: it
-     * does not ask for full screen, so the top bar came back over home for the whole call), and SystemUI in the status
-     * filter for the steering wheel's climate pop-up (30/11: its window carries FLAG_FORCE_NOT_FULLSCREEN, which
-     * brought the top bar back; PolicyControl takes that flag off), only where MG4Dash's pop-up overlay is for this
-     * SystemUI. Nothing out of full screen.
+     * does not ask for full screen, so the top bar came back over home for the whole call), and SystemUI for the
+     * steering wheel's climate pop-up across all firmwares: in the status filter on A9 (30/11: HvacLargeDialogImplEH32
+     * carries FLAG_FORCE_NOT_FULLSCREEN, which brought the top bar back; PolicyControl takes that flag off without
+     * touching the navigation filter), and in full on legacy _P firmwares (SWI68/SWI133/SWI165: HvacControlDialog
+     * also brought SAIC's side NavigationBar back). Nothing out of full screen.
      */
     /** [claims], or nothing in maintenance mode. */
-    internal fun claimsNow(maintenance: Boolean, self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, popupOverlay: Boolean) =
-        if (maintenance) emptyMap() else claims(self, fullscreen, mapPkg, callBarHidden, popupOverlay)
+    internal fun claimsNow(maintenance: Boolean, self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, family: Firmware.Family = Firmware.Family.A9) =
+        if (maintenance) emptyMap() else claims(self, fullscreen, mapPkg, callBarHidden, family)
 
-    internal fun claims(self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, popupOverlay: Boolean): Map<String, Set<ImmersiveMode>> = buildMap {
+    internal fun claims(self: String, fullscreen: Boolean, mapPkg: String?, callBarHidden: Boolean, family: Firmware.Family = Firmware.Family.A9): Map<String, Set<ImmersiveMode>> = buildMap {
         if (!fullscreen) return@buildMap
         if (mapPkg != null) { put(self, setOf(ImmersiveMode.FULL)); put(mapPkg, setOf(ImmersiveMode.FULL)) }
         if (callBarHidden) put(SAIC_PHONE, setOf(ImmersiveMode.FULL))
-        if (popupOverlay) put(SYSTEMUI, setOf(ImmersiveMode.STATUS))
+        put(SYSTEMUI, setOf(if (family == Firmware.Family.LEGACY) ImmersiveMode.FULL else ImmersiveMode.STATUS))
     }
 
     /**
@@ -205,7 +207,7 @@ object EmbeddedApp {
         val self = ImmersivePolicy.MG4DASH
         val prefs = app.mg4dash.system.Prefs(context)
         // Nothing claimed in maintenance mode: MG4Dash's own entries taken out of policy_control (06/12)
-        val wanted = claimsNow(release || releasing || prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, app.mg4dash.system.HvacPopupOverlay.fits(context))
+        val wanted = claimsNow(release || releasing || prefs.valetMode, self, prefs.fullscreen, pkg, prefs.callBarHidden, Firmware.family)
         val cr = context.contentResolver
         fun get(name: String) = android.provider.Settings.Global.getString(cr, name)?.ifEmpty { null }
         // A refused write stops the pass, the tracking keys as they are: the re-read takes over

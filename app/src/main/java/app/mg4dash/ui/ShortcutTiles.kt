@@ -39,10 +39,7 @@ object ShortcutTiles {
         CHARGE_LOCK("charge_lock", R.drawable.ic_sc_charge_lock, R.string.sc_charge_lock),
         V2L("v2l", R.drawable.ic_sc_v2l, R.string.sc_v2l),
         SCREEN("screen", R.drawable.ic_sc_screen, R.string.sc_screen),
-        AA("aa", R.drawable.ic_sc_aa, R.string.sc_aa),
         ADB("adb", R.drawable.ic_sc_adb, R.string.sc_adb),
-        /** Grand affichage on and off (study v4, step 8): back to the style used before it. */
-        BIG("big", R.drawable.ic_sc_big, R.string.sc_big),
         /** The profiles (step 11): with two, a touch goes to the other; from three, it opens the list. */
         PROFILE("profile", R.drawable.ic_sc_profile, R.string.sc_profile),
         /** Towing mode (#214): only on a car with parking sensors, as the stock settings app ([app.mg4dash.car.TowingMode]). */
@@ -158,9 +155,7 @@ object ShortcutTiles {
             Tile.V2L -> if (!CarBridge.chargeControl) Shown("", false, false) else onOff(VehicleState.isDischarging(s))
             Tile.SCREEN -> Shown("", false)
             Tile.ADB -> onOff(app.mg4dash.system.AdbSwitch.on(context))
-            Tile.BIG -> onOff(Prefs(context).homeStyle == Prefs.STYLE_BIG)
             Tile.PROFILE -> Shown(app.mg4dash.system.Profiles.current(context).name, false)
-            Tile.AA -> app.mg4dash.system.ConnectionToggle.isOff(context).let { Shown(t(if (it) R.string.sc_cut else R.string.sc_connected), it) }
             Tile.TOWING -> if (!app.mg4dash.car.TowingMode.offered()) Shown("", false, false) else onOff(app.mg4dash.car.TowingMode.read()).let { s ->
                 // A trailer the car handles itself: the stock switch is locked
                 if (s.available && app.mg4dash.car.TowingMode.lockedNow()) Shown(t(R.string.sc_trailer_attached), true, disabled = true) else s
@@ -207,7 +202,7 @@ object ShortcutTiles {
     fun lit(tile: Tile, s: Shown?): Boolean {
         if (s == null || !s.available || s.state.isEmpty() || s.disabled) return false
         return when (tile) {
-            Tile.ESP, Tile.DOORS, Tile.AA -> !s.inverted
+            Tile.ESP, Tile.DOORS -> !s.inverted
             Tile.AIDS -> s.level != 0
             Tile.MODE, Tile.REGEN, Tile.POWER, Tile.SCREEN, Tile.PROFILE -> false
             else -> s.inverted
@@ -298,15 +293,14 @@ object ShortcutTiles {
         val inv = cur.inverted
         return when (tile) {
             // inverted = on
-            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.BIG, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH, Tile.RADAR ->
+            Tile.FOG, Tile.DEFROST, Tile.ONE_PEDAL, Tile.CLIMATE, Tile.BATTERY_HEAT, Tile.WHEEL_HEAT, Tile.V2L, Tile.TOWING, Tile.WIFI, Tile.BLUETOOTH, Tile.RADAR ->
                 Shown(t(if (!inv) R.string.sc_on else R.string.sc_off), !inv)
             // inverted = off (unusual)
             Tile.ESP -> Shown(t(if (inv) R.string.sc_active else R.string.sc_inactive), !inv)
             // inverted = unlocked
             Tile.DOORS -> Shown(t(if (inv) R.string.sc_locked else R.string.sc_unlocked), !inv)
-            // inverted = locked; Android Auto: inverted = cut
+            // inverted = locked
             Tile.CHARGE_LOCK -> Shown(t(if (!inv) R.string.sc_locked else R.string.sc_unlocked), !inv)
-            Tile.AA -> Shown(t(if (!inv) R.string.sc_cut else R.string.sc_connected), !inv)
             Tile.SEAT_HEAT_L, Tile.SEAT_HEAT_R -> seat(context, nextSeatHeat(cur.level ?: 0))
             else -> null
         }
@@ -381,15 +375,9 @@ object ShortcutTiles {
             Tile.CHARGE_LOCK -> { val locked = shown?.inverted ?: return null; CarBridge.setChargeLock(!locked) }
             Tile.V2L -> if (shown?.inverted ?: VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
             Tile.SCREEN -> activity.startActivity(Intent(activity, ScreenOffActivity::class.java).apply { if (activity !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-            Tile.AA -> app.mg4dash.system.ConnectionToggle.toggle(activity) { }
             // ADB: on only (adbutil has no off either; the car's next start switches it off)
             Tile.ADB -> if (shown?.inverted == true) { Toasts.show(activity, R.string.sc_adb_already); return null }
                 else app.mg4dash.system.AdbSwitch.enable(activity, "shortcuts menu")
-            // Home and the open screens rebuild with the mode (theme signature); MG4Radio is told
-            Tile.BIG -> {
-                HomeSlots.toggleBig(Prefs(activity)); Themes.publish(activity)
-                if (activity is Activity && !activity.isFinishing) main.post { Themes.recreateSmooth(activity) }
-            }
             Tile.PROFILE -> {
                 val list = app.mg4dash.system.Profiles.list(activity)
                 val cur = app.mg4dash.system.Profiles.current(activity)

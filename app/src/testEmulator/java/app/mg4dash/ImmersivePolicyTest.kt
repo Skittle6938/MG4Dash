@@ -134,16 +134,34 @@ class ImmersivePolicyTest {
         assertEquals("immersive.full=$D,$tel:immersive.status=$D,$tel,$sys", v.policy)
     }
 
-    /** What MG4Dash claims (30/11): SystemUI in the status filter only with the pop-up overlay and in full screen. */
-    @Test fun `13c SystemUI reclamee seulement avec l overlay du popup`() {
+    /** What MG4Dash claims for SystemUI across all firmwares: STATUS on A9/unknown, FULL on legacy _P, nothing out of full screen. */
+    @Test fun `13c SystemUI reclamee selon la famille de firmware`() {
         val sys = app.mg4dash.ui.EmbeddedApp.SYSTEMUI
-        fun c(full: Boolean, overlay: Boolean) = app.mg4dash.ui.EmbeddedApp.claims(D, full, "com.map", false, overlay)
-        assertEquals(setOf(app.mg4dash.system.ImmersiveMode.STATUS), c(true, true)[sys])
-        assertEquals("no pop-up overlay", null, c(true, false)[sys])
-        assertEquals("not in full screen: nothing at all", emptyMap<String, Set<app.mg4dash.system.ImmersiveMode>>(), c(false, true))
+        fun c(full: Boolean, family: app.mg4dash.system.Firmware.Family) =
+            app.mg4dash.ui.EmbeddedApp.claims(D, full, "com.map", false, family)
+        assertEquals(setOf(app.mg4dash.system.ImmersiveMode.STATUS), c(true, app.mg4dash.system.Firmware.Family.A9)[sys])
+        assertEquals(setOf(app.mg4dash.system.ImmersiveMode.FULL), c(true, app.mg4dash.system.Firmware.Family.LEGACY)[sys])
+        assertEquals(setOf(app.mg4dash.system.ImmersiveMode.STATUS), c(true, app.mg4dash.system.Firmware.Family.UNKNOWN)[sys])
+        for (f in app.mg4dash.system.Firmware.Family.values())
+            assertEquals("not in full screen ($f): nothing at all", emptyMap<String, Set<app.mg4dash.system.ImmersiveMode>>(), c(false, f))
         // Taken back when no longer wanted
         val v = Voiture().passe(D, "$D,$sys/status").passe(D, D)
         assertFalse(v.policy.orEmpty().contains(sys))
+    }
+
+    /** Legacy _P firmwares (SWI68/133/165): SystemUI in full merges cleanly with MG4Control and releases on maintenance/uninstall. */
+    @Test fun `13d SystemUI en full sur firmware legacy avec MG4Control`() {
+        val sys = app.mg4dash.ui.EmbeddedApp.SYSTEMUI
+        val tel = app.mg4dash.ui.EmbeddedApp.SAIC_PHONE
+        val v = Voiture().passe(C, "A").passe(D, "$tel,$sys")
+        assertEquals("immersive.full=A,$tel,$sys", v.policy)
+        v.passe(D, null)
+        assertEquals("immersive.full=A", v.policy)
+        // With MG4Control claiming a partial status mode alongside MG4Dash claiming SystemUI in full
+        val w = Voiture().passe(C, "W/status").passe(D, "$tel,$sys")
+        assertEquals("immersive.full=$tel,$sys:immersive.status=W,$tel,$sys", w.policy)
+        w.passe(D, null)
+        assertEquals("immersive.status=W", w.policy)
     }
 
     @Test fun `14 changement de mode`() {

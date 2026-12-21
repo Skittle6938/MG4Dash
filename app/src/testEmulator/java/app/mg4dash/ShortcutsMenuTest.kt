@@ -256,4 +256,30 @@ class ShortcutsMenuTest {
         prefs.heatedSeats = 1
         assertTrue(CarBridge.heatingShown(ctx))
     }
+
+    /** Big Display and Cut Android Auto tiles are removed from dropdown & shortcuts, safely filtered from saved prefs, and cut AA is restored. */
+    @Test fun removedBigAndAndroidAutoTilesAbsentAndFiltered() {
+        assertFalse(Tile.values().any { it.id == "big" || it.id == "aa" })
+        prefs.shortcutTiles = listOf("fog", "big", "aa", "esp")
+        assertEquals(listOf(Tile.FOG, Tile.ESP), ShortcutTiles.chosen(prefs))
+        prefs.raw.edit().putString("sc_100", "menu|big").putString("sc_101", "menu|aa").commit()
+        assertEquals(app.mg4dash.shortcuts.Shortcuts.Slot.Empty, app.mg4dash.shortcuts.Shortcuts.get(prefs, 100))
+        assertEquals(app.mg4dash.shortcuts.Shortcuts.Slot.Empty, app.mg4dash.shortcuts.Shortcuts.get(prefs, 101))
+        // Panel builds cleanly in normal and edit mode with legacy saved ids
+        val decor = FrameLayout(ctx)
+        val panel = ShortcutsPanel.Panel(ctx, null, decor)
+        fun views(v: View): Sequence<View> = sequence {
+            yield(v); if (v is ViewGroup) for (i in 0 until v.childCount) yieldAll(views(v.getChildAt(i)))
+        }
+        views(decor).first { it.isLongClickable }.performLongClick()
+        assertTrue(panel.editMode)
+        // Safety restore: a package previously disabled by ConnectionToggle is re-enabled and connectionOff cleared
+        val pkg = ctx.packageName
+        ctx.packageManager.setApplicationEnabledSetting(pkg, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0)
+        prefs.connectionOff = pkg
+        assertTrue(app.mg4dash.system.ConnectionToggle.isOff(ctx, pkg))
+        app.mg4dash.system.ConnectionToggle.restore(ctx)
+        assertFalse(app.mg4dash.system.ConnectionToggle.isOff(ctx, pkg))
+        assertEquals(null, prefs.connectionOff)
+    }
 }

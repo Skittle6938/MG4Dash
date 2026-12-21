@@ -471,7 +471,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         private fun actNow(tile: Tile) {
             // The new state at once, as the climate buttons; the car's reading confirms it
             ShortcutTiles.act(ctx, tile, lastShown[tile])?.let { now -> lastShown[tile] = now; tileViews[tile]?.show(now); onNow?.invoke(now) }
-            if (tile == Tile.SCREEN || tile == Tile.AA) close(now = false)
+            if (tile == Tile.SCREEN) close(now = false)
             else { main.postDelayed({ refresh() }, 700); main.postDelayed({ refresh() }, 1_800) }
         }
 

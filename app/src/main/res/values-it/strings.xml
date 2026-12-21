@@ -436,7 +436,6 @@
     <string name="st_style_simple">Semplice</string>
     <string name="st_style_big">Visualizzazione grande</string>
     <string name="st_style_standard">Standard</string>
-    <string name="sc_big">Visualizzazione grande</string>
     <string name="big_more">Altro</string>
     <string name="st_style_desc">Semplice: tre colonne. Dal lato guida, il clima, la guida e l\'energia; al centro, la ricarica, Android Auto, la prossima svolta o le previsioni, con l\'ora, le connessioni e il meteo sotto; dall\'altro lato, la multimedia con tre scorciatoie sotto (tieni premuto per sceglierle). La modifica vale al ritorno alla home.</string>
     <string name="en_heating">RISCALDAMENTO BATTERIA</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Mette in pausa la riproduzione quando l\'auto esce da READY.</string>
     <string name="dock_conn_disabled">%1$s disattivato: il telefono non si collegherà più. Tieni premuto di nuovo per ripristinarlo.</string>
     <string name="dock_conn_enabled">%1$s ripristinato</string>
-    <string name="dock_conn_off">%1$s è disattivato: la casella Interrompi Android Auto del menu scorciatoie lo ripristina.</string>
     <string name="tu_welcome_t">Benvenuto in MG4Dash</string>
     <string name="tu_welcome_1">I gesti principali, in pochi passaggi.</string>
     <string name="tu_home_t">MG4Dash come schermata iniziale</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">Un pedale</string>
     <string name="sc_clim">Clima</string>
     <string name="sc_screen">Spegni lo schermo</string>
-    <string name="sc_aa">Interrompi Android Auto</string>
     <string name="sc_v2l">Presa V2L</string>
     <string name="sc_doors">Porte</string>
     <string name="sc_charge_lock">Blocco presa</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Bloccato</string>
     <string name="sc_unlocked">Sbloccato</string>
     <string name="sc_connected">Connesso</string>
-    <string name="sc_cut">Interrotto</string>
     <string name="tu_shortcuts_t">Menu scorciatoie</string>
     <string name="tu_shortcuts_1">Un dito verso il basso dal bordo superiore dello schermo, su tutte le schermate e sopra le altre app.</string>
     <string name="tu_shortcuts_2">Tieni premuto il menu per scegliere e spostare le scorciatoie.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Pressione e temperatura a ogni ruota.</string>
     <string name="cc_opt_temps">Temperature degli pneumatici</string>
     <string name="cc_opt_temps_desc">Sotto la pressione di ogni pneumatico.</string>
+    <string name="cc_tyre_left">SX</string>
+    <string name="cc_tyre_right">DX</string>
     <string name="st_clim_start">Clima all\'avvio</string>
     <string name="st_clim_start_desc">Impostato quando l\'auto è pronta. Il profilo di avvio ha la precedenza se imposta il clima.</string>
     <string name="st_clim_start_nothing">Non fare nulla</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Batteria, autonomia, questo viaggio</string>
     <string name="sh_start">Pagina all\'avvio</string>
     <string name="sh_start_desc">Mostrata all\'avvio dell\'auto</string>
+    <string name="sh_heating_desc">Mostra nella scheda climatizzazione</string>
     <string name="sh_more">Altro</string>
     <string name="sh_trip">Questo viaggio</string>
     <string name="sh_limit">Limite ricarica %1$d %%</string>

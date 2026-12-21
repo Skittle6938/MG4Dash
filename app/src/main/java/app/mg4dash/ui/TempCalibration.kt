@@ -12,8 +12,13 @@ import app.mg4dash.system.Prefs
  */
 object TempCalibration {
     /** The climate's settings in one window (24/11: the calibration was a menu of its own): the long press on the temperature. */
-    fun show(activity: Activity, onChange: () -> Unit) =
-        OptionsPopup(activity, activity.getString(R.string.clim_settings_title), R.drawable.ic_fan).also { addTo(activity, it, onChange) }.show()
+    fun show(activity: Activity, onChange: () -> Unit) = show(activity, onChange, null)
+
+    fun show(activity: Activity, onChange: () -> Unit, extra: (OptionsPopup.() -> Unit)?) =
+        OptionsPopup(activity, activity.getString(R.string.clim_settings_title), R.drawable.ic_fan).also {
+            addTo(activity, it, onChange)
+            extra?.invoke(it)
+        }.show()
 
     /** In Simple the intermittent A/C has its own row, separate from the display options. */
     fun showOptions(activity: Activity, onChange: () -> Unit) =

@@ -436,7 +436,6 @@
     <string name="st_style_simple">Jednoduché</string>
     <string name="st_style_big">Velké zobrazení</string>
     <string name="st_style_standard">Standardní</string>
-    <string name="sc_big">Velké zobrazení</string>
     <string name="big_more">Více</string>
     <string name="st_style_desc">Jednoduché: tři sloupce. Na straně řidiče klimatizace, jízda a energie; uprostřed nabíjení, Android Auto, další odbočka nebo předpověď, pod nimi čas, připojení a počasí; na druhé straně média a pod nimi tři zkratky (vyberete je podržením). Změna se projeví po návratu na domovskou obrazovku.</string>
     <string name="en_heating">OHŘEV BATERIE</string>
@@ -928,7 +927,6 @@
     <string name="st_pause_ready_desc">Pozastaví přehrávání, když auto opustí režim READY.</string>
     <string name="dock_conn_disabled">%1$s zakázáno: telefon se už nepřipojí. Dalším dlouhým stiskem obnovíte.</string>
     <string name="dock_conn_enabled">%1$s obnoveno</string>
-    <string name="dock_conn_off">%1$s je zakázáno: obnovíte ho dlaždicí Přerušit Android Auto v nabídce zkratek.</string>
     <string name="tu_welcome_t">Vítejte v MG4Dash</string>
     <string name="tu_welcome_1">Hlavní gesta v několika krocích.</string>
     <string name="tu_home_t">MG4Dash jako domovská obrazovka</string>
@@ -1090,7 +1088,6 @@
     <string name="sc_one_pedal">Jeden pedál</string>
     <string name="sc_clim">Klimatizace</string>
     <string name="sc_screen">Vypnout displej</string>
-    <string name="sc_aa">Odpojit Android Auto</string>
     <string name="sc_v2l">Zásuvka V2L</string>
     <string name="sc_doors">Dveře</string>
     <string name="sc_charge_lock">Zámek nabíjení</string>
@@ -1106,7 +1103,6 @@
     <string name="sc_locked">Zamčeno</string>
     <string name="sc_unlocked">Odemčeno</string>
     <string name="sc_connected">Připojeno</string>
-    <string name="sc_cut">Odpojeno</string>
     <string name="tu_shortcuts_t">Nabídka zkratek</string>
     <string name="tu_shortcuts_1">Jedním prstem dolů od úplného horního okraje obrazovky, na každé obrazovce i přes ostatní aplikace.</string>
     <string name="tu_shortcuts_2">Podržením nabídky vyberete a přesunete zkratky.</string>
@@ -1896,6 +1892,8 @@
     <string name="flow_opt_tyres_desc">Tlak a teplota u každého kola.</string>
     <string name="cc_opt_temps">Teploty pneumatik</string>
     <string name="cc_opt_temps_desc">Pod tlakem každé pneumatiky.</string>
+    <string name="cc_tyre_left">L</string>
+    <string name="cc_tyre_right">P</string>
     <string name="st_clim_start">Klimatizace při startu</string>
     <string name="st_clim_start_desc">Nastaví se, jakmile je vůz připraven. Startovací profil má přednost, pokud klimatizaci nastavuje.</string>
     <string name="st_clim_start_nothing">Nic nedělat</string>
@@ -2001,6 +1999,7 @@
     <string name="sh_energy_sub">Baterie, dojezd, tato jízda</string>
     <string name="sh_start">Stránka při startu</string>
     <string name="sh_start_desc">Zobrazí se při startu vozu</string>
+    <string name="sh_heating_desc">Zobrazit na kartě klimatizace</string>
     <string name="sh_more">Více</string>
     <string name="sh_trip">Tato jízda</string>
     <string name="sh_limit">Limit nabití %1$d %%</string>
