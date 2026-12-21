@@ -56,9 +56,9 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 |---|---|---|
 | SWI69 | Tested daily by the author | Everything works, including [MG4Radio](https://github.com/Skittle6938/MG4Radio), which replaces the stock radio. |
 | SWI131, SWI132, SWI173 | Beta, same car access as SWI69 | SWI173 reported in [#33](https://github.com/Skittle6938/MG4Dash/issues/33) and [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
-| SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. MG4Radio offered after a warning, beside the stock radio. |
-| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68. |
-| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. MG4Radio tested on SWI165 R11, beside the stock radio. |
+| SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. MG4Radio takes the place of the stock radio (confirmed by users on R46, R59 and R67). |
+| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68 (confirmed by a user). |
+| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. On R11, MG4Radio takes the place of the stock radio: FM and the steering wheel are confirmed, DAB+ was reworked since and awaits a report. |
 | SWI181 | Reported by a user ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Not identified by name yet: each feature is used if the car answers it; the climate answers through the old SDK, as on SWI68. |
 | Others | Not tested | Send the compatibility report (below) to help support it. |
 
@@ -68,7 +68,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 - **Charge limit**: shown only where the car applies it itself. MG4Dash cannot stop a charge for the car: it is shut down when the car is locked.
 - **Connection bars** (mobile network) need a readable T-box, so they are missing on older firmwares.
 - **Old firmwares** (SWI68, SWI133, SWI165): the stock launcher opens its own climate screen; MG4Dash can come back in front of it (climate card options).
-- **MG4Radio** replaces the stock radio on SWI69; on SWI68, SWI133 and SWI165 it runs beside the stock radio, which takes over again in maintenance mode. On SWI68 and SWI133, its own setting *Replace the stock radio* puts it in the stock radio's place; MG4Dash then leaves it on in maintenance mode, and uninstalling it puts the stock radio back. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
+- **MG4Radio** replaces the stock radio. On SWI69 it installs over it. On SWI68, SWI133 and SWI165 R11, where the stock radio is another app, it takes its place by itself from 1.6.5-beta.20 on: the top bar, the cluster and the steering wheel then show and control MG4Radio, and the screen asks once for a restart. Its setting *Replace the stock radio* turns this off, and uninstalling it puts the stock radio back. Where it does not know the car's radio, it runs beside it, and MG4Dash switches it off in maintenance mode. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
 - **Recent web engine** (for the web app card): offered on the firmwares where it can replace the car's own.
 
 All known MG4 firmwares share the screen and the system signature, so the same APK installs on every one of them.
@@ -384,7 +384,7 @@ Open it from the Vehicle page or with a long press on play / pause. The car is s
 
 ![Phone page](docs/screenshots/phone.png)
 
-Recent calls, contacts with search and a keypad, from the phone connected over Bluetooth. The stock in-call screen is kept. In three panes, the page also shows the call itself: *Answer* and *Decline* while it rings, then *Hang up* and its duration. A search with digits looks in the numbers and in the names. On SWI68 and similar firmwares, a call started from MG4Dash opens the car's own call screen, and during a call a red banner at the top of the home screen and the pages shows the caller's name or number with a hang-up button; touch it to go back to the call screen.
+Recent calls, contacts with search and a keypad, from the phone connected over Bluetooth. Numbers are written the way the car's country does. On SWI69 and the firmwares with the same phone app, a call placed from MG4Dash keeps its page in front, the car's own call window reduced to its small card; an incoming call opens the car's call screen. In three panes, the page also shows the call itself: *Answer* and *Decline* while it rings, then *Hang up* and its duration. A search with digits looks in the numbers and in the names. On SWI68 and similar firmwares, a call started from MG4Dash opens the car's own call screen, and during a call a red banner at the top of the home screen and the pages shows the caller's name or number with a hang-up button; touch it to go back to the call screen.
 
 ### Trips
 
@@ -543,14 +543,14 @@ It is drawn by MG4Dash over the picture, so it shows with Google Maps, Waze or a
 
 ## Updates, backups and companion apps
 
-**Updates** (Settings › **System**): one line each for MG4Dash, MG4Radio and MG4Link, with the installed version. *Check for updates* checks the three at once; a line with something new gets its *Install* button, which shows the release notes and installs, also while driving (only maintenance mode blocks it). *Check automatically* (on by default) looks every day while *Include beta versions* is on (the default), or once a week without it. A new official release is also offered on the home screen. If GitHub's release list misses a new release, the newest tag is used instead. A download cut by the network goes on where it stopped; *Try again* after a failure checks GitHub afresh. With *Updates on Wi-Fi only* (in the *4G data* window), checks and downloads wait for the Wi-Fi. The published app is shrunk with R8 and its pictures and sounds are compressed: about 16 MB.
+**Updates** (Settings › **System**): one line each for MG4Dash, MG4Radio and MG4Link, with the installed version. *Check for updates* checks the three at once; a line with something new gets its *Install* button, which shows the release notes and installs, also while driving (only maintenance mode blocks it). *Check automatically* (on by default) looks every day while *Include beta versions* is on (the default), or once a week without it. A new official release is also offered on the home screen. If GitHub's release list misses a new release, the newest tag is used instead. A download cut by the network goes on where it stopped; *Try again* after a failure checks GitHub afresh. With *Updates on Wi-Fi only* (in the *4G data* window), checks and downloads wait for the Wi-Fi. The published app is shrunk with R8 and its pictures and sounds are compressed: about 15 MB.
 
 **Settings backup** (Settings › **System**): *Save to the USB stick* writes every setting, the profiles, the startup sound, the background pictures and the web addresses to `mg4dash_settings_YYYYMMDD_HHMM.json` at the root of the stick. *Include the history* (on by default) adds the trips, consumption and battery health (not the charge history, which stays on the head unit); *Include the Home Assistant token* adds the token, in plain text. *Restore…* lists the backups on the stick; MG4Dash replaces its settings and restarts.
 
 <details>
 <summary>MG4Radio, the recent web engine and uninstalling</summary>
 
-- **[MG4Radio](https://github.com/Skittle6938/MG4Radio)** is the radio redesigned in the MG4Dash style. It installs from the same page and replaces the stock radio. It is tested on SWI69 and SWI165 R11; on other firmwares it is offered after a warning, unless the car's radio cannot be replaced. Restart the head unit afterwards by holding Home about 20 s.
+- **[MG4Radio](https://github.com/Skittle6938/MG4Radio)** is the radio redesigned in the MG4Dash style. It installs from the same page and replaces the stock radio. It is tested on SWI69, SWI68, SWI133 and SWI165 R11 (on SWI68 and SWI133, from 1.6.5-beta.20 on); on other firmwares it is offered after a warning, unless the car's radio cannot be replaced. Restart the head unit afterwards by holding Home about 20 s.
 - **Recent web engine**: a further line installs Chromium 138 over the car's own WebView (Chromium 66), so that today's sites open in the web app card (ABRP, Waze…). It is a 243 MB download from [MG4Dash-WebView](https://github.com/Skittle6938/MG4Dash-WebView), best over Wi-Fi. *Back to the original* puts the car's engine back; site data is lost either way.
 - **Uninstall**: *Uninstall MG4Dash, MG4Radio or MG4Link…* on the same page, then *Hold to uninstall*. For MG4Dash, it puts the SAIC home back first, then removes MG4Dash, its rescue app and all its settings; MG4Radio and MG4Link stay installed. Reinstalling MG4Dash afterwards means a [first install](#install-mg4dash) again, from a USB stick.
 

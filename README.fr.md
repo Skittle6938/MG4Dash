@@ -56,9 +56,9 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 |---|---|---|
 | SWI69 | Testé chaque jour par l'auteur | Tout fonctionne, y compris [MG4Radio](https://github.com/Skittle6938/MG4Radio), qui remplace la radio d'origine. |
 | SWI131, SWI132, SWI173 | Bêta, même accès voiture que SWI69 | SWI173 signalé dans [#33](https://github.com/Skittle6938/MG4Dash/issues/33) et [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
-| SWI68 | Bêta, testé par des utilisateurs ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Clim, charge, V2L, radio et aides à la conduite via le SDK du launcher d'origine. MG4Radio proposée après un avertissement, à côté de la radio d'origine. |
-| SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. MG4Radio comme sur SWI68. |
-| SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. MG4Radio testée sur SWI165 R11, à côté de la radio d'origine. |
+| SWI68 | Bêta, testé par des utilisateurs ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Clim, charge, V2L, radio et aides à la conduite via le SDK du launcher d'origine. MG4Radio prend la place de la radio d'origine (confirmé par des utilisateurs sur R46, R59 et R67). |
+| SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. MG4Radio comme sur SWI68 (confirmé par un utilisateur). |
+| SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. Sur R11, MG4Radio prend la place de la radio d'origine : la FM et le volant sont confirmés, le DAB+ a été refait depuis et attend un retour. |
 | SWI181 | Signalé par un utilisateur ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Pas encore reconnu par son nom : chaque fonction sert si la voiture y répond ; la clim répond par l'ancien SDK, comme sur SWI68. |
 | Autres | Non testé | Envoyez le rapport de compatibilité (ci-dessous) pour aider à le prendre en charge. |
 
@@ -68,7 +68,7 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 - **Limite de charge** : affichée seulement là où la voiture l'applique elle-même. MG4Dash ne peut pas arrêter une charge à la place de la voiture : il est éteint quand la voiture est verrouillée.
 - **Barres de réseau mobile** : il faut une T-box lisible, elles manquent donc sur les anciens firmwares.
 - **Anciens firmwares** (SWI68, SWI133, SWI165) : le launcher d'origine ouvre son propre écran clim ; MG4Dash peut revenir devant (réglages de la carte clim).
-- **MG4Radio** remplace la radio d'origine sur SWI69 ; sur SWI68, SWI133 et SWI165, elle tourne à côté de la radio d'origine, qui reprend la main en mode Entretien. Sur SWI68 et SWI133, son propre réglage *Remplacer la radio d'origine* la met à la place de la radio d'origine ; MG4Dash la laisse alors allumée en mode Entretien, et sa désinstallation remet la radio d'origine. Elle n'est refusée que là où Android ne peut pas l'accepter (une radio plus récente, ou signée avec une autre clé).
+- **MG4Radio** remplace la radio d'origine. Sur SWI69, elle s'installe par-dessus. Sur SWI68, SWI133 et SWI165 R11, où la radio d'origine est une autre appli, elle prend sa place toute seule à partir de la 1.6.5-beta.20 : la barre du haut, le combiné et le volant montrent et commandent alors MG4Radio, et l'écran demande une fois un redémarrage. Son réglage *Remplacer la radio d'origine* le désactive, et la désinstaller remet la radio d'origine. Là où elle ne connaît pas la radio de la voiture, elle tourne à côté, et MG4Dash l'éteint en mode Entretien. Elle n'est refusée que là où Android ne peut pas l'accepter (une radio plus récente, ou signée avec une autre clé).
 - **Moteur web récent** (pour la carte Web app) : proposé sur les firmwares où il peut remplacer celui de la voiture.
 
 Tous les firmwares MG4 connus partagent l'écran et la signature système : le même APK s'installe sur chacun.
@@ -86,7 +86,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 **Rien n'est désinstallé.** *Remplacer l'accueil SAIC* empêche seulement l'accueil SAIC d'être l'écran d'accueil. L'appli du launcher SAIC reste installée, et son service continue de gérer la caméra, les sources audio et la barre système. Vous pouvez revenir en arrière à tout moment avec le [Mode Entretien](#mode-entretien-et-retour-à-laccueil-saic).
 
 > [!IMPORTANT]
-> **MG4Dash Rescue**, une petite appli compagnon, est installée par MG4Dash lui-même. Si MG4Dash est votre écran d'accueil et ne démarre pas après un démarrage ou une mise à jour, Rescue le recompile et le relance, et remet l'accueil SAIC si cela ne suffit pas. Pendant qu'il optimise MG4Dash après une mise à jour, il affiche un écran *Mise à jour de MG4Dash…* aux couleurs de votre thème. Si MG4Dash n'est pas votre écran d'accueil, Rescue ne fait rien.
+> **MG4Dash Rescue**, une petite appli compagnon, est installée par MG4Dash lui-même. Si MG4Dash est votre écran d'accueil et ne démarre pas, se fige ou plante sans arrêt, même juste après le démarrage de la voiture, Rescue le relance, et remet l'accueil SAIC en une ou deux minutes si cela ne suffit pas. Vous pouvez aussi toujours remettre l'accueil SAIC vous-même, même avec un écran figé : voir [Revenir à l'accueil SAIC sans l'écran](#mode-entretien-et-retour-à-laccueil-saic). Pendant qu'il optimise MG4Dash après une mise à jour, il affiche un écran *Mise à jour de MG4Dash…* aux couleurs de votre thème. Si MG4Dash n'est pas votre écran d'accueil, Rescue ne fait rien.
 
 ## Premiers pas
 
@@ -105,7 +105,7 @@ Pour aider à prendre en charge votre firmware, ouvrez Réglages › **Système*
 L'accueil par défaut (style *Standard*, disposition *Complète*) affiche, de gauche à droite :
 
 - **La barre** : Réglages, Android Auto, Téléphone, Climatisation, Énergie, Véhicule et Accueil, verticale côté conducteur par défaut. Chaque icône a aussi un appui long, voir [Gestes](#gestes).
-- **Climatisation** : température de consigne et température extérieure, ventilation, marche, A/C, AUTO, ECO, diffusion de l'air et recyclage, et sièges et volant chauffants sur les voitures équipées.
+- **Climatisation** : température de consigne et température extérieure (avec un flocon à 3 °C ou moins : risque de verglas), ventilation, marche, A/C, AUTO, ECO, diffusion de l'air et recyclage, et sièges et volant chauffants sur les voitures équipées.
 - **Énergie** : % de batterie au dixième, autonomie, consommation moyenne, mode de conduite et jauge de régénération (*KERS*).
 - **Application** : la carte OpenStreetMap qui suit la voiture, ou une autre appli de votre choix.
 - **Météo** : prévisions pour la position de la voiture, par heure ou par jour, avec les icônes de connexion.
@@ -298,11 +298,11 @@ La carte média suit la source active de la voiture (radio DAB / FM, Bluetooth, 
 - **Logos des stations** : avec MG4Radio, le logo de la station FM (et celui de la station DAB+) s'affiche sur la carte, *À droite* ou *En filigrane* ; les logos transparents ont un fond. Les options des logos règlent le pays FM (*Automatique* d'après la position, ou un pays), coupent leur téléchargement et montrent combien sont gardés, avec *Tout effacer*.
 - **Ouvrir Android Auto de partout** : avec un téléphone connecté, glissez un doigt depuis le bord gauche ou droit de l'écran.
 
-**Au démarrage** (appui long sur la carte média) : la *Source au démarrage* est *Automatique* par défaut (retour à la dernière source encore disponible), *Comme la voiture*, ou une source fixe. La *Lecture au démarrage* reprend *Comme à l'arrêt de la voiture*, *Toujours en pause* ou *Toujours en lecture*. La séquence de démarrage et le son de démarrage attendent que la voiture soit vraiment utilisée : écran allumé, et READY, ou une lecture que vous lancez vous-même (déverrouiller ou ouvrir une portière ne suffit pas). Ouvrir le coffre d'une voiture verrouillée ne fait rien jouer ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause en sortie du mode READY* (désactivée par défaut) met la lecture en pause quand la voiture quitte le mode READY ; elle reprend quand la voiture repasse en READY.
+**Au démarrage** (appui long sur la carte média) : la *Source au démarrage* est *Automatique* par défaut (retour à la dernière source encore disponible), *Comme la voiture*, ou une source fixe. Une source fixe (Android Auto, Bluetooth ou USB) en retard ou qui se coupe revient sur la carte dès qu'elle est là depuis 5 s, sauf si vous avez choisi une autre source entre-temps. La *Lecture au démarrage* reprend *Comme à l'arrêt de la voiture*, *Toujours en pause* ou *Toujours en lecture*. La séquence de démarrage et le son de démarrage attendent que la voiture soit vraiment utilisée : écran allumé, et READY, ou une lecture que vous lancez vous-même (déverrouiller ou ouvrir une portière ne suffit pas). Ouvrir le coffre d'une voiture verrouillée ne fait rien jouer ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause en sortie du mode READY* (désactivée par défaut) met la lecture en pause quand la voiture quitte le mode READY ; elle reprend quand la voiture repasse en READY.
 
 ### Paroles synchronisées
 
-Placez la carte facultative **Paroles** depuis le mode édition de l'accueil. Quand un morceau n'est pas en cache, MG4Dash envoie son artiste, son titre et sa durée à LRCLIB pour trouver des paroles synchronisées ou simples. Les paroles téléchargées sont gardées en cache dans l'écran ; la taille du cache et l'option Wi-Fi uniquement sont dans les réglages de la carte (appui long), et les morceaux en cache restent disponibles hors connexion. Sur la radio (FM, AM, DAB), il n'y a pas de paroles. Dans MG4Control, créez un raccourci personnalisé avec **Envoyer un broadcast**, l'action `app.mg4dash.action.TOGGLE_LYRICS_OVERLAY` et MG4Dash comme appli cible pour afficher ou cacher la bulle de paroles flottante depuis un bouton du volant ou une bulle de raccourci.
+Placez la carte facultative **Paroles** depuis le mode édition de l'accueil. Quand un morceau n'est pas en cache, MG4Dash envoie son artiste, son titre et sa durée à LRCLIB pour trouver des paroles synchronisées ou simples. Les paroles téléchargées sont gardées en cache dans l'écran ; la taille du cache et l'option Wi-Fi uniquement sont dans les réglages de la carte (appui long), et les morceaux en cache restent disponibles hors connexion. Sur la radio (FM, AM, DAB), il n'y a pas de paroles. La taille du texte s'adapte à l'emplacement et à la chanson, la ligne suivante est aussi grande que la ligne en cours, et le *Décalage des paroles* (0,4 s en avance par défaut, par pas de 0,1 s) montre chaque ligne un peu avant qu'elle soit chantée. Dans MG4Control, créez un raccourci personnalisé avec **Envoyer un broadcast**, l'action `app.mg4dash.action.TOGGLE_LYRICS_OVERLAY` et MG4Dash comme appli cible pour afficher ou cacher la bulle de paroles flottante depuis un bouton du volant ou une bulle de raccourci.
 
 <details>
 <summary>Volant, autres applis et bouton Android Auto</summary>
@@ -384,7 +384,7 @@ Ouvrez-la depuis la page Véhicule ou par un appui long sur lecture / pause. La 
 
 ![Page Téléphone](docs/screenshots/phone.png)
 
-Appels récents, contacts avec recherche et clavier, depuis le téléphone connecté en Bluetooth. L'écran d'appel d'origine est conservé. En trois volets, la page montre aussi l'appel : *Répondre* et *Refuser* quand ça sonne, puis *Raccrocher* et sa durée. Une recherche en chiffres porte sur les numéros et sur les noms. Sur SWI68 et les firmwares proches, un appel lancé depuis MG4Dash ouvre l'écran d'appel de la voiture, et pendant un appel un bandeau rouge en haut de l'accueil et des pages montre le nom ou le numéro avec un bouton pour raccrocher ; touchez-le pour revenir à l'écran d'appel.
+Appels récents, contacts avec recherche et clavier, depuis le téléphone connecté en Bluetooth. Les numéros s'écrivent comme dans le pays de la voiture. Sur SWI69 et les firmwares qui ont la même appli téléphone, un appel lancé depuis MG4Dash garde sa page devant, la fenêtre d'appel de la voiture réduite à sa petite carte ; un appel reçu ouvre l'écran d'appel de la voiture. En trois volets, la page montre aussi l'appel : *Répondre* et *Refuser* quand ça sonne, puis *Raccrocher* et sa durée. Une recherche en chiffres porte sur les numéros et sur les noms. Sur SWI68 et les firmwares proches, un appel lancé depuis MG4Dash ouvre l'écran d'appel de la voiture, et pendant un appel un bandeau rouge en haut de l'accueil et des pages montre le nom ou le numéro avec un bouton pour raccrocher ; touchez-le pour revenir à l'écran d'appel.
 
 ### Trajets
 
@@ -543,14 +543,14 @@ C'est MG4Dash qui la dessine par-dessus l'image : elle s'affiche donc avec Googl
 
 ## Mises à jour, sauvegardes et applis compagnons
 
-**Mises à jour** (Réglages › **Système**) : une ligne pour MG4Dash, MG4Radio et MG4Link, avec la version installée. *Rechercher les mises à jour* vérifie les trois à la fois ; une ligne qui a du nouveau reçoit son bouton *Installer*, qui affiche les notes de version et installe, même en roulant (seul le mode Entretien l'empêche). *Vérification automatique* (activée par défaut) cherche chaque jour tant que *Inclure les versions bêta* est activé (par défaut), ou une fois par semaine sans. Une nouvelle version officielle est aussi proposée sur l'accueil. Si la liste des versions de GitHub manque une nouvelle version, le tag le plus récent est utilisé à la place. Un téléchargement coupé par le réseau reprend là où il s'est arrêté ; *Réessayer* après un échec interroge GitHub à nouveau. Avec *Mises à jour seulement en Wi-Fi* (détail des données 4G), vérifications et téléchargements attendent le Wi-Fi. L'appli publiée est réduite avec R8 et ses images et sons sont compressés : environ 16 Mo.
+**Mises à jour** (Réglages › **Système**) : une ligne pour MG4Dash, MG4Radio et MG4Link, avec la version installée. *Rechercher les mises à jour* vérifie les trois à la fois ; une ligne qui a du nouveau reçoit son bouton *Installer*, qui affiche les notes de version et installe, même en roulant (seul le mode Entretien l'empêche). *Vérification automatique* (activée par défaut) cherche chaque jour tant que *Inclure les versions bêta* est activé (par défaut), ou une fois par semaine sans. Une nouvelle version officielle est aussi proposée sur l'accueil. Si la liste des versions de GitHub manque une nouvelle version, le tag le plus récent est utilisé à la place. Un téléchargement coupé par le réseau reprend là où il s'est arrêté ; *Réessayer* après un échec interroge GitHub à nouveau. Avec *Mises à jour seulement en Wi-Fi* (détail des données 4G), vérifications et téléchargements attendent le Wi-Fi. L'appli publiée est réduite avec R8 et ses images et sons sont compressés : environ 15 Mo.
 
 **Sauvegarde des réglages** (Réglages › **Système**) : *Sauvegarder sur la clé USB* écrit tous les réglages, les profils, le son au démarrage, les images de fond et les adresses web dans `mg4dash_settings_AAAAMMJJ_HHMM.json` à la racine de la clé. *Inclure l'historique* (activé par défaut) ajoute les trajets, la consommation et la santé de la batterie (pas l'historique des recharges, qui reste sur l'autoradio) ; *Inclure le token Home Assistant* ajoute le token, en clair. *Restaurer…* liste les sauvegardes de la clé ; MG4Dash remplace ses réglages et redémarre.
 
 <details>
 <summary>MG4Radio, le moteur web récent et la désinstallation</summary>
 
-- **[MG4Radio](https://github.com/Skittle6938/MG4Radio)** est la radio redessinée dans le style de MG4Dash. Elle s'installe depuis la même page et remplace la radio d'origine. Elle est testée sur SWI69 et SWI165 R11 ; sur les autres firmwares, elle est proposée après un avertissement, sauf si la radio de la voiture ne peut pas être remplacée. Redémarrez ensuite l'autoradio en maintenant Accueil environ 20 s.
+- **[MG4Radio](https://github.com/Skittle6938/MG4Radio)** est la radio redessinée dans le style de MG4Dash. Elle s'installe depuis la même page et remplace la radio d'origine. Elle est testée sur SWI69, SWI68, SWI133 et SWI165 R11 (sur SWI68 et SWI133, à partir de la 1.6.5-beta.20) ; sur les autres firmwares, elle est proposée après un avertissement, sauf si la radio de la voiture ne peut pas être remplacée. Redémarrez ensuite l'autoradio en maintenant Accueil environ 20 s.
 - **Moteur web récent** : une ligne de plus installe Chromium 138 à la place de la WebView de la voiture (Chromium 66), pour que les sites d'aujourd'hui s'ouvrent dans la carte Web app (ABRP, Waze…). C'est un téléchargement de 243 Mo depuis [MG4Dash-WebView](https://github.com/Skittle6938/MG4Dash-WebView), de préférence en Wi-Fi. *Remettre l'origine* remet le moteur de la voiture ; les données des sites sont perdues dans les deux sens.
 - **Désinstaller** : *Désinstaller MG4Dash, MG4Radio ou MG4Link…* sur la même page, puis *Maintenir pour désinstaller*. Pour MG4Dash, il remet d'abord l'accueil SAIC, puis supprime MG4Dash, son appli de secours et tous ses réglages ; MG4Radio et MG4Link restent installés. Pour réinstaller MG4Dash ensuite, il faut refaire une [première installation](#installer-mg4dash), depuis une clé USB.
 
@@ -566,6 +566,14 @@ Réglages › **Système** › **Mode Entretien** remet l'accueil SAIC en un ges
 - En Mode Entretien, rien de MG4Dash ne réagit : un raccourci ou une autre appli qui ouvre un de ses écrans le voit se refermer aussitôt.
 - **Ouvert depuis la liste d'applis d'un autre launcher**, MG4Dash fonctionne comme une appli normale et l'accueil SAIC reste l'écran d'accueil.
 - Si MG4Dash plante 3 fois en 3 minutes, l'accueil SAIC revient tout seul.
+
+**Revenir à l'accueil SAIC sans l'écran** (figé ou qui ne répond pas), avec MG4Dash Rescue :
+
+- **Attendre** : Rescue repère un accueil figé ou qui plante et remet l'accueil SAIC en une ou deux minutes.
+- **Volant** : tenez **les deux boutons étoile ensemble pendant 10 secondes**. Cela marche dès le démarrage de la voiture, même si MG4Dash est figé.
+- **Clé USB** : branchez une clé USB avec un fichier vide nommé `mg4dash_rescue.txt` à sa racine.
+
+Après chaque retour, Rescue vérifie que le bouton Accueil ouvre bien l'accueil SAIC. Pour revenir à MG4Dash : trois doigts vers le bas › *Remettre MG4Dash*.
 
 ## Gestes
 
@@ -614,7 +622,7 @@ C'est l'écran d'attente d'Android lui-même, affiché pendant que MG4Dash est a
 <details>
 <summary>MG4Dash ne démarre plus après une installation</summary>
 
-MG4Dash Rescue le répare tout seul : il recompile et relance MG4Dash, et remet l'accueil SAIC si cela ne suffit pas. Pour supprimer MG4Dash : Réglages › **Système** › *Désinstaller MG4Dash, MG4Radio ou MG4Link…* (avec *Avancé* activé), puis *Maintenir pour désinstaller*.
+MG4Dash Rescue le répare tout seul : il recompile et relance MG4Dash, et remet l'accueil SAIC si cela ne suffit pas. Si l'écran reste figé, tenez les deux boutons étoile pendant 10 secondes, ou branchez une clé USB avec un fichier `mg4dash_rescue.txt` vide ([détails](#mode-entretien-et-retour-à-laccueil-saic)). Pour supprimer MG4Dash : Réglages › **Système** › *Désinstaller MG4Dash, MG4Radio ou MG4Link…* (avec *Avancé* activé), puis *Maintenir pour désinstaller*.
 
 </details>
 
@@ -862,8 +870,8 @@ Si l'écran reste sur le logo MG à chaque démarrage, Android ne finit jamais d
 
 1. Brancher un clavier USB qui a une touche **Volume bas** sur la prise USB-A (la plus grande, rectangulaire).
 2. Redémarrer l'écran en maintenant le bouton **Accueil** de la voiture.
-3. Dès qu'il redémarre, appuyer encore et encore, vite, sur la touche **Volume bas** du clavier, pendant environ 30 secondes. Si Volume bas partage sa touche avec une autre fonction (souvent F2 ou F3), tenir **Fn** en même temps.
-4. *Mode sécurisé* doit alors s'afficher en bas à gauche de l'écran. Sinon, recommencer, puis avec un autre clavier.
+3. Dès qu'il redémarre, appuyer encore et encore, vite, sur la touche **Volume bas** du clavier, pendant environ 30 secondes. Sur certaines voitures, cela ne marche qu'en gardant la touche enfoncée : essayer les deux. Si Volume bas partage sa touche avec une autre fonction (souvent F2 ou F3), tenir **Fn** en même temps.
+4. *Mode sécurisé* doit alors s'afficher en bas à gauche de l'écran. Sinon, recommencer de l'autre façon (appuis répétés, ou touche gardée enfoncée), puis avec un autre clavier.
 5. En mode sans échec, ouvrir les paramètres d'Android de la même façon que pour la [première installation](#installer-mg4dash), désinstaller l'appli en cause ou MG4Dash, puis redémarrer la voiture normalement.
 
 Seule la touche multimédia du clavier fonctionne : l'écran ignore les lettres des claviers USB (le S ne fait donc rien), et Android ne lit pas encore les boutons de volume de la voiture à ce moment du démarrage.
