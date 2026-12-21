@@ -200,28 +200,37 @@ class SimplePane(private val a: Activity) {
     private inner class ClimatePage {
         private val temp = kit.text("—", 96f, light = true).apply { gravity = Gravity.CENTER; typeface = Themes.valueFont(a) }
         private val state = kit.text("", 28f, R.color.text_sub).apply { gravity = Gravity.CENTER }
-        private val gauge = SegmentedGauge(a).apply { segments = VehicleState.FAN_MAX; onSegmentPick = { CarBridge.setFanLevel(it + 1) } }
-        private val fan = kit.text("—", 44f).apply { gravity = Gravity.CENTER }
-        private val power = cell(R.drawable.ic_power, R.string.sc_clim) { CarBridge.togglePower() }.apply {
+        private val fan = kit.text("—", 64f, light = true).apply { gravity = Gravity.CENTER; typeface = Themes.valueFont(a) }
+        private val fanIcon = ImageView(a).apply { setImageResource(R.drawable.ic_fan); setColorFilter(kit.color(R.color.text_sub)) }
+        private val fanLabel = kit.text(a.getString(R.string.cl_fan), 28f, R.color.text_sub).apply { gravity = Gravity.CENTER }
+        private val gauge = SegmentedGauge(a).apply {
+            segments = VehicleState.FAN_MAX
+            setPadding(0, kit.dp(16), 0, kit.dp(16))
+            onSegmentPick = { CarBridge.setFanLevel(it + 1) }
+        }
+        private val power = cell(R.drawable.ic_power, R.string.cd_power, 50) { CarBridge.togglePower() }.apply {
             setOnLongClickListener { if (prefs.climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(a); true } else false }
         }
-        private val auto = word(R.string.chip_auto) { CarBridge.toggleAuto() }
-        private val ac = word(R.string.chip_ac) { CarBridge.toggleAc() }.also { app.mg4dash.climate.AcCycle.attach(it) }
-        private val recirc = cell(R.drawable.ic_air_outside, R.string.cl_recirc) { CarBridge.toggleRecirc() }
-        private val recircAuto = kit.text("A", 18f).apply { visibility = View.GONE }
-        private val seats = CarBridge.seatsShown(a)
-        private val wheel = CarBridge.wheelShown(a)
-        private val seatL = if (seats) cell(R.drawable.ic_seat_heat_0, R.string.pf_seat_left, heat = true) { CarBridge.stepSeatHeat(true) } else null
-        private val seatR = if (seats) cell(R.drawable.ic_seat_heat_0, R.string.pf_seat_right, heat = true) { CarBridge.stepSeatHeat(false) }.apply { getChildAt(0).scaleX = -1f } else null
-        private val wheelHeat = if (wheel) cell(R.drawable.ic_wheel_heat, R.string.cl_wheel_heat, heat = true) { CarBridge.toggleWheelHeat() } else null
-        /** Neither heated seats nor wheel: the air outlets in their place. */
-        private val flow: List<FrameLayout> = if (seats || wheel) emptyList() else
-            listOf(R.drawable.ic_flow_face to R.string.cl_face, R.drawable.ic_flow_feet to R.string.cl_feet, R.drawable.ic_flow_screen to R.string.cl_windshield).mapIndexed { i, (r, n) -> cell(r, n) { toggleFlow(i) } }
-        private val more = word(R.string.sh_more) { openClimate() }
+        private val mode = word(R.string.chip_auto) {
+            if (app.mg4dash.climate.AcCycle.active.value) {
+                app.mg4dash.climate.AcCycle.stop(a); app.mg4dash.climate.AcCycle.paint(it)
+            } else cycleMode()
+        }.apply {
+            FitText.apply(this, 28f, 16f)
+            setOnLongClickListener {
+                app.mg4dash.climate.AcCycle.start(a); app.mg4dash.climate.AcCycle.paint(this); true
+            }
+        }
+        private val flow = cell(R.drawable.ic_flow_face, R.string.cl_face, 54) { cycleFlow() }
+        private val recirc = word(R.string.rc_outer) { CarBridge.toggleRecirc() }.apply {
+            gravity = Gravity.CENTER
+            compoundDrawablePadding = kit.dp(4)
+            setPadding(kit.dp(6), kit.dp(14), kit.dp(6), kit.dp(10))
+            FitText.apply(this, 22f, 12f)
+        }
         val view = kit.column()
 
         init {
-            recirc.addView(recircAuto, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = kit.dp(14); topMargin = kit.dp(8) })
             val box = kit.column().apply { gravity = Gravity.CENTER; isClickable = true; addView(temp, kit.lp(-1, -2)); addView(state, kit.lp(-1, -2, t = -16)) }
             box.setOnClickListener { openClimate() }
             box.setOnLongClickListener { TempCalibration.show(a) { render(CarBridge.state.value) }; true }
@@ -231,70 +240,125 @@ class SimplePane(private val a: Activity) {
                 addView(stepButton(R.drawable.ic_plus, 110, R.color.accent_heat, null) { CarBridge.stepTemp(1) })
             }, kit.lp(-1, -2))
             gap()
+            val fanSub = kit.row().apply {
+                gravity = Gravity.CENTER
+                addView(fanIcon, kit.lp(kit.dp(24), kit.dp(24)))
+                addView(fanLabel, kit.lp(-2, -2, l = 8))
+            }
+            val fanBox = kit.column().apply {
+                gravity = Gravity.CENTER
+                addView(fan, kit.lp(-1, -2))
+                addView(fanSub, kit.lp(-2, -2, t = -10))
+            }
             view.addView(kit.row().apply {
-                addView(stepButton(R.drawable.ic_minus, 100, R.color.icon, { CarBridge.stepFan(VehicleState.FAN_MIN - level()) }) {
+                addView(stepButton(R.drawable.ic_minus, 100, R.color.fan, { CarBridge.stepFan(VehicleState.FAN_MIN - level()) }) {
                     // Below 1: off
                     val s = CarBridge.state.value
                     if (s.hvacOn == true && s.autoOn != true && (s.fanSpeed ?: 0) <= VehicleState.FAN_MIN) CarBridge.togglePower() else CarBridge.stepFan(-1)
                 })
-                addView(ImageView(a).apply { setImageResource(R.drawable.ic_fan); setColorFilter(kit.color(R.color.text_sub)) }, kit.lp(kit.dp(36), kit.dp(36), l = 12))
-                addView(gauge, kit.lp(0, kit.dp(100), 1f, l = 10))
-                addView(fan, kit.lp(kit.dp(54), -2, l = 4, r = 4))
-                addView(stepButton(R.drawable.ic_plus, 100, R.color.icon, { CarBridge.stepFan(VehicleState.FAN_MAX - level()) }) { CarBridge.stepFan(1) })
+                addView(fanBox, kit.lp(0, -2, 1f))
+                addView(stepButton(R.drawable.ic_plus, 100, R.color.fan, { CarBridge.stepFan(VehicleState.FAN_MAX - level()) }) { CarBridge.stepFan(1) })
             }, kit.lp(-1, -2))
+            view.addView(gauge, kit.lp(-1, kit.dp(52), t = 8))
             gap()
-            for ((n, line) in listOf(listOf(power, auto, ac, recirc), listOfNotNull(seatL, wheelHeat, seatR) + flow + more).withIndex())
-                view.addView(kit.row().apply { line.forEachIndexed { i, v -> addView(v, kit.lp(0, kit.dp(100), 1f, l = if (i > 0) 8 else 0)) } }, kit.lp(-1, -2, t = if (n > 0) 8 else 0))
+            val actions = listOf<View>(power, mode, flow, recirc)
+            view.addView(kit.row().apply {
+                isBaselineAligned = false
+                actions.forEachIndexed { i, v -> addView(v, kit.lp(0, kit.dp(116), 1f, l = if (i > 0) 10 else 0)) }
+            }, kit.lp(-1, -2))
         }
 
         private fun gap() = view.addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
         private fun level() = CarBridge.state.value.fanSpeed ?: VehicleState.FAN_MIN
         private fun openClimate() = a.startActivity(Intent(a, ClimateActivity::class.java))
 
-        private fun cell(icon: Int, name: Int, heat: Boolean = false, onClick: () -> Unit) = FrameLayout(a).apply {
-            setBackgroundResource(if (heat) R.drawable.bg_chip_heat else R.drawable.bg_chip); isClickable = true; isFocusable = true
+        private fun cell(icon: Int, name: Int, iconDp: Int = 52, onClick: () -> Unit) = FrameLayout(a).apply {
+            setBackgroundResource(R.drawable.bg_chip); isClickable = true; isFocusable = true
             contentDescription = a.getString(name)
             addView(ImageView(a).apply {
                 setImageResource(icon); isDuplicateParentStateEnabled = true
-                imageTintList = ContextCompat.getColorStateList(a, if (heat) R.color.chip_text_heat else R.color.chip_text)
-            }, FrameLayout.LayoutParams(kit.dp(52), kit.dp(52), Gravity.CENTER))
+                imageTintList = ContextCompat.getColorStateList(a, R.color.chip_text)
+            }, FrameLayout.LayoutParams(kit.dp(iconDp), kit.dp(iconDp), Gravity.CENTER))
             setOnClickListener { onClick() }
         }
-        private fun word(label: Int, onClick: () -> Unit): TextView = kit.toggleTile(a.getString(label)) { onClick() }.apply {
-            setPadding(kit.dp(8), 0, kit.dp(8), 0); FitText.apply(this, 30f, 20f)
+        private fun word(label: Int, onClick: (TextView) -> Unit): TextView = kit.toggleTile(a.getString(label)) {}.apply {
+            setPadding(kit.dp(8), 0, kit.dp(8), 0)
+            setOnClickListener { onClick(this) }
         }
 
-        /** Windscreen, face and feet combine; at least one outlet stays active. */
-        private fun toggleFlow(i: Int) {
-            val parts = VehicleState.flowParts(CarBridge.state.value.fanDirection)?.copyOf() ?: booleanArrayOf(false, false, false)
-            parts[i] = !parts[i]
-            VehicleState.flowDirection(parts)?.let { CarBridge.setFanDirection(it) }
+        /** Auto → A/C → Fan (vent only) → Auto. If off, turns climate on in Auto. */
+        private fun cycleMode() {
+            val s = CarBridge.state.value
+            when {
+                s.hvacOn != true -> { CarBridge.setHvac(true); if (s.autoOn != true) CarBridge.toggleAuto() }
+                s.autoOn == true -> { CarBridge.toggleAuto(); if (s.acOn != true) CarBridge.toggleAc() }
+                s.acOn == true -> CarBridge.toggleAc()
+                else -> CarBridge.toggleAuto()
+            }
+        }
+
+        /** Standard 5-step car cycle: Face → Face+Feet → Feet → Feet+Screen → Screen. */
+        private fun cycleFlow() {
+            val cur = CarBridge.state.value.fanDirection
+            val next = when (cur) { 0 -> 1; 1 -> 2; 2 -> 3; 3 -> 4; else -> 0 }
+            CarBridge.setFanDirection(next)
         }
 
         fun render(s: VehicleState) {
             val on = s.hvacOn == true; val known = s.connected && s.hvacOn != null
             temp.put(if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else a.getString(R.string.no_data))
             temp.setTextColor(kit.color(if (on) R.color.text_value else R.color.text_disabled))
-            val mode = if (on) ShortcutTiles.climateMode(a, s, always = true)?.second else if (known) a.getString(R.string.sc_off) else null
-            state.put(mode.orEmpty())
+            val climMode = if (on) ShortcutTiles.climateMode(a, s, always = true)?.second else if (known) a.getString(R.string.sc_off) else null
+            state.put(climMode.orEmpty())
+
             gauge.value = if (on) s.fanSpeed ?: -1 else 0
             fan.put(if (!on) "0" else s.fanSpeed?.toString() ?: "—")
-            fan.setTextColor(kit.color(if (on && s.autoOn == true) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
-            power.isSelected = on; auto.isSelected = s.autoOn == true; ac.isSelected = s.acOn == true
-            app.mg4dash.climate.AcCycle.paint(ac)
-            recirc.isSelected = s.recirc == 2 || s.recirc == 0
-            (recirc.getChildAt(0) as ImageView).setImageResource(if (s.recirc == 0) R.drawable.ic_air_recirc else R.drawable.ic_air_outside)
-            recircAuto.visibility = if (s.recirc == 2) View.VISIBLE else View.GONE
-            recircAuto.setTextColor(Soft.onLit(a, kit.color(R.color.accent_action)))
-            fun heat(v: FrameLayout?, level: Int?, seat: Boolean) {
-                v ?: return
-                v.isSelected = (level ?: 0) > 0
-                if (seat) (v.getChildAt(0) as ImageView).setImageResource(when (level) { 1 -> R.drawable.ic_seat_heat_1; 2 -> R.drawable.ic_seat_heat_2; 3 -> R.drawable.ic_seat_heat_3; else -> R.drawable.ic_seat_heat_0 })
+            val autoFan = on && s.autoOn == true
+            fan.setTextColor(kit.color(if (autoFan) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
+            fanIcon.setColorFilter(kit.color(if (autoFan) R.color.fan else R.color.text_sub))
+            fanLabel.put(a.getString(if (autoFan) R.string.chip_auto else R.string.cl_fan))
+            fanLabel.setTextColor(kit.color(if (autoFan) R.color.fan else R.color.text_sub))
+
+            power.isSelected = on
+            when {
+                s.autoOn == true -> { mode.put(a.getString(R.string.chip_auto)); mode.isSelected = on }
+                s.acOn == true -> { mode.put(a.getString(R.string.chip_ac)); mode.isSelected = on }
+                else -> { mode.put(a.getString(R.string.cl_fan)); mode.isSelected = false }
             }
-            heat(seatL, s.seatHeatL, true); heat(seatR, s.seatHeatR, true); heat(wheelHeat, s.wheelHeat, false)
-            val parts = VehicleState.flowParts(s.fanDirection)
-            flow.forEachIndexed { i, v -> v.isSelected = on && parts?.get(i) == true }
-            (listOf<View>(power, auto, ac, recirc) + flow).forEach { it.isEnabled = known }
+            app.mg4dash.climate.AcCycle.paint(mode)
+
+            val (flowIcon, flowDesc) = when (s.fanDirection) {
+                0 -> R.drawable.ic_flow_face to a.getString(R.string.cl_face)
+                1 -> R.drawable.ic_flow_face_feet to "${a.getString(R.string.cl_face)} + ${a.getString(R.string.cl_feet)}"
+                2 -> R.drawable.ic_flow_feet to a.getString(R.string.cl_feet)
+                3 -> R.drawable.ic_flow_feet_screen to "${a.getString(R.string.cl_feet)} + ${a.getString(R.string.cl_windshield)}"
+                4 -> R.drawable.ic_flow_screen to a.getString(R.string.cl_windshield)
+                5 -> R.drawable.ic_flow_face_feet to a.getString(R.string.cl_face)
+                6 -> R.drawable.ic_flow_feet_screen to a.getString(R.string.cl_windshield)
+                else -> R.drawable.ic_flow_face to a.getString(R.string.cl_face)
+            }
+            if (flow.tag != flowIcon) {
+                flow.tag = flowIcon
+                (flow.getChildAt(0) as ImageView).setImageResource(flowIcon)
+            }
+            flow.contentDescription = flowDesc
+
+            val (recircIcon, recircLabel) = when (s.recirc) {
+                0 -> R.drawable.ic_air_recirc to R.string.rc_inner
+                2 -> R.drawable.ic_air_outside to R.string.rc_auto
+                else -> R.drawable.ic_air_outside to R.string.rc_outer
+            }
+            recirc.isSelected = s.recirc == 0
+            recirc.put(a.getString(recircLabel))
+            if (recirc.tag != recircIcon) {
+                recirc.tag = recircIcon
+                val d = ContextCompat.getDrawable(a, recircIcon)?.mutate()
+                d?.setBounds(0, 0, kit.dp(38), kit.dp(38))
+                d?.setTintList(recirc.textColors)
+                recirc.setCompoundDrawables(null, d, null, null)
+            }
+
+            listOf<View>(power, mode, flow, recirc, gauge).forEach { it.isEnabled = known }
             view.alpha = if (known) 1f else 0.6f
         }
     }
