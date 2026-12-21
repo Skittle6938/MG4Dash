@@ -93,7 +93,11 @@ object Rescue {
                     Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
                     android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS,
                 ).map { it.activityInfo.packageName }.toSet()
-                if (hiddenStart(firstFrameDrawn, top, app.packageName, homes)) {
+                val home = HomeSwitcher.currentHome(app)
+                if (otherHomeChosen(firstFrameDrawn, home, app.packageName)) {
+                    Log.i(TAG, "another launcher is the home ($home): sign of life given")
+                    alive(app)
+                } else if (hiddenStart(firstFrameDrawn, top, app.packageName, homes)) {
                     Log.i(TAG, "start hidden behind $top: sign of life given")
                     alive(app)
                 } else Log.w(TAG, "no home frame ${HIDDEN_START_WAIT_MS / 1000} s after the start, in front: $top; no sign of life")
@@ -113,6 +117,15 @@ object Rescue {
         val pkg = top.packageName
         return pkg != own && pkg !in homes && pkg != ANDROID && pkg != PKG
     }
+
+    /**
+     * HOME opens another launcher the driver picked (#222): MG4Dash's home is not expected on screen, and without a sign
+     * of life the rescue took it for a home that does not start and put it back over that launcher. Never for MG4Dash
+     * itself, its rescue, a SAIC home, nor a choice Android lost ([HomeSwitcher.choiceLost]).
+     */
+    internal fun otherHomeChosen(drawn: Boolean, home: android.content.ComponentName?, own: String): Boolean =
+        !drawn && home != null && home.packageName != own && home.packageName != PKG &&
+            !home.packageName.startsWith("com.saicmotor") && !HomeSwitcher.choiceLost(home)
 
     /** Android's own package: its home chooser and other system screens. */
     private const val ANDROID = "android"

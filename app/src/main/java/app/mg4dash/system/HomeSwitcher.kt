@@ -172,7 +172,7 @@ object HomeSwitcher {
         !valet && stockDisabled && current != ours && choiceLost(current)
 
     /** HOME resolved to no launcher: nothing, Android's chooser, or Settings' FallbackHome (no home left). */
-    private fun choiceLost(current: ComponentName?): Boolean =
+    internal fun choiceLost(current: ComponentName?): Boolean =
         current == null || current.packageName == "android" || current.className.contains("Resolver") ||
             current.packageName.contains("lenspicker") || current.className.endsWith(".FallbackHome")
 
