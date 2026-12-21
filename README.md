@@ -57,7 +57,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 | SWI69 | Tested daily by the author | Everything works, including [MG4Radio](https://github.com/Skittle6938/MG4Radio), which replaces the stock radio. |
 | SWI131, SWI132, SWI173 | Beta, same car access as SWI69 | SWI173 reported in [#33](https://github.com/Skittle6938/MG4Dash/issues/33) and [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
 | SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. MG4Radio takes the place of the stock radio (confirmed by users on R46, R59 and R67). |
-| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68 (confirmed by a user). |
+| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68 (confirmed on R36). |
 | SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. On R11, MG4Radio takes the place of the stock radio: FM and the steering wheel are confirmed, DAB+ was reworked since and awaits a report. |
 | SWI181 | Reported by a user ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Not identified by name yet: each feature is used if the car answers it; the climate answers through the old SDK, as on SWI68. |
 | Others | Not tested | Send the compatibility report (below) to help support it. |
@@ -182,7 +182,7 @@ Every place of the home screen holds one or more cards; a swipe on a place shows
 | **Lyrics** | Lyrics of the song playing, synchronized when available; a tap opens the karaoke view | Wi-Fi only, cache, lyrics timing, floating pill and its previous line |
 | **Chrono** | 0-50, 0-100 and 80-120 km/h timing, last 10 runs and records | Sport mode and climate off during a run, history, each run's power curve |
 | **Voice memos** | Records voice memos, even when another screen is shown | play back, rename, delete, copy or move to a USB stick, recording settings |
-| **Car** | Your car in your colours, with tyre pressures and temperatures; the indicators blink, the stop lights come on when braking and the wheels turn with the speed, in the floor's reflection too; a cable plugged in for charging or V2L shows going into the charge port | animations, colours and style |
+| **Car** | Your car in your colours, with tyre pressures and temperatures; the indicators blink, the stop lights come on when braking and the wheels turn with the speed, in profile in the floor's reflection too; a cable plugged in for charging or V2L shows going into the charge port | animations, colours and style |
 | **Android Auto** | The phone's Android Auto picture (MG4Link's extra map), with your speed, the limit and the speed camera zones over it if you turn them on; a tap opens Android Auto | |
 
 Energy flow, Recent trips, Driving, Speed cameras, Guidance, Lyrics, Chrono, Voice memos and Android Auto only show where you place them, from the home screen's edit mode.
@@ -388,7 +388,7 @@ Recent calls, contacts with search and a keypad, from the phone connected over B
 
 ### Trips
 
-Every trip with its distance, energy and consumption. The *kWh price* button gives each trip its cost. Open it from the Recent trips card.
+Every trip with its distance, energy and consumption. The *Price of a kWh* button gives each trip its cost. Open it from the Recent trips card.
 
 ## Settings
 
@@ -535,7 +535,7 @@ Turn on *Speed cameras* in Settings › **Car**, with its tile in the shortcuts 
 
 Turn on *Speed cameras*, then long press its card (or Settings › **Car** › *Speed cameras*) › *Display* › *Speed and zone on the map*. A small round then shows at the bottom left of the Android Auto map on the home screen, in the **Android Auto** card and in the middle of the **Simple** home during guidance:
 
-- **Your speed**: white, orange a little over the limit, red well over it, with the thresholds you set for the alerter.
+- **Your speed**: white, orange a little over the limit, red well over it, with the thresholds you set for the alerter (it stays white with *Coloured speed* off).
 - **The speed limit**, as a small sign beside it, in grey when it is estimated. Where the limit is not known, the speed shows alone.
 - **A speed camera zone**: a red ring and a small camera while you are in the zone. The exact place of the camera is never shown.
 

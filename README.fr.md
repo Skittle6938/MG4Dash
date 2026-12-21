@@ -57,7 +57,7 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 | SWI69 | Testé chaque jour par l'auteur | Tout fonctionne, y compris [MG4Radio](https://github.com/Skittle6938/MG4Radio), qui remplace la radio d'origine. |
 | SWI131, SWI132, SWI173 | Bêta, même accès voiture que SWI69 | SWI173 signalé dans [#33](https://github.com/Skittle6938/MG4Dash/issues/33) et [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
 | SWI68 | Bêta, testé par des utilisateurs ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Clim, charge, V2L, radio et aides à la conduite via le SDK du launcher d'origine. MG4Radio prend la place de la radio d'origine (confirmé par des utilisateurs sur R46, R59 et R67). |
-| SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. MG4Radio comme sur SWI68 (confirmé par un utilisateur). |
+| SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. MG4Radio comme sur SWI68 (confirmé sur R36). |
 | SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. Sur R11, MG4Radio prend la place de la radio d'origine : la FM et le volant sont confirmés, le DAB+ a été refait depuis et attend un retour. |
 | SWI181 | Signalé par un utilisateur ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Pas encore reconnu par son nom : chaque fonction sert si la voiture y répond ; la clim répond par l'ancien SDK, comme sur SWI68. |
 | Autres | Non testé | Envoyez le rapport de compatibilité (ci-dessous) pour aider à le prendre en charge. |
@@ -175,15 +175,15 @@ Chaque emplacement de l'accueil contient une ou plusieurs cartes ; un balayage s
 | **Puissance** | kW en direct, pic, moyenne ; effets à pleine accélération | MG4 XPower, effets et leur son |
 | **Téléphone** | Contacts favoris ; touchez pour appeler | |
 | **Derniers trajets** | Trajet en cours, trajets précédents, aujourd'hui | |
-| **Conduite** | Mode de conduite, régénération, direction et pédale de frein du mode Custom, maintien de voie et alerte de collision, modifiables depuis la carte. Le maintien de voie ne propose que les modes de la voiture ; la conduite à une pédale est masquée sur les voitures qui ne l'ont pas | *Conduite à une pédale* : Auto / Oui / Non |
+| **Conduite** | Mode de conduite, régénération, direction et pédale de frein du mode Perso, maintien de voie et alerte de collision, modifiables depuis la carte. Le maintien de voie ne propose que les modes de la voiture ; la conduite à une pédale est masquée sur les voitures qui ne l'ont pas | *Conduite à une pédale* : Auto / Oui / Non |
 | **Avertisseur** | Limitation de vitesse et zones de radars ; les deux peuvent aussi s'afficher sur la carte Android Auto | [tout l'avertisseur](#avertisseur-de-radars) |
 | **Guidage** | Guidage pas à pas de MG4Link / Headunit Revived, et les étapes prévues par Google Maps | |
 | **Paroles** | Paroles de la chanson en cours, synchronisées quand c'est possible ; un toucher ouvre la vue karaoké | Wi-Fi uniquement, cache, décalage des paroles, pastille flottante et sa ligne précédente |
 | **Chrono** | Chronométrage du 0-50, 0-100 et 80-120 km/h, 10 derniers essais et records | mode Sport et clim coupée pendant l'essai, historique, courbe de puissance de chaque essai |
 | **Mémos vocaux** | Enregistre des mémos vocaux, même quand un autre écran est affiché | réécouter, renommer, supprimer, copier ou déplacer sur une clé USB, réglages d'enregistrement |
 | **Android Auto** | L'image Android Auto du téléphone (la carte supplémentaire de MG4Link), avec votre vitesse, la limite et les zones de radars par-dessus si vous l'activez ; un toucher ouvre Android Auto | |
-| **Flux d'énergie** | Puissance de la batterie en direct. Les flèches vont vers les roues en roulant et reviennent à la batterie en régénération, aux couleurs de la barre de puissance de la carte Énergie (vert en régénération et en recharge). L'essieu avant n'est dessiné que sur les voitures à transmission intégrale et s'allume quand la voiture la signale ; la régénération n'allume que l'essieu arrière. L'étiquette indique *Propulsion*, *Transmission intégrale*, *Régénération* ou *À l'arrêt*. En recharge ou en V2L, la batterie se remplit d'un balayage montant. | *Pneus* : la pression et la température à chaque roue (désactivé par défaut) |
-| **Voiture** | Votre voiture à vos couleurs, avec pressions et températures des pneus ; les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent avec la vitesse, dans le reflet au sol aussi ; un câble branché pour la recharge ou le V2L s'affiche dans la trappe | animations, couleurs et style |
+| **Flux d'énergie** | Puissance de la batterie en direct. Les flèches vont vers les roues en roulant et reviennent à la batterie en régénération, aux couleurs de la barre de puissance de la carte Énergie (vert en régénération et en recharge). L'essieu avant n'est dessiné que sur les voitures à transmission intégrale et s'allume quand la voiture la signale ; la régénération n'allume que l'essieu arrière. L'étiquette indique *Propulsion*, *Quatre roues motrices*, *Régénération* ou *À l'arrêt*. En recharge ou en V2L, la batterie se remplit d'un balayage montant. | *Pneus* : la pression et la température à chaque roue (désactivé par défaut) |
+| **Voiture** | Votre voiture à vos couleurs, avec pressions et températures des pneus ; les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent avec la vitesse, de profil dans le reflet au sol aussi ; un câble branché pour la recharge ou le V2L s'affiche dans la trappe | animations, couleurs et style |
 
 Flux d'énergie, Derniers trajets, Conduite, Avertisseur, Guidage, Paroles, Chrono, Mémos vocaux et Android Auto ne s'affichent que là où vous les placez, depuis le mode édition de l'accueil.
 
@@ -489,7 +489,7 @@ Réglages › **Apparence** › *Image de fond · Sombre*, *Image de fond · Cla
 - Chaque profil a ses propres images ; une image qu'aucun profil n'utilise plus est supprimée. Elles font partie de la [sauvegarde des réglages](#mises-à-jour-sauvegardes-et-applis-compagnons).
 - *Fond des widgets sur une image* : 0, 25, 50 (par défaut), 75 ou 100 %, noir en apparence sombre et blanc en apparence claire. La carte, la Web app, les cartes Android Auto, Guidage et Média restent opaques.
 
-![Réglages, Aspect, les lignes des images](docs/screenshots/settings_look_pictures.png)
+![Réglages, Apparence, les lignes des images](docs/screenshots/settings_look_pictures.png)
 
 **Luminosité** (Réglages › **Apparence** › *Luminosité*) : *Intelligente* par défaut, *D'origine* est le mode automatique d'Android. Le capteur de lumière de la voiture ne donne pas de vraie mesure à Android : le mode intelligent estime donc la lumière extérieure à partir de la hauteur du soleil à la position de la voiture, de la couverture nuageuse des prévisions et des feux. Chaque correction faite avec la barre de luminosité du menu de raccourcis devient un point de sa courbe.
 
@@ -504,12 +504,12 @@ Par défaut, la courbe donne 15 % la nuit, 35 % au crépuscule, 70 % par temps g
 
 ## Profils
 
-Tu peux créer jusqu’à cinq profils et les choisir en haut des **Réglages** ou depuis la tuile *Profil*. Dans **Gérer les profils**, touche le nom du conducteur pour le renommer et coche les catégories à appliquer. Sous **Téléphone associé**, choisis un téléphone jumelé. L’interrupteur permet de suspendre ou de réactiver la sélection automatique du profil.
+Vous pouvez créer jusqu’à cinq profils et les choisir en haut des **Réglages** ou depuis la tuile *Profil*. Dans **Gérer les profils**, touchez le nom du conducteur pour le renommer et cochez les catégories à appliquer. Sous **Téléphone associé**, choisissez un téléphone jumelé. L’interrupteur permet de suspendre ou de réactiver la sélection automatique du profil.
 
-- **Tableau de bord** regroupe la disposition, les widgets, les raccourcis, l’apparence (images de fond comprises), les médias et les réglages radar. Décoche-le pour garder le tableau de bord à l’écran.
+- **Tableau de bord** regroupe la disposition, les widgets, les raccourcis, l’apparence (images de fond comprises), les médias et les réglages radar. Décochez-le pour garder le tableau de bord à l’écran.
 - Dash applique d’abord les **Aides à la conduite**, puis la **Conduite**, le **Tableau de bord** et enfin le **Confort**. *Conserver* laisse un réglage à sa valeur actuelle. *Lire les valeurs de la voiture…* permet de choisir celles à recopier. **Réappliquer le profil** rétablit les valeurs enregistrées.
 - **Copier depuis…** copie les catégories choisies et garde les interrupteurs du profil destinataire. **Dupliquer le profil** copie les catégories et leurs interrupteurs. Le nouveau profil peut ensuite être associé à son propre téléphone.
-- Dans **Réglages › Voiture › Touches étoile**, associe un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash, *Basculer Android Auto*, l’ouverture, la fermeture ou l’arrêt de toutes les vitres, les sièges ou le volant chauffants (voitures équipées), ACC / TJA en alternance, le mode suivant du maintien de voie, une action Home Assistant si tu l’as configuré, ou sur SWI69 à la [Pop-up Climatisation](#pop-up-climatisation-au-volant-swi69) (appui court seulement).
+- Dans **Réglages › Voiture › Touches étoile**, associez un appui court, long ou double sur **★ gauche** ou **☆ droite** à un profil, une page de Dash, *Basculer Android Auto*, l’ouverture, la fermeture ou l’arrêt de toutes les vitres, les sièges ou le volant chauffants (voitures équipées), ACC / TJA en alternance, le mode suivant du maintien de voie, une action Home Assistant si vous l’avez configuré, ou sur SWI69 à la [Pop-up Climatisation](#pop-up-climatisation-au-volant-swi69) (appui court seulement).
 
 ![Gestion des profils](docs/screenshots/profile_window_fr.png)
 
@@ -535,7 +535,7 @@ Activez *Radars* dans Réglages › **Voiture**, avec sa tuile du menu de raccou
 
 Activez *Radars*, puis appui long sur sa carte (ou Réglages › **Voiture** › *Radars*) › *Affichage* › *Vitesse et zone sur la carte*. Une petite bulle s'affiche alors en bas à gauche de la carte routière d'Android Auto sur l'accueil, dans la carte **Android Auto** et au centre de l'accueil **Épuré** pendant un guidage :
 
-- **Votre vitesse** : blanche, orange un peu au-dessus de la limite, rouge nettement au-dessus, selon les seuils réglés pour l'avertisseur.
+- **Votre vitesse** : blanche, orange un peu au-dessus de la limite, rouge nettement au-dessus, selon les seuils réglés pour l'avertisseur (elle reste blanche si *Vitesse en couleur* est désactivé).
 - **La limitation**, en petit panneau à côté, grisé quand elle est estimée. Quand elle n'est pas connue, la vitesse s'affiche seule.
 - **Une zone radar** : un cercle rouge et un petit radar tant que vous êtes dans la zone. L'emplacement exact du radar n'est jamais montré.
 
@@ -643,7 +643,7 @@ Le firmware ne l'expose probablement pas (voir [Avant d'installer](#avant-dinsta
 <details>
 <summary>Signaler un bug avec le journal</summary>
 
-MG4Dash garde son journal sur l'autoradio pendant 7 jours (20 Mo au maximum), malgré l'arrêt de la voiture, les redémarrages et les plantages. Les versions officielles ne gardent que les erreurs ; activez *Journal complet de MG4Dash* au même endroit avant de reproduire un problème. Réglages › **Système** › *Diagnostic* › *Journal* affiche les dernières lignes ; *Exporter sur la clé USB* écrit `mg4dash_log_AAAAMMJJ_HHMM.txt` avec le rapport de compatibilité, les relevés d'Android lui-même sur les plantages et blocages (ANR) de MG4Dash et sur les redémarrages du système, la pile complète du dernier plantage, puis le journal gardé. Au-delà de 20 Mo, il est compressé en zip, pour pouvoir être joint à une issue GitHub. *Éjecter la clé USB* avant de la retirer. Si la voiture refuse d'écrire sur la clé, le fichier va dans `Download/MG4Dash` de sa mémoire.
+MG4Dash garde son journal sur l'autoradio pendant 7 jours (20 Mo au maximum), malgré l'arrêt de la voiture, les redémarrages et les plantages. Les versions officielles ne gardent que les erreurs ; activez *Journal complet de MG4Dash* au même endroit avant de reproduire un problème. Réglages › **Système** › *Diagnostic* › *Journal* (avec *Avancé* activé) affiche les dernières lignes ; *Exporter sur la clé USB* écrit `mg4dash_log_AAAAMMJJ_HHMM.txt` avec le rapport de compatibilité, les relevés d'Android lui-même sur les plantages et blocages (ANR) de MG4Dash et sur les redémarrages du système, la pile complète du dernier plantage, puis le journal gardé. Au-delà de 20 Mo, il est compressé en zip, pour pouvoir être joint à une issue GitHub. *Éjecter la clé USB* avant de la retirer. Si la voiture refuse d'écrire sur la clé, le fichier va dans `Download/MG4Dash` de sa mémoire.
 
 </details>
 
@@ -734,7 +734,7 @@ override fun options(popup: OptionsPopup): OptionsPopup =
 python i18n/gen.py
 ```
 
-**g. Essayez-la dans l'appli.** Compilez la version émulateur, ou compilez la version voiture et installez son APK depuis une clé USB, puis pincez l'accueil et touchez votre carte dans un emplacement. Si elle n'apparaît pas dans le mode édition, vérifiez qu'elle est cochée dans Réglages › **Accueil** › *Cartes proposées*.
+**g. Essayez-la dans l'appli.** Compilez la version émulateur, ou compilez la version voiture et installez son APK depuis une clé USB, puis pincez l'accueil et touchez votre carte dans un emplacement. Si elle n'apparaît pas dans le mode édition, vérifiez qu'elle est cochée dans Réglages › **Accueil** › *Cartes proposées…* (avec *Avancé* activé).
 
 ### 4. Réutiliser, pour un aspect et un comportement cohérents
 
