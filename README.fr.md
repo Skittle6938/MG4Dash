@@ -176,16 +176,16 @@ Chaque emplacement de l'accueil contient une ou plusieurs cartes ; un balayage s
 | **Téléphone** | Contacts favoris ; touchez pour appeler | |
 | **Derniers trajets** | Trajet en cours, trajets précédents, aujourd'hui | |
 | **Conduite** | Mode de conduite, régénération, direction et pédale de frein du mode Custom, maintien de voie et alerte de collision, modifiables depuis la carte. Le maintien de voie ne propose que les modes de la voiture ; la conduite à une pédale est masquée sur les voitures qui ne l'ont pas | *Conduite à une pédale* : Auto / Oui / Non |
-| **Avertisseur** | Limitation de vitesse et zones de radars | [tout l'avertisseur](#avertisseur-de-radars) |
+| **Avertisseur** | Limitation de vitesse et zones de radars ; les deux peuvent aussi s'afficher sur la carte Android Auto | [tout l'avertisseur](#avertisseur-de-radars) |
 | **Guidage** | Guidage pas à pas de MG4Link / Headunit Revived, et les étapes prévues par Google Maps | |
 | **Paroles** | Paroles de la chanson en cours, synchronisées quand c'est possible ; un toucher ouvre la vue karaoké | Wi-Fi uniquement, cache, décalage des paroles, pastille flottante et sa ligne précédente |
 | **Chrono** | Chronométrage du 0-50, 0-100 et 80-120 km/h, 10 derniers essais et records | mode Sport et clim coupée pendant l'essai, historique, courbe de puissance de chaque essai |
 | **Mémos vocaux** | Enregistre des mémos vocaux, même quand un autre écran est affiché | réécouter, renommer, supprimer, copier ou déplacer sur une clé USB, réglages d'enregistrement |
-| **Android Auto** | L'image Android Auto du téléphone (la carte supplémentaire de MG4Link) ; un toucher ouvre Android Auto | |
+| **Android Auto** | L'image Android Auto du téléphone (la carte supplémentaire de MG4Link), avec votre vitesse, la limite et les zones de radars par-dessus si vous l'activez ; un toucher ouvre Android Auto | |
 | **Flux d'énergie** | Puissance de la batterie en direct. Les flèches vont vers les roues en roulant et reviennent à la batterie en régénération, aux couleurs de la barre de puissance de la carte Énergie (vert en régénération et en recharge). L'essieu avant n'est dessiné que sur les voitures à transmission intégrale et s'allume quand la voiture la signale ; la régénération n'allume que l'essieu arrière. L'étiquette indique *Propulsion*, *Transmission intégrale*, *Régénération* ou *À l'arrêt*. En recharge ou en V2L, la batterie se remplit d'un balayage montant. | *Pneus* : la pression et la température à chaque roue (désactivé par défaut) |
-| **Voiture** | Votre voiture à vos couleurs, avec pressions et températures des pneus ; les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent avec la vitesse ; un câble branché pour la recharge ou le V2L s'affiche dans la trappe | animations, couleurs et style |
+| **Voiture** | Votre voiture à vos couleurs, avec pressions et températures des pneus ; les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent avec la vitesse, dans le reflet au sol aussi ; un câble branché pour la recharge ou le V2L s'affiche dans la trappe | animations, couleurs et style |
 
-Derniers trajets, Conduite, Avertisseur, Guidage, Paroles, Chrono, Mémos vocaux et Android Auto ne s'affichent que là où vous les placez, depuis le mode édition de l'accueil.
+Flux d'énergie, Derniers trajets, Conduite, Avertisseur, Guidage, Paroles, Chrono, Mémos vocaux et Android Auto ne s'affichent que là où vous les placez, depuis le mode édition de l'accueil.
 
 <details>
 <summary>La carte Android Auto</summary>
@@ -199,6 +199,8 @@ Avec [MG4Link](https://github.com/Skittle6938/MG4Link) et sa *Carte supplémenta
 - *Nécessite une version récente de MG4Link*.
 
 La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus viennent avec MG4Link 2.2.8-beta26 ou plus récent.
+
+Votre vitesse, la limitation et les zones de radars peuvent s'afficher sur cette carte : voir [Vitesse et zone sur la carte](#vitesse-et-zone-sur-la-carte).
 
 </details>
 
@@ -253,8 +255,10 @@ La carte demande MG4Link 2.2.8-beta13 ou plus récent ; les raisons ci-dessus vi
 **Styles d'accueil** (Réglages › **Accueil** › *Style d'accueil*) :
 
 - **Standard** : huit dispositions : *Complète* (par défaut), *Carte à droite*, *Carte à gauche*, *Carte au centre*, *Grand carré à gauche* ou *à droite*, *Bandeau en haut* ou *en bas*.
-- **Grand affichage** : tout est un tiers plus grand, avec un contraste renforcé. Sept dispositions de deux à quatre emplacements (*Quatre* par défaut). La tuile *Grand affichage* du menu de raccourcis l'active et le désactive.
+- **Grand affichage** : tout est un tiers plus grand, avec un contraste renforcé. Sept dispositions de deux à quatre emplacements (*Quatre* par défaut).
 - **Épuré** : trois colonnes, rien sous 28 px, pas de cartes à choisir. Côté conducteur, la climatisation, la conduite et l'énergie, par glissement ou par les onglets (*Volet de gauche* les choisit, avec celle affichée au démarrage). Au centre, tout seul, la charge, l'image d'Android Auto pendant un guidage, le prochain virage ou les prévisions, et dessous l'heure, les connexions et la météo. De l'autre côté, le multimédia et, dessous, jusqu'à trois raccourcis : une application, une action Home Assistant, un contact à appeler ou une tuile du menu de raccourcis, avec l'état de la voiture (appui long sur leur place pour les choisir). La barre reste côté conducteur, large.
+  - Dans le volet climatisation, un bouton passe par AUTO, A/C et A/C coupée (appui long pour l'A/C intermittente), et le suivant par les directions d'air. La ventilation affiche *AUTO* quand la voiture la règle. Appui long sur la température pour la calibrer et, sur les voitures équipées, masquer la ligne des sièges et du volant chauffants.
+  - Par-dessus l'image d'Android Auto peuvent s'afficher votre vitesse, la limite et les zones de radars : voir [Vitesse et zone sur la carte](#vitesse-et-zone-sur-la-carte).
 
 Dans **Réglages › Accueil › Présentation des pages**, choisissez **Selon l’accueil**, **Épuré** ou **Complet** séparément pour la clim, le téléphone, l’énergie et le véhicule. Par défaut, seul l’accueil Épuré ouvre ces pages en trois volets. Touchez les onglets du bas ou balayez le volet voulu. Les commandes restent côté conducteur.
 
@@ -278,7 +282,7 @@ La **barre** peut être verticale côté conducteur (par défaut), forcée à ga
 
 Glissez un doigt vers le bas depuis tout en haut de l'écran. Le panneau suit le doigt, sur tous les écrans de MG4Dash et sur les autres applis, Android Auto compris. Remontez-le ou touchez à côté pour le fermer.
 
-- Chaque tuile envoie une commande et affiche l'état de la voiture : antibrouillard arrière, éteindre la voiture (refusé en roulant), ESP, aides à la conduite, dégivrage arrière, mode de conduite, et à ajouter : régénération, one pedal, clim, préchauffage batterie, volant chauffant, sièges chauffants gauche et droit (avec leur niveau), portes, verrou de charge, V2L, maintien de voie et ACC / TJA (une icône par mode, sur les voitures qui les ont), écran éteint, couper Android Auto, profil, grand affichage, radars, Wi-Fi, Bluetooth, mode remorque (voitures à radars de stationnement) et le son moteur de MG4Zorst s'il est installé. Les tuiles que la voiture ne gère pas ne sont pas proposées.
+- Chaque tuile envoie une commande et affiche l'état de la voiture : antibrouillard arrière, éteindre la voiture (refusé en roulant), ESP, aides à la conduite, dégivrage arrière, mode de conduite, et à ajouter : régénération, one pedal, clim, préchauffage batterie, volant chauffant, sièges chauffants gauche et droit (avec leur niveau), portes, verrou de charge, V2L, maintien de voie et ACC / TJA (une icône par mode, sur les voitures qui les ont), écran éteint, profil, radars, Wi-Fi, Bluetooth, mode remorque (voitures à radars de stationnement) et le son moteur de MG4Zorst s'il est installé. Les tuiles que la voiture ne gère pas ne sont pas proposées.
 - **Appui long** sur le menu pour choisir ses tuiles. Dans ce mode édition, la barre de luminosité est une tuile à part : touchez-la pour masquer ou afficher la barre.
 - **Luminosité de l'écran** sous les tuiles, avec **AUTO** (voir [luminosité](#apparence--thèmes-couleurs-et-luminosité)).
 - Réglages › **Accueil** › *Menu de raccourcis* (activé par défaut, affiché avec *Avancé* activé, commun à tous les profils) cache aussi le bouton antibrouillard de MG avec une surcouche, à partir du prochain démarrage de l'autoradio, et rend son coin à la barre.
@@ -293,7 +297,6 @@ La carte média suit la source active de la voiture (radio DAB / FM, Bluetooth, 
 - **Appui long sur la carte** pour ses réglages, par catégories : source et lecture au démarrage, *Pause en sortie du mode READY*, *Masquer la pochette*, les bandes de MG4Radio et les logos des stations FM.
 - **Logos des stations** : avec MG4Radio, le logo de la station FM (et celui de la station DAB+) s'affiche sur la carte, *À droite* ou *En filigrane* ; les logos transparents ont un fond. Les options des logos règlent le pays FM (*Automatique* d'après la position, ou un pays), coupent leur téléchargement et montrent combien sont gardés, avec *Tout effacer*.
 - **Ouvrir Android Auto de partout** : avec un téléphone connecté, glissez un doigt depuis le bord gauche ou droit de l'écran.
-- **Couper la connexion du téléphone** : la tuile *Couper Android Auto* du menu de raccourcis coupe l'appli de connexion ; l'icône Android Auto de la barre passe au rouge, barrée, et le téléphone reste en Bluetooth pour les appels et la musique. Touchez à nouveau la tuile pour ramener Android Auto.
 
 **Au démarrage** (appui long sur la carte média) : la *Source au démarrage* est *Automatique* par défaut (retour à la dernière source encore disponible), *Comme la voiture*, ou une source fixe. La *Lecture au démarrage* reprend *Comme à l'arrêt de la voiture*, *Toujours en pause* ou *Toujours en lecture*. La séquence de démarrage et le son de démarrage attendent que la voiture soit vraiment utilisée : écran allumé, et READY, ou une lecture que vous lancez vous-même (déverrouiller ou ouvrir une portière ne suffit pas). Ouvrir le coffre d'une voiture verrouillée ne fait rien jouer ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause en sortie du mode READY* (désactivée par défaut) met la lecture en pause quand la voiture quitte le mode READY ; elle reprend quand la voiture repasse en READY.
 
@@ -367,7 +370,7 @@ Chaque recharge AC et DC et chaque session V2L est enregistrée (appui long sur 
 
 ![Page Véhicule](docs/screenshots/vehicle.png)
 
-Votre voiture au centre, à vos couleurs : touchez-la pour l'autre vue (trois-quarts ou profil), appui long pour **Couleurs et style** (version, jantes, toit noir, couleurs MG et fun, livrées). Pression et température des pneus sous les roues. Comme sur la carte Voiture, les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent à la vitesse de la voiture. Une mention sous chaque valeur signale en ambre une pression sous 2,40 bar et en rouge sous 2,20 bar. Les alertes de la voiture s'affichent en rouge : « TPMS · À vérifier ». En haut à droite, le rapport engagé (P R N D), avec le témoin de frein de parking en P. Les feux de jour sont toujours doucement allumés ; feux allumés, en thème sombre, les phares, le feu arrière et la lumière sur la route devant s'allument aussi. À gauche, mode de conduite, direction et pédale de frein (mode Perso), récupération et conduite à une pédale, économie d'énergie, maintien de voie (seulement les modes que la voiture propose pour ce modèle), freinage d'urgence, régulateur (ACC ou TJA), reconnaissance des panneaux et alerte de somnolence, chacun se change d'un toucher, sur les voitures qui les ont. Un câble branché pour la recharge ou le V2L s'affiche dans la trappe, dans les deux vues. À droite, autonomie, trajets du jour, état de la voiture et applis en cours de l'autoradio (touchez la section autoradio). À droite de la voiture, un cadenas verrouille ou déverrouille les portes, et une bascule ferme (haut) ou ouvre (bas) toutes les vitres, avec Stop entre les deux et *C* (*Mémo* sur la page en trois volets) pour la position mémorisée ; les vitres descendent dans les portes de la voiture à mesure qu'elles s'ouvrent. Là où le firmware ne donne pas accès aux vitres, seul le cadenas reste.
+Votre voiture au centre, à vos couleurs : touchez-la pour l'autre vue (trois-quarts ou profil), appui long pour **Couleurs et style** (version, jantes, toit noir, couleurs MG et fun, livrées). Pression et température des pneus sous les roues. Comme sur la carte Voiture, les clignotants clignotent, les feux stop s'allument au freinage et les roues tournent à la vitesse de la voiture, dans le reflet au sol aussi en vue de profil. Une mention sous chaque valeur signale en ambre une pression sous 2,40 bar et en rouge sous 2,20 bar. Les alertes de la voiture s'affichent en rouge : « TPMS · À vérifier ». En haut à droite, le rapport engagé (P R N D), avec le témoin de frein de parking en P. Les feux de jour sont toujours doucement allumés ; feux allumés, en thème sombre, les phares, le feu arrière et la lumière sur la route devant s'allument aussi. À gauche, mode de conduite, direction et pédale de frein (mode Perso), récupération et conduite à une pédale, économie d'énergie, maintien de voie (seulement les modes que la voiture propose pour ce modèle), freinage d'urgence, régulateur (ACC ou TJA), reconnaissance des panneaux et alerte de somnolence, chacun se change d'un toucher, sur les voitures qui les ont. Un câble branché pour la recharge ou le V2L s'affiche dans la trappe, dans les deux vues. À droite, autonomie, trajets du jour, état de la voiture et applis en cours de l'autoradio (touchez la section autoradio). À droite de la voiture, un cadenas verrouille ou déverrouille les portes, et une bascule ferme (haut) ou ouvre (bas) toutes les vitres, avec Stop entre les deux et *C* (*Mémo* sur la page en trois volets) pour la position mémorisée ; les vitres descendent dans les portes de la voiture à mesure qu'elles s'ouvrent. Là où le firmware ne donne pas accès aux vitres, seul le cadenas reste.
 
 ![Page Véhicule, thème clair](docs/screenshots/vehicle_light.png)
 
@@ -453,7 +456,7 @@ Réglages › **Système** › *Données 4G* montre les données 4G de la voitur
 <details>
 <summary>Langue et formats</summary>
 
-Réglages › **Système** › *Langue et formats* regroupe la *Langue* (*Automatique (comme la voiture)* ou l'une des huit ; une langue choisie ne suit plus celle de la voiture), les *Unités*, l'unité de *Pression des pneus* et l'*Horloge* (12 h ou 24 h).
+Réglages › **Système** › *Langue et formats* regroupe la *Langue* (*Automatique (comme la voiture)* ou l'une des neuf ; une langue choisie ne suit plus celle de la voiture), les *Unités*, l'unité de *Pression des pneus* et l'*Horloge* (12 h ou 24 h).
 
 </details>
 
@@ -512,18 +515,31 @@ Tu peux créer jusqu’à cinq profils et les choisir en haut des **Réglages** 
 
 ## Avertisseur de radars
 
-Activez *Radars* dans Réglages › **Voiture**, avec sa tuile du menu de raccourcis, ou en plaçant la carte **Avertisseur** sur l'accueil (pincez l'accueil). La carte affiche la limitation de vitesse de la route et vous avertit dans les zones de radars, à partir des seules données [OpenStreetMap](https://www.openstreetmap.org/copyright). L'avertisseur fonctionne tant qu'il est activé, avec ou sans sa carte, et ses alertes s'affichent par-dessus Android Auto. Un appui long sur sa tuile ouvre ses réglages.
+Activez *Radars* dans Réglages › **Voiture**, avec sa tuile du menu de raccourcis, ou en plaçant la carte **Avertisseur** sur l'accueil (pincez l'accueil). La carte affiche la limitation de vitesse de la route et vous avertit dans les zones de radars, à partir des données [OpenStreetMap](https://www.openstreetmap.org/copyright) et, en France, de la liste officielle si vous l'activez. L'avertisseur fonctionne tant qu'il est activé, avec ou sans sa carte, et ses alertes s'affichent par-dessus Android Auto. Un appui long sur sa tuile ouvre ses réglages.
 
 ![Fenêtre de l'avertisseur de radars](docs/screenshots/radar_window.png)
 
 **Appui long sur la carte** pour tous ses réglages, dans une seule fenêtre :
 
 - **Seuils** : une alerte légère (orange) et une alerte forte (rouge) au-dessus de la limite, en km/h, en % ou mixte, réglées avec − et + ou saisies à la valeur près ; une correction de la vitesse GPS.
-- **Affichage** : *Vitesse en couleur* sur la carte ; *Vitesse et zone sur la carte* (désactivé par défaut), qui affiche la vitesse, la limite et un petit radar dans une zone radar, par-dessus la carte routière du widget Android Auto de l'accueil ; et le *Bandeau par-dessus les applis*, affiché seulement quand on dépasse la vitesse dans une zone radar (alerte forte).
+- **Affichage** : *Vitesse en couleur* sur la carte ; *Vitesse et zone sur la carte* (désactivé par défaut, [ci-dessous](#vitesse-et-zone-sur-la-carte)) ; et le *Bandeau par-dessus les applis*, affiché seulement quand on dépasse la vitesse dans une zone radar (alerte forte).
 - **Sons** : un par alerte, parmi 9 sons ou aucun ; touchez la ligne d'un son pour son volume et sa répétition.
 - **Trajets habituels** : *Préparer mes trajets habituels* télécharge à l'avance les zones dans un rayon de 5 à 50 km autour de la voiture, pour les avoir hors ligne.
+- **Sources des radars** : *OpenStreetMap* (activé par défaut) et la *Liste officielle (France)* (désactivée par défaut), les radars fixes publiés par le ministère de l'Intérieur, téléchargés une fois par mois. Cette liste ne donne pas le sens : un radar présent seulement là est signalé dans les deux sens ; un radar présent dans les deux sources n'est signalé qu'une fois.
 - **En roulant** : téléchargement en Wi-Fi uniquement, et fréquence de rafraîchissement d'une zone.
-- **Stockage** : la place occupée, et *Effacer*.
+- **Stockage** : la place occupée, les données du mois, et *Vider*.
+
+### Vitesse et zone sur la carte
+
+![Vitesse, limite et zone radar sur la carte Android Auto](docs/screenshots/radar_on_map.png)
+
+Activez *Radars*, puis appui long sur sa carte (ou Réglages › **Voiture** › *Radars*) › *Affichage* › *Vitesse et zone sur la carte*. Une petite bulle s'affiche alors en bas à gauche de la carte routière d'Android Auto sur l'accueil, dans la carte **Android Auto** et au centre de l'accueil **Épuré** pendant un guidage :
+
+- **Votre vitesse** : blanche, orange un peu au-dessus de la limite, rouge nettement au-dessus, selon les seuils réglés pour l'avertisseur.
+- **La limitation**, en petit panneau à côté, grisé quand elle est estimée. Quand elle n'est pas connue, la vitesse s'affiche seule.
+- **Une zone radar** : un cercle rouge et un petit radar tant que vous êtes dans la zone. L'emplacement exact du radar n'est jamais montré.
+
+C'est MG4Dash qui la dessine par-dessus l'image : elle s'affiche donc avec Google Maps, Waze ou une autre appli, et pas dans Android Auto en plein écran. Toucher la carte marche comme avant. Il faut la *Carte supplémentaire* de MG4Link ([carte Android Auto](#les-cartes-et-ce-quelles-affichent)).
 
 ## Mises à jour, sauvegardes et applis compagnons
 
@@ -561,7 +577,6 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 | Pincement à deux doigts | l'accueil | choisir les cartes |
 | Un doigt vers le bas depuis le haut | partout | menu de raccourcis |
 | Un doigt depuis le bord gauche ou droit | partout | Android Auto, quand un téléphone est connecté |
-| Toucher | tuile *Couper Android Auto* du menu de raccourcis | couper / rétablir la connexion du téléphone |
 | Appui long | bouton Android Auto | Android Auto, CarPlay ou une autre appli |
 | Appui long | roue dentée | les réglages de la voiture |
 | Balayage | un emplacement de cartes | carte suivante |
@@ -578,7 +593,7 @@ Les plus utiles ; le [tuto des gestes](#premiers-pas) les montre à l'écran.
 - Touchez un segment de la jauge de régénération : niveau de régénération ; appui long : conduite à une pédale, sur les voitures qui l'ont.
 - Balayez la carte météo : par heure ↔ par jour.
 - Appui long sur un raccourci : le modifier. Appui long sur un favori du téléphone : le changer.
-- Appui long sur les icônes de connexion : choisir lesquelles s'affichent (USB-A et USB-C sont masquées par défaut).
+- Toucher les icônes de connexion : le détail des connexions ; le panneau se ferme tout seul après 10 s sans toucher. Appui long : choisir lesquelles s'affichent (USB-A et USB-C sont masquées par défaut).
 - Étoiles du volant : réglées dans Réglages › **Voiture** › *Touches étoile* (appui court, long ou double : une page, *Basculer Android Auto*, un profil, les vitres, la pop-up clim…). Une étoile laissée sur la caméra dans les réglages de la voiture ouvre la caméra 360.
 - Carte Guidage en petite ou moyenne place : un toucher ouvre le parcours complet.
 - Deux doigts vers le bas depuis le haut sur une autre appli : retour à l'accueil de MG4Dash. Trois doigts sur la projection de MG4Link terminent sa session.
@@ -787,7 +802,7 @@ Les versions publiées sont réduites, optimisées et renommées avec R8 ; ce qu
   - `car/` : l'accès à la voiture (`CarBridge`, `CarProps`, `LegacyCar` pour les anciens firmwares, `ReadyState`)
   - `energy/` : énergie mesurée chaque seconde, courbes de consommation, santé de la batterie
   - `media/MediaHub.kt` : lecteur actif et sources audio, séquence de démarrage, volant pour les applis
-  - `radar/` : l'avertisseur de radars (données OpenStreetMap via Overpass)
+  - `radar/` : l'avertisseur de radars (données OpenStreetMap via Overpass, liste officielle française)
   - `settings/` : la page Réglages, les profils, la fenêtre Home Assistant, le rapport de compatibilité
   - `ui/` : les éléments de l'accueil, les fenêtres (`Windows`, `Rows`, `OptionsPopup`), les thèmes
   - `system/` : détection du firmware, mises à jour, lien avec Rescue, sauvegarde, Mode Entretien
@@ -820,7 +835,7 @@ Les versions publiées sont réduites, optimisées et renommées avec R8 ; ce qu
 - [MG4Control](https://github.com/SliDeeN/MG4Control) (SliDeeN) : le chemin de l'API voiture A9.
 - [MG4-Custom-Launcher](https://github.com/adammcdonagh/MG4-Custom-Launcher) (adammcdonagh) : les pochettes Bluetooth, les clés de test AOSP et le SDK du launcher d'origine sur SWI68.
 - [MG4_Simple_Launcher](https://github.com/Tommasov/MG4_Simple_Launcher) (Tommasov) : notes sur le service d'adaptation véhicule des autres firmwares.
-- Cartes et données radars © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) ([ODbL](https://opendatacommons.org/licenses/odbl/)), via osmdroid et l'[API Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API). Météo par [Open-Meteo](https://open-meteo.com/).
+- Cartes et données radars © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) ([ODbL](https://opendatacommons.org/licenses/odbl/)), via osmdroid et l'[API Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API). Liste officielle des radars en France : ministère de l'Intérieur, [data.gouv.fr](https://www.data.gouv.fr/), Licence Ouverte. Météo par [Open-Meteo](https://open-meteo.com/).
 
 **Soutien** : MG4Dash est gratuit et le restera. S'il vous est utile, vous pouvez laisser quelques euros sur [Ko-fi](https://ko-fi.com/skittle6938). Entièrement facultatif, merci !
 
