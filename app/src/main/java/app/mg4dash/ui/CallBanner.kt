@@ -65,6 +65,9 @@ object CallBanner {
     /** The intent BtCallUtil.pullUpPhone builds: the component, BT_DIALING, FLAG_ACTIVITY_NEW_TASK. */
     fun intent(): Intent = Intent().setComponent(Apps.BT_CALL).setAction(DIALING_ACTION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /** The projection brought in front, as the bar's Android Auto button does (tests replace it). */
+    internal var toProjection: (Activity) -> Unit = { a -> Dock.openProjection(a) }
+
     /** Opens the call screen unless it is already in front. */
     fun open(c: Context): Boolean {
         if (!applies(c)) return false
@@ -118,7 +121,7 @@ object CallBanner {
     fun attach(activity: Activity) {
         if (!applies(activity)) return
         val decor = activity.window.decorView as? FrameLayout ?: return
-        val v = decor.findViewWithTag<View>(BANNER_TAG) ?: build(activity).apply { tag = BANNER_TAG; visibility = View.GONE }.also {
+        val v = decor.findViewWithTag<View>(BANNER_TAG) ?: build(activity).apply { tag = BANNER_TAG; setTag(R.id.home_panel, true); visibility = View.GONE }.also {
             decor.addView(it, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(activity, 12f) })
         }
         val tick = (v.getTag(R.id.call_banner_tick) as? Runnable) ?: object : Runnable {
@@ -198,7 +201,8 @@ object CallBanner {
             elevation = dp(a, 10f).toFloat()
             contentDescription = a.getString(R.string.call_banner)
             isClickable = true
-            setOnClickListener { open(a) }
+            // With Android Auto or CarPlay connected the call is on the projection: that is what opens
+            setOnClickListener { if (projecting()) toProjection(a) else open(a) }
         }
         pill.addView(ImageView(a).apply { setImageResource(R.drawable.ic_phone); setColorFilter(0xFFFFFFFF.toInt()) }, LinearLayout.LayoutParams(dp(a, 52f), dp(a, 52f)))
         val texts = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }

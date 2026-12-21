@@ -783,7 +783,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
         val quarter = size == HomeSlots.Size.QUARTER
         dirRow.visibility = if (quarter) View.GONE else View.VISIBLE
-        b.chipEco.visibility = if (quarter) View.GONE else View.VISIBLE
+        b.chipEco.visibility = if (quarter || !CarBridge.ecoShown) View.GONE else View.VISIBLE
         // In a quarter, the heated seats are on the climate page ("More")
         if (CarBridge.heatingShown(this)) b.climHeader.visibility = if (size == HomeSlots.Size.HALF || size == null) View.VISIBLE else View.GONE
         val plus = climatePlus ?: TextView(this).apply {
@@ -1256,6 +1256,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.climate.AutoAirVolume.attach(this, b.chipAuto)
         app.mg4dash.climate.AcCycle.attach(b.chipAc)
         b.chipEco.setOnClickListener { CarBridge.toggleEco() }
+        if (!CarBridge.ecoShown) b.chipEco.visibility = View.GONE
         b.chipRecirc.setOnClickListener { CarBridge.toggleRecirc() }
         // Air direction: windscreen, face and feet combine (at least one outlet stays active)
         listOf(b.chipFace to 0, b.chipFeet to 1, b.chipScreen to 2).forEach { (chip, i) ->
@@ -2097,9 +2098,27 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         return false
     }
 
+    /** The gesture started on a panel laid on the window itself, over home's layout: that panel's until its end. */
+    private var onWindowPanel = false
+
+    /**
+     * A visible panel laid on the window itself (the call banner, the chrono's full screen) under this touch: over the
+     * map and web app cards, home took its first tap as a touch on the card. Marked [R.id.home_panel] as the others.
+     */
+    private fun windowPanelAt(ev: android.view.MotionEvent): Boolean {
+        val decor = window.decorView as? android.view.ViewGroup ?: return false
+        for (i in 0 until decor.childCount) {
+            val v = decor.getChildAt(i)
+            if (v.visibility == View.VISIBLE && v.getTag(R.id.home_panel) == true &&
+                ev.x >= v.x && ev.x < v.x + v.width && ev.y >= v.y && ev.y < v.y + v.height) return true
+        }
+        return false
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         app.mg4dash.system.StartPage.homeTouched()
-        if (panelOver() || app.mg4dash.ui.ShortcutsPanel.covers(this)) {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) onWindowPanel = windowPanelAt(ev)
+        if (onWindowPanel || panelOver() || app.mg4dash.ui.ShortcutsPanel.covers(this)) {
             // The card gestures under it end there
             if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { pressFrame = null; handler.removeCallbacks(longPressed); restFrame = null }
             return super.dispatchTouchEvent(ev)

@@ -52,7 +52,7 @@ object ChronoScreen {
 
     private fun show(a: Activity) {
         val root = a.window.decorView as? ViewGroup ?: return
-        val v = ScreenView(a)
+        val v = ScreenView(a).apply { setTag(R.id.home_panel, true) }
         root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view = v
     }

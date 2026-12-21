@@ -37,7 +37,7 @@ object HomeChooser {
     fun show(activity: Activity) {
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         root.findViewWithTag<View>(TAG)?.let { root.removeView(it) }
-        root.addView(Screen(activity).apply { tag = TAG }, FrameLayout.LayoutParams(-1, -1))
+        root.addView(Screen(activity).apply { tag = TAG; setTag(R.id.home_panel, true) }, FrameLayout.LayoutParams(-1, -1))
     }
 
     /** The choice kept, then the tour: over the home as it is, or over the one rebuilt for the new style. */
