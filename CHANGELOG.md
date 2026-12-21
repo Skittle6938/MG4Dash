@@ -2,6 +2,63 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2 (2026-12-21)
+
+**MG4Dash 1.9.2**: everything significant since 1.9.1 (betas 1 to 26, plus the latest changes). Install over 1.9.1 or any beta.
+
+**New**
+- **Simple home, rebuilt** (#232): what you use on every drive, in three columns. Climate, driving and energy next to the driver; in the middle, by itself, the charge, the Android Auto map during guidance, the next turn or the weather; on the other side, the media and three shortcuts of your choice. With it, Climate, Phone, Energy and Vehicle open in three panes with large buttons. Climate pane thanks to tuckj3569 (#247).
+- **Soft style**: rounder shapes, calmer colours and no outlines, next to the Classic one (Settings › Look › Style). It is the default with the Simple home only.
+- **Speed, limit and speed camera zone on the Android Auto map** of the home screen: your speed, orange or red above the limit, the limit sign beside it, and a red ring inside a zone. Off by default: Settings › Car › Speed cameras › Speed and zone on the map. Needs MG4Link's extra map.
+- **Volume bar in MG4Dash's style**, thinner than the car's, on SWI69, SWI86, SWI131, SWI132, SWI173, SWI68, SWI133 and SWI165, for the software versions already checked. The climate pop-up of the steering wheel stars is now drawn by MG4Dash too.
+- **Calls**: Answer, Decline, Hang up and the call's duration on the new Phone page, and numbers written as in your country. On every firmware, the car's own phone screen no longer opens by itself, not even for a call dialled on the phone: MG4Dash's Phone page stays in front, and on its other screens only the small call banner shows, with its hang-up button (#213).
+- **Energy flow card** (#197): where the energy goes, live, between the battery, the motors and the wheels.
+- **Google Maps' stops on the Guidance card**: battery on arrival and at departure, charging time and arrival time for each charging stop. With MG4Link 2.3.1 or later.
+- **ACC / TJA and lane keeping within reach** (#231): on a steering wheel star, in the shortcuts menu and on the Vehicle page. A profile can also set the cruise mode. On cars that have them.
+- **New tiles in the shortcuts menu**: towing mode (#214), Wi-Fi and Bluetooth (#217), speed cameras, and the engine sound of MG4Zorst 0.2.10 or later.
+- **Speed cameras**: the official French list as a second source for the zones, off by default. The alerter now also works without its card.
+- **Station logos** in FM and DAB+ on the media card (#210), with MG4Radio 1.6.5.
+- **Rain radar** on the OpenStreetMap map (#200), off by default.
+- **Page opened at startup** (#239), for each profile: Settings › Home, with Advanced on.
+- **Two battery options**, off by default: True SOC (trial), the battery % as the energy really left, learned while driving, and the instant consumption instead of the power (#224).
+- **First start**: a new install first asks which home you want (Simple, Standard or Large display), then opens the gesture tour. Settings › Home changes it at any time.
+- **Greek** (#237), with its keyboard, thanks to the Greek community.
+
+**Improvements**
+- **Simpler Settings**: four tabs, larger text, one line per car function, and an Advanced switch that hides the less common settings.
+- **Climate page** one touch away in the bar of every home, with icons instead of long texts (#242).
+- **Updates**: found even when GitHub limits the requests (#201, #238) and installed while driving too. MG4Link and MG4Radio are no longer stopped in the middle of their update.
+- **Your car recognised by itself**: 51, 64 or 77 kWh battery, heated seats and steering wheel (#195, #206), and one-pedal driving hidden on cars without it (#213).
+- **Drawn car**: every wheel turns in both views (#202), in the floor's reflection too, and the light no longer turns with the 18-inch wheels.
+- **Lyrics**: a button on the media card opens them in full screen, with a much larger title.
+- **Guidance card**: larger arrow and distance in the tall places (#216).
+- **Smaller app**: 15 MB instead of 21 MB.
+
+**Fixes**
+- **Automatic theme** stuck on dark all day (#202, #212).
+- **Head unit stuck on the MG logo** with another launcher installed (#222): MG4Dash's start-up screen now stays off in that case, and a launcher chosen in Android is no longer replaced at the next start.
+- **SAIC side bar** staying over the home screen on SWI68, SWI133 and SWI165.
+- **Fog light button and climate pop-up** missing after a pre-heat or a quick start.
+- **Screen turning on by itself** with the car locked (#203), and **a trip split in two** (#205).
+- **Lane warnings of a profile** not applied at start (#209).
+- **Charge page** empty when plugging in (#240), and **window calibration** refused on SWI181 (#198).
+- **SWI68 and SWI165**: the 360 camera is now opened the way these cars do it (#238, feedback welcome). On SWI68, the left star of the steering wheel can be set too.
+- **Fixes by tuckj3569** (#225 to #228): crash in the charge history, STOP while a window moves, 4G data counter and others.
+
+**Good to know**
+- With the Simple home, the full pages can be put back one by one: Settings › Home › Page layouts.
+- The volume bar can be turned off: Settings › Car › Steering wheel stars.
+- The lyrics button looks each song up on lrclib.net by its artist and title. To turn it off: long press on the media card.
+- The Cut Android Auto and Large display tiles are gone from the shortcuts menu. Large display stays in Settings › Home, and an Android Auto that was cut comes back by itself.
+- The trial setting that switched off the stock radio is gone too: on SWI68, SWI133 and SWI165 R11, MG4Radio 1.6.5 takes its place by itself. If MG4Dash had switched the stock radio off, it is switched on again once.
+- The Trip card is now called Energy use.
+
+Companion apps: [MG4Link 2.3.1](https://github.com/Skittle6938/MG4Link/releases/tag/v2.3.1) · [MG4Radio 1.6.5](https://github.com/Skittle6938/MG4Radio/releases/tag/v1.6.5)
+
+![Simple home](https://raw.githubusercontent.com/Skittle6938/MG4Dash/main/docs/screenshots/home_simple.png)
+
+![Speed, limit and speed camera zone on the map](https://raw.githubusercontent.com/Skittle6938/MG4Dash/main/docs/screenshots/radar_on_map.png)
+
 ## 1.9.2-beta26 (2026-12-21)
 
 ## What's new

@@ -15,7 +15,7 @@ MG4Dash replaces the home screen of the **MG4** with a full-screen dashboard mad
 It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI133, SWI165, SWI181), in English, French, German, Spanish, Italian, Dutch, Turkish, Czech and Greek, with km or miles. It is free software, made by an MG4 owner, not by SAIC / MG.
 
 > [!NOTE]
-> Latest stable version: **1.9.1** ([releases](https://github.com/Skittle6938/MG4Dash/releases)). This page describes the current version on `main`; what comes after 1.9.1 is first published as betas, which the app offers by default; turn off *Include beta versions (MG4Dash and MG4Radio)* in Settings › **System** (with *Advanced* on) to get only stable versions ([Updates](#updates-backups-and-companion-apps)).
+> Latest stable version: **1.9.2** ([releases](https://github.com/Skittle6938/MG4Dash/releases)). This page describes the current version on `main`; what comes after 1.9.2 is first published as betas, which the app offers by default; turn off *Include beta versions (MG4Dash and MG4Radio)* in Settings › **System** (with *Advanced* on) to get only stable versions ([Updates](#updates-backups-and-companion-apps)).
 
 ![MG4Dash home screen](docs/screenshots/home.png)
 
