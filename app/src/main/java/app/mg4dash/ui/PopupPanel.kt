@@ -53,13 +53,14 @@ internal class PopupPanel(base: Context) {
         fun shown(s: VehicleState, on: Boolean? = s.hvacOn, keepsLast: Boolean = HvacPopupOverlay.keepsLast()): Shown {
             val t = VehicleState.tempLabel(s.driverTemp).takeIf { (on == true || on == false && keepsLast) && it != "—" }
             val f = s.fanSpeed
+            val auto = on == true && (s.autoOn == true || f == FAN_AUTO)
             val fan = when {
-                keepsLast && (on == false || on == true && f == 0) -> app.mg4dash.Tr.s(R.string.hvacpopup_off)
+                keepsLast && (on == false || on == true && !auto && f == 0) -> app.mg4dash.Tr.s(R.string.hvacpopup_off)
+                auto -> app.mg4dash.Tr.s(R.string.chip_auto)
                 on != true || f == null || f <= 0 -> null
-                f == FAN_AUTO -> app.mg4dash.Tr.s(R.string.chip_auto)
                 else -> minOf(f, FAN_LAST).toString()
             }
-            return Shown(t ?: NONE, t != null && on == true, fan ?: NONE, fan != null && on == true && f != 0, PopupLeds.lit(if (on == s.hvacOn) s else s.copy(hvacOn = on)))
+            return Shown(t ?: NONE, t != null && on == true, fan ?: NONE, fan != null && on == true && (auto || f != 0), PopupLeds.lit(if (on == s.hvacOn) s else s.copy(hvacOn = on)))
         }
 
         /** "2^e symbole": the character after "^" raised. */

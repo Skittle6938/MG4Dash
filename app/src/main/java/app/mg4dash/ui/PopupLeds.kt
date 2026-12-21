@@ -53,6 +53,8 @@ object PopupLeds {
     private const val POPUP_WINDOW = "HvacLargeDialogImplEH32"
     private const val PANEL_W = 1257
     private const val PANEL_H = 490
+    /** Synchronised backdrop drawn behind [PopupPanel] while SystemUI's own dimmed backdrop is emptied by the overlay. */
+    internal const val PANEL_SCRIM = 0x99000000.toInt()
     private const val WATCH_MS = 500L
     /** How often the wheel's function is read after a "*", and for how long. */
     private const val FAST_MS = 50L
@@ -614,6 +616,7 @@ object PopupLeds {
             getLocationOnScreen(loc)
             val whole = shown; val p = panel
             if (whole != null && p != null) {
+                canvas.drawColor(PANEL_SCRIM)
                 // On whole pixels, as SystemUI places its own (331 of 331.5)
                 canvas.save(); canvas.translate(kotlin.math.floor(panelX) - loc[0], kotlin.math.floor(panelY) - loc[1]); p.draw(canvas, whole); canvas.restore()
                 return

@@ -60,9 +60,11 @@ class VehicleActivity : PageActivity() {
     override val minTextSp: Float get() = app.mg4dash.ui.MinText.PAGE_SP
     override val page = app.mg4dash.ui.Dock.Page.VEHICLE
 
-    private var simpleView: SimpleVehicle? = null
+    internal var simpleView: SimpleVehicle? = null
+    internal var doorToggleForTest: ((Boolean?) -> Unit)? = null
 
     internal fun toggleDoors(locked: Boolean?) {
+        doorToggleForTest?.let { it(locked); return }
         lifecycleScope.launch(Dispatchers.IO) { if (locked != null) CarBridge.setDoors(!locked) else CarBridge.lockDoors() }
     }
 

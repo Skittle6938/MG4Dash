@@ -226,6 +226,7 @@ class SimpleHomeTest {
                 }
             }
             check("climate")
+            bench.car.value = bench.car.value.copy(hvacOn = true, autoOn = true, acOn = true, fanSpeed = 4); check("climate AUTO")
             bench.car.value = bench.car.value.copy(hvacOn = true, autoOn = false, acOn = false, recirc = 0); check("climate A/C off + recirc")
             bench.car.value = bench.car.value.copy(hvacOn = true, autoOn = false, acOn = true, recirc = 1)
             tabs(a)[1].performClick(); bench.nav.value = bench.turn; check("driving, guidance")
@@ -312,14 +313,24 @@ class SimpleHomeTest {
         assertEquals(a.getString(R.string.cl_eco), eco.text.toString())
         assertTrue("ECO is text-only (no compound icon)", eco.compoundDrawables.all { it == null })
 
-        // Temp & Fan rows stay visible across AUTO, A/C, A/C off, and OFF
+        // Temp & Fan rows stay visible across AUTO, A/C, A/C off, and OFF; AUTO replaces the fan gauge with "AUTO"
         val tempRow = page.getChildAt(0)
-        val fanRow = page.getChildAt(2)
+        val fanRow = page.getChildAt(2) as android.view.ViewGroup
+        val fanGauge = all(fanRow).filterIsInstance<app.mg4dash.ui.SegmentedGauge>().single()
+        val fanLabel = all(fanRow).filterIsInstance<TextView>().single()
         for ((hvac, auto, ac) in listOf(Triple(true, true, true), Triple(true, false, true), Triple(true, false, false), Triple(false, false, false))) {
-            bench.car.value = bench.car.value.copy(hvacOn = hvac, autoOn = auto, acOn = ac)
+            bench.car.value = bench.car.value.copy(hvacOn = hvac, autoOn = auto, acOn = ac, fanSpeed = 4)
             bench.idle(); bench.layout(a)
             assertEquals("temp visible for $hvac/$auto/$ac", View.VISIBLE, tempRow.visibility)
             assertEquals("fan visible for $hvac/$auto/$ac", View.VISIBLE, fanRow.visibility)
+            if (hvac && auto) {
+                assertEquals("gauge hidden in AUTO", View.GONE, fanGauge.visibility)
+                assertEquals("AUTO label in AUTO", a.getString(R.string.chip_auto), fanLabel.text.toString())
+            } else {
+                assertEquals("gauge visible outside AUTO", View.VISIBLE, fanGauge.visibility)
+                assertEquals("gauge value for $hvac/$auto", if (hvac) 4 else 0, fanGauge.value)
+                assertEquals("fan text for $hvac/$auto", if (hvac) "4" else "0", fanLabel.text.toString())
+            }
         }
 
         // Mode cycling: OFF → AUTO → A/C → A/C off (unselected "A/C") → AUTO

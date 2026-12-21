@@ -11,17 +11,18 @@ import app.mg4dash.BuildConfig
  * owner). A resource overlay of SystemUI (app.mg4dash.overlay.hvacpopup, embedded in the car version's assets,
  * platform signed, overlay/hvacpopup).
  *
- * It replaces images by their names only (the panel, the cross, the AUTO key and its symbol: transparent ones of the
- * same sizes) and the stars_exit text, no layout: their numbers do not matter, unlike the fog light overlay's layouts
- * (#113). What stays is SystemUI's dimmed background with the set point and the fan, readable on it should MG4Dash
- * not be there to draw. It is enabled on A9 firmwares whose SystemUI has the panel's image, only while a "*" opens the
- * popup from MG4Dash, which then draws it; disabled elsewhere. SWI131's popup is the same panel without the bottom
- * line (no stars_exit, #192): the overlay's empty stars_exit then targets nothing and is ignored.
+ * It replaces images by their names only (the dimmed backdrop, the panel, the cross, the AUTO key and its symbol:
+ * transparent ones of the same sizes) and the stars_exit text, no layout: their numbers do not matter, unlike the fog
+ * light overlay's layouts (#113). MG4Dash draws its own synchronized dim behind [app.mg4dash.ui.PopupPanel] so backdrop
+ * and panel appear and disappear together on the same frame. It is enabled on A9 firmwares whose SystemUI has the
+ * panel's image, only while a "*" opens the popup from MG4Dash, which then draws it; disabled elsewhere. SWI131's popup
+ * is the same panel without the bottom line (no stars_exit, #192): the overlay's empty stars_exit then targets nothing
+ * and is ignored.
  */
 object HvacPopupOverlay {
     private const val TAG = "HvacPopup"
     const val PKG = "app.mg4dash.overlay.hvacpopup"
-    internal const val BUNDLED_VERSION = 5L
+    internal const val BUNDLED_VERSION = 6L
     private const val ASSET = "overlay_hvacpopup.apk"
     private const val SYSTEMUI = "com.android.systemui"
     /** The resources the overlay replaces. */

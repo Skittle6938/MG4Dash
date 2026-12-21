@@ -46,6 +46,11 @@ class PopupPanelTest {
         assertEquals("unknown", "- -" to "- -", t(VehicleState()))
         assertEquals("fan off", "- -", t(on.copy(fanSpeed = 0)).second)
         assertEquals("AUTO", t(on.copy(fanSpeed = 15)).second)
+        // Real car state: CarBridge/LegacyCar keep the last manual fan speed and report autoOn = true
+        PopupPanel.shown(on.copy(autoOn = true, fanSpeed = 3)).let { assertEquals("AUTO", it.fan); assertTrue(it.fanOn) }
+        PopupPanel.shown(on.copy(autoOn = true, fanSpeed = 0)).let { assertEquals("AUTO", it.fan); assertTrue(it.fanOn) }
+        PopupPanel.shown(on.copy(autoOn = true, fanSpeed = null)).let { assertEquals("AUTO", it.fan); assertTrue(it.fanOn) }
+        PopupPanel.shown(on.copy(hvacOn = false, autoOn = true, fanSpeed = 3)).let { assertEquals("- -", it.fan); assertEquals(false, it.fanOn) }
         assertEquals("11", t(on.copy(fanSpeed = 12)).second)
         val all = on.copy(defrostFront = true, defrostRear = true, recirc = 0, acOn = true)
         assertEquals(Lamp.values().toSet(), PopupPanel.shown(all).lit)
@@ -59,6 +64,7 @@ class PopupPanelTest {
         val off = on.copy(hvacOn = false)
         for (m in listOf(132, 177)) { HvacPopupOverlay.modelForTest = m
             PopupPanel.shown(off).let { assertEquals("22°" to "OFF", it.temp to it.fan); assertEquals(false to false, it.tempOn to it.fanOn) }
+            PopupPanel.shown(on.copy(autoOn = true, fanSpeed = 0)).let { assertEquals("AUTO", it.fan); assertTrue(it.fanOn) }
             assertEquals("OFF", PopupPanel.shown(on.copy(fanSpeed = 0)).fan); assertEquals("3", PopupPanel.shown(on).fan)
             assertEquals("unknown", "- -" to "- -", PopupPanel.shown(VehicleState()).let { it.temp to it.fan }) }
         HvacPopupOverlay.modelForTest = 69
@@ -133,10 +139,21 @@ class PopupPanelTest {
         } finally { p.appLanguage = old; AppLanguage.applyToApp(app) }
     }
 
-    /** The overlay's images: transparent, SystemUI's sizes, never its dimmed background. */
+    /** The whole panel draws its own synchronised scrim around the panel so backdrop and panel appear together. */
+    @Test fun drawsSynchronisedScrimAroundPanel() {
+        look(false, 2)
+        val v = PopupLeds.LampsView(c, 331f, 115f); v.layout(0, 0, 1920, 720); v.update(on)
+        val bmp = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
+        assertEquals(PopupLeds.PANEL_SCRIM, bmp.getPixel(20, 20))
+        assertEquals(PopupLeds.PANEL_SCRIM, bmp.getPixel(1900, 700))
+        assertEquals(255, bmp.getPixel(600, 200) ushr 24)
+    }
+
+    /** The overlay's images: transparent, SystemUI's sizes, including the dimmed backdrop (drawn by MG4Dash instead). */
     @Test fun overlayImages() {
         val dir = File("../overlay/hvacpopup/res")
-        val want = mapOf("icon_bg_eh32_dialog_not_tai" to (1257 to 490), "icon_middle_eh32_dialog_not_tai" to (504 to 398),
+        val want = mapOf("icon_bg_ac_dialog" to (1778 to 640), "icon_bg_eh32_dialog_not_tai" to (1257 to 490),
+            "icon_middle_eh32_dialog_not_tai" to (504 to 398),
             "icon_btn_large_dialog" to (153 to 88), "icon_fan_large_dialog" to (41 to 41))
         val found = dir.walk().filter { it.extension == "png" }.toList()
         assertEquals(want.keys, found.map { it.nameWithoutExtension }.toSet()); assertEquals(want.size, found.size)

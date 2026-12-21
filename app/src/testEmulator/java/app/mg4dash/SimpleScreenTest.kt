@@ -113,6 +113,39 @@ class SimpleScreenTest {
         }
     }
 
+    @Test fun vehicleHeaderPadlockMatchesGearAndTogglesDoors() = checkPage(VehicleActivity::class.java) {
+        val ui = simpleView!!
+        val toggled = mutableListOf<Boolean?>()
+        doorToggleForTest = { toggled += it }
+        val gear = views().filterIsInstance<TextView>().single { it.text.toString() == "P" }
+        val lock = views().filterIsInstance<ImageButton>().single {
+            it.contentDescription in setOf(getString(R.string.vh_locked), getString(R.string.vh_unlocked), getString(R.string.vh_doors))
+        }
+        assertEquals("same size as gear chip", gear.width to gear.height, lock.width to lock.height)
+        assertEquals("aligned vertically with gear chip", at(gear).top to at(gear).bottom, at(lock).top to at(lock).bottom)
+        assertTrue("on the right of gear chip", at(lock).left > at(gear).right)
+
+        ui.openings(1, VehicleActivity.MOCK_WINDOWS, true, true)
+        assertTrue(lock.isSelected)
+        assertEquals(R.drawable.ic_sc_doors, lock.tag)
+        assertEquals(getString(R.string.vh_locked), lock.contentDescription)
+        lock.performClick()
+
+        ui.openings(1, VehicleActivity.MOCK_WINDOWS, false, true)
+        assertFalse(lock.isSelected)
+        assertEquals(R.drawable.ic_sc_doors_open, lock.tag)
+        assertEquals(getString(R.string.vh_unlocked), lock.contentDescription)
+        lock.performClick()
+
+        ui.openings(1, VehicleActivity.MOCK_WINDOWS, null, true)
+        assertFalse(lock.isSelected)
+        assertEquals(R.drawable.ic_sc_doors, lock.tag)
+        assertEquals(getString(R.string.vh_doors), lock.contentDescription)
+        lock.performClick()
+
+        assertEquals(listOf(true, false, null), toggled)
+    }
+
     @Test fun climateWithoutHoldKeepsTheWholeDriverPaneForTemperatureAndFan() {
         prefs.homeStyle = Prefs.STYLE_STANDARD
         prefs.climateLayout = 1

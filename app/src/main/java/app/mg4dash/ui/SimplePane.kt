@@ -200,6 +200,9 @@ class SimplePane(private val a: Activity) {
     private inner class ClimatePage {
         private val temp = kit.text("—", 96f, light = true).apply { gravity = Gravity.CENTER; typeface = Themes.valueFont(a) }
         private val state = kit.text("", 28f, R.color.text_sub).apply { gravity = Gravity.CENTER }
+        private val fanIcon = ImageView(a).apply { setImageResource(R.drawable.ic_fan); setColorFilter(kit.color(R.color.text_sub)) }
+        private val fanSpaceL = View(a).apply { visibility = View.GONE }
+        private val fanSpaceR = View(a).apply { visibility = View.GONE }
         private val gauge = SegmentedGauge(a).apply { segments = VehicleState.FAN_MAX; onSegmentPick = { if (isEnabled) CarBridge.setFanLevel(it + 1) } }
         private val fan = kit.text("—", 44f).apply { gravity = Gravity.CENTER }
         private val power = cell(R.drawable.ic_power, R.string.cd_power) { CarBridge.togglePower() }.apply {
@@ -249,9 +252,11 @@ class SimplePane(private val a: Activity) {
                     val s = CarBridge.state.value
                     if (s.hvacOn == true && s.autoOn != true && (s.fanSpeed ?: 0) <= VehicleState.FAN_MIN) CarBridge.togglePower() else CarBridge.stepFan(-1)
                 })
-                addView(ImageView(a).apply { setImageResource(R.drawable.ic_fan); setColorFilter(kit.color(R.color.text_sub)) }, kit.lp(kit.dp(36), kit.dp(36), l = 12))
+                addView(fanSpaceL, kit.lp(0, 1, 1f))
+                addView(fanIcon, kit.lp(kit.dp(36), kit.dp(36), l = 12))
                 addView(gauge, kit.lp(0, kit.dp(100), 1f, l = 10))
                 addView(fan, kit.lp(kit.dp(54), -2, l = 4, r = 4))
+                addView(fanSpaceR, kit.lp(0, 1, 1f))
                 addView(stepButton(R.drawable.ic_plus, 100, R.color.icon, { CarBridge.stepFan(VehicleState.FAN_MAX - level()) }) { CarBridge.stepFan(1) })
             }, kit.lp(-1, -2))
             gap()
@@ -307,9 +312,31 @@ class SimplePane(private val a: Activity) {
             temp.setTextColor(kit.color(if (on) R.color.text_value else R.color.text_disabled))
             val climMode = if (on) ShortcutTiles.climateMode(a, s, always = true)?.second else if (known) a.getString(R.string.sc_off) else null
             state.put(climMode.orEmpty())
-            gauge.value = if (on) s.fanSpeed ?: -1 else 0
-            fan.put(if (!on) "0" else s.fanSpeed?.toString() ?: "—")
-            fan.setTextColor(kit.color(if (on && s.autoOn == true) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
+            val auto = on && (s.autoOn == true || s.fanSpeed == app.mg4dash.car.LegacyCar.FAN_AUTO)
+            val realFan = s.fanSpeed?.takeIf { it in 0..VehicleState.FAN_MAX }
+            gauge.value = if (on && !auto) realFan ?: -1 else 0
+            gauge.visibility = if (auto) View.GONE else View.VISIBLE
+            fanSpaceL.visibility = if (auto) View.VISIBLE else View.GONE
+            fanSpaceR.visibility = if (auto) View.VISIBLE else View.GONE
+            (fanIcon.layoutParams as LinearLayout.LayoutParams).let { lp ->
+                val ml = kit.dp(if (auto) 0 else 12)
+                if (lp.leftMargin != ml) { lp.leftMargin = ml; fanIcon.layoutParams = lp }
+            }
+            fanIcon.setColorFilter(kit.color(if (auto) R.color.fan else R.color.text_sub))
+            (fan.layoutParams as LinearLayout.LayoutParams).let { lp ->
+                val w = if (auto) LinearLayout.LayoutParams.WRAP_CONTENT else kit.dp(54)
+                val ml = kit.dp(if (auto) 14 else 4)
+                val mr = kit.dp(if (auto) 0 else 4)
+                if (lp.width != w || lp.leftMargin != ml || lp.rightMargin != mr) {
+                    lp.width = w; lp.leftMargin = ml; lp.rightMargin = mr; fan.layoutParams = lp
+                }
+            }
+            fan.put(when {
+                !on -> "0"
+                auto -> a.getString(R.string.chip_auto)
+                else -> realFan?.toString() ?: "—"
+            })
+            fan.setTextColor(kit.color(if (auto) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
             power.isSelected = on
             when {
                 on && s.autoOn == true -> { mode.put(a.getString(R.string.chip_auto)); mode.isSelected = true }

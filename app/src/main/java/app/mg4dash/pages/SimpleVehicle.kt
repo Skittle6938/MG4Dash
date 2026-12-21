@@ -3,6 +3,8 @@ package app.mg4dash.pages
 import android.content.Intent
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
@@ -39,7 +41,15 @@ internal class SimpleVehicle(
     private val wheels = listOf(R.string.vh_tire_fl, R.string.vh_tire_fr, R.string.vh_tire_rl, R.string.vh_tire_rr)
     private val speed = b.label(0, 31f)
     private val gear = b.label(0, 34f, R.color.accent_action)
-    private val doors = b.label(0, 28f, R.color.text_sub, 2)
+    private val doors = ImageButton(a).apply {
+        setBackgroundResource(R.drawable.bg_chip)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        imageTintList = a.getColorStateList(R.color.chip_text)
+        setPadding(k.dp(12), k.dp(12), k.dp(12), k.dp(12))
+        setImageResource(R.drawable.ic_sc_doors)
+        contentDescription = a.getString(R.string.vh_doors)
+        setOnClickListener { a.toggleDoors(locked) }
+    }
     private val soc = k.text("", 64f, light = true).apply { setTextColor(Themes.energy(a)) }
     private val range = k.text("", 56f, light = true)
     private val state = b.label(0, 29f, R.color.text_sub, 2)
@@ -56,9 +66,10 @@ internal class SimpleVehicle(
         gear.gravity = Gravity.CENTER
         gear.setBackgroundResource(R.drawable.bg_chip); gear.isSelected = true
         gear.setTextColor(k.color(R.color.on_lit))
+        speed.gravity = Gravity.CENTER
         head.addView(gear, k.lp(k.dp(68), -1))
-        head.addView(speed, k.lp(0, -1, 1f, l = 16))
-        head.addView(doors, k.lp(0, -1, 1.45f))
+        head.addView(speed, k.lp(0, -1, 1f, l = 12, r = 12))
+        head.addView(doors, k.lp(k.dp(68), -1))
         b.middle.addView(head, k.lp(-1, k.dp(60)))
         stage.pictureOnly()
         b.middle.addView(stage, k.lp(-1, 0, 1f))
@@ -173,8 +184,12 @@ internal class SimpleVehicle(
         gear.text = rawGear?.takeIf { it in 1..4 }?.let { "PRND"[it - 1].toString() } ?: "—"
         locked = lock
         door.switch?.on = lock == true
-        door.name.setText(when (lock) { null -> R.string.vh_doors; true -> R.string.vh_locked; false -> R.string.vh_unlocked })
-        doors.text = if (lock == null) "—" else door.name.text
+        val label = when (lock) { null -> R.string.vh_doors; true -> R.string.vh_locked; false -> R.string.vh_unlocked }
+        door.name.setText(label)
+        doors.isSelected = lock == true
+        val icon = if (lock == false) R.drawable.ic_sc_doors_open else R.drawable.ic_sc_doors
+        if (doors.tag != icon) { doors.tag = icon; doors.setImageResource(icon) }
+        doors.contentDescription = a.getString(label)
         windows.visibility = if (available) View.VISIBLE else View.GONE
         positions.forEachIndexed { i, line -> line.value.text = values.getOrNull(i)?.let { "${Math.round(it * 100)} %" } ?: "—" }
     }
