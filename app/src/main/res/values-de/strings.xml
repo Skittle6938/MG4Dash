@@ -2034,6 +2034,8 @@
     <string name="call_answer">Annehmen</string>
     <string name="call_decline">Ablehnen</string>
     <string name="call_incoming">Eingehender Anruf</string>
+    <string name="call_answer_failed">Annehmen nicht möglich: Telefon oder Lenkrad verwenden</string>
+    <string name="call_end_failed">Auflegen nicht möglich: Telefon oder Lenkrad verwenden</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Indiv.</string>
     <string name="simple_window_memo">Memo</string>

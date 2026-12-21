@@ -28,8 +28,15 @@ object CallBarRoom {
      */
     private const val CALL_BAR_TYPE = "ty=STATUS_BAR_PANEL"
 
-    /** Frames [l, t, r, b] of the phone's call bar windows shown, from `dumpsys window windows`. */
-    fun phoneFrames(dump: List<String>): List<IntArray> {
+    /**
+     * SAIC's large call window (BTCallingWindow: TYPE_SYSTEM_DIALOG, the screen's width, 720 px high), told from the
+     * incoming call's banner (the same type, 403 px high) by its height.
+     */
+    private const val LARGE_TYPE = "ty=SYSTEM_DIALOG"
+    private const val LARGE_MIN_PX = 540
+
+    /** Frames [l, t, r, b] of the phone's windows of [type] shown (the call bar's by default), from `dumpsys window windows`. */
+    fun phoneFrames(dump: List<String>, type: String = CALL_BAR_TYPE): List<IntArray> {
         val out = ArrayList<IntArray>()
         var mine = false; var bar = false; var shown = true; var surface = false; var frame: IntArray? = null
         fun close() { if (mine && bar && shown && surface) frame?.let { out += it } }
@@ -41,7 +48,7 @@ object CallBarRoom {
                 continue
             }
             if (t.contains(OWNER)) mine = true
-            if (t.startsWith("mAttrs=")) bar = t.contains(CALL_BAR_TYPE)
+            if (t.startsWith("mAttrs=")) bar = t.contains(type)
             if (t.startsWith("mViewVisibility=")) shown = t.substringBefore(' ') == "mViewVisibility=0x0"
             if (t.startsWith("mHasSurface=")) surface = t.startsWith("mHasSurface=true")
             if (t.startsWith("mFrame=") && frame == null) {
@@ -87,14 +94,33 @@ object CallBarRoom {
         return null
     }
 
-    /** The phone's windows on screen now (null if unreadable). */
-    internal var read: () -> List<IntArray>? = {
+    /** The window list, read by `dumpsys` (tests replace it). */
+    internal var dump: () -> List<String>? = {
         try {
             val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
             val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
-            phoneFrames(lines)
+            lines
         } catch (e: Throwable) { Log.w(TAG, "window list: ${e.message}"); null }
     }
+
+    /** One reading shared by the bar's gap and [app.mg4dash.system.CallScreenGuard] within a second. */
+    private var lastDump: Pair<Long, List<String>?>? = null
+    @Synchronized internal fun windowList(): List<String>? {
+        val now = android.os.SystemClock.elapsedRealtime()
+        lastDump?.let { (at, l) -> if (now - at < 1_000) return l }
+        return dump().also { lastDump = now to it }
+    }
+
+    /** Tests: no reading kept. */
+    @Synchronized internal fun forget() { lastDump = null }
+
+    /** The phone's call bar windows on screen now (null if unreadable). */
+    internal var read: () -> List<IntArray>? = { windowList()?.let { phoneFrames(it) } }
+
+    /** SAIC's large call window on screen now. */
+    fun largeCallWindow(): Boolean = windowList()?.let { large(it) } == true
+
+    internal fun large(dump: List<String>): Boolean = phoneFrames(dump, LARGE_TYPE).any { it[3] - it[1] >= LARGE_MIN_PX }
 
     /** The gap's view in the bar, by its tag. */
     private const val GAP_TAG = "call_bar_gap"

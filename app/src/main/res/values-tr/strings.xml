@@ -2034,6 +2034,8 @@
     <string name="call_answer">Yanıtla</string>
     <string name="call_decline">Reddet</string>
     <string name="call_incoming">Gelen arama</string>
+    <string name="call_answer_failed">Yanıtlanamadı: telefonu veya direksiyonu kullanın</string>
+    <string name="call_end_failed">Kapatılamadı: telefonu veya direksiyonu kullanın</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Özel</string>
     <string name="simple_window_memo">Kayıt</string>

@@ -2034,6 +2034,8 @@
     <string name="call_answer">Opnemen</string>
     <string name="call_decline">Weigeren</string>
     <string name="call_incoming">Inkomende oproep</string>
+    <string name="call_answer_failed">Opnemen niet gelukt: gebruik de telefoon of het stuur</string>
+    <string name="call_end_failed">Ophangen niet gelukt: gebruik de telefoon of het stuur</string>
     <string name="simple_mode_normal">Norm.</string>
     <string name="simple_mode_custom">Eigen</string>
     <string name="simple_window_memo">Memo</string>

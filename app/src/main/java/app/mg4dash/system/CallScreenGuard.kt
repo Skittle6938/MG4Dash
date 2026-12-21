@@ -1,0 +1,295 @@
+package app.mg4dash.system
+
+import android.app.Activity
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Bundle
+
+/**
+ * The car's own phone screen never opens by itself (21/12): during a call only MG4Dash's Phone page, the call's small
+ * card or banner (SAIC's small card on the A9 phone, MG4Dash's red banner on SWI68 / SWI133 / SWI165), or Android
+ * Auto's phone screen when it is the one in front. The car's phone screen opened on purpose from MG4Dash (its SAIC
+ * button, the bar's long press, the app list) stays until it leaves the screen.
+ *
+ * A9 phone (com.saicmotor.btphone, its PhonePresenter): a call dialled (on the phone or here), a call already there when
+ * the phone connects, a second call dialled, the 360° view closing and Android Auto switching off open its large
+ * window; the stock launcher's command shrinks it to its small card ([SaicPhone.burst]): at the call's first event, at
+ * the return of one of MG4Dash's screens, and when the window list shows it during the call. A ringing call is left
+ * alone: its banner is already small (and shrinking it made the bars flash, 12 Nov).
+ *
+ * Old phone (com.saicmotor.hmi.btcall): its call service opens BtCallActivity for each call it sees dialling, and the
+ * steering wheel's phone key or SystemUI's call banner open it too: the screen that was in front before the call is
+ * brought back once per call (Android Auto or CarPlay included: that service knows only AllGo's sessions); otherwise
+ * MG4Dash's Phone page replaces it. A9 phone: its window is left alone over Android Auto or CarPlay.
+ *
+ * Never: in maintenance mode, when MG4Dash is not the chosen home, over the 360° view or the reversing camera, an
+ * emergency call, the engineering, setup and update screens, Android Auto or CarPlay.
+ */
+object CallScreenGuard : Application.ActivityLifecycleCallbacks {
+    private const val TAG = "CallScreen"
+    const val ACTION = "android.bluetooth.headsetclient.profile.action.AG_CALL_CHANGED"
+    const val EXTRA_CALL = "android.bluetooth.headsetclient.extra.CALL"
+
+    /** BluetoothHeadsetClientCall's states. */
+    internal const val ACTIVE = 0
+    internal const val DIALING = 2
+    internal const val ALERTING = 3
+    internal const val INCOMING = 4
+    internal const val WAITING = 5
+    internal const val TERMINATED = 7
+
+    /** How long a new call's screen is watched for (old phone), and how often. */
+    internal const val CALL_WATCH_MS = 6_000L
+    internal const val STEP_MS = 50L
+    /** After one of MG4Dash's screens is covered, how long the phone screen is looked for. */
+    internal const val PAUSE_WATCH_MS = 1_000L
+    /** The light check of what is in front, and the A9 window list during a call. */
+    internal const val TICK_MS = 1_000L
+    internal const val WINDOWS_MS = 1_500L
+    /** A screen of ours back this recently: the large window is the 360° view's or Android Auto's, not a tap. */
+    internal const val BACK_MS = 3_000L
+
+    /** Names of what is left alone: never covered, replaced nor brought back. */
+    private val NEVER = listOf("aroundview", "avm", "camera", "reverse", "ecall", "emergency", "engmode", "setupwizard", "abupdate")
+    /** Android Auto and CarPlay: never covered nor replaced, but brought back over the old phone's call screen. */
+    private val PROJECTION = listOf("allgo", "carplay", "androidauto", "projection")
+
+    // ── What the car shows (tests replace these) ─────────────────────────────
+
+    data class Front(val task: Int, val component: ComponentName)
+
+    @Suppress("DEPRECATION")
+    internal var front: (Context) -> Front? = { c ->
+        try {
+            (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()
+                ?.let { t -> t.topActivity?.let { Front(t.id, it) } }
+        } catch (_: Throwable) { null }
+    }
+    internal var moveToFront: (Context, Int) -> Unit = { c, task ->
+        try { (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).moveTaskToFront(task, 0) }
+        catch (e: Throwable) { Log.w(TAG, "back to the front: ${e.message}") }
+    }
+    internal var openPhonePage: (Context) -> Unit = { c ->
+        try { c.startActivity(Intent(c, app.mg4dash.pages.PhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (e: Throwable) { Log.w(TAG, "phone page: ${e.message}") }
+    }
+    /** MG4Dash is the chosen home, out of maintenance mode. */
+    internal var allowed: (Context) -> Boolean = { c -> !Maintenance.on(c) && Maintenance.chosenAsHome(c) }
+    internal var a9: (Context) -> Boolean = { c -> SaicPhone.applies(c) }
+    internal var oldPhone: (Context) -> Boolean = { c -> app.mg4dash.ui.CallBanner.applies(c) }
+    internal var shrink: (Context, String) -> Unit = { c, why -> SaicPhone.shrinkBurst(c, why) }
+    internal var inCall: (Context) -> Boolean = { c -> SaicPhone.inCall(c) }
+    /** SAIC's large call window on screen (A9), from the window list shared with [app.mg4dash.ui.CallBarRoom]. */
+    internal var largeWindow: () -> Boolean = { app.mg4dash.ui.CallBarRoom.largeCallWindow() }
+    internal var now: () -> Long = android.os.SystemClock::elapsedRealtime
+    internal var sleep: (Long) -> Unit = Thread::sleep
+    /** Where the watches run: their own thread on the car, at once in tests. */
+    internal var run: (String, () -> Unit) -> Unit = { name, block -> Thread(block, name).start() }
+
+    // ── State ────────────────────────────────────────────────────────────────
+
+    /** The car's phone screen MG4Dash opened on purpose, until it has left the screen. */
+    @Volatile private var onPurpose: String? = null
+    @Volatile private var onPurposeSeen = false
+    @Volatile private var onPurposeAt = 0L
+    /** The calls already handled (their id), so each call's screen is dealt with once. */
+    private val handled = ArrayDeque<Any>()
+    @Volatile internal var lastCallAt = -CALL_WATCH_MS
+    @Volatile private var watching = false
+    /** When one of MG4Dash's screens came back, and whether one is in front now. */
+    @Volatile internal var backAt = -BACK_MS
+    @Volatile private var ourResumed: Activity? = null
+    @Volatile private var started = false
+
+    internal fun reset() {
+        onPurpose = null; onPurposeSeen = false; onPurposeAt = 0L
+        synchronized(handled) { handled.clear() }
+        lastCallAt = -CALL_WATCH_MS; watching = false; backAt = -BACK_MS; ourResumed = null
+    }
+
+    /** The phone apps' packages. */
+    private val PHONES = setOf(Apps.BT_PHONE.packageName, Apps.BT_CALL.packageName)
+
+    /** The car's phone screen (A9 or old phone), not its floating windows. */
+    internal fun phoneScreen(c: ComponentName?): Boolean = c != null && c.packageName in PHONES
+
+    /** What is left alone. */
+    internal fun never(c: ComponentName?): Boolean {
+        val n = c?.flattenToShortString()?.lowercase() ?: return false
+        return NEVER.any { it in n }
+    }
+
+    /** Android Auto or CarPlay's screen. */
+    internal fun projection(c: ComponentName?): Boolean {
+        val n = c?.flattenToShortString()?.lowercase() ?: return false
+        return PROJECTION.any { it in n }
+    }
+
+    /** MG4Dash opens the car's phone screen on purpose (its SAIC button, the bar, the app list): left alone. */
+    fun openedOnPurpose(pkg: String?) {
+        if (pkg == null || pkg !in PHONES) return
+        onPurpose = pkg; onPurposeSeen = false; onPurposeAt = now()
+        Log.i(TAG, "$pkg opened on purpose")
+    }
+
+    /** Whether [f] is the phone screen asked for from MG4Dash; forgotten once it has left the screen. */
+    internal fun onPurpose(f: Front?): Boolean {
+        val p = onPurpose ?: return false
+        if (f?.component?.packageName == p) { onPurposeSeen = true; return true }
+        // Gone from the screen, or never shown within 5 s
+        if (onPurposeSeen || now() - onPurposeAt > 5_000) { onPurpose = null; Log.i(TAG, "$p left the screen") }
+        return false
+    }
+
+    // ── Start ────────────────────────────────────────────────────────────────
+
+    fun start(app: Application) {
+        if (started) return
+        started = true
+        app.registerActivityLifecycleCallbacks(this)
+        app.registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { onCallChanged(c.applicationContext, i) }
+        }, IntentFilter(ACTION))
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "call-screen").apply { isDaemon = true } }
+        var windowsAt = 0L
+        main.postDelayed(object : Runnable {
+            override fun run() {
+                worker.execute {
+                    try {
+                        tick(app)
+                        if (now() - windowsAt >= WINDOWS_MS) { windowsAt = now(); windows(app) }
+                    } catch (e: Throwable) { Log.w(TAG, "tick: ${e.message}") }
+                }
+                main.postDelayed(this, TICK_MS)
+            }
+        }, TICK_MS)
+    }
+
+    // ── A call's event ───────────────────────────────────────────────────────
+
+    /** The hands-free profile's call changed: a new call that does not ring has its screen dealt with once. */
+    internal fun onCallChanged(c: Context, i: Intent) {
+        app.mg4dash.ui.CallBanner.poke()
+        val call: Any? = try { i.getParcelableExtra<android.os.Parcelable>(EXTRA_CALL) } catch (_: Throwable) { null }
+        val state = call?.let { field(it, "getState") as? Int } ?: return
+        val id = call.let { field(it, "getUUID") } ?: field(call, "getNumber") ?: return
+        onCall(c, state, id)
+    }
+
+    private fun field(o: Any, getter: String): Any? = try { o.javaClass.getMethod(getter).invoke(o) } catch (_: Throwable) { null }
+
+    /** [state] of the call [id]. Ringing, waiting or ended: nothing (the banner is the small one). */
+    internal fun onCall(c: Context, state: Int, id: Any) {
+        if (state == INCOMING || state == WAITING || state == TERMINATED) return
+        synchronized(handled) {
+            if (id in handled) return
+            handled.addLast(id); while (handled.size > 8) handled.removeFirst()
+        }
+        if (!allowed(c)) return
+        lastCallAt = now()
+        val f = front(c)
+        if (never(f?.component)) { Log.i(TAG, "new call under ${f?.component?.flattenToShortString()}: left alone"); return }
+        if (onPurpose(f)) return
+        when {
+            // A9 over Android Auto or CarPlay: their own phone screen
+            a9(c) -> if (!projection(f?.component)) shrink(c, "new call")
+            oldPhone(c) -> {
+                // The screen in front before the call's screen comes: brought back if the car covers it
+                val before = f?.takeIf { !phoneScreen(it.component) } ?: return
+                watchCall(c, before)
+            }
+        }
+    }
+
+    /** Old phone: every [STEP_MS] for [CALL_WATCH_MS], its call screen in front puts [before] back, once. */
+    private fun watchCall(c: Context, before: Front) {
+        watching = true
+        run("call-screen-watch") watch@{
+            try {
+                val from = now()
+                while (now() - from <= CALL_WATCH_MS) {
+                    val f = front(c)
+                    if (f != null && phoneScreen(f.component) && !onPurpose(f)) {
+                        moveToFront(c, before.task)
+                        Log.i(TAG, "${f.component.flattenToShortString()} opened by the car for a call: ${before.component.flattenToShortString()} brought back")
+                        return@watch
+                    }
+                    sleep(STEP_MS)
+                }
+            } finally { watching = false }
+        }
+    }
+
+    // ── Our screens ──────────────────────────────────────────────────────────
+
+    private fun ours(a: Activity) = a.packageName == a.applicationContext.packageName
+
+    override fun onActivityResumed(activity: Activity) {
+        if (!ours(activity)) return
+        ourResumed = activity
+        backAt = now()
+    }
+
+    /** One of MG4Dash's screens is covered: the car's phone screen, if that is what came, is replaced at once. */
+    override fun onActivityPaused(activity: Activity) {
+        if (!ours(activity)) return
+        if (ourResumed === activity) ourResumed = null
+        if (activity.isChangingConfigurations || activity.isFinishing) return
+        val c = activity.applicationContext
+        run("call-screen-pause") pause@{
+            val from = now()
+            while (now() - from <= PAUSE_WATCH_MS) {
+                if (ourResumed != null) return@pause
+                val f = front(c)
+                if (f != null && phoneScreen(f.component)) { replace(c, f, "over MG4Dash"); return@pause }
+                sleep(STEP_MS)
+            }
+        }
+    }
+
+    /** The car's phone screen in front, not asked for: MG4Dash's Phone page instead (a new call's own watch first). */
+    internal fun replace(c: Context, f: Front, why: String) {
+        if (!allowed(c) || onPurpose(f)) return
+        if (watching || now() - lastCallAt <= CALL_WATCH_MS && oldPhone(c)) return
+        Log.i(TAG, "${f.component.flattenToShortString()} came in front ($why): MG4Dash's Phone page instead")
+        if (a9(c)) shrink(c, "phone page")
+        openPhonePage(c)
+    }
+
+    /** Every second: the car's phone screen in front without being asked for (steering wheel key, SystemUI). */
+    internal fun tick(c: Context) {
+        val f = front(c)
+        if (onPurpose(f)) return
+        if (f != null && phoneScreen(f.component)) replace(c, f, "check")
+    }
+
+    /**
+     * A9, during a call: SAIC's large call window seen (a tap on its small card, a case the call's event missed):
+     * shrunk; with MG4Dash in front, its Phone page opens unless one of its screens just came back (the 360° view or
+     * Android Auto closing: the large window is theirs) or a call just started.
+     */
+    internal fun windows(c: Context) {
+        if (!a9(c) || !inCall(c) || !allowed(c)) return
+        val f = front(c)
+        if (never(f?.component) || projection(f?.component) || onPurpose(f)) return
+        if (!largeWindow()) return
+        shrink(c, "large window seen")
+        val ourFront = f?.component?.packageName == c.packageName
+        val page = f?.component?.className == app.mg4dash.pages.PhoneActivity::class.java.name
+        if (ourFront && !page && now() - backAt > BACK_MS && now() - lastCallAt > CALL_WATCH_MS) {
+            Log.i(TAG, "SAIC's call window enlarged over MG4Dash: its Phone page instead")
+            openPhonePage(c)
+        }
+    }
+
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+    override fun onActivityStarted(activity: Activity) {}
+    override fun onActivityStopped(activity: Activity) {}
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+    override fun onActivityDestroyed(activity: Activity) {}
+}

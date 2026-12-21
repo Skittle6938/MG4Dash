@@ -47,9 +47,7 @@ class BeforeOfficialTest {
     private val c: Context get() = RuntimeEnvironment.getApplication()
     private val prefs get() = Prefs(c)
     private val calling = CallBanner.calling
-    private val projecting = CallBanner.projecting
     private val endCall = CallBanner.endCall
-    private val toProjection = CallBanner.toProjection
     private val reader = Fullscreen.windowsReader
 
     private fun started(o: Any, on: Boolean) = o.javaClass.getDeclaredField("started").apply { isAccessible = true }.set(o, on)
@@ -57,7 +55,7 @@ class BeforeOfficialTest {
 
     @Before fun fresh() { bench.reset(); Tutorial.reopen = false; prefs.raw.edit().clear().commit() }
     @After fun back() {
-        CallBanner.calling = calling; CallBanner.projecting = projecting; CallBanner.endCall = endCall; CallBanner.toProjection = toProjection
+        CallBanner.calling = calling; CallBanner.endCall = endCall
         Fullscreen.windowsReader = reader; Log.diskErrorsOnly = false; CarBridge.cycleSink = null
         firmware(null); TrueSocStore.forTests(); ChronoEngine.dismiss(); bench.reset()
     }
@@ -138,17 +136,9 @@ class BeforeOfficialTest {
         tap(a, key); assertEquals(1, ended)
     }
 
-    @Test fun theBannerIsMarkedAndOpensTheProjectionWhenConnected() {
+    @Test fun theBannerIsMarked() {
         val src = listOf(java.io.File("src/main/java/app/mg4dash/ui/CallBanner.kt"), java.io.File("app/src/main/java/app/mg4dash/ui/CallBanner.kt")).first { it.exists() }.readText()
         assertTrue(src.contains("tag = BANNER_TAG; setTag(R.id.home_panel, true)"))
-        val a = standard(); var opened = 0
-        CallBanner.toProjection = { opened++ }
-        CallBanner.projecting = { true }
-        CallBanner.build(a).performClick()
-        assertEquals(1, opened)
-        CallBanner.projecting = { false }
-        CallBanner.build(a).performClick()
-        assertEquals(1, opened)
     }
 
     @Test fun theChronosScreenTakesItsFirstTap() {

@@ -1,0 +1,234 @@
+package app.mg4dash
+
+import android.content.ComponentName
+import android.content.Context
+import app.mg4dash.system.Apps
+import app.mg4dash.system.CallScreenGuard
+import app.mg4dash.system.CallScreenGuard.Front
+import app.mg4dash.ui.CallBarRoom
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** 21/12: the car's phone screen never opens by itself, on the A9 phone and on the old one. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class CallScreenGuardTest {
+    private val c: Context get() = RuntimeEnvironment.getApplication()
+    private val g = CallScreenGuard
+    private val saved = listOf(g.front, g.moveToFront, g.openPhonePage, g.allowed, g.a9, g.oldPhone, g.shrink, g.inCall, g.largeWindow, g.now, g.sleep, g.run)
+
+    private var t = 100_000L
+    private var fronts: MutableList<Front?> = mutableListOf()
+    private var last: Front? = null
+    private val shrunk = mutableListOf<String>()
+    private val moved = mutableListOf<Int>()
+    private var pages = 0
+    private var allowed = true; private var a9 = true; private var calling = true; private var large = false
+
+    private val home by lazy { Front(7, ComponentName(c.packageName, "app.mg4dash.MainActivity")) }
+    private val phonePage by lazy { Front(7, ComponentName(c.packageName, "app.mg4dash.pages.PhoneActivity")) }
+    private val spotify = Front(9, ComponentName("com.spotify.music", "com.spotify.music.MainActivity"))
+    private val androidAuto = Front(11, ComponentName("com.allgo.app.androidauto", "com.allgo.app.androidauto.ProjectionActivity"))
+    private val aroundView = Front(12, ComponentName("com.saicmotor.hmi.aroundview", "com.saicmotor.hmi.aroundview.AroundViewActivity"))
+    private val btCall = Front(20, Apps.BT_CALL)
+    private val btPhone = Front(21, Apps.BT_PHONE)
+
+    /** What is in front: the next of [fronts] at each look, the last one after. */
+    private fun shows(vararg f: Front?) { fronts = f.toMutableList(); last = f.lastOrNull() }
+
+    @Before fun setUp() {
+        g.reset()
+        g.front = { if (fronts.isNotEmpty()) fronts.removeAt(0) else last }
+        g.moveToFront = { _, task -> moved += task }
+        g.openPhonePage = { pages++ }
+        g.allowed = { allowed }
+        g.a9 = { a9 }
+        g.oldPhone = { !a9 }
+        g.shrink = { _, why -> shrunk += why }
+        g.inCall = { calling }
+        g.largeWindow = { large }
+        g.now = { t }
+        g.sleep = { t += it }
+        g.run = { _, block -> block() }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @After fun tearDown() {
+        g.front = saved[0] as (Context) -> Front?; g.moveToFront = saved[1] as (Context, Int) -> Unit
+        g.openPhonePage = saved[2] as (Context) -> Unit; g.allowed = saved[3] as (Context) -> Boolean
+        g.a9 = saved[4] as (Context) -> Boolean; g.oldPhone = saved[5] as (Context) -> Boolean
+        g.shrink = saved[6] as (Context, String) -> Unit; g.inCall = saved[7] as (Context) -> Boolean
+        g.largeWindow = saved[8] as () -> Boolean; g.now = saved[9] as () -> Long; g.sleep = saved[10] as (Long) -> Unit
+        g.run = saved[11] as (String, () -> Unit) -> Unit
+        g.reset()
+    }
+
+    // ── A9 ───────────────────────────────────────────────────────────────────
+
+    @Test fun a9ADialledCallShrinksAtItsFirstEventOnce() {
+        shows(spotify)
+        g.onCall(c, CallScreenGuard.DIALING, "call 1")
+        g.onCall(c, CallScreenGuard.ALERTING, "call 1")
+        g.onCall(c, CallScreenGuard.ACTIVE, "call 1")
+        assertEquals("over any app, once per call", listOf("new call"), shrunk)
+        g.onCall(c, CallScreenGuard.DIALING, "call 2")
+        assertEquals("a second call dialled", 2, shrunk.size)
+        assertEquals("nothing opened", 0, pages)
+    }
+
+    @Test fun a9ARingingCallKeepsItsBannerThenItsAnsweredOnceShrinks() {
+        shows(home)
+        g.onCall(c, CallScreenGuard.INCOMING, "in")
+        g.onCall(c, CallScreenGuard.WAITING, "in 2")
+        assertTrue("ringing: the banner is the small one (12 Nov)", shrunk.isEmpty())
+        g.onCall(c, CallScreenGuard.ACTIVE, "in")
+        assertEquals("answered (the wheel, or a call already there at the connection)", 1, shrunk.size)
+        g.onCall(c, CallScreenGuard.TERMINATED, "x")
+        assertEquals(1, shrunk.size)
+    }
+
+    @Test fun a9LeftAloneWhereItMustBe() {
+        shows(home); allowed = false
+        g.onCall(c, CallScreenGuard.DIALING, "1")
+        assertTrue("maintenance mode or another home", shrunk.isEmpty())
+        allowed = true
+        shows(aroundView); g.onCall(c, CallScreenGuard.DIALING, "2")
+        shows(androidAuto); g.onCall(c, CallScreenGuard.DIALING, "3")
+        assertTrue("the 360° view, Android Auto", shrunk.isEmpty())
+        CallScreenGuard.openedOnPurpose(Apps.BT_PHONE.packageName)
+        shows(btPhone); g.onCall(c, CallScreenGuard.DIALING, "4")
+        assertTrue("SAIC's phone opened on purpose from MG4Dash", shrunk.isEmpty())
+    }
+
+    @Test fun a9TheLargeWindowSeenDuringACall() {
+        shows(home); large = true
+        g.backAt = t - 10_000
+        g.windows(c)
+        assertEquals("over MG4Dash: shrunk, then MG4Dash's Phone page (a tap on the small card)", listOf("large window seen"), shrunk)
+        assertEquals(1, pages)
+        shows(phonePage); g.windows(c)
+        assertEquals("already on the Phone page: nothing to open", 1, pages)
+        shows(home); g.backAt = t - 1_000; g.windows(c)
+        assertEquals("one of our screens just came back (360° view, Android Auto): the burst only", 1, pages)
+        g.backAt = t - 10_000; g.lastCallAt = t - 2_000; g.windows(c)
+        assertEquals("a call just started: the burst only", 1, pages)
+        g.lastCallAt = -1_000_000
+        shows(spotify); g.windows(c)
+        assertEquals("another app in front: shrunk only", 1, pages)
+        assertEquals(5, shrunk.size)
+        shows(androidAuto); g.windows(c); shows(aroundView); g.windows(c)
+        assertEquals("never over Android Auto or the 360° view", 5, shrunk.size)
+        shows(home); calling = false; g.windows(c)
+        large = false; calling = true; g.windows(c)
+        assertEquals("no call (Telecom), no large window", 5, shrunk.size)
+    }
+
+    @Test fun a9TheLargeWindowToldFromTheIncomingBanner() {
+        fun win(type: String, h: Int) = listOf(
+            "  Window #3 Window{1 u0 com.saicmotor.btphone}:", "    mOwnerUid=1000 package=com.saicmotor.btphone",
+            "    mAttrs={(0,0)(fillxfill) ty=$type fmt=TRANSLUCENT}", "    mViewVisibility=0x0 mHaveFrame=true",
+            "    mHasSurface=true", "    mFrame=[0,0][1920,$h] last=[0,0][1920,$h]",
+        )
+        assertTrue(CallBarRoom.large(win("SYSTEM_DIALOG", 720)))
+        assertFalse("the incoming call's banner", CallBarRoom.large(win("SYSTEM_DIALOG", 403)))
+        assertFalse("the small card", CallBarRoom.large(win("STATUS_BAR_PANEL", 720)))
+        assertFalse("hidden", CallBarRoom.large(win("SYSTEM_DIALOG", 720).map { it.replace("0x0", "0x8") }))
+    }
+
+    @Test fun a9TheCarsPhoneScreenNotAskedForGivesThePhonePage() {
+        shows(btPhone)
+        g.tick(c)
+        assertEquals("steering wheel key or another way: MG4Dash's Phone page", 1, pages)
+        assertEquals("its call window shrunk first", 1, shrunk.size)
+    }
+
+    // ── Old phone (SWI68, SWI133, SWI165) ────────────────────────────────────
+
+    @Test fun oldPhoneTheScreenBeforeTheCallComesBackOnce() {
+        a9 = false
+        shows(spotify, spotify, spotify, btCall)
+        g.onCall(c, CallScreenGuard.DIALING, "out")
+        assertEquals("the app in front before the call", listOf(spotify.task), moved)
+        shows(btCall); g.onCall(c, CallScreenGuard.ACTIVE, "out")
+        assertEquals("once per call", 1, moved.size)
+        shows(home, btCall); g.onCall(c, CallScreenGuard.ACTIVE, "answered at the wheel")
+        assertEquals("R46: answered with the wheel's key", listOf(spotify.task, home.task), moved)
+        shows(androidAuto, btCall); g.onCall(c, CallScreenGuard.DIALING, "under AA")
+        assertEquals("Android Auto or CarPlay brought back too", androidAuto.task, moved.last())
+        assertEquals("never our page instead", 0, pages)
+    }
+
+    @Test fun oldPhoneNothingWithoutTheCallScreen() {
+        a9 = false
+        shows(home)
+        val from = t
+        g.onCall(c, CallScreenGuard.DIALING, "a")
+        assertTrue(moved.isEmpty())
+        assertTrue("watched 6 s at most", t - from in CallScreenGuard.CALL_WATCH_MS..CallScreenGuard.CALL_WATCH_MS + CallScreenGuard.STEP_MS)
+        shows(aroundView, btCall); g.onCall(c, CallScreenGuard.DIALING, "b")
+        assertTrue("under the 360° view: left alone", moved.isEmpty())
+        shows(btCall); g.onCall(c, CallScreenGuard.DIALING, "c")
+        assertTrue("its screen already in front: nothing to bring back", moved.isEmpty())
+    }
+
+    @Test fun oldPhoneTheWheelKeyOrSystemUiGivesThePhonePage() {
+        a9 = false
+        shows(btCall); g.tick(c)
+        assertEquals(1, pages)
+        assertTrue("no shrink command there", shrunk.isEmpty())
+        // A new call's own watch first: the screen that was there comes back, not the Phone page
+        g.lastCallAt = t; g.tick(c)
+        assertEquals(1, pages)
+    }
+
+    @Test fun ourScreenCoveredIsReplacedAtOnce() {
+        a9 = false
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        shows(home, home, btCall)
+        val from = t
+        g.onActivityPaused(a)
+        assertEquals("seen within 1 s, not at the next second's check", 1, pages)
+        assertEquals(2 * CallScreenGuard.STEP_MS, t - from)
+        shows(spotify); pages = 0; t += 10_000
+        g.onActivityPaused(a)
+        assertEquals("another app: nothing", 0, pages)
+    }
+
+    @Test fun openedOnPurposeStaysUntilItLeaves() {
+        a9 = false
+        CallScreenGuard.openedOnPurpose(Apps.BT_CALL.packageName)
+        shows(home); g.tick(c)
+        shows(btCall); g.tick(c); g.tick(c)
+        assertEquals("asked from MG4Dash: left", 0, pages)
+        shows(home); g.tick(c)
+        shows(btCall); g.tick(c)
+        assertEquals("left the screen, then opened by the car: replaced", 1, pages)
+        CallScreenGuard.openedOnPurpose("com.spotify.music")
+        g.tick(c)
+        assertEquals("only the phone apps count", 2, pages)
+    }
+
+    @Test fun neverWhenMg4DashIsNotTheHome() {
+        allowed = false; a9 = false
+        shows(btCall); g.tick(c)
+        shows(spotify, btCall); g.onCall(c, CallScreenGuard.DIALING, "x")
+        assertEquals(0, pages); assertTrue(moved.isEmpty())
+    }
+
+    @Test fun whatIsLeftAlone() {
+        for (n in listOf("com.saicmotor.hmi.aroundview/.AroundViewActivity", "com.saicmotor.ecall/.ECallActivity", "com.saicmotor.engmode/.MainActivity",
+            "com.android.setupwizard/.Setup", "com.saicmotor.abupdate/.Main", "com.saicmotor.rvc/.ReverseCameraActivity"))
+            assertTrue(n, g.never(ComponentName.unflattenFromString(n)))
+        assertFalse(g.never(home.component)); assertFalse(g.never(btCall.component)); assertFalse(g.never(androidAuto.component))
+        assertTrue(g.projection(androidAuto.component))
+        assertTrue(g.phoneScreen(Apps.BT_CALL)); assertTrue(g.phoneScreen(Apps.BT_PHONE)); assertFalse(g.phoneScreen(home.component))
+    }
+}

@@ -2034,6 +2034,8 @@
     <string name="call_answer">Answer</string>
     <string name="call_decline">Decline</string>
     <string name="call_incoming">Incoming call</string>
+    <string name="call_answer_failed">Could not answer: use the phone or the steering wheel</string>
+    <string name="call_end_failed">Could not hang up: use the phone or the steering wheel</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Custom</string>
     <string name="simple_window_memo">Memo</string>

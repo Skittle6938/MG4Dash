@@ -384,7 +384,7 @@ Ouvrez-la depuis la page Véhicule ou par un appui long sur lecture / pause. La 
 
 ![Page Téléphone](docs/screenshots/phone.png)
 
-Appels récents, contacts avec recherche et clavier, depuis le téléphone connecté en Bluetooth. Les numéros s'écrivent comme dans le pays de la voiture. Sur SWI69 et les firmwares qui ont la même appli téléphone, un appel lancé depuis MG4Dash garde sa page devant, la fenêtre d'appel de la voiture réduite à sa petite carte ; un appel reçu ouvre l'écran d'appel de la voiture. En trois volets, la page montre aussi l'appel : *Répondre* et *Refuser* quand ça sonne, puis *Raccrocher* et sa durée. Une recherche en chiffres porte sur les numéros et sur les noms. Sur SWI68 et les firmwares proches, un appel lancé depuis MG4Dash ouvre l'écran d'appel de la voiture, et pendant un appel un bandeau rouge en haut de l'accueil et des pages montre le nom ou le numéro avec un bouton pour raccrocher ; touchez-le pour revenir à l'écran d'appel.
+Appels récents, contacts avec recherche et clavier, depuis le téléphone connecté en Bluetooth. Les numéros s'écrivent comme dans le pays de la voiture. L'écran téléphone de la voiture ne s'ouvre jamais de lui-même, que l'appel soit lancé depuis MG4Dash, depuis le téléphone ou reçu : l'écran où l'on était reste, et l'appel s'affiche en petite carte avec *Raccrocher* (un bandeau rouge en haut de l'écran sur certains firmwares). Touchez-la pour ouvrir cette page. L'appli téléphone de la voiture reste à un bouton, dans l'en-tête de la page, et Android Auto garde son propre écran téléphone. En trois volets, la page montre aussi l'appel : *Répondre* et *Refuser* quand ça sonne, puis *Raccrocher* et sa durée. Une recherche en chiffres porte sur les numéros et sur les noms.
 
 ### Trajets
 

@@ -2034,6 +2034,8 @@
     <string name="call_answer">Απάντηση</string>
     <string name="call_decline">Απόρριψη</string>
     <string name="call_incoming">Εισερχόμενη κλήση</string>
+    <string name="call_answer_failed">Δεν ήταν δυνατή η απάντηση: χρησιμοποιήστε το τηλέφωνο ή το τιμόνι</string>
+    <string name="call_end_failed">Δεν ήταν δυνατός ο τερματισμός: χρησιμοποιήστε το τηλέφωνο ή το τιμόνι</string>
     <string name="simple_mode_normal">Κανον.</string>
     <string name="simple_mode_custom">Ατομ.</string>
     <string name="simple_window_memo">Μνήμη</string>

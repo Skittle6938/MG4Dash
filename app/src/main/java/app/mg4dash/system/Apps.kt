@@ -34,6 +34,7 @@ object Apps {
 
     fun open(context: Context, component: ComponentName, label: String): Boolean {
         openedAt = android.os.SystemClock.elapsedRealtime()
+        CallScreenGuard.openedOnPurpose(component.packageName)
         val intent = Intent(Intent.ACTION_MAIN)
             .setComponent(component)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

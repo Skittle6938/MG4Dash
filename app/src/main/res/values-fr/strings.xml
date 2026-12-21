@@ -2034,6 +2034,8 @@
     <string name="call_answer">Répondre</string>
     <string name="call_decline">Refuser</string>
     <string name="call_incoming">Appel entrant</string>
+    <string name="call_answer_failed">Impossible de répondre : utilisez le téléphone ou le volant</string>
+    <string name="call_end_failed">Impossible de raccrocher : utilisez le téléphone ou le volant</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Perso</string>
     <string name="simple_window_memo">Mémo</string>

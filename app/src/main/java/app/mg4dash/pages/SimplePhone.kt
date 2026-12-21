@@ -69,9 +69,9 @@ internal class SimplePhone(private val a: PhoneActivity) {
             current == null -> selected()?.let { dial(it) }
             current.ringing -> {
                 CallBanner.answer(a)
-                // Still ringing: Telecom did not answer, the car's own screen can
+                // Still ringing: Telecom did not answer, the hands-free profile's own command (never the car's screen)
                 name.postDelayed({
-                    if (live?.ringing == true && a.lifecycle.currentState == Lifecycle.State.RESUMED) CallBanner.screen(a)
+                    if (live?.ringing == true && a.lifecycle.currentState == Lifecycle.State.RESUMED) CallBanner.answerAgain(a)
                 }, 3000)
             }
             else -> CallBanner.hangUp(a)

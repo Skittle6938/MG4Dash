@@ -19,24 +19,18 @@ import app.mg4dash.system.Apps
 import app.mg4dash.system.Log
 
 /**
- * The call screen of the firmwares whose phone is com.saicmotor.hmi.btcall (SWI68 and others, #213). There, the call
- * is a plain full-screen activity (BtCallActivity), not the A9 phone's floating window: the stock call service
- * (com.saicmotor.service.btcall, InCallServiceImpl.onCallAdded) brings it up only for a call it sees dialling while
- * Android Auto and CarPlay are off (BtCallUtil.pullUpPhone), and home simply covers it. So a call placed by MG4Dash
- * opens it with the same intent, and while a call lasts a banner on MG4Dash's screens brings it back (hanging up
- * included). Nothing on the A9 phone's firmwares (com.saicmotor.btphone present).
+ * The call's banner on the firmwares whose phone is com.saicmotor.hmi.btcall (SWI68, SWI133, SWI165, #213). There, the
+ * car's call screen is a plain full-screen activity (BtCallActivity), not the A9 phone's floating window, and it never
+ * opens by itself (21/12, [app.mg4dash.system.CallScreenGuard]): while a call lasts this red banner shows it on
+ * MG4Dash's screens, with its hang-up button; a tap opens MG4Dash's Phone page. Nothing on the A9 phone's firmwares
+ * (com.saicmotor.btphone present): its own small card does that.
  */
 object CallBanner {
     private const val TAG = "CallBanner"
     const val PKG = "com.saicmotor.hmi.btcall"
-    /** The action pullUpPhone gives BtCallActivity (InCallServiceImpl.DIALING_ACTION). */
-    const val DIALING_ACTION = "android.intent.action.BT_DIALING"
     private const val POLL_MS = 1_500L
     private const val BANNER_TAG = "call_banner"
     private val hfp = HfpCalls()
-
-    /** A phone projected (tests replace it). */
-    internal var projecting: () -> Boolean = { app.mg4dash.media.MediaHub.phoneProjecting }
 
     /**
      * A real call: the hands-free profile's calls when it answers (an assistant or an app's ring also put the audio
@@ -49,11 +43,6 @@ object CallBanner {
 
     /** Whether a component is installed (tests replace it). */
     internal var present: (Context, ComponentName) -> Boolean = { c, n -> Apps.available(c, n) }
-    /** The package in front (tests replace it). */
-    @Suppress("DEPRECATION")
-    internal var topPackage: (Context) -> String? = { c ->
-        try { (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity?.packageName } catch (_: Exception) { null }
-    }
     private var appliesCache: Boolean? = null
 
     /** This car's phone is hmi.btcall, without the A9 phone. */
@@ -62,25 +51,15 @@ object CallBanner {
     /** Tests: the packages read again. */
     internal fun reset() { appliesCache = null }
 
-    /** The intent BtCallUtil.pullUpPhone builds: the component, BT_DIALING, FLAG_ACTIVITY_NEW_TASK. */
-    fun intent(): Intent = Intent().setComponent(Apps.BT_CALL).setAction(DIALING_ACTION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    /** The projection brought in front, as the bar's Android Auto button does (tests replace it). */
-    internal var toProjection: (Activity) -> Unit = { a -> Dock.openProjection(a) }
-
-    /** Opens the call screen unless it is already in front. */
-    fun open(c: Context): Boolean {
-        if (!applies(c)) return false
-        if (topPackage(c) == PKG) return false
-        // As pullUpPhone: with Android Auto or CarPlay connected, the call is shown by the projection
-        if (projecting()) { Log.i(TAG, "projection connected: no call screen"); return false }
-        return try { c.startActivity(intent()); Log.i(TAG, "call screen opened"); true }
-        catch (e: Exception) { Log.w(TAG, "call screen: ${e.message}"); false }
+    /** MG4Dash's Phone page, from the banner (tests replace it). */
+    internal var phonePage: (Activity) -> Unit = { a ->
+        if (a !is app.mg4dash.pages.PhoneActivity) a.startActivity(Intent(a, app.mg4dash.pages.PhoneActivity::class.java))
     }
 
     /**
      * Ends the call through Telecom (API 28, MODIFY_PHONE_STATE held by the platform-signed app, as the stock call
-     * service ends its own): the HFP connection hangs up on the phone. Refused or failed: the call screen instead.
+     * service ends its own): the HFP connection hangs up on the phone. Refused or failed: the hands-free profile itself
+     * (the car's call screen would go through Telecom too), then a word to the driver.
      */
     @android.annotation.SuppressLint("MissingPermission")
     internal var endCall: (Context) -> Boolean = { c ->
@@ -89,17 +68,20 @@ object CallBanner {
     }
 
     fun hangUp(c: Context) {
-        if (endCall(c)) Log.i(TAG, "call ended from the banner") else { Log.i(TAG, "end call refused: call screen"); screen(c) }
-    }
-
-    /** The car's own call screen: the banner's where it has one, else the phone app's. */
-    internal var screen: (Context) -> Unit = { c ->
-        if (applies(c)) open(c) else (c as? Activity)?.let { a ->
-            Apps.open(a, Apps.stock(a, *Dock.stockScreens(Dock.Page.PHONE).toTypedArray()), "SAIC")
+        when {
+            endCall(c) -> Log.i(TAG, "call ended from the banner")
+            hfpEnd(c) -> Log.i(TAG, "end call refused by Telecom: ended through the hands-free profile")
+            else -> { Log.w(TAG, "call could not be ended"); tell(c, R.string.call_end_failed) }
         }
     }
 
-    /** Answers the ringing call through Telecom (API 26, the same permission); refused: the car's call screen instead. */
+    /** The hands-free profile's own commands (tests replace them): a ringing call rejected, else the call ended. */
+    internal var hfpEnd: (Context) -> Boolean = { c -> hfp.end(c) }
+    internal var hfpAccept: (Context) -> Boolean = { c -> hfp.accept(c) }
+    /** A word to the driver (tests replace it). */
+    internal var tell: (Context, Int) -> Unit = { c, res -> Toasts.show(c, res, long = true) }
+
+    /** Answers the ringing call through Telecom (API 26, the same permission); refused: the hands-free profile's own. */
     @android.annotation.SuppressLint("MissingPermission")
     internal var acceptCall: (Context) -> Boolean = { c ->
         try { (c.getSystemService(Context.TELECOM_SERVICE) as android.telecom.TelecomManager).acceptRingingCall(); true }
@@ -107,8 +89,14 @@ object CallBanner {
     }
 
     fun answer(c: Context) {
-        // Telecom does not tell whether it answered: the page looks again a moment later
-        if (acceptCall(c)) Log.i(TAG, "answer asked from the phone page") else screen(c)
+        // Telecom does not tell whether it answered: the page looks again a moment later ([answerAgain])
+        if (acceptCall(c)) Log.i(TAG, "answer asked from the phone page") else answerAgain(c)
+    }
+
+    /** Still ringing after Telecom's answer: the hands-free profile's own, else a word to the driver. */
+    fun answerAgain(c: Context) {
+        if (hfpAccept(c)) Log.i(TAG, "answered through the hands-free profile")
+        else { Log.w(TAG, "call could not be answered"); tell(c, R.string.call_answer_failed) }
     }
 
     /** Whether the banner shows: such a phone, and a call in progress (MG4Dash's screen is the one in front). */
@@ -116,6 +104,15 @@ object CallBanner {
 
     /** One background worker for the readings (calls, caller), never a thread per tick. */
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "CallBanner").apply { isDaemon = true } }
+
+    /** The banners on screen: a call's event reads them at once, not at their next tick. */
+    private val shownOn = java.util.Collections.newSetFromMap(java.util.WeakHashMap<View, Boolean>())
+
+    /** A call changed (hands-free profile's event): each banner on screen reads the call now. */
+    fun poke() {
+        val views = synchronized(shownOn) { shownOn.toList() }
+        for (v in views) (v.getTag(R.id.call_banner_tick) as? Runnable)?.let { t -> v.post { v.removeCallbacks(t); v.post(t) } }
+    }
 
     /** Puts the banner on [activity]'s window (once) and polls while the activity is resumed ([pause] stops it). */
     fun attach(activity: Activity) {
@@ -145,6 +142,7 @@ object CallBanner {
         }
         v.removeCallbacks(tick)
         v.setTag(R.id.call_banner_tick, tick)
+        synchronized(shownOn) { shownOn.add(v) }
         v.post(tick)
     }
 
@@ -153,6 +151,7 @@ object CallBanner {
         val v = (activity.window.decorView as? FrameLayout)?.findViewWithTag<View>(BANNER_TAG) ?: return
         (v.getTag(R.id.call_banner_tick) as? Runnable)?.let { v.removeCallbacks(it) }
         v.setTag(R.id.call_banner_tick, null)
+        synchronized(shownOn) { shownOn.remove(v) }
     }
 
     private fun dp(c: Context, v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.resources.displayMetrics).toInt()
@@ -201,8 +200,8 @@ object CallBanner {
             elevation = dp(a, 10f).toFloat()
             contentDescription = a.getString(R.string.call_banner)
             isClickable = true
-            // With Android Auto or CarPlay connected the call is on the projection: that is what opens
-            setOnClickListener { if (projecting()) toProjection(a) else open(a) }
+            // MG4Dash's Phone page, never the car's call screen (21/12)
+            setOnClickListener { phonePage(a) }
         }
         pill.addView(ImageView(a).apply { setImageResource(R.drawable.ic_phone); setColorFilter(0xFFFFFFFF.toInt()) }, LinearLayout.LayoutParams(dp(a, 52f), dp(a, 52f)))
         val texts = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
@@ -276,6 +275,36 @@ internal class HfpCalls(
     }
 
     fun count(c: Context): Int? = calls(c)?.size
+
+    /** The first connected phone, and the proxy. */
+    private fun device(c: Context): Pair<BluetoothProfile, android.bluetooth.BluetoothDevice>? {
+        val p = proxy ?: run { ask(c); return null }
+        return try {
+            val d = (p.javaClass.getMethod("getConnectedDevices").invoke(p) as? List<*>)?.firstOrNull() as? android.bluetooth.BluetoothDevice ?: return null
+            p to d
+        } catch (_: Throwable) { null }
+    }
+
+    /** acceptCall(device, CALL_ACCEPT_NONE), hidden on P: whether the profile took it. */
+    fun accept(c: Context): Boolean {
+        val (p, d) = device(c) ?: return false
+        return try { p.javaClass.getMethod("acceptCall", android.bluetooth.BluetoothDevice::class.java, Int::class.javaPrimitiveType).invoke(p, d, 0) as? Boolean == true }
+        catch (_: Throwable) { false }
+    }
+
+    /** A ringing call rejected (rejectCall), else the call ended (terminateCall with the call), hidden on P. */
+    fun end(c: Context): Boolean {
+        val (p, d) = device(c) ?: return false
+        val all = calls(c).orEmpty()
+        return try {
+            if (all.isNotEmpty() && all.all { state(it) == 4 }) p.javaClass.getMethod("rejectCall", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? Boolean == true
+            else {
+                val call = all.firstOrNull { state(it) == 0 } ?: all.firstOrNull()
+                val m = p.javaClass.methods.first { it.name == "terminateCall" && it.parameterTypes.size == 2 }
+                m.invoke(p, d, call) as? Boolean == true
+            }
+        } catch (_: Throwable) { false }
+    }
 
     fun number(c: Context): String? = current(c)?.number
 

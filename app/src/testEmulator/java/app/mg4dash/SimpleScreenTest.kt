@@ -212,10 +212,10 @@ class SimpleScreenTest {
     }
 
     @Test fun phoneCardFollowsTheCall() {
-        val end = CallBanner.endCall; val accept = CallBanner.acceptCall; val screen = CallBanner.screen
+        val end = CallBanner.endCall; val accept = CallBanner.acceptCall; val hfp = CallBanner.hfpAccept
         fun wait(ms: Long) = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
         val done = mutableListOf<String>()
-        CallBanner.endCall = { done += "end"; true }; CallBanner.acceptCall = { done += "answer"; true }; CallBanner.screen = { done += "screen" }
+        CallBanner.endCall = { done += "end"; true }; CallBanner.acceptCall = { done += "answer"; true }; CallBanner.hfpAccept = { done += "hfp"; true }
         try {
             checkPage(PhoneActivity::class.java) {
                 fun key(id: Int) = views().filterIsInstance<TextView>().singleOrNull { it.isClickable && it.text.toString() == getString(id) }
@@ -229,9 +229,9 @@ class SimpleScreenTest {
                 wait(1100)
                 key(R.string.call_decline)!!.performClick(); key(R.string.call_answer)!!.performClick()
                 assertEquals(listOf("end", "answer"), done)
-                // Still ringing as far as the page knows: the car's own screen
+                // Still ringing as far as the page knows: the hands-free profile's own answer, never the car's screen
                 ui.show(CallBanner.LiveCall("Alice", active = false, ringing = true)); wait(3100)
-                assertEquals("screen", done.last())
+                assertEquals("hfp", done.last())
                 val since = android.os.SystemClock.elapsedRealtime() - 600_000
                 ui.show(CallBanner.LiveCall("Alice", active = true, since = since)); layout()
                 assertNull(key(R.string.call_decline)); assertNull(key(R.string.call_answer))
@@ -246,7 +246,7 @@ class SimpleScreenTest {
                 assertNull(key(R.string.call_hang_up))
                 assertNotNull(key(R.string.ph_call))
             }
-        } finally { CallBanner.endCall = end; CallBanner.acceptCall = accept; CallBanner.screen = screen }
+        } finally { CallBanner.endCall = end; CallBanner.acceptCall = accept; CallBanner.hfpAccept = hfp }
     }
 
     @Test fun climateHeadingTellsHeatFromCold() = checkPage(ClimateActivity::class.java) {

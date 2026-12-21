@@ -88,6 +88,7 @@ class AppsActivity : AppCompatActivity() {
                 val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setClassName(ri.activityInfo.packageName, ri.activityInfo.name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                app.mg4dash.system.CallScreenGuard.openedOnPurpose(ri.activityInfo.packageName)
                 startActivity(i)
                 finish()
             }
@@ -138,7 +139,7 @@ class AppsActivity : AppCompatActivity() {
             val ai = try { pm.getApplicationInfo(pkg, 0) } catch (_: Exception) { return@forEach }
             val f = FrameLayout(this)
             f.addView(tile(ai.loadIcon(pm), ai.loadLabel(pm)) {
-                pm.getLaunchIntentForPackage(pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }
+                pm.getLaunchIntentForPackage(pkg)?.let { app.mg4dash.system.CallScreenGuard.openedOnPurpose(pkg); startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }
             }, FrameLayout.LayoutParams(-1, -1))
             f.addView(TextView(this).apply {
                 text = "✕"; gravity = Gravity.CENTER; setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)

@@ -34,8 +34,8 @@ import kotlinx.coroutines.withContext
 /**
  * Phone page: recent calls, contacts with search, keypad.
  * Data comes from the phone connected over Bluetooth (PBAP → ContactsProvider and call
- * log, like the SAIC app); calls go through Telecom's HFP account. The car keeps its own in-call
- * screen (its InCallService), shrunk to its small card for a call placed here ([SaicPhone.keepBehind]).
+ * log, like the SAIC app); calls go through Telecom's HFP account. The car's own call screen never covers it
+ * ([app.mg4dash.system.CallScreenGuard]): SAIC's small card or MG4Dash's red banner shows the call.
  */
 class PhoneActivity : PageActivity() {
     /** Its lists scroll on their own (Grand affichage). */
@@ -111,8 +111,6 @@ class PhoneActivity : PageActivity() {
                 tm.placeCall(Uri.fromParts("tel", n, null), extras)
                 app.mg4dash.system.SaicPhone.keepBehind(ctx)
                 Log.i("Phone", "call started")
-                // hmi.btcall firmwares: its call screen opened as its own call service does for a call it dials (#213)
-                app.mg4dash.ui.CallBanner.open(ctx)
             } catch (e: Exception) {
                 Log.w("Phone", "call: ${e.message}")
                 app.mg4dash.ui.Toasts.show(ctx, R.string.ph_call_failed, long = true)
@@ -298,7 +296,7 @@ class PhoneActivity : PageActivity() {
         super.onResume()
         if (closedForMaintenance) return
         // Back from the 360° view or another screen: SAIC's phone opens its full window again
-        if (!BuildConfig.MOCK) app.mg4dash.system.SaicPhone.pageBack(this)
+        if (!BuildConfig.MOCK) app.mg4dash.system.SaicPhone.onHome(this)
         load()
         contentResolver.registerContentObserver(ContactsContract.AUTHORITY_URI, true, observer)
         contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer)

@@ -2034,6 +2034,8 @@
     <string name="call_answer">Přijmout</string>
     <string name="call_decline">Odmítnout</string>
     <string name="call_incoming">Příchozí hovor</string>
+    <string name="call_answer_failed">Nelze přijmout: použijte telefon nebo volant</string>
+    <string name="call_end_failed">Nelze zavěsit: použijte telefon nebo volant</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Vlastní</string>
     <string name="simple_window_memo">Paměť</string>

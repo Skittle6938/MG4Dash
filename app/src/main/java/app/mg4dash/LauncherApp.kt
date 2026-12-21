@@ -176,6 +176,8 @@ class LauncherApp : Application() {
         if (!BuildConfig.MOCK && app.mg4dash.system.Prefs(this).adbAtStart) app.mg4dash.system.AdbSwitch.enable(this, "setting at start")
         // SAIC's offline debug log kept off (setting, on by default, #111): SAIC turns it back on at each boot
         app.mg4dash.system.SaicLog.start(this)
+        // The car's phone screen never opens by itself during a call (21/12)
+        if (!BuildConfig.MOCK) app.mg4dash.system.CallScreenGuard.start(this)
         app.mg4dash.system.StartTimes.mark("shortcuts, brightness, SAIC log")
         Log.i("App", "start ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})")
         // Data out of the settings file (#111): moved once, then the files' sizes now and their writes every hour

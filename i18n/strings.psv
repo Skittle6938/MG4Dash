@@ -2036,6 +2036,8 @@ wh_lane|Lane keeping · next mode|Maintien de voie · mode suivant|Spurhalten ·
 call_answer|Answer|Répondre|Annehmen|Responder|Rispondi|Opnemen|Yanıtla|Přijmout|Απάντηση
 call_decline|Decline|Refuser|Ablehnen|Rechazar|Rifiuta|Weigeren|Reddet|Odmítnout|Απόρριψη
 call_incoming|Incoming call|Appel entrant|Eingehender Anruf|Llamada entrante|Chiamata in arrivo|Inkomende oproep|Gelen arama|Příchozí hovor|Εισερχόμενη κλήση
+call_answer_failed|Could not answer: use the phone or the steering wheel|Impossible de répondre : utilisez le téléphone ou le volant|Annehmen nicht möglich: Telefon oder Lenkrad verwenden|No se pudo responder: use el teléfono o el volante|Impossibile rispondere: usa il telefono o il volante|Opnemen niet gelukt: gebruik de telefoon of het stuur|Yanıtlanamadı: telefonu veya direksiyonu kullanın|Nelze přijmout: použijte telefon nebo volant|Δεν ήταν δυνατή η απάντηση: χρησιμοποιήστε το τηλέφωνο ή το τιμόνι
+call_end_failed|Could not hang up: use the phone or the steering wheel|Impossible de raccrocher : utilisez le téléphone ou le volant|Auflegen nicht möglich: Telefon oder Lenkrad verwenden|No se pudo colgar: use el teléfono o el volante|Impossibile riagganciare: usa il telefono o il volante|Ophangen niet gelukt: gebruik de telefoon of het stuur|Kapatılamadı: telefonu veya direksiyonu kullanın|Nelze zavěsit: použijte telefon nebo volant|Δεν ήταν δυνατός ο τερματισμός: χρησιμοποιήστε το τηλέφωνο ή το τιμόνι
 simple_mode_normal|Normal|Normal|Normal|Normal|Norm.|Norm.|Normal|Normal|Κανον.
 simple_mode_custom|Custom|Perso|Indiv.|Perso.|Perso.|Eigen|Özel|Vlastní|Ατομ.
 simple_window_memo|Memo|Mémo|Memo|Memo|Memo|Memo|Kayıt|Paměť|Μνήμη

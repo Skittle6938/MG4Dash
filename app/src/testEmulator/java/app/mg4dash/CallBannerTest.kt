@@ -26,16 +26,19 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
-/** #213: hmi.btcall firmwares get their call screen opened after a call and a banner back to it while it lasts. */
+/** #213: hmi.btcall firmwares get a banner while a call lasts; it opens MG4Dash's Phone page, never the car's call screen (21/12). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class CallBannerTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
     private val present = CallBanner.present
-    private val top = CallBanner.topPackage
     private val inCall = Fullscreen.inCall
     private val calling = CallBanner.calling
-    private val projecting = CallBanner.projecting
+    private val hfpEnd = CallBanner.hfpEnd
+    private val hfpAccept = CallBanner.hfpAccept
+    private val accept = CallBanner.acceptCall
+    private val tell = CallBanner.tell
+    private val told = mutableListOf<Int>()
     private val end = CallBanner.endCall
     private val number = CallBanner.number
     private val nameOf = CallBanner.nameOf
@@ -130,11 +133,11 @@ class CallBannerTest {
         CallBanner.reset()
     }
 
-    @Before fun start() { CallBanner.topPackage = { "app.mg4dash" }; Fullscreen.inCall = { false }; CallBanner.calling = { false }; CallBanner.projecting = { false } }
+    @Before fun start() { Fullscreen.inCall = { false }; CallBanner.calling = { false }; CallBanner.tell = { _, r -> told += r } }
     @After fun end() {
-        CallBanner.present = present; CallBanner.topPackage = top; Fullscreen.inCall = inCall; CallBanner.reset()
+        CallBanner.present = present; Fullscreen.inCall = inCall; CallBanner.reset()
         CallBanner.endCall = end; CallBanner.number = number; CallBanner.nameOf = nameOf
-        CallBanner.calling = calling; CallBanner.projecting = projecting
+        CallBanner.calling = calling; CallBanner.hfpEnd = hfpEnd; CallBanner.hfpAccept = hfpAccept; CallBanner.acceptCall = accept; CallBanner.tell = tell
     }
 
     @Test fun onlyOnHmiBtcallFirmwares() {
@@ -144,22 +147,26 @@ class CallBannerTest {
         phones(btcall = false, btphone = false); assertFalse(CallBanner.applies(ctx))
     }
 
-    @Test fun theStockServicesIntent() {
-        val i = CallBanner.intent()
-        assertEquals("com.saicmotor.hmi.btcall/.BtCallActivity", i.component?.flattenToShortString())
-        assertEquals("android.intent.action.BT_DIALING", i.action)
-        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, i.flags)
-        assertNull("no extra beyond pullUpPhone's", i.extras)
+    @Test fun aTouchOpensThePhonePageNotTheCarsScreen() {
+        phones(btcall = true, btphone = false)
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get()
+        CallBanner.build(a).performClick()
+        assertEquals("app.mg4dash.pages.PhoneActivity", shadowOf(a).nextStartedActivity.component?.className)
+        val page = Robolectric.buildActivity(app.mg4dash.pages.PhoneActivity::class.java).get()
+        CallBanner.phonePage(page)
+        assertNull("already there: nothing", shadowOf(page).nextStartedActivity)
     }
 
-    @Test fun openedUnlessInFront() {
-        phones(btcall = true, btphone = false)
-        assertTrue(CallBanner.open(ctx))
-        assertEquals(Apps.BT_CALL, shadowOf(ctx).nextStartedActivity.component)
-        CallBanner.topPackage = { CallBanner.PKG }
-        assertFalse("already in front", CallBanner.open(ctx))
-        phones(btcall = false, btphone = true); CallBanner.topPackage = { "app.mg4dash" }
-        assertFalse("SWI69: the A9 phone does its own", CallBanner.open(ctx))
+    @Test fun answerFallsBackOnTheHandsFreeProfile() {
+        var asked = 0
+        CallBanner.acceptCall = { false }; CallBanner.hfpAccept = { asked++; true }
+        CallBanner.answer(ctx)
+        assertEquals(1, asked)
+        assertNull("never the car's screen", shadowOf(ctx).nextStartedActivity)
+        CallBanner.hfpAccept = { false }
+        CallBanner.answer(ctx)
+        assertEquals(listOf(R.string.call_answer_failed), told)
+        assertNull(shadowOf(ctx).nextStartedActivity)
     }
 
     @Test fun bannerOnlyDuringACall() {
@@ -171,13 +178,13 @@ class CallBannerTest {
         idle(); assertEquals("no call: hidden", View.GONE, banner().visibility)
         CallBanner.calling = { true }; idle(); assertEquals("call: shown", View.VISIBLE, banner().visibility)
         banner().performClick()
-        assertEquals("a touch opens the call screen", Apps.BT_CALL, shadowOf(ctx).nextStartedActivity.component)
+        assertEquals("a touch opens the Phone page", "app.mg4dash.pages.PhoneActivity", shadowOf(a).nextStartedActivity.component?.className)
         CallBanner.calling = { false }; idle(); assertEquals("call over: hidden", View.GONE, banner().visibility)
         val decor = a.window.decorView as android.view.ViewGroup
         assertEquals("attached once", 1, (0 until decor.childCount).count { decor.getChildAt(it).tag == "call_banner" })
     }
 
-    @Test fun hangUpEndsTheCallElseOpensTheScreen() {
+    @Test fun hangUpEndsTheCallElseThroughTheHandsFreeProfile() {
         phones(btcall = true, btphone = false)
         var ended = 0
         CallBanner.endCall = { ended++; true }
@@ -188,9 +195,15 @@ class CallBannerTest {
         hang.performClick()
         assertEquals("endCall asked", 1, ended)
         assertNull("ended: no call screen", shadowOf(ctx).nextStartedActivity)
-        CallBanner.endCall = { false }
+        var hfp = 0
+        CallBanner.endCall = { false }; CallBanner.hfpEnd = { hfp++; true }
         hang.performClick()
-        assertEquals("refused: the call screen instead", Apps.BT_CALL, shadowOf(ctx).nextStartedActivity.component)
+        assertEquals("refused: the hands-free profile ends it", 1, hfp)
+        assertNull("never the car's screen", shadowOf(ctx).nextStartedActivity)
+        CallBanner.hfpEnd = { false }
+        hang.performClick()
+        assertEquals(listOf(R.string.call_end_failed), told)
+        assertNull(shadowOf(ctx).nextStartedActivity)
     }
 
     @Test fun twiceTheFirstSize() {
@@ -221,13 +234,6 @@ class CallBannerTest {
         val peer = a.window.decorView.findViewWithTag<android.widget.TextView>("call_peer")
         assertEquals("Claire Martin", peer.text.toString())
         assertEquals(View.VISIBLE, peer.visibility)
-    }
-
-    @Test fun notOverAndroidAuto() {
-        phones(btcall = true, btphone = false)
-        CallBanner.projecting = { true }
-        assertFalse("Android Auto or CarPlay shows the call", CallBanner.open(ctx))
-        assertNull(shadowOf(ctx).nextStartedActivity)
     }
 
     @Test fun onlyARealCall() {
