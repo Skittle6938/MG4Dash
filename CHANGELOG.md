@@ -18,7 +18,7 @@ Every published version of MG4Dash, newest first. English notes; each release pa
 - **Connections panel**: closes automatically after 10 s of inactivity, and tapping outside closes it without clicking tiles behind it (#249).
 - **Steering wheel climate popup**: extended immersive policy to all firmwares (including SWI68, SWI133 and SWI165) so SAIC's bars stay hidden.
 - **Car tile**: larger, easier-to-read tyre pressure and temperature readings (#246).
-- **Shortcuts & top menu**: removed the Large
+- **Shortcuts & top menu**: removed the Large display and Cut Android Auto tiles. Large display stays in Settings › Home, and an Android Auto that had been cut comes back by itself.
 
 ## 1.9.2-beta24 (2026-12-20)
 
