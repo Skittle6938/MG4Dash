@@ -1326,6 +1326,7 @@
     <string name="dm_note_at_set">El coche sigue encendido (clima apagado, unos 0,2 kW) y bloqueado hasta el primer ciclo, luego pone el clima a %1$s, ventilación %2$d. Se apaga tras el último ciclo o por debajo del 20 %% de batería, y todo se detiene al desbloquear las puertas.</string>
     <string name="st_rd_not_validated">No validada en este firmware</string>
     <string name="st_rd_not_validated_how">No validada en este firmware. Para validarla: publica tu informe de compatibilidad en GitHub</string>
+    <string name="st_rd_version_unconfirmed">Esta versión no está confirmada en este firmware; una más reciente sí</string>
     <string name="st_rd_install_anyway">Instalar de todos modos</string>
     <string name="st_rd_anyway_msg">Esta versión de MG4Radio aún no se ha confirmado en este firmware. Si no reconoce la radio del coche, funciona junto a ella.</string>
     <string name="un_data_kept">Sus datos (favoritos, ajustes) se conservan.</string>

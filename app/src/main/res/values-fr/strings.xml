@@ -1326,6 +1326,7 @@
     <string name="dm_note_at_set">La voiture reste allumée (clim coupée, environ 0,2 kW) et verrouillée jusqu\'au premier cycle, puis lance la clim à %1$s, ventilation %2$d. Elle s\'éteint après le dernier cycle ou sous 20 %% de batterie, et tout s\'arrête au déverrouillage des portes.</string>
     <string name="st_rd_not_validated">Non validée sur ce firmware</string>
     <string name="st_rd_not_validated_how">Non validée sur ce firmware. Pour la faire valider : publie ton rapport de compatibilité sur GitHub</string>
+    <string name="st_rd_version_unconfirmed">Cette version n\'est pas confirmée sur ce firmware ; une plus récente l\'est</string>
     <string name="st_rd_install_anyway">Installer quand même</string>
     <string name="st_rd_anyway_msg">Cette version de MG4Radio n\'a pas encore été confirmée sur ce firmware. Si elle ne reconnaît pas la radio de la voiture, elle tourne à côté.</string>
     <string name="un_data_kept">Ses données (favoris, réglages) sont conservées.</string>

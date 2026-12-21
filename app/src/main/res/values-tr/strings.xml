@@ -1326,6 +1326,7 @@
     <string name="dm_note_at_set">Araç ilk döngüye kadar açık (klima kapalı, yaklaşık 0,2 kW) ve kilitli kalır, ardından klimayı %1$s, fan %2$d ile çalıştırır. Son döngüden sonra veya batarya %%20\'nin altında kapanır, kapılar açılınca her şey durur.</string>
     <string name="st_rd_not_validated">Bu yazılımda doğrulanmadı</string>
     <string name="st_rd_not_validated_how">Bu yazılımda doğrulanmadı. Doğrulatmak için: uyumluluk raporunuzu GitHub\'da paylaşın</string>
+    <string name="st_rd_version_unconfirmed">Bu sürüm bu yazılımda doğrulanmadı; daha yeni bir sürüm doğrulandı</string>
     <string name="st_rd_install_anyway">Yine de yükle</string>
     <string name="st_rd_anyway_msg">MG4Radio\'nun bu sürümü bu yazılımda henüz doğrulanmadı. Aracın radyosunu tanımazsa onun yanında çalışır.</string>
     <string name="un_data_kept">Verileri (favoriler, ayarlar) korunur.</string>

@@ -49,7 +49,7 @@ object RadioDashUpdater {
 
     /**
      * Whether Radio Dash [version] is validated on the firmware [raw]. An unknown version (null) is taken for the latest
-     * one, new enough only among the betas ([beta]): the latest stable, 1.6.4, is not.
+     * one, new enough only among the betas ([beta]): the latest stable may still be older.
      */
     fun validatedOn(raw: String?, version: String?, beta: Boolean): Boolean {
         if (!validatedOn(raw)) return false

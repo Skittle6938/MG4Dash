@@ -1326,6 +1326,7 @@
     <string name="dm_note_at_set">L\'auto resta accesa (clima spento, circa 0,2 kW) e bloccata fino al primo ciclo, poi avvia il clima a %1$s, ventilazione %2$d. Si spegne dopo l\'ultimo ciclo o sotto il 20 %% di batteria, e tutto si ferma allo sblocco delle porte.</string>
     <string name="st_rd_not_validated">Non convalidata su questo firmware</string>
     <string name="st_rd_not_validated_how">Non convalidata su questo firmware. Per farla convalidare: pubblica il tuo rapporto di compatibilità su GitHub</string>
+    <string name="st_rd_version_unconfirmed">Questa versione non è confermata su questo firmware; una più recente sì</string>
     <string name="st_rd_install_anyway">Installa comunque</string>
     <string name="st_rd_anyway_msg">Questa versione di MG4Radio non è ancora stata confermata su questo firmware. Se non riconosce la radio dell\'auto, funziona accanto ad essa.</string>
     <string name="un_data_kept">I suoi dati (preferiti, impostazioni) vengono conservati.</string>

@@ -1305,9 +1305,11 @@ class SettingsActivity : AppCompatActivity() {
         // What Android would refuse anyway comes first (a newer stock radio, another signing key)
         val blocker = R2.blocker(this)
         // Not validated on this firmware (#111) and not installed: offered only after a clear warning (#110)
-        var anyway = blocker == null && !validated && !installed
+        // A firmware tested from some version on (SWI68, SWI133), nothing looked up yet: as elsewhere, the check then decides
+        var anyway = blocker == null && !validated && !installed && !(R2.firmwareTested && rdNew == null)
+        val how = getString(if (R2.firmwareTested) R.string.st_rd_version_unconfirmed else R.string.st_rd_not_validated_how)
         val (state, rdButton) = updateLine(parent, "MG4Radio",
-            blocker?.let { getString(it) } ?: if (anyway) getString(R.string.st_rd_not_validated_how) else stateText(),
+            blocker?.let { getString(it) } ?: if (anyway) how else stateText(),
             rdNew.takeIf { blocker == null && !anyway })
         fun showState() { state.text = stateText() }
         if (blocker != null) return null
@@ -1326,7 +1328,7 @@ class SettingsActivity : AppCompatActivity() {
                 // The version found decides (the one remembered may be a beta, the betas unticked since): never without the warning
                 if (!warned && !R2.installed(this@SettingsActivity) && !R2.validated(r.version, prefs.updateBeta)) {
                     anyway = true
-                    state.text = getString(R.string.st_rd_not_validated_how)
+                    state.text = how
                     rdButton.text = getString(R.string.st_rd_install_anyway); rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE
                     if (offerIt && !isFinishing) warn()
                     return@launch
@@ -1370,7 +1372,8 @@ class SettingsActivity : AppCompatActivity() {
             app.mg4dash.ui.Windows.confirm(this, "MG4Radio",
                 getString(R.string.st_rd_anyway_msg), getString(R.string.st_rd_install_anyway)) { check(offerIt = true, warned = true) }
         }
-        rdButton.setOnClickListener { if (anyway && !R2.installed(this)) warn() else check(offerIt = true) }
+        // Where a newer version may be out, it is looked up first; the check warns if it is still too old
+        rdButton.setOnClickListener { if (anyway && !R2.firmwareTested && !R2.installed(this)) warn() else check(offerIt = true) }
         // A firmware never tested, not installed: only its own button, behind its warning. Tested from a version on: the
         // check tells whether the one offered now is new enough
         return if (anyway && !R2.firmwareTested) null else ({ check(offerIt = false) })

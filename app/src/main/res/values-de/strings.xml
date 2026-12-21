@@ -1326,6 +1326,7 @@
     <string name="dm_note_at_set">Das Auto bleibt eingeschaltet (Klima aus, etwa 0,2 kW) und verriegelt bis zum ersten Zyklus und startet dann die Klimaanlage mit %1$s, Gebläse %2$d. Es schaltet nach dem letzten Zyklus oder unter 20 %% Akku ab, alles stoppt beim Entriegeln.</string>
     <string name="st_rd_not_validated">Auf dieser Firmware nicht freigegeben</string>
     <string name="st_rd_not_validated_how">Auf dieser Firmware nicht freigegeben. Zur Freigabe: Kompatibilitätsbericht auf GitHub veröffentlichen</string>
+    <string name="st_rd_version_unconfirmed">Diese Version ist auf dieser Firmware nicht bestätigt, eine neuere schon</string>
     <string name="st_rd_install_anyway">Trotzdem installieren</string>
     <string name="st_rd_anyway_msg">Diese Version von MG4Radio wurde auf dieser Firmware noch nicht bestätigt. Erkennt sie das Radio des Autos nicht, läuft sie daneben.</string>
     <string name="un_data_kept">Seine Daten (Favoriten, Einstellungen) bleiben erhalten.</string>

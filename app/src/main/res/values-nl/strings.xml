@@ -1326,6 +1326,7 @@
     <string name="dm_note_at_set">De auto blijft aan (klimaat uit, ongeveer 0,2 kW) en vergrendeld tot de eerste cyclus en start dan de klimaatregeling op %1$s, ventilatie %2$d. Hij schakelt uit na de laatste cyclus of onder 20 %% accu, en alles stopt bij ontgrendelen.</string>
     <string name="st_rd_not_validated">Niet gevalideerd op deze firmware</string>
     <string name="st_rd_not_validated_how">Niet gevalideerd op deze firmware. Om ze te laten valideren: plaats je compatibiliteitsrapport op GitHub</string>
+    <string name="st_rd_version_unconfirmed">Deze versie is niet bevestigd op deze firmware, een nieuwere wel</string>
     <string name="st_rd_install_anyway">Toch installeren</string>
     <string name="st_rd_anyway_msg">Deze versie van MG4Radio is nog niet bevestigd op deze firmware. Herkent ze de radio van de auto niet, dan draait ze ernaast.</string>
     <string name="un_data_kept">De gegevens (favorieten, instellingen) blijven bewaard.</string>
