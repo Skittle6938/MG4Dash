@@ -277,7 +277,8 @@ class SettingsActivity : AppCompatActivity() {
         app.mg4dash.ui.Rows.add(barP, app.mg4dash.ui.Rows.row(pageContext, getString(R.string.st_bar), sideNote, barDrop) {
             app.mg4dash.ui.SourceMenu.choose(this, barDrop, barLabels, barShown(), disabled = if (sideNote != null) setOf(0) else emptySet(),
                 sub = sideNote) {
-                prefs.verticalDock = it > 0
+                // The bottom greyed (Simple, Large display): the bar chosen for the Standard home stays as it was
+                if (sideNote == null) prefs.verticalDock = it > 0
                 if (it > 0) prefs.barSide = it - 1
                 app.mg4dash.ui.Themes.publish(this); recreate()
             }
