@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 class CallScreenGuardTest {
     private val c: Context get() = RuntimeEnvironment.getApplication()
     private val g = CallScreenGuard
-    private val saved = listOf(g.front, g.moveToFront, g.openPhonePage, g.allowed, g.a9, g.oldPhone, g.shrink, g.inCall, g.largeWindow, g.now, g.sleep, g.run)
+    private val saved = listOf(g.front, g.moveToFront, g.openPhonePage, g.allowed, g.a9, g.oldPhone, g.shrink, g.inCall, g.largeWindow, g.now, g.sleep, g.run, g.embedded)
 
     private var t = 100_000L
     private var fronts: MutableList<Front?> = mutableListOf()
@@ -40,6 +40,8 @@ class CallScreenGuardTest {
     private val aroundView = Front(12, ComponentName("com.saicmotor.hmi.aroundview", "com.saicmotor.hmi.aroundview.AroundViewActivity"))
     private val btCall = Front(20, Apps.BT_CALL)
     private val btPhone = Front(21, Apps.BT_PHONE)
+    /** The app shown in the map card: its task is on the card's own display. */
+    private val mapsApp = Front(40, ComponentName("com.google.android.apps.maps", "com.google.android.maps.MapsActivity"))
 
     /** What is in front: the next of [fronts] at each look, the last one after. */
     private fun shows(vararg f: Front?) { fronts = f.toMutableList(); last = f.lastOrNull() }
@@ -58,6 +60,7 @@ class CallScreenGuardTest {
         g.now = { t }
         g.sleep = { t += it }
         g.run = { _, block -> block() }
+        g.embedded = { setOf(mapsApp.component.packageName) }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -68,6 +71,7 @@ class CallScreenGuardTest {
         g.shrink = saved[6] as (Context, String) -> Unit; g.inCall = saved[7] as (Context) -> Boolean
         g.largeWindow = saved[8] as () -> Boolean; g.now = saved[9] as () -> Long; g.sleep = saved[10] as (Long) -> Unit
         g.run = saved[11] as (String, () -> Unit) -> Unit
+        g.embedded = saved[12] as (Context) -> Set<String>
         g.reset()
     }
 
@@ -109,22 +113,24 @@ class CallScreenGuardTest {
     }
 
     @Test fun a9TheLargeWindowSeenDuringACall() {
+        /** The window small again at one check, then large: each case below is a new enlargement. */
+        fun anew() { large = false; g.windows(c); large = true; g.windows(c) }
         shows(home); large = true
         g.backAt = t - 10_000
         g.windows(c)
         assertEquals("over MG4Dash: shrunk, then MG4Dash's Phone page (a tap on the small card)", listOf("large window seen"), shrunk)
         assertEquals(1, pages)
-        shows(phonePage); g.windows(c)
+        shows(phonePage); anew()
         assertEquals("already on the Phone page: nothing to open", 1, pages)
-        shows(home); g.backAt = t - 1_000; g.windows(c)
+        shows(home); g.backAt = t - 1_000; anew()
         assertEquals("one of our screens just came back (360° view, Android Auto): the burst only", 1, pages)
-        g.backAt = t - 10_000; g.lastCallAt = t - 2_000; g.windows(c)
+        g.backAt = t - 10_000; g.lastCallAt = t - 2_000; anew()
         assertEquals("a call just started: the burst only", 1, pages)
         g.lastCallAt = -1_000_000
-        shows(spotify); g.windows(c)
+        shows(spotify); anew()
         assertEquals("another app in front: shrunk only", 1, pages)
         assertEquals(5, shrunk.size)
-        shows(androidAuto); g.windows(c); shows(aroundView); g.windows(c)
+        shows(androidAuto); anew(); shows(aroundView); anew()
         assertEquals("never over Android Auto or the 360° view", 5, shrunk.size)
         shows(home); calling = false; g.windows(c)
         large = false; calling = true; g.windows(c)
@@ -292,5 +298,81 @@ class CallScreenGuardTest {
         fun read(n: String) = listOf(java.io.File("../$n"), java.io.File(n)).first { it.exists() }.readText()
         assertTrue(read("README.md").contains("a red banner at the top of MG4Dash's screens on some firmwares"))
         assertTrue(read("README.fr.md").contains("un bandeau rouge en haut des écrans de MG4Dash sur certains firmwares"))
+    }
+
+    // ── Second review (21/12) ────────────────────────────────────────────────
+
+    @Test fun aLargeWindowThatStaysDoesNotLoop() {
+        shows(home); t += 60_000; large = true
+        repeat(30) { g.windows(c); t += CallScreenGuard.WINDOWS_MS }
+        assertEquals("shrunk at the first two checks only", 2, shrunk.size)
+        assertEquals("one Phone page at most", 1, pages)
+        large = false; g.windows(c); large = true; g.windows(c)
+        assertEquals("small, then large again: acts again", 3, shrunk.size)
+        assertEquals(2, pages)
+    }
+
+    @Test fun aNewCallStartsTheLargeWindowCountAgain() {
+        shows(home); t += 60_000; large = true
+        repeat(5) { g.windows(c); t += CallScreenGuard.WINDOWS_MS }
+        assertEquals(2, shrunk.size)
+        calling = false; g.windows(c)
+        calling = true; g.windows(c)
+        assertEquals("a call ended, then a new one", 3, shrunk.size)
+    }
+
+    @Test fun theShortcutToTheCarsPhoneIsOnPurpose() {
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        app.mg4dash.shortcuts.Shortcuts.launch(a, Apps.BT_PHONE)
+        shows(btPhone); g.tick(c)
+        assertEquals("opened from the home's shortcut: left alone", 0, pages)
+    }
+
+    @Test fun theCameraOverItKeepsItAskedFor() {
+        g.openedOnPurpose(Apps.BT_PHONE.packageName)
+        shows(btPhone); g.tick(c)
+        shows(aroundView); g.tick(c)
+        t += 10_000
+        shows(btPhone); g.tick(c)
+        assertEquals("back from the 360° view: still asked for", 0, pages)
+    }
+
+    @Test fun theMapCardsAppBringsBackMg4Dash() {
+        a9 = false
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        g.onActivityStarted(a); g.onActivityResumed(a)
+        shows(mapsApp, btCall); g.onCall(c, CallScreenGuard.DIALING, "from the card")
+        assertEquals("MG4Dash's task, not the card's", listOf(a.taskId), moved)
+        moved.clear()
+        shows(mapsApp); g.tick(c)
+        shows(btCall); g.onCall(c, CallScreenGuard.DIALING, "late, from the card")
+        assertEquals("seen by the check: MG4Dash's task too", listOf(a.taskId), moved)
+    }
+
+    @Test fun theSameAppFullScreenIsItselfBroughtBack() {
+        a9 = false
+        val a = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        g.onActivityStarted(a); g.onActivityResumed(a); g.onActivityPaused(a); g.onActivityStopped(a)
+        g.onActivityStopped(a)
+        moved.clear(); pages = 0
+        shows(mapsApp, btCall); g.onCall(c, CallScreenGuard.DIALING, "full screen")
+        assertEquals("MG4Dash stopped: the app itself", listOf(mapsApp.task), moved)
+        moved.clear()
+        shows(mapsApp); g.tick(c)
+        shows(btCall); g.onCall(c, CallScreenGuard.DIALING, "late, full screen")
+        assertEquals("seen by the check: the app itself too", listOf(mapsApp.task), moved)
+    }
+
+    @Test fun noShrinkWithoutACall() {
+        calling = false
+        shows(btPhone); g.tick(c)
+        assertEquals("the phone key without a call: the page", 1, pages)
+        assertTrue("nothing to shrink", shrunk.isEmpty())
+    }
+
+    @Test fun theReadmesSayHowToReachTheCarsPhone() {
+        fun read(n: String) = listOf(java.io.File("../$n"), java.io.File(n)).first { it.exists() }.readText()
+        assertTrue(read("README.md").contains("a long press on the bar's phone icon (and with the button in the header of the full page)"))
+        assertTrue(read("README.fr.md").contains("un appui long sur l'icône téléphone de la barre (et par le bouton de l'en-tête sur la page complète)"))
     }
 }

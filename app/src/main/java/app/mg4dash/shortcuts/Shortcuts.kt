@@ -325,6 +325,7 @@ object Shortcuts {
     fun launch(activity: Activity, cn: ComponentName) {
         // The 360 camera: not by its icon's screen on every firmware (#33)
         if (app.mg4dash.system.Camera360.its(cn.packageName) && app.mg4dash.system.Camera360.open(activity, cn.packageName)) return
+        app.mg4dash.system.CallScreenGuard.openedOnPurpose(cn.packageName)
         try {
             activity.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))

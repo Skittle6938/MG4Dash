@@ -86,6 +86,7 @@ object Apps {
 
     private fun fallback(context: Context, pkg: String, label: String): Boolean {
         openedAt = android.os.SystemClock.elapsedRealtime()
+        CallScreenGuard.openedOnPurpose(pkg)
         val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: searchLauncher(context, pkg)
         return if (launch != null) {
             context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

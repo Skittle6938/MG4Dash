@@ -384,7 +384,7 @@ Open it from the Vehicle page or with a long press on play / pause. The car is s
 
 ![Phone page](docs/screenshots/phone.png)
 
-Recent calls, contacts with search and a keypad, from the phone connected over Bluetooth. Numbers are written the way the car's country does. The car's own phone screen never opens by itself, whether the call is made from MG4Dash, from the phone or answered: the screen you were on stays, and the call shows as a small card with *Hang up* (a red banner at the top of MG4Dash's screens on some firmwares). Touch it to open this page. The car's phone app stays one button away, in the page's header, and Android Auto keeps its own phone screen. In three panes, the page also shows the call itself: *Answer* and *Decline* while it rings, then *Hang up* and its duration. A search with digits looks in the numbers and in the names.
+Recent calls, contacts with search and a keypad, from the phone connected over Bluetooth. Numbers are written the way the car's country does. The car's own phone screen never opens by itself, whether the call is made from MG4Dash, from the phone or answered: the screen you were on stays, and the call shows as a small card with *Hang up* (a red banner at the top of MG4Dash's screens on some firmwares). Touch it to open this page. The car's phone app stays within reach with a long press on the bar's phone icon (and with the button in the header of the full page), and Android Auto keeps its own phone screen. In three panes, the page also shows the call itself: *Answer* and *Decline* while it rings, then *Hang up* and its duration. A search with digits looks in the numbers and in the names.
 
 ### Trips
 
