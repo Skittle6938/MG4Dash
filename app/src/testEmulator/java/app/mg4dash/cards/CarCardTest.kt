@@ -231,8 +231,8 @@ class CarCardTest {
         assertTrue(t.phase(2_000) is Phase.Docked)
     }
 
-    /** #246: one theme-adapted box per axle (L/R + divider), clear of each other, the wheels, the column, live power and gear. */
-    @Test fun axleBoxesClearEveryElementInAllConfigurations() {
+    /** #246: bare tyre pairs (24/20), clear of each other, the wheels, the column, live power and gear. */
+    @Test fun tyrePairsClearEveryElementInAllConfigurations() {
         val look = app.mg4dash.showroom.CarLook(ctx)
         val opts = CardPrefs(ctx, app.mg4dash.ui.HomeSlots.Card.CAR)
         val prevGear = app.mg4dash.pages.VehicleActivity.MOCK_GEAR
@@ -258,9 +258,9 @@ class CarCardTest {
                                 val tag = "q=$q hide=$hide power=$power temps=$temps ${w}x$h"
                                 val f = card.frontPressures
                                 val r = card.rearPressures
-                                assertTrue("$tag: front box has size", f.width > 0 && f.height > 0)
-                                assertTrue("$tag: rear box has size", r.width > 0 && r.height > 0)
-                                assertTrue("$tag: boxes do not overlap (${f.right} vs ${r.left})", f.right < r.left)
+                                assertTrue("$tag: front pair has size", f.width > 0 && f.height > 0)
+                                assertTrue("$tag: rear pair has size", r.width > 0 && r.height > 0)
+                                assertTrue("$tag: pairs do not overlap (${f.right} vs ${r.left})", f.right < r.left)
                                 assertTrue("$tag: front inside left margin", f.left >= 0)
                                 if (!hide) {
                                     assertTrue("$tag: rear left of column (${r.right} vs ${card.columnView!!.left})", r.right <= card.columnView!!.left)
@@ -297,22 +297,21 @@ class CarCardTest {
         }
     }
 
-    /** #246: Soft uses a rounded pill without stroke; Classic uses a chip with border. */
-    @Test fun axleBoxStyleAdaptsToSoftAndClassic() {
-        val prefs = app.mg4dash.system.Prefs(ctx).raw
-        try {
-            for (soft in listOf(false, true)) for (light in listOf(false, true)) {
-                prefs.edit().putInt("theme_style", if (soft) 2 else 1).putInt("theme_mode", if (light) 2 else 1).commit()
-                val themed = app.mg4dash.ui.Themes.themed(ctx, big = false)
-                val card = CarCard(themed)
-                card.measure(android.view.View.MeasureSpec.makeMeasureSpec(594, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(410, android.view.View.MeasureSpec.EXACTLY))
-                card.layout(0, 0, 594, 410)
-                val bg = card.frontPressures.background as android.graphics.drawable.GradientDrawable
-                assertEquals("soft=$soft light=$light radius", if (soft) 16f else 11f, bg.cornerRadius, 0.1f)
-                assertEquals("soft=$soft light=$light fill", app.mg4dash.ui.Themes.color(themed, app.mg4dash.R.color.button_idle), bg.color!!.defaultColor)
-            }
-        } finally {
-            prefs.edit().remove("theme_style").remove("theme_mode").commit()
-        }
+    /** #246: bare tyre readings without box background, 24 px pressure and 20 px temperature at u = 1. */
+    @Test fun bareTyreReadingsUse24And20PxWithoutBoxes() {
+        val card = CarCard(ctx)
+        card.measure(android.view.View.MeasureSpec.makeMeasureSpec(594, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(410, android.view.View.MeasureSpec.EXACTLY))
+        card.layout(0, 0, 594, 410)
+        val front = card.frontPressures as android.widget.LinearLayout
+        val rear = card.rearPressures as android.widget.LinearLayout
+        assertNull(front.background)
+        assertNull(rear.background)
+        assertEquals(2, front.childCount)
+        assertEquals(2, rear.childCount)
+        val cell = front.getChildAt(0) as android.widget.LinearLayout
+        val pressure = cell.getChildAt(0) as android.widget.TextView
+        val temp = cell.getChildAt(1) as android.widget.TextView
+        assertEquals(24f, pressure.textSize, 0.1f)
+        assertEquals(20f, temp.textSize, 0.1f)
     }
 }

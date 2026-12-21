@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Druck und Temperatur an jedem Rad.</string>
     <string name="cc_opt_temps">Reifentemperaturen</string>
     <string name="cc_opt_temps_desc">Unter dem Druck jedes Reifens.</string>
-    <string name="cc_tyre_left">L</string>
-    <string name="cc_tyre_right">R</string>
     <string name="st_clim_start">Klima beim Start</string>
     <string name="st_clim_start_desc">Eingestellt, sobald das Auto bereit ist. Das Startprofil hat Vorrang, wenn es die Klima einstellt.</string>
     <string name="st_clim_start_nothing">Nichts tun</string>

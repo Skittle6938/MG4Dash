@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Druk en temperatuur bij elk wiel.</string>
     <string name="cc_opt_temps">Bandentemperaturen</string>
     <string name="cc_opt_temps_desc">Onder de druk van elke band.</string>
-    <string name="cc_tyre_left">L</string>
-    <string name="cc_tyre_right">R</string>
     <string name="st_clim_start">Klimaat bij het starten</string>
     <string name="st_clim_start_desc">Ingesteld zodra de auto klaar is. Het startprofiel gaat voor als het het klimaat instelt.</string>
     <string name="st_clim_start_nothing">Niets doen</string>

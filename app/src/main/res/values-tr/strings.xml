@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Her tekerlekte basınç ve sıcaklık.</string>
     <string name="cc_opt_temps">Lastik sıcaklıkları</string>
     <string name="cc_opt_temps_desc">Her lastiğin basıncının altında.</string>
-    <string name="cc_tyre_left">Sol</string>
-    <string name="cc_tyre_right">Sağ</string>
     <string name="st_clim_start">Çalıştırmada klima</string>
     <string name="st_clim_start_desc">Araç hazır olduğunda ayarlanır. Klimayı ayarlıyorsa başlangıç profili önce gelir.</string>
     <string name="st_clim_start_nothing">Hiçbir şey yapma</string>

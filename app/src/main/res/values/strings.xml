@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Pressure and temperature at each wheel.</string>
     <string name="cc_opt_temps">Tyre temperatures</string>
     <string name="cc_opt_temps_desc">Under each tyre\'s pressure.</string>
-    <string name="cc_tyre_left">L</string>
-    <string name="cc_tyre_right">R</string>
     <string name="st_clim_start">Climate at start</string>
     <string name="st_clim_start_desc">Set once the car is ready. The start profile comes first if it sets the climate.</string>
     <string name="st_clim_start_nothing">Do nothing</string>

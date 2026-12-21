@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Tlak a teplota u každého kola.</string>
     <string name="cc_opt_temps">Teploty pneumatik</string>
     <string name="cc_opt_temps_desc">Pod tlakem každé pneumatiky.</string>
-    <string name="cc_tyre_left">L</string>
-    <string name="cc_tyre_right">P</string>
     <string name="st_clim_start">Klimatizace při startu</string>
     <string name="st_clim_start_desc">Nastaví se, jakmile je vůz připraven. Startovací profil má přednost, pokud klimatizaci nastavuje.</string>
     <string name="st_clim_start_nothing">Nic nedělat</string>

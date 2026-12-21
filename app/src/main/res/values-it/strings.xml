@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Pressione e temperatura a ogni ruota.</string>
     <string name="cc_opt_temps">Temperature degli pneumatici</string>
     <string name="cc_opt_temps_desc">Sotto la pressione di ogni pneumatico.</string>
-    <string name="cc_tyre_left">SX</string>
-    <string name="cc_tyre_right">DX</string>
     <string name="st_clim_start">Clima all\'avvio</string>
     <string name="st_clim_start_desc">Impostato quando l\'auto è pronta. Il profilo di avvio ha la precedenza se imposta il clima.</string>
     <string name="st_clim_start_nothing">Non fare nulla</string>

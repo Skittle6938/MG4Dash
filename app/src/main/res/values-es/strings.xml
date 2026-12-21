@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Presión y temperatura en cada rueda.</string>
     <string name="cc_opt_temps">Temperaturas de los neumáticos</string>
     <string name="cc_opt_temps_desc">Bajo la presión de cada neumático.</string>
-    <string name="cc_tyre_left">I</string>
-    <string name="cc_tyre_right">D</string>
     <string name="st_clim_start">Climatización al arrancar</string>
     <string name="st_clim_start_desc">Se ajusta cuando el coche está listo. El perfil de inicio tiene prioridad si ajusta la climatización.</string>
     <string name="st_clim_start_nothing">No hacer nada</string>

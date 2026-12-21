@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Pression et température à chaque roue.</string>
     <string name="cc_opt_temps">Températures des pneus</string>
     <string name="cc_opt_temps_desc">Sous la pression de chaque pneu.</string>
-    <string name="cc_tyre_left">G</string>
-    <string name="cc_tyre_right">D</string>
     <string name="st_clim_start">Clim au démarrage</string>
     <string name="st_clim_start_desc">Réglée une fois la voiture prête. Le profil de démarrage passe avant s\'il règle la clim.</string>
     <string name="st_clim_start_nothing">Ne rien faire</string>

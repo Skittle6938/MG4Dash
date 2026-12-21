@@ -1892,8 +1892,6 @@
     <string name="flow_opt_tyres_desc">Πίεση και θερμοκρασία σε κάθε τροχό.</string>
     <string name="cc_opt_temps">Θερμοκρασίες ελαστικών</string>
     <string name="cc_opt_temps_desc">Κάτω από την πίεση κάθε ελαστικού.</string>
-    <string name="cc_tyre_left">Α</string>
-    <string name="cc_tyre_right">Δ</string>
     <string name="st_clim_start">Κλιματισμός κατά την εκκίνηση</string>
     <string name="st_clim_start_desc">Ορίζεται μόλις το αυτοκίνητο είναι έτοιμο. Το προφίλ εκκίνησης έχει προτεραιότητα αν ορίζει τον κλιματισμό.</string>
     <string name="st_clim_start_nothing">Καμία ενέργεια</string>
