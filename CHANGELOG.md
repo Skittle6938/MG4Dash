@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.2-beta26 (2026-12-21)
+
+## What's new
+
+- **Simple Home climate**: in AUTO mode, the fan bar is now hidden and replaced by the fan icon and **AUTO** centred between − and +, instead of showing the previous manual speed.
+- **Steering wheel climate popup**: shows **AUTO** instead of the last manual fan speed when AUTO is active, and replaces SystemUI's delayed darkening with a synchronised backdrop (overlay v6) so popup and scrim appear and disappear together.
+- **Simple Vehicle page**: replaced the locked/unlocked text above the car with a padlock toggle button on the right, matching the gear badge on the left.
+
 ## 1.9.2-beta25 (2026-12-21)
 
 ## What's new
