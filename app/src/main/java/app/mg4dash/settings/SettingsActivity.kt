@@ -406,6 +406,9 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.sm_climate, small(listOf(R.string.st_mode_auto_short, R.string.yes, R.string.no).map { getString(it) }[prefs.heatedSeats.coerceIn(0, 2)]),
                 onOff(prefs.climateHoldEnabled), small(cards.startLabels(this).let { it[prefs.climateAtStart.coerceIn(it.indices)] }))
         }) { cards.climate(this, popup(R.string.wc_kind_climate, R.drawable.ic_fan)).show(closed) }
+        door(comfort, R.drawable.ic_cabin_temp, getString(R.string.cabin_title), { CabinTempWindow.name(this, app.mg4dash.climate.CabinTemp.source(this)) }) {
+            CabinTempWindow(this).show(closed)
+        }
         door(comfort, R.drawable.ic_window, getString(R.string.st_tab_windows), {
             getString(R.string.sm_windows, onOff(app.mg4dash.car.WindowAutoClose.settings(this).enabled))
         }) { windowsWindow() }

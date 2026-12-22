@@ -31,6 +31,8 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
     private val controls = mutableListOf<View>()
     private val title = b.label(R.string.dm_temp, 33f)
     private val modeIcon = b.icon(R.drawable.ic_sc_clim)
+    /** The temperature inside, only with a source chosen for it (#251); written by the page. */
+    val inside = k.text("", 28f, R.color.text_sub).apply { visibility = View.GONE }
     val temp = number().apply { setOnLongClickListener { TempCalibration.showOptions(a, refresh); true } }
     val fan = number()
     private fun number() = k.text("—", 74f, light = true).apply {
@@ -123,6 +125,7 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
                 power.setPadding(k.dp(12), k.dp(12), k.dp(12), k.dp(12))
                 power.setBackgroundResource(R.drawable.bg_chip)
                 power.contentDescription = a.getString(R.string.cd_power)
+                head.addView(inside, k.lp(-2, -2, r = 14))
                 head.addView(power, k.lp(k.dp(108), -1))
             }
             part.addView(head, k.lp(-1, k.dp(66)))

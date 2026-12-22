@@ -502,6 +502,15 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("ha_token", v.trim()).apply()
     val haConfigured: Boolean get() = haUrl.isNotBlank() && haToken.isNotBlank()
 
+    /** Inside temperature: where it is read (CabinTemp.Source), none by default; the Home Assistant sensor, the thermometer. */
+    var cabinTempSource by int("cabin_temp_source", 0)
+    var cabinHaEntity by string("cabin_ha_entity", null)
+    var cabinHaName by string("cabin_ha_name", null)
+    var cabinBleMac by string("cabin_ble_mac", null)
+    var cabinBleName by string("cabin_ble_name", null)
+    /** The MG iSMART account, encrypted (climate/Ismart): of this car only, in no backup. */
+    var cabinIsmart by string("cabin_ismart", null)
+
     /** Energy data recorder (diagnostic, CSV file). */
     /** "Map" layout: page shown in the stack (0 energy, 1 trip, 2 power, 3 phone). */
     var stackPage by int("stack_page", 0)

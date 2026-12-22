@@ -47,6 +47,8 @@ import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 import app.mg4dash.weather.WeatherRepo
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -331,7 +333,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         Card.entries.forEach { card ->
             val h = app.mg4dash.cards.HomeCards.create(card, this) ?: when (card) {
                 // The climate (pinch mode v2): a card like the others, swiped with the other cards of its place
-                Card.CLIMATE -> host(card, climatePanel, false, { if (it) renderClimate(CarBridge.state.value) }, ::climateOptions, ::climateOptionsClosed)
+                Card.CLIMATE -> host(card, climatePanel, false, { climateShown.value = it; if (it) renderClimate(CarBridge.state.value) }, ::climateOptions, ::climateOptionsClosed)
                 Card.MAP -> host(card, b.mapCard, false, { on ->
                     if (!on) setMapFullscreen(false)
                     applyMapApp(on)
@@ -1270,7 +1272,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // climate page, a long press the climate's settings (calibration of the displayed temperature)
         val tempZone = b.temp.parent as LinearLayout
         tempZone.minimumHeight = b.tempDown.layoutParams.height
-        listOf<View>(tempZone, b.temp, b.climOutside).forEach { v ->
+        listOf<View>(tempZone, b.temp, b.climInside, b.climOutside).forEach { v ->
             v.setOnClickListener { startActivity(Intent(this, ClimateActivity::class.java)) }
             v.setOnLongClickListener { climateSettings(); true }
         }
@@ -1329,10 +1331,22 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.temp.put(if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else getString(R.string.no_data))
         b.temp.setTextColor(color(if (on) R.color.text_value else R.color.text_disabled))
         renderClimateFx(s)
+        // The temperature inside, if a source was chosen for it (#251): a line of its own where the card has the height,
+        // else before the outside one, both in short words
+        val inside = insideText.takeIf { !s.calibrating }
+        val joined = inside != null && !insideOwnLine()
+        b.climInside.visibility = if (inside != null && !joined) View.VISIBLE else View.GONE
+        b.climInside.put(inside?.let { getString(R.string.cl_inside, it) })
+        b.climOutside.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (joined) 22f else 24f)
+        val dot = if (joined) " · " else "  ·  "
         // With the outside temperature, the mode as the shortcut tile shows it: heating or cooling (#122)
         val mode = if (s.calibrating) null else app.mg4dash.ui.ShortcutTiles.climateMode(this, s)
-        val outsideText = if (s.calibrating) getString(R.string.cl_calibrating) else s.outsideTemp?.let { getString(R.string.cl_outside, Math.round(it)) } ?: ""
-        b.climOutside.put(if (mode == null) outsideText else android.text.TextUtils.concat(outsideText, if (outsideText.isEmpty()) "" else "  ·  ",
+        val outsideText = when {
+            s.calibrating -> getString(R.string.cl_calibrating)
+            joined -> listOfNotNull(getString(R.string.cl_in, inside), s.outsideTemp?.let { getString(R.string.cl_out, "${Math.round(it)}°") }).joinToString(dot)
+            else -> s.outsideTemp?.let { getString(R.string.cl_outside, Math.round(it)) } ?: ""
+        }
+        b.climOutside.put(if (mode == null) outsideText else android.text.TextUtils.concat(outsideText, if (outsideText.isEmpty()) "" else dot,
             app.mg4dash.ui.ShortcutTiles.modeText(this, mode, b.climOutside.currentTextColor, b.climOutside.textSize.toInt())))
         // In AUTO mode the car reports a meaningless speed (often the maximum):
         // show "AUTO" and a greyed gauge rather than a misleading level.
@@ -1402,6 +1416,17 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.climateCard.alpha = if (known) 1f else 0.6f
     }
 
+
+    /** The temperature inside as written ("21°"); null: no source chosen for it, nothing shown (#251). */
+    private var insideText: String? = null
+    /** The climate card in sight on this home: what starts and stops the readings of the temperature inside. */
+    private val climateShown = MutableStateFlow(false)
+
+    /**
+     * Height for a third line under the set temperature: not in Grand affichage, nor with the bottom bar, the heated
+     * seats' line or the connection icons in the card.
+     */
+    private fun insideOwnLine() = !slotLayout.big && builtVertical && !CarBridge.heatingShown(this) && connFrame?.cards?.contains(Card.CLIMATE) != true
 
     /** Recirculation really active (HVAC_RECIRC_ON), read every 5 s; null if the car does not provide it. */
     @Volatile private var actualRecirc: Boolean? = null
@@ -2851,6 +2876,12 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                         // Speed and odometer keep changing while driving, and these cards do not show them
                         val quiet = s.copy(speedKmh = null, odometerKm = null)
                         if (quiet != shown) { shown = quiet; renderClimate(s); renderEnergy(s, ConsumptionEstimator.average.value); stackAuto(s) }
+                    }
+                }
+                // The temperature inside: read only while the climate card is in sight, and only if a source was chosen (#251)
+                launch {
+                    climateShown.collectLatest { on ->
+                        if (on) app.mg4dash.climate.CabinTemp.follow(this@MainActivity) { insideText = it; renderClimate(CarBridge.state.value) }
                     }
                 }
                 launch { ConsumptionEstimator.average.collect { renderEnergy(CarBridge.state.value, it) } }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cabin (interior) temperature icon: car cabin roof silhouette framing an interior thermometer -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M2.5,15.5 L4.8,9.2 C5.5,7.4 7.2,6.2 9.1,6.2 H14.9 C16.8,6.2 18.5,7.4 19.2,9.2 L21.5,15.5 M2.5,15.5 V18.2 H6.5 M17.5,18.2 H21.5 V15.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M10.5,10.5 A1.5,1.5 0 0,1 13.5,10.5 V15.2 A2.8,2.8 0 1,1 10.5,15.2 Z M12,13.4 V17.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M12,17.4 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0"
+        android:fillColor="#FFFFFFFF" />
+</vector>

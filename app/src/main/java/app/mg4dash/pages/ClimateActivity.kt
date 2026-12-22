@@ -8,16 +8,20 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.os.Handler
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.ui.Soft
 import app.mg4dash.ui.TileDrawing
 import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.corners
 import app.mg4dash.ui.edge
+import app.mg4dash.ui.put
 import kotlinx.coroutines.launch
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
+import app.mg4dash.climate.CabinTemp
 import app.mg4dash.system.Apps
 import app.mg4dash.ui.PageActivity
 import app.mg4dash.ui.SegmentedGauge
@@ -66,6 +70,7 @@ class ClimateActivity : PageActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var power: ImageButton
+    private lateinit var inside: TextView
     private lateinit var outside: TextView
     private lateinit var temp: TextView
     private lateinit var tempGauge: SegmentedGauge
@@ -87,9 +92,13 @@ class ClimateActivity : PageActivity() {
     private var simpleView: SimpleClimate? = null
 
     override fun buildBody() {
-        // Header: outside temperature + on/off
+        // Header: the temperature inside if a source was chosen for it (#251), the outside one, on/off
+        inside = kit.text("", 36f, R.color.text_sub).apply { visibility = View.GONE }
+        header.addView(inside, kit.lp(-2, -2, r = 40))
         outside = kit.text("", 36f, R.color.text_sub)   // twice as large (28/11)
         header.addView(outside, kit.lp(-2, -2, r = 20))
+        // Read only while this page is in sight
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { CabinTemp.follow(this@ClimateActivity, ::showInside) } }
         power = kit.roundButton(R.drawable.ic_power, 76) { CarBridge.togglePower() }
             .apply { setOnLongClickListener { if (app.mg4dash.system.Prefs(context).climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(context as android.app.Activity); true } else false } }
         // Soft: lit by its full background, as the modes
@@ -598,6 +607,13 @@ class ClimateActivity : PageActivity() {
     }
 
     private var lastKnownAt = 0L
+
+    /** The temperature inside as written, null with no source chosen for it: nothing is then shown (#251). */
+    private fun showInside(text: String?) {
+        val v = simpleView?.inside ?: inside
+        v.visibility = if (text != null) View.VISIBLE else View.GONE
+        v.put(text?.let { getString(if (simple) R.string.cl_in else R.string.cl_inside, it) })
+    }
 
     override fun render(s: VehicleState) {
         val known = s.connected && s.hvacOn != null

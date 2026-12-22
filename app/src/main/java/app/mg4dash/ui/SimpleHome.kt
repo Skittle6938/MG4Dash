@@ -90,6 +90,7 @@ class SimpleHome(private val a: AppCompatActivity) {
                 launch { ChargeLog.live.collect { slot.render(CarBridge.state.value, it) } }
                 launch { NavRepo.nav.collect { slot.render(it); pane.render(CarBridge.state.value) } }
                 launch { TripLog.current.collect { pane.render(CarBridge.state.value) } }
+                launch { pane.followInside() }
                 launch { EnergyMonitor.sinceStart.collect { pane.render(CarBridge.state.value) } }
                 // The charge limit, wherever it was changed: on either battery here, a tile, the stock app
                 launch { ChargeLimit.known.collect { val s = CarBridge.state.value; pane.render(s); slot.render(s, ChargeLog.live.value) } }

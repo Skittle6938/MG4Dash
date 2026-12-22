@@ -83,6 +83,8 @@ object Profiles {
         "climhold_enabled", "climhold_fan", "climhold_gap_min", "climhold_lock_sec", "climhold_max_min", "climhold_run_min", "climhold_runs",
         "climhold_scheduled", "climhold_screen_off", "climhold_start_min", "climhold_temp", "ac_cycle_active", "ac_cycle_off", "ac_cycle_on", "ac_cycle_resume",
         "hide_saic_climate",
+        // Where the inside temperature is read
+        "cabin_temp_source", "cabin_ha_entity", "cabin_ha_name", "cabin_ble_mac", "cabin_ble_name", "cabin_ismart",
         // The joystick's long presses on the climate (one choice for the car)
         "wheel_climate_long",
         // The volume bar in MG4Dash's style (one choice for the car)

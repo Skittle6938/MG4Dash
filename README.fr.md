@@ -849,7 +849,7 @@ Les versions publiées sont réduites, optimisées et renommées avec R8 ; ce qu
 
 **Soutien** : MG4Dash est gratuit et le restera. S'il vous est utile, vous pouvez laisser quelques euros sur [Ko-fi](https://ko-fi.com/skittle6938). Entièrement facultatif, merci !
 
-**Licence** : logiciel libre sous [GNU General Public License v3](COPYING) ou ultérieure, pour toutes les versions publiées. Une partie de la détection du firmware et du code clim des anciens firmwares est adaptée de [MG4Control](https://github.com/SliDeeN/MG4Control) (GPL v3 ; code plus ancien sous licence MIT, notice dans [licenses/MG4Control-MIT.txt](licenses/MG4Control-MIT.txt)). Projet personnel, sans lien avec SAIC / MG. Utilisation à vos risques.
+**Licence** : logiciel libre sous [GNU General Public License v3](COPYING) ou ultérieure, pour toutes les versions publiées. Une partie de la détection du firmware et du code clim des anciens firmwares est adaptée de [MG4Control](https://github.com/SliDeeN/MG4Control) (GPL v3 ; code plus ancien sous licence MIT, notice dans [licenses/MG4Control-MIT.txt](licenses/MG4Control-MIT.txt)). Les requêtes à MG iSMART suivent [saic-python-client-ng](https://github.com/SAIC-iSmart-API/saic-python-client-ng) (licence MIT, notice dans [licenses/saic-python-client-ng-MIT.txt](licenses/saic-python-client-ng-MIT.txt)). Projet personnel, sans lien avec SAIC / MG. Utilisation à vos risques.
 
 <details>
 <summary>Annexe : capacités de batterie de la MG4 utilisées par défaut</summary>

@@ -94,6 +94,17 @@
                             android:textSize="60sp"
                             tools:text="21.5°" />
 
+                        <!-- The temperature inside, only with a source chosen in the settings (#251) -->
+                        <TextView
+                            android:id="@+id/climInside"
+                            style="@style/Sub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:textSize="24sp"
+                            android:visibility="gone"
+                            tools:text="Int. 21°" />
+
                         <TextView
                             android:id="@+id/climOutside"
                             style="@style/Sub"

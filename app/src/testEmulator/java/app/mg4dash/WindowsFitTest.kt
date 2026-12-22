@@ -8,9 +8,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ScrollView
 import app.mg4dash.cards.HomeCard
+import app.mg4dash.climate.CabinTemp
+import app.mg4dash.climate.Ismart
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.SecretBox
 import app.mg4dash.ui.HomeSlots.Card
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -22,6 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.concurrent.TimeUnit
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Every card's options window and the other windows fit the 1920 × 720 screen (24/11: the driving window did not, and
@@ -35,6 +41,10 @@ class WindowsFitTest {
     private val prefs get() = Prefs(RuntimeEnvironment.getApplication())
     private fun idle() = repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(250, TimeUnit.MILLISECONDS) }
     private val scrolled = mutableListOf<String>()
+    private val key = SecretBox.key
+
+    @Before fun begin() { SecretBox.key = { SecretKeySpec(ByteArray(32), "AES") } }
+    @After fun end() { SecretBox.key = key; prefs.raw.edit().clear().commit(); CabinTemp.reset() }
 
     private fun scrollers(v: View): List<ScrollView> = (if (v is ScrollView) listOf(v) else emptyList()) +
         ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { scrollers(g.getChildAt(it)) } } ?: emptyList())
@@ -89,6 +99,14 @@ class WindowsFitTest {
             ShadowDialog.reset()
             app.mg4dash.settings.HaWindow.show(s); idle()
             check(s, "home_assistant$tag")
+            // The inside temperature's, with what each source needs
+            Ismart.edit(s, user = "driver@example.com", password = "password")
+            for (source in CabinTemp.Source.values()) {
+                prefs.cabinTempSource = source.id; CabinTemp.changed()
+                ShadowDialog.reset(); app.mg4dash.settings.CabinTempWindow(s).show(); idle()
+                assertTrue("$source: its window", ShadowDialog.getLatestDialog()?.isShowing == true)
+                check(s, "cabin_temp_${source.name.lowercase()}$tag")
+            }
         }
         File(File("build/screenshots/fit").apply { mkdirs() }, "scrolled.txt").writeText(scrolled.joinToString("\n"))
     }

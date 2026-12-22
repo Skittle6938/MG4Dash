@@ -90,6 +90,7 @@ object Compat {
             appendLine(app.mg4dash.system.TrueSocStore.report(s))
             appendLine("Shown: battery=${s.batteryPercent ?: "—"} range=${s.rangeKm ?: "—"} chargeStatus=${s.chargeStatus ?: "—"} chargeControl=${CarBridge.chargeControl}")
             appendLine("Climate: on=${s.hvacOn ?: "—"} temp=${s.driverTemp ?: "—"} fan=${s.fanSpeed ?: "—"} ac=${s.acOn ?: "—"} auto=${s.autoOn ?: "—"} recirc=${s.recirc ?: "—"} outside=${s.outsideTemp ?: "—"}")
+            appendLine("Inside temperature: ${app.mg4dash.climate.CabinTemp.report(a)}")
             // The car's own set point limits (#107, old SDK firmwares): LO / HI values and the fan's max
             if (app.mg4dash.car.LegacyCar.limitsText != "—") appendLine("Climate limits: ${app.mg4dash.car.LegacyCar.limitsText}")
             // Equipment and commands to adapt by firmware (raw car values)
