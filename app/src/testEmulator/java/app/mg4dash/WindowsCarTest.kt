@@ -72,6 +72,20 @@ class WindowsCarTest {
         assertEquals(true, done)
     }
 
+    /** #253: the log the user exports says who asked, and for each window the commands sent and refused. */
+    @Test fun movesInTheExportedLog() {
+        CarWindows.testDriver = { .5f }
+        CarWindows.testSend = { w, _ -> w != Win.REAR_LEFT }   // refused by the car
+        CarWindows.all(open = false, origin = "log test"); run(8_000)
+        val log = app.mg4dash.system.Log.snapshot()   // newest first
+        assertTrue("who asked", log.any { it.endsWith("I/Windows  close all (log test)") })
+        val moves = log.takeWhile { !it.endsWith("close all (log test)") }
+        for (w in Win.entries) {
+            val line = moves.single { "I/Windows  ${w.name}: up " in it }
+            assertTrue(line, if (w == Win.REAR_LEFT) " 0 sent, " in line && !line.endsWith(" 0 refused") else line.endsWith(" 0 refused"))
+        }
+    }
+
     /** The driver's window ends when its sensor reads the stop, before the course time. */
     @Test fun driverEndsAtItsSensorStop() {
         var reads = 0

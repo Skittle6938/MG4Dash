@@ -8,7 +8,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Parcel
-import android.util.Log
+import app.mg4dash.system.Log
 
 /**
  * SWI133 and SWI68 R71 (WinClose 1.3): the windows through `com.saicmotor.service.vehicle`'s VehicleService, whose hub

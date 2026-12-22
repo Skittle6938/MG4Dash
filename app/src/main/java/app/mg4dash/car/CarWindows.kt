@@ -4,8 +4,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
-import android.util.Log
 import app.mg4dash.BuildConfig
+import app.mg4dash.system.Log
 
 /**
  * The four power windows (WinClose, then MG4Control): one property each, written as a float, area 0x1000000.
@@ -15,6 +15,9 @@ import app.mg4dash.BuildConfig
  *
  * Positions (0 = closed, 1 = open): the driver's window is read (0 to 100 %); the three others are estimated from
  * how long MG4Dash moved them ([WindowEstimate]), back to 0 or 1 after a whole course.
+ *
+ * Every move is in MG4Dash's own log, which the user exports (#253): who asked, then for each window how long it was
+ * held and the commands sent and refused.
  */
 object CarWindows {
     private const val TAG = "Windows"

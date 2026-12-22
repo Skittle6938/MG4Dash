@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
+import app.mg4dash.system.Log
 
 /**
  * "Close the windows when leaving the car" (Settings › Windows): [WindowAutoCloseTrigger] fed every second with READY,
