@@ -9,7 +9,8 @@ import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 import app.mg4dash.weather.WeatherRepo
 
-class LauncherApp : Application() {
+/** Open for the tests only, whose app ends the screens they leave open (TestLauncherApp). */
+open class LauncherApp : Application() {
 
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
