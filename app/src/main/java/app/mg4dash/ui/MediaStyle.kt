@@ -644,7 +644,7 @@ class MediaStyle private constructor(
 
         /**
          * Image without its black (or almost black) bands at the top and bottom, as on 16:9
-         * radio covers put in a square. At most 35 % removed from each side.
+         * radio covers put in a square. At most 35 % removed from each side. MG4Radio's DAB+ logos: see MediaHub.blank.
          */
         fun cropBars(b: Bitmap, frameW: Int, frameH: Int): Bitmap {
             val h = b.height; val w = b.width
@@ -738,7 +738,7 @@ class MediaStyle private constructor(
             return out
         }
 
-        /** Almost uniformly black image. */
+        /** Almost uniformly black image. MG4Radio's DAB+ logos: see MediaHub.blank. */
         fun isBlank(b: Bitmap): Boolean {
             val step = maxOf(1, b.width / 24)
             var bright = 0; var n = 0

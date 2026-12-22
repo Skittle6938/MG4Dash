@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [28], qualifiers = "fr-w1920dp-h720dp-land-mdpi")
 class MediaLogoTest {
-    private fun plain(colour: Int) = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(colour) }
+    private fun plain(colour: Int, size: Int = 200) = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply { eraseColor(colour) }
     private fun md(art: Bitmap?, kind: String?) = MediaMetadata.Builder().apply {
         putString(MediaMetadata.METADATA_KEY_TITLE, "FM 87.80")
         art?.let { putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
@@ -47,6 +47,28 @@ class MediaLogoTest {
         assertNull("blank Bluetooth thumbnail (#36)", thumb); assertFalse(notLogo)
         val (cover, coverLogo) = MediaHub.sessionArt(md(plain(Color.WHITE), "cover"))
         assertNull(cover); assertFalse(coverLogo)
+    }
+
+    /**
+     * MG4Radio 1.6.6: in DAB+ the station's logo comes as a cover, unmarked, on its background. On an almost black one, a
+     * wide logo with a gap in its middle is a blank thumbnail for MG4Dash, and its background black bands to remove: MG4Radio
+     * adds a little blue to the first and last lines and to one point (its LogoBack.asCover), and it is shown whole.
+     */
+    @Test fun aDabLogoSentAsACoverIsShownWhole() {
+        val bare = plain(0xFF0B0E14.toInt(), 320).apply {
+            for (y in 130 until 190) for (x in 10 until 310) if (x !in 140..180 && x / 12 % 2 == 0) setPixel(x, y, 0xFFE30613.toInt())
+        }
+        val frames = listOf(600 to 300, 900 to 400, 400 to 400)
+        assertNull("without the retouch, not shown", MediaHub.sessionArt(md(bare, null)).first)
+        assertTrue("nor whole", frames.all { (w, h) -> w == h || MediaStyle.cropBars(bare, w, h).height < 320 })
+        val sent = bare.copy(Bitmap.Config.ARGB_8888, true).apply {
+            for (x in 0 until 320) { setPixel(x, 0, 0xFF0B0E28.toInt()); setPixel(x, 319, 0xFF0B0E28.toInt()) }
+            setPixel(80, 80, 0xFF0B0E24.toInt())
+        }
+        val (art, logo) = MediaHub.sessionArt(md(sent, null))
+        assertSame(sent, art); assertFalse("a cover, large", logo)
+        assertFalse(MediaStyle.isBlank(sent))
+        frames.forEach { (w, h) -> assertSame("$w x $h", sent, MediaStyle.cropBars(sent, w, h)) }
     }
 
     @Test fun theLogoFlagGoesWithThePicture() {

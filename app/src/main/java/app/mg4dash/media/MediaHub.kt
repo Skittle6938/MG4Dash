@@ -1986,7 +1986,8 @@ object MediaHub {
     /**
      * Blank image (a single colour): over Bluetooth, the phone sometimes sends a blank thumbnail before the
      * real cover (#36). It is treated as "no cover yet": keep the previous one of the same
-     * track or retry, instead of showing an empty square.
+     * track or retry, instead of showing an empty square. MG4Radio retouches its DAB+ logos, sent as covers, to pass
+     * this check and MediaStyle's isBlank and cropBars: one of them changed, MG4Radio's LogoBack changes too.
      */
     private fun blank(b: Bitmap): Boolean = try {
         val w = b.width; val h = b.height
