@@ -58,7 +58,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 | SWI131, SWI132, SWI173 | Beta, same car access as SWI69 | SWI173 reported in [#33](https://github.com/Skittle6938/MG4Dash/issues/33) and [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
 | SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. MG4Radio takes the place of the stock radio (confirmed by users on R46, R59 and R67). |
 | SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68 (confirmed on R36). |
-| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. On R11, MG4Radio takes the place of the stock radio: FM and the steering wheel are confirmed, DAB+ was reworked since and awaits a report. |
+| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. On R11, MG4Radio takes the place of the stock radio: confirmed by a user with MG4Radio 1.6.5 (FM, AM and DAB+, the cluster and the steering wheel). |
 | SWI181 | Reported by a user ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Not identified by name yet: each feature is used if the car answers it; the climate answers through the old SDK, as on SWI68. |
 | Others | Not tested | Send the compatibility report (below) to help support it. |
 
@@ -310,7 +310,7 @@ Place the optional **Lyrics** card from the home screen's edit mode. When a song
 - **Steering wheel** left / right change track on the source shown, apps included. The car still hands these buttons to its last own source (often the radio); MG4Dash puts the radio back on its station and returns to the app at once.
 - **Other apps** playing music (MG4Link, SimpMusic…) are offered as sources. Switching to an app sends it play, leaving it pauses it.
 - **The Android Auto button of the bar** opens the original Android Auto, CarPlay or another app such as MG4Link: long press it to choose.
-- With **MG4Radio**, DAB and FM can be two separate sources, and the AM band can be added where the car's radio has it (media card's long press).
+- With **MG4Radio**, DAB and FM can be two separate sources, and the AM band can be added where the car's radio has it (media card's long press): it is then a source too.
 - A **startup sound** of your own (an audio file from a USB stick or the internal storage, 30 s and 20 MB at most) can play when the car starts, with its own volume (Settings › **Look** › *Startup sound*).
 
 </details>

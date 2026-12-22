@@ -58,7 +58,7 @@ Il fonctionne sur tous les firmwares connus d'autoradio de la MG4 (SWI69, SWI131
 | SWI131, SWI132, SWI173 | Bêta, même accès voiture que SWI69 | SWI173 signalé dans [#33](https://github.com/Skittle6938/MG4Dash/issues/33) et [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
 | SWI68 | Bêta, testé par des utilisateurs ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Clim, charge, V2L, radio et aides à la conduite via le SDK du launcher d'origine. MG4Radio prend la place de la radio d'origine (confirmé par des utilisateurs sur R46, R59 et R67). |
 | SWI133 | Bêta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Comme SWI68 ; batterie et autonomie lues dans les propriétés de la voiture. MG4Radio comme sur SWI68 (confirmé sur R36). |
-| SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. Sur R11, MG4Radio prend la place de la radio d'origine : la FM et le volant sont confirmés, le DAB+ a été refait depuis et attend un retour. |
+| SWI165 | Bêta, testé par des utilisateurs ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Comme SWI68. Sur R11, MG4Radio prend la place de la radio d'origine : confirmé par un utilisateur avec MG4Radio 1.6.5 (FM, AM et DAB+, combiné et volant). |
 | SWI181 | Signalé par un utilisateur ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Pas encore reconnu par son nom : chaque fonction sert si la voiture y répond ; la clim répond par l'ancien SDK, comme sur SWI68. |
 | Autres | Non testé | Envoyez le rapport de compatibilité (ci-dessous) pour aider à le prendre en charge. |
 
@@ -310,7 +310,7 @@ Placez la carte facultative **Paroles** depuis le mode édition de l'accueil. Qu
 - **Volant** : gauche / droite changent de morceau sur la source affichée, applis comprises. La voiture donne pourtant ces boutons à sa dernière source à elle (souvent la radio) ; MG4Dash remet la radio sur sa station et revient aussitôt à l'appli.
 - **Les autres applis** qui jouent de la musique (MG4Link, SimpMusic…) sont proposées comme sources. Passer sur une appli lui envoie lecture, la quitter la met en pause.
 - **Le bouton Android Auto de la barre** ouvre Android Auto d'origine, CarPlay ou une autre appli comme MG4Link : appui long dessus pour choisir.
-- Avec **MG4Radio**, le DAB et la FM peuvent être deux sources séparées, et la bande AM peut être ajoutée là où la radio de la voiture l'a (appui long sur la carte média).
+- Avec **MG4Radio**, le DAB et la FM peuvent être deux sources séparées, et la bande AM peut être ajoutée là où la radio de la voiture l'a (appui long sur la carte média) : c'est alors une source de plus.
 - Un **son au démarrage** à vous (un fichier audio d'une clé USB ou de la mémoire interne, 30 s et 20 Mo au maximum) peut jouer au démarrage de la voiture, avec son propre volume (Réglages › **Apparence** › *Son de démarrage*).
 
 </details>

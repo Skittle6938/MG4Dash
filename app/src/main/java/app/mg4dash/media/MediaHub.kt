@@ -1142,9 +1142,10 @@ object MediaHub {
         return if (pkg == RADIO && radioBandsSplit()) bandTarget ?: currentBandSource() ?: RADIO_DAB else pkg
     }
 
-    // ── Radio Dash: DAB and FM, two home sources (swipe and menu) of one app ──
+    // ── Radio Dash: DAB and FM (and AM), home sources (swipe and menu) of one app ──
     const val RADIO_DAB = "com.saicmotor.radio#dab"
     const val RADIO_FM = "com.saicmotor.radio#fm"
+    const val RADIO_AM = "com.saicmotor.radio#am"
     private const val ACTION_NEXT_BAND = "__ACTION_NEXT_SOURCE__"
     /** Radio Dash only, announced by this flag in its session extras: goes straight to the band in the "band" extra. */
     private const val ACTION_SET_BAND = "__ACTION_SET_BAND__"
@@ -1168,6 +1169,8 @@ object MediaHub {
     @Volatile private var sourceRequest = 0L
 
     private fun radioBandsSplit() = radioDashInstalled && prefs()?.radioDashBands == true
+    /** AM asked for, on a car whose radio may have it: where its option is shown. */
+    private fun radioAmOn() = prefs()?.radioDashAm == true && app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9
 
     /**
      * Old firmware with Radio Dash shown: its launcher only knows its own radio and does not pass it
@@ -1176,17 +1179,22 @@ object MediaHub {
     fun radioDashNeedsWheelKeys(): Boolean =
         app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY && radioDashInstalled && current?.packageName == RADIO
 
-    /** Sources offered by swipe and menu: those available, the radio split into DAB and FM. */
+    /** Sources offered by swipe and menu: those available, the radio split into its bands. */
     fun menuSources(): List<String> {
-        val split = radioBandsSplit()
-        return availableSources().flatMap { if (it == RADIO && split) listOf(RADIO_DAB, RADIO_FM) else listOf(it) }
+        val radio = if (radioBandsSplit()) radioBands(radioAmOn()) else listOf(RADIO)
+        return availableSources().flatMap { if (it == RADIO) radio else listOf(it) }
     }
+
+    /** DAB and FM; AM with its option on (MG4Radio #33: missing from the menu). */
+    internal fun radioBands(am: Boolean): List<String> = listOfNotNull(RADIO_DAB, RADIO_FM, RADIO_AM.takeIf { am })
+    /** [source]'s band as Radio Dash names it, null: not a band. */
+    internal fun bandName(source: String): String? = when (source) { RADIO_DAB -> "DAB"; RADIO_FM -> "FM"; RADIO_AM -> "AM"; else -> null }
 
     /** Band from the radio's metadata: author "DAB", or frequency as title for FM / AM. */
     fun radioBandOf(author: String?, title: String?): String? = when {
         author == "DAB" -> RADIO_DAB
         title?.trim()?.startsWith("FM") == true -> RADIO_FM
-        title?.trim()?.startsWith("AM") == true -> "AM"
+        title?.trim()?.startsWith("AM") == true -> RADIO_AM
         else -> null
     }
 
@@ -1219,7 +1227,7 @@ object MediaHub {
                 Log.i(TAG, "radio band: $band, wanted $target, try ${done + 1}: $how")
                 if (direct) {
                     c.transportControls.sendCustomAction(ACTION_SET_BAND, android.os.Bundle().apply {
-                        putString("band", if (target == RADIO_DAB) "DAB" else "FM")
+                        putString("band", bandName(target))
                     })
                 } else c.transportControls.sendCustomAction(ACTION_NEXT_BAND, null)
                 reachBand(target, request, done + 1)
@@ -1254,7 +1262,7 @@ object MediaHub {
         if (BuildConfig.MOCK) return
         val request = ++sourceRequest
         userAction("source $next")
-        if (next == RADIO_DAB || next == RADIO_FM) {
+        if (bandName(next) != null) {
             bandTarget = next
             // Indicator right away, without waiting for the radio to confirm the band
             publish()
@@ -2178,6 +2186,7 @@ object MediaHub {
         pkg == "com.android.bluetooth" -> "BLUETOOTH"
         pkg == RADIO_DAB -> "RADIO DAB"
         pkg == RADIO_FM -> "RADIO FM"
+        pkg == RADIO_AM -> "RADIO AM"
         pkg == "com.saicmotor.radio" -> "RADIO"
         pkg == "com.saicmotor.media" -> "USB"
         pkg == AA_MBS && carPlay -> "CARPLAY"
