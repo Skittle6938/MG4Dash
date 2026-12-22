@@ -1659,7 +1659,7 @@ object CarBridge {
 
     private fun Boolean?.asInt(): Int? = this?.let { if (it) 1 else 0 }
 
-    fun togglePower() { val on = _state.value.hvacOn != true; showAtOnce(Toggle.POWER, on); power(on) }
+    fun togglePower() { dropPendingDirection("power"); val on = _state.value.hvacOn != true; showAtOnce(Toggle.POWER, on); power(on) }
     // SWI68 (legacy): nothing sent when the car already reads the state asked (review 12/12); cycleTo checks it itself
     private fun power(on: Boolean) { if (useLegacy) legacy("power") { if (legacyPowerSkip(LegacyCar.powerOn(), on)) true else LegacyCar.power(on) } else cycleTo("power", if (on) 1 else 0, 2,
         { it.hvacPowerStatus.asInt() }, { it.switchHvacPowerStatus() }) }
@@ -1667,6 +1667,7 @@ object CarBridge {
         { it.acStatus.asInt() }, { it.switchACStatus() }) }
     /** The climate turned on in AUTO: the power first, AUTO once it is done (two commands of their own could swap). */
     fun startInAuto() {
+        dropPendingDirection("auto")
         showAtOnce(Toggle.POWER, true); showAtOnce(Toggle.AUTO, true)
         if (useLegacy) legacy("power, auto") {
             val on = LegacyCar.powerOn()
@@ -1678,6 +1679,7 @@ object CarBridge {
     }
 
     fun toggleAuto() {
+        dropPendingDirection("auto")
         if (_state.value.autoOn == true && _state.value.hvacOn == true) { showAtOnce(Toggle.AUTO, false); leaveAuto(); return }
         val on = _state.value.autoOn != true
         showAtOnce(Toggle.AUTO, on)
@@ -1719,6 +1721,7 @@ object CarBridge {
 
     /** Leaves AUTO then restores previous fan, direction and recirculation, rereading the car at each step; [thenOff]: the climate switched off last. */
     private fun leaveAuto(thenOff: Boolean = false) {
+        dropPendingDirection("auto left")
         val sp = appContext?.let { app.mg4dash.system.Prefs(it).raw }
         val fan = sp?.getInt("manual_fan", -1)?.takeIf { it >= VehicleState.FAN_MIN }
         val dir = sp?.getInt("manual_dir", -1)?.takeIf { it in 0..6 }
@@ -1775,7 +1778,7 @@ object CarBridge {
             }
         }
     }
-    fun toggleDefrostFront() { val on = _state.value.defrostFront != true; showAtOnce(Toggle.DEFROST_FRONT, on); if (useLegacy) legacy("defrostFront") { LegacyCar.defrostFront(on) } else cycleTo("defrostFront", if (on) 1 else 0, 2,
+    fun toggleDefrostFront() { dropPendingDirection("front defrost"); val on = _state.value.defrostFront != true; showAtOnce(Toggle.DEFROST_FRONT, on); if (useLegacy) legacy("defrostFront") { LegacyCar.defrostFront(on) } else cycleTo("defrostFront", if (on) 1 else 0, 2,
         { it.frontDefrostStatus.asInt() }, { it.switchFrontDefrostStatus() }) }
     fun toggleDefrostRear() { val on = _state.value.defrostRear != true; showAtOnce(Toggle.DEFROST_REAR, on); if (useLegacy) legacy("defrostRear") { LegacyCar.defrostRear(on) } else cycleTo("defrostRear", if (on) 1 else 0, 2,
         { it.rearDefrostStatus.asInt() }, { it.switchRearDefrostStatus() }) }
@@ -1934,6 +1937,7 @@ object CarBridge {
 
     /** AUTO back on, read from the car itself (not the state shown). */
     fun restoreAuto() {
+        dropPendingDirection("auto")
         showAtOnce(Toggle.AUTO, true)
         if (useLegacy) legacy("auto") { LegacyCar.auto(true) } else cycleTo("auto", 1, 2, { it.autoStatus.asInt() }, { it.switchAutoStatus() })
     }
@@ -1949,12 +1953,53 @@ object CarBridge {
         else command("fan=$target") { it.setFanSpeed(target) }
     }
 
-    /** Air direction, 0–6 scale (MG4Control's AirFlow table). */
+    /**
+     * Air direction, 0–6 scale (MG4Control's AirFlow table). Idea from #251: the Simple pane steps through
+     * the directions one touch at a time, and each step sent moved the flaps. Shown at once; a touch alone is sent at
+     * once, the touches less than [DIR_SETTLE_MS] after the one before send only the last choice, that long after the
+     * last touch (slow touches included, the owner, 22/12). A profile's direction is a single value: sent at once.
+     */
     fun setFanDirection(value: Int) {
         if (value !in 0..6) return
         _state.write { it.copy(fanDirection = value) }
-        holdDir = value to clock() + RECIRC_HOLD_MS
+        if (profileJob.get() != null) {
+            dropPendingDirection(null)
+            holdDir = value to clock() + RECIRC_HOLD_MS
+            sendDirection(value)
+            return
+        }
+        val now = clock()
+        val quick = now - dirLastTouch < DIR_SETTLE_MS
+        dirLastTouch = now
+        dirPending?.let { dirHandler.removeCallbacks(it) }; dirPending = null
+        if (!quick) { holdDir = value to now + RECIRC_HOLD_MS; sendDirection(value); return }
+        holdDir = value to now + DIR_SETTLE_MS + RECIRC_HOLD_MS
+        val r = Runnable { dirPending = null; holdDir = value to clock() + RECIRC_HOLD_MS; sendDirection(value) }
+        dirPending = r
+        dirHandler.postDelayed(r, DIR_SETTLE_MS)
+    }
+
+    /** A direction still waiting is dropped, unsent, by what makes it wrong: AUTO set or left, power, front defrost. */
+    private fun dropPendingDirection(why: String?) {
+        val r = dirPending ?: return
+        dirHandler.removeCallbacks(r); dirPending = null
+        if (why != null) { holdDir = null; Log.i(TAG, "direction waiting dropped: $why") }
+    }
+
+    private fun sendDirection(value: Int) {
+        testDirectionSent?.invoke(value)
         if (useLegacy) legacy("direction=$value") { LegacyCar.direction(value) }
         else command("direction=$value") { it.setFanDirection(value) }
     }
+
+    /** Between the touches on the air direction that make one choice, and from the last one to its command. */
+    internal const val DIR_SETTLE_MS = 1000L
+    /** Lazy: plain JUnit tests load CarBridge without a main looper. */
+    private val dirHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    @Volatile private var dirPending: Runnable? = null
+    @Volatile private var dirLastTouch = Long.MIN_VALUE / 2
+    /** Tests: each direction sent to the car. */
+    @androidx.annotation.VisibleForTesting @Volatile internal var testDirectionSent: ((Int) -> Unit)? = null
+    /** Tests: a new test starts with no direction touched. */
+    @androidx.annotation.VisibleForTesting internal fun resetDirectionForTest() { dirPending?.let { dirHandler.removeCallbacks(it) }; dirPending = null; dirLastTouch = Long.MIN_VALUE / 2 }
 }
