@@ -397,13 +397,17 @@ class SettingsActivity : AppCompatActivity() {
     private fun carTab(tab: Tab) {
         val cards = app.mg4dash.cards.CardWindows
         fun onOff(on: Boolean) = getString(if (on) R.string.sm_on else R.string.sm_off)
-        fun small(s: String) = s.replaceFirstChar { it.lowercase(resources.configuration.locales[0]) }
+        // A choice said inside a line: a small first letter, except for the names (« uSB », « carPlay » were shown)
+        val names = cards.sourceLabels(this).drop(3) + getString(R.string.wx_model_meteofrance)
+        fun small(s: String) = if (s in names) s else s.replaceFirstChar { it.lowercase(resources.configuration.locales[0]) }
         fun popup(title: Int, icon: Int) = app.mg4dash.ui.OptionsPopup(this, getString(title), icon)
         val closed = { refreshSummaries() }
 
         val comfort = panel(tab.left, getString(R.string.st_comfort))
         door(comfort, R.drawable.ic_fan, getString(R.string.wc_kind_climate), {
-            getString(R.string.sm_climate, small(listOf(R.string.st_mode_auto_short, R.string.yes, R.string.no).map { getString(it) }[prefs.heatedSeats.coerceIn(0, 2)]),
+            // Yes and no as the rest of the line says them, not the buttons' capitals (« nON » was shown)
+            val seats = prefs.heatedSeats.coerceIn(0, 2)
+            getString(R.string.sm_climate, if (seats == 0) small(getString(R.string.st_mode_auto_short)) else onOff(seats == 1),
                 onOff(prefs.climateHoldEnabled), small(cards.startLabels(this).let { it[prefs.climateAtStart.coerceIn(it.indices)] }))
         }) { cards.climate(this, popup(R.string.wc_kind_climate, R.drawable.ic_fan)).show(closed) }
         door(comfort, R.drawable.ic_cabin_temp, getString(R.string.cabin_title), { CabinTempWindow.name(this, app.mg4dash.climate.CabinTemp.source(this)) }) {

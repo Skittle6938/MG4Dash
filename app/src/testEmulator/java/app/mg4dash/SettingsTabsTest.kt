@@ -56,6 +56,26 @@ class SettingsTabsTest {
         }
     }
 
+    /** A choice said inside a row's line (22/12): « non » and not « nON », and the names keep their capital: « USB », « CarPlay ». */
+    @Test fun aChoiceInsideALineIsWellWritten() {
+        val fine = setOf("kWh", "iSMART")
+        for (language in AppLanguage.CODES) {
+            RuntimeEnvironment.setQualifiers("$language-w1920dp-h720dp-land-mdpi")
+            for ((seats, source, model) in listOf(Triple(0, 3, "ecmwf_ifs025"), Triple(1, 4, "meteofrance_seamless"), Triple(2, 5, ""))) {
+                prefs.raw.edit().clear().putBoolean("vertical_dock", true).putInt("heated_seats", seats).putInt("start_source", source).putString("weather_model", model).commit()
+                val c = Robolectric.buildActivity(SettingsActivity::class.java, android.content.Intent().putExtra(SettingsActivity.EXTRA_TAB, SettingsActivity.TAB_CAR)).setup().also { idle() }
+                val lines = texts(c.get().window.decorView)
+                val words = lines.flatMap { it.split(' ', '\u00a0', '\u202f') }
+                assertEquals("$language: a capital after a small letter", emptyList<String>(), words.filter { Regex("^\\p{Ll}\\p{Lu}").containsMatchIn(it) && it !in fine })
+                val name = listOf("Bluetooth", "USB", "CarPlay / Android Auto")[source - 3]
+                assertTrue("$language: $name in ${lines.joinToString(" | ")}", lines.any { name in it })
+                if (model == "meteofrance_seamless") assertTrue("$language: Météo-France", lines.any { "Météo-France" in it })
+                c.pause().stop().destroy()
+            }
+        }
+        prefs.raw.edit().clear().commit()
+    }
+
     /** Startup sound: its switch on the row, the file, the test and the volume in the window the row opens. */
     @Test fun startupSoundHasItsWindow() {
         prefs.raw.edit().clear().putBoolean("vertical_dock", true).commit()
