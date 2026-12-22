@@ -283,7 +283,8 @@ object HomeSwitcher {
     internal fun maintenanceSteps(context: Context, auto: Boolean): List<Pair<String, () -> Unit>> = listOf(
         "profile vehicle" to { ProfileVehicle.cancel() },
         "profiles" to { Profiles.resume(context) },
-        "wheel stars" to { WheelSide.values().forEach { WheelNative.sync(context, it) } },
+        // A "*" on MG4Dash's climate pop-up opens the car's own again, the key filter is off (#255)
+        "wheel stars" to { app.mg4dash.climate.ClimatePopup.giveBack(context) },
         "lyrics" to { Maintenance.hideLyricsOverlay() },
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
         "radio dash" to { if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) } },

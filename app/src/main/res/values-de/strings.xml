@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Diese Sterntaste in den Fahrzeugeinstellungen auf Klima stellen.</string>
     <string name="wh_set_none_in_car">Diese Sterntaste in den Fahrzeugeinstellungen auf keine Funktion stellen.</string>
     <string name="wh_climate_long">MG4Dash-Joystick und Klima-Popup</string>
-    <string name="wh_climate_long_desc">Lenkrad auf Klima: Mitte in AUTO erneut gedrückt, manuell; Mitte gehalten, Klima aus; oben oder unten gehalten, Entfrostung; links, Umluft; rechts, A/C; Anzeigen im Popup. Aus: Joystick und Popup des Autos.</string>
+    <string name="wh_climate_long_desc">MG4Dash öffnet das Klima-Popup, der Joystick stellt Temperatur, Gebläse und AUTO ein, ohne Lautstärke oder Sender zu ändern. Gehalten: oben oder unten, Entfrostung; links, Umluft; rechts, A/C; Mitte, Klima aus. Aus: Joystick und Popup des Autos.</string>
     <string name="wh_title">Sterntasten am Lenkrad</string>
     <string name="wh_left">★ Linke Sterntaste</string>
     <string name="wh_right">☆ Rechte Sterntaste</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Alle Fenster schließen</string>
     <string name="wh_stop_windows">Alle Fenster stoppen</string>
     <string name="wh_configure">Kurzbefehle einrichten</string>
-    <string name="wh_service_desc">Liest die in MG4Dash zugeordnete Sterntaste am Lenkrad.</string>
+    <string name="wh_service_desc">Liest die Sterntasten und den Joystick am Lenkrad für die Kurzbefehle und das Klima-Popup von MG4Dash. Der Bildschirm wird nicht gelesen.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLIMA</string>
     <string name="title_energy">ENERGIE</string>

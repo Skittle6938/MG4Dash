@@ -5,18 +5,21 @@ import android.os.Handler
 import android.os.Looper
 import app.mg4dash.BuildConfig
 import app.mg4dash.car.CarBridge
+import app.mg4dash.climate.ClimatePopup
 import java.util.concurrent.Executors
 
 /**
  * The car's own function of each "*", set from the short press chosen in MG4Dash's wheel shortcuts (30/11), the
  * only press the car acts on:
- * - "Climate pop-up": the car's Climate function (0), so the car puts the wheel on the climate and SystemUI opens
- *   its popup natively;
+ * - "Climate pop-up": no function (22/12, #255), MG4Dash opens its own ([app.mg4dash.climate.ClimatePopup]); where that
+ *   does not hold, the car's Climate function (0), so the car puts the wheel on the climate and SystemUI opens its popup
+ *   natively;
  * - another MG4Dash action: no function (-1, read back as 255), so the car no longer acts on the press;
  * - "None" picked on the short press: no function (-1) written once, when picked, so the car really does nothing
  *   (06/12); never written again at the starts;
  * - nothing on the short press otherwise (never set): the car's value is left as it is (set in the car's own settings).
- * No original value is kept nor put back any more (the "Restore" buttons are gone).
+ * No original value is kept nor put back any more (the "Restore" buttons are gone). In maintenance mode and at
+ * MG4Dash's uninstall, only a "*" on the climate pop-up opens the car's own again ([giveBack]).
  *
  * Written where the car's own settings write it (06/12, every firmware): ICarIpkService on the A9 family (SWI69 tried,
  * SWI173 same service and codes), VehicleSettingManager on the older firmwares, where "no function" has another value
@@ -32,13 +35,13 @@ internal object WheelNative {
     /**
      * The value that makes the car do nothing on a press; null where it is not known (then nothing is written). Never -1 on
      * the older firmwares: their service takes it for an invalid value and answers the function it had, or after a restart
-     * its own default, regeneration (left) or drive mode (right), and SystemUI asks it at each press. SWI68 (R67): 1,
-     * accepted, does nothing on either "*".
+     * its own default, regeneration (left) or drive mode (right), and SystemUI asks it at each press. There, 1: accepted,
+     * and SystemUI does nothing for it on either "*" (SWI68 R67, R46 and R73, SWI133 R42, SWI165, read on 22/12).
      */
-    internal fun noFunction(gen: Firmware.Gen): Int? = when {
-        Firmware.familyOf(gen) == Firmware.Family.A9 -> NONE
-        gen == Firmware.Gen.SWI68 -> 1
-        else -> null
+    internal fun noFunction(gen: Firmware.Gen): Int? = when (Firmware.familyOf(gen)) {
+        Firmware.Family.A9 -> NONE
+        Firmware.Family.LEGACY -> 1
+        Firmware.Family.UNKNOWN -> null
     }
     /** [want] as this firmware writes it. */
     internal fun carValue(want: Int, gen: Firmware.Gen): Int? = if (want == NONE) noFunction(gen) else want
@@ -61,10 +64,10 @@ internal object WheelNative {
         if (changed) main.post { onStatus?.invoke() }
     }
 
-    /** The car function wanted for this short press target; null: left as it is. */
-    internal fun desired(shortTarget: String?, valet: Boolean): Int? = when {
+    /** The car function wanted for this short press target; null: left as it is. [own]: MG4Dash opens the climate pop-up itself. */
+    internal fun desired(shortTarget: String?, valet: Boolean, own: Boolean = false): Int? = when {
         valet || shortTarget == null -> null
-        shortTarget == WheelShortcuts.HVAC_POPUP -> CLIMATE_POPUP
+        shortTarget == WheelShortcuts.HVAC_POPUP && !own -> CLIMATE_POPUP
         else -> NONE
     }
 
@@ -113,13 +116,17 @@ internal object WheelNative {
         val c = context.applicationContext
         // The originals kept by the earlier versions (before 30/11) are forgotten, nothing is written for them
         if (attempt == 0) forgetOriginals(c.getSharedPreferences("mg4_wheel_hardware", Context.MODE_PRIVATE))
-        val want = once ?: desired(WheelShortcuts.action(c, side, WheelPress.SHORT), Prefs(c).valetMode)
+        val target = WheelShortcuts.action(c, side, WheelPress.SHORT)
+        val want = once ?: desired(target, Prefs(c).valetMode, ClimatePopup.own(c))
         if (want == null) { mark(side, Car.UNKNOWN); return }
         io.execute {
             val ok = try { reconcile(side, want, attempt) } catch (e: Exception) { Log.w("StarKey", "factory button: ${e.message}"); false }
             when {
                 ok -> mark(side, Car.CONFIRMED)
                 attempt + 1 < TRIES -> main.postDelayed({ sync(c, side, attempt + 1, once) }, 1_500L * (attempt + 1))
+                // The car answers but keeps its function: its own pop-up would open under MG4Dash's at each press
+                want == NONE && once == null && target == WheelShortcuts.HVAC_POPUP && read(side) != null ->
+                    ClimatePopup.fail(c, "the ${side.name.lowercase()} star keeps its function in the car")
                 else -> {
                     // Given up: nothing more written; the climate pop-up choice tells to set it in the car
                     Log.i("StarKey", "${side.name.lowercase()} star on ${Firmware.gen}: function $want not set and read back by MG4Dash, to set in the car's settings")
@@ -127,6 +134,34 @@ internal object WheelNative {
                 }
             }
         }
+    }
+
+    private fun read(side: WheelSide): Int? = try { switchFor(side)?.read() } catch (_: Exception) { null }
+
+    /**
+     * Maintenance mode or MG4Dash's uninstall: the "*" that opened MG4Dash's climate pop-up opens the car's own again. The
+     * others stay as they are: one the driver cut is never set back to Climate (06/12). Quick tries, [awaitWrites] waits for them.
+     */
+    fun giveBack(context: Context) {
+        val c = context.applicationContext
+        WheelSide.values().filter { WheelShortcuts.action(c, it, WheelPress.SHORT) == WheelShortcuts.HVAC_POPUP }.forEach { side ->
+            givenBack?.invoke(side)
+            if (BuildConfig.MOCK) return@forEach
+            io.execute {
+                for (attempt in 0 until 3) {
+                    if (attempt > 0) Thread.sleep(150)
+                    if (try { reconcile(side, CLIMATE_POPUP, attempt) } catch (e: Exception) { Log.w("StarKey", "given back: ${e.message}"); false }) break
+                }
+            }
+        }
+    }
+    /** Tests only: told of each "*" given back. */
+    @Volatile internal var givenBack: ((WheelSide) -> Unit)? = null
+
+    /** Waits for the writes already asked, [ms] at most: MG4Dash is about to stop. */
+    fun awaitWrites(ms: Long) {
+        if (BuildConfig.MOCK) return
+        try { io.submit(Runnable {}).get(ms, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: Exception) { Log.w("StarKey", "stars' writes not waited for: ${e.message}") }
     }
 
     /** The car keeps the function in one byte: -1 reads back as 255. */

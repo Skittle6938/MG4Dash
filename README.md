@@ -325,16 +325,18 @@ The car's real dashboard, with the air flowing from its vents: orange when it he
 
 ![Climate page, light theme](docs/screenshots/climate_light.png)
 
-### Climate pop-up on the steering wheel (SWI69)
+### Climate pop-up on the steering wheel
 
-Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering wheel stars*): the car's own pop-up opens and the right joystick sets the climate. MG4Dash adds to it:
+Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering wheel stars*): MG4Dash opens its own climate pop-up, on every firmware, and the right joystick is the climate's while it is open. The volume and the station do not move.
 
-- **Centre** pressed again in AUTO: back to manual with the previous settings; held: the climate off.
-- **Directions held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right). The pop-up, drawn in MG4Dash's own style and colours, lights the key of each one that is on.
+- **Up / down**: the temperature. **Left / right**: the fan. **Centre**: AUTO, and pressed again back to manual with the previous settings.
+- **Held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right), the climate off (centre). The key of each one that is on is lit.
 
-While the pop-up is shown, the stars open no page and not Android Auto.
+It opens on the short press only: a long or double press of the same star runs its own shortcut. Press the star again or touch the screen beside it to close it; it also closes by itself after 8 s without a press, and in reverse. While it is shown, the stars open no page and not Android Auto.
 
-Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climate popup* (on by default) turns these additions off and gives back the car's own joystick and pop-up.
+The first time, move the right joystick once, any direction: MG4Dash checks that it gets its keys before it takes over from the car's own pop-up. On a car where it does not, the car's pop-up stays, drawn in MG4Dash's style where it can be.
+
+Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climate popup* (on by default) turns all this off and gives back the car's own joystick and pop-up. They are also back in maintenance mode and after MG4Dash is uninstalled.
 
 ### Volume bar
 
@@ -511,7 +513,7 @@ Choose one of up to five profiles at the top of **Settings** or from the *Profil
 - **Dashboard** includes the layout, widgets, shortcuts, appearance (background pictures included), media and radar preferences. Leave it off to keep the dashboard already on screen.
 - Dash applies **Driving aids** first, then **Driving**, **Dashboard** and **Comfort**. *Keep current* leaves an individual setting alone. *Read from the car…* copies selected readings into the editor. **Reapply profile** restores the saved values.
 - **Copy from…** copies selected categories and keeps the destination’s switches. **Duplicate profile** copies the categories and their switches. You can then associate the new profile with its own phone.
-- In **Settings › Car › Steering wheel stars**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, *Toggle Android Auto*, opening, closing or stopping all the windows, the heated seats or wheel (equipped cars), ACC / TJA in turn, the next lane keeping mode, a Home Assistant action if you’ve configured Home Assistant, or on SWI69 the [climate pop-up](#climate-pop-up-on-the-steering-wheel-swi69) (short press only).
+- In **Settings › Car › Steering wheel stars**, assign a short, long or double press on **★ left** or **☆ right** to a profile, a Dash page, *Toggle Android Auto*, opening, closing or stopping all the windows, the heated seats or wheel (equipped cars), ACC / TJA in turn, the next lane keeping mode, a Home Assistant action if you’ve configured Home Assistant, or the [climate pop-up](#climate-pop-up-on-the-steering-wheel) (short press only).
 
 ![Profile window](docs/screenshots/profile_window.png)
 

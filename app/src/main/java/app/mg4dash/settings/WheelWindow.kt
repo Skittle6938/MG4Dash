@@ -4,6 +4,7 @@ import android.app.Activity
 import android.widget.LinearLayout
 import app.mg4dash.R
 import app.mg4dash.car.CarWindows
+import app.mg4dash.climate.ClimatePopup
 import app.mg4dash.shortcuts.Shortcuts
 import app.mg4dash.system.*
 import app.mg4dash.ui.*
@@ -16,14 +17,14 @@ internal class WheelWindow(private val a: Activity) {
         paint()
         // A "*" MG4Dash could not set: its line appears as soon as that is known
         WheelNative.onStatus = { paint() }
-        // MG4Dash's joystick climate actions and redrawn popup (06/12 review): can be turned off, the car's own then
+        // MG4Dash's own climate popup and its joystick actions (06/12 review, #255): can be turned off, the car's own then
         val content = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         content.addView(columns)
         val group = Rows.group(a)
         val sw = SwitchView(a).apply { on = Prefs(a).wheelClimateLong }
         Rows.add(group, Rows.row(a, s(R.string.wh_climate_long), s(R.string.wh_climate_long_desc), sw) {
             Prefs(a).wheelClimateLong = !Prefs(a).wheelClimateLong; sw.on = Prefs(a).wheelClimateLong
-            app.mg4dash.system.HvacPopupOverlay.applyAsync(a)
+            if (Prefs(a).wheelClimateLong) ClimatePopup.tryAgain(a) else ClimatePopup.refresh(a)
         })
         // The volume bar in MG4Dash's style: where the car's can be emptied only
         if (VolumeBar.fits(a)) {
@@ -54,7 +55,8 @@ internal class WheelWindow(private val a: Activity) {
             val short = WheelShortcuts.action(a, side, WheelPress.SHORT)
             val byHand = when {
                 !WheelNative.manual(side) -> null
-                short == WheelShortcuts.HVAC_POPUP -> R.string.wh_set_in_car
+                // MG4Dash's own pop-up: nothing to set in the car
+                short == WheelShortcuts.HVAC_POPUP -> R.string.wh_set_in_car.takeIf { !ClimatePopup.own(a) }
                 short == null -> R.string.wh_set_none_in_car
                 else -> null
             }

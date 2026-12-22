@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Régler cette étoile sur Clim dans les réglages de la voiture.</string>
     <string name="wh_set_none_in_car">Régler cette étoile sur aucune fonction dans les réglages de la voiture.</string>
     <string name="wh_climate_long">Joystick et popup clim MG4Dash</string>
-    <string name="wh_climate_long_desc">Volant sur la clim : centre appuyé à nouveau en AUTO, manuel ; centre maintenu, clim coupée ; haut ou bas maintenu, désembuage ; gauche, recyclage ; droite, A/C ; voyants sur le popup. Coupé : joystick et popup d\'origine.</string>
+    <string name="wh_climate_long_desc">MG4Dash ouvre le popup clim et le joystick règle la température, la ventilation et AUTO, sans changer le volume ni la station. Maintenu : haut ou bas, désembuage ; gauche, recyclage ; droite, A/C ; centre, clim coupée. Coupé : joystick et popup d\'origine.</string>
     <string name="wh_title">Touches étoile</string>
     <string name="wh_left">★ Étoile gauche</string>
     <string name="wh_right">☆ Étoile droite</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Fermer toutes les vitres</string>
     <string name="wh_stop_windows">Arrêter les vitres</string>
     <string name="wh_configure">Configurer les raccourcis</string>
-    <string name="wh_service_desc">Lit la touche étoile du volant identifiée dans MG4Dash.</string>
+    <string name="wh_service_desc">Lit les étoiles et le joystick du volant pour les raccourcis et le popup clim de MG4Dash. Il ne lit pas l\'écran.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATISATION</string>
     <string name="title_energy">ÉNERGIE</string>

@@ -8,6 +8,7 @@ import app.mg4dash.MainActivity
 import app.mg4dash.R
 import app.mg4dash.apps.AppsActivity
 import app.mg4dash.car.CarWindows
+import app.mg4dash.climate.ClimatePopup
 import app.mg4dash.pages.*
 import app.mg4dash.settings.SettingsActivity
 import app.mg4dash.shortcuts.Shortcuts
@@ -24,10 +25,13 @@ enum class WheelPage(val title: Int, val screen: Class<*>) {
     SETTINGS(R.string.dock_settings, SettingsActivity::class.java)
 }
 
-/** One recognizer per physical star. Repeated down and isolated up reports are harmless. */
+/**
+ * One recognizer per physical star. Repeated down and isolated up reports are harmless. [atPress]: the short press is the
+ * star's only one, given at the press itself, nothing to wait for.
+ */
 internal class StarGestures(
     private val handler: Handler, private val doubleAssigned: () -> Boolean,
-    private val emit: (WheelPress) -> Unit
+    private val emit: (WheelPress) -> Unit, private val atPress: () -> Boolean = { false }
 ) {
     private var pressed = false
     private var held = false
@@ -49,7 +53,8 @@ internal class StarGestures(
             second = waiting
             waiting = false
             handler.removeCallbacks(short)
-            handler.postDelayed(long, 500)
+            if (!second && atPress()) { held = true; emit(WheelPress.SHORT) }
+            else handler.postDelayed(long, 500)
         }
         if (nativeLong && pressed) long.run()
         if (down || !pressed) return
@@ -74,7 +79,7 @@ object WheelShortcuts {
     const val OPEN = "windows/open"
     const val CLOSE = "windows/close"
     const val STOP = "windows/stop"
-    /** Short press only: the car's Climate function, SystemUI's climate pop-up (30/11; every firmware 06/12, [WheelNative]). */
+    /** Short press only: the climate pop-up, MG4Dash's own ([ClimatePopup], #255) or, where it does not hold, the car's ([WheelNative]). */
     const val HVAC_POPUP = "native/hvac_popup"
     /** #207: what the bar's Android Auto button does (the phone's projection, MG4Link or the chosen app), any press. */
     const val PROJECTION = "open/projection"
@@ -108,15 +113,16 @@ object WheelShortcuts {
     fun popupOffered(press: WheelPress) = press == WheelPress.SHORT
 
     /**
-     * What a press runs: nothing for the pop-up (the car opens it), and no page while the pop-up is shown (wheel on the
-     * climate), only profiles, commands and windows (30/11).
+     * What a press runs: nothing for the pop-up (opened by [ClimatePopup] or by the car), and no page while the pop-up is
+     * shown, only profiles, commands and windows (30/11).
      */
     internal fun runs(target: String?, popupShown: Boolean): Boolean = when {
         target == null || target == HVAC_POPUP -> false
         popupShown && (target.startsWith("page/") || target == PROJECTION) -> false
         else -> true
     }
-    private fun popupShown() = app.mg4dash.car.CarProps.getInt(app.mg4dash.car.CarProps.SWC_FUNCTION) == app.mg4dash.climate.WheelCentre.CLIMATE
+    private fun popupShown() = ClimatePopup.shown ||
+        app.mg4dash.car.CarProps.getInt(app.mg4dash.car.CarProps.SWC_FUNCTION) == app.mg4dash.climate.WheelCentre.CLIMATE
     private val main = Handler(Looper.getMainLooper())
     private val gestures = mutableMapOf<WheelSide, StarGestures>()
     private fun prefs(c: Context) = c.getSharedPreferences("mg4launcher", Context.MODE_PRIVATE)
@@ -128,15 +134,13 @@ object WheelShortcuts {
         prefs(c).edit().putString(key(s, p), value).apply()
         // "None" on the short press: the car told once to do nothing; otherwise the usual sync
         if (p == WheelPress.SHORT && value == null) WheelNative.noneChosen(c, s) else WheelNative.sync(c, s)
-        app.mg4dash.ui.PopupLeds.prepare(c)
-        HvacPopupOverlay.applyAsync(c)
+        ClimatePopup.changed(c)
     }
     fun clear(c: Context, s: WheelSide) {
         gestures.remove(s)?.reset()
         prefs(c).edit().also { e -> WheelPress.values().forEach { e.remove(key(s, it)) } }.apply()
         WheelNative.sync(c, s)
-        app.mg4dash.ui.PopupLeds.prepare(c)
-        HvacPopupOverlay.applyAsync(c)
+        ClimatePopup.changed(c)
     }
     fun forgetProfile(c: Context, id: String) {
         for (s in WheelSide.values()) for (p in WheelPress.values())
@@ -154,11 +158,20 @@ object WheelShortcuts {
         if (!assigned(c, side) || Prefs(c).valetMode) { gestures[side]?.reset(); return }
         gestures.getOrPut(side) {
             val app = c.applicationContext
-            StarGestures(main, { action(app, side, WheelPress.DOUBLE) != null }) { press ->
-                if (!Prefs(app).valetMode) action(app, side, press).takeIf { runs(it, popupShown()) }?.let { run(app, it) }
-            }
+            StarGestures(main, { action(app, side, WheelPress.DOUBLE) != null },
+                emit = { press -> if (!Prefs(app).valetMode) emitted(app, action(app, side, press)) },
+                atPress = { popupAtPress(app, side) })
         }.event(down, long)
     }
+
+    private fun emitted(app: Context, target: String?) {
+        if (target == HVAC_POPUP) { if (ClimatePopup.own(app)) ClimatePopup.toggle(app); return }
+        if (runs(target, popupShown())) run(app, target)
+    }
+
+    /** MG4Dash's climate pop-up at the press itself, as the car's, when the star has no other press to tell it from. */
+    private fun popupAtPress(c: Context, s: WheelSide) = action(c, s, WheelPress.SHORT) == HVAC_POPUP &&
+        action(c, s, WheelPress.LONG) == null && action(c, s, WheelPress.DOUBLE) == null && ClimatePopup.own(c)
 
     fun windowLabel(target: String?): Int? = when (target) {
         OPEN -> R.string.wh_open_windows; CLOSE -> R.string.wh_close_windows; STOP -> R.string.wh_stop_windows

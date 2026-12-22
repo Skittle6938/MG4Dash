@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Bu yıldızı aracın ayarlarında Klima olarak ayarlayın.</string>
     <string name="wh_set_none_in_car">Bu yıldızı aracın ayarlarında işlev yok olarak ayarlayın.</string>
     <string name="wh_climate_long">MG4Dash joystick ve klima penceresi</string>
-    <string name="wh_climate_long_desc">Direksiyon klimadayken: AUTO\'da ortaya tekrar basılırsa manuel; orta basılı, klima kapalı; yukarı veya aşağı basılı, buğu çözme; sol, iç hava; sağ, A/C; pencerede göstergeler. Kapalı: aracın kendi joystick\'i ve penceresi.</string>
+    <string name="wh_climate_long_desc">Klima penceresini MG4Dash açar; joystick sıcaklığı, fanı ve AUTO\'yu ayarlar, ses ve istasyon değişmez. Basılı tutunca: yukarı veya aşağı, buğu çözme; sol, iç hava; sağ, A/C; orta, klima kapalı. Kapalı: aracın kendi joystick\'i ve penceresi.</string>
     <string name="wh_title">Direksiyondaki yıldız tuşları</string>
     <string name="wh_left">★ Sol yıldız</string>
     <string name="wh_right">☆ Sağ yıldız</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Tüm camları kapat</string>
     <string name="wh_stop_windows">Camları durdur</string>
     <string name="wh_configure">Kısayolları ayarla</string>
-    <string name="wh_service_desc">MG4Dash’te tanımlanan direksiyon yıldız tuşunu okur.</string>
+    <string name="wh_service_desc">MG4Dash’in kısayolları ve klima penceresi için direksiyondaki yıldız tuşlarını ve joystick’i okur. Ekranı okumaz.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLİMA</string>
     <string name="title_energy">ENERJİ</string>

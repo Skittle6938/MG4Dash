@@ -120,12 +120,22 @@ class WheelShortcutsTest {
         } finally { WheelNative.writtenOnce = null; app.mg4dash.system.Prefs(c).valetMode = false }
     }
 
-    /** "No function" in each firmware's own value: -1 on the A9 family, 1 on SWI68 (its service refuses -1), nothing written elsewhere. */
+    /** The short press the star's only one: at the press itself, once, whatever comes until its release (#255). */
+    @Test fun atThePressWhenAsked() {
+        val k = StarGestures(Handler(Looper.getMainLooper()), { false }, { seen += it }, atPress = { true })
+        k.event(true, false); assertEquals(listOf(WheelPress.SHORT), seen)
+        k.event(true, false); advance(600); k.event(true, true); k.event(false, false); advance(600)
+        assertEquals(listOf(WheelPress.SHORT), seen)
+        k.event(true, false); k.event(false, false)
+        assertEquals(listOf(WheelPress.SHORT, WheelPress.SHORT), seen)
+    }
+
+    /** "No function" in each firmware's own value: -1 on the A9 family, 1 on the older ones (their service refuses -1), nothing written elsewhere. */
     @Test fun noFunctionByFirmware() {
         for (gen in Firmware.Gen.values()) {
             val none = when (gen) {
                 Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173 -> -1
-                Firmware.Gen.SWI68 -> 1
+                Firmware.Gen.SWI68, Firmware.Gen.SWI133, Firmware.Gen.SWI165 -> 1
                 else -> null
             }
             assertEquals("$gen", none, WheelNative.carValue(WheelNative.NONE, gen))
@@ -133,9 +143,10 @@ class WheelShortcutsTest {
         }
     }
 
-    /** The car's "*" function follows the short press only (30/11): pop-up 0, another action -1, nothing: left alone. */
+    /** The car's "*" function follows the short press only (30/11): the car's pop-up 0, MG4Dash's own or another action -1, nothing: left alone. */
     @Test fun carFunctionFollowsTheShortPress() {
         assertEquals(0, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false))
+        assertEquals("MG4Dash opens it itself (#255)", -1, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false, own = true))
         assertEquals(-1, WheelNative.desired("page/CLIMATE", valet = false))
         assertEquals(-1, WheelNative.desired("profile/p2", valet = false))
         assertTrue("-1 kept in one byte", WheelNative.same(255, -1))
@@ -215,7 +226,7 @@ class WheelShortcutsTest {
     /** Maintenance mode (06/12: "leave it silent"): no star written at all; leaving it, the driver's choice again. */
     @Test fun noStarWrittenInMaintenance() {
         for (target in listOf(WheelShortcuts.HVAC_POPUP, "page/CLIMATE", "profile/p2", null))
-            assertEquals("maintenance: $target", null, WheelNative.desired(target, valet = true))
+            for (own in listOf(false, true)) assertEquals("maintenance: $target", null, WheelNative.desired(target, valet = true, own = own))
         assertEquals(0, WheelNative.desired(WheelShortcuts.HVAC_POPUP, valet = false))
         assertEquals(-1, WheelNative.desired("page/CLIMATE", valet = false))
     }

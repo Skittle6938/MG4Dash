@@ -7,6 +7,7 @@ import app.mg4dash.media.MediaHub
 import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
+import app.mg4dash.system.WheelNative
 import app.mg4dash.weather.WeatherRepo
 
 /** Open for the tests only, whose app ends the screens they leave open (TestLauncherApp). */
@@ -85,7 +86,11 @@ open class LauncherApp : Application() {
         "radio dash off" -> { if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }
         // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
-        "popup overlay off" -> app.mg4dash.system.HvacPopupOverlay.start(this)
+        "popup overlay off" -> {
+            app.mg4dash.system.HvacPopupOverlay.start(this)
+            // The wheel's key filter too, if it is still on (#255)
+            Thread({ app.mg4dash.system.WheelKeyFilter.ensure(this) }, "wheel-keys-off").start()
+        }
         "bars released" -> { app.mg4dash.ui.EmbeddedApp.refreshImmersive(this); app.mg4dash.ui.VolumeBar.start(this) }
         "saic log on" -> app.mg4dash.system.SaicLog.maintenanceAsync(this, true)
         // Nothing recorded from here on, its own log included (errors only)
@@ -242,6 +247,7 @@ open class LauncherApp : Application() {
         if (!BuildConfig.MOCK) {
             app.mg4dash.system.StarKey.start(this)
             app.mg4dash.ui.PopupLeds.prepare(this)
+            app.mg4dash.climate.ClimatePopup.start(this)
             app.mg4dash.ui.VolumeBar.start(this)
             app.mg4dash.system.LauncherLink.start(this)
             app.mg4dash.energy.V2lAuto.start(this)
@@ -338,12 +344,13 @@ open class LauncherApp : Application() {
 
     companion object {
         /**
-         * The crash guard's way out: SAIC home, then the radio changes it asked done before the process dies of its
-         * crash (#193 review: 5 s at most).
+         * The crash guard's way out: SAIC home, then the radio changes it asked and the stars given back done before the
+         * process dies of its crash (#193 review: 5 s at most).
          */
         internal fun fallBack(app: android.content.Context) {
             HomeSwitcher.switchToStock(app, auto = true)
             HomeSwitcher.awaitRadios(5_000)
+            WheelNative.awaitWrites(1_500)
         }
 
         /**

@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Ορίστε αυτό το αστέρι σε «Κλιματισμός» στις ρυθμίσεις του αυτοκινήτου.</string>
     <string name="wh_set_none_in_car">Ορίστε αυτό το αστέρι σε «Καμία λειτουργία» στις ρυθμίσεις του αυτοκινήτου.</string>
     <string name="wh_climate_long">Joystick και αναδυόμενο κλιματισμού του MG4Dash</string>
-    <string name="wh_climate_long_desc">Τιμόνι στον κλιματισμό: κέντρο ξανά σε AUTO, χειροκίνητο· κέντρο παρατεταμένα, απενεργοποίηση κλιματισμού· πάνω ή κάτω παρατεταμένα, ξεθάμπωμα· αριστερά, ανακυκλοφορία· δεξιά, A/C· ενδείξεις στο αναδυόμενο. Ανενεργό: το joystick και το αναδυόμενο του ίδιου του αυτοκινήτου.</string>
+    <string name="wh_climate_long_desc">Το MG4Dash ανοίγει το αναδυόμενο του κλιματισμού και το joystick ρυθμίζει θερμοκρασία, ανεμιστήρα και AUTO, χωρίς να αλλάζει την ένταση ή τον σταθμό. Παρατεταμένα: πάνω ή κάτω, ξεθάμπωμα· αριστερά, ανακυκλοφορία· δεξιά, A/C· κέντρο, απενεργοποίηση κλιματισμού. Ανενεργό: το joystick και το αναδυόμενο του ίδιου του αυτοκινήτου.</string>
     <string name="wh_title">Αστέρια τιμονιού</string>
     <string name="wh_left">★ Αριστερό αστέρι</string>
     <string name="wh_right">☆ Δεξί αστέρι</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Κλείσιμο όλων των παραθύρων</string>
     <string name="wh_stop_windows">Διακοπή όλων των παραθύρων</string>
     <string name="wh_configure">Ρύθμιση συντομεύσεων</string>
-    <string name="wh_service_desc">Διαβάζει το αστέρι του τιμονιού που αναγνωρίστηκε στο MG4Dash.</string>
+    <string name="wh_service_desc">Διαβάζει τα αστέρια και το joystick του τιμονιού για τις συντομεύσεις και το αναδυόμενο κλιματισμού του MG4Dash. Δεν διαβάζει την οθόνη.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">ΚΛΙΜΑΤΙΣΜΟΣ</string>
     <string name="title_energy">ΕΝΕΡΓΕΙΑ</string>

@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Ajustar esta estrella en Climatización en los ajustes del vehículo.</string>
     <string name="wh_set_none_in_car">Ajustar esta estrella en ninguna función en los ajustes del vehículo.</string>
     <string name="wh_climate_long">Joystick y ventana del clima de MG4Dash</string>
-    <string name="wh_climate_long_desc">Volante en el clima: centro pulsado de nuevo en AUTO, manual; centro mantenido, clima apagado; arriba o abajo mantenido, desempañado; izquierda, recirculación; derecha, A/C; indicadores en la ventana. Desactivado: joystick y ventana originales.</string>
+    <string name="wh_climate_long_desc">MG4Dash abre la ventana del clima y el joystick ajusta la temperatura, la ventilación y AUTO, sin cambiar el volumen ni la emisora. Mantenido: arriba o abajo, desempañado; izquierda, recirculación; derecha, A/C; centro, clima apagado. Desactivado: joystick y ventana originales.</string>
     <string name="wh_title">Teclas de estrella del volante</string>
     <string name="wh_left">★ Estrella izquierda</string>
     <string name="wh_right">☆ Estrella derecha</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Cerrar todas las ventanillas</string>
     <string name="wh_stop_windows">Detener las ventanillas</string>
     <string name="wh_configure">Configurar accesos directos</string>
-    <string name="wh_service_desc">Lee la tecla estrella del volante identificada en MG4Dash.</string>
+    <string name="wh_service_desc">Lee las teclas de estrella y el joystick del volante para los accesos directos y la ventana del clima de MG4Dash. No lee la pantalla.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATIZACIÓN</string>
     <string name="title_energy">ENERGÍA</string>

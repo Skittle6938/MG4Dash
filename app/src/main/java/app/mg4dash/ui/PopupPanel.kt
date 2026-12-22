@@ -16,8 +16,9 @@ import app.mg4dash.ui.PopupLeds.Lamp
 /**
  * The steering wheel's climate pop-up in MG4Dash's own style (18/12, the owner's version C): the whole panel, opaque
  * over SystemUI's (1257 × 490, the same place), in the current look (dark or light, Classic or Soft, the colours
- * chosen). SystemUI's pop-up stays the one that opens, closes and takes the joystick; its images are emptied by the
- * overlay ([app.mg4dash.system.HvacPopupOverlay]).
+ * chosen). Alone as MG4Dash's own pop-up ([app.mg4dash.climate.ClimatePopup], 22/12); over SystemUI's where that does not
+ * hold, SystemUI's then the one that opens, closes and takes the joystick, its images emptied by the overlay
+ * ([app.mg4dash.system.HvacPopupOverlay]).
  *
  * Each direction is a double key: the short press towards AUTO, the held one at its other end, lit while its function
  * is on. Coordinates are the panel's, from the mock-up (a 1262 × 496 frame around it).

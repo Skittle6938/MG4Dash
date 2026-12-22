@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Tuto hvězdičku nastavte v nastavení vozu na Klimatizaci.</string>
     <string name="wh_set_none_in_car">Tuto hvězdičku nastavte v nastavení vozu na žádnou funkci.</string>
     <string name="wh_climate_long">Joystick a okno klimatizace MG4Dash</string>
-    <string name="wh_climate_long_desc">Volant na klimatizaci: střed znovu stisknut v AUTO, ručně; střed podržet, klimatizace vypnuta; nahoru nebo dolů podržet, odmlžení; vlevo, recirkulace; vpravo, A/C; kontrolky v okně. Vypnuto: původní joystick a okno.</string>
+    <string name="wh_climate_long_desc">MG4Dash otevře okno klimatizace a joystick nastavuje teplotu, ventilátor a AUTO, aniž by měnil hlasitost nebo stanici. Podržet: nahoru nebo dolů, odmlžení; vlevo, recirkulace; vpravo, A/C; střed, klimatizace vypnuta. Vypnuto: původní joystick a okno.</string>
     <string name="wh_title">Hvězdičky na volantu</string>
     <string name="wh_left">★ Levá hvězdička</string>
     <string name="wh_right">☆ Pravá hvězdička</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Zavřít všechna okna</string>
     <string name="wh_stop_windows">Zastavit všechna okna</string>
     <string name="wh_configure">Nastavit zkratky</string>
-    <string name="wh_service_desc">Čte tlačítko hvězdičky na volantu přiřazené v MG4Dash.</string>
+    <string name="wh_service_desc">Čte hvězdičky a joystick na volantu pro zkratky a okno klimatizace MG4Dash. Obrazovku nečte.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">KLIMATIZACE</string>
     <string name="title_energy">ENERGIE</string>

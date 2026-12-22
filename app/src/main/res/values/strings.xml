@@ -61,7 +61,7 @@
     <string name="wh_set_in_car">Set this star to Climate in the car\'s settings.</string>
     <string name="wh_set_none_in_car">Set this star to no function in the car\'s settings.</string>
     <string name="wh_climate_long">MG4Dash joystick and climate popup</string>
-    <string name="wh_climate_long_desc">Wheel on the climate: centre pressed again in AUTO, manual; centre held, climate off; up or down held, defrost; left, recirculation; right, A/C; lamps on the popup. Off: the car\'s own joystick and popup.</string>
+    <string name="wh_climate_long_desc">MG4Dash opens the climate popup and the joystick sets the temperature, the fan and AUTO, without changing the volume or the station. Held: up or down, defrost; left, recirculation; right, A/C; centre, climate off. Off: the car\'s own joystick and popup.</string>
     <string name="wh_title">Steering wheel stars</string>
     <string name="wh_left">★ Left star</string>
     <string name="wh_right">☆ Right star</string>
@@ -76,7 +76,7 @@
     <string name="wh_close_windows">Close all windows</string>
     <string name="wh_stop_windows">Stop all windows</string>
     <string name="wh_configure">Configure shortcuts</string>
-    <string name="wh_service_desc">Reads the steering wheel star identified in MG4Dash.</string>
+    <string name="wh_service_desc">Reads the steering wheel\'s stars and joystick for MG4Dash\'s shortcuts and climate popup. It does not read the screen.</string>
     <string name="app_name">MG4Dash</string>
     <string name="title_climate">CLIMATE</string>
     <string name="title_energy">ENERGY</string>

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import app.mg4dash.media.MediaHub
+import app.mg4dash.climate.ClimatePopup
 import app.mg4dash.climate.WheelCentre
 import app.mg4dash.ui.PopupLeds
 
@@ -55,7 +56,7 @@ object StarKey {
             override fun onReceive(c: Context, i: Intent) {
                 val code = code(i)
                 // #179: the climate key under the screen pressed: the driver's choice, the climate put back stops
-                if (code == KEY_HVAC) ClimateAtStop.userTouched("climate key")
+                if (code == KEY_HVAC) { ClimateAtStop.userTouched("climate key"); ClimatePopup.close("the climate key") }
                 // The climate pop-up may come or go with a "*": its live lamps follow it (30/11)
                 if (code == KEY_LEFT_STAR || code == KEY_LEFT_STAR_ALT || code == KEY_RIGHT_STAR || code == KEY_RIGHT_STAR_ALT)
                     PopupLeds.starPressed(c, code, i.getBooleanExtra("android.intent.extra.hardkey.down", false),
@@ -66,6 +67,8 @@ object StarKey {
                 val long = i.getBooleanExtra("android.intent.extra.hardkey.longpress", false)
                 // Diagnostic (#33): each wheel button received, visible in the settings log
                 Log.i(TAG, "steering wheel button: code $code ${if (down) "pressed" else "released"}${if (long) " (long)" else ""}")
+                // MG4Dash's climate pop-up is open and takes the joystick before the car hears of it: none of its keys come here (#255)
+                if (code in WheelCentre.KEY_UP..WheelCentre.KEY_CENTRE && ClimatePopup.escaped(app, code, down, long)) return
                 // Music from another app (SimpMusic…): the car does not send next / previous to
                 // this app; pass them to the shown player (DiAuto only reads play / pause)
                 // (left = previous, right = next, as for the other sources)

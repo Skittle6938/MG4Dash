@@ -178,10 +178,11 @@ object Maintenance {
 
     /**
      * #193 review: the process stopped on purpose (restarted in full or light), the radios' package changes asked just
-     * before done first (5 s at most), or Radio Dash could stay off out of maintenance mode.
+     * before done first (5 s at most), or Radio Dash could stay off out of maintenance mode. The stars given back too (#255).
      */
     internal fun stopProcess() {
         HomeSwitcher.awaitRadios(5_000)
+        WheelNative.awaitWrites(1_500)
         // 08/12: a stop on purpose, never a death for the rescue to check (nor a second relaunch)
         RescueLink.beforeStop()
         kill()
