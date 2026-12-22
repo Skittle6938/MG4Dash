@@ -2,6 +2,18 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta1 (2026-12-22)
+
+## What's new
+
+- **Charge limit on every firmware** (#250) for the 64 and 77 kWh cars, now from 40 to 100 %. MG4Dash used to show it on some firmwares only; it now looks at the battery alone. A 51 kWh car ignores the limit, so it stays hidden there.
+- **Slide the limit with a finger**: the battery of the Energy page now has a handle, and so does the one of the Simple home (Energy pane, and in the middle while plugged in). A bubble shows the value, and it is sent to the car when you lift your finger.
+- **Full Energy page**: a single button shows the current limit and opens the list of values, as in the Simple style.
+- **Charge limit tile** for the shortcuts, to be added by hand.
+- **AM in the media card's source menu**, beside DAB and FM, and when you swipe between sources. It needs MG4Radio and its *AM band* option (long press on the media card), on SWI68, SWI133 and SWI165.
+
+With a 64 or 77 kWh car, please tell me in #250 whether the charge really stops at the limit once the car is locked.
+
 ## 1.9.2 (2026-12-21)
 
 **MG4Dash 1.9.2**: everything significant since 1.9.1 (betas 1 to 26, plus the latest changes). Install over 1.9.1 or any beta.
