@@ -15,10 +15,15 @@ import kotlinx.coroutines.flow.StateFlow
  * Guidance from the "DiAuto" Android Auto app (com.drivehub.diauto.mg4, based on Headunit Revived).
  *
  * Unlike the car's stock Android Auto, it receives the next manoeuvre from the phone
- * and broadcasts it about every second (NAVIGATION_UPDATE action, extras found in
+ * and broadcasts it (NAVIGATION_UPDATE action, extras found in
  * its code: NavigationUpdateIntent). The broadcast is restricted to a permission of the app;
  * MG4Dash, as a system uid, receives it with no change. With no news for 8 s, guidance
  * is considered finished; or after an empty message (the phone's stop), unless a real one follows ([ENDING_MS]).
+ *
+ * Contract with MG4Link (22/12; checked by NavEndTest): the phone sends a message when something changes, so it can stay
+ * silent for longer than that while the car does not move. MG4Link says its last one again, every 3 s at most, as long
+ * as the route is followed and the phone connected; nothing is repeated after an empty message. Without it, the home's
+ * map gave way to the weather in the middle of a guidance.
  */
 object NavRepo {
     private const val TAG = "Guidance"

@@ -49,7 +49,25 @@ class NavEndTest {
         idle(8_000); assertNull(NavRepo.nav.value)
     }
 
+    /** The contract of 22/12: at a standstill the phone says nothing, MG4Link says its last message again. */
+    @Test fun theLastMessageSaidAgainKeepsIt() {
+        turn(300)
+        repeat(100) { idle(REPEAT_MS); turn(300); assertEquals(300, NavRepo.nav.value?.distanceMeters) }
+        idle(2 * REPEAT_MS + 1_000)
+        assertNotNull("five minutes later, two of them lost: still there", NavRepo.nav.value)
+        idle(1_000)
+        assertNull("none any more (the phone gone): the usual 8 s", NavRepo.nav.value)
+    }
+
+    @Test fun theStopEndsItAfterRepeatsToo() {
+        turn(300); repeat(5) { idle(REPEAT_MS); turn(300) }
+        stop(); idle(NavRepo.ENDING_MS + 50)
+        assertNull("nothing is repeated after the phone's stop", NavRepo.nav.value)
+    }
+
     @Test fun theArrivalIsAGuidance() { send("next_event_type" to 19, "distance_meters" to 0); assertNotNull(NavRepo.nav.value) }
 
     @Test fun aRouteWithoutAManoeuvreYetIsAGuidance() { send("next_event_type" to 0, "total_distance_meters" to 9_000); assertNotNull(NavRepo.nav.value) }
+
+    private companion object { /** The longest MG4Link waits between two messages while a route is followed. */ const val REPEAT_MS = 3_000L }
 }
