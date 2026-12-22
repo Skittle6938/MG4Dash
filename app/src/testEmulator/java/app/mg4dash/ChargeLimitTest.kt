@@ -28,12 +28,15 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * The charge limit (#250): offered on every car but the 51 kWh, its values, its shortcut tile and its place on the Energy
@@ -230,6 +233,44 @@ class ChargeLimitTest : ChargeLimitBase() {
         car(100)
         waitFor("set in the car") { limit.value == "100 %" }
         assertEquals(a.getString(R.string.en_no_limit), limit.note.text.toString()); assertEquals("its handle stays, to be slid", 100, drawn.limit)
+    }
+
+    /** What the car had when read, given back only once [gate] opens. */
+    private class Late(private val value: Int, private val gate: CountDownLatch) : Number() {
+        val asked = CountDownLatch(1)
+        override fun toInt(): Int { asked.countDown(); gate.await(20, TimeUnit.SECONDS); return value }
+        override fun toLong() = toInt().toLong()
+        override fun toShort() = toInt().toShort()
+        override fun toByte() = toInt().toByte()
+        override fun toFloat() = toInt().toFloat()
+        override fun toDouble() = toInt().toDouble()
+    }
+
+    /** The page reads by itself, and again at each choice: a reading begun before the choice, and that ends after a later one. */
+    @Test fun aReadingComeLateNeverBringsTheOldLimitBack() {
+        @Suppress("UNCHECKED_CAST")
+        val cars = CarProps::class.java.getDeclaredField("mock").apply { isAccessible = true }.get(CarProps) as MutableMap<Int, Number>
+        car(80); battery(64)
+        val limit = limitOf(energy())!!
+        waitFor("the car's limit") { limit.value == "80 %" }
+        val gate = CountDownLatch(1)
+        try {
+            val late = Late(CarProps.targetSocCode(80), gate)
+            cars[CarProps.CHRG_TRGT_SOC] = late
+            waitFor("being read") { late.asked.count == 0L }
+            car(80)   // the next readings end at once
+            val before = System.currentTimeMillis()
+            choose(limit.button, 40)
+            waitFor("sent") { ChargeLimit.read() == 40 }
+            repeat(6) { bench.idle(1); Thread.sleep(5) }   // the page's 2 s: time for a later reading
+            assertEquals("40 %", limit.value)
+            assumeTrue("so slow that the one chosen is no longer held", System.currentTimeMillis() - before < ChargeLimit.HOLD_MS / 2)
+            gate.countDown()
+            repeat(10) {
+                bench.idle(1); Thread.sleep(5)
+                assertEquals("80 % come late", "40 %", limit.value); assertEquals(40, prefs.chargeLimit)
+            }
+        } finally { gate.countDown() }
     }
 
     @Test fun onTheSimpleEnergyPage() {

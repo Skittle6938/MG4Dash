@@ -29,6 +29,8 @@ import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -760,8 +762,11 @@ class EnergyActivity : PageActivity() {
         val stopReason: Int? = null, val acVolt: Float? = null, val acAmp: Float? = null,
     )
 
+    /** One reading at a time, shown before the next begins: one come late put the old limit back over the one just chosen. */
+    private val reader = Mutex()
+
     private fun refreshProps() {
-        lifecycleScope.launch {
+        lifecycleScope.launch { reader.withLock {
             val p = withContext(Dispatchers.IO) {
                 val chrg = period == 0
                 fun f(newId: Int, oldId: Int?) = CarProps.getFloat(newId) ?: oldId?.let { CarProps.getFloat(it) }
@@ -784,7 +789,7 @@ class EnergyActivity : PageActivity() {
                 )
             }
             renderProps(p)
-        }
+        } }
     }
 
     private var heatWanted: Boolean? = null
