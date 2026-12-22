@@ -335,8 +335,19 @@ object ClimatePopup {
         // Nothing heard from the car since the last one taken: that one was really taken, it holds on this car
         if (escapedAt < takenAt) { escapes = 0; app?.let { if (failures(it) > 0) prefs(it).edit().remove(FAILED).apply() } }
         takenAt = now()
+        stay()
+    }
+
+    private fun stay() {
         val was = synchronized(lock) { until = now() + OPEN_MS; opened.also { opened = true } }
         if (!was) window()
+    }
+
+    /** A button of the panel touched ([app.mg4dash.ui.PopupPanel.Key]): as the joystick's key [code], short or [held]. */
+    internal fun touched(code: Int, held: Boolean) {
+        if (!shown) return
+        stay()
+        main.post { act(code, held, "touch") }
     }
 
     /**
@@ -353,9 +364,10 @@ object ClimatePopup {
         return true
     }
 
-    private fun act(code: Int, held: Boolean) {
-        Log.i(TAG, "joystick $code${if (held) " held" else ""}")
+    private fun act(code: Int, held: Boolean, by: String = "joystick") {
+        Log.i(TAG, "$by $code${if (held) " held" else ""}")
         if (held) commands.held(code) else commands.short(code)
+        PopupLeds.chosen(CarBridge.state.value)
     }
 
     /** What the panel shows for each key ([app.mg4dash.ui.PopupPanel]), on the main thread (replaced in the tests). */

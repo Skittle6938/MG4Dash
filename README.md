@@ -331,6 +331,7 @@ Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering
 
 - **Up / down**: the temperature. **Left / right**: the fan. **Centre**: AUTO, and pressed again back to manual with the previous settings.
 - **Held**: windscreen defrost (up), rear defrost (down), recirculation / automatic air (left), A/C (right), the climate off (centre). The key of each one that is on is lit.
+- **By touch**: each half of a key does what it shows. AUTO held switches the climate off.
 
 It opens on the short press only: a long or double press of the same star runs its own shortcut. Press the star again or touch the screen beside it to close it; it also closes by itself after 8 s without a press, and in reverse. While it is shown, the stars open no page and not Android Auto.
 

@@ -12,6 +12,7 @@ import app.mg4dash.ui.PopupPanel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +34,8 @@ class PopupPanelTest {
     @After fun back() { HvacPopupOverlay.modelForTest = null; VehicleState.tempOffset = offset; Prefs(c).raw.edit().clear().commit() }
 
     private fun look(light: Boolean, style: Int) { Prefs(c).raw.edit().putInt("theme_mode", if (light) 2 else 1).putInt("theme_style", style).commit() }
-    private fun draw(s: VehicleState): Bitmap = Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { PopupPanel(c).draw(Canvas(it), PopupPanel.shown(s)) }
+    private fun draw(s: VehicleState, under: PopupPanel.Key? = null): Bitmap =
+        Bitmap.createBitmap(1257, 490, Bitmap.Config.ARGB_8888).also { PopupPanel(c).draw(Canvas(it), PopupPanel.shown(s), under) }
 
     /** What SystemUI writes in each case, with MG4Dash's calibrated number. */
     @Test fun values() {
@@ -107,6 +109,29 @@ class PopupPanelTest {
                 for ((k, p) in at) if (k == l) assertNotEquals("$l light $light style $style", none.getPixel(p.first, p.second), b.getPixel(p.first, p.second))
                     else assertEquals("$l leaves $k", none.getPixel(p.first, p.second), b.getPixel(p.first, p.second)) }
         }
+    }
+
+    /** The button under the finger changes shade, alone, and is where it is drawn. */
+    @Test fun theTouchedButtonShows() {
+        // A point of each one away from its symbol (the panel's coordinates)
+        val at = mapOf(PopupPanel.Key.AUTO to (723 to 290), PopupPanel.Key.WARMER to (680 to 110), PopupPanel.Key.DEFROST_FRONT to (802 to 110),
+            PopupPanel.Key.FAN_UP to (916 to 295), PopupPanel.Key.AC to (865 to 345), PopupPanel.Key.COOLER to (680 to 380),
+            PopupPanel.Key.DEFROST_REAR to (645 to 380), PopupPanel.Key.FAN_DOWN to (530 to 295), PopupPanel.Key.RECIRC to (585 to 160))
+        assertEquals(PopupPanel.Key.values().toSet(), at.keys)
+        for (light in listOf(false, true)) for (style in 1..2) for (s in listOf(on, on.copy(defrostFront = true, defrostRear = true, recirc = 0, acOn = true))) {
+            look(light, style); val none = draw(s)
+            for (k in at.keys) { val b = draw(s, k)
+                for ((other, p) in at) if (other == k) assertNotEquals("$k light $light style $style", none.getPixel(p.first, p.second), b.getPixel(p.first, p.second))
+                    else assertEquals("$k leaves $other", none.getPixel(p.first, p.second), b.getPixel(p.first, p.second))
+                b.recycle() }
+            none.recycle()
+        }
+        for ((k, p) in at) assertEquals(k, PopupPanel.keyAt(p.first.toFloat(), p.second.toFloat()))
+        // Each side of a key's cut, a finger's edge around it, then nothing
+        assertEquals(PopupPanel.Key.WARMER, PopupPanel.keyAt(790f, 80f)); assertEquals(PopupPanel.Key.DEFROST_FRONT, PopupPanel.keyAt(793f, 80f))
+        assertEquals(PopupPanel.Key.RECIRC, PopupPanel.keyAt(530f, 180f)); assertEquals(PopupPanel.Key.FAN_DOWN, PopupPanel.keyAt(530f, 184f))
+        assertEquals(PopupPanel.Key.WARMER, PopupPanel.keyAt(650f, 12f)); assertNull(PopupPanel.keyAt(640f, 80f))
+        assertNull("the legend", PopupPanel.keyAt(200f, 245f)); assertNull("the values", PopupPanel.keyAt(1100f, 210f))
     }
 
     @Test fun legendHoldsInEveryLanguage() {

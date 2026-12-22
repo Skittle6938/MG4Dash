@@ -11,6 +11,7 @@ import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
 import app.mg4dash.system.HvacPopupOverlay
 import app.mg4dash.car.VehicleState
+import app.mg4dash.climate.WheelCentre
 import app.mg4dash.ui.PopupLeds.Lamp
 
 /**
@@ -21,7 +22,8 @@ import app.mg4dash.ui.PopupLeds.Lamp
  * ([app.mg4dash.system.HvacPopupOverlay]).
  *
  * Each direction is a double key: the short press towards AUTO, the held one at its other end, lit while its function
- * is on. Coordinates are the panel's, from the mock-up (a 1262 × 496 frame around it).
+ * is on. By touch (22/12) each half is a button of its own ([Key]). Coordinates are the panel's, from the mock-up (a
+ * 1262 × 496 frame around it).
  */
 internal class PopupPanel(base: Context) {
     /** What is shown: nothing is drawn again while it is the same. */
@@ -43,6 +45,13 @@ internal class PopupPanel(base: Context) {
         /** The middle of the cross. */
         private const val CX = 726f
         private const val CY = 248f
+        /** Around a button, for the finger. */
+        private const val FINGER = 12f
+
+        /** The button at ([px], [py]) of the panel, the nearest one; null beside them all. */
+        internal fun keyAt(px: Float, py: Float): Key? = Key.values().filter { it.under(px, py) }
+            .minByOrNull { Math.abs(px - DX - it.x - it.w / 2) + Math.abs(py - DY - it.y - it.h / 2) }
+
         /** Room for the legend's texts, up to the cross. */
         private const val TEXT_X = 98f
         private const val TEXT_END = 454f
@@ -75,6 +84,18 @@ internal class PopupPanel(base: Context) {
             }
             return out
         }
+    }
+
+    /** A button, where it is drawn, and what it does: the joystick's key [code], short or [held]. */
+    internal enum class Key(val code: Int, val held: Boolean, val x: Float, val y: Float, val w: Float = KEY_W, val h: Float = KEY_H) {
+        AUTO(WheelCentre.KEY_CENTRE, false, 640f, 194f, 172f, 108f),
+        WARMER(WheelCentre.KEY_UP, false, 663f, 24f), DEFROST_FRONT(WheelCentre.KEY_UP, true, 799f, 24f),
+        FAN_UP(WheelCentre.KEY_RIGHT, false, 856f, 190f), AC(WheelCentre.KEY_RIGHT, true, 856f, 316f),
+        COOLER(WheelCentre.KEY_DOWN, false, 663f, 356f), DEFROST_REAR(WheelCentre.KEY_DOWN, true, 527f, 356f),
+        FAN_DOWN(WheelCentre.KEY_LEFT, false, 470f, 190f), RECIRC(WheelCentre.KEY_LEFT, true, 470f, 64f);
+
+        /** ([px], [py]) of the panel is on it, or just beside. */
+        fun under(px: Float, py: Float) = px - DX in x - FINGER..x + w + FINGER && py - DY in y - FINGER..y + h + FINGER
     }
 
     private val c = Themes.themed(base, big = false)
@@ -139,8 +160,13 @@ internal class PopupPanel(base: Context) {
         text.typeface = face; text.textSize = size; text.color = colour; text.textAlign = align; text.letterSpacing = spacing / size
     }
 
-    /** The panel with its top left corner at the canvas' origin. */
-    fun draw(canvas: Canvas, s: Shown) {
+    /** The button under the finger, a shade nearer to the texts' colour. */
+    private var finger: Key? = null
+    private fun shade(k: Key, colour: Int) = if (k == finger) ColorUtils.blendARGB(colour, ink, .18f) else colour
+
+    /** The panel with its top left corner at the canvas' origin, the button [under] the finger. */
+    fun draw(canvas: Canvas, s: Shown, under: Key? = null) {
+        finger = under
         fill.color = panel
         r.set(0f, 0f, W, H); canvas.drawRoundRect(r, radius, radius, fill)
         canvas.save()
@@ -207,8 +233,8 @@ internal class PopupPanel(base: Context) {
     // ---- The middle: AUTO and the four directions ----
     private fun cross(canvas: Canvas, s: Shown) {
         // The whole height but 21 px; AUTO in the middle, a column of keys on each side, a row above and below
-        fill.color = key
-        r.set(640f, 194f, 812f, 302f); (if (soft) 34f else keyRadius).let { canvas.drawRoundRect(r, it, it, fill) }
+        fill.color = shade(Key.AUTO, key)
+        Key.AUTO.let { r.set(it.x, it.y, it.x + it.w, it.y + it.h) }; (if (soft) 34f else keyRadius).let { canvas.drawRoundRect(r, it, it, fill) }
         style(medium, 38f, ink)
         val w = text.measureText(auto); val x = CX - (46f + 8f + w) / 2
         image(canvas, power, x + 23f, CY, 46f, ink)
@@ -220,38 +246,38 @@ internal class PopupPanel(base: Context) {
         chevron(canvas, 628f, 227f, 607f, CY, 628f, 269f)
         chevron(canvas, 824f, 227f, 845f, CY, 824f, 269f)
 
-        double(canvas, 663f, 24f, 799f, 24f, Lamp.DEFROST_FRONT in s.lit)
+        double(canvas, Key.WARMER, Key.DEFROST_FRONT, Lamp.DEFROST_FRONT in s.lit)
         sign(canvas, CX, 82f, 72f, plus = true, hot)
         image(canvas, front, 862f, 82f, 72f, held(Lamp.DEFROST_FRONT, s))
 
-        double(canvas, 856f, 190f, 856f, 316f, Lamp.AC in s.lit)
+        double(canvas, Key.FAN_UP, Key.AC, Lamp.AC in s.lit)
         fanSign(canvas, 919f, CY, plus = true)
         style(medium, 42f, held(Lamp.AC, s), Paint.Align.CENTER)
         canvas.drawText(ac, 919f, 374f + middle(), text)
 
-        double(canvas, 663f, 356f, 527f, 356f, Lamp.DEFROST_REAR in s.lit)
+        double(canvas, Key.COOLER, Key.DEFROST_REAR, Lamp.DEFROST_REAR in s.lit)
         sign(canvas, CX, 414f, 72f, plus = false, cold)
         image(canvas, rear, 590f, 414f, 72f, held(Lamp.DEFROST_REAR, s))
 
-        double(canvas, 470f, 190f, 470f, 64f, Lamp.RECIRC in s.lit)
+        double(canvas, Key.FAN_DOWN, Key.RECIRC, Lamp.RECIRC in s.lit)
         fanSign(canvas, 533f, CY, plus = false)
         image(canvas, recirc, 533f, 122f, 74f, held(Lamp.RECIRC, s))
     }
 
     private fun held(l: Lamp, s: Shown) = if (l in s.lit) onLit else icon
 
-    /** One direction: the short press at ([sx], [sy]), the held one at ([hx], [hy]), one key cut in two. */
-    private fun double(canvas: Canvas, sx: Float, sy: Float, hx: Float, hy: Float, on: Boolean) {
-        val across = sy == hy
-        r.set(minOf(sx, hx), minOf(sy, hy), maxOf(sx, hx) + KEY_W, maxOf(sy, hy) + KEY_H)
+    /** One direction: its [short] press and its [long] one, one key cut in two. */
+    private fun double(canvas: Canvas, short: Key, long: Key, on: Boolean) {
+        val across = short.y == long.y
+        r.set(minOf(short.x, long.x), minOf(short.y, long.y), maxOf(short.x, long.x) + KEY_W, maxOf(short.y, long.y) + KEY_H)
         canvas.save()
         path.rewind(); path.addRoundRect(r, keyRadius, keyRadius, Path.Direction.CW); canvas.clipPath(path)
-        fill.color = key; canvas.drawRect(r, fill)
+        fill.color = shade(short, key); canvas.drawRect(r, fill)
         // The cut, in the middle of the 10 px between the two keys
-        val cut = if (across) maxOf(sx, hx) - 5f else maxOf(sy, hy) - 5f
-        fill.color = if (on) lit else held
-        if (across) { if (hx > sx) canvas.drawRect(cut, r.top, r.right, r.bottom, fill) else canvas.drawRect(r.left, r.top, cut, r.bottom, fill) }
-        else { if (hy > sy) canvas.drawRect(r.left, cut, r.right, r.bottom, fill) else canvas.drawRect(r.left, r.top, r.right, cut, fill) }
+        val cut = if (across) maxOf(short.x, long.x) - 5f else maxOf(short.y, long.y) - 5f
+        fill.color = shade(long, if (on) lit else held)
+        if (across) { if (long.x > short.x) canvas.drawRect(cut, r.top, r.right, r.bottom, fill) else canvas.drawRect(r.left, r.top, cut, r.bottom, fill) }
+        else { if (long.y > short.y) canvas.drawRect(r.left, cut, r.right, r.bottom, fill) else canvas.drawRect(r.left, r.top, r.right, cut, fill) }
         fill.color = panel
         if (across) canvas.drawRect(cut - 1f, r.top, cut + 1f, r.bottom, fill) else canvas.drawRect(r.left, cut - 1f, r.right, cut + 1f, fill)
         canvas.restore()

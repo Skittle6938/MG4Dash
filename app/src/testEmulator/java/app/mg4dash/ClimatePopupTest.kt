@@ -10,8 +10,10 @@ import android.view.WindowManager
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.StateCell
+import app.mg4dash.car.VehicleState
 import app.mg4dash.cards.CarCard
 import app.mg4dash.climate.ClimatePopup
+import app.mg4dash.climate.JoystickKeys
 import app.mg4dash.pages.EnergyActivity
 import app.mg4dash.pages.VehicleActivity
 import app.mg4dash.system.Firmware
@@ -77,6 +79,17 @@ class ClimatePopupTest {
         return views.filterIsInstance<PopupLeds.LampsView>().single()
     }
     private fun params() = window().layoutParams as WindowManager.LayoutParams
+
+    /** A finger on the screen, whose top left corner is the panel's at (331, 115). */
+    private fun finger(action: Int, x: Int, y: Int) {
+        val t = SystemClock.uptimeMillis()
+        val e = MotionEvent.obtain(t, t, action, x.toFloat(), y.toFloat(), 0)
+        window().dispatchTouchEvent(e); e.recycle()
+        advance(0)
+    }
+    private fun touch(x: Int, y: Int) { finger(MotionEvent.ACTION_DOWN, x, y); finger(MotionEvent.ACTION_UP, x, y) }
+
+    private val state get() = (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as StateCell).flow
 
     @Before fun fresh() {
         firmware(Firmware.Gen.SWI69)
@@ -180,7 +193,6 @@ class ClimatePopupTest {
 
     /** What each key does; with the climate off, nothing is changed unseen. */
     @Test fun whatEachKeyDoes() {
-        val state = (CarBridge::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(CarBridge) as StateCell).flow
         val before = state.value
         val sent = mutableListOf<String>()
         CarBridge.cycleSink = { label, target -> sent += "$label $target" }
@@ -201,6 +213,82 @@ class ClimatePopupTest {
             assertEquals("switched on in AUTO", listOf("power 1", "auto 1"), short(301))
             for (code in 297..301) assertEquals("$code held", emptyList<String>(), held(code))
         } finally { CarBridge.cycleSink = null; state.value = before }
+    }
+
+    // ---- By touch ----
+
+    /** Each half of a key is a button: what it shows, the joystick's short press or its held one. */
+    @Test fun eachButtonByTouch() {
+        ready(); tap()
+        // Their middles on the screen, from the picture
+        val buttons = listOf("301" to (1054 to 360), "297" to (1054 to 194), "297 held" to (1190 to 194), "300" to (1247 to 360), "300 held" to (1247 to 486),
+            "298" to (1054 to 526), "298 held" to (918 to 526), "299" to (861 to 360), "299 held" to (861 to 234))
+        for ((what, at) in buttons) { advance(ClimatePopup.OPEN_MS - 100); touch(at.first, at.second); assertEquals(what, keys.last()) }
+        assertEquals(buttons.map { it.first }, keys)
+        touch(500, 360); touch(1430, 330)
+        assertEquals("the legend, the values", buttons.size, keys.size); assertTrue(ClimatePopup.shown)
+    }
+
+    @Test fun aHeldTouchAndOneSlidOff() {
+        ready(); tap()
+        finger(MotionEvent.ACTION_DOWN, 1054, 360); advance(JoystickKeys.HELD_MS - 1); assertTrue(keys.isEmpty())
+        advance(1); assertEquals(listOf("301 held"), keys)
+        finger(MotionEvent.ACTION_UP, 1054, 360); assertEquals("nothing more at the release", listOf("301 held"), keys)
+        keys.clear(); finger(MotionEvent.ACTION_DOWN, 1054, 194); advance(900); finger(MotionEvent.ACTION_UP, 1054, 194)
+        assertEquals("its second symbol has its own button", listOf("297"), keys)
+        keys.clear(); finger(MotionEvent.ACTION_DOWN, 1054, 194); finger(MotionEvent.ACTION_MOVE, 1054, 300); finger(MotionEvent.ACTION_UP, 1054, 360)
+        assertTrue("slid off", keys.isEmpty())
+        finger(MotionEvent.ACTION_DOWN, 1054, 360); tap(); assertFalse(ClimatePopup.shown); advance(1_000)
+        assertTrue("closed under the finger", keys.isEmpty())
+    }
+
+    // ---- What is chosen, and the car's answer ----
+
+    /** The owner, 22/12: what is chosen is shown at once, the car has a second to answer, then its state if it is another one. */
+    @Test fun whatIsChosenStaysWhileTheCarAnswers() {
+        val before = state.value
+        fun shown() = window().shown!!.let { it.temp to it.fan }
+        val t21 = VehicleState.tempLabel(21f); val t22 = VehicleState.tempLabel(22f)
+        try {
+            state.value = before.copy(hvacOn = true, autoOn = false, driverTemp = 21f, fanSpeed = 3)
+            ready(); ClimatePopup.commands = ClimatePopup.Car; tap(); assertEquals(t21 to "3", shown())
+            key(297, true); key(297, false); assertEquals("at once", t22 to "3", shown())
+            state.value = state.value.copy(driverTemp = 21f, autoOn = true); advance(CarBridge.ANSWER_MS - 1)
+            assertEquals("the old value back, AUTO for a moment", t22 to "3", shown())
+            state.value = state.value.copy(driverTemp = 22f, autoOn = false); advance(1); assertEquals(t22 to "3", shown())
+            state.value = state.value.copy(driverTemp = 21f); advance(1); assertEquals("the car's own, later", t21 to "3", shown())
+            // From AUTO, a fan level at once; counted from the last key
+            state.value = state.value.copy(autoOn = true); advance(1); assertEquals(t21 to "AUTO", shown())
+            touch(1247, 360); assertEquals(t21 to "4", shown())
+            advance(600); touch(1247, 360); assertEquals(t21 to "5", shown())
+            state.value = state.value.copy(fanSpeed = 4); advance(CarBridge.ANSWER_MS - 1); assertEquals(t21 to "5", shown())
+            advance(1); assertEquals("really another one", t21 to "4", shown())
+        } finally { state.value = before }
+    }
+
+    /** What the car reads over each value chosen: nothing for a second, then until it reads the same. */
+    @Test fun whatTheCarReadsMeanwhile() {
+        val held = CarBridge::class.java.getDeclaredMethod("held", VehicleState::class.java).apply { isAccessible = true }
+        fun of(s: VehicleState) = listOf(s.autoOn, s.driverTemp, s.fanSpeed, s.fanDirection, s.recirc)
+        /** What is shown when the car reads [s]. */
+        fun read(s: VehicleState) = of(held.invoke(CarBridge, s) as VehicleState)
+        val before = state.value; val clock = CarBridge.monoClock
+        // Later than any other test's: nothing chosen there is left
+        var now = 10_000_000_000L; CarBridge.monoClock = { now }
+        try {
+            read(before)
+            val old = before.copy(hvacOn = true, autoOn = true, driverTemp = 21f, fanSpeed = 3, fanDirection = 0, recirc = 2)
+            val new = old.copy(autoOn = false, driverTemp = 22f, fanSpeed = 4, fanDirection = 2, recirc = 0)
+            state.value = old
+            CarBridge.stepTemp(1); CarBridge.stepFan(1); CarBridge.setFanDirection(2); CarBridge.setRecirc(0)
+            assertEquals("at once, the fan out of AUTO", of(new), of(state.value))
+            now += 500; assertEquals(of(new), read(new))
+            now += 400; assertEquals("the old ones back", of(new), read(old))
+            now += 200; assertEquals(of(new), read(new)); assertEquals("changed in the car since", of(old), read(old))
+            // Never taken by the car
+            CarBridge.stepTemp(1); now += 3_000; assertEquals(23f, read(old)[1])
+            now += 1; assertEquals(of(old), read(old))
+        } finally { CarBridge.monoClock = clock; state.value = before }
     }
 
     // ---- Its end ----
@@ -224,19 +312,11 @@ class ClimatePopupTest {
     }
 
     @Test fun aTouchBesideClosesIt() {
-        fun touch(x: Float, y: Float) {
-            val t = SystemClock.uptimeMillis()
-            for (a in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val e = MotionEvent.obtain(t, t, a, x, y, 0)
-                window().dispatchTouchEvent(e); e.recycle()
-            }
-            advance(0)
-        }
         ready(); tap()
         assertEquals("on the screen", 0, params().x)
         assertEquals("it takes the touches", 0, params().flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
-        touch(960f, 360f); assertTrue("on the panel", ClimatePopup.shown)
-        touch(100f, 360f); assertFalse(ClimatePopup.shown); assertNull(PopupLeds.shownForTest())
+        touch(500, 360); assertTrue("on the panel", ClimatePopup.shown)
+        touch(100, 360); assertFalse(ClimatePopup.shown); assertNull(PopupLeds.shownForTest())
         assertTrue("off the screen", params().x >= 1920)
         assertTrue("and deaf to touches", (params().flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0)
     }
