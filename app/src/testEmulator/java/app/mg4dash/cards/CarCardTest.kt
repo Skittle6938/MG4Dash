@@ -41,11 +41,30 @@ class CarCardTest {
         assertEquals(Triple(1, null, 23), read(null))
     }
 
-    @Test fun pressuresInBarWithTheLanguagesSeparator() {
-        assertEquals("2,52", CarCard.pressure(252, Locale.FRANCE))
-        assertEquals("2.52", CarCard.pressure(252, Locale.US))
-        assertEquals("2,40", CarCard.pressure(240, Locale.GERMANY))
-        assertEquals("—", CarCard.pressure(null))
+    /** #252: in the unit chosen in the settings, as on the Vehicle page, with the language's separator. */
+    @Test fun pressuresInTheChosenUnit() {
+        val prefs = app.mg4dash.system.Prefs(ctx)
+        val units = prefs.units; val unit = prefs.pressureUnit; val locale = Locale.getDefault()
+        val read = listOf(Triple<Int?, Int?, Int?>(252, 0, 21), Triple(240, 0, 22), Triple(40, 0, 21), Triple(null, null, null))
+        fun shown() = CarCard(ctx).let { it.showTyres(read); it.tyreTexts }
+        try {
+            Locale.setDefault(Locale.FRANCE)
+            prefs.units = 1; prefs.pressureUnit = 0
+            assertEquals("automatic, in km: bar", listOf("2,52", "2,40", "—", "—"), shown())
+            prefs.units = 2
+            assertEquals("automatic, in miles: psi", listOf("36,5", "34,8", "—", "—"), shown())
+            prefs.pressureUnit = 3
+            assertEquals("kPa", listOf("252", "240", "—", "—"), shown())
+            Locale.setDefault(Locale.US)
+            prefs.pressureUnit = 1
+            assertEquals("bar, even in miles", listOf("2.52", "2.40", "—", "—"), shown())
+            prefs.units = 1; prefs.pressureUnit = 2
+            assertEquals("psi, even in km", listOf("36.5", "34.8", "—", "—"), shown())
+            assertEquals("the Vehicle page's figure", app.mg4dash.system.Units.pressureText(ctx, 252), shown()[0] + " psi")
+        } finally { prefs.units = units; prefs.pressureUnit = unit; Locale.setDefault(locale) }
+    }
+
+    @Test fun powersWithTheLanguagesSeparator() {
         assertEquals("11.2", CarCard.power(11.2f, Locale.US))
         assertEquals("no ,0", "11", CarCard.power(11.02f, Locale.FRANCE))
         assertEquals("7,4", CarCard.power(7.4f, Locale.FRANCE))

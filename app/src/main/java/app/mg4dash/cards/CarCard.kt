@@ -518,16 +518,23 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     /** The tyres' temperatures as shown (tests): "" when hidden. */
     internal val tempTexts: List<String> get() = temps.map { if (it.visibility == View.VISIBLE) it.text.toString() else "" }
 
-    /** Pressure (kPa), temperature (°C) and sensor state: FL, FR, RL, RR. */
-    private suspend fun readTyres() {
-        val data = withContext(Dispatchers.IO) {
-            (0..3).map { i -> Triple(CarProps.getInt(0x21401553 + i), CarProps.getInt(0x21401557 + i), if (tyreTemps) CarProps.getInt(0x2140155b + i) else null) }
-        }
-        tempsNow = data.map { (_, _, t) -> t?.takeIf { it in -40..150 } }
+    /** The tyres' pressures as shown (tests). */
+    internal val tyreTexts: List<String> get() = tyres.map { it.text.toString() }
+
+    private suspend fun readTyres() = showTyres(withContext(Dispatchers.IO) {
+        (0..3).map { i -> Triple(CarProps.getInt(0x21401553 + i), CarProps.getInt(0x21401557 + i), if (tyreTemps) CarProps.getInt(0x2140155b + i) else null) }
+    })
+
+    /**
+     * Pressure (kPa), sensor state and temperature (°C) as read: FL, FR, RL, RR. The pressure in the unit chosen in the
+     * settings, as on the Vehicle page (#252), its figure alone.
+     */
+    internal fun showTyres(read: List<Triple<Int?, Int?, Int?>>) {
+        tempsNow = read.map { (_, _, t) -> t?.takeIf { it in -40..150 } }
         showTemps(tempsNow)
-        data.forEachIndexed { i, (kpa, state, _) ->
+        read.forEachIndexed { i, (kpa, state, _) ->
             val p = kpa?.takeIf { it in 50..600 }
-            tyres[i].text = pressure(p)
+            tyres[i].text = p?.let { Units.pressureNumber(context, it) } ?: "—"
             tyres[i].setTextColor(TyreStatus.color(TyreStatus.from(p, state), light, Themes.color(context, R.color.text_value), Themes.color(context, R.color.accent_danger)))
         }
         frontPair.requestLayout(); rearPair.requestLayout(); requestLayout()
@@ -616,10 +623,6 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         @JvmField var debugKw: Float? = null
 
         /** What the car is doing: V2L, a charge, or neither. */
-
-        /** A pressure in bar, two decimals, the language's separator ("2,52"); "—" when unknown. */
-        fun pressure(kpa: Int?, locale: Locale = Locale.getDefault()): String =
-            kpa?.let { String.format(locale, "%.2f", it / 100f) } ?: "—"
 
         /** "11", "7,4", "1,8": whole from 20 kW or when its tenth is 0 (as the mock-up), else to the tenth; "—" when unknown. */
         fun power(kw: Float?, locale: Locale = Locale.getDefault()): String = kw?.let {
