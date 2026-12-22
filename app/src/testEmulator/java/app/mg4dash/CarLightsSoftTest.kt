@@ -59,7 +59,7 @@ class CarLightsSoftTest {
         }
     }
 
-    @Test fun theIndicatorsWhereMarcDrewThem() {
+    @Test fun theIndicatorsWhereTheOwnerDrewThem() {
         // the owner 08/12 18:46: in profile the rear lamp's first four slats lit, the lower ones dark; in three-quarter a short
         // bar on the body's edge under the lamp's corner, its former top dark; the front one on the light seam
         val side = lit(false, false)

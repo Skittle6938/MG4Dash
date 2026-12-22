@@ -47,7 +47,7 @@ class HeatDeclaredTest {
         assertEquals(setOf(Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132), CarBridge.DECLARED_HEAT_FIRMWARES)
     }
 
-    @Test fun marcsCarAndA64Set() {
+    @Test fun theOwnersCarAndA64Set() {
         // SWI69 Standard: 02 / 01, battery 51 → hidden (as before)
         assertEquals(false, CarBridge.seatsShown(0, 51, Firmware.Gen.SWI69, true, 2))
         assertEquals(false, CarBridge.wheelShown(0, 51, Firmware.Gen.SWI69, true, 1))

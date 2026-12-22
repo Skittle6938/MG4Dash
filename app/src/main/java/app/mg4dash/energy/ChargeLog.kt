@@ -67,7 +67,7 @@ object ChargeLog {
     }
 
     /** The charge limit shown: only where the car applies it itself. */
-    fun limitOf(s: ChargeSession): Int? = s.limit?.takeIf { s.kind != ChargeKind.V2L && app.mg4dash.system.Firmware.nativeChargeLimit }
+    fun limitOf(c: Context, s: ChargeSession): Int? = s.limit?.takeIf { s.kind != ChargeKind.V2L && ChargeLimit.offered(c) }
 
     /** The default name of a session: the driver's, the place's, or null (the screens then show its kind). */
     fun placeTitle(s: ChargeSession): String? = s.name?.takeIf { it.isNotBlank() } ?: s.placeName
@@ -107,7 +107,7 @@ object ChargeLog {
                 val s = CarBridge.state.value
                 val tick = android.os.SystemClock.elapsedRealtime()
                 val plugged = VehicleState.isPlugged(s.chargeStatus)
-                if (plugged && tick - slowAt >= SLOW_READ_MS) { slowAt = tick; slow = readSlow(); priceChanged(appCtx) }
+                if (plugged && tick - slowAt >= SLOW_READ_MS) { slowAt = tick; slow = readSlow(appCtx); priceChanged(appCtx) }
                 val loc = app.mg4dash.map.LocationRepo.location.value
                 val sample = ChargeRecorder.Sample(
                     now = now, status = s.chargeStatus, soc = socOf(s),
@@ -211,10 +211,10 @@ object ChargeLog {
         val reason: Int? = null, val acVolt: Float? = null, val acAmp: Float? = null,
     )
 
-    private fun readSlow(): Slow = Slow(
+    private fun readSlow(c: Context): Slow = Slow(
         dc = CarProps.readIntArea(0x2140f43f, 0x1000000) == 2,
         // The limit only where the car applies it (the test car has none: no limit shown, 01/12/2026)
-        limit = if (app.mg4dash.system.Firmware.nativeChargeLimit) CarProps.targetSocPercent(CarProps.getInt(CarProps.CHRG_TRGT_SOC)) else null,
+        limit = if (ChargeLimit.offered(c)) ChargeLimit.read() else null,
         v2lStop = CarProps.v2lPercent(CarProps.getInt(CarProps.V2X_SP_SOC)),
         heat = CarProps.getInt(CarProps.DRVNG_PTC_HEAT) == 0 && EnergyMonitor.batteryHeatPossible,
         reason = CarProps.getInt(CarProps.BMS_CHRG_SP_RSN),

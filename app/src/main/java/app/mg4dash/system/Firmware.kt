@@ -63,12 +63,6 @@ object Firmware {
         Gen.UNKNOWN -> Family.UNKNOWN
     }
 
-    /**
-     * The old SDK stops charging at the chosen limit itself: MG4Dash's "auto stop"
-     * feature (designed for SWI69) is hidden there.
-     */
-    val nativeChargeLimit: Boolean get() = family == Family.LEGACY
-
     /** Firmware on which MG4Dash was developed and tested. */
     val tested: Boolean get() = gen == Gen.SWI69
 

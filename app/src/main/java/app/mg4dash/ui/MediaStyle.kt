@@ -601,7 +601,7 @@ class MediaStyle private constructor(
         private const val LINE_GAP_DP = 10
         /** Soft: rgba(18, 15, 22, .46) over the picture, the buttons' rounds and the progress in the texts' colour. */
         internal const val SOFT_VEIL = 0x75120F16
-        private const val SOFT_PLAY = .24f
+        internal const val SOFT_PLAY = .24f
         private const val SOFT_SKIP = .10f
         internal const val SOFT_CORNER = .16f
         private const val SOFT_PROGRESS = .88f

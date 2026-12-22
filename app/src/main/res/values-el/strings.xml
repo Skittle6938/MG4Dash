@@ -219,7 +219,7 @@
     <string name="cc_curve_title">ΚΑΤΑΝΑΛΩΣΗ (%1$s)</string>
     <string name="en_power">Ισχύς %1$s kW</string>
     <string name="en_ends_in">λήγει σε %1$d ώ %2$02d</string>
-    <string name="en_no_limit" formatted="false">Χωρίς όριο: φόρτιση έως 100 %.</string>
+    <string name="en_no_limit">Χωρίς όριο</string>
     <string name="en_car_only">Το όριο στάλθηκε μόνο στο αυτοκίνητο</string>
     <string name="en_drive">Οδήγηση</string>
     <string name="en_climate">Κλιματισμός</string>
@@ -1090,6 +1090,7 @@
     <string name="sc_charge_lock">Κλείδωμα φόρτισης</string>
     <string name="sc_wheel_heat">Θερμαινόμενο τιμόνι</string>
     <string name="sc_battery_heat">Προθέρμανση μπαταρίας</string>
+    <string name="sc_charge_limit">Όριο φόρτισης</string>
     <string name="sc_on">Ενεργό</string>
     <string name="sc_off">Ανενεργό</string>
     <string name="sc_active">Ενεργό</string>
@@ -1632,8 +1633,7 @@
     <string name="sr_wh_lux18_sub">Κάλυμμα Luxury</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Πορτοκαλί δαγκάνες</string>
-    <string name="sr_limit_at">όριο %1$d %%</string>
-    <string name="sr_car_stops_at">Το αυτοκίνητο σταματά στο %1$d %%</string>
+    <string name="sr_car_stops_at">Σταματά στο %1$d %%</string>
     <string name="cl_side_hint">Παρατεταμένο πάτημα: αριστεροτίμονο ή δεξιοτίμονο</string>
     <string name="cl_side_title">Θέση οδήγησης</string>
     <string name="cl_lhd">Αριστεροτίμονο</string>

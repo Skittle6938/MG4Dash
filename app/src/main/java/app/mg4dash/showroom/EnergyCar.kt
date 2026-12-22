@@ -9,6 +9,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.view.MotionEvent
 import android.view.View
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,13 +29,16 @@ class EnergyCar(context: Context) : View(context) {
     var body = 0
         set(v) { if (field != v) { field = v; ghost = null; sized = null; load() } }
     var soc = 0f
-    /** Charge limit applied by the car (0: none shown). */
-    var limit = 0
+    /** Charge limit applied by the car (0: none shown): a handle on the battery, slid with a finger ([drag]). */
+    var limit: Int
+        get() = drag.limit ?: 0
+        set(v) { if (limit != v) { drag.show(v.takeIf { it > 0 }, movable = true); invalidate() } }
     var plugged = false
     var charging = false
     var v2l = false
     var heat = false
-    var limitText: (Int) -> String = { "$it %" }
+    /** The limit's figure and what stands out of the battery: the page's text colour (white did not show in light). */
+    private val ink = app.mg4dash.ui.Themes.color(context, app.mg4dash.R.color.text_value)
 
     private var ghost: Bitmap? = null
     private var sized: Bitmap? = null
@@ -47,6 +51,12 @@ class EnergyCar(context: Context) : View(context) {
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val img = Paint(Paint.FILTER_BITMAP_FLAG)
     private var battery = RectF(575f, 520f, 1365f, 574f)
+    /** The battery in view pixels, along which the limit is slid. */
+    private val cells = RectF()
+    val drag = app.mg4dash.ui.LimitDrag(this) {
+        val k = box.width() / 1840f
+        cells.apply { set(box.left + battery.left * k, box.top + battery.top * k, box.left + battery.right * k, box.top + battery.bottom * k) }
+    }
     private var port = floatArrayOf(1580f, 285f)
 
     init {
@@ -62,11 +72,18 @@ class EnergyCar(context: Context) : View(context) {
         invalidate()
     }
 
+    /** The limit's figure, its size in the render's pixels, [k] being the scale it is drawn at. */
+    internal fun labelSize(k: Float): Float = maxOf(29f, app.mg4dash.ui.MinText.PAGE_SP * resources.displayMetrics.scaledDensity / k)
+
     /** The battery's centre and top in view pixels. */
     fun batteryTop(): Pair<Float, Float> { val k = box.width() / 1840f; return (box.left + battery.centerX() * k) to (box.top + battery.top * k) }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); load() }
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null }
+    override fun onVisibilityAggregated(isVisible: Boolean) { super.onVisibilityAggregated(isVisible); if (!isVisible) drag.letGo() }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean = drag.touch(e)
 
     private fun load() {
         if (ghost != null) return
@@ -94,10 +111,14 @@ class EnergyCar(context: Context) : View(context) {
         canvas.save(); canvas.translate(box.left, box.top); canvas.scale(k, k)
         val x0 = battery.left; val x1 = battery.right; val y0 = battery.top; val y1 = battery.bottom; val w = x1 - x0; val h = y1 - y0
         val fill = (soc / 100f).coerceIn(0f, 1f)
-        val lim = if (limit in 1..99) limit / 100f else 0f
+        val stop = drag.held ?: limit; val lim = stop / 100f
         val col = if (v2l) HEAT else ENERGY
         val t = (android.os.SystemClock.uptimeMillis() % 1100L) / 1100f
         val pulse = .65f + .35f * kotlin.math.cos(t * 2 * Math.PI).toFloat()
+        // The limit's handle: its middle, its half width, a dp. The battery leaves it some space
+        val lx = (drag.x - box.left) / k; val half = drag.width / 2 / k; val dp = resources.displayMetrics.density / k
+        canvas.save()
+        if (stop > 0) (half + drag.space / k).let { canvas.clipOutRect(lx - it, y0 - 40, lx + it, y1 + 40) }
         if (heat) {
             glow.color = HEAT; glow.alpha = (140 * pulse).toInt(); glow.maskFilter = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
             canvas.drawRoundRect(x0 - 10, y0 - 10, x1 + 10, y1 + 10, 16f, 16f, glow)
@@ -117,12 +138,16 @@ class EnergyCar(context: Context) : View(context) {
             if (f > 0f) { p.color = col; canvas.drawRoundRect(cx, y0, cx + cw * f, y1, 4f, 4f, p) }
         }
         flow(canvas, x0, y0, x1, y1, n, fill, lim, col)
-        if (lim > 0f) {
-            val lx = x0 + w * lim
-            p.style = Paint.Style.STROKE; p.color = 0xFFFFFFFF.toInt(); p.strokeWidth = 4f; p.strokeCap = Paint.Cap.ROUND
-            canvas.drawLine(lx, y0 - 22, lx, y1 + 12, p)
-            p.style = Paint.Style.FILL; p.textSize = 29f; p.textAlign = Paint.Align.CENTER
-            canvas.drawText(limitText(limit), lx, y1 + 52, p)
+        canvas.restore()
+        if (stop > 0) {
+            p.style = Paint.Style.FILL; p.color = ink
+            canvas.drawRoundRect(lx - half, y0 - 9 * dp, lx + half, y1 + 4 * dp, half, half, p)
+            // Never under the pages' smallest text, however small the car is drawn (it was 8 to 12 px high)
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = labelSize(k)
+            // Its figure alone: the page says what it is (the owner, 22/12). Under the battery's span, clear of the wheels
+            val label = "$stop %"; val side = p.measureText(label) / 2
+            canvas.drawText(label, lx.coerceIn(x0 + side, maxOf(x0 + side, x1 - side)), y1 + 22 + p.textSize * CAPS, p)
         }
         if (heat) {
             p.style = Paint.Style.STROKE; p.color = HEAT; p.strokeWidth = 4.5f; p.strokeCap = Paint.Cap.ROUND
@@ -196,5 +221,7 @@ class EnergyCar(context: Context) : View(context) {
     private companion object {
         const val ENERGY = 0xFF00E676.toInt()
         const val HEAT = 0xFFFF9100.toInt()
+        /** Height of the figures and capitals, of the text's size. */
+        const val CAPS = .72f
     }
 }

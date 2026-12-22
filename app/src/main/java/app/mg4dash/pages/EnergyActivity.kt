@@ -15,7 +15,7 @@ import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.energy.EnergyMonitor
 import app.mg4dash.car.VehicleState
-import app.mg4dash.energy.ChargeGuard
+import app.mg4dash.energy.ChargeLimit
 import app.mg4dash.system.Apps
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.LineChart
@@ -54,7 +54,8 @@ class EnergyActivity : PageActivity() {
     private lateinit var power: TextView
     private lateinit var action: TextView
     private lateinit var limitNote: TextView
-    private lateinit var setLimit: (Int?) -> Unit
+    /** The value on the limit's button, null: no limit on this page ([limitBuilt]). */
+    private var limitValue: TextView? = null
     private lateinit var setCurrent: (Int?) -> Unit
     private lateinit var currentTitle: TextView
     private lateinit var currentRow: android.view.View
@@ -129,11 +130,14 @@ class EnergyActivity : PageActivity() {
 
     private fun LinearLayout.children() = (0 until childCount).map { getChildAt(it) }
 
-    /** Smaller chips whose row is as tall as they are, plus room for the selected outline (26/11: cut at top and bottom). */
-    private fun fitChips(row: LinearLayout, byText: Boolean = false) {
+    /**
+     * Smaller chips whose row is as tall as they are, plus room for the selected outline (26/11: cut at top and bottom).
+     * [side]: their inner margin (dp), narrow for figures that stay on one line ([lines]).
+     */
+    private fun fitChips(row: LinearLayout, byText: Boolean = false, side: Int = 10, lines: Int = 2) {
         row.setPadding(0, kit.dp(2), 0, kit.dp(2)); row.clipToPadding = false; row.clipChildren = false
         // Bigger (04/12), fitted to each chip in every language: two lines where a label is long (the tabs)
-        row.children().forEach { v -> (v as TextView); v.setPadding(kit.dp(10), kit.dp(3), kit.dp(10), kit.dp(3)); app.mg4dash.ui.FitText.apply(v, 20f, 13f, lines = 2); v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(50) } }
+        row.children().forEach { v -> (v as TextView); v.setPadding(kit.dp(side), kit.dp(3), kit.dp(side), kit.dp(3)); app.mg4dash.ui.FitText.apply(v, 20f, 13f, lines = lines); v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { height = kit.dp(50) } }
         // Each chip as wide as its label needs on two lines (a long "since the last charge" next to "Charges"), never under
         // its longest word: the long languages are then not cut
         if (!byText) return
@@ -182,9 +186,14 @@ class EnergyActivity : PageActivity() {
     private var reser: Int? = null
     private var stH = 22; private var stM = 0; private var spH = 6; private var spM = 0
 
-    private val limits = listOf(50, 60, 70, 80, 90, 100)
+    private val limits = ChargeLimit.CHOICES
+    /** Built with the charge limit: the battery may be recognized once the page is open ([renderProps]). */
+    private var limitBuilt = false
     private val v2ls = listOf(20, 30, 40, 50, 60, 70, 80)
     private fun currentLabels() = listOf("6 A", "8 A", "16 A", getString(R.string.en_max))
+    /** In its window or by its handle on the battery. */
+    private fun chooseLimit(percent: Int) { ChargeLimit.set(this, percent); renderLimit(); refreshProps() }
+    private fun pickLimit() { Windows.pick(this, getString(R.string.en_limit), limits.map { "$it %" }, selected = limits.indexOf(prefs.chargeLimit)) { chooseLimit(limits[it]) } }
     private fun chooseCurrent(i: Int) {
         CarProps.setInt(CarProps.ALTNG_CHRG_CRNT, i + 1, "AC current"); refreshProps()
     }
@@ -194,6 +203,7 @@ class EnergyActivity : PageActivity() {
 
     override fun buildBody() {
         prefs = Prefs(this)
+        limitBuilt = ChargeLimit.offered(this)
         // Battery heating while driving (same setting as the SAIC Energy app)
         heating = kit.toggleTile(getString(R.string.en_heating), heat = true) {
             // Write 1 = on, 2 = off (like the SAIC app); reading returns 0 when on
@@ -204,7 +214,7 @@ class EnergyActivity : PageActivity() {
             heating.postDelayed({ refreshProps() }, 3000)
         }.apply { textSize = 18f; setPadding(kit.dp(20), 0, kit.dp(20), 0) }
 
-        energyCar = app.mg4dash.showroom.EnergyCar(this).apply { wheel = app.mg4dash.showroom.CarLook(this@EnergyActivity).wheel; body = app.mg4dash.showroom.CarLook(this@EnergyActivity).version.body; limitText = { getString(R.string.sr_limit_at, it) } }
+        energyCar = app.mg4dash.showroom.EnergyCar(this).apply { wheel = app.mg4dash.showroom.CarLook(this@EnergyActivity).wheel; body = app.mg4dash.showroom.CarLook(this@EnergyActivity).version.body; drag.chosen = { chooseLimit(it) } }
         action = kit.toggleTile("—") { onMainAction() }.apply { textSize = 19f; titleSpacing = .08f; Soft.button(this); if (!simple) Soft.onPage(this) }
         gunLock = kit.toggleTile(getString(R.string.en_gun_unlock)) {
             CarBridge.toggleChargeLock(); gunLock.postDelayed({ refreshProps() }, 1500)
@@ -276,15 +286,10 @@ class EnergyActivity : PageActivity() {
         panel.addView(action, kit.lp(-1, 0, 1.15f))
         manageV2l = board.button(R.string.simple_manage_v2l) { board.driver.select(2) }.apply { visibility = View.GONE }
         panel.addView(manageV2l, kit.lp(-1, 0, 1.15f))
-        if (app.mg4dash.system.Firmware.nativeChargeLimit) {
-            val limit = board.Line(R.string.en_limit) {
-                Windows.pick(this, getString(R.string.en_limit), limits.map { "$it %" }, selected = limits.indexOf(prefs.chargeLimit)) {
-                    ChargeGuard.setLimit(this, limits[it]); refreshProps()
-                }
-            }
+        if (limitBuilt) {
+            val limit = board.Line(R.string.en_limit) { pickLimit() }
             simpleLimit = limit
-            limitTitle = limit.name
-            setLimit = { i -> limit.value.text = i?.let { "${limits[it]} %" } ?: "—" }
+            limitTitle = limit.name; limitValue = limit.value
             panel.addView(limit.view, kit.lp(-1, 0, 1f, t = 10))
         }
         currentTitle = board.label(R.string.en_ac_current, 27f, R.color.text_sub)
@@ -476,24 +481,22 @@ class EnergyActivity : PageActivity() {
         actRow.addView(gunLock, kit.lp(-2, kit.dp(60), l = 10))
         bottom.addView(actRow, kit.lp(-1, -2))
         val chips = kit.row().apply { isBaselineAligned = false }
-        // Charge limit: only where the car applies it itself (old SDK). Elsewhere
-        // (MG4 Standard without the stock limit), the car ignores it, and MG4Dash cannot stop
-        // charging in its place: it is cut when the car is closed (found on 2026-10-18).
-        if (app.mg4dash.system.Firmware.nativeChargeLimit) {
+        // Charge limit: only where the car applies it itself ([ChargeLimit.offered]). The 51 kWh ignores it,
+        // and MG4Dash cannot stop charging in its place: it is cut when the car is closed (found on 2026-10-18).
+        if (limitBuilt) {
             val lim = kit.column()
             val lHead = kit.row()
             limitTitle = sk.label(getString(R.string.en_limit), 16f)
             lHead.addView(limitTitle, kit.lp(0, -2, 1f))
             limitNote = kit.text("", 16f, R.color.text_title)
-            lHead.addView(limitNote)
+            lHead.addView(limitNote, kit.lp(-2, -2, l = 12))
             lim.addView(lHead, kit.lp(-1, -2))
-            val (lRow, lSet) = kit.segmented(limits.map { "$it %" }) { i ->
-                ChargeGuard.setLimit(this, limits[i]); refreshProps()
-            }
-            setLimit = lSet
-            fitChips(lRow); for (i in 0 until lRow.childCount) Soft.onPage(lRow.getChildAt(i))
+            // One button that opens the values, as in the Simple style, not all of them side by side (the owner, 22/12)
+            val (lRow, _) = kit.segmented(listOf("")) { pickLimit() }
+            fitChips(lRow, side = 4, lines = 1)
+            limitValue = (lRow.getChildAt(0) as TextView).also { Soft.onPage(it) }
             lim.addView(lRow, kit.lp(-1, -2, t = 6))
-            chips.addView(lim, kit.lp(0, -2, 1.25f, r = 18))
+            chips.addView(lim, kit.lp(0, -2, 1.5f, r = 18))
         }
         val cur = kit.column()
         currentTitle = sk.label(getString(R.string.en_ac_current), 16f).apply { app.mg4dash.ui.FitText.apply(this, 16f, 12f) }
@@ -503,7 +506,8 @@ class EnergyActivity : PageActivity() {
         val (cRow, cSet) = kit.segmented(currentLabels(), ::chooseCurrent)
         setCurrent = cSet
         currentRow = cRow
-        fitChips(cRow); for (i in 0 until cRow.childCount) Soft.onPage(cRow.getChildAt(i))
+        // One line too: beside the limit, narrow for the Turkish "Maks"
+        fitChips(cRow, side = 4, lines = 1); for (i in 0 until cRow.childCount) Soft.onPage(cRow.getChildAt(i))
         cur.addView(cRow, kit.lp(-1, -2, t = 6))
         chips.addView(cur, kit.lp(0, -2, 1f))
         bottom.addView(chips, kit.lp(-1, -2, t = 12))
@@ -540,11 +544,11 @@ class EnergyActivity : PageActivity() {
         showBattery()
         batteryHint.setOnClickListener { app.mg4dash.cards.CardWindows.battery(this) { showBattery(); carScaleTitles() } }
         // Side bar: under the car, where there is room for it. Bottom bar: beside the charge current's title, or with
-        // the charge limit's column (old SDK, the current's one then too narrow) a line of its own above both
+        // the charge limit's column (the current's one then too narrow) a line of its own above both
         if (app.mg4dash.ui.Dock.vertical(this)) {
             center.addView(batteryHint, android.widget.FrameLayout.LayoutParams(-2, -2)); carHint = batteryHint
             batteryHint.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or_, _ -> if (r - l != or_ - ol) center.post { placeCar(center, bottom) } }
-        } else if (app.mg4dash.system.Firmware.nativeChargeLimit) bottom.addView(batteryHint, bottom.indexOfChild(chips), kit.lp(-2, -2, t = 10).apply { gravity = Gravity.END })
+        } else if (limitBuilt) bottom.addView(batteryHint, bottom.indexOfChild(chips), kit.lp(-2, -2, t = 10).apply { gravity = Gravity.END })
         else curHead.addView(batteryHint, kit.lp(-2, -2, l = 12))
         center.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or_, ob -> if (r - l != or_ - ol || b - t != ob - ot) center.post { placeCar(center, bottom) } }
         // The actions change height (V2L box, limit row): the car is fitted again
@@ -787,6 +791,9 @@ class EnergyActivity : PageActivity() {
     private var heatWantedAt = 0L
 
     private fun renderProps(p: Props) {
+        // The battery has just been recognized, or chosen in its window: the page built again with or without the charge
+        // limit, once no window is open over it
+        if (ChargeLimit.offered(this) != limitBuilt && !isFinishing && !app.mg4dash.ui.Themes.popupOpen(this)) { app.mg4dash.ui.Themes.recreateSmooth(this); return }
         reser = p.reser
         // Right after a touch, the requested state is shown until the battery confirms it (4 s at most):
         // reread too early, the old state brought the button back for a moment
@@ -801,8 +808,7 @@ class EnergyActivity : PageActivity() {
         heating.isEnabled = p.heat != null
         energyCar.heat = heating.isSelected
         if (!simple) heatLine.setBackgroundColor(kit.color(if (heating.isSelected) R.color.accent_heat else R.color.panel_border))
-        val carLimit = CarProps.targetSocPercent(p.target)
-        renderLimit(carLimit)
+        renderLimit(CarProps.targetSocPercent(p.target))
         setCurrent(p.current?.minus(1))
         val on = p.reser == 1 || p.reser == 3
         schedule.isSelected = on
@@ -858,12 +864,12 @@ class EnergyActivity : PageActivity() {
     }
 
     private fun renderLimit(carLimit: Int? = null) {
-        if (!::setLimit.isInitialized) return
+        val value = limitValue ?: return
         // The limit set in the car (stock app, iSMART) prevails: before, the last value
         // chosen in MG4Dash was shown (100 % by default) even if the car was at 80 % (#50)
-        val wanted = carLimit?.takeIf { it in 50..100 }?.also { if (it != prefs.chargeLimit) prefs.chargeLimit = it } ?: prefs.chargeLimit
-        energyCar.limit = if (wanted < 100) wanted else 0
-        setLimit(limits.indexOf(wanted).takeIf { it >= 0 })
+        val wanted = ChargeLimit.shown(this, carLimit)
+        energyCar.limit = wanted
+        value.text = if (simple) "$wanted %" else "$wanted %  ▾"
         if (!simple) limitNote.text = if (wanted >= 100) getString(R.string.en_no_limit) else getString(R.string.sr_car_stops_at, wanted)
     }
 

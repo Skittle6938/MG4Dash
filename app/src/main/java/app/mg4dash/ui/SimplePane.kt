@@ -1,10 +1,7 @@
 package app.mg4dash.ui
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -22,12 +19,12 @@ import androidx.core.content.ContextCompat
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
+import app.mg4dash.energy.ChargeLimit
 import app.mg4dash.energy.EnergyMonitor
 import app.mg4dash.energy.TripLog
 import app.mg4dash.map.NavRepo
 import app.mg4dash.pages.ClimateActivity
 import app.mg4dash.pages.EnergyActivity
-import app.mg4dash.system.Firmware
 import app.mg4dash.system.Prefs
 import app.mg4dash.system.Profiles
 import app.mg4dash.system.TrueSocStore
@@ -383,13 +380,14 @@ class SimplePane(private val a: Activity) {
     private inner class EnergyPage {
         private val soc = kit.text("—", 150f, light = true).apply { gravity = Gravity.CENTER }
         private val range = kit.text("—", 56f)
-        private val bar = LimitBar(a)
+        private val bar = LimitBar(a).apply { drag.chosen = { ChargeLimit.set(a, it) } }
         private val line = kit.text("", 28f, R.color.text_sub).apply { gravity = Gravity.CENTER }
         private val trip = tile(R.string.sh_trip)
         private val cons = tile(R.string.wc_consumption)
         val view = kit.column().apply { isClickable = true; setOnClickListener { a.startActivity(Intent(a, EnergyActivity::class.java)) } }
 
         init {
+            bar.reachedFrom(view)
             view.addView(soc, kit.lp(-1, -2))
             view.addView(kit.row().apply {
                 gravity = Gravity.CENTER
@@ -423,11 +421,12 @@ class SimplePane(private val a: Activity) {
             val pct = TrueSocStore.shownPercent(s)
             soc.put(pct?.let { "$it %" } ?: "— %")
             range.put(s.rangeKm?.let { Units.distText(a, it.toFloat()) } ?: "— ${Units.distUnit(a)}")
-            // The limit only where the car applies it, as on the Energy page
-            val limit = prefs.chargeLimit.takeIf { Firmware.nativeChargeLimit && it in 1..99 }
-            bar.show(pct, limit, VehicleState.isCharging(s.chargeStatus))
+            // The limit where the car has one, as on the Energy page: slid with a finger, so its handle is there at 100 % too
+            val limit = prefs.chargeLimit.takeIf { ChargeLimit.offered(a) }
+            bar.show(pct, limit, VehicleState.isCharging(s.chargeStatus), movable = true)
             val arrival = NavRepo.nav.value?.arrivalBattery
-            line.put(listOfNotNull(limit?.let { a.getString(R.string.sh_limit, it) }, arrival?.let { a.getString(R.string.sh_arrival, it) }).joinToString(" · "))
+            // Both on the line: 100 % gives way to the arrival
+            line.put(listOfNotNull(limit?.takeIf { it < 100 || arrival == null }?.let { a.getString(R.string.sh_limit, it) }, arrival?.let { a.getString(R.string.sh_arrival, it) }).joinToString(" · "))
             line.visibility = if (line.text.isEmpty()) View.GONE else View.VISIBLE
             val t = TripLog.current.value
             trip.second.first.put(t?.let { Units.distText(a, it.km) } ?: "—")
@@ -443,35 +442,4 @@ class SimplePane(private val a: Activity) {
         const val TAB_MIN_SP = 20f
         const val STEP = 110
     }
-}
-
-/** The battery in a 28 dp bar: green, orange below 30 %, red below 15 %, with a line at the charge limit. */
-class LimitBar(context: Context) : View(context) {
-    private val d = resources.displayMetrics.density
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val off = Themes.color(context, R.color.gauge_off)
-    private val mark = Themes.color(context, R.color.text_value)
-    private var soc = 0; private var limit: Int? = null; private var charging = false; private var colour: Int? = null
-
-    /** [tint]: the fill's colour, else the level's. */
-    fun show(soc: Int?, limit: Int?, charging: Boolean, tint: Int? = null) {
-        if (this.soc == (soc ?: 0) && this.limit == limit && this.charging == charging && colour == tint) return
-        this.soc = soc ?: 0; this.limit = limit; this.charging = charging; colour = tint; invalidate()
-    }
-
-    override fun onDraw(c: Canvas) {
-        val h = 28 * d; val top = (height - h) / 2; val w = width.toFloat(); val r = h / 2
-        paint.color = off
-        c.drawRoundRect(0f, top, w, top + h, r, r, paint)
-        if (soc > 0) {
-            paint.color = colour ?: Themes.color(context, when { charging || soc >= 30 -> R.color.accent_energy; soc >= 15 -> R.color.accent_heat; else -> R.color.accent_danger })
-            c.drawRoundRect(0f, top, maxOf(w * soc / 100, h), top + h, r, r, paint)
-        }
-        limit?.let {
-            val x = w * it / 100; paint.color = mark
-            c.drawRoundRect(x - 2 * d, 0f, x + 2 * d, height.toFloat(), 2 * d, 2 * d, paint)
-        }
-    }
-
-    companion object { /** The bar and its line, which is taller. */ const val HEIGHT = 40 }
 }

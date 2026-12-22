@@ -37,6 +37,9 @@ object BatteryStore {
     fun used(c: Context): Int = SharedBattery.used(read(c), copy(c), chosen(c),
         BatteryByVoltage.meanwhile(nmcSeen(c), Prefs.defaultBatteryModel(Firmware.gen)))
 
+    /** A 51 kWh made sure of: shared, chosen by hand or told by the voltage. The one used meanwhile does not count. */
+    fun is51(c: Context): Boolean = SharedBattery.used(read(c), copy(c), chosen(c), meanwhile = 0) == 51
+
     fun mayDetect(c: Context) = SharedBattery.mayDetect(read(c), copy(c), chosen(c))
 
     /**

@@ -219,7 +219,7 @@
     <string name="cc_curve_title">CONSOMMATION (%1$s)</string>
     <string name="en_power">Puissance %1$s kW</string>
     <string name="en_ends_in">fin dans %1$d h %2$02d</string>
-    <string name="en_no_limit" formatted="false">Pas de limite : charge jusqu\'à 100 %.</string>
+    <string name="en_no_limit">Pas de limite</string>
     <string name="en_car_only">Limite transmise à la voiture uniquement</string>
     <string name="en_drive">Conduite</string>
     <string name="en_climate">Climatisation</string>
@@ -1090,6 +1090,7 @@
     <string name="sc_charge_lock">Verrou de prise</string>
     <string name="sc_wheel_heat">Volant chauffant</string>
     <string name="sc_battery_heat">Préchauffage batterie</string>
+    <string name="sc_charge_limit">Limite de charge</string>
     <string name="sc_on">Allumé</string>
     <string name="sc_off">Éteint</string>
     <string name="sc_active">Activé</string>
@@ -1632,7 +1633,6 @@
     <string name="sr_wh_lux18_sub">Enjoliveur Luxury</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Étriers orange</string>
-    <string name="sr_limit_at">limite %1$d %%</string>
     <string name="sr_car_stops_at">La voiture s\'arrête à %1$d %%</string>
     <string name="cl_side_hint">Appui long : conduite à gauche ou à droite</string>
     <string name="cl_side_title">Poste de conduite</string>

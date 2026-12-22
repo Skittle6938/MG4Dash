@@ -219,7 +219,7 @@
     <string name="cc_curve_title">VERBRUIK (%1$s)</string>
     <string name="en_power">Vermogen %1$s kW</string>
     <string name="en_ends_in">klaar over %1$d u %2$02d</string>
-    <string name="en_no_limit" formatted="false">Geen limiet: laadt tot 100 %.</string>
+    <string name="en_no_limit">Geen limiet</string>
     <string name="en_car_only">Limiet alleen naar de auto gestuurd</string>
     <string name="en_drive">Rijden</string>
     <string name="en_climate">Klimaatregeling</string>
@@ -1090,6 +1090,7 @@
     <string name="sc_charge_lock">Laadstekkerslot</string>
     <string name="sc_wheel_heat">Stuurverwarming</string>
     <string name="sc_battery_heat">Batterij voorverwarmen</string>
+    <string name="sc_charge_limit">Laadlimiet</string>
     <string name="sc_on">Aan</string>
     <string name="sc_off">Uit</string>
     <string name="sc_active">Aan</string>
@@ -1632,7 +1633,6 @@
     <string name="sr_wh_lux18_sub">Luxury-afdekking</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Oranje remklauwen</string>
-    <string name="sr_limit_at">limiet %1$d %%</string>
     <string name="sr_car_stops_at">De auto stopt bij %1$d %%</string>
     <string name="cl_side_hint">Lang drukken: links- of rechtsgestuurd</string>
     <string name="cl_side_title">Bestuurdersplaats</string>

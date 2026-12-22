@@ -219,7 +219,7 @@
     <string name="cc_curve_title">CONSUMO (%1$s)</string>
     <string name="en_power">Potencia %1$s kW</string>
     <string name="en_ends_in">termina en %1$d h %2$02d</string>
-    <string name="en_no_limit" formatted="false">Sin límite: carga hasta el 100 %.</string>
+    <string name="en_no_limit">Sin límite</string>
     <string name="en_car_only">Límite enviado solo al coche</string>
     <string name="en_drive">Conducción</string>
     <string name="en_climate">Climatización</string>
@@ -1090,6 +1090,7 @@
     <string name="sc_charge_lock">Bloqueo del cargador</string>
     <string name="sc_wheel_heat">Volante calefactado</string>
     <string name="sc_battery_heat">Precalentar batería</string>
+    <string name="sc_charge_limit">Límite de carga</string>
     <string name="sc_on">Encendido</string>
     <string name="sc_off">Apagado</string>
     <string name="sc_active">Activado</string>
@@ -1632,7 +1633,6 @@
     <string name="sr_wh_lux18_sub">Tapacubos Luxury</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Pinzas naranjas</string>
-    <string name="sr_limit_at">límite %1$d %%</string>
     <string name="sr_car_stops_at">El coche se detiene al %1$d %%</string>
     <string name="cl_side_hint">Pulsación larga: volante a la izquierda o a la derecha</string>
     <string name="cl_side_title">Puesto de conducción</string>

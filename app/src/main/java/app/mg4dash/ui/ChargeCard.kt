@@ -165,7 +165,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         if (s.kind == ChargeKind.V2L) return s.v2lStop?.let { a.getString(R.string.chg_v2l_stops_at, it) }
         val min = car.chargeRemainMin?.takeIf { VehicleState.isCharging(car.chargeStatus) && it in 1..2000 } ?: return null
         val at = ChargeText.time(a, System.currentTimeMillis() + min * 60_000L)
-        return a.getString(R.string.chg_end_at, app.mg4dash.energy.ChargeLog.limitOf(s) ?: 100, at)
+        return a.getString(R.string.chg_end_at, app.mg4dash.energy.ChargeLog.limitOf(a, s) ?: 100, at)
     }
 
     private fun spanUnit(v: String, unit: String, ratio: Float): CharSequence = android.text.SpannableString(v + unit).apply {

@@ -15,13 +15,13 @@ import app.mg4dash.R
 import app.mg4dash.car.VehicleState
 import app.mg4dash.climate.IceAlert
 import app.mg4dash.energy.ChargeKind
+import app.mg4dash.energy.ChargeLimit
 import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.ChargeSession
 import app.mg4dash.map.NavRepo
 import app.mg4dash.pages.EnergyActivity
 import app.mg4dash.shortcuts.Shortcuts
 import app.mg4dash.system.Clock
-import app.mg4dash.system.Firmware
 import app.mg4dash.system.Prefs
 import app.mg4dash.system.TrueSocStore
 import app.mg4dash.system.Units
@@ -152,7 +152,7 @@ class SimpleSlot(private val a: Activity) {
         private val pct = one(128f, light = true)
         private val kw = one(56f, light = true)
         private val kwUnit = one(28f, R.color.text_sub).apply { text = "kW" }
-        private val bar = LimitBar(a)
+        private val bar = LimitBar(a).apply { drag.chosen = { ChargeLimit.set(a, it) } }
         private val line = one(30f, R.color.text_sub)
         private val button = kit.text("", 32f).apply {
             gravity = Gravity.CENTER; isClickable = true; isFocusable = true; background = GradientDrawable()
@@ -180,6 +180,7 @@ class SimpleSlot(private val a: Activity) {
             addView(line, kit.lp(-1, -2, t = 10))
             gap()
             addView(button, kit.lp(-1, kit.dp(96)))
+            bar.reachedFrom(this)
         }
 
         fun render(s: VehicleState, live: ChargeSession?) {
@@ -191,8 +192,9 @@ class SimpleSlot(private val a: Activity) {
             pct.put(soc?.let { "$it %" } ?: "— %")
             kw.put(if (flows) ChargeText.kw(live!!.points.lastOrNull()?.kw) else "")
             kwUnit.visibility = if (flows) View.VISIBLE else View.GONE
-            val limit = (live?.let { ChargeLog.limitOf(it) } ?: prefs.chargeLimit.takeIf { Firmware.nativeChargeLimit && !v2l })?.takeIf { it in 1..99 }
-            bar.show(soc, if (v2l) live?.v2lStop else limit, !v2l, if (v2l) kit.color(R.color.accent_heat) else null)
+            // As on the pane's Energy page; during V2L, the V2L's own stop, which is not changed here
+            val limit = prefs.chargeLimit.takeIf { ChargeLimit.offered(a) && !v2l }
+            bar.show(soc, if (v2l) live?.v2lStop else limit, !v2l, if (v2l) kit.color(R.color.accent_heat) else null, movable = !v2l)
             val min = s.chargeRemainMin?.takeIf { VehicleState.isCharging(s.chargeStatus) && it in 1..2000 }
             line.put(when {
                 live?.kind == ChargeKind.V2L -> live.v2lStop?.let { a.getString(R.string.chg_v2l_stops_at, it) }

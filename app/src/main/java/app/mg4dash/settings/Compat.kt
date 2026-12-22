@@ -99,6 +99,7 @@ object Compat {
             appendLine("Cruise: shown ${s.cruiseMode ?: "—"}, car ${app.mg4dash.car.DriveSettings.cruiseRaw() ?: "—"}")
             appendLine("One pedal: ${CarBridge.onePedalText()}")
             appendLine("Towing: ${CarBridge.towingText()}")
+            appendLine("Charge limit: ${app.mg4dash.energy.ChargeLimit.report(a)}")
             appendLine("Theme night: ${app.mg4dash.ui.Themes.nightReport(a)}")
             appendLine("Heating: config seat=${seatCfg ?: "—"} wheel=${wheelCfg ?: "—"}; props seatL=${hv(0x15402513)} seatR=${hv(0x15402514)} wheel=${hv(0x1540253a)}; ${CarBridge.heatDeclaredText(a)}")
             // Equipment declared by the car (stock climate and charge apps' configuration bytes, read by MG4Control):

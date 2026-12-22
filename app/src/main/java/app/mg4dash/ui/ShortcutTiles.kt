@@ -8,6 +8,7 @@ import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.DriveSettings
 import app.mg4dash.car.VehicleState
+import app.mg4dash.energy.ChargeLimit
 import app.mg4dash.system.AidSwitch
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
@@ -31,6 +32,8 @@ object ShortcutTiles {
         ONE_PEDAL("one_pedal", R.drawable.ic_sc_one_pedal, R.string.sc_one_pedal),
         CLIMATE("climate", R.drawable.ic_sc_clim, R.string.sc_clim),
         BATTERY_HEAT("battery_heat", R.drawable.ic_sc_battery_heat, R.string.sc_battery_heat),
+        /** The charge limit (#250), where the car has one ([ChargeLimit.offered]): a touch opens its values. */
+        CHARGE_LIMIT("charge_limit", R.drawable.ic_sc_charge_limit, R.string.sc_charge_limit),
         /** Heated seats (#162): their level, a touch steps it down as the car does (off → 3 → 2 → 1 → off). */
         SEAT_HEAT_L("seat_heat_l", R.drawable.ic_seat_heat_0, R.string.pf_seat_left),
         SEAT_HEAT_R("seat_heat_r", R.drawable.ic_seat_heat_0, R.string.pf_seat_right),
@@ -146,6 +149,7 @@ object ShortcutTiles {
             Tile.CLIMATE -> climate(context, s)
             // DRVNG_PTC_HEAT: read 0 = on, 1 = off (found on the car on 2026-10-15)
             Tile.BATTERY_HEAT -> onOff(CarProps.getInt(CarProps.DRVNG_PTC_HEAT)?.let { if (it in 0..1) it == 0 else null })
+            Tile.CHARGE_LIMIT -> limit(if (ChargeLimit.offered(context)) ChargeLimit.read()?.let { ChargeLimit.shown(context, it) } else null)
             // Equipped cars only (#162): the home's heating buttons' rule, and the car's reading
             Tile.SEAT_HEAT_L -> if (!CarBridge.seatsShown(context)) Shown("", false, false) else seat(context, s.seatHeatL)
             Tile.SEAT_HEAT_R -> if (!CarBridge.seatsShown(context)) Shown("", false, false) else seat(context, s.seatHeatR)
@@ -191,20 +195,29 @@ object ShortcutTiles {
         else -> Shown(context.getString(R.string.level_n, level), true, level = level)
     }
 
+    /** The charge limit's tile: the % at which the car stops, also its level; unavailable if [percent] is not known. */
+    internal fun limit(percent: Int?): Shown = if (percent == null) Shown("", false, false) else Shown("$percent %", false, level = percent)
+
+    /** The charge limit chosen in the tile's box: sent, and the state to show at once (held until the car gives it back). */
+    fun setLimit(context: Context, percent: Int): Shown {
+        ChargeLimit.set(context, percent)
+        return hold(Tile.CHARGE_LIMIT, limit(percent))
+    }
+
     /** The heated seat's level after a touch: the car's step goes down, off → 3 → 2 → 1 → off. */
     internal fun nextSeatHeat(level: Int): Int = (level + 3) % 4
 
     /**
      * Tile lit in the theme's accent colour (14/11, mockup A): what it switches is on / active, ESP active
      * included (unlike [Shown.inverted], which marks the unusual state for the icons). Padlocks: locked. Android Auto:
-     * connected. Levels (drive mode, regeneration) and actions (switch off, screen off) are never lit.
+     * connected. Levels (drive mode, regeneration, charge limit) and actions (switch off, screen off) are never lit.
      */
     fun lit(tile: Tile, s: Shown?): Boolean {
         if (s == null || !s.available || s.state.isEmpty() || s.disabled) return false
         return when (tile) {
             Tile.ESP, Tile.DOORS -> !s.inverted
             Tile.AIDS -> s.level != 0
-            Tile.MODE, Tile.REGEN, Tile.POWER, Tile.SCREEN, Tile.PROFILE -> false
+            Tile.MODE, Tile.REGEN, Tile.CHARGE_LIMIT, Tile.POWER, Tile.SCREEN, Tile.PROFILE -> false
             else -> s.inverted
         }
     }
@@ -215,6 +228,8 @@ object ShortcutTiles {
      */
     fun word(context: Context, tile: Tile, s: Shown?): String = when {
         tile in STEPS && s != null && s.available && s.state.isNotEmpty() -> s.state
+        // "80 %" alone would not say what it is
+        tile == Tile.CHARGE_LIMIT && s?.available == true && s.level != null -> context.getString(R.string.chg_limit_chip, s.level)
         else -> s?.label ?: context.getString(tile.label)
     }
     private val STEPS = setOf(Tile.MODE, Tile.CRUISE, Tile.LANE, Tile.PROFILE)
@@ -322,7 +337,7 @@ object ShortcutTiles {
 
     /**
      * Touch on [tile] showing [shown]; returns the state to show at once (held until the car confirms it).
-     * The aids (their list) and the switch off (refused while driving) are handled by the menu.
+     * The aids (their list), the charge limit (its values) and the switch off (refused while driving) are handled by the menu.
      */
     fun act(activity: Context, tile: Tile, shown: Shown?): Shown? {
         val s = CarBridge.state.value
@@ -403,7 +418,7 @@ object ShortcutTiles {
                 AidSwitch.step(activity, a) { holds.remove(tile) }
                 return held
             }
-            Tile.POWER, Tile.AIDS -> {}
+            Tile.POWER, Tile.AIDS, Tile.CHARGE_LIMIT -> {}
         }
         return next?.let { hold(tile, it) }
     }

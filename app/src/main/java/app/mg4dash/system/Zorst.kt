@@ -144,7 +144,7 @@ object Zorst {
 
     // ── Settings just sent: shown at once, for [HOLD_MS] at most, until a STATE confirms them ──
 
-    /** How long a setting sent stays shown without MG4Zorst's confirmation (Marc: one second). */
+    /** How long a setting sent stays shown without MG4Zorst's confirmation (the owner's choice: one second). */
     const val HOLD_MS = 1_000L
     private class Held(val value: (State) -> State, val confirmed: (State) -> Boolean, val at: Long)
     private val held = LinkedHashMap<String, Held>()

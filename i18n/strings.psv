@@ -217,7 +217,7 @@ en_recent|RECENT CONSUMPTION (%1$s)|CONSO RÉCENTE (%1$s)|VERBRAUCH (%1$s)|CONSU
 cc_curve_title|CONSUMPTION (%1$s)|CONSOMMATION (%1$s)|VERBRAUCH (%1$s)|CONSUMO (%1$s)|CONSUMO (%1$s)|VERBRUIK (%1$s)|TÜKETİM (%1$s)|SPOTŘEBA (%1$s)|ΚΑΤΑΝΑΛΩΣΗ (%1$s)
 en_power|Power %1$s kW|Puissance %1$s kW|Leistung %1$s kW|Potencia %1$s kW|Potenza %1$s kW|Vermogen %1$s kW|Güç %1$s kW|Výkon %1$s kW|Ισχύς %1$s kW
 en_ends_in|ends in %1$d h %2$02d|fin dans %1$d h %2$02d|fertig in %1$d h %2$02d|termina en %1$d h %2$02d|termina tra %1$d h %2$02d|klaar over %1$d u %2$02d|%1$d sa %2$02d içinde biter|konec za %1$d h %2$02d|λήγει σε %1$d ώ %2$02d
-en_no_limit|No limit: charges to 100 %.|Pas de limite : charge jusqu'à 100 %.|Kein Limit: lädt bis 100 %.|Sin límite: carga hasta el 100 %.|Nessun limite: ricarica fino al 100 %.|Geen limiet: laadt tot 100 %.|Sınır yok: %100'e kadar şarj eder.|Bez limitu: nabíjí na 100 %.|Χωρίς όριο: φόρτιση έως 100 %.
+en_no_limit|No limit|Pas de limite|Kein Limit|Sin límite|Nessun limite|Geen limiet|Sınır yok|Bez limitu|Χωρίς όριο
 en_car_only|Limit sent to the car only|Limite transmise à la voiture uniquement|Limit nur an das Fahrzeug übermittelt|Límite enviado solo al coche|Limite inviato solo all'auto|Limiet alleen naar de auto gestuurd|Sınır yalnızca araca gönderildi|Limit odeslán pouze do vozidla|Το όριο στάλθηκε μόνο στο αυτοκίνητο
 en_drive|Driving|Conduite|Fahren|Conducción|Guida|Rijden|Sürüş|Jízda|Οδήγηση
 en_climate|Climate control|Climatisation|Klimaanlage|Climatización|Climatizzazione|Klimaatregeling|Klima|Klimatizace|Κλιματισμός
@@ -1088,6 +1088,7 @@ sc_doors|Doors|Portes|Türen|Puertas|Porte|Deuren|Kapılar|Dveře|Πόρτες
 sc_charge_lock|Charge lock|Verrou de prise|Ladesteckersperre|Bloqueo del cargador|Blocco presa|Laadstekkerslot|Şarj kilidi|Zámek nabíjení|Κλείδωμα φόρτισης
 sc_wheel_heat|Heated wheel|Volant chauffant|Lenkradheizung|Volante calefactado|Volante riscaldato|Stuurverwarming|Isıtmalı direksiyon|Vyhřívání volantu|Θερμαινόμενο τιμόνι
 sc_battery_heat|Battery preheat|Préchauffage batterie|Batterievorheizung|Precalentar batería|Preriscaldamento batteria|Batterij voorverwarmen|Batarya ön ısıtma|Předehřev baterie|Προθέρμανση μπαταρίας
+sc_charge_limit|Charge limit|Limite de charge|Ladelimit|Límite de carga|Limite ricarica|Laadlimiet|Şarj sınırı|Limit nabití|Όριο φόρτισης
 sc_on|On|Allumé|An|Encendido|Acceso|Aan|Açık|Zapnuto|Ενεργό
 sc_off|Off|Éteint|Aus|Apagado|Spento|Uit|Kapalı|Vypnuto|Ανενεργό
 sc_active|On|Activé|An|Activado|Attivo|Aan|Açık|Zapnuto|Ενεργό
@@ -1632,8 +1633,7 @@ sr_wh_lux18|18″ alloy|18″ alliage|18″ Alu|18″ aleación|18″ lega|18″
 sr_wh_lux18_sub|Luxury cover|Enjoliveur Luxury|Luxury Abdeckung|Tapacubos Luxury|Copricerchio Luxury|Luxury-afdekking|Luxury kapağı|Kryt Luxury|Κάλυμμα Luxury
 sr_wh_xp18|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower|18″ XPower
 sr_wh_xp18_sub|Orange callipers|Étriers orange|Orange Bremssättel|Pinzas naranjas|Pinze arancioni|Oranje remklauwen|Turuncu kaliperler|Oranžové třmeny|Πορτοκαλί δαγκάνες
-sr_limit_at|limit %1$d %%|limite %1$d %%|Grenze %1$d %%|límite %1$d %%|limite %1$d %%|limiet %1$d %%|sınır %%%1$d|limit %1$d %%|όριο %1$d %%
-sr_car_stops_at|The car stops at %1$d %%|La voiture s'arrête à %1$d %%|Das Auto stoppt bei %1$d %%|El coche se detiene al %1$d %%|L'auto si ferma al %1$d %%|De auto stopt bij %1$d %%|Araç %%%1$d'de durur|Auto se zastaví na %1$d %%|Το αυτοκίνητο σταματά στο %1$d %%
+sr_car_stops_at|The car stops at %1$d %%|La voiture s'arrête à %1$d %%|Das Auto stoppt bei %1$d %%|El coche se detiene al %1$d %%|L'auto si ferma al %1$d %%|De auto stopt bij %1$d %%|Araç %%%1$d'de durur|Auto se zastaví na %1$d %%|Σταματά στο %1$d %%
 cl_side_hint|Long press: left- or right-hand drive|Appui long : conduite à gauche ou à droite|Lange drücken: Links- oder Rechtslenker|Pulsación larga: volante a la izquierda o a la derecha|Pressione lunga: guida a sinistra o a destra|Lang drukken: links- of rechtsgestuurd|Uzun bas: soldan veya sağdan direksiyon|Dlouhé podržení: řízení vlevo nebo vpravo|Παρατεταμένο πάτημα: αριστεροτίμονο ή δεξιοτίμονο
 cl_side_title|Driving position|Poste de conduite|Fahrerplatz|Puesto de conducción|Posto di guida|Bestuurdersplaats|Sürüş konumu|Místo řidiče|Θέση οδήγησης
 cl_lhd|Left-hand drive|Conduite à gauche|Linkslenker|Volante a la izquierda|Guida a sinistra|Linksgestuurd|Soldan direksiyon|Řízení vlevo|Αριστεροτίμονο

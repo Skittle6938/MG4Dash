@@ -219,7 +219,7 @@
     <string name="cc_curve_title">VERBRAUCH (%1$s)</string>
     <string name="en_power">Leistung %1$s kW</string>
     <string name="en_ends_in">fertig in %1$d h %2$02d</string>
-    <string name="en_no_limit" formatted="false">Kein Limit: lädt bis 100 %.</string>
+    <string name="en_no_limit">Kein Limit</string>
     <string name="en_car_only">Limit nur an das Fahrzeug übermittelt</string>
     <string name="en_drive">Fahren</string>
     <string name="en_climate">Klimaanlage</string>
@@ -1090,6 +1090,7 @@
     <string name="sc_charge_lock">Ladesteckersperre</string>
     <string name="sc_wheel_heat">Lenkradheizung</string>
     <string name="sc_battery_heat">Batterievorheizung</string>
+    <string name="sc_charge_limit">Ladelimit</string>
     <string name="sc_on">An</string>
     <string name="sc_off">Aus</string>
     <string name="sc_active">An</string>
@@ -1632,7 +1633,6 @@
     <string name="sr_wh_lux18_sub">Luxury Abdeckung</string>
     <string name="sr_wh_xp18">18″ XPower</string>
     <string name="sr_wh_xp18_sub">Orange Bremssättel</string>
-    <string name="sr_limit_at">Grenze %1$d %%</string>
     <string name="sr_car_stops_at">Das Auto stoppt bei %1$d %%</string>
     <string name="cl_side_hint">Lange drücken: Links- oder Rechtslenker</string>
     <string name="cl_side_title">Fahrerplatz</string>

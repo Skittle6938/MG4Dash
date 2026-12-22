@@ -267,7 +267,7 @@ class ZorstTest {
         idle(10)
         assertTrue("rebuilt once the touch is over", slider(z) !== sl && slider(z) != null)
     }
-    /** 14/12 (Marc): a setting sent is shown at once and held a second until MG4Zorst confirms it, for every setting. */
+    /** 14/12 (the owner): a setting sent is shown at once and held a second until MG4Zorst confirms it, for every setting. */
     @Test fun settingsSentAreHeldASecondUntilConfirmed() {
         data class Case(val name: String, val send: () -> Unit, val read: (Zorst.State) -> Any, val wanted: Any, val confirm: (Intent) -> Unit)
         val cases = listOf(

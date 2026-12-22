@@ -12,6 +12,7 @@ import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
 import app.mg4dash.energy.ChargeKind
+import app.mg4dash.energy.ChargeLimit
 import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.ChargePlaces
 import app.mg4dash.energy.ChargeSession
@@ -280,7 +281,7 @@ class ChargeActivity : PageActivity() {
         }
         headPlace.text = s?.let { ChargeLog.placeTitle(it) }?.let { "📍 $it" } ?: ""
         // Limit: only where the car applies it itself, and changed here (the test car has none, 01/12/2026)
-        val limit = s?.let { ChargeLog.limitOf(it) }
+        val limit = s?.let { ChargeLog.limitOf(this, it) }
         limitChip.visibility = if (live && limit != null) View.VISIBLE else View.GONE
         limitChip.text = getString(R.string.chg_limit_chip, limit ?: 100)
         priceChip.visibility = if (s != null && s.kind != ChargeKind.V2L) View.VISIBLE else View.GONE
@@ -344,7 +345,7 @@ class ChargeActivity : PageActivity() {
         } else {
             val remain = car.chargeRemainMin?.takeIf { live && VehicleState.isCharging(car.chargeStatus) && it in 1..2000 }
             if (live) tiles[4].set(getString(R.string.chg_t_end), remain?.let { ChargeText.time(this, System.currentTimeMillis() + it * 60_000L) } ?: "—",
-                remain?.let { getString(R.string.chg_limit_in, ChargeLog.limitOf(s) ?: 100, ChargeText.minutes(this, it.toLong())) } ?: VehicleState.chargeStatusLabel(car.chargeStatus))
+                remain?.let { getString(R.string.chg_limit_in, ChargeLog.limitOf(this, s) ?: 100, ChargeText.minutes(this, it.toLong())) } ?: VehicleState.chargeStatusLabel(car.chargeStatus))
             else tiles[4].set(getString(R.string.chg_t_ended), ChargeText.time(this, s.end), s.stopReason?.let { stopReason(it) } ?: ChargeText.socRange(s))
             tiles[5].set(getString(R.string.chg_t_cost), ChargeText.cost(this, s), s.pricePerKwh?.let { ChargeText.perKwh(it) } ?: getString(R.string.chg_price_ask))
         }
@@ -369,12 +370,12 @@ class ChargeActivity : PageActivity() {
         4 -> getString(R.string.sr_voltage); 5 -> getString(R.string.sr_other); else -> null
     }?.let { getString(R.string.en_stop_reason, it) }
 
-    /** The charge limit, where the car applies it itself (old SDK; elsewhere no limit is shown). */
+    /** The charge limit, where the car applies it itself (elsewhere no limit is shown). */
     private fun pickLimit() {
-        if (!app.mg4dash.system.Firmware.nativeChargeLimit) return
-        val limits = listOf(50, 60, 70, 80, 90, 100)
+        if (!ChargeLimit.offered(this)) return
+        val limits = ChargeLimit.CHOICES
         app.mg4dash.ui.Windows.pick(this, getString(R.string.en_limit) + (if (app.mg4dash.system.TrueSocStore.on) " " + getString(R.string.tsoc_car_suffix) else ""), limits.map { "$it %" }, selected = limits.indexOf(shown?.limit ?: prefs.chargeLimit)) { i ->
-            app.mg4dash.energy.ChargeGuard.setLimit(this, limits[i])
+            ChargeLimit.set(this, limits[i])
         }
     }
 }

@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
+import app.mg4dash.energy.ChargeLimit
 import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.EnergyMonitor
 import app.mg4dash.energy.TripLog
@@ -22,6 +23,7 @@ import app.mg4dash.media.MediaHub
 import app.mg4dash.system.Apps
 import app.mg4dash.system.Prefs
 import app.mg4dash.weather.WeatherRepo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
@@ -89,6 +91,9 @@ class SimpleHome(private val a: AppCompatActivity) {
                 launch { NavRepo.nav.collect { slot.render(it); pane.render(CarBridge.state.value) } }
                 launch { TripLog.current.collect { pane.render(CarBridge.state.value) } }
                 launch { EnergyMonitor.sinceStart.collect { pane.render(CarBridge.state.value) } }
+                // The charge limit, wherever it was changed: on either battery here, a tile, the stock app
+                launch { ChargeLimit.known.collect { val s = CarBridge.state.value; pane.render(s); slot.render(s, ChargeLog.live.value) } }
+                launch(Dispatchers.IO) { ChargeLimit.follow(a) }
                 launch { MediaHub.now.collect { renderMedia(it) } }
                 launch { mediaLyrics?.follow() }
                 launch { WeatherRepo.shown.collect { weather() } }

@@ -144,7 +144,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
     /**
      * A touch on [tile] outside the menu (the Simple home's shortcuts, #243), as on the menu itself: the driving aids'
-     * list and the question before a radio is cut come in the same boxes, without the menu. [onNow]: the state to show
+     * list, the charge limit's values and the question before a radio is cut come in the same boxes, without the menu. [onNow]: the state to show
      * at once. Nothing for a tile the car does not answer for.
      */
     fun touch(activity: Activity, tile: Tile, shown: ShortcutTiles.Shown?, onNow: (ShortcutTiles.Shown) -> Unit) {
@@ -152,7 +152,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         val cuts = ShortcutTiles.radio(tile)?.takeIf { shown.inverted }?.let { app.mg4dash.system.Radios.cuts(activity, it) }.orEmpty()
         when {
             tile == Tile.POWER -> powerOff(activity) { sent -> if (!sent) Toasts.show(activity, R.string.power_off_driving) }
-            tile == Tile.AIDS || cuts.isNotEmpty() -> {
+            tile == Tile.AIDS || tile == Tile.CHARGE_LIMIT || cuts.isNotEmpty() -> {
                 lastShown[tile] = shown
                 panel = Panel(activity, activity, activity.window.decorView as ViewGroup, boxOnly = true).also { it.openBox(tile, cuts, onNow) }
             }
@@ -436,6 +436,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             when (tile) {
                 Tile.POWER -> requestPowerOff()
                 Tile.AIDS -> aidsBox()
+                Tile.CHARGE_LIMIT -> if (lastShown[tile]?.available == true) limitBox()
                 // Switching off what a phone, Android Auto or CarPlay uses: said first (#217)
                 // Asked in the menu's own window: it may be open over another app (Android Auto…)
                 Tile.WIFI, Tile.BLUETOOTH -> {
@@ -450,12 +451,42 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
         /** Tests: a touch on [tile] showing [shown]. */
         @androidx.annotation.VisibleForTesting internal fun touchForTest(tile: Tile, shown: ShortcutTiles.Shown) { lastShown[tile] = shown; touched(tile) }
 
-        /** [touch]'s box: the driving aids' list, or what switching a radio off will cut. */
+        /** [touch]'s box: the driving aids' list, the charge limit's values, or what switching a radio off will cut. */
         fun openBox(tile: Tile, cuts: List<String>, onNow: (ShortcutTiles.Shown) -> Unit) {
             this.onNow = onNow
-            if (tile == Tile.AIDS) aidsBox() else radioBox(tile, cuts)
+            when (tile) { Tile.AIDS -> aidsBox(); Tile.CHARGE_LIMIT -> limitBox(); else -> radioBox(tile, cuts) }
         }
         private var onNow: ((ShortcutTiles.Shown) -> Unit)? = null
+
+        /** The charge limit (#250): its values side by side, the car's lit; a touch sends one and closes the box. */
+        private fun limitBox() {
+            val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            // What is sent to the car stays in the car's %: said while True SOC is on, as on the Energy page
+            box.addView(boxTitle(R.string.sc_charge_limit).apply { if (app.mg4dash.system.TrueSocStore.on) append(" " + ctx.getString(R.string.tsoc_car_suffix)) },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = kit.dp(20) })
+            val now = lastShown[Tile.CHARGE_LIMIT]?.level
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            app.mg4dash.energy.ChargeLimit.CHOICES.forEachIndexed { i, percent ->
+                val on = percent == now
+                row.addView(TextView(ctx).apply {
+                    text = "$percent %"; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); maxLines = 1
+                    setTextColor(if (on) accentText else c(R.color.text_value))
+                    background = GradientDrawable().apply {
+                        setColor(if (on) Soft.lit(ctx, accentTint) else c(R.color.button_idle)); corners(ctx, kit.dp(18).toFloat(), Soft.BUTTON)
+                        if (on) edge(ctx, kit.dp(2), accentBorder)
+                    }
+                    setOnClickListener { closeBox(); limitChosen(percent) }
+                }, LinearLayout.LayoutParams(0, kit.dp(84), 1f).apply { if (i > 0) leftMargin = kit.dp(12) })
+            }
+            box.addView(row, LinearLayout.LayoutParams(-1, -2))
+            box.addView(buttons(boxButton(R.string.sc_close) { closeBox() }), LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(22) })
+            showBox(box, 1000)
+        }
+
+        private fun limitChosen(percent: Int) {
+            val now = ShortcutTiles.setLimit(ctx, percent)
+            lastShown[Tile.CHARGE_LIMIT] = now; tileViews[Tile.CHARGE_LIMIT]?.show(now); onNow?.invoke(now)
+        }
 
         /** Switching off a radio something uses: what will be cut, then Cancel / Turn off. */
         private fun radioBox(tile: Tile, cuts: List<String>) {

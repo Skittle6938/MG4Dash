@@ -65,7 +65,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 <details>
 <summary>What differs between firmwares, and how to help support yours</summary>
 
-- **Charge limit**: shown only where the car applies it itself. MG4Dash cannot stop a charge for the car: it is shut down when the car is locked.
+- **Charge limit** (40 to 100 %): on every firmware, for the 64 and 77 kWh cars. A 51 kWh car ignores it, so it is hidden there. MG4Dash cannot stop a charge for the car: it is shut down when the car is locked.
 - **Connection bars** (mobile network) need a readable T-box, so they are missing on older firmwares.
 - **Old firmwares** (SWI68, SWI133, SWI165): the stock launcher opens its own climate screen; MG4Dash can come back in front of it (climate card options).
 - **MG4Radio** replaces the stock radio. On SWI69 it installs over it. On SWI68, SWI133 and SWI165 R11, where the stock radio is another app, it takes its place by itself from 1.6.5-beta.20 on: the top bar, the cluster and the steering wheel then show and control MG4Radio, and the screen asks once for a restart. Its setting *Replace the stock radio* turns this off, and uninstalling it puts the stock radio back. Where it does not know the car's radio, it runs beside it, and MG4Dash switches it off in maintenance mode. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
@@ -282,7 +282,7 @@ The **bar** can be vertical on the driver's side (default), forced left or right
 
 Slide one finger down from the very top of the screen. The panel follows the finger, over every MG4Dash screen and over other apps, Android Auto included. Slide it back up or touch beside it to close it.
 
-- Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, heated wheel, left and right heated seats (with their level), doors, charge lock, V2L, lane keeping and ACC / TJA (one icon per mode, on cars that have them), screen off, profile, speed cameras, Wi-Fi, Bluetooth, towing mode (cars with parking sensors) and the engine sound of MG4Zorst when it is installed. Tiles the car does not support are not offered.
+- Each tile sends one command and shows the car's state: rear fog light, switch the car off (refused while driving), ESP, driving aids, rear defrost, drive mode, and to add: regeneration, one pedal, climate, battery preheat, charge limit (64 and 77 kWh cars), heated wheel, left and right heated seats (with their level), doors, charge lock, V2L, lane keeping and ACC / TJA (one icon per mode, on cars that have them), screen off, profile, speed cameras, Wi-Fi, Bluetooth, towing mode (cars with parking sensors) and the engine sound of MG4Zorst when it is installed. Tiles the car does not support are not offered.
 - **Long press** the menu to choose its tiles. In this edit mode, the brightness bar is a tile of its own: touch it to hide or show the bar.
 - **Screen brightness** under the tiles, with **AUTO** (see [brightness](#look-themes-colours-and-brightness)).
 - Settings › **Home** › *Shortcuts menu* (on by default, shown with *Advanced* on, the same for all profiles) also hides MG's fog light button with an overlay, from the head unit's next start, and gives its corner back to the bar.
@@ -355,7 +355,9 @@ A camp mode for when you are away or sleeping in the car: long press the climate
 
 ![Energy page](docs/screenshots/energy.png)
 
-A see-through car with its battery at its real place, filling with the charge. Battery heating sits right above it, and the charge port and cable light up when plugged in. Around it: charging (start / stop, charge limit where the car applies it, current, time left, cable lock), scheduled charging, V2L (with what is left before the automatic stop), and consumption by period with the share of driving, climate, battery heating and accessories.
+A see-through car with its battery at its real place, filling with the charge. Battery heating sits right above it, and the charge port and cable light up when plugged in. Around it: charging (start / stop, charge limit on 64 and 77 kWh cars, current, time left, cable lock), scheduled charging, V2L (with what is left before the automatic stop), and consumption by period with the share of driving, climate, battery heating and accessories.
+
+The charge limit also has a handle on the battery: slide it with a finger, a bubble shows the value, and it is sent when the finger leaves. The battery of the **Simple** home has the same handle.
 
 The **battery** line under the car estimates the battery's health: while driving, MG4Dash measures the energy taken from the battery against the drop in %, and from a 15 % drop gives a dated measurement of the usable capacity. Its window (tap that line) sets the battery model and your own capacity when new. This is an estimate, not an official measurement. MG4Dash recognises the battery (51, 64 or 77 kWh) by itself from the pack voltage at rest, and shares it with MG4Link; choosing a model by hand in either app changes it in the other. *Reset the estimate* starts the health measurement again.
 
