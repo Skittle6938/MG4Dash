@@ -19,12 +19,14 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class AirDirectionSettleTest {
     private val sent = CopyOnWriteArrayList<Int>()
+    /** The other tests share this car: AUTO left on hid the fan bar they touch. */
+    private val before = CarBridge.state.value
 
     @Before fun hook() {
         CarBridge.resetDirectionForTest()
         CarBridge.testDirectionSent = { sent += it }
     }
-    @After fun unhook() { CarBridge.testDirectionSent = null; CarBridge.resetDirectionForTest() }
+    @After fun unhook() { CarBridge.testDirectionSent = null; CarBridge.resetDirectionForTest(); CarBridge.testState { before } }
 
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
     private fun touch(v: Int) = CarBridge.setFanDirection(v)

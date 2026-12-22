@@ -81,6 +81,7 @@ class ClimateTouchZoneTest {
     @Test fun fanGaugeHoldAndTap() {
         val a = home(0, "home_layout", "full", "tl=climate;tc=map;tr=media;bl=energy;bc=hourly,daily;br=trip,power,phone")
         val g = a.findViewById<app.mg4dash.ui.SegmentedGauge>(R.id.fanGauge)
+        assertTrue("the fan by hand: in AUTO there is no bar to touch", g.isShown && g.width > 0)
         fun ev(action: Int, x: Float, t: Long) = android.view.MotionEvent.obtain(0, t, action, x, g.height / 2f, 0)
         val before = g.value
         // Held still on the 8th level: the settings open, nothing picked
