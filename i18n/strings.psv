@@ -2076,3 +2076,66 @@ tu_pages_2|Back to a full page, one by one: Settings › Home › Page layouts.|
 tu_quick_t|The three shortcuts|Les trois raccourcis|Die drei Schnellzugriffe|Los tres accesos directos|Le tre scorciatoie|De drie snelkoppelingen|Üç kısayol|Tři zkratky|Οι τρεις συντομεύσεις
 tu_quick_1|Below the media. Long press one to choose it: a contact, an app, a Home Assistant action or a tile of the shortcuts menu.|Sous le média. Appui long sur l'un d'eux pour le choisir : un contact, une appli, une action Home Assistant ou une tuile du menu de raccourcis.|Unter den Medien. Lange drücken zum Auswählen: ein Kontakt, eine App, eine Home-Assistant-Aktion oder eine Kachel des Schnellzugriff-Menüs.|Debajo de la música. Pulsación larga en uno para elegirlo: un contacto, una aplicación, una acción de Home Assistant o un botón del menú de accesos.|Sotto i media. Pressione lunga su una per sceglierla: un contatto, un'app, un'azione di Home Assistant o un riquadro del menu delle scorciatoie.|Onder de media. Lang drukken om te kiezen: een contact, een app, een Home Assistant-actie of een tegel van het snelmenu.|Medyanın altında. Seçmek için birine uzun basın: bir kişi, bir uygulama, bir Home Assistant eylemi veya kısayol menüsünden bir düğme.|Pod médii. Dlouhým stiskem vyberte: kontakt, aplikaci, akci Home Assistant nebo dlaždici z nabídky zkratek.|Κάτω από τα πολυμέσα. Παρατεταμένο πάτημα για επιλογή: μια επαφή, μια εφαρμογή, μια ενέργεια του Home Assistant ή ένα πλακίδιο του μενού συντομεύσεων.
 tu_climate_3|Climate page: on cars with a heated steering wheel, the button at its centre turns the heat on or off.|Page Climatisation : si le volant est chauffant, le bouton en son centre allume ou éteint le chauffage.|Klimaseite: Bei beheiztem Lenkrad schaltet die Taste in seiner Mitte die Heizung ein oder aus.|Página Clima: si el volante es calefactado, el botón de su centro enciende o apaga el calor.|Pagina Clima: se il volante è riscaldato, il pulsante al centro accende o spegne il calore.|Klimaatpagina: bij een verwarmd stuur zet de knop in het midden de verwarming aan of uit.|Klima sayfası: direksiyon ısıtmalıysa ortasındaki düğme ısıtmayı açar veya kapatır.|Stránka Klimatizace: u vyhřívaného volantu zapíná a vypíná topení tlačítko uprostřed.|Σελίδα Κλιματισμός: αν το τιμόνι είναι θερμαινόμενο, το κουμπί στο κέντρο του ανάβει ή σβήνει τη θέρμανση.
+sg_title|Power gauge|Jauge de puissance|Leistungsanzeige|Indicador de potencia|Indicatore di potenza|Vermogensmeter|Güç göstergesi|Ukazatel výkonu|Μετρητής ισχύος
+sg_show|Power gauge in the Driving pane|Jauge de puissance dans le volet Conduite|Leistungsanzeige im Fahrbereich|Indicador de potencia en el panel Conducción|Indicatore di potenza nel riquadro Guida|Vermogensmeter in het rijpaneel|Sürüş panelinde güç göstergesi|Ukazatel výkonu v panelu Jízda|Ένδειξη ισχύος στο πλαίσιο Οδήγηση
+sg_show_desc|Vehicle page, Simple layout|Page Véhicule, présentation Épuré|Seite Fahrzeug, Layout Schlicht|Página Vehículo, diseño Sencillo|Pagina Veicolo, layout Semplice|Pagina Voertuig, indeling Eenvoudig|Araç sayfası, Basit düzen|Stránka Vozidlo, rozložení Jednoduché|Σελίδα Όχημα, διάταξη Απλή
+sg_hv|Live HV voltage gauge|Jauge tension HT en direct|Live-HV-Spannungsanzeige|Indicador de voltaje AT en vivo|Indicatore tensione AT in diretta|Live HV-spanningsmeter|Canlı YG voltaj göstergesi|Živý ukazatel napětí VN|Ζωντανός μετρητής τάσης HV
+sg_hv_desc|Show live pack voltage, current, and voltage sag under load|Afficher tension, courant et chute de tension en charge|Zeigt Packspannung, Strom und Spannungseinbruch unter Last|Mostrar voltaje, corriente y caída de tensión bajo carga|Mostra tensione, corrente e calo di tensione sotto carico|Toon accuspanning, stroom en spanningsval onder belasting|Yük altında paket voltajı, akım ve voltaj düşümünü göster|Zobrazit napětí, proud a pokles napětí pod zátěží|Εμφάνιση τάσης πακέτου, ρεύματος και πτώσης τάσης υπό φορτίο
+sg_unit|Power unit|Unité de puissance|Leistungseinheit|Unidad de potencia|Unità di potenza|Vermogenseenheid|Güç birimi|Jednotka výkonu|Μονάδα ισχύος
+sg_unit_kw|kW|kW|kW|kW|kW|kW|kW|kW|kW
+sg_unit_hp|hp|ch|PS|CV|CV|pk|bg|k|hp
+sg_unit_both|kW + hp|kW + ch|kW + PS|kW + CV|kW + CV|kW + pk|kW + bg|kW + k|kW + hp
+sg_cons|Consumption display|Affichage consommation|Verbrauchsanzeige|Indicador de consumo|Visualizzazione consumo|Verbruiksweergave|Tüketim görünümü|Zobrazení spotřeby|Ένδειξη κατανάλωσης
+sg_cons_instant|Instant (3 s)|Instantanée (3 s)|Momentan (3 s)|Instantáneo (3 s)|Istantaneo (3 s)|Actueel (3 s)|Anlık (3 sn)|Okamžitá (3 s)|Στιγμιαία (3 δ)
+sg_shift|Shift lights & peak hold|LEDs de puissance & pic|Schaltblitze & Spitzenwert|Luces de cambio y pico|Spie cambio e picco|Schakellampjes & piek|Vites ışıkları ve tepe değer|Řadicí diody a špička|Φώτα αλλαγής & αιχμή
+sg_shift_desc|High-output LEDs and 6 s peak-hold needle|LEDs haute puissance et aiguille de pic 6 s|Hochleistungs-LEDs und 6-s-Spitzenwertzeiger|LEDs de alta potencia y aguja de pico 6 s|LED alta potenza e lancetta di picco 6 s|Hoogvermogen-LEDs en 6 s pieknaald|Yüksek güç LEDleri ve 6 sn tepe ibresi|Výkonové diody a 6s špičková ručička|LED υψηλής ισχύος και δείκτης αιχμής 6 δ
+sg_sweep|Opening needle sweep|Balayage d’ouverture|Zeigerausschlag beim Öffnen|Barrido inicial de aguja|Movimento iniziale lancetta|Openingsveeg van de naald|Açılış ibre taraması|Úvodní protočení ručičky|Αρχική σάρωση δείκτη
+sg_sweep_desc|Full sweep ceremony when opening the gauge|Balayage complet à l’ouverture de la jauge|Voller Zeigerausschlag beim Öffnen der Anzeige|Barrido completo al abrir el indicador|Scansione completa all’apertura|Volledige veeg bij het openen van de meter|Gösterge açıldığında tam tarama animasyonu|Plné protočení při otevření ukazatele|Πλήρης σάρωση κατά το άνοιγμα
+sg_reset_peaks|Session peaks|Pics de session|Sitzungsspitzen|Picos de sesión|Picchi sessione|Sessiepieken|Oturum tepeleri|Špičky relace|Αιχμές διαδρομής
+sg_reset_peaks_desc|Reset recorded peak power, peak regen, and minimum HV voltage|Effacer puissance max, récup max et tension HT min|Gespeicherte Spitzenleistung, Rekuperation und Min.-Spannung löschen|Restablecer potencia máx., reg. máx. y voltaje AT mín.|Azzera potenza max, recupero max e tensione AT min|Wis geregistreerd piekvermogen, piekregen en min. HV-spanning|Kayıtlı tepe güç, tepe rejen ve min. YG voltajını sıfırla|Vynulovat zaznamenaný špičkový výkon, rekuperaci a min. VN|Επαναφορά μέγιστης ισχύος, ανάκτησης και ελάχιστης τάσης HV
+sg_reset_peaks_btn|Reset|Remettre à 0|Zurücksetzen|Restablecer|Azzera|Herstellen|Sıfırla|Obnovit výchozí|Επαναφορά
+sg_peak_short|PEAK|PIC|SPITZE|PICO|PICCO|PIEK|TEPE|ŠPIČKA|ΑΙΧΜΗ
+sg_min_short|MIN|MIN|MIN|MÍN|MIN|MIN|MİN|MIN|ΕΛΑΧ
+sg_sag_short|SAG|CHUTE|ABFALL|CAÍDA|CALO|VAL|DÜŞÜM|POKLES|ΠΤΩΣΗ
+sg_regen_short|REGEN|RÉCUP|REKUP|RECUP|RECUP|REGEN|REJEN|REKUP|ΑΝΑΚΤ
+sg_hv_short|HV PACK|BATTERIE HT|HV-AKKU|BATERÍA AT|PACCO AT|HV-ACCU|YG PAKETİ|VN PAKET|ΠΑΚΕΤΟ HV
+sg_t_snow|Snow|Neige|Schnee|Nieve|Neve|Sneeuw|Kar|Sníh|Χιόνι
+sg_t_eco|Eco Balance|Équilibre éco|Eco-Balance|Balance eco|Bilancio eco|Eco-balans|Eko denge|Eco rovnováha|Ισορροπία Eco
+sg_t_normal|Normal|Normal|Normal|Normal|Normale|Normaal|Normal|Normal|Κανονική
+sg_t_sport|Sport|Sport|Sport|Sport|Sport|Sport|Spor|Sport|Sport
+sg_t_custom|Custom Drift|Drift perso|Custom Drift|Drift pers.|Drift pers.|Custom Drift|Özel Drift|Vlastní drift|Custom Drift
+sg_eco_sweet|Sweet spot|Zone idéale|Idealbereich|Zona óptima|Zona ideale|Ideale zone|İdeal alan|Ideální zóna|Ιδανική ζώνη
+sg_eco_balance|Balance|Équilibre|Balance|Balance|Bilancio|Balans|Denge|Rovnováha|Ισορροπία
+sg_eco_heavy|Heavy|Forte|Stark|Alta|Forte|Zwaar|Yüksek|Vysoká|Έντονη
+sg_layout|Dial layout|Disposition du cadran|Zifferblatt-Layout|Diseño de esfera|Layout quadrante|Indeling wijzerplaat|Kadran düzeni|Rozložení ciferníku|Διάταξη καντράν
+sg_accent|Accent colour|Couleur d’accent|Akzentfarbe|Color de acento|Colore d’accento|Accentkleur|Vurgu rengi|Barva zvýraznění|Χρώμα έμφασης
+sg_regen_color|Regen colour|Couleur de récup|Rekuperationsfarbe|Color de regen|Colore recupero|Regenkleur|Rejen rengi|Barva rekuperace|Χρώμα ανάκτησης
+sg_needle|Needle style|Style d’aiguille|Zeigerstil|Estilo de aguja|Stile lancetta|Naaldstijl|İbre stili|Styl ručičky|Στυλ δείκτη
+sg_finish|Face finish|Finition du fond|Zifferblatt-Finish|Acabado del fondo|Finitura quadrante|Afwerking wijzerplaat|Kadran kaplaması|Povrch ciferníku|Φινίρισμα καντράν
+sg_fx|Visual effects|Effets visuels|Visuelle Effekte|Efectos visuales|Effetti visivi|Visuele effecten|Görsel efektler|Vizuální efekty|Οπτικά εφέ
+sg_preset|Theme default|Par défaut du thème|Design-Standard|Predeterminado del tema|Predefinito del tema|Thema-standaard|Tema varsayılanı|Výchozí motivu|Προεπιλογή θέματος
+sg_c_cyan|Cyan|Cyan|Cyan|Cian|Ciano|Cyaan|Camgöbeği|Azurová|Κυανό
+sg_c_amber|Amber|Ambre|Bernstein|Ámbar|Ambra|Amber|Kehribar|Jantarová|Κεχριμπαρί
+sg_c_crimson|Crimson|Cramoisi|Karminrot|Carmesí|Cremisi|Karmozijn|Kızıl|Karmínová|Βυσσινί
+sg_c_emerald|Emerald|Émeraude|Smaragd|Esmeralda|Smeraldo|Smaragd|Zümrüt|Smaragdová|Σμαραγδί
+sg_c_yellow|Yellow|Jaune|Gelb|Amarillo|Giallo|Geel|Sarı|Žlutá|Κίτρινο
+sg_c_magenta|Magenta|Magenta|Magenta|Magenta|Magenta|Magenta|Eflatun|Purpurová|Ματζέντα
+sg_c_violet|Violet|Violet|Violett|Violeta|Viola|Violet|Mor|Fialová|Βιολετί
+sg_c_ice|Ice|Glace|Eis|Hielo|Ghiaccio|IJs|Buz|Ledová|Πάγος
+sg_c_acid|Acid|Acide|Neon|Ácido|Acido|Zuur|Asit|Kyselá|Όξινο
+sg_c_white|White|Blanc|Weiß|Blanco|Bianco|Wit|Beyaz|Bílá|Λευκό
+sg_n_classic|Classic taper|Effilée classique|Klassisch konisch|Cónica clásica|Affusolata classica|Klassiek taps|Klasik konik|Klasická zúžená|Κλασικός κωνικός
+sg_n_katana|Katana blade|Lame katana|Katana-Klinge|Hoja katana|Lama katana|Katana-lemmet|Katana bıçağı|Čepel katany|Λεπίδα katana
+sg_n_laser|Laser halo|Halo laser|Laser-Halo|Halo láser|Alone laser|Laserhalo|Lazer halesi|Laserová záře|Φωτοστέφανο λέιζερ
+sg_n_split|Split hollow|Double ajourée|Geteilt hohl|Hueca dividida|Cava doppia|Gespleten hol|Bölünmüş içi boş|Dělená dutá|Διπλός κοίλος
+sg_n_arrow|Twin arrow|Double flèche|Doppelpfeil|Doble flecha|Doppia freccia|Dubbele pijl|Çift ok|Dvojitá šipka|Διπλό βέλος
+sg_f_smoked|Smoked glass|Verre fumé|Rauchglas|Cristal ahumado|Vetro fumé|Rookglas|Füme cam|Kouřové sklo|Φιμέ γυαλί
+sg_f_carbon|Carbon weave|Carbone tressé|Carbon-Gewebe|Carbono tejido|Carbonio intrecciato|Carbon-weefsel|Karbon örgü|Karbonová vazba|Πλέξη carbon
+sg_f_brushed|Brushed alloy|Alliage brossé|Gebürstetes Alu|Aleación cepillada|Lega spazzolata|Geborsteld alu|Fırçalanmış alaşım|Broušená slitina|Βουρτσισμένο κράμα
+sg_f_crt|CRT grid|Grille CRT|CRT-Raster|Rejilla CRT|Griglia CRT|CRT-raster|CRT ızgara|CRT mřížka|Πλέγμα CRT
+sg_f_forged|Forged carbon|Carbone forgé|Geschmiedeter Carbon|Carbono forjado|Carbonio forgiato|Gesmeed carbon|Dövme karbon|Kovaný karbon|Σφυρήλατο carbon
+sg_f_oled|OLED black|Noir OLED|OLED-Schwarz|Negro OLED|Nero OLED|OLED-zwart|OLED siyah|OLED černá|Μαύρο OLED
+sg_fx_off|Off|Désactivé|Aus|Desactivado|Disattivato|Uit|Kapalı|Vypnuto|Ανενεργό
+sg_fx_subtle|Subtle|Léger|Dezent|Suave|Leggero|Subtiel|Hafif|Jemný|Διακριτικό
+sg_fx_max|Arcade max|Arcade max|Arcade max|Arcade máx|Arcade max|Arcade max|Arcade maks|Arcade max|Arcade max
+sg_amps_short|CURRENT|COURANT|STROM|CORRIENTE|CORRENTE|STROOM|AKIM|PROUD|ΡΕΥΜΑ

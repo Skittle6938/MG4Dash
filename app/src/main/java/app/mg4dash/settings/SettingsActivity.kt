@@ -265,6 +265,7 @@ class SettingsActivity : AppCompatActivity() {
             R.string.dock_energy to prefs::energyLayout, R.string.dock_vehicle to prefs::vehicleLayout).forEach { (name, choice) ->
             dropdown(pages, getString(name), layouts, { choice.get() }) { choice.set(it) }
         }
+        toggle(pages, R.string.sg_show, R.string.sg_show_desc, { prefs.simpleGauge }) { prefs.simpleGauge = it }
 
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
         val barP = panel(tab.right, getString(R.string.st_bar_section))

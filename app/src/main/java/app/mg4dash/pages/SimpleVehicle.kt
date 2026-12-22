@@ -20,11 +20,13 @@ import app.mg4dash.showroom.CarStage
 import app.mg4dash.showroom.TyreStatus
 import app.mg4dash.system.AidSwitch
 import app.mg4dash.system.Apps
+import app.mg4dash.system.Prefs
 import app.mg4dash.system.Units
 import app.mg4dash.ui.FitText
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.ProcessDialog
 import app.mg4dash.ui.SimpleBoard
+import app.mg4dash.ui.SimpleDrivingPage
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
 import java.util.Locale
@@ -37,6 +39,12 @@ internal class SimpleVehicle(
     private val k = Kit(a)
     private val b = SimpleBoard(a)
     private var car = VehicleState()
+    private var started = false
+    /** The power gauge in the Driving pane, only when the driver chose it: else the usual pane. */
+    private val gauge = if (Prefs(a).simpleGauge) SimpleDrivingPage(a).apply {
+        onCustomAdjust = { customize() }
+        onTurnedOff = { a.recreate() }
+    } else null
     private var locked: Boolean? = null
     private val wheels = listOf(R.string.vh_tire_fl, R.string.vh_tire_fr, R.string.vh_tire_rl, R.string.vh_tire_rr)
     private val speed = b.label(0, 31f)
@@ -55,13 +63,14 @@ internal class SimpleVehicle(
     private val state = b.label(0, 29f, R.color.text_sub, 2)
 
     fun mount(body: LinearLayout) {
-        b.driver.add(R.drawable.ic_speed, R.string.wc_driving, driving())
+        b.driver.add(R.drawable.ic_speed, R.string.wc_driving, gauge?.let { g -> k.panel().apply { addView(g, k.lp(-1, 0, 1f)) } } ?: driving())
         b.driver.add(R.drawable.ic_sc_adas, R.string.simple_aids, aids())
         b.driver.add(R.drawable.ic_sc_doors, R.string.simple_access, access())
         b.other.add(R.drawable.ic_car, R.string.flow_opt_tyres, tyres())
         b.other.add(R.drawable.ic_road, R.string.tr_filter_trips, trips())
         b.other.add(R.drawable.ic_settings, R.string.st_tab_system, system())
         b.other.changed = { showState() }
+        b.driver.changed = { gauge?.shown(started && it == 0) }
         val head = k.row()
         gear.gravity = Gravity.CENTER
         gear.setBackgroundResource(R.drawable.bg_chip); gear.isSelected = true
@@ -84,6 +93,13 @@ internal class SimpleVehicle(
         state.gravity = Gravity.CENTER
         b.middle.addView(state, k.lp(-1, k.dp(70)))
         b.mount(body)
+    }
+
+    /** The gauge reads the car only while it is seen; the option changed in the settings meanwhile: the page built again. */
+    fun shown(on: Boolean) {
+        started = on
+        if (on && Prefs(a).simpleGauge != (gauge != null)) { a.recreate(); return }
+        gauge?.shown(on && b.driver.index == 0)
     }
 
     private val adjust = b.button(R.string.simple_adjust) { customize() }
@@ -271,8 +287,7 @@ internal class SimpleVehicle(
         ram.value.text = m?.let { (u, t) -> "$u / $t " + a.getString(R.string.unit_mb) } ?: "—"
     }
 
-    fun render(s: VehicleState) {
-        car = s
+    private fun renderDriving(s: VehicleState) {
         showMode(modes.indexOfFirst { it.first == s.driveMode })
         adjust.visibility = if (s.driveMode == 7 && (s.steeringMode != null || s.brakePedalMode != null)) View.VISIBLE else View.GONE
         val one = s.onePedal == 1 || s.regenLevel == DriveSettings.REGEN_ONE_PEDAL
@@ -283,6 +298,11 @@ internal class SimpleVehicle(
         saving.view.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
         saving.switch?.on = s.enduranceMode == 1
         if (saving.switch == null) saving.value.text = VehicleState.onOff(s.enduranceMode)
+    }
+
+    fun render(s: VehicleState) {
+        car = s
+        if (gauge != null) gauge.render(s) else renderDriving(s)
         cruise.view.visibility = if (s.cruiseMode != null) View.VISIBLE else View.GONE
         cruise.value.text = CruiseMode.label(s.cruiseMode)
         lane.enabled(s.lasMode != null); lane.value.text = VehicleState.lasLabel(s.lasMode)

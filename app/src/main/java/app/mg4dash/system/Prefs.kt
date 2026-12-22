@@ -557,6 +557,20 @@ class Prefs(context: Context) {
     /** Simple home: show heated seats and steering wheel row on the climate card when equipped (default on). */
     var simpleHeating by bool("simple_heating", true)
 
+    /** Vehicle page, Simple: the power gauge in the Driving pane instead of the usual one (off by default), then its options. */
+    var simpleGauge by bool("simple_gauge", false)
+    var simpleGaugeHv by bool("simple_gauge_hv", false)
+    var simpleGaugeUnit by int("simple_gauge_unit", 0)
+    var simpleGaugeCons by int("simple_gauge_cons", 0)
+    var simpleGaugeShift by bool("simple_gauge_shift", false)
+    var simpleGaugeSweep by bool("simple_gauge_sweep", false)
+    var simpleGaugeLayout by int("simple_gauge_layout", 0)
+    var simpleGaugeAccent by int("simple_gauge_accent", 0)
+    var simpleGaugeRegenColor by int("simple_gauge_regen_color", 0)
+    var simpleGaugeNeedle by int("simple_gauge_needle", 0)
+    var simpleGaugeFinish by int("simple_gauge_finish", 0)
+    var simpleGaugeFx by int("simple_gauge_fx", 0)
+
     /** The page opened when the car starts (#239), a [WheelPage] name; null: home. Read through [StartPage.chosen]. */
     var startPage by string("start_page", null)
 

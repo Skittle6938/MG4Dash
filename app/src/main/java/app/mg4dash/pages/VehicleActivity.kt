@@ -168,6 +168,10 @@ class VehicleActivity : PageActivity() {
     private fun watchVehicle() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                launch {
+                    simpleView?.shown(true)
+                    try { kotlinx.coroutines.awaitCancellation() } finally { simpleView?.shown(false) }
+                }
                 launch { while (true) { refreshTires(); renderTrips(); kotlinx.coroutines.delay(5_000) } }
                 // The car alive as on the home's card (#182, the owner 07/12): indicators, stop lights, wheels; its option is the card's
                 launch {
