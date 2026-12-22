@@ -15,8 +15,8 @@ android {
         // Targets Android 9 like the rest of the system: no background restrictions
         // or runtime permissions to handle for an app with the system uid.
         targetSdk = 28
-        versionCode = 371
-        versionName = "1.9.3-beta1"
+        versionCode = 372
+        versionName = "1.9.3-beta2"
         // A build made outside GitHub's runners is told apart: 1.9.0-dev, which the updater places just below
         // 1.9.0, so that 1.9.0 itself and every later version are still offered to it (docs/RELEASE.md)
         if (System.getenv("CI") == null) versionNameSuffix = "-dev"
