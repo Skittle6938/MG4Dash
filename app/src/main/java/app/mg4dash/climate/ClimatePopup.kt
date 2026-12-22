@@ -53,8 +53,11 @@ object ClimatePopup {
     internal const val SAME_PRESS_MS = 1_500L
     /** A press before the key filter runs (MG4Dash just started) opens the pop-up as soon as it does, this long at most. */
     internal const val WAIT_MS = 2_000L
-    /** The key filter still not running: switched on again, then given up until it comes ([lost]). */
-    internal const val AGAIN_MS = 30_000L
+    /**
+     * The key filter still not running: switched off and on, twice, then given up until it comes ([lost]). Once Rescue has
+     * compiled a new version, Android 9 no longer starts it although it is in its list (22/12: 30 s, up to the first try).
+     */
+    internal val AGAIN_MS = longArrayOf(5_000L, 30_000L)
     internal const val LOST_MS = 60_000L
     /** After the joystick's first key seen, before the "*" changes hands: never under a pop-up of the car's still open. */
     internal const val HANDS_MS = 2_000L
@@ -180,17 +183,24 @@ object ClimatePopup {
     }
 
     private val following = Any()
-    /** The key filter expected: switched on again if it does not come, then the car's own pop-up until it does. */
+    /** The key filter expected: switched off and on if it does not come, then the car's own pop-up until it does. */
     private fun follow(c: Context) {
         fun missing() = !lost && filterNeeded(c) && !WheelKeyFilter.connected
         main.removeCallbacksAndMessages(following)
         if (!missing()) return
-        main.postAtTime({
-            if (missing()) { Log.w(TAG, "the key filter does not run: switched on again"); io.execute { WheelKeyFilter.again(c) } }
-        }, following, now() + AGAIN_MS)
+        for (after in AGAIN_MS) main.postAtTime({ if (missing()) again(c) }, following, now() + after)
         main.postAtTime({
             if (missing()) { lost = true; Log.w(TAG, "the key filter does not run: the car's own pop-up until it does"); refresh(c) }
         }, following, now() + LOST_MS)
+    }
+
+    private var againAt = 0L
+    /** The key filter switched off and on: it takes about half a second, not asked again meanwhile. On the main thread. */
+    private fun again(c: Context) {
+        if (againAt != 0L && now() - againAt < WAIT_MS) return
+        againAt = now()
+        Log.w(TAG, "the key filter does not run: switched off and on")
+        io.execute { WheelKeyFilter.again(c) }
     }
 
     // ---- Open and closed ----
@@ -220,8 +230,8 @@ object ClimatePopup {
             else -> {
                 // Never without the joystick: it would change the volume
                 waiting = now() + WAIT_MS
-                io.execute { WheelKeyFilter.ensure(c) }
                 Log.w(TAG, "the wheel's keys are not followed yet: opened as soon as they are")
+                again(c)
             }
         }
     }
@@ -404,7 +414,7 @@ object ClimatePopup {
     internal fun resetForTest() {
         ui.removeCallbacks(end); ui.removeCallbacks(watch); main.removeCallbacksAndMessages(following)
         opened = false; until = 0L; openedAt = 0L; waiting = 0L; lost = false; failedNow = false; function = null
-        doubled = 0; otherStarAt = 0L; takenAt = 0L; escapedAt = 0L; escapes = 0; escapedIn = 0L
+        doubled = 0; otherStarAt = 0L; takenAt = 0L; escapedAt = 0L; escapes = 0; escapedIn = 0L; againAt = 0L
         joystick.resetForTest(); commands = Car; app = null
     }
 }

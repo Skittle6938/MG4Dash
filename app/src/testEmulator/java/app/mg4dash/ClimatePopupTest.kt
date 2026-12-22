@@ -412,6 +412,25 @@ class ClimatePopupTest {
         assertFalse("too late: forgotten", ClimatePopup.shown)
     }
 
+    /**
+     * After an update Android had left the filter aside, 30 s without the pop-up (the owner's car, 22/12): out of its list and
+     * in again 5 s after the start, and at once when the star is pressed.
+     */
+    @Test fun aFilterLeftAsideIsSwitchedOffAndOn() {
+        val me = ComponentName(c, WheelKeyFilter::class.java).flattenToString(); val other = "com.other/com.other.Service"
+        /** Taken out and put in again, it comes after the other app's; then before it once more. */
+        fun offAndOn() = (services() == "$other:$me").also {
+            Settings.Secure.putString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "$me:$other")
+        }
+        ready(); WheelKeyFilter.connected = false; offAndOn(); ClimatePopup.start(c)
+        advance(ClimatePopup.AGAIN_MS[0] - 1); assertFalse("Android's time", offAndOn())
+        advance(1); assertTrue("5 s", offAndOn())
+        advance(ClimatePopup.WAIT_MS); tap(); assertTrue("the star", offAndOn())
+        tap(); assertFalse("already asked", offAndOn())
+        WheelKeyFilter.connected = true; ClimatePopup.filterRuns(c); advance(0); assertTrue(ClimatePopup.shown)
+        advance(ClimatePopup.LOST_MS); assertFalse("it runs", offAndOn()); assertTrue(ClimatePopup.own(c))
+    }
+
     @Test fun theCarsWhileTheFilterDoesNotRun() {
         ready(); WheelKeyFilter.connected = false; ClimatePopup.start(c)
         advance(ClimatePopup.LOST_MS - 1); assertTrue(ClimatePopup.own(c))
