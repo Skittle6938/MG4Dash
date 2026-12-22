@@ -21,6 +21,10 @@ import android.os.Bundle
  * the return of one of MG4Dash's screens, and when the window list shows it during the call. A ringing call is left
  * alone: its banner is already small (and shrinking it made the bars flash, 12 Nov).
  *
+ * A new call leaves the screen in front as it is, the home and its map first (22/12). The car draws its call screen as
+ * soon as Telecom has the call, and the call's event comes after for a call placed on the car: [placedHere] and the
+ * time since Telecom counts a call tell a new call without waiting for it.
+ *
  * Old phone (com.saicmotor.hmi.btcall): its call service opens BtCallActivity for each call it sees dialling, and the
  * steering wheel's phone key or SystemUI's call banner open it too: the screen that was in front before the call is
  * brought back once per call (Android Auto or CarPlay included: that service knows only AllGo's sessions); otherwise
@@ -135,13 +139,15 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     private fun gone(a: Activity) { ourScreens.remove(a); ourStarted = ourScreens.size }
     /** How many window checks in a row saw SAIC's large window during the call. */
     @Volatile private var largeRun = 0
+    /** Since when the window checks see Telecom in a call without a break; -1 without one. */
+    @Volatile private var callSince = -1L
 
     internal fun reset() {
         onPurpose = null; onPurposeSeen = false; onPurposeAt = 0L
         synchronized(handled) { handled.clear() }
         lastCallAt = -CALL_WATCH_MS; watching = false; backAt = -BACK_MS; ourResumed = null
         lastSeen = null; lastSeenAt = 0L; synchronized(replaced) { replaced.clear() }; restUntil = 0L
-        ourTask = null; largeRun = 0; ourScreens.clear(); ourStarted = 0
+        ourTask = null; largeRun = 0; callSince = -1L; ourScreens.clear(); ourStarted = 0
     }
 
     /** The phone apps' packages. */
@@ -206,6 +212,20 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     }
 
     // ── A call's event ───────────────────────────────────────────────────────
+
+    /**
+     * MG4Dash is about to place a call (just before Telecom gets it): a new call from now, its event comes too late to
+     * tell it from a tap on the small card. A9 phone: [SaicPhone.keepBehind] shrinks its window. Old phone: the screen
+     * in front now is the one brought back.
+     */
+    fun placedHere(context: Context) {
+        val c = context.applicationContext
+        if (!allowed(c)) return
+        lastCallAt = now()
+        if (a9(c) || !oldPhone(c)) return
+        val f = real(c, front(c)) ?: return
+        if (!phoneScreen(f.component) && !never(f.component)) watchCall(c, f)
+    }
 
     /** The hands-free profile's call changed: a new call that does not ring has its screen dealt with once. */
     internal fun onCallChanged(c: Context, i: Intent) {
@@ -335,12 +355,14 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     /**
      * A9, during a call: SAIC's large call window seen (a tap on its small card, a case the call's event missed):
      * shrunk; with MG4Dash in front, its Phone page opens unless one of its screens just came back (the 360° view or
-     * Android Auto closing: the large window is theirs) or a call just started. Only as the window turns large: shrunk
-     * at the first two checks in a row, the page at the first, so a firmware that ignores the command or keeps listing
-     * the shrunk window as large does not loop.
+     * Android Auto closing: the large window is theirs) or a call just started, its event come or not (22/12: the page
+     * covered the home's map at two calls placed from the home). Only as the window turns large: shrunk at the first
+     * two checks in a row, the page at the first, so a firmware that ignores the command or keeps listing the shrunk
+     * window as large does not loop.
      */
     internal fun windows(c: Context) {
-        if (!a9(c) || !inCall(c)) { largeRun = 0; return }
+        if (!a9(c) || !inCall(c)) { largeRun = 0; callSince = -1L; return }
+        if (callSince < 0) callSince = now()
         if (!allowed(c)) return
         // The map card's app in front over a visible MG4Dash: MG4Dash is what is in front
         val f = real(c, front(c))
@@ -351,7 +373,8 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
         shrink(c, "large window seen")
         val ourFront = f?.component?.packageName == c.packageName
         val page = f?.component?.className == app.mg4dash.pages.PhoneActivity::class.java.name
-        if (run == 1 && ourFront && !page && now() - backAt > BACK_MS && now() - lastCallAt > CALL_WATCH_MS) {
+        val newCall = now() - maxOf(lastCallAt, callSince) <= CALL_WATCH_MS
+        if (run == 1 && ourFront && !page && now() - backAt > BACK_MS && !newCall) {
             Log.i(TAG, "SAIC's call window enlarged over MG4Dash: its Phone page instead")
             openPhonePage(c)
         }

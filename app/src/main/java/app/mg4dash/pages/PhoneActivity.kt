@@ -108,6 +108,7 @@ class PhoneActivity : PageActivity() {
                 val hfp = tm.callCapablePhoneAccounts.firstOrNull { it.componentName.flattenToShortString().contains("HfpClientConnectionService") }
                 if (hfp == null) { app.mg4dash.ui.Toasts.show(ctx, R.string.ph_no_phone, long = true); return }
                 val extras = Bundle().apply { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, hfp) }
+                app.mg4dash.system.CallScreenGuard.placedHere(ctx)
                 tm.placeCall(Uri.fromParts("tel", n, null), extras)
                 app.mg4dash.system.SaicPhone.keepBehind(ctx)
                 Log.i("Phone", "call started")

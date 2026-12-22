@@ -43,6 +43,9 @@ class CallScreenGuardTest {
     /** The app shown in the map card: its task is on the card's own display. */
     private val mapsApp = Front(40, ComponentName("com.google.android.apps.maps", "com.google.android.maps.MapsActivity"))
 
+    /** A call in progress for a minute, its window small. */
+    private fun oldCall() { calling = true; large = false; g.windows(c); t += 60_000 }
+
     /** What is in front: the next of [fronts] at each look, the last one after. */
     private fun shows(vararg f: Front?) { fronts = f.toMutableList(); last = f.lastOrNull() }
 
@@ -115,7 +118,7 @@ class CallScreenGuardTest {
     @Test fun a9TheLargeWindowSeenDuringACall() {
         /** The window small again at one check, then large: each case below is a new enlargement. */
         fun anew() { large = false; g.windows(c); large = true; g.windows(c) }
-        shows(home); large = true
+        shows(home); oldCall(); large = true
         g.backAt = t - 10_000
         g.windows(c)
         assertEquals("over MG4Dash: shrunk, then MG4Dash's Phone page (a tap on the small card)", listOf("large window seen"), shrunk)
@@ -303,7 +306,7 @@ class CallScreenGuardTest {
     // ── Second review (21/12) ────────────────────────────────────────────────
 
     @Test fun aLargeWindowThatStaysDoesNotLoop() {
-        shows(home); t += 60_000; large = true
+        shows(home); oldCall(); large = true
         repeat(30) { g.windows(c); t += CallScreenGuard.WINDOWS_MS }
         assertEquals("shrunk at the first two checks only", 2, shrunk.size)
         assertEquals("one Phone page at most", 1, pages)
@@ -401,8 +404,8 @@ class CallScreenGuardTest {
     @Test fun a9TheMapCardsAppOverAVisibleMg4DashOpensThePhonePage() {
         val home = screen()
         g.onActivityStarted(home); g.onActivityResumed(home)
-        t += 60_000; large = true
-        shows(mapsApp); g.windows(c)
+        shows(mapsApp); oldCall(); large = true
+        g.windows(c)
         assertEquals("shrunk", 1, shrunk.size)
         assertEquals("and MG4Dash's Phone page, once", 1, pages)
         g.windows(c)
@@ -412,9 +415,81 @@ class CallScreenGuardTest {
     @Test fun a9TheSameAppFullScreenIsOnlyShrunk() {
         val home = screen()
         g.onActivityStarted(home); g.onActivityResumed(home); g.onActivityStopped(home)
-        t += 60_000; large = true
-        shows(mapsApp); g.windows(c)
+        shows(mapsApp); oldCall(); large = true
+        g.windows(c)
         assertEquals("shrunk", 1, shrunk.size)
         assertEquals("no Phone page over a full screen app", 0, pages)
+    }
+
+    // ── The home and its map stay in front of a new call (22/12) ────────────
+
+    /** The car's log of 22/12, 17:46: the call placed from the home, SAIC's window seen 0.6 s later, the event after. */
+    @Test fun a9ACallPlacedHereNeverCoversTheHome() {
+        shows(home); calling = false; g.windows(c); t += 60_000
+        g.placedHere(c)
+        t += 560; calling = true; large = true; g.windows(c)
+        assertEquals("the large window is shrunk", listOf("large window seen"), shrunk)
+        assertEquals("the home and its map stay", 0, pages)
+        t += 1_000; large = false; g.onCall(c, CallScreenGuard.DIALING, "out")
+        repeat(20) { t += CallScreenGuard.WINDOWS_MS; g.windows(c) }
+        g.onCall(c, CallScreenGuard.ACTIVE, "out")
+        assertEquals("nor later in the call", 0, pages)
+        large = true; g.windows(c)
+        assertEquals("a tap on the small card still opens the Phone page", 1, pages)
+    }
+
+    @Test fun a9ASecondCallPlacedHereNeither() {
+        shows(home); oldCall()
+        g.placedHere(c)
+        t += 560; large = true; g.windows(c)
+        assertEquals("shrunk", 1, shrunk.size)
+        assertEquals("the first call has been going on for a minute: the home stays all the same", 0, pages)
+    }
+
+    @Test fun a9ACallPlacedElsewhereWhoseEventComesLateNeither() {
+        shows(home); calling = false; g.windows(c); t += 60_000
+        calling = true; large = true; g.windows(c)
+        assertEquals("shrunk", 1, shrunk.size)
+        assertEquals("Telecom has had the call for less than 6 s: the home stays", 0, pages)
+        large = false; t += CallScreenGuard.CALL_WATCH_MS + 1; g.windows(c)
+        large = true; g.windows(c)
+        assertEquals("later, a tap on the small card", 1, pages)
+        calling = false; large = false; g.windows(c); t += 60_000
+        calling = true; large = true; g.windows(c)
+        assertEquals("the next call: again nothing", 1, pages)
+    }
+
+    @Test fun oldPhoneACallPlacedHereBringsTheHomeBackWithoutItsEvent() {
+        a9 = false
+        shows(home, home, home, btCall, home)
+        g.placedHere(c)
+        assertEquals("the car's call screen covers the home before the call's event", listOf(home.task), moved)
+        shows(btCall)
+        g.onActivityPaused(screen()); g.tick(c)
+        assertEquals("the call's own watch, not the Phone page", 0, pages)
+        shows(phonePage, btCall); g.placedHere(c)
+        assertEquals("placed from the Phone page: it stays", listOf(home.task, phonePage.task), moved)
+    }
+
+    @Test fun aCallPlacedHereWhereTheGuardDoesNothing() {
+        a9 = false; allowed = false
+        shows(home, btCall); g.placedHere(c)
+        assertTrue("maintenance mode or another home", moved.isEmpty())
+        allowed = true
+        shows(eCall); g.placedHere(c)
+        assertTrue("never over the emergency call", moved.isEmpty())
+        a9 = true
+        shows(home, btPhone); g.placedHere(c)
+        assertTrue("A9: nothing to bring back, its call is a window", moved.isEmpty())
+    }
+
+    @Test fun theGuardKnowsOfTheCallBeforeTelecom() {
+        val src = listOf(java.io.File("src/main/java"), java.io.File("app/src/main/java")).first { it.exists() }
+        val body = java.io.File(src, "app/mg4dash/pages/PhoneActivity.kt").readText().substringAfter("fun placeCall(").substringBefore("private fun mockCalls")
+        val guard = body.indexOf("CallScreenGuard.placedHere("); val telecom = body.indexOf("tm.placeCall(")
+        assertTrue("told", guard >= 0)
+        assertTrue("before Telecom gets the call: the car's window comes at once", guard < telecom)
+        val others = src.walkTopDown().filter { it.extension == "kt" && it.name != "PhoneActivity.kt" && Regex("(?<!PhoneActivity)\\.placeCall\\(").containsMatchIn(it.readText()) }
+        assertEquals("the only place that gives a call to Telecom", emptyList<String>(), others.map { it.name }.toList())
     }
 }
