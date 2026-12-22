@@ -107,3 +107,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/dependency-submission@v6
+        with:
+          # Only what ships in the APKs: build tools (Gradle plugins, lint, test runners) are
+          # left out, so their alerts, which can't reach the car, don't show up.
+          dependency-graph-include-configurations: '(?i).*releaseRuntimeClasspath'
