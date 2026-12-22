@@ -72,6 +72,86 @@ class WindowsCarTest {
         assertEquals(true, done)
     }
 
+    /** #253: the windows start one after the other, and no two are ever commanded within a quarter of a repeat. */
+    @Test fun oneWindowAfterTheOther() {
+        for (open in listOf(false, true)) {
+            sent.clear(); t0 = android.os.SystemClock.elapsedRealtime()
+            CarWindows.testDriver = { .5f }
+            CarWindows.all(open, origin = "test"); run(8_000)
+            val moves = sent.filter { it.third != CarWindows.STOP }
+            assertEquals("starts", Win.entries.map { it.ordinal * 270L }, Win.entries.map { w -> moves.first { it.second == w }.first })
+            moves.zipWithNext().forEach { (a, b) -> assertTrue("${a.second} at ${a.first}, ${b.second} at ${b.first}", b.first - a.first >= 30) }
+            // Each window still gets its whole course
+            for (w in Win.entries.drop(1)) assertTrue(w.name, to(w).last().first - to(w).first { it.third != CarWindows.STOP }.first >= CarWindows.COURSE_DEFAULT_MS)
+        }
+    }
+
+    /** A command that takes long, or blocks for a while, never brings two windows' commands back together (#253). */
+    @Test fun slowCommandsKeepTheRhythm() {
+        CarWindows.testDriver = { .5f }
+        CarWindows.testSend = { w, v ->
+            sent += Triple(android.os.SystemClock.elapsedRealtime() - t0, w, v)
+            // The front right one: 7 ms each time, once 400 ms (over the rear right one's turn, which then starts late)
+            if (w == Win.FRONT_RIGHT) org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(if (to(w).size == 5) 400 else 7))
+            true
+        }
+        CarWindows.all(open = false, origin = "test"); run(9_000)
+        for (w in Win.entries) {
+            val late = to(w).filter { it.third == CarWindows.UP }.map { it.first }.filter { it > 3_000 }
+            assertTrue(w.name, late.size > 10)
+            late.forEach { assertEquals("${w.name} at $it", (w.ordinal * 30L), it % CarWindows.REPEAT_MS) }
+        }
+    }
+
+    /** A new move during another: every window stops at once, then starts the other way in its turn (#253). */
+    @Test fun aNewMoveStopsThemAllAtOnce() {
+        CarWindows.testDriver = { .5f }
+        CarWindows.all(open = true, origin = "test"); run(2_000)
+        val at = android.os.SystemClock.elapsedRealtime() - t0
+        CarWindows.all(open = false, origin = "test"); run(1)
+        assertEquals(Win.entries.toSet(), sent.filter { it.first >= at && it.third == CarWindows.STOP }.map { it.second }.toSet())
+        run(8_000)
+        assertFalse("none goes on opening", sent.any { it.first >= at && it.third == CarWindows.DOWN })
+        assertEquals(Win.entries.map { it.ordinal * 270L }, Win.entries.map { w -> to(w).first { it.first >= at && it.third == CarWindows.UP }.first - at })
+        listOf(1, 2, 3).forEach { assertEquals(0f, CarWindows.positions()[it]!!, 0f) }
+    }
+
+    /** Stop before a window's turn: it never starts; the whole move is told as not finished. */
+    @Test fun stopBeforeTheirTurn() {
+        CarWindows.testDriver = { .5f }
+        var done: Boolean? = null
+        CarWindows.all(open = true, origin = "test") { done = it }; run(100)
+        assertTrue(CarWindows.moving)
+        CarWindows.stopAll("test"); run(8_000)
+        assertEquals(setOf(Win.FRONT_LEFT), sent.filter { it.third == CarWindows.DOWN }.map { it.second }.toSet())
+        assertFalse(CarWindows.moving)
+        assertEquals(false, done)
+        listOf(1, 2, 3).forEach { assertEquals("still closed", 0f, CarWindows.positions()[it]!!, 0f) }
+    }
+
+    /** The driver's window already closed: the others still take their turn, and the Stop button shows meanwhile. */
+    @Test fun waitingCountsAsMoving() {
+        CarWindows.testDriver = { 0f }
+        CarWindows.all(open = false, origin = "test"); run(50)
+        assertEquals(setOf(Win.FRONT_LEFT), sent.map { it.second }.toSet())
+        assertTrue(CarWindows.moving)
+        run(8_000)
+        assertFalse(CarWindows.moving)
+        assertTrue(listOf(Win.FRONT_RIGHT, Win.REAR_LEFT, Win.REAR_RIGHT).all { w -> to(w).any { it.third == CarWindows.UP } })
+    }
+
+    /** The stored position (C): the windows that move take their turn, those already there none. */
+    @Test fun aStoredPositionOneAfterTheOther() {
+        CarWindows.testDriver = { .5f }
+        CarWindows.moveTo(listOf(.5f, .4f, 0f, .4f), "test"); run(8_000)
+        val first = sent.filter { it.third == CarWindows.DOWN }.groupBy { it.second }.mapValues { it.value.first().first }
+        assertEquals(setOf(Win.FRONT_RIGHT, Win.REAR_RIGHT), first.keys)
+        // The rear left one is asked closed (its position is only estimated): the second turn
+        assertEquals(0L, first[Win.FRONT_RIGHT]); assertEquals(540L, first[Win.REAR_RIGHT])
+        assertEquals(270L, to(Win.REAR_LEFT).first { it.third == CarWindows.UP }.first)
+        listOf(1, 3).forEach { assertEquals(.4f, CarWindows.positions()[it]!!, .03f) }
+    }
+
     /** #253: the log the user exports says who asked, and for each window the commands sent and refused. */
     @Test fun movesInTheExportedLog() {
         CarWindows.testDriver = { .5f }
@@ -114,7 +194,7 @@ class WindowsCarTest {
         val n = to(Win.FRONT_LEFT).size
         assertEquals(CarWindows.STOP, to(Win.FRONT_LEFT).last().third)
         run(8_000)
-        assertEquals("nothing more to the driver's window", n, to(Win.FRONT_LEFT).size)
+        assertEquals("only a second stop to the driver's window", listOf(CarWindows.STOP), to(Win.FRONT_LEFT).drop(n).map { it.third })
     }
 
     /** The windows toggle as wide as the padlock button above it, both centred in the column (28/11). */
@@ -146,12 +226,26 @@ class WindowsCarTest {
         assertFalse(CarWindows.moving)
         val after = sent.drop(before)
         Win.entries.forEach { w -> assertTrue(w.name, after.any { it.second == w && it.third == CarWindows.STOP }) }
-        // Nothing more once stopped
-        val n = sent.size; run(8_000); assertEquals(n, sent.size)
+        // Once stopped, only "stop" once more to each, one by one (#253)
+        val n = sent.size; run(8_000)
+        val again = sent.drop(n)
+        assertEquals(Win.entries.map { it to CarWindows.STOP }, again.map { it.second to it.third })
+        again.zipWithNext().forEach { (a, b) -> assertTrue(b.first - a.first >= 30) }
         assertEquals(false, done)
-        // About 2 s of the 5 s course: the windows without a sensor near 40 %
+        // About 2 s of the 5 s course, less each window's turn: the windows without a sensor near 35, 29 and 24 %
         val p = CarWindows.positions()
-        listOf(1, 2, 3).forEach { assertEquals(.4f, p[it]!!, .03f) }
+        listOf(1, 2, 3).forEach { assertEquals((2_000 - it * 270) / 5_000f, p[it]!!, .03f) }
+    }
+
+    /** Moved again right after Stop: the second "stop" is not sent over the new move (#253). */
+    @Test fun aNewMoveAfterStopIsNotStopped() {
+        CarWindows.testDriver = { .5f }
+        CarWindows.all(open = true, origin = "test"); run(1_000)
+        CarWindows.stopAll("test"); run(50)
+        CarWindows.all(open = false, origin = "test")
+        val n = sent.size; run(4_000)
+        assertTrue(sent.drop(n).isNotEmpty())
+        assertTrue("no stop over the new move", sent.drop(n).none { it.third == CarWindows.STOP })
     }
 
     @Test fun stopDuringCloseAllFromOpen() {
@@ -160,8 +254,8 @@ class WindowsCarTest {
         CarWindows.all(open = false, origin = "test"); run(1_000)
         CarWindows.stopAll("test"); run(10)
         val p = CarWindows.positions()
-        listOf(1, 2, 3).forEach { assertEquals(.8f, p[it]!!, .03f) }
-        val n = sent.size; run(8_000); assertEquals(n, sent.size)
+        listOf(1, 2, 3).forEach { assertEquals(1f - (1_000 - it * 270) / 5_000f, p[it]!!, .03f) }
+        val n = sent.size; run(8_000); assertTrue("only stops", sent.drop(n).all { it.third == CarWindows.STOP })
     }
 
     @Test fun stopWithNothingMovingStillSendsStop() {

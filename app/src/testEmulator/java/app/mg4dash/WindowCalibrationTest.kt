@@ -64,7 +64,9 @@ class WindowCalibrationTest {
         run(3_000)
         val heldAt3s = sent.filter { it.first == Win.REAR_LEFT }
         assertTrue("rear left still held at 3 s", heldAt3s.last().second == CarWindows.UP)
-        run(1_500)
+        run(1_000)
+        assertEquals("its turn comes 0.54 s after the press: still held at 4 s", CarWindows.UP, sent.last { it.first == Win.REAR_LEFT }.second)
+        run(1_000)
         assertEquals("rear left stopped after its 4 s", CarWindows.STOP, sent.last { it.first == Win.REAR_LEFT }.second)
     }
 

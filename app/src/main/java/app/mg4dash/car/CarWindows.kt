@@ -16,6 +16,10 @@ import app.mg4dash.system.Log
  * Positions (0 = closed, 1 = open): the driver's window is read (0 to 100 %); the three others are estimated from
  * how long MG4Dash moved them ([WindowEstimate]), back to 0 or 1 after a whole course.
  *
+ * #253 (SWI69 R21: one or two windows closed, the others never started): the four windows were commanded within a few
+ * ms of each other, always in the same rhythm, so a car keeping only some of a burst left the same windows still for the
+ * whole course. They now start one after the other ([START_GAP_MS]) and no two are ever commanded together.
+ *
  * Every move is in MG4Dash's own log, which the user exports (#253): who asked, then for each window how long it was
  * held and the commands sent and refused.
  */
@@ -27,6 +31,11 @@ object CarWindows {
     private const val AREA = 0x1000000
     const val STOP = 0; const val UP = 1; const val DOWN = 2; const val AUTO_UP = 3; const val AUTO_DOWN = 4
     const val REPEAT_MS = 120L
+    /**
+     * Between the starts of two windows moved together (#253): two whole repeats and a quarter of one, so that each
+     * window's commands also fall a quarter of a repeat (30 ms) from the others' for the whole move.
+     */
+    const val START_GAP_MS = 2 * REPEAT_MS + REPEAT_MS / 4
     /** The driver's window: the longest it is held, its sensor ending the move at its stop. */
     private const val AUTO_TRAVEL_MS = 6_000L
     /** A window's time each way until calibrated or set by hand (30/11: no common setting any more). */
@@ -52,7 +61,7 @@ object CarWindows {
 
     /** Tests: positions back to closed ([position], null: unknown), no move running. */
     @androidx.annotation.VisibleForTesting internal fun reset(position: Float? = 0f) {
-        repeats.clear(); timers.clear(); dones.clear(); courses.clear(); estimates.values.forEach { it.set(position) }
+        repeats.clear(); timers.clear(); waiting.clear(); dones.clear(); courses.clear(); estimates.values.forEach { it.set(position) }
     }
     private val estimates = Win.entries.associateWith { WindowEstimate() }
     /** Moves running: the next repeat, by window. Only on [worker]. */
@@ -177,7 +186,7 @@ object CarWindows {
                 if (pending.isEmpty()) onDone?.let { cb -> android.os.Handler(android.os.Looper.getMainLooper()).post { cb(ok) } }
             }
             Win.entries.forEach { w -> pending += w }
-            Win.entries.forEach { w -> move(w, open) { full -> finished(w, full) } }
+            Win.entries.forEachIndexed { i, w -> move(w, open, i * START_GAP_MS) { full -> finished(w, full) } }
         }
     }
 
@@ -221,22 +230,26 @@ object CarWindows {
         worker.post {
             val now = SystemClock.elapsedRealtime()
             val driver = readDriver()
+            // Only the windows that move take their turn
+            var turn = 0
             Win.entries.forEachIndexed { i, w ->
                 val target = targets.getOrNull(i)?.coerceIn(0f, 1f) ?: return@forEachIndexed
                 val from = if (w == Win.FRONT_LEFT) driver ?: estimates.getValue(w).current(now, courseMs())
                     else estimates.getValue(w).let { e -> e.current(now, courses[w] ?: courseFor(w, e.direction > 0)) }
                 when (val p = plan(target, from, travel(w, true), travel(w, false))) {
                     Plan.None -> {}
-                    is Plan.Full -> move(w, p.open) {}
-                    is Plan.Part -> { stop(w, "replaced"); hold(w, p.open, p.ms, courseFor(w, p.open), target) }
-                    is Plan.CloseThenOpen -> move(w, false) { full -> if (full) hold(w, true, p.ms, courseFor(w, true), target) }
+                    is Plan.Full -> move(w, p.open, turn++ * START_GAP_MS) {}
+                    is Plan.Part -> { stop(w, "replaced"); begin(w, turn++ * START_GAP_MS) { at -> hold(w, p.open, p.ms, courseFor(w, p.open), target, at) } }
+                    is Plan.CloseThenOpen -> move(w, false, turn++ * START_GAP_MS) { full -> if (full) hold(w, true, p.ms, courseFor(w, true), target) }
                 }
             }
         }
     }
 
-    /** Delayed steps of a running move (auto check and end), by window. Only on [worker]. */
+    /** Delayed steps of a move (its start, once its turn has come), by window. Only on [worker]. */
     private val timers = HashMap<Win, MutableList<Runnable>>()
+    /** The windows whose turn to start has not come yet. */
+    private val waiting: MutableSet<Win> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     /** The running move's end callback and the course time its estimate runs on, by window. Only on [worker]. */
     private val dones = HashMap<Win, (Boolean) -> Unit>()
     private val courses = java.util.concurrent.ConcurrentHashMap<Win, Long>()
@@ -251,29 +264,47 @@ object CarWindows {
     /** On [worker]: the move of [w] is over ([full]: it went the whole way). */
     private fun finish(w: Win, full: Boolean, rateMs: Long) {
         timers.remove(w)?.forEach { worker.removeCallbacks(it) }
+        waiting -= w
         estimates.getValue(w).stop(SystemClock.elapsedRealtime(), rateMs, fullCourse = full)
         courses.remove(w)
         dones.remove(w)?.invoke(full)
     }
 
-    /** A window moving now (the Stop button in the accent colour). */
-    val moving: Boolean get() = estimates.values.any { it.moving }
+    /** A window moving now, or about to in its turn (the Stop button in the accent colour). */
+    val moving: Boolean get() = waiting.isNotEmpty() || estimates.values.any { it.moving }
 
-    /** Stop button: every move ends at once where it is, "stop" sent to all four windows. */
+    /**
+     * Stop button: every move ends at once where it is, "stop" sent to all four windows; then sent again to each in its
+     * turn, for a car keeping only some of the commands sent together (#253), unless the window was moved again meanwhile.
+     */
     fun stopAll(origin: String) {
         Log.i(TAG, "stop all ($origin)")
-        worker.post { Win.entries.forEach { w -> if (!stop(w, origin)) send(w, STOP, quiet = true) } }
+        worker.post {
+            Win.entries.forEach { w -> if (!stop(w, origin)) send(w, STOP, quiet = true) }
+            Win.entries.forEachIndexed { i, w ->
+                worker.postDelayed({ if (w !in repeats && w !in waiting) send(w, STOP, quiet = true) }, REPEAT_MS + i * REPEAT_MS / 4)
+            }
+        }
     }
 
     /**
-     * On [worker]. One window, the whole way. Every window is held (no auto move): the auto move cannot be stopped
-     * by "stop" on the driver's window (28/11), and SWI133 ignores it for the others (WinClose 1.3).
+     * On [worker]. One window, the whole way, [after] ms from now (its running move ends at once). Every window is held
+     * (no auto move): the auto move cannot be stopped by "stop" on the driver's window (28/11), and SWI133 ignores it for
+     * the others (WinClose 1.3).
      */
-    private fun move(w: Win, open: Boolean, done: (Boolean) -> Unit) {
+    private fun move(w: Win, open: Boolean, after: Long, done: (Boolean) -> Unit) {
         stop(w, "replaced")
         dones[w] = done
         // The driver's window has a sensor: held until it reads its stop, at most a little longer than the others
-        hold(w, open, if (w == Win.FRONT_LEFT) maxOf(courseMs(), AUTO_TRAVEL_MS) else courseFor(w, open))
+        begin(w, after) { at -> hold(w, open, if (w == Win.FRONT_LEFT) maxOf(courseMs(), AUTO_TRAVEL_MS) else courseFor(w, open), at = at) }
+    }
+
+    /** On [worker]. [w]'s move [start]s [after] ms from now (told when that was), unless the window is stopped before. */
+    private fun begin(w: Win, after: Long, start: (Long) -> Unit) {
+        val at = SystemClock.elapsedRealtime() + after
+        if (after <= 0L) { start(at); return }
+        waiting += w
+        later(w, after) { waiting -= w; start(at) }
     }
 
     /** The driver's window read past its [target] the way it moves. */
@@ -286,14 +317,17 @@ object CarWindows {
     /**
      * On [worker]: "up" or "down" again every [REPEAT_MS] for [course], or until the sensor reads the stop (or, for a
      * move to a [target], the driver's window reaches it). [rate]: the whole course's time, for the estimate.
+     * The repeats keep the rhythm of the start it was given ([at], when a command of another window made it late)
+     * whatever each command takes, so that two windows never drift together.
      */
-    private fun hold(w: Win, open: Boolean, course: Long, rate: Long = course, target: Float? = null) {
+    private fun hold(w: Win, open: Boolean, course: Long, rate: Long = course, target: Float? = null, at: Long = SystemClock.elapsedRealtime()) {
         val now = SystemClock.elapsedRealtime()
         val est = estimates.getValue(w)
         est.start(if (open) 1 else -1, now, rate)
         courses[w] = rate
         val value = if (open) DOWN else UP
         var sent = 0; var failed = 0
+        var due = at
         val r = object : Runnable {
             override fun run() {
                 val elapsed = SystemClock.elapsedRealtime() - now
@@ -308,7 +342,9 @@ object CarWindows {
                     return
                 }
                 if (send(w, value, quiet = true)) sent++ else failed++
-                worker.postDelayed(this, REPEAT_MS)
+                val late = (SystemClock.elapsedRealtime() - due).coerceAtLeast(0L)
+                due += (late / REPEAT_MS + 1) * REPEAT_MS
+                worker.postDelayed(this, due - SystemClock.elapsedRealtime())
             }
         }
         repeats[w] = r
