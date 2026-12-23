@@ -187,11 +187,11 @@ object ChargeButton {
     private fun v2l(car: VehicleState) = VehicleState.isDischargeMode(car.chargeStatus)
 
     /** The power on: the button stops it. */
-    fun stops(car: VehicleState): Boolean = if (v2l(car)) VehicleState.isDischarging(car) else car.chargeCtrl == 1
+    fun stops(car: VehicleState): Boolean = if (v2l(car)) VehicleState.isDischarging(car) else VehicleState.isChargingActive(car)
 
     fun label(c: android.content.Context, car: VehicleState): String = c.getString(when {
         v2l(car) -> if (VehicleState.isDischarging(car)) R.string.v2l_stop else R.string.v2l_start
-        car.chargeCtrl == 1 -> R.string.stop_btn
+        VehicleState.isChargingActive(car) -> R.string.stop_btn
         else -> R.string.charge_btn
     })
 
@@ -206,7 +206,7 @@ object ChargeButton {
     fun shown(car: VehicleState): Boolean = CarBridge.chargeControl && VehicleState.isPlugged(car.chargeStatus)
 
     /** A charge under way (not V2L) that MG4Dash can stop. */
-    fun canStop(car: VehicleState): Boolean = shown(car) && !v2l(car) && car.chargeCtrl == 1
+    fun canStop(car: VehicleState): Boolean = shown(car) && !v2l(car) && VehicleState.isChargingActive(car)
 
     /** Asks first; the car is read again at the answer, which may come late. */
     fun confirmStop(a: Activity, onStop: () -> Unit = {}) =
@@ -218,7 +218,7 @@ object ChargeButton {
         if (!VehicleState.isPlugged(car.chargeStatus)) return
         when {
             v2l(car) -> if (VehicleState.isDischarging(car)) CarBridge.stopV2L() else CarBridge.startV2L()
-            car.chargeCtrl == 1 -> CarBridge.stopCharge()
+            VehicleState.isChargingActive(car) -> CarBridge.stopCharge()
             else -> CarBridge.startCharge()
         }
     }

@@ -960,7 +960,7 @@ class EnergyActivity : PageActivity() {
             else -> android.view.View.INVISIBLE
         }
         v2lAction.visibility = if (CarBridge.chargeControl) android.view.View.VISIBLE else android.view.View.INVISIBLE
-        action.isSelected = s.chargeCtrl == 1 || VehicleState.isDischarging(s)
+        action.isSelected = VehicleState.isChargingActive(s) || VehicleState.isDischarging(s)
         v2lStatus.text = if (discharge) VehicleState.chargeStatusLabel(s.chargeStatus) +
             (s.dischargeRemainMin?.takeIf { it in 1..6000 }?.let { getString(R.string.en_remaining, it / 60, it % 60) } ?: "")
         else getString(R.string.en_plug_v2l)
@@ -991,7 +991,7 @@ class EnergyActivity : PageActivity() {
     private fun mainActionLabel(s: VehicleState): String = when {
         !VehicleState.isPlugged(s.chargeStatus) -> getString(R.string.en_unplugged)
         VehicleState.isDischargeMode(s.chargeStatus) -> getString(if (VehicleState.isDischarging(s)) R.string.en_v2l_stopbtn else R.string.en_v2l_start)
-        s.chargeCtrl == 1 -> getString(R.string.en_stop_charge)
+        VehicleState.isChargingActive(s) -> getString(R.string.en_stop_charge)
         else -> getString(R.string.en_charge_now)
     }
 
@@ -1000,8 +1000,8 @@ class EnergyActivity : PageActivity() {
         if (!VehicleState.isPlugged(s.chargeStatus)) return
         when {
             VehicleState.isDischargeMode(s.chargeStatus) -> if (VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
-            simple && s.chargeCtrl == 1 -> app.mg4dash.ui.ChargeButton.confirmStop(this)
-            s.chargeCtrl == 1 -> CarBridge.stopCharge()
+            simple && VehicleState.isChargingActive(s) -> app.mg4dash.ui.ChargeButton.confirmStop(this)
+            VehicleState.isChargingActive(s) -> CarBridge.stopCharge()
             else -> CarBridge.startCharge()
         }
     }

@@ -9,6 +9,7 @@ import app.mg4dash.car.VehicleState
 import app.mg4dash.energy.ChargeLog
 import app.mg4dash.energy.ChargePoint
 import app.mg4dash.system.Prefs
+import app.mg4dash.ui.ChargeButton
 import app.mg4dash.ui.ChargeCard
 import app.mg4dash.ui.spreadSoc
 import org.junit.After
@@ -103,6 +104,32 @@ class ChargeCardTest {
         // Switched off: the card itself, with Start V2L
         assertTrue(all(a.findViewById(R.id.energyCard)).none { it is ChargeCard })
         assertEquals(a.getString(R.string.v2l_start), a.findViewById<TextView>(R.id.chargeAction).text.toString())
+    }
+
+    /** #260: SWI69 R21 / SWI131 R05 lack getChargeCtrlStatus (chargeCtrl stays null); DC/AC charging still shows Stop. */
+    @Test fun dcChargingWithoutChargeCtrlStillShowsStopButton() {
+        prefs.raw.edit().putBoolean("tutorial_shortcuts_seen", true).commit()
+        val dc = VehicleState(connected = true, batteryPercent = 49, chargeStatus = 10, chargeCtrl = null)
+        assertTrue(VehicleState.isChargingActive(dc))
+        assertTrue(ChargeButton.stops(dc))
+        assertTrue(ChargeButton.canStop(dc))
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().visible().get()
+        assertEquals(a.getString(R.string.stop_btn), ChargeButton.label(a, dc))
+        for (status in listOf(7, 9)) {
+            val idleCar = VehicleState(connected = true, batteryPercent = 49, chargeStatus = status, chargeCtrl = null)
+            assertEquals("status $status", false, VehicleState.isChargingActive(idleCar))
+            assertEquals("status $status", false, ChargeButton.stops(idleCar))
+            assertEquals(a.getString(R.string.charge_btn), ChargeButton.label(a, idleCar))
+        }
+        ChargeLog.setForTest(ChargeSamples.liveDc(), emptyList())
+        ChargeShots.car(dc)
+        idle()
+        val live = all(a.findViewById(R.id.energyCard)).filterIsInstance<ChargeCard>().single()
+        val btn = all(live).filterIsInstance<TextView>().single { it.text.toString() == a.getString(R.string.stop_btn) }
+        assertTrue(btn.isShown)
+        btn.performClick()
+        idle()
+        assertEquals(8, CarBridge.state.value.chargeStatus)
     }
 
     /** With the three-pane Energy page, the charge page stops the charge itself, after a question. */

@@ -159,6 +159,11 @@ data class VehicleState(
         fun isDischarging(s: VehicleState): Boolean = s.dischargeCtrl == 1 || s.chargeStatus == 13
         fun isPlugged(v: Int?): Boolean = v != null && v != 0
         fun isCharging(v: Int?): Boolean = v == 1 || v == 3 || v == 10 || v == 12
+        /**
+         * Charging running: charge button at 1, or a charging state (1, 3, 10, 12). Older A9 firmwares
+         * (SWI69 R21, SWI131 R05, #260) do not have getChargeCtrlStatus (transaction 20): the button stayed on "Start".
+         */
+        fun isChargingActive(s: VehicleState): Boolean = s.chargeCtrl == 1 || isCharging(s.chargeStatus)
 
         fun driveModeLabel(v: Int?): String = when (v) {
             2 -> Tr.s(R.string.dm_eco)
