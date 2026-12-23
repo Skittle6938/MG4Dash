@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Seite wach nach Berührung</string>
     <string name="wc_conn">Verbindungsleiste</string>
     <string name="wc_double_tap_short">Doppeltippen</string>
+    <string name="wc_direct_touch">Direkte Eingabe</string>
+    <string name="wc_direct_touch_alone">Nur diese Karte an diesem Platz lassen für direkte Eingabe</string>
     <string name="st_lang_formats">Sprache und Formate</string>
     <string name="st_lang_formats_desc">Sprache, Einheiten, Reifendruck und Uhr</string>
     <string name="st_language">Sprache</string>

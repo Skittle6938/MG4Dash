@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Page éveillée après un appui</string>
     <string name="wc_conn">Barre de connexion</string>
     <string name="wc_double_tap_short">Double appui</string>
+    <string name="wc_direct_touch">Accès direct</string>
+    <string name="wc_direct_touch_alone">Ne gardez que cette carte dans cette case pour l\'accès direct</string>
     <string name="st_lang_formats">Langue et formats</string>
     <string name="st_lang_formats_desc">Langue, unités, pression des pneus et horloge</string>
     <string name="st_language">Langue</string>

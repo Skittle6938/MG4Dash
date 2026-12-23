@@ -64,4 +64,52 @@ class MapRestTest {
         decor.layout(0, 0, 1920, 720)
         check("after a round trip")
     }
+
+    @Test fun directTouchWhenAloneSkipsWakeAndEnablesMapPan() {
+        fun setup(cards: String): Pair<org.robolectric.android.controller.ActivityController<MainActivity>, MainActivity> {
+            org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE).edit()
+                .clear()
+                .putInt("theme_mode", 1).putInt("home_style", 2)
+                .putString("slots_map", "tl=hourly,daily;tc=energy,trip,power,phone;r=$cards;bl=climate;bc=media")
+                .putString("slot_now_map_r", "map")
+                .putInt("home_widget", 0)
+                .putBoolean("map_float", true).putBoolean("map_floating", false)
+                .putBoolean("map_direct_touch", true).putInt("web_wake_s", 2).putBoolean("tutorial_shortcuts_seen", true).commit()
+            val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+            val act = ctrl.get()
+            repeat(6) { idle(200) }
+            val decor = act.window.decorView
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(1920, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(720, android.view.View.MeasureSpec.EXACTLY))
+            decor.layout(0, 0, 1920, 720)
+            return ctrl to act
+        }
+        fun tap(act: MainActivity) {
+            val hole = MainActivity::class.java.getDeclaredMethod("getMapHole").apply { isAccessible = true }.invoke(act) as android.view.View
+            val at = IntArray(2).also { hole.getLocationOnScreen(it) }
+            val x = at[0] + hole.width / 2f; val y = at[1] + hole.height / 2f
+            val t = android.os.SystemClock.uptimeMillis()
+            act.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0))
+            act.dispatchTouchEvent(MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0))
+            idle(400)
+        }
+        val awake = MainActivity::class.java.getDeclaredField("awake").apply { isAccessible = true }
+        val mapCardField = MainActivity::class.java.getDeclaredField("mapCard").apply { isAccessible = true }
+
+        // Alone in its place: direct touches enabled, map pans immediately, tap does not enter awake state
+        val (aloneCtrl, alone) = setup("map")
+        val aloneMap = mapCardField.get(alone) as app.mg4dash.map.MapCard
+        assertEquals(true, aloneMap.oneFingerPan)
+        tap(alone)
+        assertNull("direct touch does not wait to wake", awake.get(alone))
+        aloneCtrl.pause().stop().destroy()
+
+        // Sharing its place with another card: rests until touched so swipe still works
+        val (sharedCtrl, shared) = setup("map,consumption")
+        val sharedMap = mapCardField.get(shared) as app.mg4dash.map.MapCard
+        assertEquals(false, sharedMap.oneFingerPan)
+        tap(shared)
+        assertNotNull("shared slot still wakes on tap", awake.get(shared))
+        sharedCtrl.pause().stop().destroy()
+    }
 }

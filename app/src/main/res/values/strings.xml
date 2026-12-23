@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Page awake after a touch</string>
     <string name="wc_conn">Connection bar</string>
     <string name="wc_double_tap_short">Double tap</string>
+    <string name="wc_direct_touch">Direct touches</string>
+    <string name="wc_direct_touch_alone">Keep only this card in this place for direct touches</string>
     <string name="st_lang_formats">Language and formats</string>
     <string name="st_lang_formats_desc">Language, units, tyre pressure and clock</string>
     <string name="st_language">Language</string>

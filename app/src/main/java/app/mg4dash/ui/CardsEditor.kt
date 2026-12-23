@@ -325,19 +325,42 @@ object CardsEditor {
             if (map) mapApp?.let { m -> options += option(context.getString(R.string.wc_map), valueRow(m.name()), onClick = { m.pick { render(); onChange() } }) }
             if (web) options += option(context.getString(R.string.wc_web_address), valueRow(webSummary()), onClick = { editUrls() })
             // The web app and the map card (#98): fixed full screen or a window over home
-            fun doubleTap(forMap: Boolean) = option(context.getString(when {
-                !(map && web) -> R.string.wc_double_tap_short
-                forMap -> R.string.wc_double_tap_app
-                else -> R.string.wc_double_tap
-            }), segmented(listOf(context.getString(R.string.wc_dt_full_short), context.getString(R.string.wc_dt_float_short)),
-                if (if (forMap) prefs.mapFloat else prefs.webFloat) 1 else 0, fill = true) { i ->
-                if (forMap) prefs.mapFloat = i == 1 else prefs.webFloat = i == 1
-                render(); onChange()
-            })
+            val alone = cards.size == 1
+            val directActive = alone && ((map && prefs.mapDirectTouch) || (web && prefs.webDirectTouch))
+            fun doubleTap(forMap: Boolean): View {
+                val dimmed = alone && (if (forMap) prefs.mapDirectTouch else prefs.webDirectTouch)
+                val control = segmented(listOf(context.getString(R.string.wc_dt_full_short), context.getString(R.string.wc_dt_float_short)),
+                    if (if (forMap) prefs.mapFloat else prefs.webFloat) 1 else 0, fill = true) { i ->
+                    if (dimmed) return@segmented
+                    if (forMap) prefs.mapFloat = i == 1 else prefs.webFloat = i == 1
+                    render(); onChange()
+                }.apply { alpha = if (dimmed) 0.4f else 1f }
+                return option(context.getString(when {
+                    !(map && web) -> R.string.wc_double_tap_short
+                    forMap -> R.string.wc_double_tap_app
+                    else -> R.string.wc_double_tap
+                }), control)
+            }
             if (web) options += doubleTap(forMap = false)
             if (map) options += doubleTap(forMap = true)
             // How long a web page or the map's app stays awake after a touch (#98)
-            if (web || map && prefs.mapApp != null) options += option(context.getString(R.string.wc_wake_label), stepper())
+            if ((web || map && prefs.mapApp != null) && !directActive) options += option(context.getString(R.string.wc_wake_label), stepper())
+            // Direct touches without waking first, when alone in this place (#259, off by default)
+            if (map || web) {
+                val on = alone && (if (map) prefs.mapDirectTouch else prefs.webDirectTouch)
+                val sw = SwitchView(context).apply { this.on = on; alpha = if (alone) 1f else 0.4f }
+                val row = LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                    addView(sw, LinearLayout.LayoutParams(dp(70), dp(36)))
+                }
+                options += option(context.getString(R.string.wc_direct_touch), row, onClick = {
+                    if (!alone) Toasts.show(context, R.string.wc_direct_touch_alone)
+                    else {
+                        if (map) prefs.mapDirectTouch = !on else prefs.webDirectTouch = !on
+                        render(); onChange()
+                    }
+                })
+            }
             // The connection bar: here (one place at a time); switched off where it is, hidden
             connections?.let { conn ->
                 val on = conn.host() == id

@@ -472,6 +472,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         applyFog()
         applyBigForms()
         frames.values.forEach { showFrame(it) }
+        syncMapPan()
         // Cards left out: nothing of theirs runs
         Card.entries.filter { frameOf(it) == null && !(it == Card.WEB && webDetached) && !(it == Card.MAP && mapDetached) }.forEach { cardShown(it, false) }
     }
@@ -528,14 +529,21 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     /** A place's own swipes: not in full screen, nor over a web page or an app (at rest, [restTouch] takes them). */
-    private fun slotSwipes(f: SlotFrame) = f.cards.size >= 2 && hiddenForMap == null && !covering(f)
+    private fun slotSwipes(f: SlotFrame) = f.cards.size >= 2 && hiddenForMap == null && f.shown != Card.WEB && f.shown != Card.MAP
+
+    /** Card alone in its place with direct touches on (#259): touches go straight to the app or map without waking it first. */
+    private fun directTouch(f: SlotFrame) = f.cards.size == 1 && when (f.shown) {
+        Card.MAP -> prefs.mapDirectTouch
+        Card.WEB -> prefs.webDirectTouch
+        else -> false
+    }
 
     /**
      * A web page, an app or the map fills the card and takes its touches once woken (#41, #97, #98): at rest a
      * one-finger swipe changes card, a touch wakes it. The map too (14/11), as the web app and the apps:
      * no more two fingers to move it.
      */
-    private fun covering(f: SlotFrame) = restsUntilTouched(f.shown)
+    private fun covering(f: SlotFrame) = restsUntilTouched(f.shown, directTouch(f))
 
     /** The page or the app of [f] gone (another card shown): it is at rest again. */
     private fun updateToggle(f: SlotFrame) {
@@ -623,7 +631,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
      * touches are taken by [restTouch] (swipe between cards, a touch wakes it).
      */
     private fun syncMapPan() {
-        mapCard.oneFingerPan = awake?.shown == Card.MAP || hiddenForMap != null || floatMap?.floating == true
+        mapCard.oneFingerPan = frameOf(Card.MAP)?.let(::directTouch) == true || awake?.shown == Card.MAP || hiddenForMap != null || floatMap?.floating == true
     }
 
     /** The map's recentre button, which works at rest too. */
@@ -2043,7 +2051,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private val pinchToEdit by lazy {
         app.mg4dash.ui.PinchToEdit(this, excluded = { x, y ->
             frames.values.any { f ->
-                val zooms = f.shown == Card.MAP || covering(f)
+                val zooms = f.shown == Card.MAP || f.shown == Card.WEB
                 val at = IntArray(2).also { f.box.getLocationInWindow(it) }
                 zooms && x >= at[0] && x < at[0] + f.box.width && y >= at[1] && y < at[1] + f.box.height
             }
@@ -2944,7 +2952,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     internal companion object {
         /** What waits for a touch before taking the touches: the web app, an app and the map (14/11). */
-        internal fun restsUntilTouched(shown: Card?) = shown == Card.WEB || shown == Card.MAP
+        internal fun restsUntilTouched(shown: Card?, direct: Boolean = false) = !direct && (shown == Card.WEB || shown == Card.MAP)
         private const val KEY_MAP_FULL = "map_full"
         /** Width of the consumption's logo, in text sizes: before the kWh/100, before the km (#29). */
         private const val CONS_ICON = 0.8f

@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Σελίδα ενεργή μετά από άγγιγμα</string>
     <string name="wc_conn">Γραμμή σύνδεσης</string>
     <string name="wc_double_tap_short">Διπλό πάτημα</string>
+    <string name="wc_direct_touch">Άμεσο άγγιγμα</string>
+    <string name="wc_direct_touch_alone">Αφήστε μόνο αυτή την κάρτα σε αυτή τη θέση για άμεσο άγγιγμα</string>
     <string name="st_lang_formats">Γλώσσα και μορφές</string>
     <string name="st_lang_formats_desc">Γλώσσα, μονάδες, πίεση ελαστικών και ρολόι</string>
     <string name="st_language">Γλώσσα</string>

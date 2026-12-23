@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Dokunmadan sonra sayfa açık</string>
     <string name="wc_conn">Bağlantı çubuğu</string>
     <string name="wc_double_tap_short">Çift dokunma</string>
+    <string name="wc_direct_touch">Doğrudan dokunma</string>
+    <string name="wc_direct_touch_alone">Doğrudan dokunma için bu alanda yalnızca bu kartı bırakın</string>
     <string name="st_lang_formats">Dil ve biçimler</string>
     <string name="st_lang_formats_desc">Dil, birimler, lastik basıncı ve saat</string>
     <string name="st_language">Dil</string>

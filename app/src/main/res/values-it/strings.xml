@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Pagina attiva dopo un tocco</string>
     <string name="wc_conn">Barra di connessione</string>
     <string name="wc_double_tap_short">Doppio tocco</string>
+    <string name="wc_direct_touch">Tocco diretto</string>
+    <string name="wc_direct_touch_alone">Lascia solo questa scheda in questo posto per il tocco diretto</string>
     <string name="st_lang_formats">Lingua e formati</string>
     <string name="st_lang_formats_desc">Lingua, unità, pressione pneumatici e orologio</string>
     <string name="st_language">Lingua</string>

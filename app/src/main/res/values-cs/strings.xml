@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Stránka aktivní po dotyku</string>
     <string name="wc_conn">Lišta připojení</string>
     <string name="wc_double_tap_short">Dvojí klepnutí</string>
+    <string name="wc_direct_touch">Přímý dotyk</string>
+    <string name="wc_direct_touch_alone">Pro přímý dotyk nechte na tomto místě jen tuto kartu</string>
     <string name="st_lang_formats">Jazyk a formáty</string>
     <string name="st_lang_formats_desc">Jazyk, jednotky, tlak v pneumatikách a hodiny</string>
     <string name="st_language">Jazyk</string>

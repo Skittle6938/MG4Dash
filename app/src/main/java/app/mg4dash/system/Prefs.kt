@@ -126,6 +126,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("web_urls", org.json.JSONArray(v.filter { it.isNotBlank() }.distinct()).toString()).apply()
     /** A web page or an app in a card stays awake this long after its last touch, then rests (#98). */
     var webWakeSeconds by int("web_wake_s", 10)
+    /** App card takes touches straight away without resting first, when alone in its place (#259). */
+    var mapDirectTouch by bool("map_direct_touch", false)
+    /** Web app card takes touches straight away without resting first, when alone in its place (#259). */
+    var webDirectTouch by bool("web_direct_touch", false)
     /** Double tap on the web app (trial): false = the fixed full screen (as before), true = a window detached over home. */
     var webFloat by bool("web_float", false)
     /** The web app's window detached over home: it stays so after a rebuild or a new start. */

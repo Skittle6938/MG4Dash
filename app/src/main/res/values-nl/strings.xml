@@ -1755,6 +1755,8 @@
     <string name="wc_wake_label">Pagina actief na aanraking</string>
     <string name="wc_conn">Verbindingsbalk</string>
     <string name="wc_double_tap_short">Dubbeltik</string>
+    <string name="wc_direct_touch">Directe aanraking</string>
+    <string name="wc_direct_touch_alone">Laat alleen deze kaart op deze plek voor directe aanraking</string>
     <string name="st_lang_formats">Taal en notaties</string>
     <string name="st_lang_formats_desc">Taal, eenheden, bandenspanning en klok</string>
     <string name="st_language">Taal</string>
