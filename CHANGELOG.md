@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta4 (2026-12-23)
+
+## What's new
+
+- **Update all apps in one tap**: in *Settings › System › Updates*, a new *Update all* button appears when 2 or more installed apps have an update available. It updates them sequentially in strict order (**MG4Radio → MG4Link → MG4Dash** last) and stops before MG4Dash if an earlier app fails.
+- **Fewer GitHub checks & clearer limit message**: recent update checks are cached (10 min automatically, 2 min on manual check), MG4Link's latest known version is remembered, and GitHub rate-limit messages now advise waiting a few minutes before trying again.
+- **Steering wheel controls after MG4Radio updates (A9 firmwares)**: on SWI69/131/132/173, MG4Dash now restarts the stock launcher service in the background after updating MG4Radio so steering wheel keys reconnect without restarting the head unit.
+
 ## 1.9.3-beta3 (2026-12-23)
 
 ## What's new
