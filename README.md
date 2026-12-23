@@ -335,7 +335,7 @@ Set a star's short press to *Climate pop-up* (Settings › **Car** › *Steering
 
 It opens on the short press only: a long or double press of the same star runs its own shortcut. Press the star again or touch the screen beside it to close it; it also closes by itself after 8 s without a press, and in reverse. While it is shown, the stars open no page and not Android Auto.
 
-The first time, move the right joystick once, any direction: MG4Dash checks that it gets its keys before it takes over from the car's own pop-up. On a car where it does not, the car's pop-up stays, drawn in MG4Dash's style where it can be.
+On a car where MG4Dash cannot take over, the car's pop-up stays, drawn in MG4Dash's style where it can be.
 
 Settings › **Car** › *Steering wheel stars* › *MG4Dash joystick and climate popup* (on by default) turns all this off and gives back the car's own joystick and pop-up. They are also back in maintenance mode and after MG4Dash is uninstalled.
 

@@ -64,9 +64,8 @@ class ClimatePopupTest {
     private fun services() = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
     private fun set(side: WheelSide, press: WheelPress, what: String?) { WheelShortcuts.set(c, side, press, what); advance(0) }
 
-    /** The pop-up on the right star's short press, on a car whose joystick was seen. */
+    /** The pop-up on the right star's short press. */
     private fun ready(long: String? = null, double: String? = null) {
-        WheelKeyFilter.prove(c)
         set(star, WheelPress.SHORT, WheelShortcuts.HVAC_POPUP)
         if (long != null) set(star, WheelPress.LONG, long)
         if (double != null) set(star, WheelPress.DOUBLE, double)
@@ -98,7 +97,7 @@ class ClimatePopupTest {
         ClimatePopup.resetForTest(); PopupLeds.resetForTest()
         WheelSide.values().forEach { WheelShortcuts.clear(c, it) }
         Settings.Secure.putString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
-        WheelKeyFilter.connected = true; WheelKeyFilter.seen = false
+        WheelKeyFilter.connected = true
         VehicleActivity.MOCK_GEAR = 1; wheelOn(0); record()
         advance(1_000)
     }
@@ -116,7 +115,7 @@ class ClimatePopupTest {
     @After fun back() {
         ClimatePopup.resetForTest(); PopupLeds.resetForTest()
         WheelSide.values().forEach { WheelShortcuts.clear(c, it) }
-        WheelKeyFilter.connected = false; WheelKeyFilter.seen = false
+        WheelKeyFilter.connected = false
         Prefs(c).wheelClimateLong = true; Prefs(c).valetMode = false
         VehicleActivity.MOCK_GEAR = 1; car.remove(CarProps.SWC_FUNCTION)
         firmware(null)
@@ -329,19 +328,16 @@ class ClimatePopupTest {
 
     // ---- The car's own pop-up where this does not hold ----
 
-    /** The car's until the filter has seen this car's joystick once, and never changed under an open pop-up. */
-    @Test fun theCarsUntilTheJoystickIsSeen() {
+    /** MG4Dash's own immediately on a known firmware, and the filter takes the joystick only while the pop-up is open. */
+    @Test fun ownImmediatelyAndFilterTakesJoystickOnlyWhileOpen() {
         set(star, WheelPress.SHORT, WheelShortcuts.HVAC_POPUP)
-        assertFalse(ClimatePopup.own(c)); tap(); assertFalse(ClimatePopup.shown)
+        assertTrue(ClimatePopup.own(c))
         val filter = Robolectric.buildService(WheelKeyFilter::class.java).create().get()
-        assertFalse(filter.wheelKey(286, true)); assertFalse(filter.wheelKey(24, true)); advance(2 * ClimatePopup.HANDS_MS)
-        assertFalse("another key proves nothing", ClimatePopup.own(c))
-        wheelOn(2)
-        assertFalse("the car's", filter.wheelKey(297, true)); assertFalse(filter.wheelKey(297, false))
-        advance(ClimatePopup.HANDS_MS); assertFalse("the car's pop-up is open", ClimatePopup.own(c))
-        wheelOn(0); advance(ClimatePopup.HANDS_MS); assertTrue(ClimatePopup.own(c))
+        assertFalse(filter.wheelKey(286, true)); assertFalse(filter.wheelKey(24, true))
+        assertFalse("closed: the car's", filter.wheelKey(297, true)); assertFalse(filter.wheelKey(297, false))
         tap(); assertTrue(filter.wheelKey(297, true)); assertTrue(filter.wheelKey(297, false))
         assertFalse("a star is never taken", filter.wheelKey(286, true))
+        assertFalse("volume is never taken", filter.wheelKey(24, true))
     }
 
     /** The same on every firmware known, whatever the car's own "no function". */

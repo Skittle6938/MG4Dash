@@ -66,12 +66,9 @@ class WheelKeyFilter : AccessibilityService() {
         return physicalKey(token, down, event.repeatCount, event.isLongPress)
     }
 
-    /** The joystick's keys: noted as seen, and taken when they are the climate pop-up's. */
-    internal fun wheelKey(code: Int, down: Boolean): Boolean {
-        if (code !in WheelCentre.KEY_UP..WheelCentre.KEY_CENTRE) return false
-        seen(this)
-        return ClimatePopup.key(code, down)
-    }
+    /** The joystick's keys: taken when they are the climate pop-up's. */
+    internal fun wheelKey(code: Int, down: Boolean): Boolean =
+        code in WheelCentre.KEY_UP..WheelCentre.KEY_CENTRE && ClimatePopup.key(code, down)
 
     internal fun physicalKey(token: String, down: Boolean, repeats: Int, long: Boolean): Boolean {
         val taken = held[token]
@@ -104,21 +101,6 @@ class WheelKeyFilter : AccessibilityService() {
         private fun key(s: WheelSide) = "input_${Firmware.gen}_${s.name}"
         private fun mapping(c: Context, s: WheelSide) = prefs(c).getString(key(s), null)
         fun routes(c: Context, s: WheelSide) = connected && mapping(c, s) != null
-
-        // ---- This car's joystick comes through the filter ----
-        private const val SEEN = "joystick_seen"
-        /** Seen in this run, [ClimatePopup.keysSeen] told. */
-        @Volatile internal var seen = false
-
-        private fun seen(c: Context) {
-            if (seen || proven(c)) return
-            seen = true
-            ClimatePopup.keysSeen(c)
-        }
-
-        /** It was seen here once, with this firmware. */
-        fun proven(c: Context): Boolean = prefs(c).getString(SEEN, null) == Firmware.version
-        internal fun prove(c: Context) = prefs(c).edit().putString(SEEN, Firmware.version).apply()
 
         // ---- Switched on and off in Android's list of accessibility services ----
         /** MG4Dash itself switched it on: only then does it switch it off. */

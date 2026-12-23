@@ -35,8 +35,8 @@ import java.util.concurrent.TimeUnit
  * panel's. Its keys are taken before the car broadcasts them to its apps ([WheelKeyFilter]), so neither the volume nor the
  * station moves. The same way on every firmware: the wheel's keys come in by the same path on all those read.
  *
- * Only where it holds ([own]): until the filter has seen this car's joystick once, and on a car where its keys get past it or
- * where the "*" cannot be silenced, the car opens its own pop-up as before, MG4Dash drawing over it.
+ * Only where it holds ([own]): on a known firmware where the key filter runs, the "*" can be silenced and the joystick's keys
+ * stay taken; otherwise the car opens its own pop-up as before, MG4Dash drawing over it.
  */
 @SuppressLint("StaticFieldLeak")
 object ClimatePopup {
@@ -59,8 +59,6 @@ object ClimatePopup {
      */
     internal val AGAIN_MS = longArrayOf(5_000L, 30_000L)
     internal const val LOST_MS = 60_000L
-    /** After the joystick's first key seen, before the "*" changes hands: never under a pop-up of the car's still open. */
-    internal const val HANDS_MS = 2_000L
     /** A joystick key heard from the car this soon after the opening was pressed before it: the car's, nothing wrong. */
     internal const val SETTLE_MS = 500L
     /** Openings gone wrong in a row before the car gets its pop-up back; starts gone wrong in a row before it is for good. */
@@ -84,7 +82,7 @@ object ClimatePopup {
     internal fun filterNeeded(c: Context): Boolean = wanted(c) && !failed(c) && WheelNative.noFunction(Firmware.gen) != null
 
     /** MG4Dash opens the pop-up itself; else the car does, as before. */
-    fun own(c: Context): Boolean = !lost && filterNeeded(c) && WheelKeyFilter.proven(c)
+    fun own(c: Context): Boolean = !lost && filterNeeded(c)
 
     /** The key filter does not run although it should: the car's own pop-up until it does. */
     @Volatile private var lost = false
@@ -126,7 +124,7 @@ object ClimatePopup {
         val c = context.applicationContext
         io.execute { WheelKeyFilter.ensure(c) }
         if (!wanted(c)) return
-        Log.i(TAG, "${Firmware.version}: the pop-up is ${if (own(c)) "MG4Dash's own" else "the car's"} (joystick seen ${WheelKeyFilter.proven(c)}, starts gone wrong ${failures(c)})")
+        Log.i(TAG, "${Firmware.version}: the pop-up is ${if (own(c)) "MG4Dash's own" else "the car's"} (starts gone wrong ${failures(c)})")
         follow(c)
     }
 
@@ -152,19 +150,6 @@ object ClimatePopup {
         close("given back to the car")
         WheelNative.giveBack(c)
         WheelKeyFilter.switchOff(c)
-    }
-
-    /** The joystick's first key seen by the filter on this car: MG4Dash's own from now on, once no pop-up of the car's is open. */
-    internal fun keysSeen(context: Context) {
-        val c = context.applicationContext
-        main.postDelayed(object : Runnable {
-            override fun run() {
-                if (CarProps.getInt(CarProps.SWC_FUNCTION) == WheelCentre.CLIMATE) { main.postDelayed(this, HANDS_MS); return }
-                WheelKeyFilter.prove(c)
-                Log.i(TAG, "${Firmware.version}: the joystick comes through the filter, the pop-up is ${if (own(c)) "MG4Dash's own" else "still the car's"}")
-                refresh(c)
-            }
-        }, HANDS_MS)
     }
 
     /** The key filter runs (called on its own thread). */
