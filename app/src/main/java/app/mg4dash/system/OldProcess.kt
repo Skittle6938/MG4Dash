@@ -16,6 +16,10 @@ internal object OldProcess {
     private const val RUI = "com.allgo.rui"
     /** MG4Link back first: rui links to it as soon as it starts again. */
     private const val RUI_AFTER_MS = 3_000L
+    private const val STOCK_LAUNCHER = "com.saicmotor.launcher"
+    private const val LAUNCHER_ACTION = "com.saicmotor.ILauncherService"
+    /** Radio Dash back first: the stock launcher's service binds to it again when restarted. */
+    private const val LAUNCHER_AFTER_MS = 2_500L
     private const val GONE_STEP_MS = 100L
     private const val GONE_TRIES = 20
 
@@ -54,5 +58,22 @@ internal object OldProcess {
         catch (e: Exception) { Log.w(TAG, "MG4Link's service: ${e.message}") }
         pause(RUI_AFTER_MS)
         end(context, RUI)
+    }
+
+    /**
+     * Radio Dash's old process ended (when requested), [onRadioReady] called so MG4Dash links to its session again,
+     * then on A9 firmwares (SWI69/131/132/173) the stock launcher service restarted in the background: it drops its
+     * binding to RadioMBService after a Radio Dash update and stops forwarding steering wheel keys until restarted.
+     * Off the main thread.
+     */
+    fun restartRadio(context: Context, killRadio: Boolean, onRadioReady: () -> Unit = {}) {
+        if (killRadio) waitGone(context, end(context, RadioDashUpdater.PKG))
+        onRadioReady()
+        if (Firmware.family != Firmware.Family.A9) return
+        pause(LAUNCHER_AFTER_MS)
+        val killed = end(context, STOCK_LAUNCHER)
+        if (killed.isNotEmpty()) waitGone(context, killed)
+        try { context.startService(Intent(LAUNCHER_ACTION).setPackage(STOCK_LAUNCHER)) }
+        catch (e: Exception) { Log.w(TAG, "stock launcher service: ${e.message}") }
     }
 }

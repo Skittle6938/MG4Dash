@@ -98,8 +98,49 @@ class UpdaterRateLimitTest {
 
     @Test fun theMessages() {
         val ctx = RuntimeEnvironment.getApplication()
-        assertTrue(Updater.errorText(ctx, Updater.RateLimited(System.currentTimeMillis() + 3_600_000)).contains("GitHub limits"))
-        assertEquals(ctx.getString(R.string.st_update_rate_limited_later), Updater.errorText(ctx, Updater.RateLimited(null)))
+        val withTime = Updater.errorText(ctx, Updater.RateLimited(System.currentTimeMillis() + 3_600_000))
+        assertTrue(withTime.contains("GitHub limits"))
+        assertTrue(withTime.contains("Wait a few minutes"))
+        val withoutTime = Updater.errorText(ctx, Updater.RateLimited(null))
+        assertEquals(ctx.getString(R.string.st_update_rate_limited_later), withoutTime)
+        assertTrue(withoutTime.contains("Wait a few minutes"))
         assertEquals(ctx.getString(R.string.st_update_error), Updater.errorText(ctx, java.io.IOException("HTTP 500")))
+    }
+
+    @Test fun theCacheAndRateLimitShortCircuit() {
+        Updater.clearCacheForTest()
+        try {
+            val cacheField = Updater::class.java.getDeclaredField("cache").apply { isAccessible = true }
+            val cachedClass = Updater::class.java.declaredClasses.first { it.simpleName == "Cached" }
+            val ctor = cachedClass.getDeclaredConstructor(Updater.Release::class.java, Long::class.javaPrimitiveType).apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val cacheMap = cacheField.get(Updater) as MutableMap<Pair<String, Boolean>, Any>
+            val rBeta = Updater.Release("2.0.0-beta1", "https://example.com/b.apk", 10L, "")
+            val rStable = Updater.Release("1.9.0", "https://example.com/s.apk", 10L, "")
+            val ts = System.currentTimeMillis()
+            cacheMap[api to true] = ctor.newInstance(rBeta, ts - 60_000L)
+            cacheMap[api to false] = ctor.newInstance(rStable, ts - 3 * 60_000L)
+
+            assertEquals("fresh for 10 min cache", rBeta, Updater.latest(beta = true, api = api, maxAgeMs = Updater.CACHE_MS))
+            assertEquals("fresh for 2 min manual cache", rBeta, Updater.latest(beta = true, api = api, maxAgeMs = Updater.MANUAL_CACHE_MS))
+            assertEquals("stable key is separate", rStable, Updater.latest(beta = false, api = api, maxAgeMs = Updater.CACHE_MS))
+
+            // Expired for 2 min manual cache + active rate limit -> short-circuits immediately with RateLimited
+            val limitField = Updater::class.java.getDeclaredField("rateLimitedUntil").apply { isAccessible = true }
+            val until = ts + 120_000L
+            limitField.setLong(Updater, until)
+            val thrown = try {
+                Updater.latest(beta = false, api = api, maxAgeMs = Updater.MANUAL_CACHE_MS)
+                null
+            } catch (e: Updater.RateLimited) {
+                e
+            }
+            assertNotNull("rate limit short-circuits before network", thrown)
+            assertEquals(until, thrown?.resetAt)
+            // Cached fresh entry is still returned even during rate limit
+            assertEquals(rBeta, Updater.latest(beta = true, api = api, maxAgeMs = Updater.CACHE_MS))
+        } finally {
+            Updater.clearCacheForTest()
+        }
     }
 }

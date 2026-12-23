@@ -480,8 +480,8 @@
     <string name="st_update_checking">Kontrola…</string>
     <string name="st_update_error">Nelze se připojit ke GitHubu nebo stáhnout aktualizaci.</string>
     <string name="st_update_no_internet">Žádný přístup k internetu: rádio se nedostane k žádnému serveru (Wi-Fi ani mobilní data).</string>
-    <string name="st_update_rate_limited">GitHub omezuje kontroly aktualizací z tohoto připojení. Zkuste to znovu po %1$s.</string>
-    <string name="st_update_rate_limited_later">GitHub omezuje kontroly aktualizací z tohoto připojení. Zkuste to později nebo přes jiné připojení.</string>
+    <string name="st_update_rate_limited">GitHub omezuje kontroly aktualizací z tohoto připojení. Počkejte několik minut a zkuste to znovu po %1$s.</string>
+    <string name="st_update_rate_limited_later">GitHub omezuje kontroly aktualizací z tohoto připojení. Počkejte několik minut a zkuste to znovu, nebo použijte jiné připojení.</string>
     <string name="st_update_clock">Zabezpečené připojení ke GitHubu odmítnuto: zkontrolujte datum a čas vozu.</string>
     <string name="st_update_busy">Aktualizace již probíhá…</string>
     <string name="upd_data_warning">Tato aktualizace stáhne %1$s MB dat: lépe přes Wi-Fi z hotspotu telefonu, nebo pokud možno přes USB.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">Tři zkratky</string>
     <string name="tu_quick_1">Pod médii. Dlouhým stiskem vyberte: kontakt, aplikaci, akci Home Assistant nebo dlaždici z nabídky zkratek.</string>
     <string name="tu_climate_3">Stránka Klimatizace: u vyhřívaného volantu zapíná a vypíná topení tlačítko uprostřed.</string>
+    <string name="st_upd_all_count">Aktualizovat vše (%1$d)</string>
+    <string name="st_upd_all_title">Aktualizovat %1$d aplikací</string>
+    <string name="st_upd_all_dash_note">(restartuje obrazovku)</string>
+    <string name="st_upd_all_size">Celkové stažení: %1$s MB. Lépe přes Wi-Fi z hotspotu telefonu.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Všechny aplikace aktualizovány.</string>
+    <string name="st_upd_all_failed">%1$s selhalo: %2$s (postup zastaven)</string>
 </resources>

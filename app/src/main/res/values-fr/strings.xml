@@ -480,8 +480,8 @@
     <string name="st_update_checking">Vérification…</string>
     <string name="st_update_error">Impossible de joindre GitHub ou de télécharger la mise à jour.</string>
     <string name="st_update_no_internet">Pas d\'accès internet : l\'autoradio ne joint aucun serveur (Wi-Fi ou données mobiles).</string>
-    <string name="st_update_rate_limited">GitHub limite les vérifications depuis cette connexion. Réessayez après %1$s.</string>
-    <string name="st_update_rate_limited_later">GitHub limite les vérifications depuis cette connexion. Réessayez plus tard ou avec une autre connexion.</string>
+    <string name="st_update_rate_limited">GitHub limite les vérifications depuis cette connexion. Patientez quelques minutes puis réessayez après %1$s.</string>
+    <string name="st_update_rate_limited_later">GitHub limite les vérifications depuis cette connexion. Patientez quelques minutes puis réessayez, ou utilisez une autre connexion.</string>
     <string name="st_update_clock">Connexion sécurisée à GitHub refusée : vérifiez la date et l\'heure de la voiture.</string>
     <string name="st_update_busy">Une mise à jour est déjà en cours…</string>
     <string name="upd_data_warning">Cette mise à jour télécharge %1$s Mo de données : de préférence en Wi-Fi depuis un partage de connexion, ou par USB si possible.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">Les trois raccourcis</string>
     <string name="tu_quick_1">Sous le média. Appui long sur l\'un d\'eux pour le choisir : un contact, une appli, une action Home Assistant ou une tuile du menu de raccourcis.</string>
     <string name="tu_climate_3">Page Climatisation : si le volant est chauffant, le bouton en son centre allume ou éteint le chauffage.</string>
+    <string name="st_upd_all_count">Tout mettre à jour (%1$d)</string>
+    <string name="st_upd_all_title">Mettre à jour %1$d applications</string>
+    <string name="st_upd_all_dash_note">(redémarre l\'écran)</string>
+    <string name="st_upd_all_size">Téléchargement total : %1$s Mo. De préférence en Wi-Fi depuis un partage de connexion.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Toutes les applis sont à jour.</string>
+    <string name="st_upd_all_failed">Échec sur %1$s : %2$s (séquence arrêtée)</string>
 </resources>

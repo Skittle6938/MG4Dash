@@ -498,12 +498,147 @@ class SettingsActivity : AppCompatActivity() {
 
         // Updates: a line for each app, one check for all, a button on the line that has something new
         val upd = panel(tab.right, getString(R.string.st_update))
-        val checks = listOfNotNull(dashUpdate(upd), radioDashUpdate(upd), airlinkUpdate(upd))
+        var refreshUpdateAll: () -> Unit = {}
+        val dashEntry = dashUpdate(upd) { refreshUpdateAll() }
+        val radioEntry = radioDashUpdate(upd) { refreshUpdateAll() }
+        val linkEntry = airlinkUpdate(upd) { refreshUpdateAll() }
+        val entries = listOfNotNull(dashEntry, radioEntry, linkEntry)
         val engineShown = webEngine(upd)
         if (engineShown) tab.advancedLast(upd)
         explain(upd, R.string.st_update, getString(R.string.st_upd_note, app.mg4dash.system.RadioDashUpdater.TESTED_ON) +
             (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
-        row(upd, button(getString(R.string.st_check_updates)) { checks.forEach { it() } })
+        val allState = text(upd, "", R.color.text_title).apply { visibility = View.GONE }
+        val allBar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; visibility = View.GONE
+            progressTintList = android.content.res.ColorStateList.valueOf(color(R.color.text_value))
+        }
+        val checkBtn = button(getString(R.string.st_check_updates)) { entries.forEach { it.check() } }
+        val updateAllBtn = button("") {}.apply {
+            visibility = View.GONE
+            setBackgroundResource(R.drawable.bg_chip)
+            isSelected = true
+            setTextColor(androidx.core.content.ContextCompat.getColorStateList(this@SettingsActivity, R.color.chip_text))
+        }
+        fun readyCandidates(): List<UpdateCandidate> = entries.mapNotNull { it.candidate() }.sortedBy { it.target.ordinal }
+        fun paintUpdateAll() {
+            val running = app.mg4dash.system.UpdateAll.status.value.running
+            val count = readyCandidates().size
+            updateAllBtn.visibility = if (count >= 2 || running) View.VISIBLE else View.GONE
+            if (count >= 2) updateAllBtn.text = getString(R.string.st_upd_all_count, count)
+            updateAllBtn.isEnabled = !running && count >= 2
+        }
+        refreshUpdateAll = { paintUpdateAll() }
+        updateAllBtn.setOnClickListener {
+            val U = app.mg4dash.system.Updater
+            val A = app.mg4dash.system.AirlinkUpdater
+            val All = app.mg4dash.system.UpdateAll
+            if (All.running || U.state.value.busy || A.running) return@setOnClickListener
+            if (app.mg4dash.system.DataUsage.updatesBlocked(this)) {
+                allState.text = getString(R.string.du_updates_wait); allState.visibility = View.VISIBLE; return@setOnClickListener
+            }
+            val list = readyCandidates()
+            if (list.size < 2) return@setOnClickListener
+            lifecycleScope.launch {
+                updateAllBtn.isEnabled = false
+                checkBtn.isEnabled = false
+                val resolved = mutableListOf<app.mg4dash.system.UpdateAll.Item>()
+                var error: Exception? = null
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        for (c in list) {
+                            val rel = c.release ?: when (c.target) {
+                                app.mg4dash.system.UpdateAll.Target.RADIO -> app.mg4dash.system.RadioDashUpdater.latest(prefs.updateBeta, U.CACHE_MS)
+                                app.mg4dash.system.UpdateAll.Target.LINK -> A.latest(prefs.updateBeta, U.CACHE_MS)
+                                app.mg4dash.system.UpdateAll.Target.DASH -> U.latest(prefs.updateBeta, maxAgeMs = U.CACHE_MS)
+                            } ?: throw IllegalStateException("missing release for ${c.name}")
+                            resolved += app.mg4dash.system.UpdateAll.Item(c.target, c.name, rel)
+                        }
+                        true
+                    } catch (e: Exception) {
+                        Log.w("Update", "update all resolve: ${e.message}")
+                        error = e
+                        false
+                    }
+                }
+                checkBtn.isEnabled = !All.running
+                paintUpdateAll()
+                if (!ok) {
+                    allState.text = U.errorText(this@SettingsActivity, error)
+                    allState.visibility = View.VISIBLE
+                    return@launch
+                }
+                if (isFinishing || isDestroyed) return@launch
+                val ordered = All.order(resolved)
+                val byTarget = list.associateBy { it.target }
+                val lines = ordered.mapIndexed { idx, item ->
+                    val cur = byTarget[item.target]?.current.orEmpty()
+                    val note = if (item.target == app.mg4dash.system.UpdateAll.Target.DASH) " " + getString(R.string.st_upd_all_dash_note) else ""
+                    "${idx + 1}. ${item.name} $cur → ${item.release.version}$note"
+                }.joinToString("\n")
+                val totalMb = String.format(java.util.Locale.getDefault(), "%.1f", ordered.sumOf { it.release.size } / 1_000_000f)
+                val msg = android.text.SpannableStringBuilder(getString(R.string.st_upd_all_size, totalMb)).apply {
+                    setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_heat)), 0, length, 0)
+                    append("\n\n").append(lines)
+                }
+                lateinit var w: AlertDialog
+                w = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_upd_all_title, ordered.size),
+                    app.mg4dash.ui.Windows.message(this@SettingsActivity, msg), widthDp = 900,
+                    buttons = listOf(app.mg4dash.ui.Rows.actionButton(this@SettingsActivity, getString(R.string.st_update_install)) {
+                        w.dismiss()
+                        if (!All.start(this@SettingsActivity, ordered)) {
+                            allState.text = getString(if (app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) R.string.st_update_busy else R.string.valet_banner_title)
+                            allState.visibility = View.VISIBLE
+                        }
+                    }))
+            }
+        }
+        row(upd, checkBtn, updateAllBtn)
+        // Put global status text and progress bar directly under the buttons row
+        (allState.parent as? LinearLayout)?.removeView(allState)
+        upd.addView(allState, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        upd.addView(allBar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(6) })
+        paintUpdateAll()
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                app.mg4dash.system.UpdateAll.status.collect { s ->
+                    val busy = s.running
+                    checkBtn.isEnabled = !busy
+                    entries.forEach { it.setEnabled(!busy) }
+                    when (s) {
+                        is app.mg4dash.system.UpdateAll.Status.Idle -> {
+                            allBar.visibility = View.GONE
+                            allState.visibility = View.GONE
+                        }
+                        is app.mg4dash.system.UpdateAll.Status.Running -> {
+                            val stepText = when (s.step) {
+                                app.mg4dash.system.UpdateAll.Step.DOWNLOADING -> getString(R.string.st_update_downloading, s.pct)
+                                app.mg4dash.system.UpdateAll.Step.INSTALLING -> when (s.current.target) {
+                                    app.mg4dash.system.UpdateAll.Target.RADIO -> getString(R.string.st_rd_installing)
+                                    app.mg4dash.system.UpdateAll.Target.LINK -> getString(R.string.st_aa_installing)
+                                    app.mg4dash.system.UpdateAll.Target.DASH -> getString(R.string.st_update_installing)
+                                }
+                            }
+                            allState.text = getString(R.string.st_upd_all_progress, s.index + 1, s.total, s.current.name, stepText)
+                            allState.visibility = View.VISIBLE
+                            allBar.visibility = View.VISIBLE
+                            allBar.isIndeterminate = s.step != app.mg4dash.system.UpdateAll.Step.DOWNLOADING
+                            if (s.step == app.mg4dash.system.UpdateAll.Step.DOWNLOADING) allBar.progress = s.pct
+                        }
+                        is app.mg4dash.system.UpdateAll.Status.Done -> {
+                            allBar.visibility = View.GONE
+                            allState.text = getString(R.string.st_upd_all_done)
+                            allState.visibility = View.VISIBLE
+                        }
+                        is app.mg4dash.system.UpdateAll.Status.Failed -> {
+                            allBar.visibility = View.GONE
+                            allState.text = getString(R.string.st_upd_all_failed, s.item.name, s.message)
+                            allState.visibility = View.VISIBLE
+                        }
+                    }
+                    paintUpdateAll()
+                }
+            }
+        }
         toggle(upd, R.string.st_update_auto, R.string.st_update_auto_desc, { prefs.updateAuto }) { prefs.updateAuto = it }
         toggle(upd, R.string.st_update_beta, null, { prefs.updateBeta }) { prefs.updateBeta = it }
         tab.advancedLast(upd)
@@ -566,8 +701,17 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** MG4Dash's own line; returns its check. */
-    private fun dashUpdate(upd: LinearLayout): () -> Unit {
+    private data class UpdateCandidate(
+        val target: app.mg4dash.system.UpdateAll.Target,
+        val name: String,
+        val current: String,
+        val version: String,
+        val release: app.mg4dash.system.Updater.Release?,
+    )
+    private class UpdateEntry(val check: () -> Unit, val candidate: () -> UpdateCandidate?, val setEnabled: (Boolean) -> Unit)
+
+    /** MG4Dash's own line; returns its handle. */
+    private fun dashUpdate(upd: LinearLayout, onUpdateChanged: () -> Unit = {}): UpdateEntry {
         val appNew = prefs.raw.getString("upd_new_app", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it) }
         val checked = prefs.raw.getLong("upd_checked_at", 0L) > 0L
         val (updState, updButton) = updateLine(upd, "MG4Dash", when {
@@ -583,6 +727,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         upd.addView(updBar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(8) })
         val U = app.mg4dash.system.Updater
+        var externalEnabled = true
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 U.state.collect { s ->
@@ -591,7 +736,7 @@ class SettingsActivity : AppCompatActivity() {
                     updBar.isIndeterminate = s !is app.mg4dash.system.Updater.State.Downloading
                     if (s is app.mg4dash.system.Updater.State.Downloading) updBar.progress = s.pct
                     // Greyed while it runs; Try again after a failure
-                    updButton.isEnabled = !s.busy
+                    updButton.isEnabled = externalEnabled && !s.busy
                     if (s is app.mg4dash.system.Updater.State.Failed) { updButton.text = getString(R.string.upd_try_again); updButton.visibility = View.VISIBLE }
                 }
             }
@@ -630,7 +775,7 @@ class SettingsActivity : AppCompatActivity() {
                 var failed = false
                 var error: Exception? = null
                 // Updates on Wi-Fi only: one more try a moment later before an error (02/12: the Wi-Fi just joined)
-                fun once(): app.mg4dash.system.Updater.Release? = U.latest(prefs.updateBeta)
+                fun once(): app.mg4dash.system.Updater.Release? = U.latest(prefs.updateBeta, maxAgeMs = U.MANUAL_CACHE_MS)
                 val r = withContext(Dispatchers.IO) { try { try { once() } catch (first: Exception) {
                     if (!U.retryCheck(DataUsage.updatesWifiOnly(this@SettingsActivity))) throw first
                     Log.i("Update", "check failed (${first.message}), Wi-Fi only: once more in ${U.RETRY_MS / 1000} s")
@@ -647,6 +792,7 @@ class SettingsActivity : AppCompatActivity() {
                     newer != null -> updateAvailable(BuildConfig.VERSION_NAME, r.version)
                     else -> getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
                 }
+                onUpdateChanged()
                 if (offerIt && newer != null && !isFinishing) offer(newer)
             }
         }
@@ -656,7 +802,15 @@ class SettingsActivity : AppCompatActivity() {
             U.retries(U.state.value)?.let { install(it); return@setOnClickListener }
             found?.let { offer(it) } ?: check(offerIt = true)
         }
-        return { check(offerIt = false) }
+        return UpdateEntry(
+            check = { check(offerIt = false) },
+            candidate = {
+                val rel = found?.takeIf { U.isNewer(it.version) }
+                val ver = rel?.version ?: prefs.raw.getString("upd_new_app", null)?.takeIf { U.isNewer(it) }
+                ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.DASH, "MG4Dash", BuildConfig.VERSION_NAME, it, rel) }
+            },
+            setEnabled = { en -> externalEnabled = en; updButton.isEnabled = en && !U.state.value.busy },
+        )
     }
 
     // ── Settings backup on the USB stick (#129) ──
@@ -1205,18 +1359,20 @@ class SettingsActivity : AppCompatActivity() {
      * MG4-AA-Airlink (wireless Android Auto, formerly DiAuto MG4+): checked and updated from here when it is
      * installed. One check or update at a time ([app.mg4dash.system.AirlinkUpdater.begin]).
      */
-    private fun airlinkUpdate(parent: LinearLayout): (() -> Unit)? {
+    private fun airlinkUpdate(parent: LinearLayout, onUpdateChanged: () -> Unit = {}): UpdateEntry? {
         val A = app.mg4dash.system.AirlinkUpdater
         var cur = A.installedVersion(this)
+        val aaNew = prefs.raw.getString("upd_new_aa", null)?.takeIf { cur != null && app.mg4dash.system.Updater.isNewer(it, cur!!) }
         var found: app.mg4dash.system.Updater.Release? = null
         fun stateText() = when {
             cur == null -> getString(R.string.st_aa_none)
             A.running -> getString(R.string.st_aa_busy)
             found != null && app.mg4dash.system.Updater.isNewer(found!!.version, cur!!) -> updateAvailable(cur!!, found!!.version)
             found != null -> getString(R.string.st_upd_current, cur)
+            aaNew != null && app.mg4dash.system.Updater.isNewer(aaNew, cur!!) -> updateAvailable(cur!!, aaNew)
             else -> cur!!
         }
-        val (state, button) = updateLine(parent, A.NAME, stateText(), null)
+        val (state, button) = updateLine(parent, A.NAME, stateText(), aaNew)
         fun showState() { state.text = stateText() }
         if (cur == null) return null
         /**
@@ -1254,12 +1410,15 @@ class SettingsActivity : AppCompatActivity() {
                                 // Maintenance mode turned on during the download: not installed
                                 if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { release(); state.text = getString(R.string.valet_banner_title); return@launch }
                                 state.text = getString(R.string.st_aa_installing)
-                                A.listener = { ok -> runOnUiThread {
-                                    cur = A.installedVersion(this@SettingsActivity) ?: cur
-                                    showState()
-                                    if (!isFinishing) app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update),
-                                        app.mg4dash.ui.Windows.message(this@SettingsActivity, getString(if (ok) R.string.st_aa_done else R.string.st_update_error)), widthDp = 760)
-                                } }
+                                A.listener = { ok ->
+                                    A.listener = null
+                                    runOnUiThread {
+                                        cur = A.installedVersion(this@SettingsActivity) ?: cur
+                                        showState()
+                                        if (!isFinishing) app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update),
+                                            app.mg4dash.ui.Windows.message(this@SettingsActivity, getString(if (ok) R.string.st_aa_done else R.string.st_update_error)), widthDp = 760)
+                                    }
+                                }
                                 withContext(Dispatchers.IO) { A.install(this@SettingsActivity, apk, r.version) }
                             } catch (e: Exception) {
                                 Log.w("Update", "${A.NAME}: ${e.message}")
@@ -1276,22 +1435,33 @@ class SettingsActivity : AppCompatActivity() {
             state.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
                 var error: Exception? = null
-                val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); error = e; null } }
+                val r = withContext(Dispatchers.IO) { try { A.latest(prefs.updateBeta, maxAgeMs = app.mg4dash.system.Updater.MANUAL_CACHE_MS) } catch (e: Exception) { Log.w("Update", "${A.NAME}: ${e.message}"); error = e; null } }
                 lease.release()
                 if (r == null) { state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
                 found = r
                 cur = A.installedVersion(this@SettingsActivity) ?: cur
+                app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, aa = r.version)
                 button.text = getString(R.string.st_upd_install_ver, r.version)
                 showState()
+                onUpdateChanged()
                 if (offerIt && app.mg4dash.system.Updater.isNewer(r.version, cur!!) && !isFinishing) offer(r)
             }
         }
         button.setOnClickListener { found?.let { offer(it) } ?: check(offerIt = true) }
-        return { check(offerIt = false) }
+        return UpdateEntry(
+            check = { check(offerIt = false) },
+            candidate = {
+                val c = A.installedVersion(this) ?: cur ?: return@UpdateEntry null
+                val rel = found?.takeIf { app.mg4dash.system.Updater.isNewer(it.version, c) }
+                val ver = rel?.version ?: prefs.raw.getString("upd_new_aa", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it, c) }
+                ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.LINK, A.NAME, c, it, rel) }
+            },
+            setEnabled = { button.isEnabled = it },
+        )
     }
 
     /** Radio Dash: on every firmware, the firmwares already tested are named in the note below. */
-    private fun radioDashUpdate(parent: LinearLayout): (() -> Unit)? {
+    private fun radioDashUpdate(parent: LinearLayout, onUpdateChanged: () -> Unit = {}): UpdateEntry? {
         val R2 = app.mg4dash.system.RadioDashUpdater
         val installed = R2.installed(this)
         val cur = R2.installedVersion(this)
@@ -1325,28 +1495,36 @@ class SettingsActivity : AppCompatActivity() {
         // Not installed, a version known: its Install button, without the highlight of an update
         else if (!installed && rdNew != null) { rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
         lateinit var warn: () -> Unit
+        var found: app.mg4dash.system.Updater.Release? = null
         fun check(offerIt: Boolean, warned: Boolean = false) {
             if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return }
             state.text = getString(R.string.st_update_checking)
             lifecycleScope.launch {
                 var error: Exception? = null
-                val r = withContext(Dispatchers.IO) { try { R2.latest(prefs.updateBeta) } catch (e: Exception) { Log.w("Update", "Radio Dash: ${e.message}"); error = e; null } }
+                val r = withContext(Dispatchers.IO) { try { R2.latest(prefs.updateBeta, maxAgeMs = app.mg4dash.system.Updater.MANUAL_CACHE_MS) } catch (e: Exception) { Log.w("Update", "Radio Dash: ${e.message}"); error = e; null } }
                 if (r == null) { state.text = app.mg4dash.system.Updater.errorText(this@SettingsActivity, error); return@launch }
+                found = r
                 app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, rd = r.version)
                 // The version found decides (the one remembered may be a beta, the betas unticked since): never without the warning
                 if (!warned && !R2.installed(this@SettingsActivity) && !R2.validated(r.version, prefs.updateBeta)) {
                     anyway = true
                     state.text = how
                     rdButton.text = getString(R.string.st_rd_install_anyway); rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE
+                    onUpdateChanged()
                     if (offerIt && !isFinishing) warn()
                     return@launch
                 }
                 anyway = false
                 val cur = R2.installedVersion(this@SettingsActivity)
-                if (cur != null && !app.mg4dash.system.Updater.isNewer(r.version, cur)) { state.text = getString(R.string.st_upd_current, cur); return@launch }
+                if (cur != null && !app.mg4dash.system.Updater.isNewer(r.version, cur)) {
+                    state.text = getString(R.string.st_upd_current, cur)
+                    onUpdateChanged()
+                    return@launch
+                }
                 rdButton.text = getString(R.string.st_upd_install_ver, r.version)
                 if (cur == null) { rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
                 state.text = if (cur == null) (if (R2.installed(this@SettingsActivity)) getString(R.string.st_rd_unknown) else getString(R.string.st_upd_none_new, r.version)) else updateAvailable(cur, r.version)
+                onUpdateChanged()
                 if (!offerIt || isFinishing) return@launch
                 run { var dialogRef: android.app.AlertDialog? = null; dialogRef = app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_rd_available, r.version),
                     app.mg4dash.ui.Windows.message(this@SettingsActivity, android.text.SpannableStringBuilder(app.mg4dash.system.Updater.dataWarning(this@SettingsActivity, r)).apply {
@@ -1362,11 +1540,14 @@ class SettingsActivity : AppCompatActivity() {
                                 }
                                 if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { state.text = getString(R.string.valet_banner_title); return@launch }
                                 state.text = getString(R.string.st_rd_installing)
-                                R2.listener = { ok -> runOnUiThread {
-                                    showState()
-                                    if (!isFinishing) app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update),
-                                        app.mg4dash.ui.Windows.message(this@SettingsActivity, getString(if (ok) R.string.st_rd_done else R.string.st_update_error)), widthDp = 760)
-                                } }
+                                R2.listener = { ok ->
+                                    R2.listener = null
+                                    runOnUiThread {
+                                        showState()
+                                        if (!isFinishing) app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update),
+                                            app.mg4dash.ui.Windows.message(this@SettingsActivity, getString(if (ok) R.string.st_rd_done else R.string.st_update_error)), widthDp = 760)
+                                    }
+                                }
                                 withContext(Dispatchers.IO) { R2.install(this@SettingsActivity, apk, r.version) }
                             } catch (e: Exception) {
                                 Log.w("Update", "Radio Dash: ${e.message}")
@@ -1384,7 +1565,17 @@ class SettingsActivity : AppCompatActivity() {
         rdButton.setOnClickListener { if (anyway && !R2.firmwareTested && !R2.installed(this)) warn() else check(offerIt = true) }
         // A firmware never tested, not installed: only its own button, behind its warning. Tested from a version on: the
         // check tells whether the one offered now is new enough
-        return if (anyway && !R2.firmwareTested) null else ({ check(offerIt = false) })
+        return if (anyway && !R2.firmwareTested) null else UpdateEntry(
+            check = { check(offerIt = false) },
+            candidate = {
+                if (!R2.installed(this)) return@UpdateEntry null
+                val c = R2.installedVersion(this) ?: return@UpdateEntry null
+                val rel = found?.takeIf { app.mg4dash.system.Updater.isNewer(it.version, c) }
+                val ver = rel?.version ?: prefs.raw.getString("upd_new_rd", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it, c) }
+                ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.RADIO, "MG4Radio", c, it, rel) }
+            },
+            setEnabled = { rdButton.isEnabled = it },
+        )
     }
 
     /** The startup sound's window: its file, the test, its volume (its switch is on the row that opens it). */

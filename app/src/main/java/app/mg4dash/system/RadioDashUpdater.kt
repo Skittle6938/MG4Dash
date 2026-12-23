@@ -100,7 +100,7 @@ object RadioDashUpdater {
     } catch (_: Exception) { null }
 
     /** Latest Radio Dash release; pre-releases included if MG4Dash's "beta versions" option is ticked. */
-    fun latest(beta: Boolean): Updater.Release? = Updater.latest(beta, api = API)
+    fun latest(beta: Boolean, maxAgeMs: Long = Updater.CACHE_MS): Updater.Release? = Updater.latest(beta, api = API, maxAgeMs = maxAgeMs)
 
     fun download(context: Context, r: Updater.Release, progress: (Int) -> Unit): File =
         Updater.download(context, r, "radio_dash.apk", progress = progress)
@@ -124,7 +124,7 @@ object RadioDashUpdater {
         Log.i(TAG, "Radio Dash $version install started (session $id)")
     }
 
-    /** Installation result: version kept and reminder to restart the central screen. */
+    /** Installation result: version kept, radio and stock launcher service restarted off the main thread. */
     class Result : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)
@@ -132,15 +132,25 @@ object RadioDashUpdater {
             Log.i(TAG, "install result: $status $msg")
             val sp = Prefs(context).raw
             val ok = status == PackageInstaller.STATUS_SUCCESS
-            if (ok) {
-                sp.edit().putString("radio_dash_version", sp.getString("radio_dash_pending", null)).apply()
-                if (intent.getBooleanExtra(EXTRA_RESTART, true)) OldProcess.end(context, PKG)
-                // Its session linked at once, as at start-up: Radio Dash then runs, and puts its bridge in place
-                app.mg4dash.media.MediaHub.radioDashUpdated()
+            if (!ok) { listener?.invoke(false); return }
+            sp.edit().putString("radio_dash_version", sp.getString("radio_dash_pending", null)).apply()
+            val killRadio = intent.getBooleanExtra(EXTRA_RESTART, true)
+            val pending: PendingResult? = goAsync()
+            val appCtx = context.applicationContext
+            background {
+                try {
+                    OldProcess.restartRadio(appCtx, killRadio) {
+                        // Its session linked at once, as at start-up: Radio Dash then runs, and puts its bridge in place
+                        app.mg4dash.media.MediaHub.radioDashUpdated()
+                    }
+                } catch (e: Exception) { Log.w(TAG, "restart after the update: ${e.message}") }
+                finally { listener?.invoke(true); pending?.finish() }
             }
-            listener?.invoke(ok)
         }
     }
+
+    /** Tests: run at once. */
+    internal var background: (() -> Unit) -> Unit = { Thread(it, "mg4radio-restart").start() }
 
     /** Settings screen open: notified of the result. */
     @Volatile var listener: ((Boolean) -> Unit)? = null

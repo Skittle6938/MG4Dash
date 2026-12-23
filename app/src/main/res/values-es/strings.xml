@@ -480,8 +480,8 @@
     <string name="st_update_checking">Comprobando…</string>
     <string name="st_update_error">No se pudo contactar con GitHub ni descargar la actualización.</string>
     <string name="st_update_no_internet">Sin acceso a internet: la radio no llega a ningún servidor (Wi-Fi o datos móviles).</string>
-    <string name="st_update_rate_limited">GitHub limita las comprobaciones desde esta conexión. Inténtelo de nuevo después de las %1$s.</string>
-    <string name="st_update_rate_limited_later">GitHub limita las comprobaciones desde esta conexión. Inténtelo más tarde o con otra conexión.</string>
+    <string name="st_update_rate_limited">GitHub limita las comprobaciones desde esta conexión. Espere unos minutos e inténtelo de nuevo después de las %1$s.</string>
+    <string name="st_update_rate_limited_later">GitHub limita las comprobaciones desde esta conexión. Espere unos minutos e inténtelo de nuevo, o use otra conexión.</string>
     <string name="st_update_clock">Conexión segura con GitHub rechazada: compruebe la fecha y la hora del coche.</string>
     <string name="st_update_busy">Ya hay una actualización en curso…</string>
     <string name="upd_data_warning">Esta actualización descarga %1$s MB de datos: mejor por Wi-Fi desde un punto de acceso o por USB si es posible.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">Los tres accesos directos</string>
     <string name="tu_quick_1">Debajo de la música. Pulsación larga en uno para elegirlo: un contacto, una aplicación, una acción de Home Assistant o un botón del menú de accesos.</string>
     <string name="tu_climate_3">Página Clima: si el volante es calefactado, el botón de su centro enciende o apaga el calor.</string>
+    <string name="st_upd_all_count">Actualizar todo (%1$d)</string>
+    <string name="st_upd_all_title">Actualizar %1$d aplicaciones</string>
+    <string name="st_upd_all_dash_note">(reinicia la pantalla)</string>
+    <string name="st_upd_all_size">Descarga total: %1$s MB. Mejor por Wi-Fi desde un punto de acceso.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Todas las aplicaciones actualizadas.</string>
+    <string name="st_upd_all_failed">Fallo en %1$s: %2$s (secuencia detenida)</string>
 </resources>

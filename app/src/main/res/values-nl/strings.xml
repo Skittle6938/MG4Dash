@@ -480,8 +480,8 @@
     <string name="st_update_checking">Controleren…</string>
     <string name="st_update_error">GitHub onbereikbaar of downloaden mislukt.</string>
     <string name="st_update_no_internet">Geen internettoegang: de radio bereikt geen enkele server (wifi of mobiele data).</string>
-    <string name="st_update_rate_limited">GitHub beperkt updatecontroles via deze verbinding. Probeer het na %1$s opnieuw.</string>
-    <string name="st_update_rate_limited_later">GitHub beperkt updatecontroles via deze verbinding. Probeer het later of via een andere verbinding.</string>
+    <string name="st_update_rate_limited">GitHub beperkt updatecontroles via deze verbinding. Wacht enkele minuten en probeer het na %1$s opnieuw.</string>
+    <string name="st_update_rate_limited_later">GitHub beperkt updatecontroles via deze verbinding. Wacht enkele minuten en probeer het opnieuw, of gebruik een andere verbinding.</string>
     <string name="st_update_clock">Beveiligde verbinding met GitHub geweigerd: controleer de datum en tijd van de auto.</string>
     <string name="st_update_busy">Er loopt al een update…</string>
     <string name="upd_data_warning">Deze update downloadt %1$s MB aan gegevens: bij voorkeur via wifi vanaf een hotspot, of via USB indien mogelijk.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">De drie snelkoppelingen</string>
     <string name="tu_quick_1">Onder de media. Lang drukken om te kiezen: een contact, een app, een Home Assistant-actie of een tegel van het snelmenu.</string>
     <string name="tu_climate_3">Klimaatpagina: bij een verwarmd stuur zet de knop in het midden de verwarming aan of uit.</string>
+    <string name="st_upd_all_count">Alles bijwerken (%1$d)</string>
+    <string name="st_upd_all_title">%1$d apps bijwerken</string>
+    <string name="st_upd_all_dash_note">(herstart het scherm)</string>
+    <string name="st_upd_all_size">Totale download: %1$s MB. Bij voorkeur via wifi vanaf een hotspot.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Alle apps bijgewerkt.</string>
+    <string name="st_upd_all_failed">%1$s mislukt: %2$s (reeks gestopt)</string>
 </resources>

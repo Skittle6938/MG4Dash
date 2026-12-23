@@ -35,7 +35,7 @@ object SettingsBackup {
 
     /** The state of this install: never saved, never replaced. */
     internal val LOCAL = setOf(
-        "update_skipped", "upd_checked_at", "upd_new_app", "upd_new_rd", "radio_dash_pending", "radio_dash_version",
+        "update_skipped", "upd_checked_at", "upd_new_app", "upd_new_rd", "upd_new_aa", "radio_dash_pending", "radio_dash_version",
         "valet_mode", "fell_back", "stock_home", "alive_at", "warmup_boot", "settings_tab", "conn_migrated", "last_night",
         "mock_offline", "last_playing", "last_playing_at", "playing_before", "tutorial_pending", app.mg4dash.ui.HomeChooser.PENDING, "map_floating", "web_floating",
         "rhd_cached", "hvac", "manual_dir", "manual_fan", "manual_recirc", "ac_cycle_active", "climhold_scheduled", "last_soc",

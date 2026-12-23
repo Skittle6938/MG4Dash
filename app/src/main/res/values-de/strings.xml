@@ -480,8 +480,8 @@
     <string name="st_update_checking">Wird geprüft…</string>
     <string name="st_update_error">GitHub nicht erreichbar oder Download fehlgeschlagen.</string>
     <string name="st_update_no_internet">Kein Internetzugang: Das Radio erreicht keinen Server (WLAN oder mobile Daten).</string>
-    <string name="st_update_rate_limited">GitHub begrenzt Update-Prüfungen über diese Verbindung. Nach %1$s erneut versuchen.</string>
-    <string name="st_update_rate_limited_later">GitHub begrenzt Update-Prüfungen über diese Verbindung. Später oder über eine andere Verbindung erneut versuchen.</string>
+    <string name="st_update_rate_limited">GitHub begrenzt Update-Prüfungen über diese Verbindung. Warten Sie einige Minuten und versuchen Sie es nach %1$s erneut.</string>
+    <string name="st_update_rate_limited_later">GitHub begrenzt Update-Prüfungen über diese Verbindung. Warten Sie einige Minuten und versuchen Sie es erneut, oder nutzen Sie eine andere Verbindung.</string>
     <string name="st_update_clock">Sichere Verbindung zu GitHub abgelehnt: Datum und Uhrzeit des Autos prüfen.</string>
     <string name="st_update_busy">Ein Update läuft bereits…</string>
     <string name="upd_data_warning">Dieses Update lädt %1$s MB Daten: am besten per WLAN über einen Hotspot oder, wenn möglich, per USB.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">Die drei Schnellzugriffe</string>
     <string name="tu_quick_1">Unter den Medien. Lange drücken zum Auswählen: ein Kontakt, eine App, eine Home-Assistant-Aktion oder eine Kachel des Schnellzugriff-Menüs.</string>
     <string name="tu_climate_3">Klimaseite: Bei beheiztem Lenkrad schaltet die Taste in seiner Mitte die Heizung ein oder aus.</string>
+    <string name="st_upd_all_count">Alle aktualisieren (%1$d)</string>
+    <string name="st_upd_all_title">%1$d Apps aktualisieren</string>
+    <string name="st_upd_all_dash_note">(startet den Bildschirm neu)</string>
+    <string name="st_upd_all_size">Gesamt-Download: %1$s MB. Am besten per WLAN über einen Hotspot.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Alle Apps aktualisiert.</string>
+    <string name="st_upd_all_failed">%1$s fehlgeschlagen: %2$s (Ablauf gestoppt)</string>
 </resources>

@@ -480,8 +480,8 @@
     <string name="st_update_checking">Controllo…</string>
     <string name="st_update_error">Impossibile raggiungere GitHub o scaricare l\'aggiornamento.</string>
     <string name="st_update_no_internet">Nessun accesso a internet: l\'autoradio non raggiunge nessun server (Wi-Fi o dati mobili).</string>
-    <string name="st_update_rate_limited">GitHub limita i controlli da questa connessione. Riprovare dopo le %1$s.</string>
-    <string name="st_update_rate_limited_later">GitHub limita i controlli da questa connessione. Riprovare più tardi o con un\'altra connessione.</string>
+    <string name="st_update_rate_limited">GitHub limita i controlli da questa connessione. Attendere qualche minuto e riprovare dopo le %1$s.</string>
+    <string name="st_update_rate_limited_later">GitHub limita i controlli da questa connessione. Attendere qualche minuto e riprovare, oppure usare un\'altra connessione.</string>
     <string name="st_update_clock">Connessione sicura a GitHub rifiutata: controllare data e ora dell\'auto.</string>
     <string name="st_update_busy">Un aggiornamento è già in corso…</string>
     <string name="upd_data_warning">Questo aggiornamento scarica %1$s MB di dati: meglio in Wi-Fi da un hotspot o via USB se possibile.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">Le tre scorciatoie</string>
     <string name="tu_quick_1">Sotto i media. Pressione lunga su una per sceglierla: un contatto, un\'app, un\'azione di Home Assistant o un riquadro del menu delle scorciatoie.</string>
     <string name="tu_climate_3">Pagina Clima: se il volante è riscaldato, il pulsante al centro accende o spegne il calore.</string>
+    <string name="st_upd_all_count">Aggiorna tutto (%1$d)</string>
+    <string name="st_upd_all_title">Aggiorna %1$d app</string>
+    <string name="st_upd_all_dash_note">(riavvia lo schermo)</string>
+    <string name="st_upd_all_size">Download totale: %1$s MB. Meglio in Wi-Fi da un hotspot.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Tutte le app aggiornate.</string>
+    <string name="st_upd_all_failed">%1$s non riuscito: %2$s (sequenza interrotta)</string>
 </resources>

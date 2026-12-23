@@ -480,8 +480,8 @@
     <string name="st_update_checking">Kontrol ediliyor…</string>
     <string name="st_update_error">GitHub\'a ulaşılamadı veya güncelleme indirilemedi.</string>
     <string name="st_update_no_internet">İnternet erişimi yok: multimedya sistemi hiçbir sunucuya ulaşamıyor (Wi-Fi veya mobil veri).</string>
-    <string name="st_update_rate_limited">GitHub bu bağlantıdan yapılan güncelleme kontrollerini sınırlıyor. %1$s sonrasında tekrar deneyin.</string>
-    <string name="st_update_rate_limited_later">GitHub bu bağlantıdan yapılan güncelleme kontrollerini sınırlıyor. Daha sonra veya başka bir bağlantıyla tekrar deneyin.</string>
+    <string name="st_update_rate_limited">GitHub bu bağlantıdan yapılan güncelleme kontrollerini sınırlıyor. Birkaç dakika bekleyip %1$s sonrasında tekrar deneyin.</string>
+    <string name="st_update_rate_limited_later">GitHub bu bağlantıdan yapılan güncelleme kontrollerini sınırlıyor. Birkaç dakika bekleyip tekrar deneyin veya başka bir bağlantı kullanın.</string>
     <string name="st_update_clock">GitHub\'a güvenli bağlantı reddedildi: aracın tarih ve saatini kontrol edin.</string>
     <string name="st_update_busy">Bir güncelleme zaten sürüyor…</string>
     <string name="upd_data_warning">Bu güncelleme %1$s MB veri indirir: tercihen bir erişim noktasından Wi-Fi ile veya mümkünse USB ile.</string>
@@ -2076,4 +2076,11 @@
     <string name="tu_quick_t">Üç kısayol</string>
     <string name="tu_quick_1">Medyanın altında. Seçmek için birine uzun basın: bir kişi, bir uygulama, bir Home Assistant eylemi veya kısayol menüsünden bir düğme.</string>
     <string name="tu_climate_3">Klima sayfası: direksiyon ısıtmalıysa ortasındaki düğme ısıtmayı açar veya kapatır.</string>
+    <string name="st_upd_all_count">Tümünü güncelle (%1$d)</string>
+    <string name="st_upd_all_title">%1$d uygulamayı güncelle</string>
+    <string name="st_upd_all_dash_note">(ekranı yeniden başlatır)</string>
+    <string name="st_upd_all_size">Toplam indirme: %1$s MB. Tercihen bir erişim noktasından Wi-Fi ile.</string>
+    <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
+    <string name="st_upd_all_done">Tüm uygulamalar güncellendi.</string>
+    <string name="st_upd_all_failed">%1$s başarısız: %2$s (işlem durduruldu)</string>
 </resources>

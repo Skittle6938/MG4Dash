@@ -65,8 +65,11 @@ object UpdatePrompt {
                     { app.mg4dash.system.RadioDashUpdater.validated(it, prefs.updateBeta) }) {
                     try { app.mg4dash.system.RadioDashUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
                 }
-                remember(activity, mine?.version, rd?.version)
-                Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, Radio Dash ${rd?.version}")
+                val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
+                    try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
+                else null
+                remember(activity, mine?.version, rd?.version, aa?.version)
+                Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, Radio Dash ${rd?.version}, MG4Link ${aa?.version}")
             }
             val r = withContext(Dispatchers.IO) {
                 try { Updater.latestStable() } catch (e: Exception) { Log.w(TAG, "startup check: ${e.message}"); null }
@@ -87,10 +90,11 @@ object UpdatePrompt {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
 
     /** Latest versions found (null: not looked up this time), shown on the lines of Settings › System. */
-    fun remember(context: android.content.Context, app: String? = null, rd: String? = null) {
+    fun remember(context: android.content.Context, app: String? = null, rd: String? = null, aa: String? = null) {
         val e = Prefs(context).raw.edit().putLong(CHECKED_AT, System.currentTimeMillis())
         app?.let { e.putString("upd_new_app", it) }
         rd?.let { e.putString("upd_new_rd", it) }
+        aa?.let { e.putString("upd_new_aa", it) }
         e.apply()
     }
 

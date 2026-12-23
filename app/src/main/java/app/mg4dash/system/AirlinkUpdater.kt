@@ -46,7 +46,7 @@ object AirlinkUpdater {
     } catch (_: Exception) { null }
 
     /** Latest Airlink release; pre-releases included if MG4Dash's "beta versions" option is ticked. Network: off the main thread. */
-    fun latest(beta: Boolean): Updater.Release? = Updater.latest(beta, api = API)
+    fun latest(beta: Boolean, maxAgeMs: Long = Updater.CACHE_MS): Updater.Release? = Updater.latest(beta, api = API, maxAgeMs = maxAgeMs)
 
     fun download(context: Context, r: Updater.Release, progress: (Int) -> Unit): File =
         Updater.download(context, r, "airlink.apk", progress = progress)

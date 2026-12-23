@@ -32,6 +32,9 @@ class UpdateRestartTest {
     private val realKill = OldProcess.kill
     private val realPause = OldProcess.pause
     private val realBackground = AirlinkUpdater.background
+    private val realRadioBackground = RadioDashUpdater.background
+    private val firmwareField = app.mg4dash.system.Firmware::class.java.getDeclaredField("cached").apply { isAccessible = true }
+    private var realFirmware: app.mg4dash.system.Firmware.Gen? = null
     /** What happened, in order. */
     private val done = mutableListOf<String>()
     private val told = mutableListOf<Boolean>()
@@ -39,18 +42,22 @@ class UpdateRestartTest {
     private var slow = false
 
     @Before fun start() {
+        realFirmware = firmwareField.get(app.mg4dash.system.Firmware) as? app.mg4dash.system.Firmware.Gen
+        firmwareField.set(app.mg4dash.system.Firmware, app.mg4dash.system.Firmware.Gen.SWI68)
         OldProcess.running = { _ -> listOf("app.mg4dash" to 1, AirlinkUpdater.PKG to 10, "${AirlinkUpdater.PKG}:x" to 11, "${AirlinkUpdater.PKG}other" to 12,
-            "com.allgo.rui" to 20, RadioDashUpdater.PKG to 30, "com.saicmotor.radioother" to 31).filter { it.second !in gone } }
+            "com.allgo.rui" to 20, RadioDashUpdater.PKG to 30, "com.saicmotor.radioother" to 31, "com.saicmotor.launcher" to 40).filter { it.second !in gone } }
         OldProcess.kill = { done += "kill $it"; if (!slow) gone += it }
         // A process slow to end: gone at the first wait
         OldProcess.pause = { done += "pause $it, ${sent()} start"; gone += setOf(10, 11) }
         AirlinkUpdater.background = { it() }
+        RadioDashUpdater.background = { it() }
         AirlinkUpdater.listener = { told += it }; RadioDashUpdater.listener = { told += it }
     }
 
     @After fun end() {
+        firmwareField.set(app.mg4dash.system.Firmware, realFirmware)
         OldProcess.running = realRunning; OldProcess.kill = realKill; OldProcess.pause = realPause
-        AirlinkUpdater.background = realBackground
+        AirlinkUpdater.background = realBackground; RadioDashUpdater.background = realRadioBackground
         AirlinkUpdater.listener = null; RadioDashUpdater.listener = null; AirlinkUpdater.end()
     }
 
@@ -96,8 +103,25 @@ class UpdateRestartTest {
         RadioDashUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = false))
         assertEquals(emptyList<String>(), done)
         RadioDashUpdater.Result().onReceive(ctx, answer(PackageInstaller.STATUS_SUCCESS, restart = true))
-        assertEquals("nothing else is ended", listOf("kill 30"), done)
+        assertEquals("nothing else is ended on LEGACY", listOf("kill 30"), done)
+        assertEquals(0, sent())
         assertEquals(listOf(true, true), told)
+    }
+
+    @Test fun radioDashRestartsStockLauncherOnA9() {
+        firmwareField.set(app.mg4dash.system.Firmware, app.mg4dash.system.Firmware.Gen.SWI69)
+        OldProcess.restartRadio(ctx, killRadio = true) { done += "radioReady" }
+        assertEquals(listOf("kill 30", "radioReady", "pause 2500, 0 start", "kill 40"), done)
+        val svc = starts().single()
+        assertEquals("com.saicmotor.ILauncherService", svc.action)
+        assertEquals("com.saicmotor.launcher", svc.`package`)
+    }
+
+    @Test fun radioDashLeavesStockLauncherAloneOnLegacy() {
+        firmwareField.set(app.mg4dash.system.Firmware, app.mg4dash.system.Firmware.Gen.SWI68)
+        OldProcess.restartRadio(ctx, killRadio = true) { done += "radioReady" }
+        assertEquals(listOf("kill 30", "radioReady"), done)
+        assertEquals(0, sent())
     }
 
     @Test fun theVersionReplacedDecides() {
