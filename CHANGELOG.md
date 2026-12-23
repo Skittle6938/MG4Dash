@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta3 (2026-12-23)
+
+## What's new
+
+- **Stop charging button on older A9 firmwares** (#260): the *Stop charging* button now shows whenever the car reports an active charge (AC or DC fast charging), even on firmwares that do not expose the charge switch state (such as SWI69 R21 and SWI131 R05).
+- **Direct touches for App and Web app cards** (#259): new *Direct touches* option (off by default) in edit mode (pinch the home screen with two fingers) when the card is alone in its place. Touches go straight to the app or map without needing a wake tap first; long press still opens the card menu.
+- **Steering wheel climate pop-up** (#255): MG4Dash now takes over straight away on known firmwares without waiting for a first move of the right joystick.
+
 ## 1.9.3-beta2 (2026-12-22)
 
 ## What's new
