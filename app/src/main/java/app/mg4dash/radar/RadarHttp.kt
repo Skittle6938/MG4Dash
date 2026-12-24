@@ -45,16 +45,58 @@ object RadarHttp {
     fun get(url: URL, userAgent: String, network: android.net.Network?, connectMs: Int, readMs: Int): Response =
         request("GET", url, null, null, userAgent, network, connectMs, readMs)
 
+    internal fun connect(
+        host: String,
+        port: Int,
+        network: android.net.Network?,
+        connectMs: Int,
+        resolve: (android.net.Network?, String, Long) -> Array<java.net.InetAddress> = { n, h, ms -> app.mg4dash.system.Download.resolve(n, h, ms) },
+        socketFactory: (android.net.Network?) -> Socket = { n -> n?.socketFactory?.createSocket() ?: Socket() },
+    ): Socket {
+        val raw = resolve(network, host, minOf(connectMs.toLong(), app.mg4dash.system.Download.DNS_MS))
+        val addrs = app.mg4dash.system.Download.ipv4First(raw.toList())
+        if (addrs.isEmpty()) throw java.net.UnknownHostException(host)
+        val me = Thread.currentThread()
+        val deadline = System.nanoTime() / 1_000_000L + connectMs
+        var last: IOException? = null
+        for (addr in addrs) {
+            val left = (deadline - System.nanoTime() / 1_000_000L).toInt()
+            if (left <= 0) break
+            val stepMs = if (addrs.size > 1) minOf(left, 5_000) else left
+            val s = socketFactory(network)
+            open[me] = s
+            if (me in aborted) {
+                open.remove(me, s)
+                try { s.close() } catch (_: Exception) {}
+                throw IOException("aborted")
+            }
+            try {
+                s.connect(InetSocketAddress(addr, port), stepMs)
+                return s
+            } catch (e: IOException) {
+                last = e
+                open.remove(me, s)
+                try { s.close() } catch (_: Exception) {}
+                if (me in aborted) throw e
+            } catch (e: Throwable) {
+                open.remove(me, s)
+                try { s.close() } catch (_: Exception) {}
+                throw e
+            }
+        }
+        throw last ?: IOException("no route to $host:$port")
+    }
+
     private fun request(method: String, url: URL, body: ByteArray?, contentType: String?, userAgent: String, network: android.net.Network?,
                         connectMs: Int, readMs: Int): Response {
         val ctx = tls ?: throw IOException("no TLS 1.3")
         val host = url.host
         val port = if (url.port > 0) url.port else 443
-        val plain = network?.socketFactory?.createSocket() ?: Socket()
         val me = Thread.currentThread()
-        open[me] = plain
+        aborted.remove(me)
+        var plain: Socket? = null
         try {
-            plain.connect(InetSocketAddress(host, port), connectMs)
+            plain = connect(host, port, network, connectMs)
             plain.soTimeout = readMs
             val s = ctx.socketFactory.createSocket(plain, host, port, true) as SSLSocket
             try { org.conscrypt.Conscrypt.setHostname(s, host) } catch (_: Throwable) {}
@@ -66,18 +108,25 @@ object RadarHttp {
             out.write(head.toByteArray(Charsets.ISO_8859_1)); body?.let { out.write(it) }; out.flush()
             return s.inputStream.use { readResponse(it) }
         } finally {
-            open.remove(me, plain)
-            try { plain.close() } catch (_: Exception) {}
+            plain?.let {
+                open.remove(me, it)
+                try { it.close() } catch (_: Exception) {}
+            }
+            aborted.remove(me)
         }
     }
 
     /** The socket each thread is using now, so that a request can be cut from elsewhere (the preparation stopped). */
     private val open = java.util.concurrent.ConcurrentHashMap<Thread, Socket>()
+    private val aborted = java.util.concurrent.ConcurrentHashMap.newKeySet<Thread>()
 
     /** Cuts the request [thread] is making, if any: it ends at once with an IOException. */
     fun abort(thread: Thread?) {
         val t = thread ?: return
-        open[t]?.let { try { it.close() } catch (_: Exception) {} }
+        open[t]?.let {
+            aborted.add(t)
+            try { it.close() } catch (_: Exception) {}
+        }
     }
 
     /** Reads an HTTP/1.1 answer: status line, headers, body (Content-Length, chunked or until the end), gzip undone. */

@@ -652,6 +652,100 @@ class RadarTest {
         server.close()
     }
 
+    @Test fun radarHttpResolvesOnNetworkAndTriesIpv4First() {
+        val server = java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))
+        val fakeNet = android.net.Network::class.java.getDeclaredConstructor(Int::class.javaPrimitiveType).apply { isAccessible = true }.newInstance(42)
+        var resolvedNet: android.net.Network? = null
+        var created = 0
+        try {
+            val s = app.mg4dash.radar.RadarHttp.connect(
+                host = "overpass.test",
+                port = server.localPort,
+                network = fakeNet,
+                connectMs = 2_000,
+                resolve = { n, _, _ ->
+                    resolvedNet = n
+                    arrayOf(java.net.InetAddress.getByName("::1"), java.net.InetAddress.getByName("127.0.0.1"))
+                },
+                socketFactory = { created++; java.net.Socket() },
+            )
+            try {
+                assertEquals(fakeNet, resolvedNet)
+                assertEquals("connected directly to IPv4 first", 1, created)
+                assertEquals("127.0.0.1", s.inetAddress.hostAddress)
+            } finally {
+                s.close()
+                val openField = app.mg4dash.radar.RadarHttp::class.java.getDeclaredField("open").apply { isAccessible = true }
+                @Suppress("UNCHECKED_CAST")
+                (openField.get(app.mg4dash.radar.RadarHttp) as MutableMap<Thread, java.net.Socket>).remove(Thread.currentThread(), s)
+            }
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test fun radarHttpFallsBackToNextAddress() {
+        val server = java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))
+        val created = mutableListOf<java.net.Socket>()
+        val openField = app.mg4dash.radar.RadarHttp::class.java.getDeclaredField("open").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val openMap = openField.get(app.mg4dash.radar.RadarHttp) as MutableMap<Thread, java.net.Socket>
+        try {
+            val s = app.mg4dash.radar.RadarHttp.connect(
+                host = "overpass.test",
+                port = server.localPort,
+                network = null,
+                connectMs = 2_000,
+                resolve = { _, _, _ ->
+                    arrayOf(java.net.InetAddress.getByName("127.0.0.1"), java.net.InetAddress.getByName("127.0.0.1"))
+                },
+                socketFactory = {
+                    val idx = created.size
+                    val sock = if (idx == 0) object : java.net.Socket() {
+                        override fun connect(endpoint: java.net.SocketAddress?, timeout: Int) {
+                            throw java.io.IOException("simulated connect failure")
+                        }
+                    } else java.net.Socket()
+                    created += sock
+                    sock
+                },
+            )
+            try {
+                assertEquals(2, created.size)
+                assertTrue("first failed socket closed", created[0].isClosed)
+                assertTrue(s === created[1])
+            } finally {
+                s.close()
+                openMap.remove(Thread.currentThread(), s)
+            }
+
+            // All addresses fail -> throws IOException and leaves open map empty for this thread
+            val threw = try {
+                app.mg4dash.radar.RadarHttp.connect(
+                    host = "overpass.test",
+                    port = server.localPort,
+                    network = null,
+                    connectMs = 2_000,
+                    resolve = { _, _, _ -> arrayOf(java.net.InetAddress.getByName("127.0.0.1")) },
+                    socketFactory = {
+                        object : java.net.Socket() {
+                            override fun connect(endpoint: java.net.SocketAddress?, timeout: Int) {
+                                throw java.io.IOException("boom")
+                            }
+                        }
+                    },
+                )
+                false
+            } catch (_: java.io.IOException) {
+                true
+            }
+            assertTrue(threw)
+            assertFalse(openMap.containsKey(Thread.currentThread()))
+        } finally {
+            server.close()
+        }
+    }
+
     // ── Overpass servers (18/11: by region, dresel first, one request for several tiles) ──
 
     @Test fun serversByRegion() {
