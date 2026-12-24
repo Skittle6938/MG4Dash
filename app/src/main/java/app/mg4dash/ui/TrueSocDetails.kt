@@ -25,14 +25,27 @@ object TrueSocDetails {
     fun show(a: Activity, onClose: () -> Unit = {}) {
         val d = a.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
+        val avail = (Rows.contentRoom(a, buttons = true) - dp(12)).coerceAtLeast(dp(200))
         // Two columns: the curve on the left, the bands on the right (the whole fits the screen's height)
         val body = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         val leftCol = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         val rightCol = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         // The curve and the line "now" with the table in use (the % shown everywhere); the bands are the learnt ones
-        val curve = Curve(a, { TrueSocStore.shared }, { TrueSocStore.car(app.mg4dash.car.CarBridge.state.value) })
+        val curve = Curve(
+            a,
+            { TrueSocStore.shared },
+            { TrueSocStore.car(app.mg4dash.car.CarBridge.state.value) },
+            maxHeightPx = (avail - dp(120)).coerceAtLeast(dp(180)),
+        )
         val now = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); windowTextSize(Rows.SUB_SP); gravity = Gravity.CENTER }
+        val header = line(a, listOf(a.getString(R.string.tsoc_col_band), a.getString(R.string.tsoc_col_kwh), a.getString(R.string.tsoc_col_drop),
+            a.getString(R.string.tsoc_col_source)), head = true)
         val table = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        val tableScroll = android.widget.ScrollView(a).apply {
+            isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; scrollBarStyle = View.SCROLLBARS_OUTSIDE_INSET
+            isVerticalFadingEdgeEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
+            addView(table, android.widget.FrameLayout.LayoutParams(-1, -2))
+        }
         val foot = TextView(a).apply { setTextColor(Themes.color(a, R.color.text_sub)); windowTextSize(Rows.SUB_SP); gravity = Gravity.CENTER }
         fun f1(v: Float) = String.format(Locale.getDefault(), "%.1f", v)
         fun f3(v: Float) = String.format(Locale.getDefault(), "%.3f", v)
@@ -43,8 +56,6 @@ object TrueSocDetails {
             now.visibility = if (car == null) View.GONE else View.VISIBLE
             table.removeAllViews()
             val bands = TrueSocStore.bands(a)
-            table.addView(line(a, listOf(a.getString(R.string.tsoc_col_band), a.getString(R.string.tsoc_col_kwh), a.getString(R.string.tsoc_col_drop),
-                a.getString(R.string.tsoc_col_source)), head = true))
             // The top band first, as the battery fills from the bottom
             for (i in TrueSoc.BANDS - 1 downTo 0) {
                 val b = bands[i]
@@ -58,11 +69,12 @@ object TrueSocDetails {
                     android.text.format.DateFormat.getTimeFormat(a).format(java.util.Date(up))) else a.getString(R.string.tsoc_never))
         }
         leftCol.addView(curve, LinearLayout.LayoutParams(-1, -2))
-        leftCol.addView(now, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-        leftCol.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-        rightCol.addView(table, LinearLayout.LayoutParams(-1, -2))
+        leftCol.addView(now, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        leftCol.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        rightCol.addView(header, LinearLayout.LayoutParams(-1, -2))
+        rightCol.addView(tableScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         body.addView(leftCol, LinearLayout.LayoutParams(0, -2, 1.15f))
-        body.addView(rightCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(28) })
+        body.addView(rightCol, LinearLayout.LayoutParams(0, avail, 1f).apply { marginStart = dp(28) })
         paint()
         val reset = Rows.ghostButton(a, a.getString(R.string.tsoc_reset)) {
             Windows.confirm(a, a.getString(R.string.tsoc_reset), a.getString(R.string.tsoc_reset_confirm), a.getString(R.string.tsoc_reset)) {
@@ -72,18 +84,19 @@ object TrueSocDetails {
         Windows.show(a, a.getString(R.string.tsoc_option), body, R.drawable.ic_battery, widthDp = 1500, buttons = listOf(reset), onDismiss = onClose)
     }
 
-    /** The bands' table's text: 21 lines beside the curve, within the screen's height. */
-    private const val ROW_SP = 15f
+    /** The bands' table's text: 20 rows under a fixed header, sized to fit a 720p screen without scrolling. */
+    private const val ROW_SP = 12f
 
     /** One row of the bands' table: the band on the left, the numbers right-aligned. */
     private fun line(c: Context, cells: List<String>, head: Boolean): View = LinearLayout(c).apply {
         orientation = LinearLayout.HORIZONTAL
         val d = c.resources.displayMetrics.density
-        setPadding(0, (1.5f * d).toInt(), 0, (1.5f * d).toInt())
+        if (head) setPadding(0, 0, 0, (2f * d).toInt())
         cells.forEachIndexed { i, t ->
             addView(TextView(c).apply {
                 text = t; setTextColor(Themes.color(c, if (head) R.color.text_title else if (i == 0) R.color.text_sub else R.color.text_value))
                 windowTextSize(ROW_SP); includeFontPadding = false
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
                 gravity = if (i == 0) Gravity.START else Gravity.END
                 fontFeatureSettings = "tnum"
                 if (head) titleSpacing = 0.04f
@@ -96,7 +109,12 @@ object TrueSocDetails {
      * same grid, colours and type; the diagonal (the car's % itself) dashed, the table solid, its points, the car now.
      */
     @SuppressLint("ViewConstructor")
-    class Curve(context: Context, private val table: () -> FloatArray, private val now: () -> Float?) : View(context) {
+    class Curve(
+        context: Context,
+        private val table: () -> FloatArray,
+        private val now: () -> Float?,
+        private val maxHeightPx: Int = (380 * context.resources.displayMetrics.density).toInt(),
+    ) : View(context) {
         private val d = resources.displayMetrics.density
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -115,7 +133,7 @@ object TrueSocDetails {
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val w = MeasureSpec.getSize(widthMeasureSpec)
-            setMeasuredDimension(w, (w * 0.6f).toInt().coerceAtMost((380 * d).toInt()))
+            setMeasuredDimension(w, (w * 0.6f).toInt().coerceAtMost(maxHeightPx))
         }
 
         override fun onDraw(c: Canvas) {

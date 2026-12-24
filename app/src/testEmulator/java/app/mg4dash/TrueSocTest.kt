@@ -7,6 +7,8 @@ import app.mg4dash.energy.TrueSoc
 import app.mg4dash.map.NavRepo
 import app.mg4dash.system.Prefs
 import app.mg4dash.system.TrueSocStore
+import app.mg4dash.ui.Rows
+import app.mg4dash.ui.TrueSocDetails
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -271,5 +273,56 @@ class TrueSocTest {
             flow.value = null
             assertNull(TrueSocStore.tripStart())
         } finally { flow.value = before }
+    }
+
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Config(sdk = [28], qualifiers = "w1920dp-h720dp-land-mdpi")
+    fun detailsWindowFitsStandardAndBigDisplay() {
+        fun check(homeStyle: Int, requireNoScroll: Boolean) {
+            Prefs(app).raw.edit().putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", homeStyle)
+                .putInt("battery_model", 64).putFloat("battery_kwh", 58.4f).commit()
+            TrueSocStore.forTests(true)
+            val a = org.robolectric.Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            try {
+                TrueSocDetails.show(a)
+                val dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+                val root = dlg.window!!.decorView
+                val w = Rows.windowWidth(a, 1500)
+                root.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(720, android.view.View.MeasureSpec.AT_MOST))
+                root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+
+                fun findAll(v: android.view.View, pred: (android.view.View) -> Boolean): List<android.view.View> {
+                    val out = mutableListOf<android.view.View>()
+                    if (pred(v)) out += v
+                    if (v is android.view.ViewGroup) for (i in 0 until v.childCount) out += findAll(v.getChildAt(i), pred)
+                    return out
+                }
+                val curve = findAll(root) { it is TrueSocDetails.Curve }.single()
+                val leftCol = curve.parent as android.widget.LinearLayout
+                val body = leftCol.parent as android.widget.LinearLayout
+                val rightCol = body.getChildAt(1) as android.widget.LinearLayout
+                val tableScroll = rightCol.getChildAt(1) as android.widget.ScrollView
+                val table = tableScroll.getChildAt(0) as android.widget.LinearLayout
+                val outerScroll = body.parent as android.widget.ScrollView
+
+                assertEquals("all 20 bands", TrueSoc.BANDS, table.childCount)
+                assertTrue("curve and footer fit without outer scroll (left=${leftCol.measuredHeight}, outer=${outerScroll.measuredHeight})",
+                    leftCol.measuredHeight <= outerScroll.measuredHeight)
+                assertTrue("sticky header + scroll fit inside outer area (right=${rightCol.measuredHeight}, outer=${outerScroll.measuredHeight})",
+                    rightCol.measuredHeight <= outerScroll.measuredHeight)
+                if (requireNoScroll) {
+                    assertTrue("all 20 bands fit without scrolling at 160 dpi (table=${table.measuredHeight}, scroll=${tableScroll.measuredHeight})",
+                        table.measuredHeight <= tableScroll.measuredHeight)
+                }
+                dlg.dismiss()
+            } finally {
+                a.finish()
+                TrueSocStore.forTests()
+            }
+        }
+        check(homeStyle = 0, requireNoScroll = true)
+        check(homeStyle = Prefs.STYLE_BIG, requireNoScroll = false)
     }
 }
