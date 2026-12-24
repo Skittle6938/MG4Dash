@@ -24,7 +24,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Bottom dock common to all screens: clock + Home, Vehicle, Climate, Energy, Phone,
+ * Bottom dock common to all screens: clock + Home, Vehicle, Energy, Climate, Phone,
  * Android Auto, Settings. Move from one page to another without going back through home.
  * Same rule on the vertical bar (#38): a tap opens the MG4Dash page, a long press the car's own screen
  * ([stockScreens]); Home: long press = list of apps; Android Auto: long press = choose its app. No double tap.
@@ -37,10 +37,10 @@ object Dock {
     private val ITEMS = listOf(
         Item(R.drawable.ic_home, R.string.dock_home, Page.HOME),
         Item(R.drawable.ic_car, R.string.dock_vehicle, Page.VEHICLE),
-        Item(R.drawable.ic_fan, R.string.dock_climate, Page.CLIMATE),
         Item(R.drawable.ic_bolt, R.string.dock_energy, Page.ENERGY),
+        Item(R.drawable.ic_fan, R.string.dock_climate, Page.CLIMATE),
         Item(R.drawable.ic_phone, R.string.dock_phone, Page.PHONE),
-        Item(R.drawable.ic_navigation, R.string.dock_aa, null, accent = true),
+        Item(R.drawable.ic_projection, R.string.dock_aa, null, accent = true),
         Item(R.drawable.ic_settings, R.string.dock_settings, Page.SETTINGS),
     )
 
@@ -106,10 +106,17 @@ object Dock {
             // Android Auto button: replaceable by another app (long press)
             val custom = if (item.label == R.string.dock_aa) customAa(activity) else null
             val iconView = ImageView(activity)
+            // Android Auto and CarPlay: a single neutral pictogram, as on the vertical bar and in MG4Radio; another app keeps its icon (grey)
+            val projection = item.label == R.string.dock_aa && (custom == null || custom.packageName == Apps.CARPLAY.packageName ||
+                custom.packageName.startsWith("com.allgo.app.androidauto"))
             cell.addView(iconView.apply {
-                val appIcon = custom?.let { Shortcuts.appIcon(activity, it) ?: if (it.packageName == Apps.CARPLAY.packageName) pkgIcon(activity, it.packageName) else null }
-                if (appIcon != null) setImageDrawable(appIcon) else {
-                    setImageResource(item.icon)
+                val appIcon = if (projection) null else custom?.let { Shortcuts.appIcon(activity, it) }
+                if (appIcon != null) {
+                    setImageDrawable(appIcon.mutate().apply {
+                        colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
+                    })
+                } else {
+                    setImageResource(if (projection) R.drawable.ic_projection else item.icon)
                     setColorFilter(color(if (selected) R.color.bar_icon else R.color.bar_idle))   // only the open tab in blue (27/11)
                 }
                 if (item.label == R.string.dock_aa) markOff(activity, this)
@@ -130,9 +137,6 @@ object Dock {
             dock.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { if (index >= 0) leftMargin = kit.dp(6) })
         }
     }
-
-    private fun pkgIcon(activity: Activity, pkg: String): android.graphics.drawable.Drawable? =
-        try { activity.packageManager.getApplicationIcon(pkg) } catch (_: Exception) { null }
 
     /** MG's fog light button falls on MG4Dash's bar (no room to keep on the cards): the vertical bar on the left only (#108). */
     internal fun fogOnBar(vertical: Boolean, rightSide: Boolean) = vertical && !rightSide
