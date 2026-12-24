@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta6 (2026-12-24)
+
+## What's new
+
+- **Speed camera alerter on phone hotspots**: Overpass requests now resolve DNS directly on the selected Wi-Fi network, prefer IPv4 before IPv6, and try every returned address in turn instead of failing on a single unreachable IPv6 address.
+
 ## 1.9.3-beta5 (2026-12-24)
 
 ## What's new
