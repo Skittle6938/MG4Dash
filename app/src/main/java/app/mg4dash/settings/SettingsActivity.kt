@@ -228,6 +228,8 @@ class SettingsActivity : AppCompatActivity() {
         // Not again when the screen is only built again (a theme, a profile): the tab then on screen stays
         if (savedInstanceState == null) open(intent)
         else pendingOpen = savedInstanceState.getString("pending_open")
+        // Open before the screen was built again: still there
+        app.mg4dash.ui.GaugePopup.attach(this)
         window.decorView.post { buildNextTab() }
     }
 
@@ -542,6 +544,10 @@ class SettingsActivity : AppCompatActivity() {
         }) { WheelWindow(this).show(closed) }
         switchDoor(comfort, R.drawable.ic_radar, getString(R.string.du_radars), { getString(R.string.sm_radar, onOff(prefs.radarWifiOnly)) },
             { prefs.radarOn }, { app.mg4dash.radar.RadarWarner.set(this, it) }) { showRadarPopup() }
+        // After the tyres, on the Vehicle page
+        val gauges = app.mg4dash.ui.GaugeSet(prefs)
+        switchDoor(comfort, R.drawable.ic_gauge, getString(R.string.sg_gauges), { app.mg4dash.ui.GaugePopup.summary(this) },
+            { gauges.on }, { gauges.on = it; closed(); if (it) app.mg4dash.ui.GaugePopup.open(this) }) { app.mg4dash.ui.GaugePopup.open(this) }
 
         val services = panel(tab.right, getString(R.string.st_energy_services))
         door(services, R.drawable.ic_bolt, getString(R.string.st_energy_charging), { getString(R.string.sm_energy, onOff(prefs.chargeHistory), onOff(prefs.v2lAuto)) }) {
@@ -957,6 +963,7 @@ class SettingsActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (onBackPressedDispatcher.hasEnabledCallbacks()) { onBackPressedDispatcher.onBackPressed(); return }
         if (closedForMaintenance || intent?.getBooleanExtra(EXTRA_FINISH_ONLY, false) == true) {
             if (closedForMaintenance) {
                 @Suppress("DEPRECATION")
