@@ -39,7 +39,7 @@ class ThemePublishTest {
     @Test fun wideBarOnTheRight() {
         prefs().edit().putBoolean("vertical_dock", true).putBoolean("wide_bar", true).putInt("bar_side", 2).commit()
         val f = Themes.published(app).split(",")
-        assertEquals(14, f.size)
+        assertEquals(15, f.size)
         assertEquals(listOf("1", "0", "1", "1"), bar(f))
     }
 
@@ -93,5 +93,19 @@ class ThemePublishTest {
         assertEquals(listOf("1", "1"), Themes.published(app).split(",").subList(12, 14))
         prefs().edit().putInt("home_style", Prefs.STYLE_BIG).commit()
         assertEquals(listOf("0", "0"), Themes.published(app).split(",").subList(12, 14))
+    }
+
+    /** The 15th field (index 14): Radio layout (0 follow home, 1 simple, 2 full). */
+    @Test fun radioLayoutFifteenth() {
+        prefs().edit().remove("radio_layout").commit()
+        assertEquals("0", Themes.published(app).split(",")[14])
+        prefs().edit().putInt("radio_layout", 1).commit()
+        assertEquals("1", Themes.published(app).split(",")[14])
+        prefs().edit().putInt("radio_layout", 2).commit()
+        assertEquals("2", Themes.published(app).split(",")[14])
+        prefs().edit().putInt("radio_layout", 9).commit()
+        assertEquals("2", Themes.published(app).split(",")[14])
+        prefs().edit().putInt("radio_layout", -1).commit()
+        assertEquals("0", Themes.published(app).split(",")[14])
     }
 }

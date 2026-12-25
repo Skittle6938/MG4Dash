@@ -552,6 +552,7 @@ class Prefs(context: Context) {
     var phoneLayout by int("phone_layout", 0)
     var energyLayout by int("energy_layout", 0)
     var vehicleLayout by int("vehicle_layout", 0)
+    var radioLayout by int("radio_layout", 0)
 
     fun simpleLayout(choice: Int) = when (choice) { 1 -> true; 2 -> false; else -> homeStyle == 1 }
 

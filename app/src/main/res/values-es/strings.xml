@@ -2083,4 +2083,5 @@
     <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
     <string name="st_upd_all_done">Todas las aplicaciones actualizadas.</string>
     <string name="st_upd_all_failed">Fallo en %1$s: %2$s (secuencia detenida)</string>
+    <string name="st_layout_radio">Radio</string>
 </resources>
