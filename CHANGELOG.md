@@ -2,6 +2,15 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta7 (2026-12-25)
+
+## What's new
+
+- **Update all — download everything first**: *Update all* now downloads every APK before starting any installation, then installs offline in strict order (**MG4Radio → MG4Link → MG4Dash**), so a temporary Wi-Fi drop when MG4Link reconnects cannot break the remaining installs. Installed APKs are cleaned up right away while the daily cleaner waits for *Update all* to finish.
+- **Radio page layout** (MG4Radio #36): new *Radio* choice (Follow home, Simple, Full) in *Settings › Home › Page layouts* when MG4Radio is installed, independent of the Soft / Classic visual style.
+- **Open any app from steering wheel star buttons** (#262): new *Application* option for the star buttons. Pressing the star opens the chosen app, and pressing it again while the app is in front returns to MG4Dash.
+- **True SOC details layout** (#223): the curve and table header stay fixed so all 20 bands fit cleanly on screen (with internal scrolling on Large display / larger fonts).
+
 ## 1.9.3-beta6 (2026-12-24)
 
 ## What's new
