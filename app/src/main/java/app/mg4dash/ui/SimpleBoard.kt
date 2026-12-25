@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -59,8 +60,20 @@ internal class SimpleBoard(private val a: PageActivity) {
             paint(n)
         }
 
+        private fun tab(n: Int) = (tabs.getChildAt(n) as FrameLayout).getChildAt(0) as LinearLayout
+
+        /** Tab [n] under another name, for what it shows now. */
+        fun name(n: Int, icon: Int, title: Int) {
+            val tab = tab(n); val said = a.getString(title)
+            if (tab.contentDescription == said) return
+            tab.contentDescription = said
+            (tab.getChildAt(0) as ImageView).setImageResource(icon)
+            (tab.getChildAt(1) as TextView).text = said
+            paint(n)
+        }
+
         private fun paint(n: Int) {
-            val tab = (tabs.getChildAt(n) as FrameLayout).getChildAt(0) as LinearLayout
+            val tab = tab(n)
             simpleTab(tab, tab.getChildAt(0) as ImageView, tab.getChildAt(1) as TextView, n == index)
         }
 
@@ -171,6 +184,16 @@ internal class SimpleBoard(private val a: PageActivity) {
         fun enabled(on: Boolean) { view.isEnabled = on; view.alpha = if (on) 1f else .5f }
     }
 }
+
+/** The width and height (px) of an outside pane of a Simple page, its tabs left out. The bar there is always the wide one, 4 dp of it over the margin. */
+internal fun simplePaneSize(a: android.app.Activity): Pair<Int, Int> {
+    val kit = Kit(a); val screen = a.resources.displayMetrics
+    return (screen.widthPixels - kit.dp(16 + 12 - 4) - kit.dp(Dock.WIDE_BAR_DP) - 3 * kit.dp(SimpleHome.GAP)) / 3 to screen.heightPixels - kit.dp(12 + 12) - kit.dp(SimpleHome.BAR) - kit.dp(SimpleHome.GAP)
+}
+
+/** The colour behind what is on a pane: the panels' own is a little see-through. */
+internal fun simplePaneColour(c: android.content.Context): Int =
+    ColorUtils.compositeColors(Themes.color(c, R.color.panel), Themes.color(c, R.color.bg_bottom) or (0xFF shl 24))
 
 /** Tab selection shared with the home pane, over the panel outline chosen in Settings. */
 internal fun simpleTab(view: View, icon: ImageView, text: TextView, on: Boolean) {

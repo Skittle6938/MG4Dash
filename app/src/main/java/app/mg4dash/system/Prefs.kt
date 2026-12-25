@@ -562,6 +562,10 @@ class Prefs(context: Context) {
     /** Simple home: show heated seats and steering wheel row on the climate card when equipped (default on). */
     var simpleHeating by bool("simple_heating", true)
 
+    /** Vehicle page, Simple: the tab each side was left on, opened again while there are gauges only ([app.mg4dash.ui.GaugeSet]). */
+    var simpleGaugeTabDriver by int("simple_gauge_tab_driver", 0)
+    var simpleGaugeTabOther by int("simple_gauge_tab_other", 0)
+
     /** The page opened when the car starts (#239), a [WheelPage] name; null: home. Read through [StartPage.chosen]. */
     var startPage by string("start_page", null)
 

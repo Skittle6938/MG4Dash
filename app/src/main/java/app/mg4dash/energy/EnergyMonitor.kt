@@ -264,7 +264,7 @@ object EnergyMonitor {
                     _sinceStart.value = Totals()
                     _tripStartSoc.value = soc
                     tripStartedAt = now; tripStartedTick = tick
-                    tripSeq++
+                    tripSeq++; PowerTrace.newDrive()
                 } else if (step == TripStep.START_KM && km != null) {
                     startKm = km
                 }
@@ -348,6 +348,7 @@ object EnergyMonitor {
                 // fallback on recent GPS speed.
                 val speed = s.speedKmh ?: app.mg4dash.map.LocationRepo.location.value
                     ?.takeIf { it.hasSpeed() && android.os.SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 10_000_000_000L }?.speed?.times(3.6f)
+                PowerTrace.add(tick, p / 1000f, speed, v)
                 val stopped = (speed ?: 0f) < 0.5f
                 val hvacOn = s.hvacOn == true
 
