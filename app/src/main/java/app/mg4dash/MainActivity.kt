@@ -2704,7 +2704,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             val v = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.BMS_PACK_VOL)
             val i = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.BMS_PACK_CRNT)
             volts = v?.takeIf { it in 100f..900f }; amps = i
-            if (cardPower) carCons = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.ELEC_CSUMP_PERKM)?.takeIf { it in 3f..60f }
+            if (cardPower) {
+                carCons = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.ELEC_CSUMP_PERKM)?.takeIf { it in 3f..60f }
+                app.mg4dash.energy.ChargeSpeed.updateCarCons(carCons)
+            }
             if (v != null && i != null && v in 100f..900f) v * i / 1000f else null
         }
         val plugged = VehicleState.isCharging(CarBridge.state.value.chargeStatus)

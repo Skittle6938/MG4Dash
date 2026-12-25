@@ -211,15 +211,18 @@ object ChargeLog {
         val reason: Int? = null, val acVolt: Float? = null, val acAmp: Float? = null,
     )
 
-    private fun readSlow(c: Context): Slow = Slow(
-        dc = CarProps.readIntArea(0x2140f43f, 0x1000000) == 2,
-        // The limit only where the car applies it (the test car has none: no limit shown, 01/12/2026)
-        limit = if (ChargeLimit.offered(c)) ChargeLimit.read() else null,
-        v2lStop = CarProps.v2lPercent(CarProps.getInt(CarProps.V2X_SP_SOC)),
-        heat = CarProps.getInt(CarProps.DRVNG_PTC_HEAT) == 0 && EnergyMonitor.batteryHeatPossible,
-        reason = CarProps.getInt(CarProps.BMS_CHRG_SP_RSN),
-        acVolt = CarProps.getFloat(CarProps.ONBD_CHRG_AC_VOL), acAmp = CarProps.getFloat(CarProps.ONBD_CHRG_AC_CRNT),
-    )
+    private fun readSlow(c: Context): Slow {
+        ChargeSpeed.readCarCons()
+        return Slow(
+            dc = CarProps.readIntArea(0x2140f43f, 0x1000000) == 2,
+            // The limit only where the car applies it (the test car has none: no limit shown, 01/12/2026)
+            limit = if (ChargeLimit.offered(c)) ChargeLimit.read() else null,
+            v2lStop = CarProps.v2lPercent(CarProps.getInt(CarProps.V2X_SP_SOC)),
+            heat = CarProps.getInt(CarProps.DRVNG_PTC_HEAT) == 0 && EnergyMonitor.batteryHeatPossible,
+            reason = CarProps.getInt(CarProps.BMS_CHRG_SP_RSN),
+            acVolt = CarProps.getFloat(CarProps.ONBD_CHRG_AC_VOL), acAmp = CarProps.getFloat(CarProps.ONBD_CHRG_AC_CRNT),
+        )
+    }
 
     /** The % to the tenth when the car gives it and it agrees with the whole %, else the whole %. */
     fun socOf(s: VehicleState): Float? =

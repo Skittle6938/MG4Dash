@@ -469,7 +469,7 @@ class EnergyActivity : PageActivity() {
         val side = kit.column()
         range = kit.text("—", 28f)
         status = kit.text("—", 19f, R.color.text_sub)
-        power = kit.text("", 18f, R.color.text_title)
+        power = kit.text("", 18f, R.color.text_title).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
         side.addView(range); side.addView(status, kit.lp(-2, -2, t = 4)); side.addView(power, kit.lp(-2, -2, t = 2))
         top.addView(side, kit.lp(-2, -2, l = 24))
         center.addView(top, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
@@ -768,6 +768,7 @@ class EnergyActivity : PageActivity() {
     private fun refreshProps() {
         lifecycleScope.launch { reader.withLock {
             val p = withContext(Dispatchers.IO) {
+                app.mg4dash.energy.ChargeSpeed.readCarCons()
                 val chrg = period == 0
                 fun f(newId: Int, oldId: Int?) = CarProps.getFloat(newId) ?: oldId?.let { CarProps.getFloat(it) }
                 Props(
@@ -842,21 +843,67 @@ class EnergyActivity : PageActivity() {
         packKw = kw
         paintV2lBottom(CarBridge.state.value)
         val s = CarBridge.state.value
-        power.text = listOfNotNull(
-            kw?.takeIf { kotlin.math.abs(it) >= 0.1f }?.let { getString(R.string.en_power, String.format(Locale.getDefault(), "%.1f", kotlin.math.abs(it))) },
-            s.chargeRemainMin?.takeIf { VehicleState.isCharging(s.chargeStatus) && it in 1..2000 }
-                ?.let { getString(R.string.en_ends_in, it / 60, it % 60) },
+        val charging = VehicleState.isCharging(s.chargeStatus)
+        val speed = if (charging && p.volt != null && p.amp != null && p.volt in 100f..900f && kw != null && kw < 0f) {
+            app.mg4dash.energy.ChargeSpeed.format(this, -kw, s, v2l = false)
+        } else null
+        val line1 = listOfNotNull(
+            kw?.takeIf { kotlin.math.abs(it) >= 0.1f }?.let {
+                withPowerIcon(R.drawable.ic_bolt, String.format(Locale.getDefault(), "%.1f kW", kotlin.math.abs(it)))
+            },
+            speed,
+            s.chargeRemainMin?.takeIf { charging && it in 1..2000 }?.let {
+                withPowerIcon(R.drawable.ic_chrono, app.mg4dash.ui.ChargeText.minutes(this, it.toLong()))
+            },
+        )
+        val line2 = listOfNotNull(
             // On-board charger input (AC charge): voltage and current taken from the mains
-            p.acVolt?.takeIf { VehicleState.isCharging(s.chargeStatus) && it in 80f..450f }?.let { v ->
-                getString(R.string.en_ac_input, Math.round(v), String.format(Locale.getDefault(), "%.1f", p.acAmp ?: 0f))
+            p.acVolt?.takeIf { charging && it in 80f..450f }?.let { v ->
+                "AC ${Math.round(v)} V · ${String.format(Locale.getDefault(), "%.1f", p.acAmp ?: 0f)} A"
             },
             // Charge interrupted: reason given by the battery (BMS)
-            stopReasonLabel(p.stopReason)?.takeIf { VehicleState.isPlugged(s.chargeStatus) && !VehicleState.isCharging(s.chargeStatus) }
+            stopReasonLabel(p.stopReason)?.takeIf { VehicleState.isPlugged(s.chargeStatus) && !charging }
                 ?.let { getString(R.string.en_stop_reason, it) },
-        ).joinToString(" · ")
+        )
+        val lines = listOfNotNull(
+            line1.takeIf { it.isNotEmpty() }?.let { joinSpans(it, " · ") },
+            line2.takeIf { it.isNotEmpty() }?.let { joinSpans(it, " · ") },
+        )
+        power.text = joinSpans(lines, "\n")
         // SAIC counters at zero on the car: consumption measured by MG4Dash (EnergyMonitor)
         val t = EnergyMonitor.totals(period)
         renderConsumption(if (t.outKwh > 0f) floatArrayOf(t.outKwh, t.climKwh, t.accKwh, t.regenKwh, t.heatKwh) else p.cons)
+    }
+
+    private data class PowerIconKey(val iconRes: Int, val sizePx: Int, val color: Int)
+    private val powerIcons = HashMap<PowerIconKey, android.graphics.drawable.Drawable>()
+
+    private fun withPowerIcon(iconRes: Int, text: CharSequence): CharSequence {
+        val color = power.currentTextColor
+        val w = (power.textSize * 0.9f).toInt().coerceAtLeast(1)
+        val d = powerIcons.getOrPut(PowerIconKey(iconRes, w, color)) {
+            androidx.core.content.ContextCompat.getDrawable(this, iconRes)!!.mutate().apply {
+                val h = if (intrinsicWidth > 0) (w * intrinsicHeight / intrinsicWidth).coerceAtLeast(1) else w
+                setBounds(0, 0, w, h)
+                setTint(color)
+            }
+        }
+        return android.text.SpannableStringBuilder("\uFFFC").apply {
+            setSpan(
+                android.text.style.ImageSpan(d, android.text.style.DynamicDrawableSpan.ALIGN_BASELINE),
+                0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            append(" ").append(text)
+        }
+    }
+
+    private fun joinSpans(parts: List<CharSequence>, sep: String): android.text.SpannableStringBuilder {
+        val sb = android.text.SpannableStringBuilder()
+        parts.forEachIndexed { i, part ->
+            if (i > 0) sb.append(sep)
+            sb.append(part)
+        }
+        return sb
     }
 
     private fun stopReasonLabel(code: Int?): String? = when (code) {

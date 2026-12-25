@@ -152,6 +152,15 @@ class SimpleSlot(private val a: Activity) {
         private val pct = one(128f, light = true)
         private val kw = one(56f, light = true)
         private val kwUnit = one(28f, R.color.text_sub).apply { text = "kW" }
+        private val speed = one(28f, R.color.text_sub)
+        private val powerBox = kit.column().apply {
+            gravity = Gravity.END
+            addView(kit.row().apply {
+                gravity = Gravity.BOTTOM; isBaselineAligned = false
+                addView(kw, kit.lp(-2, -2)); addView(kwUnit, kit.lp(-2, -2, l = 8, b = 8))
+            }, kit.lp(-2, -2))
+            addView(speed, kit.lp(-2, -2, t = 2))
+        }
         private val bar = LimitBar(a).apply { drag.chosen = { ChargeLimit.set(a, it) } }
         private val line = one(30f, R.color.text_sub)
         private val button = kit.text("", 32f).apply {
@@ -174,7 +183,7 @@ class SimpleSlot(private val a: Activity) {
             gap()
             addView(kit.row().apply {
                 gravity = Gravity.BOTTOM
-                addView(pct, kit.lp(0, -2, 1f)); addView(kw, kit.lp(-2, -2, b = 12)); addView(kwUnit, kit.lp(-2, -2, l = 8, b = 20))
+                addView(pct, kit.lp(0, -2, 1f)); addView(powerBox, kit.lp(-2, -2, l = 8, b = 12))
             }, kit.lp(-1, -2))
             addView(bar, kit.lp(-1, kit.dp(LimitBar.HEIGHT), t = 4))
             addView(line, kit.lp(-1, -2, t = 10))
@@ -190,8 +199,11 @@ class SimpleSlot(private val a: Activity) {
             title.put(if (flows) ChargeText.kindLive(a, live!!.kind) else VehicleState.chargeStatusLabel(s.chargeStatus))
             val soc = TrueSocStore.shownPercent(s)
             pct.put(soc?.let { "$it %" } ?: "— %")
-            kw.put(if (flows) ChargeText.kw(live!!.points.lastOrNull()?.kw) else "")
-            kwUnit.visibility = if (flows) View.VISIBLE else View.GONE
+            val liveKw = if (flows) live!!.points.lastOrNull()?.kw else null
+            powerBox.visibility = if (flows) View.VISIBLE else View.GONE
+            kw.put(if (flows) ChargeText.kw(liveKw) else "")
+            val sp = if (flows && !v2l) app.mg4dash.energy.ChargeSpeed.format(a, liveKw, s, v2l = v2l) else null
+            speed.put(sp); speed.visibility = if (sp != null) View.VISIBLE else View.GONE
             // As on the pane's Energy page; during V2L, the V2L's own stop, which is not changed here
             val limit = prefs.chargeLimit.takeIf { ChargeLimit.offered(a) && !v2l }
             bar.show(soc, if (v2l) live?.v2lStop else limit, !v2l, if (v2l) kit.color(R.color.accent_heat) else null, movable = !v2l)

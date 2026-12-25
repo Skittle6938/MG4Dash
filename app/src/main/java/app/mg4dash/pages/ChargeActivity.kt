@@ -83,7 +83,10 @@ class ChargeActivity : PageActivity() {
             isSingleLine = true
             setAutoSizeTextTypeUniformWithConfiguration(16, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
-        val sub: TextView = kit.text("", 14f, R.color.text_sub).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
+        val sub: TextView = kit.text("", 14f, R.color.text_sub).apply {
+            isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
+            setAutoSizeTextTypeUniformWithConfiguration(11, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         var accent: Int? = null
             set(v) {
                 field = v
@@ -327,8 +330,13 @@ class ChargeActivity : PageActivity() {
         val p = s.points.lastOrNull()
         val now = if (live) p?.kw else null
         tiles[0].accent = if (live) c else null
-        tiles[0].set(getString(R.string.chg_t_power), ChargeText.kw(now ?: s.kwAvg) + " kW",
-            if (live) getString(R.string.chg_max_kw, ChargeText.kw(s.kwMax)) else getString(R.string.chg_avg_max, ChargeText.kw(s.kwMax)))
+        val speed = if (live && !v2l && ChargeLog.flowing(s, car) && VehicleState.isCharging(car.chargeStatus)) app.mg4dash.energy.ChargeSpeed.format(this, now, car, v2l = v2l) else null
+        tiles[0].set(
+            getString(R.string.chg_t_power),
+            ChargeText.kw(now ?: s.kwAvg) + " kW",
+            if (live) listOfNotNull(speed, getString(R.string.chg_max_kw, ChargeText.kw(s.kwMax))).joinToString(" · ")
+            else getString(R.string.chg_avg_max, ChargeText.kw(s.kwMax)),
+        )
         val pct = if (live) ChargeLog.socOf(car) ?: s.socEnd else s.socEnd
         // The live page in the % shown (true SOC with its option on); a past charge keeps its recorded % (the car's)
         fun shown(v: Float?) = if (live) v?.let { app.mg4dash.system.TrueSocStore.shown(it) } else v

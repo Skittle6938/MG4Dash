@@ -28,6 +28,14 @@ object Units {
 
     fun distUnit(c: Context) = if (miles(c)) "mi" else "km"
     fun speedUnit(c: Context) = if (miles(c)) "mph" else "km/h"
+    fun chargeSpeedUnit(c: Context) = if (miles(c)) "mi/min" else "km/min"
+    /** Charging speed without any "+" prefix; null below 0.05 so "0.0 km/min" is never shown. */
+    fun chargeSpeedText(c: Context, kmPerMin: Float): String? {
+        val mi = miles(c)
+        val v = if (mi) kmPerMin / KM_PER_MI else kmPerMin
+        if (!v.isFinite() || v < 0.05f) return null
+        return String.format(Locale.getDefault(), "%.1f %s", v, if (mi) "mi/min" else "km/min")
+    }
     fun consUnit(c: Context) = if (miles(c)) "mi/kWh" else "kWh/100 km"
     /** Stacked chart: kWh per 100 km or 100 miles, in miles too, as mi/kWh do not add up. */
     fun stackUnit(c: Context) = if (miles(c)) "kWh/100 mi" else "kWh/100 km"

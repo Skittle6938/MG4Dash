@@ -48,6 +48,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     private val kwh = text(22f, R.color.text_value)
     private val elapsed = text(17f, R.color.text_sub)
     private val kw = text(64f, R.color.text_value, light = true)
+    private val speed = text(17f, R.color.text_sub)
     private val chart = ChargeChart(a, mini = true)
     private val footLeft = text(16f, R.color.text_sub)
     private val footRight = text(16f, R.color.text_value)
@@ -87,7 +88,10 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         val mid = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         mid.addView(kwh); mid.addView(elapsed, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4f).toInt() })
         numbers.addView(mid, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18f).toInt() })
-        numbers.addView(kw, LinearLayout.LayoutParams(-2, -2))
+        val right = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
+        right.addView(kw)
+        right.addView(speed, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2f).toInt() })
+        numbers.addView(right, LinearLayout.LayoutParams(-2, -2))
         col.addView(numbers, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6f).toInt() })
         col.addView(chart, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8f).toInt() })
         foot.orientation = LinearLayout.HORIZONTAL
@@ -136,6 +140,9 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
         elapsed.text = ChargeText.duration(a, s.durationMs)
         kw.setTextColor(c)
         kw.text = spanUnit(ChargeText.kw(p?.kw), " kW", .4f)
+        val sp = if (s.kind != ChargeKind.V2L) app.mg4dash.energy.ChargeSpeed.format(a, p?.kw, car, v2l = (s.kind == ChargeKind.V2L)) else null
+        speed.text = sp ?: ""
+        speed.visibility = if (sp != null) View.VISIBLE else View.GONE
         chart.session = s
         chart.live = true
         paintAction(car)
