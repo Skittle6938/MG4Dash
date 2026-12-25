@@ -452,6 +452,24 @@ object Updater {
         return true
     }
 
+    /** Installs an already-downloaded [apk] for [r] without touching the network (used by [UpdateAll]). */
+    fun startLocal(context: Context, r: Release, apk: File): Boolean {
+        if (!InstallGate.allowed(context)) { Log.i(TAG, "update refused: maintenance mode"); return false }
+        if (!begin()) return false
+        val app = context.applicationContext
+        installing = r
+        _state.value = State.Installing
+        work.launch {
+            try {
+                install(app, apk)
+            } catch (e: Throwable) {
+                Log.w(TAG, "failed: ${e.message}")
+                fail(app, message(app, e))
+            }
+        }
+        return true
+    }
+
     /**
      * What "Try again" does after a failed download (02/12): the same release again only while it is still newer
      * than this version; otherwise (installed meanwhile, or older than a later one) the failure is forgotten and the

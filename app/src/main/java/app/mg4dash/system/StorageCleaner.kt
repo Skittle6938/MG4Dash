@@ -67,7 +67,7 @@ object StorageCleaner {
         val now = System.currentTimeMillis()
         val ext = context.getExternalFilesDir(null)
         // Downloaded APKs: once a day old (an install is done well before), or the update one when its version is in
-        ext?.listFiles { f -> f.isFile && f.name.endsWith(".apk") }?.forEach { f ->
+        if (!UpdateAll.running) ext?.listFiles { f -> f.isFile && f.name.endsWith(".apk") }?.forEach { f ->
             if (now - f.lastModified() > DAY_MS || installedAlready(context, f)) { val n = f.length(); if (f.delete()) freed += n }
         }
         // The rotated energy log: its newest part only

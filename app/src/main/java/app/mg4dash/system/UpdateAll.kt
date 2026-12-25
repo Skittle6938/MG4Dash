@@ -52,7 +52,8 @@ object UpdateAll {
     internal var setLinkListener: (((Boolean) -> Unit)?) -> Unit = { AirlinkUpdater.listener = it }
     internal var beginLink: () -> Boolean = { AirlinkUpdater.begin() }
     internal var endLink: () -> Unit = { AirlinkUpdater.end() }
-    internal var startDash: (Context, Updater.Release) -> Boolean = { ctx, r -> Updater.start(ctx, r) }
+    internal var downloadDash: (Context, Updater.Release, (Int) -> Unit) -> File = { ctx, r, p -> Updater.download(ctx, r, progress = p) }
+    internal var startDash: (Context, Updater.Release, File) -> Boolean = { ctx, r, apk -> Updater.startLocal(ctx, r, apk) }
     internal var dashState: () -> StateFlow<Updater.State> = { Updater.state }
     internal var background: (() -> Unit) -> Unit = { Thread(it, "update-all").start() }
 
@@ -92,94 +93,117 @@ object UpdateAll {
     }
 
     private fun runQueue(app: Context, queue: List<Item>) {
-        for ((index, item) in queue.withIndex()) {
-            val ok = when (item.target) {
-                Target.RADIO -> runPackage(
-                    app, index, queue.size, item,
-                    download = downloadRadio,
-                    install = installRadio,
-                    getListener = getRadioListener,
-                    setListener = setRadioListener,
-                    begin = { true },
-                    end = {},
-                )
-                Target.LINK -> runPackage(
-                    app, index, queue.size, item,
-                    download = downloadLink,
-                    install = installLink,
-                    getListener = getLinkListener,
-                    setListener = setLinkListener,
-                    begin = beginLink,
-                    end = endLink,
-                )
-                Target.DASH -> runDash(app, index, queue.size, item)
+        var linkLocked = false
+        var linkHandedOver = false
+        try {
+            // Phase 1: download all APKs while the network (e.g. phone Wi-Fi hotspot) is still up
+            val downloaded = mutableMapOf<Target, File>()
+            for ((index, item) in queue.withIndex()) {
+                if (item.target == Target.LINK) {
+                    if (!beginLink()) {
+                        _status.value = Status.Failed(item, busyMessage(app))
+                        return
+                    }
+                    linkLocked = true
+                }
+                _status.value = Status.Running(index, queue.size, item, Step.DOWNLOADING, 0)
+                val download = when (item.target) {
+                    Target.RADIO -> downloadRadio
+                    Target.LINK -> downloadLink
+                    Target.DASH -> downloadDash
+                }
+                try {
+                    val apk = download(app, item.release) { pct ->
+                        _status.value = Status.Running(index, queue.size, item, Step.DOWNLOADING, pct)
+                    }
+                    downloaded[item.target] = apk
+                } catch (e: Throwable) {
+                    Log.w(TAG, "${item.name}: ${e.message}")
+                    _status.value = Status.Failed(item, errorMessage(app, e))
+                    return
+                }
             }
-            if (!ok) return
+
+            // Phase 2: install all downloaded APKs offline in strict order RADIO → LINK → DASH
+            for ((index, item) in queue.withIndex()) {
+                if (!allowed(app)) {
+                    _status.value = Status.Failed(item, valetMessage(app))
+                    return
+                }
+                val apk = downloaded[item.target] ?: run {
+                    _status.value = Status.Failed(item, errorMessage(app, null))
+                    return
+                }
+                val ok = when (item.target) {
+                    Target.RADIO -> installPackage(
+                        app, index, queue.size, item, apk,
+                        install = installRadio,
+                        getListener = getRadioListener,
+                        setListener = setRadioListener,
+                    )
+                    Target.LINK -> installPackage(
+                        app, index, queue.size, item, apk,
+                        install = installLink,
+                        getListener = getLinkListener,
+                        setListener = setLinkListener,
+                        onStarted = { linkHandedOver = true },
+                        onTimeout = { endLink() },
+                    )
+                    Target.DASH -> installDash(app, index, queue.size, item, apk)
+                }
+                if (!ok) return
+            }
+            _status.value = Status.Done
+        } finally {
+            if (linkLocked && !linkHandedOver) endLink()
         }
-        _status.value = Status.Done
     }
 
-    private fun runPackage(
+    private fun installPackage(
         app: Context,
         index: Int,
         total: Int,
         item: Item,
-        download: (Context, Updater.Release, (Int) -> Unit) -> File,
+        apk: File,
         install: (Context, File, String) -> Unit,
         getListener: () -> ((Boolean) -> Unit)?,
         setListener: (((Boolean) -> Unit)?) -> Unit,
-        begin: () -> Boolean,
-        end: () -> Unit,
+        onStarted: () -> Unit = {},
+        onTimeout: () -> Unit = {},
     ): Boolean {
-        if (!begin()) {
-            _status.value = Status.Failed(item, busyMessage(app))
-            return false
+        _status.value = Status.Running(index, total, item, Step.INSTALLING, 0)
+        val latch = CountDownLatch(1)
+        val result = AtomicBoolean(false)
+        val prev = getListener()
+        val mine: (Boolean) -> Unit = { ok ->
+            result.set(ok)
+            try { prev?.invoke(ok) } finally { latch.countDown() }
         }
-        var installStarted = false
+        setListener(mine)
         try {
-            _status.value = Status.Running(index, total, item, Step.DOWNLOADING, 0)
-            val apk = download(app, item.release) { pct ->
-                _status.value = Status.Running(index, total, item, Step.DOWNLOADING, pct)
-            }
-            if (!allowed(app)) {
-                _status.value = Status.Failed(item, valetMessage(app))
+            install(app, apk, item.release.version)
+            onStarted()
+            val finished = latch.await(installTimeoutMs, TimeUnit.MILLISECONDS)
+            if (!finished || !result.get()) {
+                Log.w(TAG, "${item.name} failed (finished=$finished, ok=${result.get()})")
+                if (!finished) onTimeout()
+                _status.value = Status.Failed(item, errorMessage(app, null))
                 return false
             }
-            _status.value = Status.Running(index, total, item, Step.INSTALLING, 0)
-            val latch = CountDownLatch(1)
-            val result = AtomicBoolean(false)
-            val prev = getListener()
-            val mine: (Boolean) -> Unit = { ok ->
-                result.set(ok)
-                try { prev?.invoke(ok) } finally { latch.countDown() }
-            }
-            setListener(mine)
-            try {
-                install(app, apk, item.release.version)
-                installStarted = true
-                val finished = latch.await(installTimeoutMs, TimeUnit.MILLISECONDS)
-                if (!finished || !result.get()) {
-                    Log.w(TAG, "${item.name} failed (finished=$finished, ok=${result.get()})")
-                    if (!finished) end()
-                    _status.value = Status.Failed(item, errorMessage(app, null))
-                    return false
-                }
-                return true
-            } finally {
-                if (getListener() === mine) setListener(prev)
-            }
+            runCatching { apk.delete() }
+            return true
         } catch (e: Throwable) {
             Log.w(TAG, "${item.name}: ${e.message}")
             _status.value = Status.Failed(item, errorMessage(app, e))
             return false
         } finally {
-            if (!installStarted) end()
+            if (getListener() === mine) setListener(prev)
         }
     }
 
-    private fun runDash(app: Context, index: Int, total: Int, item: Item): Boolean {
-        _status.value = Status.Running(index, total, item, Step.DOWNLOADING, 0)
-        if (!startDash(app, item.release)) {
+    private fun installDash(app: Context, index: Int, total: Int, item: Item, apk: File): Boolean {
+        _status.value = Status.Running(index, total, item, Step.INSTALLING, 0)
+        if (!startDash(app, item.release, apk)) {
             _status.value = Status.Failed(item, if (allowed(app)) busyMessage(app) else valetMessage(app))
             return false
         }

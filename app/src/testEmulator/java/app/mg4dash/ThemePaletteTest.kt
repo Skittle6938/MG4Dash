@@ -32,7 +32,7 @@ class ThemePaletteTest {
         for (i in 0 until 24) {
             prefs().edit().putInt("theme_bg", i).putInt("theme_accent", 23 - i).commit()
             val f = Themes.published(app).split(",")
-            assertEquals(14, f.size)
+            assertEquals(15, f.size)
             assertEquals(i, f[0].toInt()); assertEquals(23 - i, f[1].toInt())
         }
     }

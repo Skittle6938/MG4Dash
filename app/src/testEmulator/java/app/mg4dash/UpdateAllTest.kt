@@ -29,7 +29,9 @@ class UpdateAllTest {
     private var linkListener: ((Boolean) -> Unit)? = null
     private var dashFlow = MutableStateFlow<Updater.State>(Updater.State.Idle)
     private var linkBusy = false
-    private val fakeApk by lazy { File(ctx.cacheDir, "fake.apk").apply { writeText("apk") } }
+    private lateinit var radioApk: File
+    private lateinit var linkApk: File
+    private lateinit var dashApk: File
 
     private val radioItem = Item(Target.RADIO, "MG4Radio", Updater.Release("1.6.6", "https://example.com/r.apk", 1_000_000L, ""))
     private val linkItem = Item(Target.LINK, "MG4Link", Updater.Release("2.3.2", "https://example.com/l.apk", 2_000_000L, ""))
@@ -54,18 +56,21 @@ class UpdateAllTest {
         UpdateAll.setLinkListener = { linkListener = it }
         UpdateAll.beginLink = { if (linkBusy) false else { linkBusy = true; log += "link:begin"; true } }
         UpdateAll.endLink = { linkBusy = false; log += "link:end" }
-        UpdateAll.downloadRadio = { _, r, p -> log += "radio:dl:${r.version}"; p(50); fakeApk }
+        radioApk = File(ctx.cacheDir, "fake_radio.apk").apply { writeText("radio") }
+        linkApk = File(ctx.cacheDir, "fake_link.apk").apply { writeText("link") }
+        dashApk = File(ctx.cacheDir, "fake_dash.apk").apply { writeText("dash") }
+        UpdateAll.downloadRadio = { _, r, p -> log += "radio:dl:${r.version}"; p(50); radioApk }
         UpdateAll.installRadio = { _, _, v -> log += "radio:install:$v"; radioListener?.invoke(true) }
-        UpdateAll.downloadLink = { _, r, p -> log += "link:dl:${r.version}"; p(50); fakeApk }
+        UpdateAll.downloadLink = { _, r, p -> log += "link:dl:${r.version}"; p(50); linkApk }
         UpdateAll.installLink = { _, _, v -> log += "link:install:$v"; linkBusy = false; linkListener?.invoke(true) }
-        UpdateAll.startDash = { _, r ->
+        UpdateAll.downloadDash = { _, r, p -> log += "dash:dl:${r.version}"; p(50); dashApk }
+        UpdateAll.startDash = { _, r, _ ->
             log += "dash:start:${r.version}"
             dashFlow.value = Updater.State.Installing
             Thread {
                 val deadline = System.currentTimeMillis() + 1_000L
                 while (System.currentTimeMillis() < deadline) {
-                    val s = UpdateAll.status.value
-                    if (s is Status.Running && s.current.target == Target.DASH && s.step == UpdateAll.Step.INSTALLING) break
+                    if (dashFlow.subscriptionCount.value > 0) break
                     Thread.sleep(5)
                 }
                 dashFlow.value = Updater.State.Idle
@@ -89,7 +94,8 @@ class UpdateAllTest {
         UpdateAll.installRadio = { c, f, v -> app.mg4dash.system.RadioDashUpdater.install(c, f, v) }
         UpdateAll.downloadLink = { c, r, p -> app.mg4dash.system.AirlinkUpdater.download(c, r, p) }
         UpdateAll.installLink = { c, f, v -> app.mg4dash.system.AirlinkUpdater.install(c, f, v) }
-        UpdateAll.startDash = { c, r -> Updater.start(c, r) }
+        UpdateAll.downloadDash = { c, r, p -> Updater.download(c, r, progress = p) }
+        UpdateAll.startDash = { c, r, f -> Updater.startLocal(c, r, f) }
         UpdateAll.dashState = { Updater.state }
         UpdateAll.allowed = { app.mg4dash.system.InstallGate.allowed(it) }
     }
@@ -109,10 +115,11 @@ class UpdateAllTest {
         assertEquals(
             listOf(
                 "radio:dl:1.6.6",
-                "radio:install:1.6.6",
-                "prevRadio:true",
                 "link:begin",
                 "link:dl:2.3.2",
+                "dash:dl:1.9.4",
+                "radio:install:1.6.6",
+                "prevRadio:true",
                 "link:install:2.3.2",
                 "prevLink:true",
                 "dash:start:1.9.4",
@@ -120,6 +127,8 @@ class UpdateAllTest {
             log,
         )
         assertEquals(Status.Done, UpdateAll.status.value)
+        assertFalse("radioApk deleted after install", radioApk.exists())
+        assertFalse("linkApk deleted after install", linkApk.exists())
         assertTrue(radioListener === prevRadio)
         assertTrue(linkListener === prevLink)
     }
@@ -128,9 +137,31 @@ class UpdateAllTest {
         UpdateAll.installRadio = { _, _, v -> log += "radio:install:$v"; radioListener?.invoke(false) }
 
         assertTrue(UpdateAll.start(ctx, listOf(dashItem, linkItem, radioItem)))
-        assertEquals(listOf("radio:dl:1.6.6", "radio:install:1.6.6"), log)
+        assertEquals(
+            listOf(
+                "radio:dl:1.6.6",
+                "link:begin",
+                "link:dl:2.3.2",
+                "dash:dl:1.9.4",
+                "radio:install:1.6.6",
+                "link:end",
+            ),
+            log,
+        )
+        assertTrue("radioApk kept on failed install", radioApk.exists())
+        assertFalse(linkBusy)
         val status = UpdateAll.status.value as Status.Failed
         assertEquals(Target.RADIO, status.item.target)
+    }
+
+    @Test fun dashDownloadFailureInstallsNothingAndReleasesLinkLock() {
+        UpdateAll.downloadDash = { _, _, _ -> log += "dash:dl:fail"; throw java.io.IOException("no wifi") }
+
+        assertTrue(UpdateAll.start(ctx, listOf(dashItem, linkItem, radioItem)))
+        assertEquals(listOf("radio:dl:1.6.6", "link:begin", "link:dl:2.3.2", "dash:dl:fail", "link:end"), log)
+        assertFalse(linkBusy)
+        val status = UpdateAll.status.value as Status.Failed
+        assertEquals(Target.DASH, status.item.target)
     }
 
     @Test fun linkDownloadFailureStopsBeforeDashAndReleasesLock() {
