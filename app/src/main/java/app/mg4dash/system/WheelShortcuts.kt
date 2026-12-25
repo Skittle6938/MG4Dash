@@ -83,6 +83,11 @@ object WheelShortcuts {
     const val HVAC_POPUP = "native/hvac_popup"
     /** #207: what the bar's Android Auto button does (the phone's projection, MG4Link or the chosen app), any press. */
     const val PROJECTION = "open/projection"
+    /** #262: any installed app assigned to a star button, toggling back to MG4Dash home when already in front. */
+    const val APP_PREFIX = "app/"
+    fun appTarget(cn: android.content.ComponentName): String = APP_PREFIX + cn.flattenToString()
+    fun appComponent(target: String?): android.content.ComponentName? =
+        target?.takeIf { it.startsWith(APP_PREFIX) }?.removePrefix(APP_PREFIX)?.let { android.content.ComponentName.unflattenFromString(it) }
     /** Heated seats and steering wheel (#162): commands, for equipped cars only ([app.mg4dash.car.CarBridge.heatingShown]). */
     const val SEAT_HEAT_L = "heat/seat_l"
     const val SEAT_HEAT_R = "heat/seat_r"
@@ -118,7 +123,7 @@ object WheelShortcuts {
      */
     internal fun runs(target: String?, popupShown: Boolean): Boolean = when {
         target == null || target == HVAC_POPUP -> false
-        popupShown && (target.startsWith("page/") || target == PROJECTION) -> false
+        popupShown && (target.startsWith("page/") || target.startsWith(APP_PREFIX) || target == PROJECTION) -> false
         else -> true
     }
     private fun popupShown() = ClimatePopup.shown ||
@@ -182,6 +187,7 @@ object WheelShortcuts {
             val name = c.getString(R.string.du_ha) + " · " + it.label.ifBlank { it.entityId }
             return if (Shortcuts.asksFirst(Prefs(c), it)) name + " · " + c.getString(R.string.ha_confirm_short) else name
         }
+        appComponent(target)?.let { return Shortcuts.appLabel(c, it) }
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
         if (target == ZORST) return c.getString(R.string.zs_wheel)
@@ -197,12 +203,14 @@ object WheelShortcuts {
     /** #207 toggle: one of the button's apps is the top task. */
     internal fun projectionInFront(top: String?, packages: Set<String>) = top != null && top in packages
 
+    internal var topApp: (Context) -> String? = ::topPackage
+
     @Suppress("DEPRECATION")
     internal fun topPackage(c: Context): String? = try {
         (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity?.packageName
     } catch (_: Exception) { null }
 
-    private fun run(c: Context, target: String?) {
+    internal fun run(c: Context, target: String?) {
         target ?: return
         when {
             target.startsWith("ha|") -> Shortcuts.Slot.Ha.decode(target)?.let { Shortcuts.runHa(c, it) }
@@ -215,9 +223,27 @@ object WheelShortcuts {
                 val page = WheelPage.values().find { it.name == target.substringAfter('/') } ?: return
                 c.startActivity(Intent(c, page.screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }
+            appComponent(target) != null -> {
+                val cn = appComponent(target)!!
+                if (topApp(c) == cn.packageName) {
+                    Log.i("WheelShortcuts", "star: ${cn.packageName} in front, back to MG4Dash's home")
+                    c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                        .setComponent(HomeSwitcher.ours(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                } else {
+                    if (Camera360.its(cn.packageName) && Camera360.open(c, cn.packageName)) return
+                    CallScreenGuard.openedOnPurpose(cn.packageName)
+                    try {
+                        c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+                    } catch (e: Exception) {
+                        Log.w("WheelShortcuts", "opening ${cn.flattenToShortString()}: ${e.message}")
+                        Toasts.show(c, c.getString(R.string.app_unavailable, Shortcuts.appLabel(c, cn)))
+                    }
+                }
+            }
             // A toggle: Android Auto in front goes back to MG4Dash's home (the app and its connection stay);
             // otherwise the bar's button through its invisible relay (a service has no activity to open it from)
-            target == PROJECTION -> if (projectionInFront(topPackage(c), projectionPackages(c))) {
+            target == PROJECTION -> if (projectionInFront(topApp(c), projectionPackages(c))) {
                 Log.i("WheelShortcuts", "star: Android Auto in front, back to MG4Dash's home")
                 c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                     .setComponent(HomeSwitcher.ours(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))

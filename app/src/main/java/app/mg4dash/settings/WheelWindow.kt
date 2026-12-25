@@ -76,7 +76,7 @@ internal class WheelWindow(private val a: Activity) {
     private fun pick(side: WheelSide, press: WheelPress) {
         val current = WheelShortcuts.action(a, side, press)
         fun set(target: String?) { WheelShortcuts.set(a, side, press, target); paint() }
-        val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_page, R.string.wh_projection)
+        val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_page, R.string.sc_app, R.string.wh_projection)
         // The car's climate pop-up: short press only, the only one the car acts on (30/11)
         if (WheelShortcuts.popupOffered(press)) ids.add(1, R.string.wh_hvac_popup)
         if (Prefs(a).haConfigured) ids += R.string.sc_ha
@@ -104,6 +104,7 @@ internal class WheelWindow(private val a: Activity) {
                     val pages = WheelPage.values()
                     Windows.pick(a, s(R.string.wh_page), pages.map { s(it.title) }, selected = pages.indexOfFirst { current == "page/" + it.name }) { set("page/" + pages[it].name) }
                 }
+                R.string.sc_app -> Shortcuts.pickApp(a, s(R.string.sc_app)) { cn -> if (cn != null) set(WheelShortcuts.appTarget(cn)) }
                 R.string.sc_ha -> Shortcuts.pickHa(a, Shortcuts.Slot.Ha.decode(current)) { set(it.encode()) }
                 else -> set(heat.firstOrNull { WheelShortcuts.heatLabel(it) == id } ?: aids.firstOrNull { WheelShortcuts.aidLabel(it) == id } ?: windows.first { WheelShortcuts.windowLabel(it) == id })
             }

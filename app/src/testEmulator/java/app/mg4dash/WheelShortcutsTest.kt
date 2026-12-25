@@ -244,4 +244,39 @@ class WheelShortcutsTest {
         assertEquals("299", sp.getString("input_SWI69_LEFT", null))
         assertEquals("300", sp.getString("input_SWI69_RIGHT", null))
     }
+
+    @Test fun appShortcutEncodesLabelsRunsAndTogglesBackHome() {
+        val cn = android.content.ComponentName("com.example.cam360", "com.example.cam360.MainActivity")
+        val target = WheelShortcuts.appTarget(cn)
+        assertEquals("app/com.example.cam360/com.example.cam360.MainActivity", target)
+        assertEquals(cn, WheelShortcuts.appComponent(target))
+        assertNull(WheelShortcuts.appComponent("page/HOME"))
+        assertNull(WheelShortcuts.appComponent("app/"))
+        assertNull(WheelShortcuts.appComponent("app/invalid"))
+        assertNull(WheelShortcuts.appComponent(null))
+        assertTrue(WheelShortcuts.label(c, target).isNotBlank())
+        assertTrue(WheelShortcuts.runs(target, popupShown = false))
+        assertFalse(WheelShortcuts.runs(target, popupShown = true))
+
+        val prev = WheelShortcuts.topApp
+        try {
+            WheelShortcuts.topApp = { null }
+            WheelShortcuts.run(c, target)
+            val open = shadowOf(c as android.app.Application).nextStartedActivity
+            assertNotNull(open)
+            assertEquals(Intent.ACTION_MAIN, open.action)
+            assertTrue(open.hasCategory(Intent.CATEGORY_LAUNCHER))
+            assertEquals(cn, open.component)
+            assertTrue(open.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+
+            WheelShortcuts.topApp = { cn.packageName }
+            WheelShortcuts.run(c, target)
+            val back = shadowOf(c as android.app.Application).nextStartedActivity
+            assertNotNull(back)
+            assertEquals(Intent.ACTION_MAIN, back.action)
+            assertTrue(back.hasCategory(Intent.CATEGORY_HOME))
+        } finally {
+            WheelShortcuts.topApp = prev
+        }
+    }
 }
