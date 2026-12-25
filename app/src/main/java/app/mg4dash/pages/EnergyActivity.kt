@@ -878,6 +878,20 @@ class EnergyActivity : PageActivity() {
     private data class PowerIconKey(val iconRes: Int, val sizePx: Int, val color: Int)
     private val powerIcons = HashMap<PowerIconKey, android.graphics.drawable.Drawable>()
 
+    private class CenteredIconSpan(d: android.graphics.drawable.Drawable) : android.text.style.ImageSpan(d) {
+        override fun draw(
+            canvas: android.graphics.Canvas, text: CharSequence, start: Int, end: Int,
+            x: Float, top: Int, y: Int, bottom: Int, paint: android.graphics.Paint,
+        ) {
+            val fm = paint.fontMetricsInt
+            val dy = y + (fm.ascent + fm.descent) / 2 - drawable.bounds.height() / 2
+            canvas.save()
+            canvas.translate(x, dy.toFloat())
+            drawable.draw(canvas)
+            canvas.restore()
+        }
+    }
+
     private fun withPowerIcon(iconRes: Int, text: CharSequence): CharSequence {
         val color = power.currentTextColor
         val w = (power.textSize * 0.9f).toInt().coerceAtLeast(1)
@@ -890,7 +904,7 @@ class EnergyActivity : PageActivity() {
         }
         return android.text.SpannableStringBuilder("\uFFFC").apply {
             setSpan(
-                android.text.style.ImageSpan(d, android.text.style.DynamicDrawableSpan.ALIGN_BASELINE),
+                CenteredIconSpan(d),
                 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
             append(" ").append(text)
