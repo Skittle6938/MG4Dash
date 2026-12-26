@@ -119,7 +119,7 @@ object Themes {
         if (pendingSince == 0L) { pendingSince = now; return stable }
         if (now - pendingSince < HOLD_MS) return stable
         stableNight = raw; pendingSince = 0L
-        sp.edit().putBoolean("last_night", raw).apply()
+        if (!sp.contains("last_night") || sp.getBoolean("last_night", !raw) != raw) sp.edit().putBoolean("last_night", raw).apply()
         return raw
     }
 

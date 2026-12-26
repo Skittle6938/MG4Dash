@@ -762,7 +762,8 @@ object CarBridge {
         val low = learnRange(reported, e?.first, e?.let { clock() - it.second } ?: -1) ?: return
         rangeLearned = true; edgeSent = null
         applyTempRange(low)
-        rangePrefs()?.edit()?.putInt(PREF_TEMP_RANGE, if (low) 1 else 2)?.apply()
+        val code = if (low) 1 else 2
+        rangePrefs()?.let { if (it.getInt(PREF_TEMP_RANGE, 0) != code) it.edit().putInt(PREF_TEMP_RANGE, code).apply() }
         Log.i(TAG, "set point range learned: ${rangeName(low)} (car reported $reported)")
     }
 

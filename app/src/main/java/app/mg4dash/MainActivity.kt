@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.location.Location
 import app.mg4dash.map.LocationRepo
 import app.mg4dash.map.MapCard
 import app.mg4dash.pages.ClimateActivity
@@ -18,9 +17,7 @@ import app.mg4dash.ui.SimpleHome
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -29,19 +26,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.ui.Soft
-import app.mg4dash.ui.corners
-import app.mg4dash.ui.edge
-import app.mg4dash.ui.titleSpacing
 import app.mg4dash.ui.put
-import app.mg4dash.ui.putImage
-import app.mg4dash.ui.putTint
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
 import app.mg4dash.databinding.ActivityMainBinding
 import app.mg4dash.energy.ConsumptionEstimator
 import app.mg4dash.media.MediaHub
 import app.mg4dash.settings.SettingsActivity
-import app.mg4dash.system.Apps
 import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
@@ -56,11 +47,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** Grand affichage: this screen enlarged (BigDisplay), Android's own setting untouched. */
     override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(app.mg4dash.ui.BigDisplay.wrap(newBase))
 
-    private lateinit var b: ActivityMainBinding
-    private lateinit var prefs: Prefs
-    private lateinit var mapCard: MapCard
+    internal lateinit var b: ActivityMainBinding
+    internal lateinit var prefs: Prefs
+    internal lateinit var mapCard: MapCard
     private var simpleMode = false
-    private var mapLayout = false
+    internal var mapLayout = false
     private var themeSig = 0
     private var simple: SimpleHome? = null
     internal var pageDeck: app.mg4dash.ui.PageDeck? = null
@@ -68,7 +59,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     val currentPage: Dock.Page get() = pageDeck?.currentPage ?: Dock.Page.HOME
     internal val mountedVertical: Boolean get() = builtVertical
     fun showPage(page: Dock.Page): Boolean = pageDeck?.show(page) ?: (page == Dock.Page.HOME)
-    private val handler = Handler(Looper.getMainLooper())
+    internal val handler = Handler(Looper.getMainLooper())
 
     /** Closed at once in maintenance mode (19/11): nothing of home runs then. */
     private var closedForMaintenance = false
@@ -85,10 +76,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         // MG4Dash Rescue's sign of life: once this screen is drawn, the code really loads
         app.mg4dash.system.Rescue.aliveAtFirstFrame(this)
         prefs = Prefs(this)
-        // A chrono run cut short (MG4Dash killed): its drive mode and climate put back
-        app.mg4dash.chrono.ChronoEngine.restorePending(this)
-        // A voice memo cut short (power cut): made an .m4a and kept
-        app.mg4dash.memo.MemoRecorder.recover(this)
+        if (savedInstanceState == null) LauncherApp.requestBootSound()
+        // Defer non-UI disk/prefs recovery until after Home's first frame
         app.mg4dash.ui.Themes.apply(this)
         // The car's bars hidden before the first frame: a rebuilt home (profile switch) no longer shows the side bar
         // for a moment (28/11)
@@ -120,11 +109,14 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             app.mg4dash.ui.FadeOutline.applyTo(sh.root)
             mountPageDeck(sh.root, sh.content)
             sh.start(pageDeck!!.homeLifecycle)
+            app.mg4dash.system.StartTimes.mark("home: SimpleHome built")
+            sh.root.post {
+                LauncherApp.onHomeFirstFrame()
+                app.mg4dash.chrono.ChronoEngine.restorePending(this)
+                app.mg4dash.memo.MemoRecorder.recover(this)
+            }
             restoreOrOpenPage(savedInstanceState, intent)
             warmUpStockLauncherIfNeeded()
-            if (savedInstanceState == null) {
-                app.mg4dash.sound.SoundTrigger.onBootOrAppStart(this)
-            }
             openTour(savedInstanceState == null)
             return
         }
@@ -185,6 +177,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (prefs.webFloat && prefs.webFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.WEB) != null) detachWhenLaidOut(0) { detachWeb() }
         if (prefs.mapFloat && prefs.mapFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.MAP) != null) detachWhenLaidOut(0) { detachMap() }
         observe()
+        b.root.post {
+            LauncherApp.onHomeFirstFrame()
+            app.mg4dash.chrono.ChronoEngine.restorePending(this)
+            app.mg4dash.memo.MemoRecorder.recover(this)
+        }
         restoreOrOpenPage(savedInstanceState, intent)
         warmUpStockLauncherIfNeeded()
         // Map (or map app) in full screen before a rebuild (day / night theme…):
@@ -197,11 +194,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (savedInstanceState == null && intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) b.root.post { editCards() }
         // Layout changed in the edit mode (#38): back in it over the new grid
         if (CardsEditor.reopen) { CardsEditor.reopen = false; b.root.post { editCards() } }
-
-        // Play the startup sound as soon as the app appears.
-        if (savedInstanceState == null) {
-            app.mg4dash.sound.SoundTrigger.onBootOrAppStart(this)
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -324,16 +316,16 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private lateinit var columnsRow: LinearLayout
     /** The cards built through the card contract ([app.mg4dash.cards.HomeCards]). */
     private val homeCards = LinkedHashMap<Card, app.mg4dash.cards.HomeCard>()
-    private lateinit var shortcutsHolder: LinearLayout
+    internal lateinit var shortcutsHolder: LinearLayout
 
     /** Trip energy, power and phone cards: same frame, title, page dots and content. */
-    private class Secondary(val title: TextView, val dots: TextView, val grid: LinearLayout)
-    private val secondary = HashMap<Card, Secondary>()
+    internal class Secondary(val title: TextView, val dots: TextView, val grid: LinearLayout)
+    internal val secondary = HashMap<Card, Secondary>()
     /** The weather cards' content (moved clear of MG's fog light button). */
     private val weathers get() = homeCards.values.filterIsInstance<app.mg4dash.ui.WeatherCard>().associate { it.card to it.weather }
 
     /** A place on screen: its frame (swipes, and the outline of a web page or an app awake) and what it shows. */
-    private inner class SlotFrame(val slot: HomeSlots.Slot) {
+    internal inner class SlotFrame(val slot: HomeSlots.Slot) {
         val box = app.mg4dash.ui.SwipeBox(this@MainActivity) { dir -> swipeSlot(this, dir) }
         var fill: HomeSlots.Fill = HomeSlots.Fill.Cards(emptyList())
         /** Cards shown here in turn (the power left out when it is in the energy card). */
@@ -471,7 +463,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (mapLayout && prefs.panelOutline == 0) listOf(b.climateCard, b.mediaCard).forEach { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, dp(2)) }
     }
 
-    private fun frameOf(card: Card): SlotFrame? = frames.values.firstOrNull { card in it.cards }
+    internal fun frameOf(card: Card): SlotFrame? = frames.values.firstOrNull { card in it.cards }
 
     /**
      * MG4Dash's keyboard for the web app's page (#98): over the two columns on the driver's side, as on the phone
@@ -519,7 +511,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
-    private fun isShown(card: Card) = frameOf(card)?.shown == card
+    internal fun isShown(card: Card) = frameOf(card)?.shown == card
 
     /** Power shown in the energy card (#29): no Power card. */
     private fun unavailable(): Set<Card> = (if (cardPower) setOf(Card.POWER) else emptySet()) + HomeSlots.switchedOff(prefs)
@@ -572,7 +564,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     /** Shows [f]'s card (or the climate, the media), and runs what the cards shown or hidden need. */
-    private fun showFrame(f: SlotFrame) {
+    internal fun showFrame(f: SlotFrame) {
         f.instead = insteadOf(f)
         val shown = f.shown
         f.cards.forEach { c -> panels[c]?.visibility = if (c == shown) View.VISIBLE else View.INVISIBLE }
@@ -830,7 +822,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var builtCardsOff: Set<String> = emptySet()
 
     /** "Power" energy card (#29): the Power card is no longer among the cards. */
-    private val cardPower: Boolean get() = prefs.energyCardPower && !simpleMode
+    internal val cardPower: Boolean get() = prefs.energyCardPower && !simpleMode
 
     /** Auto stack: when the car has just been plugged in, the energy card comes back in its place. */
     private fun stackAuto(s: VehicleState) {
@@ -846,9 +838,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     // ── Grand affichage (step 3): the cards take the shape of their place, a quarter, a half or a band ──
 
     /** The climate card's lines as built (view, its layout), to put them back after a band. */
-    private var climateLines: List<Pair<View, android.view.ViewGroup.LayoutParams>>? = null
-    private var climateBand: List<LinearLayout>? = null
-    private var climatePlus: TextView? = null
+    internal var climateLines: List<Pair<View, android.view.ViewGroup.LayoutParams>>? = null
+    internal var climateBand: List<LinearLayout>? = null
+    internal var climatePlus: TextView? = null
     /** Energy card's own text sizes (sp) and gauge height (px), before a quarter shrinks them. */
     private var energyBase: FloatArray? = null
 
@@ -869,78 +861,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         energyForm(frameOf(Card.ENERGY)?.slot?.size == HomeSlots.Size.QUARTER)
     }
 
-    private fun climateForm(size: HomeSlots.Size?) {
-        val card = b.climateCard
-        val dirRow = b.climDirRow
-        val powerRow = b.climPower.parent as LinearLayout
-        val tempRow = b.tempDown.parent as LinearLayout
-        val fanRow = b.fanDown.parent as LinearLayout
-        if (climateLines == null) climateLines = (0 until card.childCount).map { card.getChildAt(it).let { v -> v to v.layoutParams } }
-        // Back to the card as built
-        climateBand?.forEach { line -> line.removeAllViews(); card.removeView(line) }
-        climateBand = null
-        if ((0 until card.childCount).map { card.getChildAt(it) } != climateLines!!.map { it.first }) {
-            // The band's own spaces go too
-            card.removeAllViews()
-            climateLines!!.forEach { (v, _) -> (v.parent as? android.view.ViewGroup)?.removeView(v) }
-            climateLines!!.forEach { (v, lp) -> card.addView(v, lp) }
-        }
-        val quarter = size == HomeSlots.Size.QUARTER
-        dirRow.visibility = if (quarter) View.GONE else View.VISIBLE
-        b.chipEco.visibility = if (quarter || !CarBridge.ecoShown) View.GONE else View.VISIBLE
-        // In a quarter, the heated seats are on the climate page ("More")
-        if (CarBridge.heatingShown(this)) b.climHeader.visibility = if (size == HomeSlots.Size.HALF || size == null) View.VISIBLE else View.GONE
-        val plus = climatePlus ?: TextView(this).apply {
-            text = getString(R.string.big_more); gravity = Gravity.CENTER; isAllCaps = !Soft.on(context)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, b.chipAc.textSize); typeface = b.chipAc.typeface
-            setTextColor(b.chipAc.textColors); background = b.chipAc.background.constantState?.newDrawable()?.mutate()
-            letterSpacing = b.chipAc.letterSpacing
-            setOnClickListener { startActivity(Intent(this@MainActivity, ClimateActivity::class.java)) }
-            powerRow.addView(this, LinearLayout.LayoutParams(b.chipAc.layoutParams as LinearLayout.LayoutParams))
-            val side = (10 * resources.displayMetrics.density).toInt(); setPadding(side, 0, side, 0)   // a long word never touches the edges
-            climatePlus = this; Soft.button(this)
-            app.mg4dash.ui.FitText.together(listOf(b.chipAc, b.chipAuto, b.chipEco, this))
-        }
-        plus.visibility = if (quarter) View.VISIBLE else View.GONE
-        // ECO and "More" took each other's place: one size again for those shown
-        app.mg4dash.ui.FitText.refit(b.chipAc)
-        if (size != HomeSlots.Size.BAND) return
-        // A band: temperature and fan on the first line, the eight buttons on the second
-        val spaces = climateLines!!.map { it.first }.filter { it is android.widget.Space }
-        spaces.forEach { card.removeView(it) }
-        listOf(tempRow, fanRow, dirRow, powerRow).forEach { card.removeView(it) }
-        fun line(vararg parts: View, gap: Int) = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            parts.forEachIndexed { i, v -> addView(v, LinearLayout.LayoutParams(0, (v.layoutParams?.height ?: -2).let { if (it > 0) it else -2 }, 1f).apply { if (i > 0) leftMargin = gap }) }
-        }
-        val gap = dp(24)
-        val top = line(tempRow, fanRow, gap = gap)
-        val bottom = line(dirRow, powerRow, gap = dp(8))
-        (dirRow.layoutParams as LinearLayout.LayoutParams).topMargin = 0
-        (powerRow.layoutParams as LinearLayout.LayoutParams).topMargin = 0
-        card.addView(android.widget.Space(this), LinearLayout.LayoutParams(-1, 0, 1f))
-        card.addView(top, LinearLayout.LayoutParams(-1, -2))
-        card.addView(android.widget.Space(this), LinearLayout.LayoutParams(-1, 0, 1f))
-        card.addView(bottom, LinearLayout.LayoutParams(-1, -2))
-        climateBand = listOf(top, bottom)
-    }
-
     /** The media card's own sizes (title sp, play button height px, controls' top padding px), before a quarter tightens them. */
-    private var mediaBase: FloatArray? = null
-
-    /** The media in a quarter: a smaller title and play button, the buttons closer, so that they never leave the place. */
-    private fun mediaQuarter(on: Boolean) {
-        val sp = resources.displayMetrics.scaledDensity
-        val base = mediaBase ?: floatArrayOf(b.mediaTitle.textSize / sp, b.mediaPlay.layoutParams.height.toFloat(), b.mediaControls.paddingTop.toFloat())
-            .also { mediaBase = it }
-        b.mediaTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (on) minOf(22f, base[0]) else base[0])
-        val h = if (on) minOf(dp(58).toFloat(), base[1]) else base[1]
-        if (b.mediaPlay.layoutParams.height != h.toInt()) b.mediaPlay.layoutParams = b.mediaPlay.layoutParams.apply { height = h.toInt() }
-        // Its icon as big as before: less padding in the lower button
-        val pad = (h * 14f / 72f).toInt()
-        b.mediaPlay.setPadding(pad, pad, pad, pad)
-        b.mediaControls.setPadding(b.mediaControls.paddingLeft, if (on) dp(4) else base[2].toInt(), b.mediaControls.paddingRight, b.mediaControls.paddingBottom)
-    }
+    internal var mediaBase: FloatArray? = null
 
     private fun energyForm(quarter: Boolean) {
         val sp = resources.displayMetrics.scaledDensity
@@ -954,16 +876,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         b.consumption.setTextSize(TypedValue.COMPLEX_UNIT_SP, want[2])
         b.consAvgLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, want[3])
         if (base[4] > 0) b.batteryGauge.layoutParams = b.batteryGauge.layoutParams.apply { height = want[4].toInt() }
-    }
-
-    /** Bottom bar (#88): the climate card is shorter, its buttons were cut at the bottom. */
-    private fun compactClimateCard(v: View) {
-        val d = resources.displayMetrics.density
-        (v.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
-            if (lp.height == (68 * d).toInt()) lp.height = (60 * d).toInt()
-            if (lp.height == (48 * d).toInt()) lp.height = (42 * d).toInt()
-        }
-        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) compactClimateCard(v.getChildAt(i))
     }
 
     private var builtConnections = false
@@ -1031,32 +943,14 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     /** The climate card's warm / cold animation (#122), made when first needed. */
-    private var climateFx: app.mg4dash.ui.ClimateFx.Effect? = null
+    internal var climateFx: app.mg4dash.ui.ClimateFx.Effect? = null
 
     /**
      * The climate card heats or cools (#122): its animation, as strong as the set point is far from the outside, by the
      * shortcut tile's own mode; none with the climate off, the option off or no outside temperature.
      */
     /** The home climate card's air tone, kept for its margin (#34). */
-    private var homeAirTone: app.mg4dash.climate.AirTone? = null
-
-    private fun renderClimateFx(s: VehicleState) {
-        // The chrono armed or measuring: its own animation only
-        val shown = if (!prefs.climateFx || s.hvacOn != true || app.mg4dash.chrono.ChronoEngine.busy || app.mg4dash.chrono.ChronoScreen.showing) null
-            else app.mg4dash.ui.ShortcutTiles.climate(this, s).takeIf { it.inverted && (it.level == 1 || it.level == 2) }
-        // The set point as shown (with the calibration) against the outside (04/12)
-        val set = app.mg4dash.climate.AirTone.setPoint(s.driverTemp); val out = s.outsideTemp?.takeIf { it > -60f && it < 70f }
-        // Neutral air (#34: set point close to outside, or below it with the A/C off): no warm or cold effect
-        homeAirTone = app.mg4dash.climate.AirTone.of(set, out, s.acOn, homeAirTone)
-        val k = if (shown == null || set == null || out == null ||
-            app.mg4dash.climate.AirTone.shown(homeAirTone!!, prefs.airNeutral) == app.mg4dash.climate.AirTone.NEUTRAL) 0f
-            else app.mg4dash.ui.ClimateFx.intensity(set - out)
-        if (k <= 0f && climateFx == null) return
-        val fx = climateFx ?: app.mg4dash.ui.ClimateFx.Effect(resources.displayMetrics.density,
-            app.mg4dash.ui.FadeOutline.radius(this),
-            if (app.mg4dash.ui.Themes.isLight(this)) 1f else 0.75f).also { climateFx = it; b.climateCard.foreground = it }
-        fx.set(shown?.level == 1, k)
-    }
+    internal var homeAirTone: app.mg4dash.climate.AirTone? = null
 
     /** The OpenStreetMap map's options (17/11, once in Settings › Home): zoom, colours, energy when offline. */
     private fun mapOptions() {
@@ -1257,20 +1151,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (!closedForMaintenance && currentPage != Dock.Page.HOME) { showPage(Dock.Page.HOME); return }
     }
 
-    // ── Carte ────────────────────────────────────────────────────────────────
-
-    private fun renderLocation(loc: Location?, s: VehicleState) {
-        b.mapEmpty.visibility = if (isShown(Card.MAP) && (loc == null || !mapCard.available)) View.VISIBLE else View.GONE
-        if (!mapCard.available) b.mapEmpty.text = getString(R.string.map_unavailable)
-        val speed = s.speedKmh?.takeIf { it >= 0f } ?: loc?.takeIf { it.hasSpeed() }?.speed?.times(3.6f)
-        b.mapSpeed.put(speed?.let { app.mg4dash.system.Units.speedText(this, it) } ?: "— ${app.mg4dash.system.Units.speedUnit(this)}")
-        b.mapInfo.put(listOfNotNull(
-            loc?.takeIf { it.hasBearing() }?.let { getString(R.string.heading, LocationRepo.cardinal(it.bearing)) },
-            loc?.takeIf { it.hasAltitude() }?.let { getString(R.string.altitude, Math.round(it.altitude).toInt()) },
-        ).joinToString(" · "))
-        loc?.let { mapCard.update(it) }
-    }
-
     // ── Dock ─────────────────────────────────────────────────────────────────
 
     private fun buildDock() {
@@ -1301,115 +1181,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     // ── Clim ─────────────────────────────────────────────────────────────────
 
-    private var heatSeatL: android.widget.FrameLayout? = null
-    private var heatSeatR: android.widget.FrameLayout? = null
-    private var heatWheel: android.widget.FrameLayout? = null
-
-    /**
-     * Heated seats and steering wheel (equipped versions): three buttons centred on the top line of the
-     * climate widget, which no longer has a title. Seat: a touch = next level; wheel: on / off.
-     */
-    private fun buildHeating() {
-        if (!CarBridge.heatingShown(this)) return
-        val header = b.climHeader
-        header.visibility = View.VISIBLE
-        (header.getChildAt(0)).visibility = View.GONE   // titre
-        header.gravity = Gravity.CENTER
-        val d = resources.displayMetrics.density
-        fun chip(icon: Int, mirror: Boolean, onClick: () -> Unit) = android.widget.FrameLayout(this).apply {
-            // Soft: heating is lit in its own warm colour
-            val soft = Soft.on(context)
-            setBackgroundResource(if (soft) R.drawable.bg_chip_heat else R.drawable.bg_chip); isClickable = true; isFocusable = true
-            addView(ImageView(this@MainActivity).apply {
-                setImageResource(icon); isDuplicateParentStateEnabled = true; if (mirror) scaleX = -1f
-                imageTintList = androidx.core.content.ContextCompat.getColorStateList(this@MainActivity, if (soft) R.color.chip_text_heat else R.color.chip_text)
-            }, android.widget.FrameLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt(), Gravity.CENTER))
-            // Seat level (1 to 3), small, at the top right
-            addView(TextView(this@MainActivity).apply {
-                tag = "level"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setTextColor(color(R.color.lit_icon))
-                typeface = app.mg4dash.ui.Fonts.medium
-            }, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = (8 * d).toInt() })
-            setOnClickListener { onClick() }
-        }
-        // Only what the car has (a wheel without seats, seats without a wheel)
-        val seats = CarBridge.seatsShown(this); val wheel = CarBridge.wheelShown(this)
-        heatSeatL = if (seats) chip(R.drawable.ic_seat_heat_0, false) { CarBridge.stepSeatHeat(true) } else null
-        heatWheel = if (wheel) chip(R.drawable.ic_wheel_heat, false) { CarBridge.toggleWheelHeat() } else null
-        heatSeatR = if (seats) chip(R.drawable.ic_seat_heat_0, true) { CarBridge.stepSeatHeat(false) } else null
-        listOfNotNull(heatSeatL, heatWheel, heatSeatR).forEachIndexed { i, v ->
-            header.addView(v, LinearLayout.LayoutParams((96 * d).toInt(), (40 * d).toInt()).apply { if (i > 0) leftMargin = (10 * d).toInt() })
-        }
-    }
-
-    private fun renderHeating(s: VehicleState) {
-        fun paint(v: android.widget.FrameLayout?, level: Int?, showLevel: Boolean) {
-            v ?: return
-            v.isSelected = (level ?: 0) > 0
-            // Seat: 0 to 3 heat waves drawn above the seat according to the level
-            if (showLevel) (v.getChildAt(0) as? ImageView)?.putImage(when (level) { 1 -> R.drawable.ic_seat_heat_1; 2 -> R.drawable.ic_seat_heat_2; 3 -> R.drawable.ic_seat_heat_3; else -> R.drawable.ic_seat_heat_0 })
-        }
-        paint(heatSeatL, s.seatHeatL, true); paint(heatSeatR, s.seatHeatR, true); paint(heatWheel, s.wheelHeat, false)
-    }
-
-    private fun wireClimate() {
-        buildHeating()
-        b.climPower.setOnClickListener { CarBridge.togglePower() }
-        // Long press: keep climate on, if enabled in the settings
-        b.climPower.setOnLongClickListener { if (prefs.climateHoldEnabled) { app.mg4dash.climate.ClimateHoldPanel.show(this); true } else false }
-        repeatOnHold(b.tempDown) { CarBridge.stepTemp(-1) }
-        // Fan centred between the temperature − / + buttons and the air flow (#34): the
-        // temperature row is taller than its buttons (large number + outside); the extra below the buttons
-        // is added above the air flow for equal gaps from button to button
-        (b.tempDown.parent as View).addOnLayoutChangeListener { row, _, top, _, bottom, _, _, _, _ ->
-            // In a band (Grand affichage) the air flow is on its own line below: no extra
-            val extra = if (climateBand != null) 0 else ((bottom - top - b.tempDown.height) / 2).coerceAtLeast(0)
-            val lp = b.climDirRow.layoutParams as android.widget.LinearLayout.LayoutParams
-            if (lp.topMargin != extra) row.post { lp.topMargin = extra; b.climDirRow.layoutParams = lp }
-        }
-        repeatOnHold(b.tempUp) { CarBridge.stepTemp(1) }
-        // Fan: below speed 1 the climate stops; long press − = minimum, long press + = maximum
-        b.fanDown.setOnClickListener {
-            val s = CarBridge.state.value
-            // Climate off: − does nothing (lowering the speed turned it back on, #34)
-            if (s.hvacOn != true) return@setOnClickListener
-            if (s.autoOn != true && (s.fanSpeed ?: 0) <= VehicleState.FAN_MIN) CarBridge.togglePower()
-            else CarBridge.stepFan(-1)
-        }
-        b.fanUp.setOnClickListener { CarBridge.stepFan(1) }
-        b.fanDown.setOnLongClickListener { if (CarBridge.state.value.hvacOn == true) CarBridge.stepFan(VehicleState.FAN_MIN - (CarBridge.state.value.fanSpeed ?: VehicleState.FAN_MIN)); true }
-        b.fanUp.setOnLongClickListener {
-            val cur = CarBridge.state.value.fanSpeed ?: VehicleState.FAN_MIN
-            CarBridge.stepFan(VehicleState.FAN_MAX - cur); true
-        }
-        b.chipAuto.setOnClickListener { CarBridge.toggleAuto() }
-        app.mg4dash.climate.AutoAirVolume.attach(this, b.chipAuto)
-        app.mg4dash.climate.AcCycle.attach(b.chipAc)
-        b.chipEco.setOnClickListener { CarBridge.toggleEco() }
-        if (!CarBridge.ecoShown) b.chipEco.visibility = View.GONE
-        b.chipRecirc.setOnClickListener { CarBridge.toggleRecirc() }
-        // Air direction: windscreen, face and feet combine (at least one outlet stays active)
-        listOf(b.chipFace to 0, b.chipFeet to 1, b.chipScreen to 2).forEach { (chip, i) ->
-            chip.setOnClickListener {
-                val parts = VehicleState.flowParts(CarBridge.state.value.fanDirection)?.copyOf() ?: booleanArrayOf(false, false, false)
-                parts[i] = !parts[i]
-                VehicleState.flowDirection(parts)?.let { CarBridge.setFanDirection(it) }
-            }
-        }
-        // The whole temperature area between − and + (20/11: not only the number), its full height: a touch opens the
-        // climate page, a long press the climate's settings (calibration of the displayed temperature)
-        val tempZone = b.temp.parent as LinearLayout
-        tempZone.minimumHeight = b.tempDown.layoutParams.height
-        listOf<View>(tempZone, b.temp, b.climInside, b.climOutside).forEach { v ->
-            v.setOnClickListener { startActivity(Intent(this, ClimateActivity::class.java)) }
-            v.setOnLongClickListener { climateSettings(); true }
-        }
-        // The fan's icon and number below it too
-        listOf<View>(b.fanIcon, b.fanValue).forEach { it.setOnLongClickListener { climateSettings(); true } }
-    }
+    internal var heatSeatL: android.widget.FrameLayout? = null
+    internal var heatSeatR: android.widget.FrameLayout? = null
+    internal var heatWheel: android.widget.FrameLayout? = null
 
     /** The climate's settings: the calibration of the displayed temperature. */
     /** A long press on the temperature or the fan: the climate card's options, as a long press on the card. */
-    private fun climateSettings() {
+    internal fun climateSettings() {
         homeCards[Card.CLIMATE]?.let { h -> h.options(app.mg4dash.ui.OptionsPopup(this, getString(Card.CLIMATE.label), Card.CLIMATE.icon))?.show { h.optionsClosed() } }
     }
 
@@ -1435,117 +1213,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun climateOptionsClosed() { if (prefs.heatedSeats != builtHeatedSeats) app.mg4dash.ui.Themes.recreateSmooth(this) }
     private var builtHeatedSeats = 0
 
-    /** Press = one step; hold = repeat every 350 ms. */
-    private fun repeatOnHold(view: View, action: () -> Unit) {
-        val repeat = object : Runnable {
-            override fun run() { action(); handler.postDelayed(this, 350) }
-        }
-        view.setOnTouchListener { v, ev ->
-            when (ev.action) {
-                MotionEvent.ACTION_DOWN -> { v.isPressed = true; action(); handler.postDelayed(repeat, 500) }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v.isPressed = false; handler.removeCallbacks(repeat) }
-            }
-            true
-        }
-    }
-
-    private fun renderClimate(s: VehicleState) {
-        renderHeating(s)
-        val on = s.hvacOn == true
-        val known = s.connected && s.hvacOn != null
-        b.climPower.isSelected = on
-        b.climPower.putTint(color(if (on) R.color.lit_icon else R.color.idle_icon))
-        b.temp.put(if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else getString(R.string.no_data))
-        b.temp.setTextColor(color(if (on) R.color.text_value else R.color.text_disabled))
-        renderClimateFx(s)
-        // The temperature inside, if a source was chosen for it (#251): a line of its own where the card has the height,
-        // else before the outside one, both in short words
-        val inside = insideText.takeIf { !s.calibrating }
-        val joined = inside != null && !insideOwnLine()
-        b.climInside.visibility = if (inside != null && !joined) View.VISIBLE else View.GONE
-        b.climInside.put(inside?.let { getString(R.string.cl_inside, it) })
-        b.climOutside.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (joined) 22f else 24f)
-        val dot = if (joined) " · " else "  ·  "
-        // With the outside temperature, the mode as the shortcut tile shows it: heating or cooling (#122)
-        val mode = if (s.calibrating) null else app.mg4dash.ui.ShortcutTiles.climateMode(this, s)
-        val outsideText = when {
-            s.calibrating -> getString(R.string.cl_calibrating)
-            joined -> listOfNotNull(getString(R.string.cl_in, inside), s.outsideTemp?.let { getString(R.string.cl_out, "${Math.round(it)}°") }).joinToString(dot)
-            else -> s.outsideTemp?.let { getString(R.string.cl_outside, Math.round(it)) } ?: ""
-        }
-        b.climOutside.put(if (mode == null) outsideText else android.text.TextUtils.concat(outsideText, if (outsideText.isEmpty()) "" else dot,
-            app.mg4dash.ui.ShortcutTiles.modeText(this, mode, b.climOutside.currentTextColor, b.climOutside.textSize.toInt())))
-        // In AUTO mode the car reports a meaningless speed (often the maximum):
-        // show "AUTO" and a greyed gauge rather than a misleading level.
-        val auto = on && s.autoOn == true
-        // Neutral air shown (the option, or close to outside): the fan bar in its colour, not blue (05/12)
-        val shownTone = homeAirTone?.let { app.mg4dash.climate.AirTone.shown(it, prefs.airNeutral) }
-            ?: app.mg4dash.climate.AirTone.NEUTRAL.takeIf { prefs.airNeutral }
-        val neutralAir = app.mg4dash.climate.AirTone.fanBarNeutral(shownTone)
-        val neutralColour = app.mg4dash.showroom.AirFlow.colour(app.mg4dash.climate.AirTone.NEUTRAL, app.mg4dash.ui.Themes.isLight(this))
-        b.fanGauge.onColor = when {
-            auto -> color(R.color.text_disabled)
-            neutralAir -> neutralColour
-            else -> color(R.color.fan)
-        }
-        // The spinning fan beside it too (05/12)
-        b.fanIcon.imageTintList = android.content.res.ColorStateList.valueOf(if (neutralAir) neutralColour else color(R.color.fan_icon))
-        b.fanGauge.value = if (on && !auto) (s.fanSpeed ?: 0) else 0
-        spinFan(on && (auto || (s.fanSpeed ?: 0) > 0))
-        // In AUTO the gauge gives way to "AUTO · flow" centred between the fan and the + (#34): "AUTO"
-        // next to an empty gauge touched the + on the car
-        b.fanGauge.visibility = if (auto) View.GONE else View.VISIBLE
-        // AUTO: "fan AUTO · flow" grouped and centred between − and + (#34, idea from mquiambao00)
-        b.fanSpaceL.visibility = if (auto) View.VISIBLE else View.GONE
-        b.fanSpaceR.visibility = if (auto) View.VISIBLE else View.GONE
-        (b.fanIcon.layoutParams as android.widget.LinearLayout.LayoutParams).let { lp ->
-            val m = ((if (auto) 0 else 20) * resources.displayMetrics.density).toInt()
-            if (lp.leftMargin != m) { lp.leftMargin = m; b.fanIcon.layoutParams = lp }
-        }
-        (b.fanValue.layoutParams as android.widget.LinearLayout.LayoutParams).let { lp ->
-            val w = if (auto) android.widget.LinearLayout.LayoutParams.WRAP_CONTENT else (48 * resources.displayMetrics.density).toInt()
-            val ml = ((if (auto) 10 else 0) * resources.displayMetrics.density).toInt()
-            if (lp.width != w || lp.leftMargin != ml) { lp.width = w; lp.leftMargin = ml; b.fanValue.layoutParams = lp }
-        }
-        b.fanValue.gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
-        // Automatic text size unusable with a free width: off in AUTO
-        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeWithDefaults(b.fanValue,
-            if (auto) androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE else androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_UNIFORM)
-        b.fanValue.put(when {
-            !on -> "0"   // like the empty gauge (#34)
-            auto -> listOfNotNull(getString(R.string.chip_auto), s.autoAirVolume?.let { getString(listOf(R.string.cl_level_high, R.string.cl_level_medium, R.string.cl_level_low)[it.coerceIn(0, 2)]) })
-                .joinToString("  ·  ")
-            else -> s.fanSpeed?.toString() ?: "—"
-        })
-        b.fanValue.setTextColor(color(if (auto) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
-        b.fanValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (auto) 20f else if (!on) 16f else 20f)
-        b.chipAuto.isSelected = s.autoOn == true
-        // AUTO flow shows on the fan line: no more bars in the button (#34)
-        getString(R.string.chip_auto).let { w -> if (b.chipAuto.text.toString() != w) b.chipAuto.text = w }
-        b.chipAc.isSelected = s.acOn == true
-        app.mg4dash.climate.AcCycle.paint(b.chipAc)
-        // Recirculation: 0 = recirculated, 1 = outside, 2 = auto (the car chooses; real state read separately if it exists)
-        val autoRecirc = s.recirc == 2
-        val inner = if (autoRecirc) actualRecirc else s.recirc == 0
-        b.chipRecirc.isSelected = autoRecirc   // highlighted only in auto mode; no blinking during the change
-        b.chipRecircIcon.putImage(if (inner == true) R.drawable.ic_air_recirc else R.drawable.ic_air_outside)
-        b.chipRecircAuto.visibility = if (autoRecirc) View.VISIBLE else View.GONE
-        // Air direction; in AUTO mode the car chooses it
-        b.chipEco.isSelected = s.ecoOn == true
-        val parts = VehicleState.flowParts(s.fanDirection)
-        // Climate off: the car keeps the last direction, but nothing blows (#34)
-        b.chipFace.isSelected = on && parts?.get(0) == true
-        b.chipFeet.isSelected = on && parts?.get(1) == true
-        b.chipScreen.isSelected = on && parts?.get(2) == true
-        listOf(b.tempDown, b.tempUp, b.fanDown, b.fanUp, b.chipAuto, b.chipAc, b.chipEco, b.chipRecirc,
-            b.chipFace, b.chipFeet, b.chipScreen, b.climPower)
-            .forEach { it.isEnabled = known }
-        b.climateCard.alpha = if (known) 1f else 0.6f
-    }
-
-
     /** The temperature inside as written ("21°"); null: no source chosen for it, nothing shown (#251). */
-    private var insideText: String? = null
+    internal var insideText: String? = null
     /** The climate card in sight on this home: what starts and stops the readings of the temperature inside. */
     private val climateShown = MutableStateFlow(false)
 
@@ -1553,10 +1222,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
      * Height for a third line under the set temperature: not in Grand affichage, nor with the bottom bar, the heated
      * seats' line or the connection icons in the card.
      */
-    private fun insideOwnLine() = !slotLayout.big && builtVertical && !CarBridge.heatingShown(this) && connFrame?.cards?.contains(Card.CLIMATE) != true
+    internal fun insideOwnLine() = !slotLayout.big && builtVertical && !CarBridge.heatingShown(this) && connFrame?.cards?.contains(Card.CLIMATE) != true
 
     /** Recirculation really active (HVAC_RECIRC_ON), read every 5 s; null if the car does not provide it. */
-    @Volatile private var actualRecirc: Boolean? = null
+    @Volatile internal var actualRecirc: Boolean? = null
 
     // ── Energy ───────────────────────────────────────────────────────────────
 
@@ -1723,59 +1392,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     // ── Media ────────────────────────────────────────────────────────────────
 
-    private var mediaStyle: app.mg4dash.ui.MediaStyle? = null
+    internal var mediaStyle: app.mg4dash.ui.MediaStyle? = null
     /** The media card's lyrics button (an option). */
     private var mediaLyrics: app.mg4dash.cards.MediaLyrics? = null
-    private var shownArt: android.graphics.Bitmap? = null
+    internal var shownArt: android.graphics.Bitmap? = null
 
-    private fun wireMedia() {
-        b.mediaPlay.setOnClickListener { MediaHub.playPause() }
-        // Long press on play / pause: sound settings (Sound page)
-        b.mediaPlay.setOnLongClickListener { startActivity(android.content.Intent(this, app.mg4dash.pages.SoundActivity::class.java)); true }
-        b.mediaNext.setOnClickListener { MediaHub.next() }
-        b.mediaPrev.setOnClickListener { MediaHub.previous() }
-        // The chips switch the displayed source; the app only opens by touching the cover / info.
-        // Source at the top left ("Radio ▾"): a touch opens the list of available sources
-        listOf(b.srcRadio, b.srcMedia, b.srcAa).forEach { it.visibility = View.GONE }
-        app.mg4dash.ui.SourceMenu.attach(this, b.mediaSource)
-        // Its options on a long press, as the other cards (28/11): the start source and playback, from Settings
-        listOf(b.mediaCard, b.mediaInfo).forEach { it.setOnLongClickListener { mediaOptions(); true } }
-        b.mediaInfo.setOnClickListener {
-            if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
-            when (val t = MediaHub.tapTarget()) {
-                is MediaHub.Tap.Open -> Apps.open(this, t.cn, "Media")
-                MediaHub.Tap.Radio -> Apps.open(this, Apps.RADIO, "Radio")
-                MediaHub.Tap.Web -> showWebPage()
-                MediaHub.Tap.Nothing -> app.mg4dash.system.Log.i("Media", "media card touched: no app to open for this source")
-            }
-        }
-    }
-
-    private fun renderMedia(m: MediaHub.NowPlaying) {
-        if (!m.available) {
-            b.mediaSource.put(getString(R.string.title_media) + "  ▾")
-            b.mediaTitle.put(getString(R.string.no_media))
-            b.mediaArtist.put(getString(R.string.media_hint))
-            b.mediaAlbum.put("")
-        } else {
-            b.mediaSource.put(m.source.ifEmpty { getString(R.string.title_media) } + "  ▾")
-            b.mediaTitle.put(m.title.ifEmpty { m.source })
-            b.mediaArtist.put(m.artist)
-            b.mediaAlbum.put(m.album)
-        }
-        // The card's option (#36, 05/12): no cover, the card see-through as without one, title and artist kept
-        val art = m.art.takeUnless { prefs.mediaHideArt }
-        if (shownArt !== art) { shownArt = art; b.mediaArt.setImageBitmap(art) }
-        mediaStyle?.update(art, m.packageName == "com.saicmotor.radio", m.artLogo)
-        mediaStyle?.radioLines(m.analog, m.radioText)
-        b.mediaArtPlaceholder.visibility = if (art == null) View.VISIBLE else View.INVISIBLE
-        b.mediaPlay.putImage(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play)
-        // Without a picture the texts are centred: the missing bar must not keep its place
-        b.mediaProgress.visibility = if (m.durationMs > 0) View.VISIBLE else if (m.art == null) View.GONE else View.INVISIBLE
-        if (m.durationMs > 0) b.mediaProgress.progress = (m.positionMs * 1000 / m.durationMs).toInt()
-        val controls = m.available
-        b.mediaPlay.isEnabled = controls; b.mediaNext.isEnabled = controls; b.mediaPrev.isEnabled = controls
-    }
+    private fun renderMedia(m: MediaHub.NowPlaying) = renderMediaUi(m)
+    private fun scaleUnit(t: CharSequence): CharSequence = scaleUnitText(t)
 
     // ── Weather ──────────────────────────────────────────────────────────────
 
@@ -1795,11 +1418,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     // ── Map or shortcuts ─────────────────────────────────────────────────────
 
-    private var shortcutsPage = 0
+    internal var shortcutsPage = 0
 
     /** Fan running: the icon turns slowly, whatever the speed (#34). */
     private var fanSpin: android.animation.ObjectAnimator? = null
-    private fun spinFan(on: Boolean) {
+    internal fun spinFan(on: Boolean) {
         if (on == (fanSpin != null)) return
         if (on) fanSpin = android.animation.ObjectAnimator.ofFloat(b.fanIcon, View.ROTATION, 0f, 360f).apply {
             duration = 3000; repeatCount = android.animation.ValueAnimator.INFINITE
@@ -2380,442 +2003,53 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         frameOf(Card.MAP)?.let { updateToggle(it) }
     }
 
-    private fun renderShortcuts() {
-        // Grid by the size of the place (#97) and the size step chosen there (Shortcuts.grid)
-        app.mg4dash.shortcuts.Shortcuts.render(this, shortcutsHolder, shortcutsPage, frameOf(Card.SHORTCUTS)?.slot?.size) { p ->
-            shortcutsPage = p; renderShortcuts()
-        }
-    }
-
     // Trip energy, live power and phone cards (a touch: the next card of their place)
-    private var powerBuilt = false
-    private var powerValue: TextView? = null
-    private var powerLabel: TextView? = null
-    private var powerAvg: TextView? = null
-    private var powerBar: app.mg4dash.ui.PowerBar? = null
-    private var powerFx: app.mg4dash.ui.PowerFx? = null
+    internal var powerBuilt = false
+    internal var powerValue: TextView? = null
+    internal var powerLabel: TextView? = null
+    internal var powerAvg: TextView? = null
+    internal var powerBar: app.mg4dash.ui.PowerBar? = null
+    internal var powerFx: app.mg4dash.ui.PowerFx? = null
     private var xpowerHits = 0
-
-    /** Removes the full power animation (Power card hidden, or home rebuilt). */
-    private fun dropPowerFx() {
-        powerFx?.let { fxHost?.overlay?.remove(it); it.onBadge = null; it.stop() }
-        powerFx = null; fxHost = null
-    }
 
     // Full power while the Power card is not shown: shown in its place for the time of the
     // animation and peak, then back to the card shown before (Full and Map layouts).
-    private var fxBoost = false
-    private var boostFrame: SlotFrame? = null
-    private var fxHost: View? = null
-
-    private fun startBoost() {
-        if (fxBoost) return
-        val f = frameOf(Card.POWER) ?: return
-        fxBoost = true
-        boostFrame = f
-        app.mg4dash.system.Log.i("Power", "full power: Power card shown during the animation")
-        showFrame(f)
-    }
-
-    private fun endBoost() {
-        if (!fxBoost) return
-        fxBoost = false
-        val f = boostFrame
-        boostFrame = null
-        f?.let { showFrame(it) }
-    }
-
-    /** The driver changes the card of the Power card's place: no going back. */
-    private fun cancelBoost(f: SlotFrame) {
-        if (boostFrame !== f) return
-        fxBoost = false
-        boostFrame = null
-    }
-
-    private fun statColumn(title: String, value: String, valueSp: Float = 28f, valueColor: Int = color(R.color.text_value)) =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            addView(TextView(this@MainActivity).apply {
-                text = value; setTextColor(valueColor); setTextSize(TypedValue.COMPLEX_UNIT_SP, valueSp)
-                fontFeatureSettings = "tnum"; maxLines = 1; gravity = Gravity.CENTER
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = title; setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                titleSpacing = 0.12f; maxLines = 1; gravity = Gravity.CENTER; Soft.words(this)
-            })
-        }
-
-    private fun kwh(v: Float) = String.format(Locale.getDefault(), "%.1f", v)
+    internal var fxBoost = false
+    internal var boostFrame: SlotFrame? = null
+    internal var fxHost: View? = null
 
     /** Energy since start, split as on the Energy page (MG4Dash measurements). */
-    private var tripShown: String? = null
+    internal var tripShown: String? = null
 
-    private fun renderTripEnergy() {
-        val g = secondary[Card.TRIP]?.grid ?: return
-        val t = app.mg4dash.energy.EnergyMonitor.sinceStart.value
-        val ok = t.outKwh > 0f
-        val key = "$ok ${t.driveKwh} ${t.climKwh} ${t.heatKwh} ${t.accKwh} ${t.outKwh}"
-        if (key == tripShown && g.childCount > 0) return
-        tripShown = key
-        g.removeAllViews()
-        g.orientation = LinearLayout.VERTICAL
-        // Readable at a glance: a big coloured bar and the percentages; the detail is on the Energy page.
-        val d = resources.displayMetrics.density
-        val parts = listOfNotNull(
-            Triple(R.string.sw_drive, t.driveKwh, color(R.color.accent_energy)),
-            Triple(R.string.sw_clim, t.climKwh, color(R.color.accent_cold)),
-            Triple(R.string.sw_batt, t.heatKwh, color(R.color.accent_battery)).takeIf { t.heatKwh >= app.mg4dash.energy.EnergyMonitor.HEAT_SHOWN_KWH },
-            Triple(R.string.sw_acc, t.accKwh, color(R.color.accent_heat)),
-        )
-        g.addView(app.mg4dash.ui.StackedBar(this).apply {
-            this.parts = if (ok) parts.map { app.mg4dash.ui.StackedBar.Part(it.second, it.third) } else emptyList()
-        }, LinearLayout.LayoutParams(-1, (34 * d).toInt()).apply { marginStart = (8 * d).toInt(); marginEnd = (8 * d).toInt() })
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        parts.forEach { (label, v, c) ->
-            row.addView(statColumn(getString(label), if (ok) "${Math.round(v / t.outKwh * 100)} %" else "—", 38f, c),
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        g.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * d).toInt() })
-    }
-
-    private fun buildPower() {
-        val g = secondary[Card.POWER]?.grid ?: return
-        powerBuilt = true
-        g.removeAllViews()
-        g.orientation = LinearLayout.VERTICAL
-        val d = resources.displayMetrics.density
-        // Same presentation as trip energy: big bar, then the large numbers
-        powerBar = app.mg4dash.ui.PowerBar(this).apply {
-            // Scale by model (motor power: 51 kWh 170 hp / 125 kW, 64 kWh 204 hp / 150 kW,
-            // 77 kWh 245 hp / 180 kW), plus a margin for losses; it widens by itself if the
-            // car draws more (XPower 435 hp / 320 kW), in 50 kW steps, and remembers it.
-            configureFor(prefs.batteryModel, prefs.xpower)
-            maxDrawKw = maxOf(maxDrawKw, prefs.raw.getFloat("power_scale_kw", 0f))
-            onScale = { prefs.raw.edit().putFloat("power_scale_kw", it).apply() }
-        }
-        g.addView(powerBar, LinearLayout.LayoutParams(-1, (40 * d).toInt()).apply { marginStart = (8 * d).toInt(); marginEnd = (8 * d).toInt() })
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val left = statColumn(getString(R.string.sw_drawn), "—", 38f)
-        powerValue = left.getChildAt(0) as TextView; powerLabel = left.getChildAt(1) as TextView
-        // A long label ("INSTANT CONSUMPTION", #224) smaller rather than cut
-        powerLabel?.let { it.layoutParams = LinearLayout.LayoutParams(-1, -2); app.mg4dash.ui.FitText.apply(it, 18f, 14f) }
-        val right = statColumn(getString(R.string.sw_trip_avg), "—", 38f)
-        powerAvg = right.getChildAt(0) as TextView
-        row.addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(right, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        g.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * d).toInt() })
-        // Detail: voltage, current (green when recovering), centred in the space left under the numbers
-        powerExtra = TextView(this).apply {
-            setTextColor(color(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"
-        }
-        g.addView(powerExtra, LinearLayout.LayoutParams(-1, 0, 1f))
-    }
-
-    /** Full power animation (settings) of the Power card: the peak replaces the voltage · current line. */
-    private fun ensurePowerFx() {
-        if (cardPower || powerFx != null) return
-        powerFx = app.mg4dash.ui.PowerFx(this).also { fx ->
-            // The peak is at the top of the screen, the widget's own line stays (06/12); at the end, back to the
-            // card shown before (not while the animation is drawing)
-            fx.onBadge = { on -> if (!on) b.root.post { endBoost() } }
-        }
-    }
-
-    private var powerExtra: TextView? = null
-
-    /**
-     * "Power" energy card (#29, setting): no drive mode, KERS or average consumption at
-     * the top; the range moves to the right, the live power bar under the battery one,
-     * then kW on the left, voltage · current in the centre, kWh/100 on the right. It takes the place of
-     * the scrolling widget's Power page, full power animation included.
-     */
-    /** Bottom bar (Full layout): the energy card is shorter, smaller numbers (#43). */
-    private fun compactEnergyCard() {
-        val d = resources.displayMetrics.density
-        b.battery.setTextSize(TypedValue.COMPLEX_UNIT_SP, 46f)
-        b.range.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
-        b.consumption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
-        b.consAvgLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        b.rangePlug.layoutParams = b.rangePlug.layoutParams.apply { height = (18 * d).toInt() }
-        b.batteryGauge.layoutParams = b.batteryGauge.layoutParams.apply { height = (52 * d).toInt() }
-    }
-
-
-    private fun buildPowerEnergyCard() {
-        val d = resources.displayMetrics.density
-        (b.driveMode.parent as View).visibility = View.GONE
-        (b.consumption.parent as View).visibility = View.GONE
-        (b.range.parent as LinearLayout).gravity = Gravity.END
-        (b.chargeState.parent as View).visibility = View.GONE
-        // More vertical room: slightly smaller numbers, lower battery bar
-        // % and km at the same size, units at half size, pin at the numbers' height (#29)
-        b.battery.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
-        b.range.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f); b.range.typeface = b.battery.typeface
-        // Numbers close to the bar (#29), solid plug with a lightning bolt, more readable marks
-        (b.battery.parent as LinearLayout).gravity = Gravity.BOTTOM
-        // Solid plug with a lightning bolt, reduced so km + plug match the % height (#29)
-        // Long thick cable, under the full width of the km; same gap with the bar as the % (#29)
-        b.rangePlug.setImageResource(R.drawable.ic_range_plug_bolt_long)
-        b.rangePlug.layoutParams = (b.rangePlug.layoutParams as LinearLayout.LayoutParams).apply {
-            width = (110 * d).toInt(); height = (20 * d).toInt(); topMargin = (2 * d).toInt(); bottomMargin = (9 * d).toInt()
-        }
-        b.batteryGauge.smallSp = 16f; b.batteryGauge.tickSp = 15f
-        // No icon before the km (#29)
-        b.rangePlug.visibility = View.GONE
-        // The km always on the % line (23/11): with little height both texts are cut to the row, and the km's
-        // logo moved its line down; its baseline is set on the %'s after each layout
-        (b.battery.parent as View).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignRange() }
-        b.range.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> alignRange() }
-        (b.batteryGauge.layoutParams as LinearLayout.LayoutParams).apply { height = (62 * d).toInt(); bottomMargin = (-2 * d).toInt() }
-        val card = b.energyCard
-        val at = card.indexOfChild(b.batteryGauge) + 1
-        powerBar = app.mg4dash.ui.PowerBar(this).apply {
-            configureFor(prefs.batteryModel, prefs.xpower)
-            maxDrawKw = maxOf(maxDrawKw, prefs.raw.getFloat("power_scale_kw", 0f))
-            onScale = { prefs.raw.edit().putFloat("power_scale_kw", it).apply() }
-            labelSp = 15f
-        }
-        card.addView(powerBar, at, LinearLayout.LayoutParams(-1, (42 * d).toInt()).apply { topMargin = (4 * d).toInt() })
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        fun tv(sp: Float, colorRes: Int, g: Int) = TextView(this).apply {
-            setTextColor(color(colorRes)); setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); gravity = g; maxLines = 1; fontFeatureSettings = "tnum"
-        }
-        powerValue = tv(26f, R.color.text_value, Gravity.START)
-        // V · A on one line, 50 % larger than before (#29), reduced only if room is short
-        powerExtra = tv(22f, R.color.text_value, Gravity.CENTER).apply {
-            maxLines = 1
-            setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP)
-        }
-        powerAvg = tv(26f, R.color.text_value, Gravity.END)
-        // A tap anywhere on the card changes the consumption, and the range with it (#29); a long press anywhere opens
-        // its options (21/11: before, only the right half took the tap, and there the long press was lost)
-        card.setOnClickListener { nextConsSource() }
-        powerLabel = null
-        row.addView(powerValue, LinearLayout.LayoutParams(-2, -2))
-        row.addView(powerExtra, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(powerAvg, LinearLayout.LayoutParams(-2, -2))
-        card.addView(row, at + 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (6 * d).toInt() })
-        // V / A optional (#29): without them, kW and average consumption take the space and grow
-        val va = prefs.powerVa
-        if (!va) { powerExtra?.visibility = View.INVISIBLE; powerValue?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f); powerAvg?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f) }
-        else row.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or_, _ -> if (r - l != or_ - ol && r > l) v.post { fixVaSize(r - l) } }
-        powerFx = app.mg4dash.ui.PowerFx(this)
-        // Bottom bar (Full layout): shorter card, everything tightened (#43)
-        if (!mapLayout && !Dock.vertical(this)) {
-            b.battery.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
-            b.range.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
-            b.rangePlug.layoutParams = (b.rangePlug.layoutParams as LinearLayout.LayoutParams).apply { height = (16 * d).toInt(); bottomMargin = (6 * d).toInt() }
-            b.batteryGauge.layoutParams = (b.batteryGauge.layoutParams as LinearLayout.LayoutParams).apply { height = (50 * d).toInt() }
-            powerBar?.layoutParams = (powerBar?.layoutParams as LinearLayout.LayoutParams).apply { height = (36 * d).toInt(); topMargin = 0 }
-            (row.layoutParams as LinearLayout.LayoutParams).topMargin = (2 * d).toInt()
-            b.chargeAction.layoutParams = b.chargeAction.layoutParams.apply { height = (36 * d).toInt() }
-            val sz = if (va) 22f else 28f
-            powerValue?.setTextSize(TypedValue.COMPLEX_UNIT_SP, sz); powerAvg?.setTextSize(TypedValue.COMPLEX_UNIT_SP, sz)
-        }
-    }
-
-    /** The km's baseline on the %'s (power card): a shift only, the row's layout untouched. */
-    private fun alignRange() {
-        val r = b.range; val p = r.parent as? View ?: return
-        if (b.battery.height == 0 || r.height == 0) return
-        val want = b.battery.top + b.battery.baseline
-        val has = p.top + r.top + r.baseline
-        val dy = (want - has).toFloat()
-        if (r.translationY != dy) r.translationY = dy
-    }
-
-    /**
-     * Fixed size V / A line (#29): kW and average consumption take the width of their longest
-     * values, and V / A the size that fits its longest line in what remains. It no longer
-     * shrinks when the numbers change.
-     */
-    private fun fixVaSize(rowW: Int) {
-        val pv = powerValue ?: return; val pa = powerAvg ?: return; val ex = powerExtra ?: return
-        val unit = android.graphics.Paint(pv.paint).apply { textSize = (powerBar?.labelSp ?: 15f) * resources.displayMetrics.scaledDensity }
-        val wv = (pv.paint.measureText("188.8") + unit.measureText(" kW")).toInt() + 2
-        // With the logo of the consumption shown (#29)
-        val wa = (pa.textSize * CONS_ICON + pa.paint.measureText(" 88.8") + unit.measureText(" kWh/100")).toInt() + 2
-        (pv.layoutParams as LinearLayout.LayoutParams).width = wv
-        (pa.layoutParams as LinearLayout.LayoutParams).width = wa
-        ex.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
-        val room = rowW - wv - wa - (12 * resources.displayMetrics.density)
-        val probe = android.graphics.Paint(ex.paint).apply { textSize = 22f * resources.displayMetrics.scaledDensity }
-        val worst = probe.measureText("888 V  ·  888 min   |   888.8 A  ·  888.8 max")
-        val sp = (22f * minOf(1f, room / worst)).coerceAtLeast(12f)
-        ex.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-        pv.requestLayout()
-    }
-
-    /** kW and kWh/100 units at the size of the power bar's marks (#29). */
-    private fun scaleUnit(t: CharSequence): CharSequence {
-        val i = t.lastIndexOf(' ').takeIf { it > 0 } ?: return t
-        val sp = powerBar?.labelSp ?: 15f
-        return android.text.SpannableString(t).apply { setSpan(android.text.style.AbsoluteSizeSpan(sp.toInt(), true), i, t.length, 0) }
-    }
-
-    /** Unit (after the last space) at half size: "79.7 %", "347 km". */
-    private fun halfUnit(t: CharSequence): CharSequence {
-        val i = t.lastIndexOf(' ').takeIf { it > 0 } ?: return t
-        return android.text.SpannableString(t).apply { setSpan(android.text.style.RelativeSizeSpan(0.5f), i, t.length, 0) }
-    }
+    internal var powerExtra: TextView? = null
 
     // ── Consumption of the power card (#29) ──────────────────────────────────
 
     /** Where the power card's kWh/100 comes from; the range is computed with it, except the car's own. */
-    private enum class ConsSource(val icon: Int, val label: Int) {
+    internal enum class ConsSource(val icon: Int, val label: Int) {
         CHARGE(R.drawable.ic_cons_charge, R.string.en_since_charge),
         TRIP(R.drawable.ic_cons_trip, R.string.en_trip),
         LAST_KM(R.drawable.ic_cons_live, R.string.cs_last_km),
         CAR(R.drawable.ic_cons_car, R.string.cs_car)
     }
 
-    private val consSource get() = ConsSource.entries.getOrElse(prefs.consSource) { ConsSource.TRIP }
+    internal val consSource get() = ConsSource.entries.getOrElse(prefs.consSource) { ConsSource.TRIP }
 
     /** The car's recent consumption (kWh/100 km), read with the power. */
-    @Volatile private var carCons: Float? = if (BuildConfig.MOCK) 15.6f else null
-
-    /** kWh/100 km of [src] now; null while unknown (under 0.5 km, no km driven yet). */
-    private fun consNow(src: ConsSource): Float? = when (src) {
-        ConsSource.CHARGE -> app.mg4dash.energy.EnergyMonitor.sinceCharge.value.per100
-        ConsSource.TRIP -> app.mg4dash.energy.EnergyMonitor.sinceStart.value.per100
-        ConsSource.LAST_KM -> app.mg4dash.energy.EnergyMonitor.lastKm.value
-        ConsSource.CAR -> carImpliedCons() ?: carCons
-    }?.takeIf { it in 3f..60f }
+    @Volatile internal var carCons: Float? = if (BuildConfig.MOCK) 15.6f else null
 
     /** Shown values (#29): read again every 10 s, the car's (SAIC) at once; a value appearing shows at once. */
-    private val consShown = HashMap<ConsSource, Pair<Long, Float?>>()
-
-    /** kWh/100 km of [src] as shown on the card, and the range with it. */
-    private fun consOf(src: ConsSource): Float? {
-        if (src == ConsSource.CAR) return consNow(src)
-        val now = android.os.SystemClock.elapsedRealtime()
-        val held = consShown[src]
-        if (held != null && held.second != null && now - held.first < CONS_REFRESH_MS) return held.second
-        // Within ±0.5 kWh/100 of the one shown, the shown one stays, and the range computed from it (#29),
-        // but for 1 min at most: then the fresh one shows even if closer
-        val since = consSince[src] ?: now
-        val fresh = consNow(src)
-        return app.mg4dash.energy.ConsHold.held(held?.second, fresh, now - since).also {
-            if (it == fresh) consSince[src] = now
-            consShown[src] = now to it
-        }
-    }
+    internal val consShown = HashMap<ConsSource, Pair<Long, Float?>>()
 
     /** When each shown value last changed (#29), for [app.mg4dash.energy.ConsHold.MAX_HOLD_MS]. */
-    private val consSince = HashMap<ConsSource, Long>()
+    internal val consSince = HashMap<ConsSource, Long>()
 
-    /**
-     * The car's consumption: the one its range assumes, energy left ÷ range announced by the car, so that the
-     * SAIC logo's kWh/100 and km agree. Its own "recent consumption" property is only kept while either is unknown.
-     */
-    private fun carImpliedCons(): Float? {
-        val s = CarBridge.state.value
-        val km = s.rangeKm?.takeIf { it > 5 } ?: return null
-        // The car's range counts on the car's %
-        val left = energyLeft(s, shown = false) ?: return null
-        return left / km * 100f
-    }
+    internal var sohAt = 0L
+    internal var sohPercent: Float? = null
 
-    private var sohAt = 0L
-    private var sohPercent: Float? = null
+    internal val consIcons = HashMap<Int, android.graphics.drawable.Drawable>()
 
-    /**
-     * Energy left (kWh): charge level × estimated health × new usable capacity, as on the Vehicle page. The level
-     * [shown] (the true SOC with its option on) for MG4Dash's own range, the car's for what the car's range assumes.
-     */
-    private fun energyLeft(s: VehicleState, shown: Boolean = true): Float? {
-        val soc = (if (shown) app.mg4dash.system.TrueSocStore.shown(s) else app.mg4dash.system.TrueSocStore.car(s)) ?: return null
-        val now = android.os.SystemClock.uptimeMillis()
-        if (sohAt == 0L || now - sohAt > 60_000L) { sohAt = now; sohPercent = app.mg4dash.energy.BatteryCapacity.health(this)?.percent }
-        return soc / 100f * (sohPercent ?: 100f) / 100f * app.mg4dash.energy.BatteryCapacity.nominal(this)
-    }
-
-    /** Range of the power card: from the chosen consumption; the car's with SAIC, or while that consumption is unknown. */
-    private fun powerRange(s: VehicleState): CharSequence {
-        val src = consSource
-        val cons = consOf(src)?.takeIf { src != ConsSource.CAR }
-        val left = energyLeft(s)
-        val from = if (cons != null && left != null) src else ConsSource.CAR
-        val km = if (from == src && cons != null && left != null) left / cons * 100f else s.rangeKm?.toFloat()
-        val text = km?.let { app.mg4dash.system.Units.distText(this, it) } ?: "— ${app.mg4dash.system.Units.distUnit(this)}"
-        return withConsIcon(from, halfUnit(text), b.range.textSize, RANGE_ICON)
-    }
-
-    /** kWh/100 of the power card, after its logo; TalkBack says which consumption it is. */
-    private fun putPowerCons() {
-        val tv = powerAvg ?: return
-        val src = consSource
-        val text = consOf(src)?.let { "${app.mg4dash.system.Units.consText(this, it)} ${if (app.mg4dash.system.Units.miles(this)) "mi/kWh" else "kWh/100"}" }
-        tv.put(withConsIcon(src, text?.let { scaleUnit(it) } ?: "—", tv.textSize, CONS_ICON))
-        tv.contentDescription = getString(R.string.cd_cons_source, getString(src.label), text ?: "—")
-    }
-
-    private val consIcons = HashMap<Int, android.graphics.drawable.Drawable>()
-
-    /** [text] after the logo of [src], the logo's bottom on the numbers' baseline (its viewport ends at the drawing). */
-    private fun withConsIcon(src: ConsSource, text: CharSequence, textPx: Float, scale: Float): CharSequence {
-        val w = (textPx * scale).toInt().coerceAtLeast(1)
-        val d = consIcons.getOrPut(src.ordinal * 10_000 + w) {
-            ContextCompat.getDrawable(this, src.icon)!!.mutate().apply {
-                setBounds(0, 0, w, w * intrinsicHeight / intrinsicWidth)
-                setTint(color(R.color.text_sub))
-            }
-        }
-        // One character per logo: the text changes with the logo, even with the same numbers
-        return android.text.SpannableStringBuilder((0xE000 + src.ordinal).toChar().toString()).apply {
-            setSpan(android.text.style.ImageSpan(d, android.text.style.DynamicDrawableSpan.ALIGN_BASELINE), 0, 1, 0)
-            append(" ").append(text)
-        }
-    }
-
-    /**
-     * Tap on the kWh/100: next consumption, known or not yet (#29). While unknown, "—" with its logo and the car's
-     * range; its value and range come by themselves once known.
-     */
-    private fun nextConsSource() {
-        val all = ConsSource.entries
-        val next = all[(consSource.ordinal + 1) % all.size]
-        prefs.consSource = next.ordinal
-        putPowerCons()
-        b.range.put(powerRange(CarBridge.state.value))
-        showConsPill(next)
-    }
-
-    private var consPill: TextView? = null
-
-    /** Name of the consumption, with its logo, for 2 s above the kWh/100: the logos are learnt without a legend. */
-    private fun showConsPill(src: ConsSource) {
-        val card = b.energyCard; val anchor = powerAvg ?: return
-        val d = resources.displayMetrics.density
-        val pill = consPill ?: TextView(this).apply {
-            setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            typeface = app.mg4dash.ui.Fonts.medium
-            gravity = Gravity.CENTER_VERTICAL; maxLines = 1
-            setPadding((10 * d).toInt(), 0, (14 * d).toInt(), 0)
-            compoundDrawablePadding = (7 * d).toInt()
-            background = android.graphics.drawable.GradientDrawable().apply {
-                corners(this@MainActivity, 17 * d); setColor(color(R.color.button_idle)); edge(this@MainActivity, (1.5f * d).toInt(), color(R.color.panel_border))
-            }
-        }.also { consPill = it }
-        pill.animate().cancel()
-        card.overlay.remove(pill)
-        pill.text = getString(src.label)
-        val icon = ContextCompat.getDrawable(this, src.icon)!!.mutate().apply {
-            val w = (20 * d).toInt(); setBounds(0, 0, w, w * intrinsicHeight / intrinsicWidth); setTint(color(R.color.text_sub))
-        }
-        pill.setCompoundDrawables(icon, null, null, null)
-        pill.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.makeMeasureSpec((34 * d).toInt(), View.MeasureSpec.EXACTLY))
-        // Right edge with the kWh/100's, just above it
-        val r = android.graphics.Rect(); anchor.getDrawingRect(r); card.offsetDescendantRectToMyCoords(anchor, r)
-        val right = r.right.coerceAtMost(card.width); val bottom = r.top - (2 * d).toInt()
-        pill.layout(right - pill.measuredWidth, bottom - pill.measuredHeight, right, bottom)
-        card.overlay.add(pill)
-        pill.alpha = 0f
-        pill.animate().alpha(1f).setStartDelay(0).setDuration(150).withEndAction {
-            pill.animate().alpha(0f).setStartDelay(2000).setDuration(300).withEndAction { card.overlay.remove(pill) }.start()
-        }.start()
-    }
+    internal var consPill: TextView? = null
 
     /** Lowest voltage and highest current of the trip (#29), reset at each start. */
     private var minVolts: Float? = if (BuildConfig.MOCK) 325f else null
@@ -2935,54 +2169,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
-    /** Three favourite contacts, chosen from the phone book; touch = call, long press = change. */
-    private fun renderPhoneFavs() {
-        val g = secondary[Card.PHONE]?.grid ?: return
-        g.removeAllViews()
-        // 2 or 3 shortcuts on one line, 4, 6 or 8 on two lines; icon and name reduced on two lines
-        val n = app.mg4dash.shortcuts.PhoneFavorites.count(prefs)
-        val cols = app.mg4dash.shortcuts.PhoneFavorites.columns(n)
-        val twoRows = n > 3
-        g.orientation = if (twoRows) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        val d = resources.displayMetrics.density
-        val refresh = { renderPhoneFavs() }
-        var line: LinearLayout? = null
-        for (i in 0 until n) {
-            val target = if (!twoRows) g else {
-                if (i % cols == 0) line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }.also {
-                    g.addView(it, LinearLayout.LayoutParams(-1, 0, 1f))
-                }
-                line!!
-            }
-            val fav = app.mg4dash.shortcuts.PhoneFavorites.get(prefs, i)
-            val cell = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
-                setBackgroundResource(R.drawable.bg_dock_item)
-                isClickable = true; isFocusable = true
-                setOnClickListener {
-                    if (fav == null) app.mg4dash.shortcuts.PhoneFavorites.edit(this@MainActivity, i, refresh)
-                    else PhoneActivity.placeCall(this@MainActivity, fav.number)
-                }
-                setOnLongClickListener { app.mg4dash.shortcuts.PhoneFavorites.edit(this@MainActivity, i, refresh); true }
-            }
-            val icon = when { !twoRows && n == 2 -> 64; !twoRows -> 56; cols <= 2 -> 40; else -> 34 }
-            val textSp = when { !twoRows -> 24f; cols <= 2 -> 21f; cols == 3 -> 19f; else -> 17f }
-            if (twoRows) cell.setPadding((6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt())
-            cell.addView(ImageView(this).apply {
-                setImageResource(if (fav == null) R.drawable.ic_plus else R.drawable.ic_phone)
-                setColorFilter(color(if (fav == null) R.color.text_title else R.color.accent_energy))
-            }, LinearLayout.LayoutParams((icon * d).toInt(), (icon * d).toInt()))
-            if (fav != null) cell.addView(TextView(this).apply {
-                text = app.mg4dash.system.PhoneNumbers.name(this@MainActivity, fav.name, fav.number); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER
-                setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ((if (twoRows) 4 else 8) * d).toInt() })
-            target.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply {
-                marginStart = (4 * d).toInt(); marginEnd = (4 * d).toInt(); topMargin = ((if (twoRows) 4 else 6) * d).toInt()
-            })
-        }
-    }
-
     // ── Watching the data sources ────────────────────────────────────────────
 
     /** The look changed (day / night, a profile): this screen built again, unless a window is open over it. True if so. */
@@ -3084,8 +2270,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
-    private fun color(res: Int) = app.mg4dash.ui.Themes.color(this, res)
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    internal fun color(res: Int) = app.mg4dash.ui.Themes.color(this, res)
+    internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     internal companion object {
         const val EXTRA_PAGE = "mg4dash.page"
         @Volatile var activeInlinePage: Dock.Page? = null
@@ -3123,10 +2309,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         private const val KEY_MAP_FULL = "map_full"
         private const val KEY_PAGE = "inline_page"
         /** Width of the consumption's logo, in text sizes: before the kWh/100, before the km (#29). */
-        private const val CONS_ICON = 0.8f
-        private const val RANGE_ICON = 0.66f
+        internal const val CONS_ICON = 0.8f
+        internal const val RANGE_ICON = 0.66f
         /** The card's kWh/100 read again every 10 s, as the owner of #29 asked: steady while driving. */
-        private const val CONS_REFRESH_MS = 10_000L
+        internal const val CONS_REFRESH_MS = 10_000L
         /** Map full screen to restore after a recreation (in addition to the saved state). */
         var mapFullOnRecreate = false
     }

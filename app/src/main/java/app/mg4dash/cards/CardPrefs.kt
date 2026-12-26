@@ -16,11 +16,23 @@ class CardPrefs(context: Context, card: HomeSlots.Card) {
     fun key(name: String) = prefix + name
 
     fun bool(name: String, default: Boolean) = sp.getBoolean(key(name), default)
-    fun setBool(name: String, v: Boolean) = sp.edit().putBoolean(key(name), v).apply()
+    fun setBool(name: String, v: Boolean) {
+        val k = key(name)
+        if (sp.contains(k) && sp.getBoolean(k, !v) == v) return
+        sp.edit().putBoolean(k, v).apply()
+    }
 
     fun int(name: String, default: Int) = sp.getInt(key(name), default)
-    fun setInt(name: String, v: Int) = sp.edit().putInt(key(name), v).apply()
+    fun setInt(name: String, v: Int) {
+        val k = key(name)
+        if (sp.contains(k) && sp.getInt(k, v xor 1) == v) return
+        sp.edit().putInt(k, v).apply()
+    }
 
     fun string(name: String, default: String?) = sp.getString(key(name), default)
-    fun setString(name: String, v: String?) = sp.edit().putString(key(name), v).apply()
+    fun setString(name: String, v: String?) {
+        val k = key(name)
+        if (sp.contains(k) && sp.getString(k, null) == v) return
+        sp.edit().putString(k, v).apply()
+    }
 }

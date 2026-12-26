@@ -33,7 +33,10 @@ class Prefs(context: Context) {
         private val write: SharedPreferences.Editor.(String, T) -> SharedPreferences.Editor,
     ) : ReadWriteProperty<Prefs, T> {
         override fun getValue(thisRef: Prefs, property: KProperty<*>): T = thisRef.sp.read(key, default)
-        override fun setValue(thisRef: Prefs, property: KProperty<*>, value: T) = thisRef.sp.edit().write(key, value).apply()
+        override fun setValue(thisRef: Prefs, property: KProperty<*>, value: T) {
+            if (thisRef.sp.contains(key) && thisRef.sp.read(key, default) == value) return
+            thisRef.sp.edit().write(key, value).apply()
+        }
     }
     private fun bool(key: String, default: Boolean) = Pref(key, default, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
     private fun int(key: String, default: Int) = Pref(key, default, SharedPreferences::getInt, SharedPreferences.Editor::putInt)

@@ -67,6 +67,7 @@ object DataFiles {
     /** Everything kept in memory written now: the car stops, or MG4Dash is going away. */
     fun flushAll(why: String) {
         app.mg4dash.map.TileCache.flush()
+        Log.flush()
         val n = listOfNotNull(live, history).count { it.flush(sync = false) }
         if (n > 0) Log.i(TAG, "written now ($why): $n file(s)")
     }

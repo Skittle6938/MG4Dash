@@ -1178,7 +1178,7 @@ object MediaHub {
     private const val DIRECT_BAND_TRIES = 8
     /** Radio Dash is the radio: read once, and again after an install from MG4Dash ([radioDashUpdated]). */
     private val radioDashInstalled: Boolean
-        get() = radioDashSeen ?: (appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it) } == true).also { radioDashSeen = it }
+        get() = radioDashSeen ?: appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it).also { v -> radioDashSeen = v } } ?: false
     @Volatile private var radioDashSeen: Boolean? = null
 
     /** Radio Dash just installed or updated from MG4Dash: looked for again, and its session linked as at start-up. */
@@ -2034,11 +2034,12 @@ object MediaHub {
     private val legacyRadio: Boolean
         get() {
             if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.LEGACY) return false
+            val ctx = appContext ?: return false
             // Read again every minute: Radio Dash may be installed while MG4Dash runs (#99)
             val now = android.os.SystemClock.uptimeMillis()
             if (now - radioDashCheckedAt > 60_000L || radioDashCheckedAt == 0L) {
                 radioDashCheckedAt = now
-                radioDash = appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it) } == true
+                radioDash = app.mg4dash.system.RadioDashUpdater.installed(ctx)
             }
             return !radioDash
         }
@@ -2047,8 +2048,10 @@ object MediaHub {
     @Volatile private var radioShown = false
     @Volatile private var usbShown = false
     private const val USB = "com.saicmotor.media"
-    /** Old SDK without com.saicmotor.media: Bluetooth and USB go through its service (#80). */
-    private val serviceMedia: Boolean by lazy { appContext?.let { SaicMedia.applies(it) } == true }
+    /** Old SDK without com.saicmotor.media: Bluetooth and USB go through its service (#80). Only cached once appContext is set. */
+    @Volatile private var serviceMediaCached: Boolean? = null
+    private val serviceMedia: Boolean
+        get() = serviceMediaCached ?: appContext?.let { SaicMedia.applies(it).also { v -> serviceMediaCached = v } } ?: false
 
     /**
      * Like the old SDK launcher (MusicViewModel.checkResource): pause the old source, then "play" on the new

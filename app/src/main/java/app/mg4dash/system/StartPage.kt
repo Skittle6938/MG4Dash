@@ -79,7 +79,6 @@ object StartPage {
         if (Maintenance.blocks(app, "StartPage")) { over(app); return }
         val prefs = Prefs(app); val watch = Watch(); val main = Handler(Looper.getMainLooper())
         val t0 = SystemClock.elapsedRealtime()
-        touched = false
         // Nobody uses it: nothing to watch for
         if (chosen(prefs) == WheelPage.HOME && Profiles.list(app).size == 1) { over(app); return }
         main.postDelayed(object : Runnable {

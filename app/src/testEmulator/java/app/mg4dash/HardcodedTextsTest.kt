@@ -24,8 +24,8 @@ class HardcodedTextsTest {
         "system/Updater.kt" to "LANG_NAMES",
         "pages/PhoneActivity.kt" to "Entry(",                 // demo call log for screenshots
         "weather/WeatherRepo.kt" to "Hour(\"",                // demo forecast for screenshots
-        "MainActivity.kt" to "measureText(",                  // widest text, only measured
-        "settings/SettingsActivity.kt" to "\"12 h\" else \"24 h\"", // clock format, the same in every language
+        "HomeEnergyPowerCard.kt" to "measureText(",         // widest text, only measured
+        "settings/SettingsAppearanceHelpers.kt" to "\"12 h\" else \"24 h\"", // clock format, the same in every language
         "system/ProfileAtReady.kt" to "val why",              // log reasons
         "system/SaicLog.kt" to "\"every 30 min\"",
         "system/WifiFirst.kt" to "evaluate(\"every",
