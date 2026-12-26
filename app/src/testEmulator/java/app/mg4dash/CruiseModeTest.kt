@@ -245,7 +245,8 @@ class CruiseModeTest {
             org.robolectric.RuntimeEnvironment.setQualifiers("$l-w1920dp-h720dp-land-mdpi")
             CarBridge.testState { it.copy(connected = true, cruiseMode = CruiseMode.ACC, lasMode = 3, fcwState = 2, fcwBrakeMode = 2) }
             val a = org.robolectric.Robolectric.buildActivity(app.mg4dash.pages.VehicleActivity::class.java).setup().get()
-            fun tile(n: String) = app.mg4dash.pages.VehicleActivity::class.java.getDeclaredField(n).apply { isAccessible = true }.get(a) as app.mg4dash.showroom.ShowroomKit.Tile
+            val page = (app.mg4dash.pages.VehicleActivity::class.java.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(a) as Lazy<*>).value!!
+            fun tile(n: String) = page.javaClass.getDeclaredField(n).apply { isAccessible = true }.get(page) as app.mg4dash.showroom.ShowroomKit.Tile
             for (i in 0..3) {
                 CarBridge.testState { it.copy(cruiseMode = listOf(CruiseMode.OFF, CruiseMode.ACC, CruiseMode.TJA)[i % 3], lasMode = lasModes[i], fcwState = if (i == 0) 1 else 2, fcwBrakeMode = 1 + i % 2) }
                 repeat(4) { shadowOf(Looper.getMainLooper()).idleFor(250, TimeUnit.MILLISECONDS) }

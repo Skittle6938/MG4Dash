@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.R
@@ -15,7 +16,25 @@ import kotlinx.coroutines.launch
  * Secondary page (Climate, Vehicle…): "‹ Home | TITLE | actions" header + content,
  * full screen, refreshed at each vehicle state.
  */
-abstract class PageActivity : AppCompatActivity() {
+abstract class PageActivity : AppCompatActivity(), PageHost {
+    companion object {
+        internal fun configSig(context: android.content.Context): Int {
+            val p = app.mg4dash.system.Prefs(context)
+            return listOf(
+                app.mg4dash.system.AppLanguage.chosen(context),
+                p.shortcutsMenu, p.connectionIcons, p.dockAaTarget, p.dockSlot,
+                p.units, p.pressureUnit, p.clock12, p.heatedSeats, p.onePedalChoice,
+                p.xpower, p.powerVa, p.chargeHistory, p.cabinTempSource,
+                p.climateHoldEnabled, p.ownKeyboard, p.dockLongPress,
+            ).hashCode()
+        }
+    }
+
+    override val activity: AppCompatActivity get() = this
+    override val pageLifecycle: LifecycleOwner get() = this
+    override fun requestRebuild() {
+        if (!isFinishing && !Themes.popupOpen(this)) Themes.recreateSmooth(this)
+    }
     /** Grand affichage: this screen enlarged (BigDisplay), Android's own setting untouched. */
     override fun attachBaseContext(newBase: android.content.Context) =
         super.attachBaseContext(app.mg4dash.ui.BigDisplay.wrap(newBase, big = enlargedWhenBig && app.mg4dash.ui.BigDisplay.on(newBase) &&
@@ -31,29 +50,24 @@ abstract class PageActivity : AppCompatActivity() {
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean =
         edgeSwipe.onTouch(ev, window.decorView.width) { super.dispatchTouchEvent(it) } || super.dispatchTouchEvent(ev)
 
-    protected lateinit var kit: Kit
-    protected lateinit var header: LinearLayout
-    protected lateinit var body: LinearLayout
+    override lateinit var kit: Kit
+        protected set
+    override lateinit var header: LinearLayout
+        protected set
+    override lateinit var body: LinearLayout
+        protected set
     private var themeSig = 0
     private var builtVertical = false
     private var builtConfigSig = 0
     /** Only the four main pages opt in. Their detail activities can share the same dock entry. */
     protected open fun simpleLayout(prefs: app.mg4dash.system.Prefs): Boolean = false
-    internal var simple = false
-        private set
+    override var simple = false
+        internal set
     private fun wantsSimple() = simpleLayout(app.mg4dash.system.Prefs(this))
     private var builtRight = false
     private fun layoutChanged() = simple != wantsSimple() || (builtVertical && builtRight != Dock.rightSide(this))
 
-    private fun pageConfigSig(): Int {
-        val p = app.mg4dash.system.Prefs(this)
-        return listOf(
-            app.mg4dash.system.AppLanguage.chosen(this),
-            p.shortcutsMenu, p.connectionIcons, p.dockAaTarget, p.dockSlot,
-            p.units, p.pressureUnit, p.clock12, p.heatedSeats, p.onePedalChoice,
-            p.xpower, p.powerVa, p.chargeHistory, p.cabinTempSource,
-        ).hashCode()
-    }
+    private fun pageConfigSig(): Int = configSig(this)
 
     /** Auto mode: day / night switch (lights) while the page is open. */
     private val themeWatch = object : Runnable {
@@ -69,7 +83,7 @@ abstract class PageActivity : AppCompatActivity() {
     /** No text of the page under this size (sp), whatever builds it ([MinText]); null: no floor. */
     protected open val minTextSp: Float? = null
     /** The page's text floor, for whatever builds its texts ([MinText.floorOf]). */
-    val textFloor: Float? get() = minTextSp
+    override val textFloor: Float? get() = minTextSp
 
     abstract val pageTitle: String
     abstract val page: Dock.Page
@@ -77,7 +91,8 @@ abstract class PageActivity : AppCompatActivity() {
     abstract fun render(s: VehicleState)
 
     /** Closed at once in maintenance mode (its onCreate went no further). */
-    protected var closedForMaintenance = false
+    override var closedForMaintenance = false
+        protected set
 
     override fun onPause() {
         CallBanner.pause(this)
@@ -126,6 +141,8 @@ abstract class PageActivity : AppCompatActivity() {
         setContentView(root)
         buildBody()
         minTextSp?.let { MinText.keep(body, it); MinText.keep(header, it) }
+        // Style body panels synchronously so standalone pages avoid a 2-frame unstyled flash (#40).
+        FadeOutline.applyToSubtree(body)
         // Same panel outline as home, faded or full according to the setting (#40)
         FadeOutline.applyTo(root)
         lifecycleScope.launch {
@@ -146,7 +163,11 @@ abstract class PageActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (Dock.isTopPage(this)) {
-            startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            startActivity(
+                android.content.Intent(this, app.mg4dash.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                    .putExtra(app.mg4dash.MainActivity.EXTRA_PAGE, Dock.Page.HOME.name)
+            )
             finish()
             @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)

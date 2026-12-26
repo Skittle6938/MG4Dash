@@ -314,6 +314,21 @@ class FloatWindow(
 
     fun rest() = setAwake(false)
 
+    /** Shows or hides the window's overlay layer when the host switches away from Home. */
+    fun setHostVisible(on: Boolean) {
+        layer.visibility = if (on) View.VISIBLE else View.GONE
+        if (!on) {
+            handler.removeCallbacks(wakeTapped)
+            handler.removeCallbacks(lifted)
+            mode = Mode.NONE
+            through = false
+            tapAt = 0L
+            hideGhost()
+            rest()
+            stopMoving()
+        }
+    }
+
     /** The touch [ev] starts on the window. */
     fun holds(ev: MotionEvent): Boolean = local(ev).let { rect.contains(it[0].toInt(), it[1].toInt()) }
 

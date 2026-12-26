@@ -273,10 +273,11 @@ class ChargeSpeedTest {
             val c = Robolectric.buildActivity(EnergyActivity::class.java).setup().visible()
             idle()
             val activity = c.get()
-            val propsCls = Class.forName("app.mg4dash.pages.EnergyActivity\$Props")
+            val page = (EnergyActivity::class.java.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(activity) as Lazy<*>).value!!
+            val propsCls = Class.forName("app.mg4dash.pages.EnergyPage\$Props")
             val ctor = propsCls.declaredConstructors.first { it.parameterCount == 13 }.apply { isAccessible = true }
-            val renderProps = EnergyActivity::class.java.getDeclaredMethod("renderProps", propsCls).apply { isAccessible = true }
-            val powerField = EnergyActivity::class.java.getDeclaredField("power").apply { isAccessible = true }
+            val renderProps = page.javaClass.getDeclaredMethod("renderProps", propsCls).apply { isAccessible = true }
+            val powerField = page.javaClass.getDeclaredField("power").apply { isAccessible = true }
 
             // refreshProps() runs readCarCons() on IO during startup (returns mock 15.6f in emulatorDebug)
             ChargeSpeed.setCarConsForTest(18f)
@@ -286,8 +287,8 @@ class ChargeSpeedTest {
                 4, 3, 2, Pair(22, 0), Pair(6, 0), 2,
                 400f, -220f, floatArrayOf(-1f, -1f, -1f, -1f), 1, 0, null, null,
             )
-            renderProps.invoke(activity, pCharging)
-            val powerView = powerField.get(activity) as TextView
+            renderProps.invoke(page, pCharging)
+            val powerView = powerField.get(page) as TextView
             val powerCharSeq = powerView.text
             val powerText = powerCharSeq.toString()
             assertNotNull(powerText)
@@ -307,7 +308,7 @@ class ChargeSpeedTest {
                 4, 3, 2, Pair(22, 0), Pair(6, 0), 2,
                 400f, -220f, floatArrayOf(-1f, -1f, -1f, -1f), 1, 0, 218f, 30.8f,
             )
-            renderProps.invoke(activity, pAc)
+            renderProps.invoke(page, pAc)
             val acCharSeq = powerView.text
             val acText = acCharSeq.toString()
             val acLines = acText.lines()
@@ -326,20 +327,20 @@ class ChargeSpeedTest {
 
             // Not charging (e.g. driving / unplugged)
             ChargeShots.car(car.copy(chargeStatus = 0, chargeCtrl = 2))
-            renderProps.invoke(activity, pCharging)
-            val idleText = (powerField.get(activity) as TextView).text.toString()
+            renderProps.invoke(page, pCharging)
+            val idleText = (powerField.get(page) as TextView).text.toString()
             assertFalse("layout $layout: hidden when unplugged: '$idleText'", idleText.contains("km/min"))
 
             // V2L
             ChargeShots.car(car.copy(chargeStatus = 13, chargeCtrl = 2, dischargeCtrl = 1))
-            renderProps.invoke(activity, pCharging)
-            val v2lText = (powerField.get(activity) as TextView).text.toString()
+            renderProps.invoke(page, pCharging)
+            val v2lText = (powerField.get(page) as TextView).text.toString()
             assertFalse("layout $layout: hidden in V2L: '$v2lText'", v2lText.contains("km/min"))
 
             // Paused (chargeStatus = 8)
             ChargeShots.car(car.copy(chargeStatus = 8, chargeCtrl = 2))
-            renderProps.invoke(activity, pCharging)
-            val pausedText = (powerField.get(activity) as TextView).text.toString()
+            renderProps.invoke(page, pCharging)
+            val pausedText = (powerField.get(page) as TextView).text.toString()
             assertFalse("layout $layout: hidden when paused: '$pausedText'", pausedText.contains("km/min"))
 
             // Positive current (+220 A, net discharge)
@@ -348,8 +349,8 @@ class ChargeSpeedTest {
                 4, 3, 2, Pair(22, 0), Pair(6, 0), 2,
                 400f, 220f, floatArrayOf(-1f, -1f, -1f, -1f), 1, 0, null, null,
             )
-            renderProps.invoke(activity, pDischarge)
-            val dischargeText = (powerField.get(activity) as TextView).text.toString()
+            renderProps.invoke(page, pDischarge)
+            val dischargeText = (powerField.get(page) as TextView).text.toString()
             assertFalse("layout $layout: hidden on positive current: '$dischargeText'", dischargeText.contains("km/min"))
 
             // Out-of-range voltage (50 V)
@@ -357,8 +358,8 @@ class ChargeSpeedTest {
                 4, 3, 2, Pair(22, 0), Pair(6, 0), 2,
                 50f, -220f, floatArrayOf(-1f, -1f, -1f, -1f), 1, 0, null, null,
             )
-            renderProps.invoke(activity, pLowVolt)
-            val lowVoltText = (powerField.get(activity) as TextView).text.toString()
+            renderProps.invoke(page, pLowVolt)
+            val lowVoltText = (powerField.get(page) as TextView).text.toString()
             assertFalse("layout $layout: hidden on low voltage: '$lowVoltText'", lowVoltText.contains("km/min"))
 
             c.pause().stop().destroy()

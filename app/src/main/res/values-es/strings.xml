@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">En espera…</string>
     <string name="st_upd_downloaded">Descargada · en espera</string>
     <string name="st_layout_radio">Radio</string>
+    <string name="st_dock_long_press">Pulsación larga en los botones del menú</string>
+    <string name="st_dock_long_press_desc">Una pulsación larga abre la pantalla original del coche, la lista de aplicaciones o la elección de Android Auto. Desactívela para cambiar de página en cuanto el dedo toque el botón, aún más rápido.</string>
 </resources>

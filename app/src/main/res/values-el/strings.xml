@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">Αναμονή…</string>
     <string name="st_upd_downloaded">Λήφθηκε · αναμονή</string>
     <string name="st_layout_radio">Ραδιόφωνο</string>
+    <string name="st_dock_long_press">Παρατεταμένο πάτημα στα κουμπιά μενού</string>
+    <string name="st_dock_long_press_desc">Το παρατεταμένο πάτημα ανοίγει την εργοστασιακή οθόνη του αυτοκινήτου, τη λίστα εφαρμογών ή την επιλογή Android Auto. Απενεργοποιήστε το για αλλαγή σελίδας μόλις ακουμπήσετε το κουμπί, ακόμα πιο γρήγορα.</string>
 </resources>

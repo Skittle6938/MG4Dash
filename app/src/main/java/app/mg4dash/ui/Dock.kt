@@ -45,6 +45,29 @@ object Dock {
 
     private data class Item(val icon: Int, val label: Int, val page: Page?, val accent: Boolean = false)
 
+    private class DockCell(val view: android.view.View, val icon: ImageView, val label: TextView?, val isCustomIcon: Boolean)
+    private class DockState(var selected: Page, val cells: Map<Page, DockCell>)
+
+    private val dockStates = java.util.WeakHashMap<Activity, DockState>()
+
+    internal val INLINE_PAGES: Set<Page> = setOf(Page.VEHICLE, Page.ENERGY, Page.CLIMATE, Page.PHONE)
+
+    /** Updates the selected dock item in place without rebuilding the bar. */
+    fun select(activity: Activity, page: Page) {
+        val state = dockStates[activity] ?: return
+        if (state.selected == page) return
+        state.selected = page
+        fun color(r: Int) = app.mg4dash.ui.Themes.color(activity, r)
+        state.cells.forEach { (p, cell) ->
+            val sel = p == page
+            if (cell.view.isSelected != sel) cell.view.isSelected = sel
+            if (!cell.isCustomIcon && !(p == Page.VEHICLE && lastEsc == false)) {
+                cell.icon.putTint(color(if (sel) R.color.bar_icon else R.color.bar_idle))
+            }
+            cell.label?.putColor(color(if (sel) R.color.text_value else R.color.text_sub))
+        }
+    }
+
     private val TOP_PAGES: Set<Class<out Activity>> = setOf(
         VehicleActivity::class.java,
         EnergyActivity::class.java,
@@ -82,7 +105,7 @@ object Dock {
             Windows.pick(activity, activity.getString(R.string.dock_slot_pick),
                 listOf(activity.getString(R.string.dock_slot_clock), activity.getString(R.string.dock_slot_wifi)), selected = app.mg4dash.system.Prefs(activity).dockSlot) { w ->
                 app.mg4dash.system.Prefs(activity).dockSlot = w
-                build(activity, dock, current)
+                build(activity, dock, (activity as? MainActivity)?.currentPage ?: current)
             }
             true
         }
@@ -142,6 +165,7 @@ object Dock {
             })
         }
 
+        val cells = LinkedHashMap<Page, DockCell>()
         ITEMS.forEachIndexed { index, item ->
             val selected = item.page == current
             val cell = kit.row().apply {
@@ -157,8 +181,8 @@ object Dock {
             // Android Auto and CarPlay: a single neutral pictogram, as on the vertical bar and in MG4Radio; another app keeps its icon (grey)
             val projection = item.label == R.string.dock_aa && (custom == null || custom.packageName == Apps.CARPLAY.packageName ||
                 custom.packageName.startsWith("com.allgo.app.androidauto"))
+            val appIcon = if (projection) null else custom?.let { Shortcuts.appIcon(activity, it) }
             cell.addView(iconView.apply {
-                val appIcon = if (projection) null else custom?.let { Shortcuts.appIcon(activity, it) }
                 if (appIcon != null) {
                     setImageDrawable(appIcon.mutate().apply {
                         colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
@@ -169,21 +193,29 @@ object Dock {
                 }
                 if (item.label == R.string.dock_aa) markOff(activity, this)
             }, LinearLayout.LayoutParams(kit.dp(30), kit.dp(30)))
-            cell.addView(TextView(activity).apply {
+            val labelView = TextView(activity).apply {
                 if (custom == Apps.CARPLAY) setText(R.string.dock_cp)
                 else if (custom != null) text = Shortcuts.appLabel(activity, custom) else setText(item.label)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(color(if (selected) R.color.text_value else R.color.text_sub))
                 setPadding(kit.dp(12), 0, 0, 0)
-            })
+            }
+            cell.addView(labelView)
+            item.page?.let { p -> cells[p] = DockCell(cell, iconView, labelView, isCustomIcon = appIcon != null) }
             if (item.label == R.string.dock_vehicle) watchEsc(activity, cell, iconView, selected)
+            val longPress = Prefs(activity).dockLongPress
             when (item.label) {
-                R.string.dock_home -> cell.setOnLongClickListener { if (current != Page.APPS) activity.startActivity(Intent(activity, AppsActivity::class.java)); true }
-                R.string.dock_aa -> aaGestures(activity, cell, { open(activity, item, current) }) { build(activity, dock, current) }
-                else -> pageGestures(activity, cell, item, current)
+                R.string.dock_home -> bindNavButton(activity, cell, item, current, longPress) {
+                    if (current != Page.APPS) activity.startActivity(Intent(activity, AppsActivity::class.java)); true
+                }
+                R.string.dock_aa -> bindNavButton(activity, cell, item, current, longPress) {
+                    pickAaTarget(activity) { build(activity, dock, (activity as? MainActivity)?.currentPage ?: current) }; true
+                }
+                else -> pageGestures(activity, cell, item, current, longPress)
             }
             dock.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { if (index >= 0) leftMargin = kit.dp(6) })
         }
+        dockStates[activity] = DockState(current, cells)
     }
 
     /** MG's fog light button falls on MG4Dash's bar (no room to keep on the cards): the vertical bar on the left only (#108). */
@@ -386,6 +418,7 @@ object Dock {
             ITEMS.first { it.label == R.string.dock_vehicle },
             ITEMS.first { it.label == R.string.dock_home },
         )
+        val cells = LinkedHashMap<Page, DockCell>()
         order.forEach { item ->
             val selected = item.page == current
             val cell = android.widget.FrameLayout(activity).apply {
@@ -423,18 +456,26 @@ object Dock {
             }
             if (item.label == R.string.dock_aa) markOff(activity, icon)
             cell.addView(icon, android.widget.FrameLayout.LayoutParams(kit.dp(size), kit.dp(size), android.view.Gravity.CENTER))
+            item.page?.let { p -> cells[p] = DockCell(cell, icon, label = null, isCustomIcon = appIcon != null) }
             // Replaced by the connection icons, over the weather or at the top of the Simple home (#86)
             val prefs = app.mg4dash.system.Prefs(activity)
             if (item.label == R.string.dock_vehicle && !prefs.connectionIcons && prefs.homeStyle != 1 && (activity as? PageActivity)?.simple != true) wifiBadge(activity, cell, size)
             if (item.label == R.string.dock_vehicle) watchEsc(activity, cell, icon, selected)
-            if (!pageGestures(activity, cell, item, current)) {
-                cell.setOnClickListener { open(activity, item, current) }
-                if (item.label == R.string.dock_home) cell.setOnLongClickListener { if (current != Page.APPS) activity.startActivity(Intent(activity, AppsActivity::class.java)); true }
-                // Long press: choice of app
-                if (item.label == R.string.dock_aa) aaGestures(activity, cell, { open(activity, item, current) }) { buildVertical(activity, bar, current) }
+            val longPress = prefs.dockLongPress
+            if (!pageGestures(activity, cell, item, current, longPress)) {
+                when (item.label) {
+                    R.string.dock_home -> bindNavButton(activity, cell, item, current, longPress) {
+                        if (current != Page.APPS) activity.startActivity(Intent(activity, AppsActivity::class.java)); true
+                    }
+                    R.string.dock_aa -> bindNavButton(activity, cell, item, current, longPress) {
+                        pickAaTarget(activity) { buildVertical(activity, bar, (activity as? MainActivity)?.currentPage ?: current) }; true
+                    }
+                    else -> bindNavButton(activity, cell, item, current, longPress)
+                }
             }
             bar.addView(cell, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = kit.dp(4) })
         }
+        dockStates[activity] = DockState(current, cells)
     }
 
     @Volatile private var lastEsc: Boolean? = null
@@ -454,15 +495,16 @@ object Dock {
 
     /** ESC state reread regularly: it can also change from the MG menu. */
     private fun watchEsc(activity: Activity, cell: android.view.View, icon: ImageView, selected: Boolean) {
+        fun isSelectedNow() = dockStates[activity]?.let { it.selected == Page.VEHICLE } ?: selected
         if (app.mg4dash.BuildConfig.MOCK) {
             val esc = app.mg4dash.car.CarBridge.escActive()
             lastEsc = esc
-            paintVehicle(activity, icon, selected, esc)
+            paintVehicle(activity, icon, isSelectedNow(), esc)
             val refresh = object : Runnable {
                 override fun run() {
                     if (!cell.isAttachedToWindow) return
                     val v = app.mg4dash.car.CarBridge.escActive()
-                    if (v != null || !app.mg4dash.car.CarBridge.escUnanswered()) { lastEsc = v; paintVehicle(activity, icon, selected, v) }
+                    if (v != null || !app.mg4dash.car.CarBridge.escUnanswered()) { lastEsc = v; paintVehicle(activity, icon, isSelectedNow(), v) }
                     cell.postDelayed(this, 3000)
                 }
             }
@@ -473,7 +515,7 @@ object Dock {
             if (cell.isAttachedToWindow) cell.postDelayed(refresh, 3000)
             return
         }
-        paintVehicle(activity, icon, selected, lastEsc)
+        paintVehicle(activity, icon, isSelectedNow(), lastEsc)
         val actRef = java.lang.ref.WeakReference(activity)
         val cellRef = java.lang.ref.WeakReference(cell)
         val iconRef = java.lang.ref.WeakReference(icon)
@@ -499,7 +541,8 @@ object Dock {
                             val cv = cellRef.get() ?: return@post
                             val iv = iconRef.get() ?: return@post
                             if (!cv.isAttachedToWindow) return@post
-                            paintVehicle(a, iv, selected, paintVal)
+                            val selNow = dockStates[a]?.let { it.selected == Page.VEHICLE } ?: selected
+                            paintVehicle(a, iv, selNow, paintVal)
                         }
                     } finally {
                         escInFlight.set(false)
@@ -573,15 +616,83 @@ object Dock {
     }
 
     /**
+     * Binds navigation tap / touch / optional long press for a dock or vertical-bar button.
+     * When [longPress] is false, navigation fires immediately on ACTION_DOWN for zero-latency switching.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun bindNavButton(
+        activity: Activity,
+        cell: android.view.View,
+        item: Item,
+        current: Page,
+        longPress: Boolean,
+        onLongClick: (() -> Boolean)? = null,
+    ) {
+        cell.setOnClickListener { open(activity, item, current) }
+        if (longPress) {
+            cell.setOnTouchListener(null)
+            if (onLongClick != null) {
+                cell.isLongClickable = true
+                cell.setOnLongClickListener { onLongClick() }
+            } else {
+                cell.setOnLongClickListener(null)
+                cell.isLongClickable = false
+            }
+        } else {
+            cell.setOnLongClickListener(null)
+            cell.isLongClickable = false
+            var deferredToUp = false
+            cell.setOnTouchListener { v, ev ->
+                if (!v.isEnabled) return@setOnTouchListener false
+                when (ev.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        val edgePx = EdgeSwipe.EDGE_DP * v.resources.displayMetrics.density
+                        val w = activity.window.decorView.width
+                        val inEdge = w > 0 && (ev.rawX <= edgePx || ev.rawX >= w - edgePx)
+                        deferredToUp = inEdge && app.mg4dash.media.MediaHub.phoneProjecting
+                        v.isPressed = true
+                        if (!deferredToUp) open(activity, item, current)
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (ev.x < 0f || ev.x > v.width || ev.y < 0f || ev.y > v.height) {
+                            deferredToUp = false
+                            v.isPressed = false
+                        }
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_POINTER_DOWN -> {
+                        deferredToUp = false
+                        v.isPressed = false
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        val shouldOpen = deferredToUp && ev.x >= 0f && ev.x <= v.width && ev.y >= 0f && ev.y <= v.height
+                        deferredToUp = false
+                        v.isPressed = false
+                        if (shouldOpen) open(activity, item, current)
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        deferredToUp = false
+                        v.isPressed = false
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
+    /**
      * Vehicle, Climate, Energy, Phone and Settings, the same on both bars (#79, #38): a tap opens the MG4Dash page,
-     * a long press the car's own screen. No double tap: the special functions are in the shortcuts menu.
+     * a long press the car's own screen (when [longPress] is enabled). No double tap: the special functions are in the shortcuts menu.
      * Returns false if this button has none: it then keeps its simple touch.
      */
-    private fun pageGestures(activity: Activity, cell: android.view.View, item: Item, current: Page): Boolean {
+    private fun pageGestures(activity: Activity, cell: android.view.View, item: Item, current: Page, longPress: Boolean): Boolean {
         val stock = stockScreens(item.page)
         if (stock.isEmpty()) return false
-        cell.setOnClickListener { open(activity, item, current) }
-        cell.setOnLongClickListener {
+        bindNavButton(activity, cell, item, current, longPress) {
             val target = Apps.stock(activity, *stock.toTypedArray())
             Apps.open(activity, target, "SAIC"); true
         }
@@ -742,6 +853,26 @@ object Dock {
             return
         }
         val page = item.page ?: return
+        val activePage = (activity as? MainActivity)?.currentPage ?: current
+        if (activity is MainActivity) {
+            if (page == Page.HOME) {
+                activity.showPage(Page.HOME)
+                return
+            }
+            if (page in INLINE_PAGES) {
+                if (activePage == page) return
+                if (activity.showPage(page)) return
+            }
+        } else if (activity is SettingsActivity && page in INLINE_PAGES && MainActivity.canRouteInline(page)) {
+            val intent = Intent(activity, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(MainActivity.EXTRA_PAGE, page.name)
+            activity.startActivity(intent)
+            activity.finish()
+            @Suppress("DEPRECATION")
+            activity.overridePendingTransition(0, 0)
+            return
+        }
         val target = when (page) {
             Page.HOME -> MainActivity::class.java
             Page.VEHICLE -> VehicleActivity::class.java
@@ -752,18 +883,19 @@ object Dock {
             Page.APPS -> return
         }
         // A screen under a page (the charge pages under Energy): its button goes back to the page itself (01/12/2026)
-        val under = page == current && !target.isInstance(activity)
-        if (page == current && !under) return
+        val under = page == activePage && !target.isInstance(activity)
+        if (page == activePage && !under) return
         // Home (singleTask) closes the pages above it; between top-level pages, reorder the existing
         // instance to front for instant warm switching.
         val intent = Intent(activity, target).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION).apply {
             if (under) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             else if (page != Page.HOME) addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            else putExtra(MainActivity.EXTRA_PAGE, Page.HOME.name)
         }
         activity.startActivity(intent)
         if (page == Page.HOME) {
-            if (current != Page.HOME) activity.finish()
-        } else if (under || (!isTopPage(activity) && current != Page.HOME)) {
+            if (activePage != Page.HOME) activity.finish()
+        } else if (under || (!isTopPage(activity) && activePage != Page.HOME)) {
             activity.finish()
         }
         @Suppress("DEPRECATION")

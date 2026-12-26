@@ -28,10 +28,27 @@ object MinText {
     /** [sp], or the page's floor when larger. */
     fun at(c: android.content.Context?, sp: Float): Float = floorOf(c)?.let { maxOf(it, sp) } ?: sp
 
-    /** [root]'s texts kept at [sp] or more, now and at every layout. */
+    /** [root]'s texts kept at [sp] or more, now and at every layout (detached automatically when removed). */
     fun keep(root: View, sp: Float = PAGE_SP) {
         apply(root, sp)
-        root.viewTreeObserver.addOnGlobalLayoutListener { apply(root, sp) }
+        val listener = android.view.ViewTreeObserver.OnGlobalLayoutListener { apply(root, sp) }
+        var registered = false
+        fun register() {
+            if (registered) return
+            val vto = root.viewTreeObserver
+            if (vto.isAlive) { vto.addOnGlobalLayoutListener(listener); registered = true }
+        }
+        fun unregister() {
+            if (!registered) return
+            val vto = root.viewTreeObserver
+            if (vto.isAlive) vto.removeOnGlobalLayoutListener(listener)
+            registered = false
+        }
+        if (root.isAttachedToWindow) register()
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { register() }
+            override fun onViewDetachedFromWindow(v: View) { unregister() }
+        })
     }
 
     /** One pass: every text of [v] at [sp] or more. */

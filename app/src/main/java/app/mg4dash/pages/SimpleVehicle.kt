@@ -30,13 +30,14 @@ import app.mg4dash.ui.Windows
 import app.mg4dash.ui.put
 import java.util.Locale
 
-/** VehicleActivity owns the polling, car animation and commands in both layouts. */
+/** VehiclePage owns the polling, car animation and commands in both layouts. */
 internal class SimpleVehicle(
-    private val a: VehicleActivity, private val stage: CarStage,
+    private val page: VehiclePage, private val stage: CarStage,
     private val modes: List<Pair<Int, Int>>, private val style: () -> Unit,
 ) {
+    private val a = page.host.activity
     private val k = Kit(a)
-    private val b = SimpleBoard(a)
+    private val b = SimpleBoard(page.host)
     private var car = VehicleState()
     private var locked: Boolean? = null
     private val wheels = listOf(R.string.vh_tire_fl, R.string.vh_tire_fr, R.string.vh_tire_rl, R.string.vh_tire_rr)
@@ -49,7 +50,7 @@ internal class SimpleVehicle(
         setPadding(k.dp(12), k.dp(12), k.dp(12), k.dp(12))
         setImageResource(R.drawable.ic_sc_doors)
         contentDescription = a.getString(R.string.vh_doors)
-        setOnClickListener { a.toggleDoors(locked) }
+        setOnClickListener { page.toggleDoors(locked) }
     }
     private val soc = k.text("", 64f, light = true).apply { setTextColor(Themes.energy(a)) }
     private val range = k.text("", 56f, light = true)
@@ -57,11 +58,11 @@ internal class SimpleVehicle(
 
     fun mount(body: LinearLayout) {
         b.driver.add(R.drawable.ic_speed, R.string.wc_driving, driving())
-        b.driver.add(R.drawable.ic_sc_adas, R.string.simple_aids, aids())
-        b.driver.add(R.drawable.ic_sc_doors, R.string.simple_access, access())
+        b.driver.addLazy(R.drawable.ic_sc_adas, R.string.simple_aids) { aids() }
+        b.driver.addLazy(R.drawable.ic_sc_doors, R.string.simple_access) { access() }
         b.other.add(R.drawable.ic_car, R.string.flow_opt_tyres, tyres())
-        b.other.add(R.drawable.ic_road, R.string.tr_filter_trips, trips())
-        b.other.add(R.drawable.ic_settings, R.string.st_tab_system, system())
+        b.other.addLazy(R.drawable.ic_road, R.string.tr_filter_trips) { trips() }
+        b.other.addLazy(R.drawable.ic_settings, R.string.st_tab_system) { system() }
         b.other.changed = { showState() }
         val head = k.row()
         gear.gravity = Gravity.CENTER
@@ -154,13 +155,14 @@ internal class SimpleVehicle(
         listOf(cruise, lane, aeb, tsr, udw).forEach { addView(it.view, k.lp(-1, 0, 1f, t = 9)) }
     }
 
-    private val door = b.Line(R.string.vh_doors, R.drawable.ic_sc_doors, true) { a.toggleDoors(locked) }
+    private val door = b.Line(R.string.vh_doors, R.drawable.ic_sc_doors, true) { page.toggleDoors(locked) }
     private val windows = k.column().apply { visibility = View.GONE }
     private val positions = wheels.map { b.Line(it) }
     private val memory = b.button(0) { WindowMemory.press(a, false) {} }.apply {
         text = a.getString(R.string.simple_window_memo); isSelected = WindowMemory.get(a) != null
         setOnLongClickListener { WindowMemory.press(a, true) { isSelected = true }; true }
     }
+    internal fun refreshMemory() { memory.isSelected = WindowMemory.get(a) != null }
     private fun access() = b.panel(R.string.simple_access, R.drawable.ic_sc_doors).apply {
         addView(door.view, k.lp(-1, k.dp(90)))
         windows.addView(b.label(R.string.vh_windows), k.lp(-1, k.dp(48), t = 10))
@@ -264,7 +266,7 @@ internal class SimpleVehicle(
         addView(ram.view, k.lp(-1, 0, 1f, t = 10))
         addView(b.button(R.string.vh_head_unit) { ProcessDialog.show(a) }, k.lp(-1, 0, 1f, t = 10))
         addView(b.button(R.string.st_rad_sound) { a.startActivity(Intent(a, SoundActivity::class.java)) }, k.lp(-1, 0, 1f, t = 10))
-        if (a.mg4ControlInstalled(a)) addView(b.button(R.string.vh_mg4control) { Apps.open(a, Apps.MG4_CONTROL, "MG4 Control") }, k.lp(-1, 0, 1f, t = 10))
+        if (page.mg4ControlInstalled(a)) addView(b.button(R.string.vh_mg4control) { Apps.open(a, Apps.MG4_CONTROL, "MG4 Control") }, k.lp(-1, 0, 1f, t = 10))
     }
 
     fun load(c: Int?, m: Pair<Int, Int>?) {

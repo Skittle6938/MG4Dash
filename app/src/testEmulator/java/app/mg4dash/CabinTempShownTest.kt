@@ -219,7 +219,7 @@ class CabinTempShownTest {
     @Test fun neverMixedWithTheWeather() {
         val src = listOf(File("app/src/main/java"), File("../app/src/main/java")).first { it.exists() }
         val users = src.walk().filter { it.extension == "kt" && "CabinTemp" in it.readText() }.map { it.nameWithoutExtension }.toSet()
-        assertEquals(setOf("CabinTemp", "Ismart", "BleThermometer", "CabinTempWindow", "SettingsActivity", "Compat", "Prefs", "MainActivity", "ClimateActivity", "SimplePane"), users)
+        assertEquals(setOf("CabinTemp", "Ismart", "BleThermometer", "CabinTempWindow", "SettingsActivity", "Compat", "Prefs", "MainActivity", "ClimatePage", "SimplePane"), users)
         for (f in listOf("CabinTemp", "Ismart", "BleThermometer")) assertFalse(f, Regex("WeatherRepo|IceAlert|outsideTemp") in File(src, "app/mg4dash/climate/$f.kt").readText())
     }
 }

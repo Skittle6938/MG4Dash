@@ -127,11 +127,12 @@ class ChargeLimitDragTest : ChargeLimitBase() {
         val b = Finger(a, bar, bar.drag).down().also { checkBubble(it, 80) }.up()
         assertNull(b.drag.held); assertNull("the handle only touched: nothing opened", started(a))
         assertEquals(80, ChargeLimit.read())
-        // The battery away from its handle, then the card above it: the Energy page, as before
+        // The battery away from its handle, then the card above it: the Energy page, as before (inline inside MainActivity)
         for ((off, low) in listOf(-200f to 0f, 0f to -120f)) {
             val f = Finger(a, bar, bar.drag, off, low).down()
             assertNull("$off, $low", f.drag.held); f.up()
-            assertEquals("$off, $low", EnergyActivity::class.java.name, started(a))
+            assertEquals("$off, $low", app.mg4dash.ui.Dock.Page.ENERGY, a.currentPage)
+            assertTrue("$off, $low", a.showPage(app.mg4dash.ui.Dock.Page.HOME))
         }
         // A swipe from there: the page before
         Finger(a, bar, bar.drag, off = -200f).down().to(100f).up()
@@ -208,7 +209,8 @@ class ChargeLimitDragTest : ChargeLimitBase() {
             assertNull(bar.drag.limit); assertNull(bar.contentDescription)
             val f = Finger(a, bar, bar.drag, off = bar.width * .8f).down()
             assertNull(f.drag.held); f.up()
-            assertNotNull("the card's touch", started(a))
+            assertEquals("the card's touch", app.mg4dash.ui.Dock.Page.ENERGY, a.currentPage)
+            assertTrue(a.showPage(app.mg4dash.ui.Dock.Page.HOME))
         }
         assertEquals(80, ChargeLimit.read())
     }

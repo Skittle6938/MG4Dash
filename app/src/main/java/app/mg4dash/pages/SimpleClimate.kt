@@ -22,10 +22,11 @@ import app.mg4dash.ui.SimpleBoard
 import app.mg4dash.ui.TempCalibration
 import app.mg4dash.ui.Windows
 
-/** Controls around ClimateActivity's cabin. All image and airflow coordinates remain in the original stage. */
-internal class SimpleClimate(private val a: ClimateActivity, private val power: ImageButton,
+/** Controls around ClimatePage's cabin. All image and airflow coordinates remain in the original stage. */
+internal class SimpleClimate(private val page: ClimatePage, private val power: ImageButton,
     private val flow: (Int) -> Unit, private val refresh: () -> Unit) {
-    private val b = SimpleBoard(a)
+    private val a = page.host.activity
+    private val b = SimpleBoard(page.host)
     private val k = Kit(a)
     private val prefs = Prefs(a)
     private val controls = mutableListOf<View>()
@@ -83,11 +84,11 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
     fun mount(body: LinearLayout, cabin: FrameLayout) {
         b.driver.add(R.drawable.ic_fan, R.string.dock_climate, controls())
         if (prefs.climateHoldEnabled) {
-            b.driver.add(R.drawable.ic_chrono, R.string.simple_hold, hold())
+            b.driver.addLazy(R.drawable.ic_chrono, R.string.simple_hold) { hold() }
             power.setOnLongClickListener { b.driver.select(1); true }
         }
         b.other.add(R.drawable.ic_flow_face, R.string.simple_air, air())
-        b.other.add(R.drawable.ic_settings, R.string.simple_options, options())
+        b.other.addLazy(R.drawable.ic_settings, R.string.simple_options) { options() }
         b.middle.setPadding(0, k.dp(20), 0, k.dp(20))
         val glass = k.row()
         listOf(front, rear).forEachIndexed { i, key ->
@@ -141,7 +142,7 @@ internal class SimpleClimate(private val a: ClimateActivity, private val power: 
                         else CarBridge.stepFan(-1)
                     }
                 }
-                if (temperature) a.repeatOnHold(key) { CarBridge.stepTemp(by) }
+                if (temperature) page.repeatOnHold(key) { CarBridge.stepTemp(by) }
                 key.contentDescription = a.getString(if (temperature) R.string.dm_temp else R.string.dm_fan) + if (by > 0) " +" else " −"
                 controls.add(key)
                 return key

@@ -63,6 +63,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var mapLayout = false
     private var themeSig = 0
     private var simple: SimpleHome? = null
+    internal var pageDeck: app.mg4dash.ui.PageDeck? = null
+        private set
+    val currentPage: Dock.Page get() = pageDeck?.currentPage ?: Dock.Page.HOME
+    internal val mountedVertical: Boolean get() = builtVertical
+    fun showPage(page: Dock.Page): Boolean = pageDeck?.show(page) ?: (page == Dock.Page.HOME)
     private val handler = Handler(Looper.getMainLooper())
 
     /** Closed at once in maintenance mode (19/11): nothing of home runs then. */
@@ -107,12 +112,15 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             builtHideTitles = prefs.hideTitles
             builtHeating = CarBridge.heatingKey(this)
             builtConnections = prefs.connectionIcons
+            builtDockLongPress = prefs.dockLongPress
             val sh = SimpleHome(this)
             simple = sh
             setContentView(sh.root)
             homePicture(sh.root)
             app.mg4dash.ui.FadeOutline.applyTo(sh.root)
-            sh.start()
+            mountPageDeck(sh.root, sh.content)
+            sh.start(pageDeck!!.homeLifecycle)
+            restoreOrOpenPage(savedInstanceState, intent)
             warmUpStockLauncherIfNeeded()
             if (savedInstanceState == null) {
                 app.mg4dash.sound.SoundTrigger.onBootOrAppStart(this)
@@ -162,6 +170,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             leftMargin = (12 * nd).toInt(); topMargin = (12 * nd).toInt()
         })
         buildDock()
+        val standardHomeContent = (0 until (b.root as LinearLayout).childCount)
+            .map { (b.root as LinearLayout).getChildAt(it) }
+            .first { it.id != R.id.dock }
+        mountPageDeck(b.root as LinearLayout, standardHomeContent)
         setupConnections()
         wireClimate()
         wireMedia()
@@ -173,6 +185,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (prefs.webFloat && prefs.webFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.WEB) != null) detachWhenLaidOut(0) { detachWeb() }
         if (prefs.mapFloat && prefs.mapFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.MAP) != null) detachWhenLaidOut(0) { detachMap() }
         observe()
+        restoreOrOpenPage(savedInstanceState, intent)
         warmUpStockLauncherIfNeeded()
         // Map (or map app) in full screen before a rebuild (day / night theme…):
         // it stays there; only Home and the enlarge / reduce button bring it back to the widget
@@ -195,6 +208,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (closedForMaintenance) { super.onSaveInstanceState(outState); return }
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_MAP_FULL, hiddenForMap != null)
+        if (currentPage != Dock.Page.HOME) outState.putString(KEY_PAGE, currentPage.name)
         if (isChangingConfigurations && hiddenForMap != null) mapFullOnRecreate = true
     }
 
@@ -206,8 +220,88 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
+    private fun mountPageDeck(root: LinearLayout, homeContent: View) {
+        aliveMainRef = java.lang.ref.WeakReference(this)
+        pageDeck = app.mg4dash.ui.PageDeck(
+            activity = this,
+            root = root,
+            homeContent = homeContent,
+            onLeaveHome = { leaveHome() },
+            onEnterHome = { enterHome() },
+            onPageChanged = { p ->
+                Dock.select(this, p)
+                activeInlinePage = if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) p else null
+            },
+        )
+    }
+
+    private var pendingDetachWeb = false
+    private var pendingDetachMap = false
+    private var pendingRebuildMapApp = false
+
+    private fun leaveHome() {
+        setAwake(null)
+        if (!simpleMode) {
+            setMapFullscreen(false)
+            mapCard.onPause()
+            webCard?.pause()
+            floatWeb?.setHostVisible(false)
+            floatMap?.setHostVisible(false)
+            mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, false) }
+        }
+        handler.removeCallbacksAndMessages(null)
+    }
+
+    private fun restoreHomeOverlays() {
+        floatWeb?.setHostVisible(true)
+        floatMap?.setHostVisible(true)
+        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, isShown(Card.MAP) || mapDetached) }
+        if (pendingDetachWeb && currentPage == Dock.Page.HOME) detachWhenLaidOut(0) { detachWeb() }
+        if (pendingDetachMap && currentPage == Dock.Page.HOME) detachWhenLaidOut(0) { detachMap() }
+        if (pendingRebuildMapApp && currentPage == Dock.Page.HOME) b.mapCard.post { rebuildMapApp() }
+    }
+
+    private fun enterHome() {
+        activeInlinePage = if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) Dock.Page.HOME else null
+        if (simpleMode) {
+            simple?.onResume()
+        } else {
+            mapCard.onResume()
+            if (isShown(Card.WEB) || webDetached) webCard?.show()
+            if (isShown(Card.SHORTCUTS)) renderShortcuts()
+            restoreHomeOverlays()
+        }
+    }
+
+    private fun restoreOrOpenPage(savedInstanceState: Bundle?, intent: Intent?) {
+        val savedName = savedInstanceState?.getString(KEY_PAGE)
+        if (savedName != null) {
+            Dock.Page.entries.firstOrNull { it.name == savedName }?.let { page ->
+                if (!showPage(page)) launchStandalonePage(page)
+            }
+        } else if (savedInstanceState == null) {
+            openRequestedPage(intent)
+        }
+    }
+
+    private fun openRequestedPage(intent: Intent?) {
+        val name = intent?.getStringExtra(EXTRA_PAGE) ?: return
+        val page = Dock.Page.entries.firstOrNull { it.name == name } ?: return
+        if (!showPage(page)) launchStandalonePage(page)
+    }
+
+    private fun launchStandalonePage(page: Dock.Page) {
+        val target = standalonePageClass(page) ?: return
+        startActivity(Intent(this, target))
+    }
+
     override fun onDestroy() {
         if (closedForMaintenance) { super.onDestroy(); return }
+        if (aliveMainRef?.get() === this) {
+            aliveMainRef = null
+            activeInlinePage = null
+        }
+        pageDeck?.onHostDestroy()
         try { unregisterReceiver(callChanged) } catch (_: Exception) {}
         if (isChangingConfigurations && hiddenForMap != null) mapFullOnRecreate = true
         super.onDestroy()
@@ -1023,8 +1117,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             } else if (!isFinishing && !isDestroyed && app.mg4dash.ui.Themes.signature(this) == themeSig) {
                 // Same dashboard (06/12): no rebuild, what shows the driver refreshed in place (the profile tile, the
                 // trips of the driver)
-                if (isShown(Card.SHORTCUTS)) renderShortcuts()
-                homeCards.forEach { (c, h) -> if (isShown(c)) h.shown(true) }
+                if (currentPage == Dock.Page.HOME) {
+                    if (isShown(Card.SHORTCUTS)) renderShortcuts()
+                    homeCards.forEach { (c, h) -> if (isShown(c)) h.shown(true) }
+                }
             }
         }
     }
@@ -1052,15 +1148,25 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             CarBridge.heatingKey(this) != builtHeating || (!simpleMode && cardPower != builtCardPower) || (!simpleMode && prefs.cardsOff != builtCardsOff) ||
             (!simpleMode && (prefs.powerVa != builtPowerVa || prefs.xpower != builtXpower)) ||
             prefs.connectionIcons != builtConnections ||
+            prefs.dockLongPress != builtDockLongPress ||
             app.mg4dash.ui.Themes.signature(this) != themeSig) { app.mg4dash.ui.Themes.recreateSmooth(this); return }
         // Map app uninstalled in the meantime (#54): back to the OpenStreetMap map
         mapAppCn?.let { if (!mapAppInstalled(it)) refreshMap() }
         app.mg4dash.ui.UpdatePrompt.maybeShow(this)
         app.mg4dash.ui.DataAlert.attach(this)
-        if (simpleMode) { simple?.onResume(); Fullscreen.apply(this); return }
-        mapCard.onResume()
-        if (isShown(Card.WEB) || webDetached) webCard?.show()
-        if (isShown(Card.SHORTCUTS)) renderShortcuts()
+        val wasPage = currentPage
+        activeInlinePage = currentPage
+        pageDeck?.onHostResume()
+        activeInlinePage = currentPage
+        if (wasPage == Dock.Page.HOME && currentPage == Dock.Page.HOME) {
+            if (simpleMode) simple?.onResume()
+            else {
+                mapCard.onResume()
+                if (isShown(Card.WEB) || webDetached) webCard?.show()
+                if (isShown(Card.SHORTCUTS)) renderShortcuts()
+                restoreHomeOverlays()
+            }
+        }
         Fullscreen.apply(this)
     }
 
@@ -1087,6 +1193,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.ui.CallBanner.pause(this)
         if (closedForMaintenance) { super.onPause(); return }
         super.onPause()
+        activeInlinePage = null
+        pageDeck?.onHostPause()
         app.mg4dash.system.Profiles.offSwitch(onProfileSwitch)
         setAwake(null)
         app.mg4dash.ui.DataAlert.detach(this)
@@ -1101,6 +1209,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** Home no longer in sight (a page, another app): the keyboard over it for the web app's page goes too. */
     override fun onStop() {
         if (closedForMaintenance) { super.onStop(); return }
+        pageDeck?.onHostStop()
         // The detached window rests only when home is out of sight: home pauses as soon as its page is touched
         floatWeb?.rest()
         webCard?.closeKeyboard()
@@ -1118,27 +1227,35 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onNewIntent(intent: Intent?) {
         if (closedForMaintenance) { super.onNewIntent(intent); return }
         super.onNewIntent(intent)
-        // Home key while home is shown: the shortcuts menu closes too (14/11)
-        if (intent?.hasCategory(Intent.CATEGORY_HOME) == true) {
+        val wantsPage = intent?.getStringExtra(EXTRA_PAGE) != null
+        // Home key or inline page routing: close open overlays, dialogs and edit mode
+        if (intent?.hasCategory(Intent.CATEGORY_HOME) == true || wantsPage) {
             app.mg4dash.ui.ShortcutsPanel.closeAll()
             // Every settings window, popup and menu closes too (24/11), and a chrono run stops as with Cancel
             app.mg4dash.ui.Dialogs.closeAll()
             app.mg4dash.chrono.ChronoEngine.home()
             // The edit mode closes as with Done (29/11), unless this intent opens it
-            if (intent.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) != true) app.mg4dash.ui.CardsEditor.finish(this)
+            if (intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) != true) app.mg4dash.ui.CardsEditor.finish(this)
+            if (!wantsPage) showPage(Dock.Page.HOME)
         }
         if (!simpleMode) setMapFullscreen(false)
-        if (intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true) window.decorView.post { app.mg4dash.ui.Tutorial.show(this) }
-        if (intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) {
+        val wantsTour = intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true
+        val wantsEdit = intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true
+        if (wantsTour || wantsEdit) showPage(Dock.Page.HOME)
+        openRequestedPage(intent)
+        if (wantsTour) window.decorView.post { app.mg4dash.ui.Tutorial.show(this) }
+        if (wantsEdit) {
             if (simpleMode && prefs.homeStyle != 1) app.mg4dash.ui.CardsEditor.reopen = true
             else window.decorView.post { editCards() }
         }
     }
 
-    // The home never closes: back does nothing on purpose, so super (which would finish it) is not called
+    // The home never closes: back returns to Home from an inline page, or does nothing on Home
     @Deprecated("Accueil : retour sans effet")
     @android.annotation.SuppressLint("MissingSuperCall")
-    override fun onBackPressed() { /* l'accueil ne se ferme pas */ }
+    override fun onBackPressed() {
+        if (!closedForMaintenance && currentPage != Dock.Page.HOME) { showPage(Dock.Page.HOME); return }
+    }
 
     // ── Carte ────────────────────────────────────────────────────────────────
 
@@ -1170,6 +1287,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         builtShortcuts = prefs.shortcutsMenu
         builtHideTitles = prefs.hideTitles
         builtHeating = CarBridge.heatingKey(this)
+        builtDockLongPress = prefs.dockLongPress
     }
 
     private var builtVertical = false
@@ -1178,6 +1296,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private var builtShortcuts = true
     private var builtHideTitles = false
     private var builtHeating = 0
+    private var builtDockLongPress = true
 
 
     // ── Clim ─────────────────────────────────────────────────────────────────
@@ -1829,8 +1948,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun relaunchOnResize(pkg: String) = pkg.startsWith("com.shihab.diplay")
 
     private fun rebuildMapApp() {
+        if (currentPage != Dock.Page.HOME) { pendingRebuildMapApp = true; return }
+        pendingRebuildMapApp = false
         dropMapApp()
-        applyMapApp(isShown(Card.MAP))
+        applyMapApp(isShown(Card.MAP) || mapDetached)
         frameOf(Card.MAP)?.let { updateToggle(it) }
     }
 
@@ -1893,7 +2014,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     private fun detachWhenLaidOut(n: Int, detach: () -> Unit) {
-        columnsRow.postDelayed({ if (columnsRow.width > 0 && columnsRow.height > 0) detach() else if (n < 20) detachWhenLaidOut(n + 1, detach) }, if (n == 0) 0L else 250L)
+        columnsRow.postDelayed({
+            if (currentPage != Dock.Page.HOME) { detach(); return@postDelayed }
+            if (columnsRow.width > 0 && columnsRow.height > 0) detach() else if (n < 20) detachWhenLaidOut(n + 1, detach)
+        }, if (n == 0) 0L else 250L)
     }
 
     /**
@@ -1913,6 +2037,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     /** Double tap on the web app: it leaves its card for a window over home; its place shows its other cards meanwhile. */
     private fun detachWeb() {
+        if (currentPage != Dock.Page.HOME) { pendingDetachWeb = true; return }
+        pendingDetachWeb = false
         val fw = floatWeb ?: return
         if (fw.floating || CardsEditor.isOpen(this)) return
         setMapFullscreen(false)
@@ -1967,6 +2093,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     /** Double tap on the map card: a window over home, as the web app; its place shows its other cards meanwhile. */
     private fun detachMap() {
+        if (currentPage != Dock.Page.HOME) { pendingDetachMap = true; return }
+        pendingDetachMap = false
         val fw = floatMap ?: return
         if (fw.floating || CardsEditor.isOpen(this)) return
         setMapFullscreen(false)
@@ -2150,6 +2278,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         app.mg4dash.system.StartPage.homeTouched()
+        if (currentPage != Dock.Page.HOME) {
+            if (edgeSwipe.onTouch(ev, window.decorView.width) { super.dispatchTouchEvent(it) }) return true
+            return super.dispatchTouchEvent(ev)
+        }
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) onWindowPanel = windowPanelAt(ev)
         if (onWindowPanel || panelOver() || app.mg4dash.ui.ShortcutsPanel.covers(this)) {
             // The card gestures under it end there
@@ -2213,7 +2345,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             mapAppView = null; mapAppCn = null
         }
         app.mg4dash.ui.EmbeddedApp.immersive(this, cn?.packageName)
-        if (cn == null) { frameOf(Card.MAP)?.let { updateToggle(it) }; return }
+        if (cn == null) { pendingRebuildMapApp = false; frameOf(Card.MAP)?.let { updateToggle(it) }; return }
         if (mapAppView == null) {
             // Brought back to the map's size only a few seconds after the actual launch
             // (at car start, the virtual display sometimes takes more than 10 s to be ready)
@@ -2243,7 +2375,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         mapAppView?.visibility = if (show) View.VISIBLE else View.GONE
         // Its SurfaceView too (30/11): on Android 9 it follows only its own visibility, so the hidden app's surface came
         // through the card shown at the same place (the Android Auto card); the app keeps running on its virtual display
-        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, show) }
+        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, show && currentPage == Dock.Page.HOME) }
         // At rest, the swipes over an embedded app change card (#44)
         frameOf(Card.MAP)?.let { updateToggle(it) }
     }
@@ -2879,8 +3011,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     private fun observe() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+        val owner: androidx.lifecycle.LifecycleOwner = pageDeck?.homeLifecycle ?: this
+        owner.lifecycleScope.launch {
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     var shown: VehicleState? = null
                     CarBridge.state.collect { s ->
@@ -2954,9 +3087,41 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private fun color(res: Int) = app.mg4dash.ui.Themes.color(this, res)
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     internal companion object {
+        const val EXTRA_PAGE = "mg4dash.page"
+        @Volatile var activeInlinePage: Dock.Page? = null
+        private var aliveMainRef: java.lang.ref.WeakReference<MainActivity>? = null
+
+        internal fun canRouteInline(page: Dock.Page): Boolean {
+            val m = aliveMainRef?.get() ?: return false
+            if (m.isFinishing || m.isDestroyed) return false
+            return m.pageDeck != null && app.mg4dash.ui.PageDeck.canHostInline(m, page)
+        }
+
+        internal fun clearAliveForTest() {
+            aliveMainRef = null
+            activeInlinePage = null
+        }
+
+        internal fun standalonePageClass(page: Dock.Page): Class<out android.app.Activity>? = when (page) {
+            Dock.Page.VEHICLE -> app.mg4dash.pages.VehicleActivity::class.java
+            Dock.Page.ENERGY -> app.mg4dash.pages.EnergyActivity::class.java
+            Dock.Page.CLIMATE -> ClimateActivity::class.java
+            Dock.Page.PHONE -> PhoneActivity::class.java
+            Dock.Page.SETTINGS -> SettingsActivity::class.java
+            Dock.Page.HOME -> MainActivity::class.java
+            Dock.Page.APPS -> null
+        }
+
+        internal fun openPage(activity: android.app.Activity, page: Dock.Page) {
+            if (activity is MainActivity && activity.showPage(page)) return
+            val target = standalonePageClass(page) ?: return
+            activity.startActivity(Intent(activity, target))
+        }
+
         /** What waits for a touch before taking the touches: the web app, an app and the map (14/11). */
         internal fun restsUntilTouched(shown: Card?, direct: Boolean = false) = !direct && (shown == Card.WEB || shown == Card.MAP)
         private const val KEY_MAP_FULL = "map_full"
+        private const val KEY_PAGE = "inline_page"
         /** Width of the consumption's logo, in text sizes: before the kWh/100, before the km (#29). */
         private const val CONS_ICON = 0.8f
         private const val RANGE_ICON = 0.66f

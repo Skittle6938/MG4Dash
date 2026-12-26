@@ -35,7 +35,8 @@ class PagesRenderTest {
     @Test fun climateAutoShowsTheAir() {
         val a = Robolectric.buildActivity(app.mg4dash.pages.ClimateActivity::class.java).setup().visible().get()
         a.render(VehicleState(connected = true, hvacOn = true, autoOn = true, fanSpeed = 15, fanDirection = 7, driverTemp = 26f, outsideTemp = 5.5f))
-        val air = app.mg4dash.pages.ClimateActivity::class.java.getDeclaredField("air").apply { isAccessible = true }.get(a) as app.mg4dash.showroom.AirFlow
+        val page = (app.mg4dash.pages.ClimateActivity::class.java.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(a) as Lazy<*>).value!!
+        val air = page.javaClass.getDeclaredField("air").apply { isAccessible = true }.get(page) as app.mg4dash.showroom.AirFlow
         org.junit.Assert.assertEquals(.55f, air.power, 1e-3f)
         org.junit.Assert.assertTrue(air.face || air.feet || air.screen)
     }

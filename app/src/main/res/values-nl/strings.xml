@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">Wachten…</string>
     <string name="st_upd_downloaded">Gedownload · wacht</string>
     <string name="st_layout_radio">Radio</string>
+    <string name="st_dock_long_press">Lang indrukken van menubalkknoppen</string>
+    <string name="st_dock_long_press_desc">Lang indrukken opent het originele autoscherm, de applijst of de Android Auto-keuze. Schakel dit uit om direct bij aanraking van pagina te wisselen, nog sneller.</string>
 </resources>

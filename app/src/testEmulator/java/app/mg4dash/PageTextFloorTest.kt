@@ -28,12 +28,13 @@ class PageTextFloorTest {
 
     @Test fun legendKeptBetweenRefreshes() {
         val a = Robolectric.buildActivity(app.mg4dash.pages.EnergyActivity::class.java).setup().get()
-        val render = a.javaClass.getDeclaredMethod("renderConsumption", FloatArray::class.java).apply { isAccessible = true }
-        val legend = a.javaClass.getDeclaredField("legend").apply { isAccessible = true }.get(a) as LinearLayout
-        render.invoke(a, floatArrayOf(18f, 2f, 1f, 3f, 0f))
+        val page = (a.javaClass.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(a) as Lazy<*>).value!!
+        val render = page.javaClass.getDeclaredMethod("renderConsumption", FloatArray::class.java).apply { isAccessible = true }
+        val legend = page.javaClass.getDeclaredField("legend").apply { isAccessible = true }.get(page) as LinearLayout
+        render.invoke(page, floatArrayOf(18f, 2f, 1f, 3f, 0f))
         val first = (0 until legend.childCount).map { legend.getChildAt(it) }
         val figure = (first[0] as LinearLayout).getChildAt(2) as TextView
-        render.invoke(a, floatArrayOf(18.4f, 2.1f, 1f, 3.2f, 0f))
+        render.invoke(page, floatArrayOf(18.4f, 2.1f, 1f, 3.2f, 0f))
         assertEquals(first, (0 until legend.childCount).map { legend.getChildAt(it) })
         assertSame(figure, (legend.getChildAt(0) as LinearLayout).getChildAt(2))
         assertTrue(figure.text.startsWith("12,1") || figure.text.startsWith("12.1"))

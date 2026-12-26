@@ -60,7 +60,10 @@ object PlugActions {
 
     @Suppress("DEPRECATION")
     private fun onEnergyPage(c: Context): Boolean = try {
-        (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity?.className == EnergyActivity::class.java.name
+        val top = (c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(1).firstOrNull()?.topActivity?.className
+        top == EnergyActivity::class.java.name ||
+            (top == app.mg4dash.MainActivity::class.java.name &&
+                app.mg4dash.MainActivity.activeInlinePage == app.mg4dash.ui.Dock.Page.ENERGY)
     } catch (_: Exception) { false }
 
     fun start(context: Context) {

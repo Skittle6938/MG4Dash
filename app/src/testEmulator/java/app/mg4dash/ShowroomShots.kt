@@ -123,11 +123,12 @@ class ShowroomShots {
             val end = System.currentTimeMillis() + 4_000
             while (System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS); Thread.sleep(40) }
             // Robolectric gives the window no focus: the screen is taken by hand
-            val m = app.mg4dash.pages.ClimateActivity::class.java.getDeclaredField("mirror").apply { isAccessible = true }.get(a)
+            val page = (app.mg4dash.pages.ClimateActivity::class.java.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(a) as Lazy<*>).value as app.mg4dash.pages.ClimatePage
+            val m = app.mg4dash.pages.ClimatePage::class.java.getDeclaredField("mirror").apply { isAccessible = true }.get(page)
             val take = m.javaClass.getDeclaredMethod("take").apply { isAccessible = true }
             val focus = m.javaClass.declaredFields.firstOrNull { it.name == "capturing" }
             save(root, "x.png")
-            app.mg4dash.pages.ClimateActivity::class.java.getDeclaredField("forceShot").apply { isAccessible = true }.setBoolean(a, true)
+            app.mg4dash.pages.ClimatePage::class.java.getDeclaredField("forceShot").apply { isAccessible = true }.setBoolean(page, true)
             take.invoke(m)
             shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
             save(root, "x.png"); save(root, "climate_off_$n.png")

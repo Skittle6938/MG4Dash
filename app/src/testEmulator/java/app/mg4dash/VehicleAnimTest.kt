@@ -49,7 +49,10 @@ class VehicleAnimTest {
 
     private val frame = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888)
 
-    private fun stageOf(a: VehicleActivity) = a.javaClass.getDeclaredField("stage").apply { isAccessible = true }.get(a) as CarStage
+    private fun stageOf(a: VehicleActivity): CarStage {
+        val page = (a.javaClass.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(a) as Lazy<*>).value!!
+        return page.javaClass.getDeclaredField("stage").apply { isAccessible = true }.get(page) as CarStage
+    }
 
     private fun <T : View> find(v: View, c: Class<T>): T? {
         if (c.isInstance(v)) return c.cast(v)

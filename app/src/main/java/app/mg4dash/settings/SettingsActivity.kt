@@ -152,6 +152,7 @@ class SettingsActivity : AppCompatActivity() {
         builtShortcuts = prefs.shortcutsMenu
         builtDockAa = prefs.dockAaTarget
         builtDockSlot = prefs.dockSlot
+        builtDockLongPress = prefs.dockLongPress
         builtConnections = prefs.connectionIcons
         // A fixed banner (title, tabs, Advanced, profile, close) over the chosen tab's two columns of panels.
         // The screen's margins as home's (Grand affichage: enlarged like its bar, which then sits where home's does)
@@ -268,7 +269,8 @@ class SettingsActivity : AppCompatActivity() {
             vertical != builtVertical || right != builtRight ||
             app.mg4dash.system.AppLanguage.chosen(this) != builtLocale ||
             prefs.shortcutsMenu != builtShortcuts || prefs.dockAaTarget != builtDockAa ||
-            prefs.dockSlot != builtDockSlot || prefs.connectionIcons != builtConnections
+            prefs.dockSlot != builtDockSlot || prefs.dockLongPress != builtDockLongPress ||
+            prefs.connectionIcons != builtConnections
     }
 
     private fun consumePendingOpen() {
@@ -412,6 +414,11 @@ class SettingsActivity : AppCompatActivity() {
         ((barP.getChildAt(barP.childCount - 1) as LinearLayout).getChildAt(0) as LinearLayout).addView(TextView(pageContext).apply {
             text = getString(R.string.pf_all); setTextColor(color(R.color.text_sub)); windowTextSize(Rows.SUB_SP)
         })
+        toggle(barP, R.string.st_dock_long_press, R.string.st_dock_long_press_desc, { prefs.dockLongPress }) {
+            prefs.dockLongPress = it
+            recreate()
+        }
+        tab.advancedLast(barP)
 
         // The page opened at the car's start (#239): few drivers need it, the whole panel in Advanced only
         val startP = panel(tab.right, getString(R.string.st_at_startup))
@@ -1499,6 +1506,7 @@ class SettingsActivity : AppCompatActivity() {
     private var builtShortcuts = false
     private var builtDockAa: String? = null
     private var builtDockSlot = 0
+    private var builtDockLongPress = true
     private var builtConnections = false
     private val themeHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val themeWatch = object : Runnable {
@@ -1572,7 +1580,11 @@ class SettingsActivity : AppCompatActivity() {
             }
             return
         }
-        startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        startActivity(
+            android.content.Intent(this, app.mg4dash.MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(app.mg4dash.MainActivity.EXTRA_PAGE, app.mg4dash.ui.Dock.Page.HOME.name)
+        )
         finish()
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)

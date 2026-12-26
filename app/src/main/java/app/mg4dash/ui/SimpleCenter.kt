@@ -179,7 +179,7 @@ class SimpleSlot(private val a: Activity) {
         private var paintedKey: Array<Any?>? = null
 
         val view = face().apply {
-            setOnClickListener { if (session != null) ChargeCard.open(a) else a.startActivity(Intent(a, EnergyActivity::class.java)) }
+            setOnClickListener { if (session != null) ChargeCard.open(a) else app.mg4dash.MainActivity.openPage(a, Dock.Page.ENERGY) }
             addView(title, kit.lp(-1, -2))
             gap()
             addView(kit.row().apply {

@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">Wartet…</string>
     <string name="st_upd_downloaded">Heruntergeladen · wartet</string>
     <string name="st_layout_radio">Radio</string>
+    <string name="st_dock_long_press">Langer Druck auf Menüleistentasten</string>
+    <string name="st_dock_long_press_desc">Ein langer Druck öffnet den Originalbildschirm des Autos, die App-Liste oder die Android-Auto-Auswahl. Deaktivieren Sie diese Option, um die Seite sofort beim Berühren zu wechseln – noch schneller.</string>
 </resources>

@@ -285,7 +285,7 @@ class SimplePane(private val a: Activity) {
 
         private fun gap() = view.addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
         private fun level() = CarBridge.state.value.fanSpeed ?: VehicleState.FAN_MIN
-        private fun openClimate() = a.startActivity(Intent(a, ClimateActivity::class.java))
+        private fun openClimate() = app.mg4dash.MainActivity.openPage(a, Dock.Page.CLIMATE)
 
         private fun cell(icon: Int, name: Int, heat: Boolean = false, onClick: () -> Unit) = FrameLayout(a).apply {
             setBackgroundResource(if (heat) R.drawable.bg_chip_heat else R.drawable.bg_chip); isClickable = true; isFocusable = true
@@ -405,7 +405,7 @@ class SimplePane(private val a: Activity) {
         private val line = kit.text("", 28f, R.color.text_sub).apply { gravity = Gravity.CENTER }
         private val trip = tile(R.string.sh_trip)
         private val cons = tile(R.string.wc_consumption)
-        val view = kit.column().apply { isClickable = true; setOnClickListener { a.startActivity(Intent(a, EnergyActivity::class.java)) } }
+        val view = kit.column().apply { isClickable = true; setOnClickListener { app.mg4dash.MainActivity.openPage(a, Dock.Page.ENERGY) } }
 
         init {
             bar.reachedFrom(view)

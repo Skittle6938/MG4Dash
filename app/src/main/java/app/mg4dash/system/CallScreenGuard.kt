@@ -376,7 +376,9 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
         if (run > 2) return
         shrink(c, "large window seen")
         val ourFront = f?.component?.packageName == c.packageName
-        val page = f?.component?.className == app.mg4dash.pages.PhoneActivity::class.java.name
+        val page = f?.component?.className == app.mg4dash.pages.PhoneActivity::class.java.name ||
+            (f?.component?.className == app.mg4dash.MainActivity::class.java.name &&
+                app.mg4dash.MainActivity.activeInlinePage == app.mg4dash.ui.Dock.Page.PHONE)
         val newCall = now() - maxOf(lastCallAt, callSince) <= CALL_WATCH_MS
         if (run == 1 && ourFront && !page && now() - backAt > BACK_MS && !newCall) {
             Log.i(TAG, "SAIC's call window enlarged over MG4Dash: its Phone page instead")

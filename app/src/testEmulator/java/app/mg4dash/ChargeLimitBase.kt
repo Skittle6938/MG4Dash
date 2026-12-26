@@ -90,7 +90,12 @@ abstract class ChargeLimitBase {
         return a
     }
     protected fun settle(a: Activity) = repeat(3) { bench.idle(1); ClimatePageBench.layout(a.window.decorView) }
-    protected fun field(a: Any, name: String): Any? = a.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(a)
+    protected fun field(a: Any, name: String): Any? {
+        val target = if (a is EnergyActivity) {
+            (a.javaClass.getDeclaredField("controller\$delegate").apply { isAccessible = true }.get(a) as Lazy<*>).value!!
+        } else a
+        return target.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(target)
+    }
 
     /** The complete page's limit: its title, what it says beside it, the button that opens its values. */
     protected class Limit(val title: TextView, val note: TextView, val button: TextView) {

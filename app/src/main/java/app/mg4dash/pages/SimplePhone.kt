@@ -38,9 +38,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Phone book, call log and dialler share a single contact card and the home widget's slots. */
-internal class SimplePhone(private val a: PhoneActivity) {
+internal class SimplePhone(private val page: PhonePage) {
+    private val a = page.host.activity
     private val k = Kit(a)
-    private val b = SimpleBoard(a)
+    private val b = SimpleBoard(page.host)
     private val prefs = Prefs(a)
     private val recent = People()
     private val contacts = People()
@@ -71,7 +72,7 @@ internal class SimplePhone(private val a: PhoneActivity) {
                 CallBanner.answer(a)
                 // Still ringing: Telecom did not answer, the hands-free profile's own command (never the car's screen)
                 name.postDelayed({
-                    if (live?.ringing == true && a.lifecycle.currentState == Lifecycle.State.RESUMED) CallBanner.answerAgain(a)
+                    if (live?.ringing == true && page.host.pageLifecycle.lifecycle.currentState == Lifecycle.State.RESUMED) CallBanner.answerAgain(a)
                 }, 3000)
             }
             else -> CallBanner.hangUp(a)
@@ -82,6 +83,8 @@ internal class SimplePhone(private val a: PhoneActivity) {
     private val total = b.Line(R.string.ph_contacts, R.drawable.ic_sc_profile)
     private val log = b.Line(R.string.simple_recent, R.drawable.ic_chrono)
     private var hideKeyboard: () -> Unit = {}
+
+    internal fun hideKeyboard() = hideKeyboard.invoke()
     private val find: EditText = EditText(a).apply {
         hint = a.getString(R.string.sc_search)
         setSingleLine()
@@ -95,15 +98,17 @@ internal class SimplePhone(private val a: PhoneActivity) {
     fun mount(body: LinearLayout) {
         val history = b.panel(R.string.simple_recent, R.drawable.ic_chrono)
         recent.mount(history)
-        val directory = b.panel(R.string.ph_contacts, R.drawable.ic_sc_profile)
-        directory.addView(find, k.lp(-1, k.dp(68), b = 10))
-        contacts.mount(directory)
-        hideKeyboard = CarKeyboard.attach(find, span = { CarKeyboard.spanOf(b.driver.view, b.middle) }) { open ->
-            contacts.list.setPadding(0, 0, 0, if (open) k.dp(CarKeyboard.HEIGHT_DP) else 0)
-        }
         b.driver.add(R.drawable.ic_chrono, R.string.simple_recent, history)
-        b.driver.add(R.drawable.ic_sc_profile, R.string.ph_contacts, directory)
-        b.driver.add(R.drawable.ic_apps, R.string.ph_keypad, keypad())
+        b.driver.addLazy(R.drawable.ic_sc_profile, R.string.ph_contacts) {
+            val directory = b.panel(R.string.ph_contacts, R.drawable.ic_sc_profile)
+            directory.addView(find, k.lp(-1, k.dp(68), b = 10))
+            contacts.mount(directory)
+            hideKeyboard = CarKeyboard.attach(find, span = { CarKeyboard.spanOf(b.driver.view, b.middle) }) { open ->
+                contacts.list.setPadding(0, 0, 0, if (open) k.dp(CarKeyboard.HEIGHT_DP) else 0)
+            }
+            directory
+        }
+        b.driver.addLazy(R.drawable.ic_apps, R.string.ph_keypad) { keypad() }
         b.driver.changed = { if (it != 1) hideKeyboard(); update() }
         val edit = b.button(R.string.simple_edit) { pickSlot { PhoneFavorites.edit(a, it, ::refresh) } }.apply {
             layoutParams = k.lp(k.dp(166), -1)
@@ -112,12 +117,14 @@ internal class SimplePhone(private val a: PhoneActivity) {
         favourites.mount(slots)
         favourites.empty.setOnClickListener { PhoneFavorites.edit(a, 0, ::refresh) }
         b.other.add(R.drawable.ic_star, R.string.simple_fav, slots)
-        b.other.add(R.drawable.ic_bluetooth, R.string.conn_bt, b.panel(R.string.conn_bt, R.drawable.ic_bluetooth, true).apply {
-            addView(bt, k.lp(-1, 0, 1.4f))
-            addView(total.view, k.lp(-1, 0, 1f, t = 10))
-            addView(log.view, k.lp(-1, 0, 1f, t = 10))
-            addView(b.button(R.string.ph_sync) { PhoneActivity.sync(a, manual = true) }, k.lp(-1, 0, 1f, t = 18))
-        })
+        b.other.addLazy(R.drawable.ic_bluetooth, R.string.conn_bt) {
+            b.panel(R.string.conn_bt, R.drawable.ic_bluetooth, true).apply {
+                addView(bt, k.lp(-1, 0, 1.4f))
+                addView(total.view, k.lp(-1, 0, 1f, t = 10))
+                addView(log.view, k.lp(-1, 0, 1f, t = 10))
+                addView(b.button(R.string.ph_sync) { PhoneActivity.sync(a, manual = true) }, k.lp(-1, 0, 1f, t = 18))
+            }
+        }
         b.middle.apply {
             val head = k.row()
             head.addView(b.icon(R.drawable.ic_bluetooth), k.lp(k.dp(42), k.dp(42)))
@@ -308,15 +315,15 @@ internal class SimplePhone(private val a: PhoneActivity) {
 
     /** The car owns its call screen. Show the real HFP call here while Dash is in front. */
     private fun observe() {
-        a.lifecycleScope.launch {
-            a.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        page.host.pageLifecycle.lifecycleScope.launch {
+            page.host.pageLifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 var tick = 0
                 try {
                     while (true) {
                         val current = withContext(Dispatchers.IO) { CallBanner.live(a) }
                         show(current)
                         if (current?.active == true) timer.start() else timer.stop()
-                        if (++tick % 5 == 0 && withContext(Dispatchers.IO) { PhoneActivity.connectedPhone() } != device) a.load()
+                        if (++tick % 5 == 0 && withContext(Dispatchers.IO) { PhoneActivity.connectedPhone() } != device) page.load()
                         delay(1000)
                     }
                 } finally { timer.stop() }

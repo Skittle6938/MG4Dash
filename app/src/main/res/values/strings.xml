@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">Waiting…</string>
     <string name="st_upd_downloaded">Downloaded · waiting to install</string>
     <string name="st_layout_radio">Radio</string>
+    <string name="st_dock_long_press">Long press on menu bar buttons</string>
+    <string name="st_dock_long_press_desc">A long press opens the car\'s stock screen, the app list or the Android Auto choice. Turn this off to switch pages as soon as your finger touches the button, making page changes even faster.</string>
 </resources>

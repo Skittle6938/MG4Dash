@@ -50,6 +50,7 @@ class WarmNavigationTest {
 
     @Before
     fun setUp() {
+        MainActivity.clearAliveForTest()
         Prefs(RuntimeEnvironment.getApplication()).raw.edit()
             .clear()
             .putBoolean("vertical_dock", true)

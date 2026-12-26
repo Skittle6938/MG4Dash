@@ -10,6 +10,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.R
@@ -38,6 +39,10 @@ class SimpleHome(private val a: AppCompatActivity) {
     private val prefs = Prefs(a)
 
     val root: LinearLayout = kit.column()
+
+    /** The non-dock content area inside [root] (the three columns, moved by [Dock.mount] when vertical). */
+    internal val content: View
+        get() = (0 until root.childCount).map { root.getChildAt(it) }.first { it.id != R.id.dock }
 
     internal val pane = SimplePane(a)
     internal val header = SimpleHeader(a)
@@ -86,9 +91,9 @@ class SimpleHome(private val a: AppCompatActivity) {
         shortcuts.render()
     }
 
-    fun start() {
-        a.lifecycleScope.launch {
-            a.repeatOnLifecycle(Lifecycle.State.STARTED) {
+    fun start(lifecycleOwner: LifecycleOwner = a) {
+        lifecycleOwner.lifecycleScope.launch {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 pane.shown(true); slot.shown(true)
                 launch {
                     var shown: app.mg4dash.car.VehicleState? = null

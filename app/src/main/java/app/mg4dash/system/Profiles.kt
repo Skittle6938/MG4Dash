@@ -30,7 +30,7 @@ object Profiles {
         "theme_mode", "theme_bg", "theme_accent", "theme_style", "bg_splash", "bg_home_dark", "bg_home_light", "bg_opacity", "theme_smooth", "night_by_sun", "panel_fade", "panel_none", "climate_fx", "climate_fx_mode", "power_fx",
         "fx_sound", "fx_volume", "power_va", "power_fx_on", "instant_cons",
         // Bar: at the bottom or vertical, side, wide, the Android Auto button's app
-        "vertical_dock", "bar_side", "wide_bar", "dock_aa_target", "dock_slot",
+        "vertical_dock", "bar_side", "wide_bar", "dock_aa_target", "dock_slot", "dock_long_press",
         // Shortcuts menu: its tiles and the brightness bar (the menu itself stays shared, for MG's fog button)
         "shortcut_tiles", "shortcuts_brightness",
         // Screen: full screen, top bar during calls, MG4Dash's keyboard; the brightness

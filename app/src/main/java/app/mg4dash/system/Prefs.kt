@@ -60,6 +60,8 @@ class Prefs(context: Context) {
 
     /** Vertical bar twice as wide, larger icons (#67). */
     var wideBar by bool("wide_bar", false)
+    /** Long press on dock/bar buttons (stock screens, app list, Android Auto choice). Off: instant switch on ACTION_DOWN. */
+    var dockLongPress by bool("dock_long_press", true)
 
     /** Map layout: without the widget titles (issue #6). */
     /** Consumption widget period: 0 = since the charge, 1 = current trip, 2 = last 1,000 km. */

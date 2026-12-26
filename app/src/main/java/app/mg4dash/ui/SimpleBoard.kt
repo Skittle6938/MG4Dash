@@ -8,7 +8,9 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.mg4dash.R
@@ -21,7 +23,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The same dimensions and driver side as SimpleHome. Only the two outside panes change pages. */
-internal class SimpleBoard(private val a: PageActivity) {
+internal class SimpleBoard(private val host: PageHost) {
+    constructor(a: PageActivity) : this(a as PageHost)
+
+    private val a: AppCompatActivity = host.activity
     private val kit = Kit(a)
     private val right = Dock.rightSide(a)
     val driver = Pane()
@@ -35,15 +40,14 @@ internal class SimpleBoard(private val a: PageActivity) {
         private val swipe = SwipeBox(a, vertical = false) { select(index + it) }.apply {
             addView(content, FrameLayout.LayoutParams(-1, -1))
         }
+        private val lazyBuilders = mutableMapOf<Int, () -> View>()
+        private var prebuildScheduled = false
         val view = kit.column()
         var index = 0
             private set
         var changed: (Int) -> Unit = {}
 
-        fun add(icon: Int, title: Int, child: View) {
-            val n = content.childCount
-            content.addView(child, FrameLayout.LayoutParams(-1, -1))
-            child.visibility = if (n == 0) View.VISIBLE else View.GONE
+        private fun addTab(n: Int, icon: Int, title: Int) {
             val tab = kit.column().apply {
                 gravity = Gravity.CENTER
                 isFocusable = true
@@ -61,6 +65,49 @@ internal class SimpleBoard(private val a: PageActivity) {
             paint(n)
         }
 
+        fun add(icon: Int, title: Int, child: View) {
+            val n = content.childCount
+            content.addView(child, FrameLayout.LayoutParams(-1, -1))
+            child.visibility = if (n == 0) View.VISIBLE else View.GONE
+            addTab(n, icon, title)
+        }
+
+        /** Adds a tab built immediately if it is the first, or lazily / staggered on idle when hidden. */
+        fun addLazy(icon: Int, title: Int, build: () -> View) {
+            val n = content.childCount
+            if (n == 0) {
+                add(icon, title, build())
+                return
+            }
+            val placeholder = View(a).apply { visibility = View.GONE }
+            content.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
+            lazyBuilders[n] = build
+            addTab(n, icon, title)
+        }
+
+        private fun ensureBuilt(n: Int) {
+            val builder = lazyBuilders.remove(n) ?: return
+            val built = builder()
+            built.visibility = if (n == index) View.VISIBLE else View.GONE
+            content.removeViewAt(n)
+            content.addView(built, n, FrameLayout.LayoutParams(-1, -1))
+            host.textFloor?.let { MinText.apply(built, it) }
+            FadeOutline.applyToSubtree(built)
+        }
+
+        internal fun schedulePrebuild() {
+            if (prebuildScheduled || lazyBuilders.isEmpty()) return
+            if (!host.pageLifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+            prebuildScheduled = true
+            view.post {
+                prebuildScheduled = false
+                if (!host.pageLifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@post
+                val next = lazyBuilders.keys.minOrNull() ?: return@post
+                ensureBuilt(next)
+                schedulePrebuild()
+            }
+        }
+
         private fun paint(n: Int) {
             val tab = (tabs.getChildAt(n) as FrameLayout).getChildAt(0) as LinearLayout
             simpleTab(tab, tab.getChildAt(0) as ImageView, tab.getChildAt(1) as TextView, n == index)
@@ -68,6 +115,7 @@ internal class SimpleBoard(private val a: PageActivity) {
 
         fun select(n: Int, animated: Boolean = true) {
             if (n !in 0 until content.childCount || n == index) return
+            ensureBuilt(n)
             val previous = index
             index = n
             content.getChildAt(previous).apply { animate().cancel(); visibility = View.GONE }
@@ -100,8 +148,16 @@ internal class SimpleBoard(private val a: PageActivity) {
         (if (right) panes.reversed() else panes).forEachIndexed { i, v ->
             body.addView(v, kit.lp(0, -1, 1f, l = if (i == 0) 0 else SimpleHome.GAP))
         }
-        a.lifecycleScope.launch {
-            a.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        host.pageLifecycle.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_RESUME) {
+                driver.schedulePrebuild()
+                other.schedulePrebuild()
+            }
+        })
+        driver.schedulePrebuild()
+        other.schedulePrebuild()
+        host.pageLifecycle.lifecycleScope.launch {
+            host.pageLifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 WeatherRepo.shown.combine(CarBridge.state.map { it.outsideTemp }.distinctUntilChanged()) { w, _ ->
                     header.render(w, CarBridge.state.value)
                 }.collect {}

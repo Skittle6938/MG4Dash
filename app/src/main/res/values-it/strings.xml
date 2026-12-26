@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">In attesa…</string>
     <string name="st_upd_downloaded">Scaricata · in attesa</string>
     <string name="st_layout_radio">Radio</string>
+    <string name="st_dock_long_press">Pressione lunga sui pulsanti del menu</string>
+    <string name="st_dock_long_press_desc">Una pressione lunga apre la schermata originale dell\'auto, l\'elenco delle app o la scelta di Android Auto. Disattiva questa opzione per cambiare pagina appena il dito tocca il pulsante, ancora più rapidamente.</string>
 </resources>

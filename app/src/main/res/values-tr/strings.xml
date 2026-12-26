@@ -2086,4 +2086,6 @@
     <string name="st_upd_queued">Bekliyor…</string>
     <string name="st_upd_downloaded">İndirildi · bekliyor</string>
     <string name="st_layout_radio">Radyo</string>
+    <string name="st_dock_long_press">Menü çubuğu düğmelerine uzun basma</string>
+    <string name="st_dock_long_press_desc">Uzun basma, aracın orijinal ekranını, uygulama listesini veya Android Auto seçimini açar. Sayfa geçişlerini daha da hızlandırmak ve dokunur dokunmaz değiştirmek için bu seçeneği kapatın.</string>
 </resources>
