@@ -2083,5 +2083,7 @@
     <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
     <string name="st_upd_all_done">Tüm uygulamalar güncellendi.</string>
     <string name="st_upd_all_failed">%1$s başarısız: %2$s (işlem durduruldu)</string>
+    <string name="st_upd_queued">Bekliyor…</string>
+    <string name="st_upd_downloaded">İndirildi · bekliyor</string>
     <string name="st_layout_radio">Radyo</string>
 </resources>

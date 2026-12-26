@@ -178,4 +178,63 @@ class UpdateAllTest {
         assertTrue("upd_new_aa in Profiles.SHARED", "upd_new_aa" in Profiles.SHARED)
         assertTrue("upd_new_aa in SettingsBackup.LOCAL", "upd_new_aa" in SettingsBackup.LOCAL)
     }
+
+    @Test fun runningAndFailedStatusesTrackPerItemStates() {
+        val observed = mutableListOf<Status>()
+        UpdateAll.downloadRadio = { _, _, p ->
+            observed += UpdateAll.status.value
+            p(50)
+            observed += UpdateAll.status.value
+            radioApk
+        }
+        UpdateAll.installRadio = { _, _, _ ->
+            observed += UpdateAll.status.value
+            radioListener?.invoke(true)
+        }
+        UpdateAll.downloadLink = { _, _, p ->
+            observed += UpdateAll.status.value
+            p(42)
+            observed += UpdateAll.status.value
+            linkApk
+        }
+        UpdateAll.installLink = { _, _, _ ->
+            observed += UpdateAll.status.value
+            linkBusy = false
+            linkListener?.invoke(false)
+        }
+
+        assertTrue(UpdateAll.start(ctx, listOf(dashItem, linkItem, radioItem)))
+
+        val running = observed.filterIsInstance<Status.Running>()
+        // During radio download at 50%: LINK and DASH are Queued
+        val radio50 = running.first { it.current.target == Target.RADIO && it.step == UpdateAll.Step.DOWNLOADING && it.pct == 50 }
+        assertEquals(UpdateAll.ItemState.Downloading(50), radio50.items[Target.RADIO])
+        assertEquals(UpdateAll.ItemState.Queued, radio50.items[Target.LINK])
+        assertEquals(UpdateAll.ItemState.Queued, radio50.items[Target.DASH])
+        assertEquals("1.6.6", radio50.versions[Target.RADIO])
+        assertEquals("2.3.2", radio50.versions[Target.LINK])
+        assertEquals("1.9.4", radio50.versions[Target.DASH])
+
+        // During link download at 42%: RADIO is Downloaded, LINK Downloading(42), DASH Queued
+        val link42 = running.first { it.current.target == Target.LINK && it.step == UpdateAll.Step.DOWNLOADING && it.pct == 42 }
+        assertEquals(UpdateAll.ItemState.Downloaded, link42.items[Target.RADIO])
+        assertEquals(UpdateAll.ItemState.Downloading(42), link42.items[Target.LINK])
+        assertEquals(UpdateAll.ItemState.Queued, link42.items[Target.DASH])
+
+        // During link install: RADIO is Done, LINK is Installing, DASH is Downloaded
+        val linkInstall = running.first { it.current.target == Target.LINK && it.step == UpdateAll.Step.INSTALLING }
+        assertEquals(UpdateAll.ItemState.Done, linkInstall.items[Target.RADIO])
+        assertEquals(UpdateAll.ItemState.Installing, linkInstall.items[Target.LINK])
+        assertEquals(UpdateAll.ItemState.Downloaded, linkInstall.items[Target.DASH])
+
+        // Final Failed status records per-item states and versions too
+        val failed = UpdateAll.status.value as Status.Failed
+        assertEquals(Target.LINK, failed.item.target)
+        assertEquals(UpdateAll.ItemState.Done, failed.items[Target.RADIO])
+        assertTrue(failed.items[Target.LINK] is UpdateAll.ItemState.Failed)
+        assertEquals(UpdateAll.ItemState.Downloaded, failed.items[Target.DASH])
+        assertEquals("1.6.6", failed.versions[Target.RADIO])
+        assertEquals("2.3.2", failed.versions[Target.LINK])
+        assertEquals("1.9.4", failed.versions[Target.DASH])
+    }
 }

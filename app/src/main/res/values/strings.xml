@@ -2083,5 +2083,7 @@
     <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
     <string name="st_upd_all_done">All apps updated.</string>
     <string name="st_upd_all_failed">%1$s failed: %2$s (sequence stopped)</string>
+    <string name="st_upd_queued">Waiting…</string>
+    <string name="st_upd_downloaded">Downloaded · waiting to install</string>
     <string name="st_layout_radio">Radio</string>
 </resources>

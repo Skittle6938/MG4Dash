@@ -513,13 +513,12 @@ class SettingsActivity : AppCompatActivity() {
         explain(upd, R.string.st_update, getString(R.string.st_upd_note, app.mg4dash.system.RadioDashUpdater.TESTED_ON) +
             (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
         val allState = text(upd, "", R.color.text_title).apply { visibility = View.GONE }
-        val allBar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100; visibility = View.GONE
-            progressTintList = android.content.res.ColorStateList.valueOf(color(R.color.text_value))
+        val checkBtn = button(getString(R.string.st_check_updates)) { entries.forEach { it.check() } }.apply {
+            minHeight = dp(48)
         }
-        val checkBtn = button(getString(R.string.st_check_updates)) { entries.forEach { it.check() } }
         val updateAllBtn = button("") {}.apply {
             visibility = View.GONE
+            minHeight = dp(48)
             setBackgroundResource(R.drawable.bg_chip)
             isSelected = true
             setTextColor(androidx.core.content.ContextCompat.getColorStateList(this@SettingsActivity, R.color.chip_text))
@@ -598,10 +597,10 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         row(upd, checkBtn, updateAllBtn)
-        // Put global status text and progress bar directly under the buttons row
+        (upd.getChildAt(upd.childCount - 1).layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(8)
+        // Global status message directly under the buttons row (each app shows its own progress bar inside its card)
         (allState.parent as? LinearLayout)?.removeView(allState)
-        upd.addView(allState, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        upd.addView(allBar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(6) })
+        upd.addView(allState, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         paintUpdateAll()
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -609,33 +608,19 @@ class SettingsActivity : AppCompatActivity() {
                     val busy = s.running
                     checkBtn.isEnabled = !busy
                     entries.forEach { it.setEnabled(!busy) }
+                    entries.forEach { it.renderBatch(s) }
                     when (s) {
                         is app.mg4dash.system.UpdateAll.Status.Idle -> {
-                            allBar.visibility = View.GONE
                             allState.visibility = View.GONE
                         }
                         is app.mg4dash.system.UpdateAll.Status.Running -> {
-                            val stepText = when (s.step) {
-                                app.mg4dash.system.UpdateAll.Step.DOWNLOADING -> getString(R.string.st_update_downloading, s.pct)
-                                app.mg4dash.system.UpdateAll.Step.INSTALLING -> when (s.current.target) {
-                                    app.mg4dash.system.UpdateAll.Target.RADIO -> getString(R.string.st_rd_installing)
-                                    app.mg4dash.system.UpdateAll.Target.LINK -> getString(R.string.st_aa_installing)
-                                    app.mg4dash.system.UpdateAll.Target.DASH -> getString(R.string.st_update_installing)
-                                }
-                            }
-                            allState.text = getString(R.string.st_upd_all_progress, s.index + 1, s.total, s.current.name, stepText)
-                            allState.visibility = View.VISIBLE
-                            allBar.visibility = View.VISIBLE
-                            allBar.isIndeterminate = s.step != app.mg4dash.system.UpdateAll.Step.DOWNLOADING
-                            if (s.step == app.mg4dash.system.UpdateAll.Step.DOWNLOADING) allBar.progress = s.pct
+                            allState.visibility = View.GONE
                         }
                         is app.mg4dash.system.UpdateAll.Status.Done -> {
-                            allBar.visibility = View.GONE
                             allState.text = getString(R.string.st_upd_all_done)
                             allState.visibility = View.VISIBLE
                         }
                         is app.mg4dash.system.UpdateAll.Status.Failed -> {
-                            allBar.visibility = View.GONE
                             allState.text = getString(R.string.st_upd_all_failed, s.item.name, s.message)
                             allState.visibility = View.VISIBLE
                         }
@@ -713,30 +698,108 @@ class SettingsActivity : AppCompatActivity() {
         val version: String,
         val release: app.mg4dash.system.Updater.Release?,
     )
-    private class UpdateEntry(val check: () -> Unit, val candidate: () -> UpdateCandidate?, val setEnabled: (Boolean) -> Unit)
+    private class UpdateEntry(
+        val check: () -> Unit,
+        val candidate: () -> UpdateCandidate?,
+        val setEnabled: (Boolean) -> Unit,
+        val renderBatch: (app.mg4dash.system.UpdateAll.Status) -> Unit = {},
+    )
+
+    private fun withVersion(version: String?, text: String): String =
+        if (version.isNullOrBlank()) text else "$version · $text"
+
+    private fun applyBatchItem(
+        row: UpdateRow,
+        version: String?,
+        itemState: app.mg4dash.system.UpdateAll.ItemState?,
+        installingRes: Int,
+        onDone: () -> Unit,
+    ) {
+        when (itemState) {
+            null -> {}
+            app.mg4dash.system.UpdateAll.ItemState.Queued -> {
+                row.state.text = withVersion(version, getString(R.string.st_upd_queued))
+                row.bar.visibility = View.GONE
+            }
+            is app.mg4dash.system.UpdateAll.ItemState.Downloading -> {
+                row.state.text = withVersion(version, getString(R.string.st_update_downloading, itemState.pct))
+                row.bar.visibility = View.VISIBLE
+                row.bar.isIndeterminate = false
+                row.bar.progress = itemState.pct
+            }
+            app.mg4dash.system.UpdateAll.ItemState.Downloaded -> {
+                row.state.text = withVersion(version, getString(R.string.st_upd_downloaded))
+                row.bar.visibility = View.VISIBLE
+                row.bar.isIndeterminate = false
+                row.bar.progress = 100
+            }
+            app.mg4dash.system.UpdateAll.ItemState.Installing -> {
+                row.state.text = withVersion(version, getString(installingRes))
+                row.bar.visibility = View.VISIBLE
+                row.bar.isIndeterminate = true
+            }
+            app.mg4dash.system.UpdateAll.ItemState.Done -> {
+                row.bar.visibility = View.GONE
+                onDone()
+            }
+            is app.mg4dash.system.UpdateAll.ItemState.Failed -> {
+                row.bar.visibility = View.GONE
+                row.state.text = withVersion(version, itemState.message)
+            }
+        }
+    }
+
+    private fun applyBatchFailedItem(
+        row: UpdateRow,
+        version: String?,
+        itemState: app.mg4dash.system.UpdateAll.ItemState?,
+        onDone: () -> Unit,
+        onRestore: () -> Unit,
+    ) {
+        when (itemState) {
+            null -> {}
+            is app.mg4dash.system.UpdateAll.ItemState.Failed -> {
+                row.bar.visibility = View.GONE
+                row.state.text = withVersion(version, itemState.message)
+            }
+            app.mg4dash.system.UpdateAll.ItemState.Done -> {
+                row.bar.visibility = View.GONE
+                onDone()
+            }
+            else -> {
+                row.bar.visibility = View.GONE
+                onRestore()
+            }
+        }
+    }
 
     /** MG4Dash's own line; returns its handle. */
     private fun dashUpdate(upd: LinearLayout, onUpdateChanged: () -> Unit = {}): UpdateEntry {
         val appNew = prefs.raw.getString("upd_new_app", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it) }
         val checked = prefs.raw.getLong("upd_checked_at", 0L) > 0L
-        val (updState, updButton) = updateLine(upd, "MG4Dash", when {
+        val row = updateLine(upd, "MG4Dash", when {
             appNew != null -> updateAvailable(BuildConfig.VERSION_NAME, appNew)
             checked -> getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
             else -> BuildConfig.VERSION_NAME
         }, appNew)
-        diagTouches(updState.parent as View)
-        // Progress of the download and the installation, under the line (the task goes on out of this screen)
-        val updBar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100; visibility = View.GONE
-            progressTintList = android.content.res.ColorStateList.valueOf(color(R.color.text_value))
-        }
-        upd.addView(updBar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(8) })
+        val updState = row.state
+        val updButton = row.button
+        val updBar = row.bar
+        diagTouches(row.card)
         val U = app.mg4dash.system.Updater
         var externalEnabled = true
+        var activeVersion: String? = null
+        var found: app.mg4dash.system.Updater.Release? = null
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 U.state.collect { s ->
-                    U.stateText(this@SettingsActivity, s)?.let { updState.text = it }
+                    if (app.mg4dash.system.UpdateAll.status.value.running) return@collect
+                    U.stateText(this@SettingsActivity, s)?.let { txt ->
+                        updState.text = if (s.busy) withVersion(
+                            activeVersion ?: found?.version ?: prefs.raw.getString("upd_new_app", null)?.takeIf { U.isNewer(it) },
+                            txt,
+                        ) else txt
+                    }
                     updBar.visibility = if (s.busy) View.VISIBLE else View.GONE
                     updBar.isIndeterminate = s !is app.mg4dash.system.Updater.State.Downloading
                     if (s is app.mg4dash.system.Updater.State.Downloading) updBar.progress = s.pct
@@ -747,9 +810,9 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         fun install(r: app.mg4dash.system.Updater.Release) {
+            activeVersion = r.version
             if (!U.start(this, r)) updState.text = getString(if (app.mg4dash.system.InstallGate.allowed(this)) R.string.st_update_busy else R.string.st_update_error)
         }
-        var found: app.mg4dash.system.Updater.Release? = null
         /** Release notes and Install, for a newer version. */
         fun offer(newer: app.mg4dash.system.Updater.Release) {
             val notes = ScrollView(this).apply {
@@ -791,7 +854,7 @@ class SettingsActivity : AppCompatActivity() {
                 val newer = r?.takeIf { U.isNewer(it.version) }
                 found = newer
                 if (!failed) app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, app = r?.version)
-                if (newer != null) updButton.text = getString(R.string.st_upd_install_ver, newer.version)
+                if (newer != null) updButton.text = getString(R.string.st_update_install)
                 updState.text = when {
                     failed -> U.errorText(this@SettingsActivity, error)
                     newer != null -> updateAvailable(BuildConfig.VERSION_NAME, r.version)
@@ -815,6 +878,38 @@ class SettingsActivity : AppCompatActivity() {
                 ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.DASH, "MG4Dash", BuildConfig.VERSION_NAME, it, rel) }
             },
             setEnabled = { en -> externalEnabled = en; updButton.isEnabled = en && !U.state.value.busy },
+            renderBatch = { st ->
+                val restoreDash = {
+                    val newer = found?.version ?: prefs.raw.getString("upd_new_app", null)?.takeIf { U.isNewer(it) }
+                    updState.text = when {
+                        newer != null -> updateAvailable(BuildConfig.VERSION_NAME, newer)
+                        prefs.raw.getLong("upd_checked_at", 0L) > 0L -> getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
+                        else -> BuildConfig.VERSION_NAME
+                    }
+                }
+                when (st) {
+                    is app.mg4dash.system.UpdateAll.Status.Running -> applyBatchItem(
+                        row,
+                        st.versions[app.mg4dash.system.UpdateAll.Target.DASH],
+                        st.items[app.mg4dash.system.UpdateAll.Target.DASH],
+                        R.string.st_update_installing,
+                    ) {
+                        updState.text = getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
+                    }
+                    is app.mg4dash.system.UpdateAll.Status.Failed -> applyBatchFailedItem(
+                        row,
+                        st.versions[app.mg4dash.system.UpdateAll.Target.DASH],
+                        st.items[app.mg4dash.system.UpdateAll.Target.DASH],
+                        onDone = { updState.text = getString(R.string.st_upd_current, BuildConfig.VERSION_NAME) },
+                        onRestore = restoreDash,
+                    )
+                    is app.mg4dash.system.UpdateAll.Status.Done -> {
+                        updBar.visibility = View.GONE
+                        updState.text = getString(R.string.st_upd_current, BuildConfig.VERSION_NAME)
+                    }
+                    is app.mg4dash.system.UpdateAll.Status.Idle -> {}
+                }
+            },
         )
     }
 
@@ -1302,20 +1397,55 @@ class SettingsActivity : AppCompatActivity() {
         app.mg4dash.ui.Windows.show(this, "Charge tests", ScrollView(this).apply { addView(col) })
     }
 
+    private class UpdateRow(
+        val card: LinearLayout,
+        val state: TextView,
+        val button: Button,
+        val bar: android.widget.ProgressBar,
+    )
+
     /**
-     * Name and state on the left; on the right, a button shown only when a newer version is known (the check itself
-     * is one button for all the lines) or when its caller shows it.
+     * Name and state on the left; on the right, a short Install button shown only when a newer version is known
+     * (the check itself is one button for all the lines) or when its caller shows it; inline progress bar below.
      */
-    private fun updateLine(parent: LinearLayout, name: String, state: CharSequence, newVersion: String?): Pair<TextView, Button> {
-        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private fun updateLine(parent: LinearLayout, name: String, state: CharSequence, @Suppress("UNUSED_PARAMETER") newVersion: String?): UpdateRow {
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        text(texts, name, R.color.text_value)
-        val stateView = text(texts, "", R.color.text_title)
-        line.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-        val b = button(newVersion?.let { getString(R.string.st_upd_install_ver, it) } ?: getString(R.string.st_update_install)) {}.apply { visibility = View.GONE }
-        line.addView(b, LinearLayout.LayoutParams(dp(300), -2).apply { leftMargin = dp(16) })
-        parent.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        // An update available (text from [updateAvailable]): the line tinted with the theme's selection colour, a bar
+        texts.addView(TextView(pageContext).apply {
+            text = name
+            setTextColor(color(R.color.text_value))
+            windowTextSize(Rows.SUB_SP)
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
+        })
+        val stateView = TextView(pageContext).apply {
+            setTextColor(color(R.color.text_title))
+            windowTextSize(Rows.SUB_SP)
+            setPadding(0, dp(1), 0, 0)
+            includeFontPadding = false
+        }
+        texts.addView(stateView)
+        topRow.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        val b = button(getString(R.string.st_update_install)) {}.apply {
+            visibility = View.GONE
+            maxLines = 1
+            minHeight = dp(44)
+            minWidth = dp(140)
+            setPadding(dp(18), dp(4), dp(18), dp(4))
+        }
+        topRow.addView(b, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(12) })
+        card.addView(topRow, LinearLayout.LayoutParams(-1, -2))
+        val accent = TypedValue().also { theme.resolveAttribute(R.attr.mgSelect, it, true) }.data
+        val bar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            visibility = View.GONE
+            progressTintList = android.content.res.ColorStateList.valueOf(accent)
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(accent)
+        }
+        card.addView(bar, LinearLayout.LayoutParams(-1, dp(6)).apply { topMargin = dp(6) })
+        parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        // An update available (text from [updateAvailable]): the card tinted with the theme's selection colour, a bar
         // on its left and the button as the OUI toggles; back to plain as soon as the state says something else
         val plainBg = b.background; val plainText = b.textColors
         stateView.addTextChangedListener(object : android.text.TextWatcher {
@@ -1323,21 +1453,21 @@ class SettingsActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
                 val on = (stateView.text as? android.text.Spanned)?.getSpans(0, stateView.text.length, NewMark::class.java)?.isNotEmpty() == true
-                markAvailable(line, b, on, plainBg, plainText)
+                markAvailable(card, b, on, plainBg, plainText)
             }
         })
         stateView.text = state
-        return stateView to b
+        return UpdateRow(card, stateView, b, bar)
     }
 
     /** Marks an update available text, for [updateLine]. */
     private class NewMark
 
-    /** "Update available - current → new", the arrow larger, marked for [updateLine]'s highlight. */
+    /** Compact "current → new", the arrow larger, marked for [updateLine]'s highlight. */
     private fun updateAvailable(current: String, newer: String): CharSequence {
-        val s = android.text.SpannableString(getString(R.string.st_upd_new, current, newer))
+        val s = android.text.SpannableString("$current → $newer")
         val arrow = s.indexOf('→')
-        if (arrow >= 0) s.setSpan(android.text.style.RelativeSizeSpan(1.5f), arrow, arrow + 1, 0)
+        if (arrow >= 0) s.setSpan(android.text.style.RelativeSizeSpan(1.25f), arrow, arrow + 1, 0)
         s.setSpan(NewMark(), 0, s.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         return s
     }
@@ -1351,7 +1481,7 @@ class SettingsActivity : AppCompatActivity() {
             line.background = android.graphics.drawable.LayerDrawable(arrayOf(tint, bar)).apply {
                 setLayerSize(1, dp(4), -1); setLayerGravity(1, Gravity.START or Gravity.FILL_VERTICAL)
             }
-            line.setPadding(dp(16), dp(8), dp(8), dp(8))
+            line.setPadding(dp(12), dp(6), dp(8), dp(6))
             b.setBackgroundResource(R.drawable.bg_chip); b.isSelected = true
             b.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, R.color.chip_text))
         } else {
@@ -1377,7 +1507,10 @@ class SettingsActivity : AppCompatActivity() {
             aaNew != null && app.mg4dash.system.Updater.isNewer(aaNew, cur!!) -> updateAvailable(cur!!, aaNew)
             else -> cur!!
         }
-        val (state, button) = updateLine(parent, A.NAME, stateText(), aaNew)
+        val row = updateLine(parent, A.NAME, stateText(), aaNew)
+        val state = row.state
+        val button = row.button
+        val bar = row.bar
         fun showState() { state.text = stateText() }
         if (cur == null) return null
         /**
@@ -1410,14 +1543,29 @@ class SettingsActivity : AppCompatActivity() {
                         lifecycleScope.launch {
                             try {
                                 val apk = withContext(Dispatchers.IO) {
-                                    A.download(this@SettingsActivity, r) { pct -> runOnUiThread { state.text = getString(R.string.st_update_downloading, pct) } }
+                                    A.download(this@SettingsActivity, r) { pct ->
+                                        runOnUiThread {
+                                            state.text = withVersion(r.version, getString(R.string.st_update_downloading, pct))
+                                            bar.visibility = View.VISIBLE
+                                            bar.isIndeterminate = false
+                                            bar.progress = pct
+                                        }
+                                    }
                                 }
                                 // Maintenance mode turned on during the download: not installed
-                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { release(); state.text = getString(R.string.valet_banner_title); return@launch }
-                                state.text = getString(R.string.st_aa_installing)
+                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) {
+                                    release()
+                                    bar.visibility = View.GONE
+                                    state.text = getString(R.string.valet_banner_title)
+                                    return@launch
+                                }
+                                state.text = withVersion(r.version, getString(R.string.st_aa_installing))
+                                bar.visibility = View.VISIBLE
+                                bar.isIndeterminate = true
                                 A.listener = { ok ->
                                     A.listener = null
                                     runOnUiThread {
+                                        bar.visibility = View.GONE
                                         cur = A.installedVersion(this@SettingsActivity) ?: cur
                                         showState()
                                         if (!isFinishing) app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update),
@@ -1428,6 +1576,7 @@ class SettingsActivity : AppCompatActivity() {
                             } catch (e: Exception) {
                                 Log.w("Update", "${A.NAME}: ${e.message}")
                                 release()
+                                bar.visibility = View.GONE
                                 state.text = getString(R.string.st_update_error)
                             }
                         }
@@ -1446,7 +1595,7 @@ class SettingsActivity : AppCompatActivity() {
                 found = r
                 cur = A.installedVersion(this@SettingsActivity) ?: cur
                 app.mg4dash.ui.UpdatePrompt.remember(this@SettingsActivity, aa = r.version)
-                button.text = getString(R.string.st_upd_install_ver, r.version)
+                button.text = getString(R.string.st_update_install)
                 showState()
                 onUpdateChanged()
                 if (offerIt && app.mg4dash.system.Updater.isNewer(r.version, cur!!) && !isFinishing) offer(r)
@@ -1462,6 +1611,30 @@ class SettingsActivity : AppCompatActivity() {
                 ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.LINK, A.NAME, c, it, rel) }
             },
             setEnabled = { button.isEnabled = it },
+            renderBatch = { st ->
+                val refreshCur = {
+                    cur = A.installedVersion(this@SettingsActivity) ?: cur
+                    state.text = getString(R.string.st_upd_current, cur ?: "")
+                }
+                when (st) {
+                    is app.mg4dash.system.UpdateAll.Status.Running -> applyBatchItem(
+                        row,
+                        st.versions[app.mg4dash.system.UpdateAll.Target.LINK],
+                        st.items[app.mg4dash.system.UpdateAll.Target.LINK],
+                        R.string.st_aa_installing,
+                        refreshCur,
+                    )
+                    is app.mg4dash.system.UpdateAll.Status.Failed -> applyBatchFailedItem(
+                        row,
+                        st.versions[app.mg4dash.system.UpdateAll.Target.LINK],
+                        st.items[app.mg4dash.system.UpdateAll.Target.LINK],
+                        onDone = refreshCur,
+                        onRestore = { showState() },
+                    )
+                    is app.mg4dash.system.UpdateAll.Status.Done -> { bar.visibility = View.GONE; refreshCur() }
+                    is app.mg4dash.system.UpdateAll.Status.Idle -> {}
+                }
+            },
         )
     }
 
@@ -1491,9 +1664,12 @@ class SettingsActivity : AppCompatActivity() {
         // A firmware tested from some version on (SWI68, SWI133), nothing looked up yet: as elsewhere, the check then decides
         var anyway = blocker == null && !validated && !installed && !(R2.firmwareTested && rdNew == null)
         val how = getString(if (R2.firmwareTested) R.string.st_rd_version_unconfirmed else R.string.st_rd_not_validated_how)
-        val (state, rdButton) = updateLine(parent, "MG4Radio",
+        val row = updateLine(parent, "MG4Radio",
             blocker?.let { getString(it) } ?: if (anyway) how else stateText(),
             rdNew.takeIf { blocker == null && !anyway })
+        val state = row.state
+        val rdButton = row.button
+        val bar = row.bar
         fun showState() { state.text = stateText() }
         if (blocker != null) return null
         if (anyway) { rdButton.text = getString(R.string.st_rd_install_anyway); rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
@@ -1526,7 +1702,7 @@ class SettingsActivity : AppCompatActivity() {
                     onUpdateChanged()
                     return@launch
                 }
-                rdButton.text = getString(R.string.st_upd_install_ver, r.version)
+                rdButton.text = getString(R.string.st_update_install)
                 if (cur == null) { rdButton.tag = ALWAYS; rdButton.visibility = View.VISIBLE }
                 state.text = if (cur == null) (if (R2.installed(this@SettingsActivity)) getString(R.string.st_rd_unknown) else getString(R.string.st_upd_none_new, r.version)) else updateAvailable(cur, r.version)
                 onUpdateChanged()
@@ -1541,13 +1717,27 @@ class SettingsActivity : AppCompatActivity() {
                         lifecycleScope.launch {
                             try {
                                 val apk = withContext(Dispatchers.IO) {
-                                    R2.download(this@SettingsActivity, r) { pct -> runOnUiThread { state.text = getString(R.string.st_update_downloading, pct) } }
+                                    R2.download(this@SettingsActivity, r) { pct ->
+                                        runOnUiThread {
+                                            state.text = withVersion(r.version, getString(R.string.st_update_downloading, pct))
+                                            bar.visibility = View.VISIBLE
+                                            bar.isIndeterminate = false
+                                            bar.progress = pct
+                                        }
+                                    }
                                 }
-                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) { state.text = getString(R.string.valet_banner_title); return@launch }
-                                state.text = getString(R.string.st_rd_installing)
+                                if (!app.mg4dash.system.InstallGate.allowed(this@SettingsActivity)) {
+                                    bar.visibility = View.GONE
+                                    state.text = getString(R.string.valet_banner_title)
+                                    return@launch
+                                }
+                                state.text = withVersion(r.version, getString(R.string.st_rd_installing))
+                                bar.visibility = View.VISIBLE
+                                bar.isIndeterminate = true
                                 R2.listener = { ok ->
                                     R2.listener = null
                                     runOnUiThread {
+                                        bar.visibility = View.GONE
                                         showState()
                                         if (!isFinishing) app.mg4dash.ui.Windows.show(this@SettingsActivity, getString(R.string.st_update),
                                             app.mg4dash.ui.Windows.message(this@SettingsActivity, getString(if (ok) R.string.st_rd_done else R.string.st_update_error)), widthDp = 760)
@@ -1556,6 +1746,7 @@ class SettingsActivity : AppCompatActivity() {
                                 withContext(Dispatchers.IO) { R2.install(this@SettingsActivity, apk, r.version) }
                             } catch (e: Exception) {
                                 Log.w("Update", "Radio Dash: ${e.message}")
+                                bar.visibility = View.GONE
                                 state.text = getString(R.string.st_update_error)
                             }
                         }
@@ -1580,6 +1771,30 @@ class SettingsActivity : AppCompatActivity() {
                 ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.RADIO, "MG4Radio", c, it, rel) }
             },
             setEnabled = { rdButton.isEnabled = it },
+            renderBatch = { st ->
+                val refreshCur = {
+                    val v = R2.installedVersion(this@SettingsActivity)
+                    state.text = if (v != null) getString(R.string.st_upd_current, v) else stateText()
+                }
+                when (st) {
+                    is app.mg4dash.system.UpdateAll.Status.Running -> applyBatchItem(
+                        row,
+                        st.versions[app.mg4dash.system.UpdateAll.Target.RADIO],
+                        st.items[app.mg4dash.system.UpdateAll.Target.RADIO],
+                        R.string.st_rd_installing,
+                        refreshCur,
+                    )
+                    is app.mg4dash.system.UpdateAll.Status.Failed -> applyBatchFailedItem(
+                        row,
+                        st.versions[app.mg4dash.system.UpdateAll.Target.RADIO],
+                        st.items[app.mg4dash.system.UpdateAll.Target.RADIO],
+                        onDone = refreshCur,
+                        onRestore = { showState() },
+                    )
+                    is app.mg4dash.system.UpdateAll.Status.Done -> { bar.visibility = View.GONE; refreshCur() }
+                    is app.mg4dash.system.UpdateAll.Status.Idle -> {}
+                }
+            },
         )
     }
 
@@ -2043,14 +2258,18 @@ class SettingsActivity : AppCompatActivity() {
         box.removeAllViews()
         val on = we.installed(this)
         fun major(v: String?) = v?.substringBefore('.') ?: "?"
-        val (state, b) = updateLine(box, getString(R.string.st_web_engine_name), message ?: if (on)
+        val row = updateLine(box, getString(R.string.st_web_engine_name), message ?: if (on)
             getString(R.string.st_web_engine_state_on, major(we.current(this)))
         else getString(R.string.st_web_engine_state_orig, major(we.current(this)), major(we.VERSION), we.SIZE / 1_000_000), null)
+        val state = row.state
+        val b = row.button
+        val bar = row.bar
         b.text = if (on) getString(R.string.st_web_engine_revert) else getString(R.string.st_upd_install_ver, major(we.VERSION))
         b.tag = ALWAYS; b.visibility = View.VISIBLE
         var busy = false
         fun finished(ok: Boolean) {
             busy = false
+            bar.visibility = View.GONE
             if (!ok) { state.text = getString(R.string.st_update_error); return }
             // Installed: says so; taken off: the line shows the car's own engine again
             webEngineRows(box, if (we.installed(this)) getString(R.string.st_web_engine_done) else null)
@@ -2060,6 +2279,8 @@ class SettingsActivity : AppCompatActivity() {
             if (why == null) { finished(true); return }
             // No answer yet: the install may still end, so no second one is started meanwhile
             busy = why == app.mg4dash.system.WebEngine.Failure.NoAnswer
+            bar.visibility = if (busy) View.VISIBLE else View.GONE
+            if (busy) bar.isIndeterminate = true
             state.text = when (why) {
                 is app.mg4dash.system.WebEngine.Failure.Space -> getString(R.string.st_web_engine_space, why.needMb, why.freeMb)
                 is app.mg4dash.system.WebEngine.Failure.Refused -> getString(R.string.st_web_engine_refused, why.message)
@@ -2072,7 +2293,7 @@ class SettingsActivity : AppCompatActivity() {
             if (busy) return@setOnClickListener
             if (on) {
                 app.mg4dash.ui.Windows.confirm(this, getString(R.string.st_web_engine_revert_ok), getString(R.string.st_web_engine_revert_confirm), getString(R.string.st_web_engine_revert_ok), danger = false) {
-                    busy = true; we.revert(this) { finished(it) }
+                    busy = true; bar.visibility = View.VISIBLE; bar.isIndeterminate = true; we.revert(this) { finished(it) }
                 }
                 return@setOnClickListener
             }
@@ -2082,8 +2303,17 @@ class SettingsActivity : AppCompatActivity() {
                     we.install(this, { step, pct ->
                         runOnUiThread {
                             state.text = when (step) {
-                                app.mg4dash.system.WebEngine.Step.DOWNLOAD -> getString(R.string.st_update_downloading, pct)
-                                app.mg4dash.system.WebEngine.Step.INSTALL -> getString(R.string.st_update_installing)
+                                app.mg4dash.system.WebEngine.Step.DOWNLOAD -> {
+                                    bar.visibility = View.VISIBLE
+                                    bar.isIndeterminate = false
+                                    bar.progress = pct
+                                    withVersion(major(we.VERSION), getString(R.string.st_update_downloading, pct))
+                                }
+                                app.mg4dash.system.WebEngine.Step.INSTALL -> {
+                                    bar.visibility = View.VISIBLE
+                                    bar.isIndeterminate = true
+                                    withVersion(major(we.VERSION), getString(R.string.st_update_installing))
+                                }
                             }
                         }
                     }) { installed(it) }

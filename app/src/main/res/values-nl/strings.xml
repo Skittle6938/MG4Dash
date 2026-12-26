@@ -2083,5 +2083,7 @@
     <string name="st_upd_all_progress">%1$d/%2$d · %3$s · %4$s</string>
     <string name="st_upd_all_done">Alle apps bijgewerkt.</string>
     <string name="st_upd_all_failed">%1$s mislukt: %2$s (reeks gestopt)</string>
+    <string name="st_upd_queued">Wachten…</string>
+    <string name="st_upd_downloaded">Gedownload · wacht</string>
     <string name="st_layout_radio">Radio</string>
 </resources>
