@@ -15,6 +15,11 @@ fun TextView.put(value: CharSequence?) {
     if (!TextUtils.equals(text, value ?: "")) text = value
 }
 
+/** Text colour, only if it changed. */
+fun TextView.putColor(color: Int) {
+    if (currentTextColor != color) setTextColor(color)
+}
+
 /** Image, only if it changed; to use for all writes to this view. */
 fun ImageView.putImage(res: Int) {
     if (getTag(R.id.tag_shown_image) == res) return

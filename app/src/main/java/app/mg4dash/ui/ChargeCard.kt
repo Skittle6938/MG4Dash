@@ -30,11 +30,11 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     /** Each text's size at full scale: first, the texts below fill it while they are built. */
     private val sizes = mutableMapOf<TextView, Float>()
     private val dot = View(a)
-    private val kindText = text(15f, R.color.text_sub).apply { titleSpacing = .14f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+    private val kindText = text(15f, R.color.text_sub).apply { titleSpacing = .14f; typeface = app.mg4dash.ui.Fonts.medium }
     private val price = chip(a.getString(R.string.chg_price_ask), R.color.accent_action)
     private val action = TextView(a).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); gravity = Gravity.CENTER; titleSpacing = .06f; isSingleLine = true
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
         background = GradientDrawable().apply { corners(a, dp(14f)) }
         setPadding(dp(24f).toInt(), 0, dp(24f).toInt(), 0)
         minWidth = dp(150f).toInt()
@@ -66,7 +66,7 @@ class ChargeCard(private val a: Activity) : FrameLayout(a) {
     private fun chip(label: String, color: Int) = TextView(a).apply {
         text = label; setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); setTextColor(col(color)); gravity = Gravity.CENTER
         titleSpacing = .06f; isSingleLine = true
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
         background = GradientDrawable().apply { setColor(col(R.color.button_idle)); corners(a, dp(12f)); edge(a, 1, col(R.color.panel_border)) }
         setPadding(dp(14f).toInt(), 0, dp(14f).toInt(), 0)
         sizes[this] = 15f

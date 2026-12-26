@@ -45,6 +45,8 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
     private val usbA = UsbPort(activity, "A").also { addView(it, LayoutParams(sz(33), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) }) }
     private val usbC = UsbPort(activity, "C").also { addView(it, LayoutParams(sz(33), sz(ICON_DP + GROW_DP)).apply { leftMargin = sz(GAP_DP) }) }
     private var last: StatusMonitor.Connections? = null
+    private var lastChoices: Triple<Set<String>, Set<String>, Set<String>>? = null
+    private var phoneFramed: Boolean? = null
     private var panelClosedAt = 0L
     private var closingByTimeout = false
     internal var panel: PopupWindow? = null; private set
@@ -150,8 +152,13 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
         if (visibility != View.VISIBLE) dismissPanel()
     }
 
+    private fun choicesSnapshot() = Triple(prefs.hiddenSimpleIcons, prefs.hiddenConnectionIcons, prefs.shownUsbPorts)
+
     private fun show(c: StatusMonitor.Connections) {
+        val choices = choicesSnapshot()
+        if (c == last && choices == lastChoices) return
         last = c
+        lastChoices = choices
         fun tint(v: ImageView, on: Boolean) = v.putTint(color(if (on) R.color.accent_action else R.color.text_disabled))
         tint(bt, c.btConnected)
         usbA.on = c.usbA; usbC.on = c.usbC
@@ -196,12 +203,19 @@ class ConnectionRow(private val activity: Activity, private val large: Boolean =
         set(signal, KEY_CAR_NET, c?.signalLevel != null, active = (c?.signalLevel ?: 0) > 0)
         val framed = phoneSignal.visibility == View.VISIBLE
         val anyPhone = framed || phoneBattery.visibility == View.VISIBLE
-        phoneGroup.visibility = if (anyPhone) View.VISIBLE else View.GONE
-        phoneGroup.background = if (framed) android.graphics.drawable.GradientDrawable().apply {
-            corners(activity, dp(9).toFloat()); if (Soft.on(activity)) setColor(color(R.color.button_idle)); edge(activity, (1.5f * d).toInt().coerceAtLeast(2), color(R.color.panel_border))
-        } else null
-        phoneGroup.setPadding(if (framed) dp(8) else 0, 0, if (framed) dp(8) else 0, 0)
-        (phoneSignal.layoutParams as LayoutParams).leftMargin = if (phoneBattery.visibility == View.VISIBLE) dp(8) else 0
+        val phoneVis = if (anyPhone) View.VISIBLE else View.GONE
+        if (phoneGroup.visibility != phoneVis) phoneGroup.visibility = phoneVis
+        if (framed != phoneFramed) {
+            phoneFramed = framed
+            phoneGroup.background = if (framed) android.graphics.drawable.GradientDrawable().apply {
+                corners(activity, dp(9).toFloat()); if (Soft.on(activity)) setColor(color(R.color.button_idle)); edge(activity, (1.5f * d).toInt().coerceAtLeast(2), color(R.color.panel_border))
+            } else null
+            phoneGroup.setPadding(if (framed) dp(8) else 0, 0, if (framed) dp(8) else 0, 0)
+        }
+        val sigMargin = if (phoneBattery.visibility == View.VISIBLE) dp(8) else 0
+        (phoneSignal.layoutParams as LayoutParams).let { lp ->
+            if (lp.leftMargin != sigMargin) { lp.leftMargin = sigMargin; phoneSignal.layoutParams = lp }
+        }
     }
 
     /** Long press: one yes / no button per icon. The panel keeps showing everything. */

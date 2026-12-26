@@ -140,12 +140,16 @@ open class LauncherApp : Application() {
         Thread({ app.mg4dash.system.ConnectionToggle.restore(this) }, "connection-restore").start()
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
-                if (!BuildConfig.MOCK && i.data?.schemeSpecificPart != c.packageName)
-                    Thread({ app.mg4dash.system.BootScreenGuard.apply(c, "${i.data?.schemeSpecificPart} ${i.action?.substringAfterLast('.')}") }, "boot-screen").start()
+                val pkg = i.data?.schemeSpecificPart
+                if (pkg == app.mg4dash.system.RadioDashUpdater.PKG) app.mg4dash.system.RadioDashUpdater.invalidateCache()
+                if (pkg == app.mg4dash.system.WebEngine.PKG) app.mg4dash.system.WebEngine.invalidateCache()
+                if (!BuildConfig.MOCK && pkg != c.packageName)
+                    Thread({ app.mg4dash.system.BootScreenGuard.apply(c, "$pkg ${i.action?.substringAfterLast('.')}") }, "boot-screen").start()
             }
         }, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_PACKAGE_REMOVED); addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
-            addAction(android.content.Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package")
+            addAction(android.content.Intent.ACTION_PACKAGE_CHANGED); addAction(android.content.Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
         })
         app.mg4dash.system.StartTimes.mark("log, language, crash guard, radio")
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.on(this)) { startMaintenance(); return }

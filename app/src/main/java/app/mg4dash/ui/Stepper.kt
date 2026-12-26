@@ -32,7 +32,7 @@ class Stepper(
     private fun dp(v: Int) = (v * d).toInt()
     private val value = TextView(viewContext).apply {
         gravity = Gravity.CENTER; windowTextSize(Rows.VALUE_SP); setTextColor(Themes.select(a))
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
         minWidth = dp(valueMinDp); setPadding(dp(8), 0, dp(8), 0); Rows.touchable(this)
         setOnClickListener { type() }
     }

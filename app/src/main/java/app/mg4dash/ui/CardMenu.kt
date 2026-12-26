@@ -36,7 +36,7 @@ object CardMenu {
                 addView(TextView(activity).apply {
                     text = row.title; windowTextSize(20f); maxLines = 1
                     setTextColor(if (row.on) sel else Themes.color(activity, R.color.text_value))
-                    if (row.on) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                    if (row.on) typeface = app.mg4dash.ui.Fonts.medium
                 })
                 if (row.detail != null) addView(TextView(activity).apply {
                     text = row.detail; setTextColor(sub); windowTextSize(15f); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE

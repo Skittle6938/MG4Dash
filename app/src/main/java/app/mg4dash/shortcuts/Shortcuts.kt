@@ -277,7 +277,7 @@ object Shortcuts {
         private val round = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = app.mg4dash.ui.Themes.color(context, R.color.lit) or 0xFF000000.toInt() }
         private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = app.mg4dash.ui.Soft.onLit(context, app.mg4dash.ui.Themes.color(context, R.color.panel) or 0xFF000000.toInt()); textAlign = android.graphics.Paint.Align.CENTER
-            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
         }
         override fun draw(c: android.graphics.Canvas) {
             val b = bounds; val r = minOf(b.width(), b.height()) / 2f

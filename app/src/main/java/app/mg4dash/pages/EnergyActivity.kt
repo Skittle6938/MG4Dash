@@ -25,6 +25,7 @@ import app.mg4dash.ui.Themes
 import app.mg4dash.ui.caps
 import app.mg4dash.ui.corners
 import app.mg4dash.ui.edge
+import app.mg4dash.ui.put
 import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -91,6 +92,21 @@ class EnergyActivity : PageActivity() {
     private lateinit var chartNote: TextView
 
     private lateinit var energyCar: app.mg4dash.showroom.EnergyCar
+
+    override fun onResume() {
+        super.onResume()
+        if (closedForMaintenance || Themes.changing) return
+        if (::energyCar.isInitialized) {
+            val look = app.mg4dash.showroom.CarLook(this)
+            val newWheel = look.wheel
+            val newBody = look.version.body
+            if (energyCar.wheel != newWheel || energyCar.body != newBody) {
+                energyCar.wheel = newWheel
+                energyCar.body = newBody
+                energyCar.invalidate()
+            }
+        }
+    }
     private lateinit var heatLine: android.view.View
     private lateinit var v2lBanner: TextView
     private lateinit var v2lBox: LinearLayout
@@ -384,9 +400,21 @@ class EnergyActivity : PageActivity() {
     }
     private fun updateBattery() {
         val bc = app.mg4dash.energy.BatteryCapacity
-        bc.apply(this)
-        val health = bc.health(this)?.let { String.format(Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
-        batteryButton.text = getString(R.string.simple_soh, health)
+        fun paintHealth(): String {
+            val health = bc.health(this)?.let { String.format(Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
+            val text = getString(R.string.simple_soh, health)
+            batteryButton.put(text)
+            return health
+        }
+        val shown = paintHealth()
+        val appCtx = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) {
+            bc.apply(appCtx)
+            val after = bc.health(appCtx)?.let { String.format(Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
+            if (after != shown) withContext(Dispatchers.Main) {
+                if (!isFinishing && !isDestroyed) paintHealth()
+            }
+        }
     }
 
     private fun simpleConsumption(): View {
@@ -536,12 +564,23 @@ class EnergyActivity : PageActivity() {
         }
         fun showBattery() {
             val bc = app.mg4dash.energy.BatteryCapacity
-            bc.apply(this)
-            val h = bc.health(this)?.let { String.format(java.util.Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
-            val txt = getString(R.string.en_battery_header, h) + " · " + getString(R.string.en_health) + "   |   "
-            val all = android.text.SpannableString(txt + getString(R.string.en_battery_settings) + " ›")
-            all.setSpan(android.text.style.ForegroundColorSpan(kit.color(R.color.accent_action)), txt.length, all.length, 0)
-            batteryHint.text = all
+            fun paintHint(): String {
+                val h = bc.health(this)?.let { String.format(java.util.Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
+                val txt = getString(R.string.en_battery_header, h) + " · " + getString(R.string.en_health) + "   |   "
+                val all = android.text.SpannableString(txt + getString(R.string.en_battery_settings) + " ›")
+                all.setSpan(android.text.style.ForegroundColorSpan(kit.color(R.color.accent_action)), txt.length, all.length, 0)
+                batteryHint.text = all
+                return h
+            }
+            val shown = paintHint()
+            val appCtx = applicationContext
+            lifecycleScope.launch(Dispatchers.IO) {
+                bc.apply(appCtx)
+                val after = bc.health(appCtx)?.let { String.format(java.util.Locale.getDefault(), "%.0f %%", it.percent) } ?: "—"
+                if (after != shown) withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) paintHint()
+                }
+            }
         }
         showBattery()
         batteryHint.setOnClickListener { app.mg4dash.cards.CardWindows.battery(this) { showBattery(); carScaleTitles() } }
@@ -673,7 +712,7 @@ class EnergyActivity : PageActivity() {
             setOnClickListener { app.mg4dash.ui.ChargeCard.open(this@EnergyActivity) }
         }
         val txt = kit.column()
-        liveTitle = kit.text("", 16f).apply { titleSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        liveTitle = kit.text("", 16f).apply { titleSpacing = .12f; typeface = app.mg4dash.ui.Fonts.medium }
         liveKw = kit.text("", 30f)
         liveSub = kit.text("", 18f, R.color.text_sub)
         txt.addView(liveTitle); txt.addView(liveKw, kit.lp(-2, -2, t = 4)); txt.addView(liveSub, kit.lp(-2, -2, t = 2))
@@ -994,9 +1033,9 @@ class EnergyActivity : PageActivity() {
     }
 
     override fun render(s: VehicleState) {
-        soc.text = VehicleState.socLabel(s) ?: "—"
-        range.text = s.rangeKm?.let { app.mg4dash.system.Units.distText(this, it.toFloat()) } ?: "—"
-        status.text = VehicleState.chargeStatusLabel(s.chargeStatus)
+        soc.put(VehicleState.socLabel(s) ?: "—")
+        range.put(s.rangeKm?.let { app.mg4dash.system.Units.distText(this, it.toFloat()) } ?: "—")
+        status.put(VehicleState.chargeStatusLabel(s.chargeStatus))
         val pct = s.batteryPercent
         val discharge = VehicleState.isDischargeMode(s.chargeStatus)
         status.setTextColor(when {
@@ -1004,7 +1043,7 @@ class EnergyActivity : PageActivity() {
             VehicleState.isCharging(s.chargeStatus) -> Themes.energy(this)
             else -> kit.color(R.color.text_sub)
         })
-        action.text = mainActionLabel(s)
+        action.put(mainActionLabel(s))
         action.isEnabled = VehicleState.isPlugged(s.chargeStatus)
         // Charge current meaningless in V2L: the limit comes from the adapter's resistor (#81)
         val currentShown = if (VehicleState.isDischargeMode(s.chargeStatus)) android.view.View.GONE else android.view.View.VISIBLE
@@ -1022,9 +1061,9 @@ class EnergyActivity : PageActivity() {
         }
         v2lAction.visibility = if (CarBridge.chargeControl) android.view.View.VISIBLE else android.view.View.INVISIBLE
         action.isSelected = VehicleState.isChargingActive(s) || VehicleState.isDischarging(s)
-        v2lStatus.text = if (discharge) VehicleState.chargeStatusLabel(s.chargeStatus) +
+        v2lStatus.put(if (discharge) VehicleState.chargeStatusLabel(s.chargeStatus) +
             (s.dischargeRemainMin?.takeIf { it in 1..6000 }?.let { getString(R.string.en_remaining, it / 60, it % 60) } ?: "")
-        else getString(R.string.en_plug_v2l)
+        else getString(R.string.en_plug_v2l))
         v2lAction.isEnabled = discharge
         paintV2l(s)
         energyCar.soc = app.mg4dash.system.TrueSocStore.shown(s) ?: 0f

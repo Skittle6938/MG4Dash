@@ -34,6 +34,8 @@ object TrueSocStore {
     @Volatile var on: Boolean = false; private set
     @Volatile private var started = false
     private var lastWrite = 0L
+    private var dirty = false
+    private val lastVoltAt = LongArray(TrueSoc.BANDS)
 
     /** At start: the bands read back, the table made, the option read, the key brought up to date. */
     fun start(c: Context) {
@@ -68,20 +70,42 @@ object TrueSocStore {
     /** One second driven (EnergyMonitor, as for the capacity): at the car's [soc], [kwh] out, [drop] %, [tenth]. */
     fun drove(c: Context, soc: Float, kwh: Float, drop: Float, tenth: Boolean) {
         if (Maintenance.blocks(c, TAG)) return
-        synchronized(this) { load(c).add(soc, kwh, drop, tenth, System.currentTimeMillis()) }
+        synchronized(this) {
+            val b = load(c)
+            val before = b.updated
+            b.add(soc, kwh, drop, tenth, System.currentTimeMillis())
+            if (b.updated != before) dirty = true
+        }
     }
 
     /** One voltage reading while driving or parked (not charging), at the car's [soc]. */
     fun voltage(c: Context, soc: Float, volts: Float, amps: Float) {
         if (Maintenance.blocks(c, TAG)) return
-        synchronized(this) { load(c).volt(soc, volts, amps, System.currentTimeMillis()) }
+        if (!soc.isFinite() || !volts.isFinite() || !amps.isFinite() || Math.abs(amps) >= TrueSoc.LOW_AMPS || volts !in 250f..500f) return
+        val now = System.currentTimeMillis()
+        synchronized(this) {
+            val b = load(c)
+            val idx = TrueSoc.band(soc)
+            val count = b.readings[idx]
+            if (count >= TrueSoc.MIN_VOLT_READINGS && now - lastVoltAt[idx] in 0L until 30_000L) return
+            val before = b.readings[idx]
+            b.volt(soc, volts, amps, now)
+            if (b.readings[idx] != before) {
+                lastVoltAt[idx] = now
+                dirty = true
+            }
+        }
     }
 
     /** With the data written every 30 s: the bands into that write, the table again, the key if it must be. */
     fun save(c: Context, e: android.content.SharedPreferences.Editor) {
         if (Maintenance.blocks(c, TAG)) return
         val b = bins ?: return
-        e.putString(DATA, synchronized(this) { b.encode() })
+        val encoded = synchronized(this) {
+            if (!dirty) null
+            else b.encode().also { dirty = false }
+        }
+        if (encoded != null) e.putString(DATA, encoded)
         recompute(c)
         sync(c)
     }
@@ -97,7 +121,7 @@ object TrueSocStore {
     /** The table learnt again from nothing (details page, after a confirmation). */
     fun reset(c: Context) {
         if (Maintenance.blocks(c, TAG)) return
-        synchronized(this) { load(c).clear() }
+        synchronized(this) { load(c).clear(); dirty = false; lastVoltAt.fill(0L) }
         DataFiles.live(c).edit().remove(DATA).apply()
         recompute(c)
         Log.i(TAG, "table reset")
@@ -150,7 +174,9 @@ object TrueSocStore {
         "shared=${TrueSoc.keyText(on, shared).substringAfterLast(';')} learnt=${TrueSoc.keyText(on, table).substringAfterLast(';')}"
 
     /** Tests: back to nothing known. */
-    internal fun forTests(onValue: Boolean = false, t: FloatArray = TrueSoc.IDENTITY) { on = onValue; table = t; shared = t; bins = null; started = false; lastWrite = 0L }
+    internal fun forTests(onValue: Boolean = false, t: FloatArray = TrueSoc.IDENTITY) {
+        on = onValue; table = t; shared = t; bins = null; started = false; lastWrite = 0L; dirty = false; lastVoltAt.fill(0L)
+    }
 
     /** Tests: the learnt table moved (as a save would), the key left alone. */
     internal fun learntForTests(t: FloatArray) { table = t }

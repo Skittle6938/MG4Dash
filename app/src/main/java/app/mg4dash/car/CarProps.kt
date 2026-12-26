@@ -59,8 +59,19 @@ object CarProps {
 
     @Volatile private var car: Any? = null
     @Volatile private var cpm: Any? = null
+    @Volatile private var mGetInt: java.lang.reflect.Method? = null
+    @Volatile private var mGetFloat: java.lang.reflect.Method? = null
+    @Volatile private var mGetBool: java.lang.reflect.Method? = null
+    @Volatile private var mGetProp: java.lang.reflect.Method? = null
+    @Volatile private var mPropVal: java.lang.reflect.Method? = null
+    @Volatile private var mSetInt: java.lang.reflect.Method? = null
+    @Volatile private var mSetFloat: java.lang.reflect.Method? = null
+    private val RHD_UNSET = Any()
+    @Volatile private var rhdCache: Any? = RHD_UNSET
     private var appContext: Context? = null
     private val mock = mutableMapOf<Int, Number>()
+
+    internal fun clearRhdForTest() { rhdCache = RHD_UNSET }
 
     fun start(context: Context) {
         if (app.mg4dash.system.Maintenance.blocks(context, "CarProps")) return
@@ -75,7 +86,12 @@ object CarProps {
             val carClass = Class.forName("android.car.Car")
             val conn = object : ServiceConnection {
                 override fun onServiceConnected(name: ComponentName?, service: IBinder?) { resolve(carClass) }
-                override fun onServiceDisconnected(name: ComponentName?) { cpm = null }
+                override fun onServiceDisconnected(name: ComponentName?) {
+                    cpm = null
+                    mGetInt = null; mGetFloat = null; mGetBool = null
+                    mGetProp = null; mPropVal = null; mSetInt = null; mSetFloat = null
+                    if (rhdCache == null) rhdCache = RHD_UNSET
+                }
             }
             val c = carClass.getMethod("createCar", Context::class.java, ServiceConnection::class.java).invoke(null, ctx, conn)
             car = c
@@ -89,7 +105,20 @@ object CarProps {
     private fun resolve(carClass: Class<*>) {
         try {
             val svc = carClass.getField("PROPERTY_SERVICE").get(null) as String
-            cpm = carClass.getMethod("getCarManager", String::class.java).invoke(car, svc)
+            val m = carClass.getMethod("getCarManager", String::class.java).invoke(car, svc)
+            if (m != null) {
+                val cls = m.javaClass
+                val ip = Int::class.javaPrimitiveType
+                val fp = Float::class.javaPrimitiveType
+                mGetInt = runCatching { cls.getMethod("getIntProperty", ip, ip) }.getOrNull()
+                mGetFloat = runCatching { cls.getMethod("getFloatProperty", ip, ip) }.getOrNull()
+                mGetBool = runCatching { cls.getMethod("getBooleanProperty", ip, ip) }.getOrNull()
+                mGetProp = runCatching { cls.getMethod("getProperty", Class::class.java, ip, ip) }.getOrNull()
+                mSetInt = runCatching { cls.getMethod("setIntProperty", ip, ip, ip) }.getOrNull()
+                mSetFloat = runCatching { cls.getMethod("setFloatProperty", ip, ip, fp) }.getOrNull()
+                mPropVal = mGetProp?.returnType?.let { runCatching { it.getMethod("getValue") }.getOrNull() }
+            }
+            cpm = m
             Log.i(TAG, "CarPropertyManager ready")
         } catch (e: Throwable) {
             Log.w(TAG, "CarPropertyManager unavailable: ${e.message}")
@@ -262,7 +291,8 @@ object CarProps {
         val m = cpm ?: return null
         return bounded(id) {
             try {
-                noted(id, m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Int)
+                val fn = mGetInt ?: m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetInt = it }
+                noted(id, fn.invoke(m, id, 0) as? Int)
             } catch (_: Throwable) { failed(id); null }
         }
     }
@@ -273,8 +303,8 @@ object CarProps {
         val m = cpm ?: return null
         return bounded(id) {
             try {
-                (m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, 0) as? Float)
-                    ?.takeIf { !it.isNaN() }
+                val fn = mGetFloat ?: m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetFloat = it }
+                (fn.invoke(m, id, 0) as? Float)?.takeIf { !it.isNaN() }
             } catch (_: Throwable) { null }
         }
     }
@@ -290,7 +320,8 @@ object CarProps {
         val m = cpm ?: return null
         return bounded(id) {
             try {
-                m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Int
+                val fn = mGetInt ?: m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetInt = it }
+                fn.invoke(m, id, area) as? Int
             } catch (_: Throwable) { null }
         }
     }
@@ -310,7 +341,8 @@ object CarProps {
         val m = cpm ?: return null
         return bounded(id) {
             try {
-                m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area) as? Float
+                val fn = mGetFloat ?: m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetFloat = it }
+                fn.invoke(m, id, area) as? Float
             } catch (_: Throwable) { null }
         }
     }
@@ -323,9 +355,10 @@ object CarProps {
         val m = cpm ?: return null
         return bounded(id) {
             try {
-                val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                    .invoke(m, ByteArray::class.java, id, area)
-                pv?.javaClass?.getMethod("getValue")?.invoke(pv) as? ByteArray
+                val fn = mGetProp ?: m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetProp = it }
+                val pv = fn.invoke(m, ByteArray::class.java, id, area)
+                val valFn = mPropVal ?: pv?.javaClass?.getMethod("getValue")?.also { mPropVal = it }
+                pv?.let { valFn?.invoke(it) as? ByteArray }
             } catch (_: Throwable) { null }
         }
     }
@@ -337,11 +370,12 @@ object CarProps {
         val m = cpm ?: return null
         return bounded(id) {
             var out: ByteArray? = null
+            val fn = try { mGetProp ?: m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetProp = it } } catch (_: Throwable) { null } ?: return@bounded null
             for (area in intArrayOf(0, 0x1000000)) {
                 try {
-                    val pv = m.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(m, ByteArray::class.java, id, area) ?: continue
-                    out = pv.javaClass.getMethod("getValue").invoke(pv) as? ByteArray
+                    val pv = fn.invoke(m, ByteArray::class.java, id, area) ?: continue
+                    val valFn = mPropVal ?: pv.javaClass.getMethod("getValue").also { mPropVal = it }
+                    out = valFn.invoke(pv) as? ByteArray
                     if (out != null) break
                 } catch (_: Throwable) { }
             }
@@ -353,7 +387,15 @@ object CarProps {
      * Driving side (calibration CAL_DRIVE_HDL_TYPE, read as allgo's CarPlay service does):
      * 0x00 = left-hand drive, 0x01 = right-hand drive; null if the car does not provide it.
      */
-    fun rightHandDrive(): Boolean? = readBytes(CAL_DRIVE_HDL_TYPE)?.firstOrNull()?.toInt()?.let { when (it) { 0 -> false; 1 -> true; else -> null } }
+    fun rightHandDrive(): Boolean? {
+        if (!BuildConfig.MOCK) {
+            val cached = rhdCache
+            if (cached !== RHD_UNSET) return cached as Boolean?
+        }
+        val v = readBytes(CAL_DRIVE_HDL_TYPE)?.firstOrNull()?.toInt()?.let { when (it) { 0 -> false; 1 -> true; else -> null } }
+        if (!BuildConfig.MOCK && cpm != null && !unanswered(CAL_DRIVE_HDL_TYPE) && (v != null || !declares(CAL_DRIVE_HDL_TYPE))) rhdCache = v
+        return v
+    }
     const val CAL_DRIVE_HDL_TYPE = 561005086   // 0x2170421e (YFVehicleProperty)
 
     fun readAny(id: Int): String = readAnyOrNull(id) ?: ""
@@ -373,9 +415,9 @@ object CarProps {
             for (area in areas) {
                 try {
                     val v = when (type) {
-                        0x00200000 -> m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
-                        0x00600000 -> m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
-                        else -> m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).invoke(m, id, area)
+                        0x00200000 -> (mGetBool ?: m.javaClass.getMethod("getBooleanProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetBool = it }).invoke(m, id, area)
+                        0x00600000 -> (mGetFloat ?: m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetFloat = it }).invoke(m, id, area)
+                        else -> (mGetInt ?: m.javaClass.getMethod("getIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetInt = it }).invoke(m, id, area)
                     }
                     if (v != null) { areaCache[id] = area; out = v.toString(); break }
                 } catch (_: Throwable) { }
@@ -389,8 +431,8 @@ object CarProps {
         if (BuildConfig.MOCK) { mock[id] = value; return true }
         val m = cpm ?: run { Log.w(TAG, "SET $label ignored: service not ready"); return false }
         return try {
-            m.javaClass.getMethod("setIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(m, id, area, value)
+            val fn = mSetInt ?: m.javaClass.getMethod("setIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mSetInt = it }
+            fn.invoke(m, id, area, value)
             Log.i(TAG, "SET $label = $value (0x${Integer.toHexString(id)}, area 0x${Integer.toHexString(area)})")
             true
         } catch (e: Throwable) {
@@ -404,7 +446,7 @@ object CarProps {
         if (BuildConfig.MOCK) return true
         val m = cpm ?: run { Log.w(TAG, "SET $label ignored: service not ready"); return false }
         val set = try {
-            m.javaClass.getMethod("setFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            mSetFloat ?: m.javaClass.getMethod("setFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType).also { mSetFloat = it }
         } catch (e: Throwable) { Log.w(TAG, "SET $label: no setFloatProperty"); return false }
         for (a in intArrayOf(area, 0)) {
             try {
@@ -423,8 +465,8 @@ object CarProps {
         if (BuildConfig.MOCK) { mock[id] = value; return true }
         val m = cpm ?: run { Log.w(TAG, "SET $label ignored: service not ready"); return false }
         return try {
-            m.javaClass.getMethod("setIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(m, id, 0, value)
+            val fn = mSetInt ?: m.javaClass.getMethod("setIntProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mSetInt = it }
+            fn.invoke(m, id, 0, value)
             Log.i(TAG, "SET $label = $value (0x${Integer.toHexString(id)})")
             true
         } catch (e: Throwable) {

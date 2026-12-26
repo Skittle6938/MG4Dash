@@ -29,8 +29,8 @@ object Log {
     const val KEEP_BYTES = 20L * 1024 * 1024
     /** A day's file bigger than this: the next lines go to a new one (so that [prune] can drop the old part). */
     const val FILE_BYTES = 4L * 1024 * 1024
-    /** Lines written at least this often; a warning or an error at once (the lines before a sudden power cut are kept). */
-    const val FLUSH_MS = 3_000L
+    /** Lines written at least this often; an error at once (the lines before a sudden power cut are kept). */
+    const val FLUSH_MS = 10_000L
     /** One crash record (the stack, an entry of Android's DropBox) at most this size. */
     const val RECORD_BYTES = 64 * 1024
     /** Lines waiting for the folder (before [init]): the last ones. */
@@ -68,7 +68,8 @@ object Log {
         val full = "${stamp(now)} $level/$tag  $msg" + (t?.let { "\n" + stack(it).trimEnd() } ?: "")
         queue.offer(full)
         // Warnings and errors written at once: the writer woken (it takes no lock, so never slows the caller)
-        if (level != "I") { urgent.set(true); writer?.let { java.util.concurrent.locks.LockSupport.unpark(it) } }
+        if (level == "E" || level == "W") { urgent.set(true); writerIdle.set(false); writer?.let { java.util.concurrent.locks.LockSupport.unpark(it) } }
+        else if (writerIdle.compareAndSet(true, false)) writer?.let { java.util.concurrent.locks.LockSupport.unpark(it) }
         if (dir == null) while (queue.size > EARLY) queue.poll()
     }
 
@@ -91,7 +92,9 @@ object Log {
     @Volatile private var dir: File? = null
     private val queue = LinkedBlockingQueue<String>()
     private val urgent = AtomicBoolean(false)
+    private val writerIdle = AtomicBoolean(false)
     private val fileLock = Any()
+    private var dirty = false
     private var out: Writer? = null
     private var outFile: File? = null
     @Volatile private var writerStarted = false
@@ -148,15 +151,40 @@ object Log {
      * empty and returned (08/12: LogOfficialTest now and then missed its last line; a crash record could have too).
      */
     private fun writerLoop() {
-        var last = System.currentTimeMillis()
+        var last = android.os.SystemClock.elapsedRealtime()
         while (true) {
             try {
-                if (queue.isEmpty()) java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(FLUSH_MS))
+                if (queue.isEmpty()) {
+                    val isDirty = synchronized(fileLock) { dirty }
+                    if (!isDirty) {
+                        writerIdle.set(true)
+                        if (queue.isEmpty()) java.util.concurrent.locks.LockSupport.park()
+                        writerIdle.set(false)
+                    } else {
+                        val waitMs = (FLUSH_MS - (android.os.SystemClock.elapsedRealtime() - last)).coerceIn(1L, FLUSH_MS)
+                        java.util.concurrent.locks.LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(waitMs))
+                    }
+                }
                 if (Thread.interrupted()) return
                 synchronized(fileLock) {
-                    while (true) write(queue.poll() ?: break)
-                    val now = System.currentTimeMillis()
-                    if (urgent.getAndSet(false) || now - last >= FLUSH_MS) { out?.flush(); last = now }
+                    val wasDirty = dirty
+                    var wrote = false
+                    while (true) {
+                        val line = queue.poll() ?: break
+                        write(line)
+                        wrote = true
+                    }
+                    if (wrote) dirty = true
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    val wasUrgent = urgent.getAndSet(false)
+                    if (!wasDirty && dirty && !wasUrgent) {
+                        last = now
+                    }
+                    if (dirty && (wasUrgent || now - last >= FLUSH_MS)) {
+                        out?.flush()
+                        dirty = false
+                        last = now
+                    }
                 }
             } catch (_: Throwable) { closeFile() }
         }
@@ -164,7 +192,11 @@ object Log {
 
     /** Every line waiting written and on disk now (a crash, the tests). */
     fun flush() = synchronized(fileLock) {
-        try { while (true) write(queue.poll() ?: break); out?.flush() } catch (_: Throwable) { closeFile() }
+        try {
+            while (true) write(queue.poll() ?: break)
+            out?.flush()
+            dirty = false
+        } catch (_: Throwable) { closeFile() }
     }
 
     /** Under [fileLock]. */
@@ -186,7 +218,7 @@ object Log {
 
     private fun closeFile() = synchronized(fileLock) {
         try { out?.close() } catch (_: Throwable) {}
-        out = null; outFile = null
+        out = null; outFile = null; dirty = false
     }
 
     private fun currentFile(): File? = synchronized(fileLock) { outFile }

@@ -23,7 +23,7 @@ class GearView(context: Context, private val kit: Kit) : View(context) {
 
     private val cell = kit.dp(38).toFloat()
     private val epbW = kit.dp(42).toFloat(); private val epbH = kit.dp(30).toFloat(); private val epbGap = kit.dp(12).toFloat()
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = app.mg4dash.ui.Fonts.medium }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG)
     private val icon = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val on = Themes.color(context, R.color.text_value)

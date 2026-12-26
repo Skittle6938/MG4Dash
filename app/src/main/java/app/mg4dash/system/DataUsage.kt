@@ -116,7 +116,10 @@ object DataUsage {
     /** Publishes the option for MG4Link (system uid required; no effect otherwise). At each start and each change. */
     fun publishWifiOnly(context: Context) {
         try {
-            android.provider.Settings.Global.putString(context.contentResolver, GLOBAL_WIFI_ONLY, if (updatesWifiOnly(context)) "1" else "0")
+            val next = if (updatesWifiOnly(context)) "1" else "0"
+            if (android.provider.Settings.Global.getString(context.contentResolver, GLOBAL_WIFI_ONLY) != next) {
+                android.provider.Settings.Global.putString(context.contentResolver, GLOBAL_WIFI_ONLY, next)
+            }
         } catch (e: Exception) {
             Log.w("Update", "publishing Wi-Fi only for MG4Link failed: ${e.message}")
         }
@@ -247,6 +250,7 @@ object DataUsage {
         val available = try {
             Stats(context).use { stats ->
                 val e = sp.edit()
+                var changed = false
                 val webUid = try { context.packageManager.getPackageUid(WebViewer.PKG, 0) } catch (_: Exception) { -1 }
                 for (back in 0 until REREAD_DAYS) {
                     val start = dayStart(today, -back)
@@ -261,12 +265,24 @@ object DataUsage {
                                 else -> 0L
                             }
                         }
-                        e.putString(prefix + ymd(start), bytes.joinToString(","))
+                        val key = prefix + ymd(start)
+                        val encoded = bytes.joinToString(",")
+                        val prev = sp.getString(key, null)
+                        if (prev == encoded) continue
+                        if (back == 0 && prev != null && resetAt <= from) {
+                            val prevTotal = parse(prev).sum()
+                            if (Math.abs(bytes.sum() - prevTotal) < 50_000L) continue
+                        }
+                        e.putString(key, encoded)
+                        changed = true
                     }
                 }
                 // Days older than the kept year: no longer needed
-                sp.all.keys.filter { isDayKey(it) && !keeps(it.drop(1).toIntOrNull() ?: 0, month) }.forEach { e.remove(it) }
-                e.apply()
+                sp.all.keys.filter { isDayKey(it) && !keeps(it.drop(1).toIntOrNull() ?: 0, month) }.forEach {
+                    e.remove(it)
+                    changed = true
+                }
+                if (changed) e.apply()
             }
             true
         } catch (t: Throwable) {

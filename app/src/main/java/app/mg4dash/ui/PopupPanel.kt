@@ -135,9 +135,9 @@ internal class PopupPanel(base: Context) {
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-    private val regular = Typeface.create("sans-serif", Typeface.NORMAL)
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    private val thin = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    private val regular = app.mg4dash.ui.Fonts.regular
+    private val medium = app.mg4dash.ui.Fonts.medium
+    private val thin = app.mg4dash.ui.Fonts.light
     private val text = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
     private val path = Path()

@@ -102,7 +102,7 @@ class ClimateHoldActivity : AppCompatActivity() {
         root.addView(left, kit.lp(0, -1, 1f))
         // Right: climate state, time, message to passers-by, battery, stop
         val right = kit.column().apply { gravity = Gravity.CENTER_VERTICAL }
-        state = kit.text("", 58f).apply { typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        state = kit.text("", 58f).apply { typeface = app.mg4dash.ui.Fonts.medium }
         right.addView(state)
         time = kit.text("", 104f, light = true).apply { fontFeatureSettings = "tnum" }
         right.addView(time, kit.lp(-2, -2, t = 4))
@@ -134,7 +134,7 @@ class ClimateHoldActivity : AppCompatActivity() {
         countdown = kit.text("", 200f, R.color.accent_heat, light = true).apply { gravity = Gravity.CENTER; fontFeatureSettings = "tnum" }
         arm.addView(countdown, kit.lp(-2, -2))
         arm.addView(kit.text(getString(R.string.dm_take_key), 62f, R.color.accent_danger).apply {
-            gravity = Gravity.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            gravity = Gravity.CENTER; typeface = app.mg4dash.ui.Fonts.medium
         }, kit.lp(-2, -2, t = 4))
         arm.addView(kit.text(getString(R.string.dm_lights), 36f).apply { gravity = Gravity.CENTER; maxLines = 2 }, kit.lp(-1, -2, t = 14))
         arm.addView(kit.toggleTile(getString(R.string.dm_cancel)) { ClimateHold.stop("cancelled during the countdown"); finish() }

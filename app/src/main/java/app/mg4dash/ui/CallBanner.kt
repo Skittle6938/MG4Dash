@@ -58,7 +58,7 @@ object CallBanner {
 
     /** MG4Dash's Phone page, from the banner (tests replace it). */
     internal var phonePage: (Activity) -> Unit = { a ->
-        if (a !is app.mg4dash.pages.PhoneActivity) a.startActivity(Intent(a, app.mg4dash.pages.PhoneActivity::class.java))
+        if (a !is app.mg4dash.pages.PhoneActivity) a.startActivity(Intent(a, app.mg4dash.pages.PhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
     }
 
     /**

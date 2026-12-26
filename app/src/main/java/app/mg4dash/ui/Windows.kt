@@ -79,7 +79,7 @@ object Windows {
             row.addView(TextView(a).apply {
                 text = label; windowTextSize(Rows.TITLE_SP)
                 setTextColor(when { i in disabled -> Themes.color(a, R.color.text_disabled); i == selected -> Themes.select(a); else -> Themes.color(a, R.color.text_value) })
-                if (i == selected) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                if (i == selected) typeface = app.mg4dash.ui.Fonts.medium
             }, LinearLayout.LayoutParams(0, -2, 1f))
             if (i == selected) row.addView(TextView(a).apply { text = "✓"; setTextColor(Themes.select(a)); windowTextSize(22f) })
             Rows.add(group, row)

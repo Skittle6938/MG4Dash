@@ -36,13 +36,24 @@ abstract class PageActivity : AppCompatActivity() {
     protected lateinit var body: LinearLayout
     private var themeSig = 0
     private var builtVertical = false
+    private var builtConfigSig = 0
     /** Only the four main pages opt in. Their detail activities can share the same dock entry. */
     protected open fun simpleLayout(prefs: app.mg4dash.system.Prefs): Boolean = false
     internal var simple = false
         private set
     private fun wantsSimple() = simpleLayout(app.mg4dash.system.Prefs(this))
     private var builtRight = false
-    private fun layoutChanged() = simple != wantsSimple() || (simple && builtRight != Dock.rightSide(this))
+    private fun layoutChanged() = simple != wantsSimple() || (builtVertical && builtRight != Dock.rightSide(this))
+
+    private fun pageConfigSig(): Int {
+        val p = app.mg4dash.system.Prefs(this)
+        return listOf(
+            app.mg4dash.system.AppLanguage.chosen(this),
+            p.shortcutsMenu, p.connectionIcons, p.dockAaTarget, p.dockSlot,
+            p.units, p.pressureUnit, p.clock12, p.heatedSeats, p.onePedalChoice,
+            p.xpower, p.powerVa, p.chargeHistory, p.cabinTempSource,
+        ).hashCode()
+    }
 
     /** Auto mode: day / night switch (lights) while the page is open. */
     private val themeWatch = object : Runnable {
@@ -78,9 +89,10 @@ abstract class PageActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
         simple = wantsSimple()
-        builtRight = simple && Dock.rightSide(this)
+        val simpleRight = simple && Dock.rightSide(this)
         Themes.apply(this)
         themeSig = Themes.signature(this)
+        builtConfigSig = pageConfigSig()
         kit = Kit(this)
         val root = kit.column().apply {
             setBackgroundResource(R.drawable.bg_root)
@@ -98,7 +110,7 @@ abstract class PageActivity : AppCompatActivity() {
         // Grand affichage: the panels that do not fit scroll, never cut (the page has 456 dp of height instead of 636),
         // unless the page scrolls its own lists
         if (simple) {
-            root.setPadding(kit.dp(if (builtRight) 12 else 16), kit.dp(12), kit.dp(if (builtRight) 16 else 12), kit.dp(12))
+            root.setPadding(kit.dp(if (simpleRight) 12 else 16), kit.dp(12), kit.dp(if (simpleRight) 16 else 12), kit.dp(12))
             root.addView(body, kit.lp(-1, 0, 1f))
         } else if (BigDisplay.factor(this) > 1f && scrollsWhenBig) root.addView(android.widget.ScrollView(this).apply {
             isFillViewport = true; isVerticalScrollBarEnabled = true; overScrollMode = android.view.View.OVER_SCROLL_NEVER
@@ -110,6 +122,7 @@ abstract class PageActivity : AppCompatActivity() {
         root.addView(dock, kit.lp(-1, kit.dp(84), t = 12))
         Dock.mount(this, root, dock, page, gapDp = if (simple) SimpleHome.GAP else 12)
         builtVertical = Dock.vertical(this)
+        builtRight = builtVertical && Dock.rightSide(this)
         setContentView(root)
         buildBody()
         minTextSp?.let { MinText.keep(body, it); MinText.keep(header, it) }
@@ -124,10 +137,23 @@ abstract class PageActivity : AppCompatActivity() {
         super.onResume()
         if (!app.mg4dash.BuildConfig.MOCK) CallBanner.attach(this)
         if (closedForMaintenance) return
-        if (Themes.signature(this) != themeSig || Dock.vertical(this) != builtVertical || layoutChanged()) { Themes.recreateSmooth(this); return }
+        if (Themes.signature(this) != themeSig || Dock.vertical(this) != builtVertical || layoutChanged() || pageConfigSig() != builtConfigSig) { Themes.recreateSmooth(this); return }
         CarBridge.setForeground(true)
         body.postDelayed(themeWatch, 5000)
         Fullscreen.apply(this)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (Dock.isTopPage(this)) {
+            startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            super.onBackPressed()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

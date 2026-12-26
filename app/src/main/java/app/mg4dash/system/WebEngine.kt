@@ -30,6 +30,28 @@ object WebEngine {
     /** AOSP's test key, which signs the car's WebView. */
     private const val TESTKEY = "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc"
     private const val ACTION_RESULT = "app.mg4dash.WEB_ENGINE_RESULT"
+    private const val CACHE_MS = 30_000L
+
+    private val cacheLock = Any()
+    @Volatile private var cacheGen = 0
+    @Volatile private var currentAt = 0L
+    @Volatile private var currentVal: String? = null
+    @Volatile private var installedAt = 0L
+    @Volatile private var installedVal = false
+    @Volatile private var possibleAt = 0L
+    @Volatile private var possibleVal = false
+
+    private fun fresh(at: Long): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        return at > 0L && now - at in 0 until CACHE_MS
+    }
+
+    internal fun invalidateCache() = synchronized(cacheLock) {
+        cacheGen++
+        currentAt = 0L
+        installedAt = 0L
+        possibleAt = 0L
+    }
 
     @Suppress("DEPRECATION")
     private fun info(context: Context) = try {
@@ -40,21 +62,62 @@ object WebEngine {
     private fun code(i: android.content.pm.PackageInfo) = i.versionCode.toLong()
 
     /** Version of the WebView in use ("66.0.3359.158"), or null. */
-    fun current(context: Context): String? = info(context)?.versionName
+    fun current(context: Context): String? {
+        val gen = if (!app.mg4dash.BuildConfig.MOCK) synchronized(cacheLock) {
+            if (fresh(currentAt)) return currentVal
+            cacheGen
+        } else 0
+        val res = info(context)?.versionName
+        if (!app.mg4dash.BuildConfig.MOCK) synchronized(cacheLock) {
+            if (gen == cacheGen) {
+                currentVal = res
+                currentAt = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+        return res
+    }
 
     /** The recent engine is installed (an update of the system WebView, at least this version). */
-    fun installed(context: Context): Boolean = info(context)?.let { i ->
-        code(i) >= VERSION_CODE && (i.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
-    } == true
+    fun installed(context: Context): Boolean {
+        val gen = if (!app.mg4dash.BuildConfig.MOCK) synchronized(cacheLock) {
+            if (fresh(installedAt)) return installedVal
+            cacheGen
+        } else 0
+        val res = info(context)?.let { i ->
+            code(i) >= VERSION_CODE && (i.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+        } == true
+        if (!app.mg4dash.BuildConfig.MOCK) synchronized(cacheLock) {
+            if (gen == cacheGen) {
+                installedVal = res
+                installedAt = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+        return res
+    }
 
     /** This head unit can take it: Android 9, 64-bit ARM, its WebView signed with AOSP's test key and older. */
     fun possible(context: Context): Boolean {
-        if (android.os.Build.VERSION.SDK_INT != 28 || "arm64-v8a" !in android.os.Build.SUPPORTED_ABIS) return false
-        val i = info(context) ?: return false
-        if (code(i) >= VERSION_CODE) return false
-        @Suppress("DEPRECATION")
-        val cert = i.signatures?.firstOrNull()?.toByteArray() ?: return false
-        return hex(MessageDigest.getInstance("SHA-256").digest(cert)) == TESTKEY
+        val gen = if (!app.mg4dash.BuildConfig.MOCK) synchronized(cacheLock) {
+            if (fresh(possibleAt)) return possibleVal
+            cacheGen
+        } else 0
+        val res = if (android.os.Build.VERSION.SDK_INT != 28 || "arm64-v8a" !in android.os.Build.SUPPORTED_ABIS) false
+        else {
+            val i = info(context)
+            if (i == null || code(i) >= VERSION_CODE) false
+            else {
+                @Suppress("DEPRECATION")
+                val cert = i.signatures?.firstOrNull()?.toByteArray()
+                cert != null && hex(MessageDigest.getInstance("SHA-256").digest(cert)) == TESTKEY
+            }
+        }
+        if (!app.mg4dash.BuildConfig.MOCK) synchronized(cacheLock) {
+            if (gen == cacheGen) {
+                possibleVal = res
+                possibleAt = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+        return res
     }
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
@@ -191,6 +254,7 @@ object WebEngine {
             }
             try { app.unregisterReceiver(this) } catch (_: Exception) {}
             Log.i(TAG, "result: $status $message")
+            invalidateCache()
             // MG4Dash Web starts again on the engine now in use
             if (status == PackageInstaller.STATUS_SUCCESS) try {
                 val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager

@@ -77,7 +77,7 @@ class ChargeActivity : PageActivity() {
             }
             setPadding(kit.dp(14), kit.dp(12), kit.dp(14), kit.dp(10))
         }
-        val title: TextView = kit.text("", 13f, R.color.text_title).apply { titleSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        val title: TextView = kit.text("", 13f, R.color.text_title).apply { titleSpacing = .12f; typeface = app.mg4dash.ui.Fonts.medium }
         // A long value ("385 V · 285 A") gets smaller to fit, rather than cut
         val value: TextView = kit.text("—", 32f, light = true).apply {
             isSingleLine = true
@@ -113,7 +113,7 @@ class ChargeActivity : PageActivity() {
 
     private fun chip(label: String, color: Int = R.color.text_value, onClick: () -> Unit) = kit.text(label, 16f, color).apply {
         gravity = Gravity.CENTER; isSingleLine = true; titleSpacing = .04f
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
         background = GradientDrawable().apply { setColor(Soft.idleOnPage(this@ChargeActivity)); corners(this@ChargeActivity, kit.dp(14).toFloat()); edge(this@ChargeActivity, 1, kit.color(R.color.panel_border)) }
         setPadding(kit.dp(18), 0, kit.dp(18), 0)
         setOnClickListener { onClick() }
@@ -175,7 +175,7 @@ class ChargeActivity : PageActivity() {
         // Right: the curve
         val right = kit.panel()
         val top = kit.row()
-        chartTitle = kit.text("", 14f, R.color.text_title).apply { titleSpacing = .12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        chartTitle = kit.text("", 14f, R.color.text_title).apply { titleSpacing = .12f; typeface = app.mg4dash.ui.Fonts.medium }
         top.addView(chartTitle)
         legend = kit.text("", 14f, R.color.text_sub).apply { isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END }
         top.addView(legend, kit.lp(0, -2, 1f, l = 16))

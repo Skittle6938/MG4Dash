@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
 /**
@@ -558,7 +559,9 @@ object PopupLeds {
             v.update(CarBridge.state.value)
             parked = v; parkedLp = lp
             // Kept up to date while parked: at the press nothing is left to draw, the window only moves
-            parkedJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch { CarBridge.state.collect { s -> main.post { v.update(s) } } }
+            parkedJob = CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
+                CarBridge.state.distinctUntilChangedBy { hvacKey(it) }.collect { s -> main.post { v.update(s) } }
+            }
             Log.i(TAG, "pop-up drawing parked off the screen, ready")
         } catch (e: Throwable) { Log.w(TAG, "parked window: ${e.message}") }
     }
@@ -614,13 +617,15 @@ object PopupLeds {
                 // start the car's own number stayed until the set point changed): the set point range learned from
                 // the car and the calibration, both read after the drawing was made
                 launch { while (true) { CarBridge.refreshHvacNow(); kotlinx.coroutines.delay(HVAC_EVERY_MS); main.post { v.update(CarBridge.state.value) } } }
-                CarBridge.state.collect { s -> main.post { v.update(s) } }
+                CarBridge.state.distinctUntilChangedBy { hvacKey(it) }.collect { s -> main.post { v.update(s) } }
             }
             Log.i(TAG, if (mine) "MG4Dash's own climate pop-up shown${if (v === p) " (moved on)" else ""}, panel at ($x, $y), +${sinceStar()} ms after the star"
                 else "climate pop-up at [${f.joinToString()}]: drawing shown${if (v === p) " (moved on)" else ""}, panel at ($x, $y), +${sinceStar()} ms after the star")
             return true
         } catch (e: Throwable) { Log.w(TAG, "drawing: ${e.message}"); if (mine) hide(); return false }
     }
+
+    private fun hvacKey(s: VehicleState) = listOf(s.hvacOn, s.driverTemp, s.fanSpeed, s.autoOn, s.acOn, s.recirc, s.defrostFront, s.defrostRear)
 
     private fun hide() {
         val v = view ?: return

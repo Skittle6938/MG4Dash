@@ -22,8 +22,8 @@ class SplashView(context: Context) : View(context) {
     private val accent = PathParser.createPathFromPathData(context.getString(R.string.brand_accent))!!
     private val measure = PathMeasure(outline, false)
     private val segment = Path()
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    private val regular = Typeface.create("sans-serif", Typeface.NORMAL)
+    private val medium = app.mg4dash.ui.Fonts.medium
+    private val regular = app.mg4dash.ui.Fonts.regular
     private var lastFrame = 0L
     private var running = false
 

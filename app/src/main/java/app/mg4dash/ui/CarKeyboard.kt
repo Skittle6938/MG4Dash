@@ -161,7 +161,7 @@ class CarKeyboard(
         TextView(context).apply {
             text = label; gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * TEXT_SCALE)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
             setTextColor(Themes.color(context, if (accent) R.color.accent_action else R.color.text_value))
             setOnClickListener { onClick() }
         }.also { addKey(it, weight) }

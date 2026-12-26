@@ -22,7 +22,7 @@ class SpeedBubble(context: Context) : View(context) {
     private val prefs = Prefs(context)
     private val d = resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val medium = app.mg4dash.ui.Fonts.medium
     private val camera = context.getDrawable(R.drawable.ic_radar_zone)!!
     private var s = RadarRepo.State()
 

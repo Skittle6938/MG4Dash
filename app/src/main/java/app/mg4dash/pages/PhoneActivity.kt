@@ -383,9 +383,12 @@ class PhoneActivity : PageActivity() {
         loading?.cancel()
         loading = lifecycleScope.launch {
             val (device, calls, book) = withContext(Dispatchers.IO) {
-                Triple(connectedPhone(), readCalls(), contacts(this@PhoneActivity))
+                val d = connectedPhone()
+                val c = readCalls()
+                val b = contacts(this@PhoneActivity)
+                app.mg4dash.shortcuts.PhoneFavorites.remember(app.mg4dash.system.Prefs(this@PhoneActivity), b, this@PhoneActivity)
+                Triple(d, c, b)
             }
-            app.mg4dash.shortcuts.PhoneFavorites.remember(app.mg4dash.system.Prefs(this@PhoneActivity), book)
             if (simple) {
                 simpleView?.bind(device, calls, book)
             } else {

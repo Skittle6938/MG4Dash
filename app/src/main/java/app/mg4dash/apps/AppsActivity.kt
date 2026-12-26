@@ -184,7 +184,7 @@ class AppsActivity : AppCompatActivity() {
 
     private fun sectionTitle(res: Int) = TextView(this).apply {
         setText(res); setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        titleSpacing = 0.12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        titleSpacing = 0.12f; typeface = app.mg4dash.ui.Fonts.medium
         setPadding(dp(6), 0, 0, 0); Soft.words(this)
     }
 

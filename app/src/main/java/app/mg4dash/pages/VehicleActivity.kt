@@ -23,6 +23,7 @@ import app.mg4dash.system.Units
 import app.mg4dash.ui.PageActivity
 import app.mg4dash.ui.SegmentedGauge
 import app.mg4dash.ui.TripText
+import app.mg4dash.ui.put
 import app.mg4dash.ui.titleSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,6 +51,10 @@ class VehicleActivity : PageActivity() {
         fun motionOn(ctx: android.content.Context): Boolean =
             app.mg4dash.cards.CardPrefs(ctx, app.mg4dash.ui.HomeSlots.Card.CAR).bool(app.mg4dash.cards.CarCard.ANIMATIONS, true) &&
                 !app.mg4dash.system.Maintenance.on(ctx)
+
+        private const val MG4_CONTROL_TTL_MS = 30_000L
+        @Volatile private var mg4ControlCached: Boolean? = null
+        @Volatile private var mg4ControlAt = 0L
     }
 
     /** Laid out to the screen's size: not enlarged in Grand affichage (28/11). */
@@ -107,8 +112,23 @@ class VehicleActivity : PageActivity() {
     private var last = VehicleState()
     /** The gear last read (R turns the wheels backwards). */
     private var gearNow: Int? = null
+    private var builtLookSig = 0
+
+    private fun lookSig(): Int =
+        listOf(look.version, look.paint.id, look.roof, look.wheel.id, look.livery.id, look.threeQuarter).hashCode()
 
     private val modes = listOf(2 to R.string.dm_eco, 3 to R.string.dm_normal, 4 to R.string.dm_sport, 6 to R.string.dm_snow, 7 to R.string.dm_custom)
+
+    override fun onResume() {
+        super.onResume()
+        if (closedForMaintenance || app.mg4dash.ui.Themes.changing) return
+        if (::openings.isInitialized) openings.memorySet = app.mg4dash.cards.WindowMemory.get(this) != null
+        if (::look.isInitialized && ::stage.isInitialized) {
+            val sig = lookSig()
+            if (sig != builtLookSig) { builtLookSig = sig; stage.refresh() }
+            stage.plug.update(PlugState.from(last))
+        }
+    }
 
     override fun onStop() {
         super.onStop()
@@ -120,9 +140,10 @@ class VehicleActivity : PageActivity() {
         val dark = !app.mg4dash.ui.Themes.isLight(this)
         sk = ShowroomKit(this, kit, cardAlpha = if (dark) 0xBF else 0xF2, tileAlpha = if (dark) 0xBF else 0xF7)
         look = CarLook(this)
-        stage = CarStage(this, kit, look) { StyleWindow.show(this, look) { stage.refresh() } }
+        builtLookSig = lookSig()
+        stage = CarStage(this, kit, look) { StyleWindow.show(this, look) { builtLookSig = lookSig(); stage.refresh() } }
         if (simple) {
-            simpleView = SimpleVehicle(this, stage, modes) { StyleWindow.show(this, look) { stage.refresh() } }.also { it.mount(body) }
+            simpleView = SimpleVehicle(this, stage, modes) { StyleWindow.show(this, look) { builtLookSig = lookSig(); stage.refresh() } }.also { it.mount(body) }
         } else buildFull()
         stage.refresh()
         watchVehicle()
@@ -224,7 +245,20 @@ class VehicleActivity : PageActivity() {
         else try { app.mg4dash.car.CarWindows.positions() to CarBridge.doorsLocked() } catch (_: Exception) { listOf<Float?>(null, null, null, null) to null }
 
     /** MG4Control installed on this car. */
-    internal fun mg4ControlInstalled(c: android.content.Context) = app.mg4dash.system.Firmware.installed(c, Apps.MG4_CONTROL.packageName)
+    internal fun mg4ControlInstalled(c: android.content.Context): Boolean {
+        if (!app.mg4dash.BuildConfig.MOCK) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val at = mg4ControlAt
+            val cached = mg4ControlCached
+            if (cached != null && at > 0L && now - at in 0 until MG4_CONTROL_TTL_MS) return cached
+        }
+        return app.mg4dash.system.Firmware.installed(c, Apps.MG4_CONTROL.packageName).also {
+            if (!app.mg4dash.BuildConfig.MOCK) {
+                mg4ControlCached = it
+                mg4ControlAt = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+    }
 
     private fun readGear(): Int? = if (app.mg4dash.BuildConfig.MOCK) MOCK_GEAR else try { app.mg4dash.car.ReadyState.gearRaw() } catch (_: Exception) { null }
 
@@ -496,31 +530,31 @@ class VehicleActivity : PageActivity() {
         // Old firmwares give neither steering nor brake pedal: the row goes, no hole
         customRow.visibility = if (s.steeringMode == null && s.brakePedalMode == null) View.GONE else View.VISIBLE
         listOf(steering to VehicleState.steeringLabel(s.steeringMode), brake to VehicleState.pedalLabel(s.brakePedalMode)).forEach { (t, v) ->
-            t.value.text = v; t.enabled(custom)
+            t.value.put(v); t.enabled(custom)
             if (!tight) t.subText(getString(if (custom) R.string.sr_tap_change else R.string.sr_custom_only))   // dimmed is enough when compact
         }
         regenGauge.value = if (s.onePedal == 1) 4 else VehicleState.regenGauge(s.regenLevel)
-        regenValue.text = VehicleState.regenLabel(s.regenLevel, s.onePedal)
+        regenValue.put(VehicleState.regenLabel(s.regenLevel, s.onePedal))
         onePedal.on = s.onePedal == 1
         // Not fitted on this car (#213): hidden, as in the stock settings app
         onePedalRow?.visibility = if (app.mg4dash.car.OnePedalConfig.offered()) View.VISIBLE else View.GONE
         savingRow.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
         savingSwitch?.on = s.enduranceMode == 1
-        savingText?.text = VehicleState.onOff(s.enduranceMode)
+        savingText?.put(VehicleState.onOff(s.enduranceMode))
         aidRow(s.cruiseMode != null)
-        cruise.value.text = app.mg4dash.car.CruiseMode.label(s.cruiseMode); cruise.dot(s.cruiseMode?.let { it != app.mg4dash.car.CruiseMode.OFF })
-        lane.value.text = VehicleState.lasLabel(s.lasMode); lane.dot(s.lasMode?.let { it != 1 })
-        aeb.value.text = VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode); aeb.dot(s.fcwState?.let { it == 2 })
-        tsr.value.text = VehicleState.onOff(s.tsr); tsr.dot(s.tsr?.let { it == 1 })
-        udw.value.text = VehicleState.onOff(s.udw); udw.dot(s.udw?.let { it == 1 })
-        range.text = s.rangeKm?.let { Units.distText(this, it.toFloat()) } ?: "—"
-        soc.text = VehicleState.socLabel(s) ?: ""
+        cruise.value.put(app.mg4dash.car.CruiseMode.label(s.cruiseMode)); cruise.dot(s.cruiseMode?.let { it != app.mg4dash.car.CruiseMode.OFF })
+        lane.value.put(VehicleState.lasLabel(s.lasMode)); lane.dot(s.lasMode?.let { it != 1 })
+        aeb.value.put(VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode)); aeb.dot(s.fcwState?.let { it == 2 })
+        tsr.value.put(VehicleState.onOff(s.tsr)); tsr.dot(s.tsr?.let { it == 1 })
+        udw.value.put(VehicleState.onOff(s.udw)); udw.dot(s.udw?.let { it == 1 })
+        range.put(s.rangeKm?.let { Units.distText(this, it.toFloat()) } ?: "—")
+        soc.put(VehicleState.socLabel(s) ?: "")
         socGauge.soc = app.mg4dash.system.TrueSocStore.shown(s) ?: 0f
         socGauge.tripStart = app.mg4dash.system.TrueSocStore.tripStart()
-        cons.text = ConsumptionEstimator.average.value?.let { "${Units.consText(this, it)} ${Units.consUnit(this)}" } ?: "—"
-        odo.value.text = s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(this, it.toFloat())), Units.distUnit(this)) } ?: "—"
-        speed.value.text = s.speedKmh?.let { Units.speedText(this, it) } ?: "—"
-        s.outsideTemp.let { t -> if (t == null) outside.value.text = "—" else app.mg4dash.climate.IceAlert.put(outside.value, "${Math.round(t)} °C", "${Math.round(t)} °C", t) }
-        charge.value.text = VehicleState.chargeStatusLabel(s.chargeStatus)
+        cons.put(ConsumptionEstimator.average.value?.let { "${Units.consText(this, it)} ${Units.consUnit(this)}" } ?: "—")
+        odo.value.put(s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(this, it.toFloat())), Units.distUnit(this)) } ?: "—")
+        speed.value.put(s.speedKmh?.let { Units.speedText(this, it) } ?: "—")
+        s.outsideTemp.let { t -> if (t == null) outside.value.put("—") else app.mg4dash.climate.IceAlert.put(outside.value, "${Math.round(t)} °C", "${Math.round(t)} °C", t) }
+        charge.value.put(VehicleState.chargeStatusLabel(s.chargeStatus))
     }
 }

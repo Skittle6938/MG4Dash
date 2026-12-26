@@ -54,8 +54,10 @@ object DropBox {
             val f = Log.saveRecord(logs, e.at, e.tag, "Android's record \"${e.tag}\" of ${Log.stamp(e.at)}\n\n" + e.text)
             Log.w("DropBox", "${e.tag} of ${Log.stamp(e.at)}: ${firstLine(e.text)} (${f?.name})")
         }
-        val last = entries.maxOfOrNull { it.at } ?: since
-        seenFile.writeText(maxOf(last, since).toString())
+        if (entries.isNotEmpty() || !seenFile.isFile) {
+            val last = entries.maxOfOrNull { it.at } ?: since
+            seenFile.writeText(maxOf(last, since).toString())
+        }
         Log.i("DropBox", "${entries.size} new record(s) of Android since ${Log.stamp(since)}")
     }
 

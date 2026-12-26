@@ -119,8 +119,20 @@ object EnergyMonitor {
     /** Period chosen on screen: 0 = since the charge, 1 = since the start, 2 = last 12 months. */
     fun totals(period: Int): Totals = when (period) { 1 -> sinceStart.value; 2 -> lastYear.value; else -> sinceCharge.value }
 
-    private fun monthKey(now: Long = System.currentTimeMillis()) =
-        java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date(now))
+    private var cachedMonthSlot = -1L
+    private var cachedMonthKey = ""
+    private fun monthKey(now: Long = System.currentTimeMillis()): String {
+        val slot = now / 900_000L
+        if (slot != cachedMonthSlot) {
+            cachedMonthSlot = slot
+            cachedMonthKey = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(java.util.Date(now))
+        }
+        return cachedMonthKey
+    }
+
+    @Volatile private var accBinderAt = 0L
+    @Volatile private var accLightsOn = false
+    @Volatile private var accWiperOn = false
 
     private fun sum(list: Collection<Totals>) = list.fold(Totals()) { a, t ->
         Totals(a.outKwh + t.outKwh, a.regenKwh + t.regenKwh, a.climKwh + t.climKwh, a.accKwh + t.accKwh, a.km + t.km, a.heatKwh + t.heatKwh)
@@ -212,7 +224,52 @@ object EnergyMonitor {
             var tripSoc: Int? = null
             var tripSave = 0
             var tripStarted = false
+            var savedTripKm = -1
+            var savedTripDist = -1f
+            var savedTripKwh = -1f
+            var savedTripSoc: Int? = null
+            var savedTripAt = 0L
+            var savedMonthKm = -1
+            var savedMonthOut = -1f
+            var savedMonthRegen = -1f
+            var savedMonthKey = ""
+            var savedChargeOut = _sinceCharge.value.outKwh
+            var savedChargeRegen = _sinceCharge.value.regenKwh
+            var savedAnchorKm = chargeDist.anchorKm
             val stops = app.mg4dash.system.DataFiles.Stops()
+            fun saveCurrentTrip(now: Long, tick: Long, km: Int, soc: Int?, persist: Boolean) {
+                val t = _sinceStart.value
+                TripLog.saveCurrent(hist, TripLog.Trip(now - (tick - tripTick), now, startKm, km, t.distKm, t.netKwh, tripSoc, soc,
+                    prefs.raw.getFloat("kwh_price", 0f).takeIf { it > 0f }), persist = persist)
+                if (persist) {
+                    savedTripKm = km; savedTripDist = t.distKm; savedTripKwh = t.netKwh; savedTripSoc = soc; savedTripAt = tick
+                }
+            }
+            fun persistLiveAndMonths(force: Boolean) {
+                val c = _sinceCharge.value
+                val e = sp.edit()
+                var changed = false
+                learned.forEach { (k, v) ->
+                    if (force || Math.abs(v - sp.getFloat(k, -1f)) >= 5f) { e.putFloat(k, v); changed = true }
+                }
+                if (force || Math.abs(c.outKwh - savedChargeOut) >= 0.02f || Math.abs(c.regenKwh - savedChargeRegen) >= 0.02f || chargeDist.anchorKm != savedAnchorKm) {
+                    e.putInt("em_c_akm", chargeDist.anchorKm).putFloat("em_c_ad", chargeDist.anchorDist)
+                    e.putFloat("em_c_out", c.outKwh).putFloat("em_c_rgn", c.regenKwh)
+                        .putFloat("em_c_clim", c.climKwh).putFloat("em_c_acc", c.accKwh).putFloat("em_c_heat", c.heatKwh)
+                    savedChargeOut = c.outKwh; savedChargeRegen = c.regenKwh; savedAnchorKm = chargeDist.anchorKm
+                    changed = true
+                }
+                if (changed) e.apply()
+                val curMk = monthKey()
+                val curM = months[curMk]
+                if (force || curMk != savedMonthKey || (curM != null && (curM.km != savedMonthKm || Math.abs(curM.outKwh - savedMonthOut) >= 0.05f || Math.abs(curM.regenKwh - savedMonthRegen) >= 0.05f))) {
+                    saveMonths()
+                    savedMonthKey = curMk
+                    savedMonthKm = curM?.km ?: -1
+                    savedMonthOut = curM?.outKwh ?: -1f
+                    savedMonthRegen = curM?.regenKwh ?: -1f
+                }
+            }
             while (true) {
                 delay(1000)
                 val now = System.currentTimeMillis()
@@ -224,8 +281,11 @@ object EnergyMonitor {
                 val soc = s.batteryPercent
                 // The car stops (out of READY, into P, plugged in): the data kept in memory is written now (#111)
                 if (stops.step(try { app.mg4dash.car.ReadyState.ready() } catch (_: Exception) { null },
-                        try { app.mg4dash.car.ReadyState.inPark() } catch (_: Exception) { null }, VehicleState.isPlugged(s.chargeStatus)))
+                        try { app.mg4dash.car.ReadyState.inPark() } catch (_: Exception) { null }, VehicleState.isPlugged(s.chargeStatus))) {
+                    if (km != null && startKm >= 0) saveCurrentTrip(now, tick, km, soc, persist = true)
+                    persistLiveAndMonths(force = true)
                     app.mg4dash.system.DataFiles.flushAll("car stopping")
+                }
                 // Month's km: read at each pass (even when the power measurement is skipped)
                 if (km != null) {
                     if (monthKm >= 0 && km > monthKm) pendingKm += (km - monthKm).coerceAtMost(1000)
@@ -272,12 +332,14 @@ object EnergyMonitor {
                     _tripStartSoc.value = soc
                 }
                 // Reset of the period's totals, with the erase of its curve (#44)
+                if (resetRequest == 2) savedMonthKey = ""
                 when (resetRequest.also { if (it >= 0) resetRequest = -1 }) {
                     0 -> {
                         Log.i(TAG, "since-charge totals cleared from the screen")
                         _sinceCharge.value = Totals()
                         if (km != null) chargeKm = km
                         chargeDist.restart()
+                        savedChargeOut = 0f; savedChargeRegen = 0f; savedAnchorKm = -1
                         sp.edit().putInt("em_c_km0", chargeKm).putInt("em_c_akm", -1)
                             .putFloat("em_c_out", 0f).putFloat("em_c_rgn", 0f).putFloat("em_c_clim", 0f).putFloat("em_c_acc", 0f).putFloat("em_c_heat", 0f).commit()
                     }
@@ -304,6 +366,7 @@ object EnergyMonitor {
                         chargeKm = km ?: -1
                         chargeDist.restart()
                         lowSoc = soc
+                        savedChargeOut = 0f; savedChargeRegen = 0f; savedAnchorKm = -1
                         // Reset counters saved at once with the start km: before 1.1.8,
                         // they were only saved at the next save (30 s, skipped with the car plugged in), and
                         // MG4Dash stopped in between reloaded the old kWh with the new km.
@@ -416,8 +479,13 @@ object EnergyMonitor {
                     tripSave = 0
                     // Its start from the internal clock: the system time can be wrong just after a wake-up
                     val t = _sinceStart.value
-                    TripLog.saveCurrent(hist, TripLog.Trip(now - (tick - tripTick), now, startKm, km, t.distKm, t.netKwh, tripSoc, soc,
-                        prefs.raw.getFloat("kwh_price", 0f).takeIf { it > 0f }))
+                    val persist = km != savedTripKm ||
+                        Math.abs(t.distKm - savedTripDist) >= 0.1f ||
+                        Math.abs(t.netKwh - savedTripKwh) >= 0.05f ||
+                        soc != savedTripSoc ||
+                        (!stopped && tick - savedTripAt >= 60_000L) ||
+                        tick - savedTripAt >= 120_000L
+                    saveCurrentTrip(now, tick, km, soc, persist = persist)
                 }
                 val mk = monthKey(now)
                 val m = months[mk] ?: Totals()
@@ -433,14 +501,7 @@ object EnergyMonitor {
 
                 if (++saveTick >= 30) {
                     saveTick = 0
-                    val c = _sinceCharge.value
-                    val e = sp.edit()
-                    learned.forEach { (k, v) -> e.putFloat(k, v) }
-                    e.putInt("em_c_akm", chargeDist.anchorKm).putFloat("em_c_ad", chargeDist.anchorDist)
-                    e.putFloat("em_c_out", c.outKwh).putFloat("em_c_rgn", c.regenKwh)
-                        .putFloat("em_c_clim", c.climKwh).putFloat("em_c_acc", c.accKwh).putFloat("em_c_heat", c.heatKwh)
-                    e.apply()
-                    saveMonths()
+                    persistLiveAndMonths(force = false)
                     BatteryCapacity.flush(context)
                 }
             }
@@ -464,13 +525,19 @@ object EnergyMonitor {
 
     /** Visible electrical equipment: lights, wipers. "off" = nothing on. */
     private fun accessoryKey(s: VehicleState): String {
-        val parts = buildList {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (accBinderAt == 0L || now - accBinderAt >= 5_000L) {
+            accBinderAt = now
             // Lights: VEH_SIDE_LGHT (0 = off), otherwise the system's day / night mode (3 = lights on),
             // found on the car on 2026-10-14; HEADLIGHTS_STATE does not exist on this model.
             val side = CarProps.readAny(557880099)
             val night = CarProps.readAny(289442317)
-            if (side.isNotEmpty() && side != "0" && side != "false" || side.isEmpty() && night == "3") add("lights")
-            if (CarProps.readAny(557897511).let { it.isNotEmpty() && it != "0" }) add("wiper")
+            accLightsOn = side.isNotEmpty() && side != "0" && side != "false" || side.isEmpty() && night == "3"
+            accWiperOn = CarProps.readAny(557897511).let { it.isNotEmpty() && it != "0" }
+        }
+        val parts = buildList {
+            if (accLightsOn) add("lights")
+            if (accWiperOn) add("wiper")
             if (s.defrostRear == true && s.hvacOn != true) add("rear")
         }
         return if (parts.isEmpty()) "off" else parts.joinToString("+")

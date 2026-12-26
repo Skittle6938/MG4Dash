@@ -114,7 +114,7 @@ class Kit(private val c: Context) {
     fun title(text: String): TextView = TextView(c).apply {
         this.text = text
         setTextColor(color(R.color.text_title)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        titleSpacing = 0.12f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        titleSpacing = 0.12f; typeface = app.mg4dash.ui.Fonts.medium
         maxLines = 1; Soft.words(this)
     }
 
@@ -139,7 +139,7 @@ class Kit(private val c: Context) {
     fun toggleTile(label: String, heat: Boolean = false, onClick: () -> Unit): TextView = TextView(c).apply {
         text = label; gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, MinText.at(c, 18f))
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
         titleSpacing = 0.06f
         setTextColor(ContextCompat.getColorStateList(c, if (heat) R.color.chip_text_heat else R.color.chip_text))
         setBackgroundResource(if (heat) R.drawable.bg_chip_heat else R.drawable.bg_chip)

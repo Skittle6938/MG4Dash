@@ -98,7 +98,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
     private fun tv(text: String, sp: Float, colorRes: Int, medium: Boolean = false) = TextView(context).apply {
         this.text = text; setTextColor(color(colorRes)); setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); maxLines = 1
         includeFontPadding = false
-        if (medium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        if (medium) typeface = app.mg4dash.ui.Fonts.medium
     }
 
     /** Section title, with a note on the right ("in Custom mode", "not available"). */
@@ -245,7 +245,7 @@ class DrivingCard(context: Context) : LinearLayout(context), HomeCard {
             // text, as the Settings tabs); dashed while the car has not confirmed it; the others neutral
             val accent = Themes.select(context)
             c.setTextColor(if (!enabled) color(R.color.text_disabled) else if (on) Soft.onLit(context, accent) else color(R.color.text_value))
-            c.typeface = Typeface.create(if (on) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+            c.typeface = if (on) app.mg4dash.ui.Fonts.medium else app.mg4dash.ui.Fonts.regular
             c.background = GradientDrawable().apply {
                 corners(context, dp(14).toFloat())
                 setColor(when {

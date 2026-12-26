@@ -328,7 +328,7 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     private val avgFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = app.mg4dash.ui.Themes.color(context, R.color.accent_action) }
     private val avgText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = app.mg4dash.ui.Themes.color(context, R.color.on_action); textSize = 22f * d; textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
     }
 }
 

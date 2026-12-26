@@ -133,9 +133,11 @@ object Themes {
     @Volatile internal var readyForTest: Boolean? = null
 
     /** Tests: the stabilised state forgotten (a new start), and the menus another test left open: they held the theme change back. */
-    internal fun resetNight() { stableNight = null; pendingSince = 0L; popups.clear() }
+    internal fun resetNight() { stableNight = null; pendingSince = 0L; rawNightCacheAt = 0L; rawNightCache = null; popups.clear() }
     @Volatile private var stableNight: Boolean? = null
     @Volatile private var pendingSince = 0L
+    @Volatile private var rawNightCacheAt = 0L
+    @Volatile private var rawNightCache: Boolean? = null
 
     /**
      * Night from the lights; null when the car service did not answer in time (unknown). Android's night mode is not
@@ -143,18 +145,29 @@ object Themes {
      * at startup, before the car answers ([isNight]).
      */
     internal fun rawNight(context: Context): Boolean? {
+        val useCache = readyForTest == null && !app.mg4dash.BuildConfig.MOCK
+        if (useCache) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (rawNightCacheAt != 0L && now - rawNightCacheAt in 0L until 1_000L) return rawNightCache
+        }
         // Option: night after sunset, even with side lights off (#64)
-        if (Prefs(context).nightBySun && app.mg4dash.system.SunTimes.isNight(context)) return true
-        // Found on the car: lights on → VEH_SIDE_LGHT = 3 and PMS_SYSTEM_DAY_NIGHT_MODE = 3 (area 0x1000000)
-        return try {
+        val result = if (Prefs(context).nightBySun && app.mg4dash.system.SunTimes.isNight(context)) true
+        else try {
+            // Found on the car: lights on → VEH_SIDE_LGHT = 3 and PMS_SYSTEM_DAY_NIGHT_MODE = 3 (area 0x1000000)
             val side = app.mg4dash.car.CarProps.readAnyOrNull(SIDE_LIGHTS) ?: return null
-            if (side.isNotEmpty() && side != "0" && side != "false") return true
-            val mode = app.mg4dash.car.CarProps.readIntArea(DAY_NIGHT, 0x1000000)
-            if (mode == null && app.mg4dash.car.CarProps.unanswered(DAY_NIGHT)) return null
-            // Neither the side lights nor the day/night mode on this firmware: Android's night mode, as before #212
-            if (side.isEmpty() && mode == null) return androidNight(context)
-            mode == 3
+            if (side.isNotEmpty() && side != "0" && side != "false") true
+            else {
+                val mode = app.mg4dash.car.CarProps.readIntArea(DAY_NIGHT, 0x1000000)
+                if (mode == null && app.mg4dash.car.CarProps.unanswered(DAY_NIGHT)) return null
+                // Neither the side lights nor the day/night mode on this firmware: Android's night mode, as before #212
+                if (side.isEmpty() && mode == null) androidNight(context) else mode == 3
+            }
         } catch (_: Exception) { false }
+        if (useCache) {
+            rawNightCache = result
+            rawNightCacheAt = android.os.SystemClock.elapsedRealtime()
+        }
+        return result
     }
 
     private fun androidNight(context: Context) =
@@ -176,17 +189,26 @@ object Themes {
         0xFF0E1939.toInt(), 0xFF0E0E10.toInt(), 0xFF1B222D.toInt(), 0xFF11372A.toInt(), 0xFF3A0D18.toInt(), 0xFF152632.toInt(), 0xFF09313F.toInt(), 0xFF0B3C38.toInt(), 0xFF0A3E1B.toInt(), 0xFF1E3314.toInt(), 0xFF303611.toInt(), 0xFF312817.toInt(), 0xFF3C280B.toInt(), 0xFF39200E.toInt(), 0xFF3F1609.toInt(), 0xFF3F0909.toInt(), 0xFF390E29.toInt(), 0xFF361136.toInt(), 0xFF270E39.toInt(), 0xFF0F0B3C.toInt(), 0xFF061042.toInt(), 0xFF132935.toInt(), 0xFF242424.toInt(), 0xFF2D241B.toInt())
     val ACCENT_SWATCHES = intArrayOf(0xFF2979FF.toInt(), 0xFF8E99A8.toInt(), 0xFFE53935.toInt(), 0xFF00C853.toInt(), 0xFFFF8F00.toInt(),
         0xFF00B8D4.toInt(), 0xFF00BFA5.toInt(), 0xFF1DE9B6.toInt(), 0xFF64DD17.toInt(), 0xFFAEEA00.toInt(), 0xFFFFD600.toInt(), 0xFFFFC400.toInt(), 0xFFFFAB00.toInt(), 0xFFFF6D00.toInt(), 0xFFFF6E40.toInt(), 0xFFFF4081.toInt(), 0xFFF50057.toInt(), 0xFFD500F9.toInt(), 0xFFAA00FF.toInt(), 0xFF7C4DFF.toInt(), 0xFFB388FF.toInt(), 0xFF536DFE.toInt(), 0xFF00B0FF.toInt(), 0xFF40C4FF.toInt())
+    @Volatile private var bgDotsDark: IntArray? = null
+    @Volatile private var bgDotsLight: IntArray? = null
+    @Volatile private var accentDotsDark: IntArray? = null
+    @Volatile private var accentDotsLight: IntArray? = null
+
     /**
      * The dots of the background choice as they look in the current mode (24/11: in light mode the dark colours
      * hid the differences): each background's button colour, dark or light.
      */
     fun backgroundDots(context: Context): IntArray {
-        val styles = if (isLight(context)) BACKGROUNDS_LIGHT else BACKGROUNDS
-        return IntArray(styles.size) { i ->
+        val light = isLight(context)
+        (if (light) bgDotsLight else bgDotsDark)?.let { return it.copyOf() }
+        val styles = if (light) BACKGROUNDS_LIGHT else BACKGROUNDS
+        val out = IntArray(styles.size) { i ->
             val t = context.resources.newTheme().apply { applyStyle(styles[i], true) }
             val a = t.obtainStyledAttributes(intArrayOf(R.attr.mgButtonIdle))
             try { a.getColor(0, BACKGROUND_SWATCHES[i]) } finally { a.recycle() }
         }
+        if (light) bgDotsLight = out else bgDotsDark = out
+        return out.copyOf()
     }
 
     /**
@@ -194,12 +216,15 @@ object Themes {
      * switches and buttons in the light look): each accent's own button colour, dark or light.
      */
     fun accentDots(context: Context, light: Boolean = isLight(context)): IntArray {
+        (if (light) accentDotsLight else accentDotsDark)?.let { return it.copyOf() }
         val styles = if (light) ACCENTS_LIGHT else ACCENTS
-        return IntArray(styles.size) { i ->
+        val out = IntArray(styles.size) { i ->
             val t = context.resources.newTheme().apply { applyStyle(styles[i], true) }
             val a = t.obtainStyledAttributes(intArrayOf(R.attr.mgAction))
             try { a.getColor(0, ACCENT_SWATCHES[i]) } finally { a.recycle() }
         }
+        if (light) accentDotsLight = out else accentDotsDark = out
+        return out.copyOf()
     }
 
     /** The buttons' colour of a new install or a profile that never chose one: Sky (5/12, in place of royal blue, which stays offered first). */
@@ -245,7 +270,7 @@ object Themes {
     fun valueFont(context: Context): android.graphics.Typeface {
         val tv = TypedValue()
         val name = if (context.theme.resolveAttribute(R.attr.mgValueFont, tv, true) && tv.string != null) tv.string.toString() else "sans-serif-light"
-        return android.graphics.Typeface.create(name, android.graphics.Typeface.NORMAL)
+        return Fonts.of(name)
     }
 
     /** To call in onCreate, before setContentView; [dark] forces the dark theme. */
@@ -432,8 +457,11 @@ object Themes {
     /** Publishes the theme for Radio Dash (system uid required; no effect otherwise). */
     fun publish(context: Context) {
         try {
-            Settings.Global.putString(context.contentResolver, GLOBAL_KEY, published(context))
-            Settings.Global.putString(context.contentResolver, RESCUE_COLORS_KEY, rescueColors(context))
+            val cr = context.contentResolver
+            val next = published(context)
+            if (Settings.Global.getString(cr, GLOBAL_KEY) != next) Settings.Global.putString(cr, GLOBAL_KEY, next)
+            val rescue = rescueColors(context)
+            if (Settings.Global.getString(cr, RESCUE_COLORS_KEY) != rescue) Settings.Global.putString(cr, RESCUE_COLORS_KEY, rescue)
         } catch (e: Exception) {
             Log.w("Theme", "publishing for Radio Dash failed: ${e.message}")
         }

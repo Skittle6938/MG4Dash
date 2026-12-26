@@ -47,12 +47,12 @@ class HaConfirmActivity : Activity() {
         })
         box.addView(TextView(this).apply {
             text = label; setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); gravity = Gravity.CENTER; maxLines = 3
+            typeface = app.mg4dash.ui.Fonts.medium; gravity = Gravity.CENTER; maxLines = 3
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(16) })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun button(text: Int, filled: Boolean, onClick: () -> Unit) = TextView(this).apply {
             setText(text); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
             setTextColor(if (filled) Soft.onLit(c, color(R.color.on_action)) else color(R.color.text_value))
             background = GradientDrawable().apply {
                 setColor(if (filled) Soft.lit(c, Themes.select(c)) else color(R.color.button_idle)); corners(c, dp(22).toFloat(), Soft.BUTTON)

@@ -27,6 +27,7 @@ import app.mg4dash.ui.ProcessDialog
 import app.mg4dash.ui.SimpleBoard
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
+import app.mg4dash.ui.put
 import java.util.Locale
 
 /** VehicleActivity owns the polling, car animation and commands in both layouts. */
@@ -282,18 +283,18 @@ internal class SimpleVehicle(
         onePedal.isSelected = one
         saving.view.visibility = if (s.enduranceMode == null) View.GONE else View.VISIBLE
         saving.switch?.on = s.enduranceMode == 1
-        if (saving.switch == null) saving.value.text = VehicleState.onOff(s.enduranceMode)
+        if (saving.switch == null) saving.value.put(VehicleState.onOff(s.enduranceMode))
         cruise.view.visibility = if (s.cruiseMode != null) View.VISIBLE else View.GONE
-        cruise.value.text = CruiseMode.label(s.cruiseMode)
-        lane.enabled(s.lasMode != null); lane.value.text = VehicleState.lasLabel(s.lasMode)
-        aeb.enabled(s.fcwState != null); aeb.value.text = VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode)
+        cruise.value.put(CruiseMode.label(s.cruiseMode))
+        lane.enabled(s.lasMode != null); lane.value.put(VehicleState.lasLabel(s.lasMode))
+        aeb.enabled(s.fcwState != null); aeb.value.put(VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode))
         tsr.enabled(s.tsr != null); tsr.switch?.on = s.tsr == 1
         udw.enabled(s.udw != null); udw.switch?.on = s.udw == 1
-        soc.text = VehicleState.socLabel(s) ?: "—"
-        range.text = s.rangeKm?.let { Units.distText(a, it.toFloat()) } ?: "—"
-        speed.text = s.speedKmh?.let { Units.speedText(a, it) } ?: "—"
-        average.value.text = ConsumptionEstimator.average.value?.let { "${Units.consText(a, it)} ${Units.consUnit(a)}" } ?: "—"
-        distance.value.text = s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(a, it.toFloat())), Units.distUnit(a)) } ?: "—"
+        soc.put(VehicleState.socLabel(s) ?: "—")
+        range.put(s.rangeKm?.let { Units.distText(a, it.toFloat()) } ?: "—")
+        speed.put(s.speedKmh?.let { Units.speedText(a, it) } ?: "—")
+        average.value.put(ConsumptionEstimator.average.value?.let { "${Units.consText(a, it)} ${Units.consUnit(a)}" } ?: "—")
+        distance.value.put(s.odometerKm?.let { String.format(Locale.getDefault(), "%,d %s", Math.round(Units.dist(a, it.toFloat())), Units.distUnit(a)) } ?: "—")
         showState()
     }
 }

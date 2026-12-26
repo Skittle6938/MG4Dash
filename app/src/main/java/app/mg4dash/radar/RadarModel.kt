@@ -310,8 +310,8 @@ enum class ThresholdMode { SPEED, PERCENT, MIXED }
  * Alert thresholds: [low] and [high] over the limit, in the display unit (km/h or mph) or in % of the limit; the level
  * goes down again only [HYSTERESIS_KMH] km/h under the threshold it crossed.
  */
-class Thresholds(val low: Float, val high: Float, val percent: Boolean, val miles: Boolean,
-                 private val atOrAbove100: Thresholds? = null) {
+data class Thresholds(val low: Float, val high: Float, val percent: Boolean, val miles: Boolean,
+                      private val atOrAbove100: Thresholds? = null) {
     companion object {
         const val HYSTERESIS_KMH = 2f
         const val KM_PER_MI = 1.609344f

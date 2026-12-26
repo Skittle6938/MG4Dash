@@ -13,6 +13,7 @@ object SkyForecast {
 
     @Volatile private var hours: List<Hour> = emptyList()
     private var file: File? = null
+    @Volatile private var lastSavedAt = 0L
 
     /** Read back from disk at the start. */
     fun load(dir: File) {
@@ -34,7 +35,14 @@ object SkyForecast {
         }
         if (out.isEmpty()) return
         hours = out
-        try { file?.let { f -> app.mg4dash.system.FileWrites.write(f, JSONArray().apply { out.forEach { put(JSONObject().put("t", it.at).put("r", it.radiation ?: JSONObject.NULL).put("c", it.cloud ?: JSONObject.NULL)) } }.toString()) } } catch (_: Exception) {}
+        val now = System.currentTimeMillis()
+        if (lastSavedAt != 0L && now - lastSavedAt in 0L until 30 * 60_000L) return
+        try {
+            file?.let { f ->
+                app.mg4dash.system.FileWrites.write(f, JSONArray().apply { out.forEach { put(JSONObject().put("t", it.at).put("r", it.radiation ?: JSONObject.NULL).put("c", it.cloud ?: JSONObject.NULL)) } }.toString())
+                lastSavedAt = now
+            }
+        } catch (_: Exception) {}
     }
 
     internal fun parseStored(s: String): List<Hour> {

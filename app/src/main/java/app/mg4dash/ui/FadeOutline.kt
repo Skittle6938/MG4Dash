@@ -24,6 +24,15 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * d }
     private val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; this.color = fill }
     private val rect = RectF()
+    private val colors = if (fade) intArrayOf(rgb or (0x8C shl 24), rgb or (0x40 shl 24), rgb)
+        else intArrayOf(rgb or (0x70 shl 24), rgb or (0x70 shl 24), rgb or (0x70 shl 24))
+    private val stops = floatArrayOf(0f, 0.55f, 1f)
+
+    override fun onBoundsChange(b: android.graphics.Rect) {
+        super.onBoundsChange(b)
+        if (!stroke || b.isEmpty) { p.shader = null; return }
+        p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), colors, stops, Shader.TileMode.CLAMP)
+    }
 
     override fun draw(c: Canvas) {
         val b = bounds
@@ -33,10 +42,9 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
             c.drawRoundRect(rect, radius, radius, back)
         }
         if (!stroke) return
-        p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(),
-            // Full outline (#40): same tint all around, not fading at the bottom
-            if (fade) intArrayOf(rgb or (0x8C shl 24), rgb or (0x40 shl 24), rgb) else intArrayOf(rgb or (0x70 shl 24), rgb or (0x70 shl 24), rgb or (0x70 shl 24)),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        if (p.shader == null && !b.isEmpty) {
+            p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), colors, stops, Shader.TileMode.CLAMP)
+        }
         val h = p.strokeWidth
         rect.set(b.left + h, b.top + h, b.right - h, b.bottom - h)
         // Taken in by its inset: its curve follows the card's corner (the clip of a map, a page, a detached window)
@@ -142,51 +150,59 @@ class FadeOutline(private val d: Float, color: Int, private val fade: Boolean = 
          * [more]: home cards left out of the screen for now (#97), styled for when they are placed.
          */
         fun applyTo(root: View, more: Collection<View> = emptyList()) {
-            root.post {
-                val d = root.resources.displayMetrics.density
-                val color = Themes.color(root.context, R.color.text_sub)
-                val fade = app.mg4dash.system.Prefs(root.context).panelFade
-                val fill = cardFill(root.context)
-                // "None": no line around the cards, their own background kept
-                val stroke = !app.mg4dash.system.Prefs(root.context).panelNone
-                val soft = Soft.on(root.context); val corner = radius(root.context)
-                // Soft: the panel's colour, no outline; the climate's panel goes warm towards its bottom
-                fun soften(v: View) {
-                    val opaque = v.getTag(R.id.card_opaque) == true
-                    val r = (v.getTag(R.id.card_radius) as? Float)?.let { it * d } ?: corner
-                    val panel = Themes.color(root.context, R.color.panel)
-                    v.background = if (fill == 0 && v.getTag(R.id.card_warm) == true) Warm(panel, Themes.color(root.context, R.color.panel_warm), r)
-                        else android.graphics.drawable.GradientDrawable().apply { setColor(if (fill == 0) panel else if (opaque) fill or (0xFF shl 24) else fill); cornerRadius = r }
-                    v.elevation = 0f
-                    if (v.tag != FRONT) return
+            root.post { applyNow(root, more, requireWidth = true) }
+        }
+
+        /**
+         * Same as [applyTo], synchronously, for a subtree of wide panels that may currently be GONE / unmeasured
+         * (such as a settings tab page outside the vertical bar).
+         */
+        fun applyToSubtree(root: View) = applyNow(root, requireWidth = false)
+
+        private fun applyNow(root: View, more: Collection<View> = emptyList(), requireWidth: Boolean = true) {
+            val d = root.resources.displayMetrics.density
+            val color = Themes.color(root.context, R.color.text_sub)
+            val fade = app.mg4dash.system.Prefs(root.context).panelFade
+            val fill = cardFill(root.context)
+            // "None": no line around the cards, their own background kept
+            val stroke = !app.mg4dash.system.Prefs(root.context).panelNone
+            val soft = Soft.on(root.context); val corner = radius(root.context)
+            // Soft: the panel's colour, no outline; the climate's panel goes warm towards its bottom
+            fun soften(v: View) {
+                val opaque = v.getTag(R.id.card_opaque) == true
+                val r = (v.getTag(R.id.card_radius) as? Float)?.let { it * d } ?: corner
+                val panel = Themes.color(root.context, R.color.panel)
+                v.background = if (fill == 0 && v.getTag(R.id.card_warm) == true) Warm(panel, Themes.color(root.context, R.color.panel_warm), r)
+                    else android.graphics.drawable.GradientDrawable().apply { setColor(if (fill == 0) panel else if (opaque) fill or (0xFF shl 24) else fill); cornerRadius = r }
+                v.elevation = 0f
+                if (v.tag != FRONT) return
+                v.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
+                }
+                v.clipToOutline = true
+            }
+            fun style(v: View) {
+                if (soft) { soften(v); return }
+                // Over a home picture: the card's background, fully opaque for a card showing another app or a picture
+                val f = if (fill == 0) 0 else if (v.getTag(R.id.card_opaque) == true) fill or (0xFF shl 24) else fill
+                // Once only: a card drawn over its content (FRONT) has it as its foreground, not twice (its two
+                // see-through strokes over each other made its frame look brighter than the others')
+                v.background = if (v.tag == FRONT) (if (f != 0) Fill(d, f) else null) else FadeOutline(d, color, fade, f, stroke); v.elevation = 0f
+                if (v.tag == FRONT) {
                     v.outlineProvider = object : ViewOutlineProvider() {
-                        override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, r) }
+                        override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, RADIUS * d) }
                     }
                     v.clipToOutline = true
+                    v.foreground = FadeOutline(d, color, fade, 0, stroke)
                 }
-                fun style(v: View) {
-                    if (soft) { soften(v); return }
-                    // Over a home picture: the card's background, fully opaque for a card showing another app or a picture
-                    val f = if (fill == 0) 0 else if (v.getTag(R.id.card_opaque) == true) fill or (0xFF shl 24) else fill
-                    // Once only: a card drawn over its content (FRONT) has it as its foreground, not twice (its two
-                    // see-through strokes over each other made its frame look brighter than the others')
-                    v.background = if (v.tag == FRONT) (if (f != 0) Fill(d, f) else null) else FadeOutline(d, color, fade, f, stroke); v.elevation = 0f
-                    if (v.tag == FRONT) {
-                        v.outlineProvider = object : ViewOutlineProvider() {
-                            override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, RADIUS * d) }
-                        }
-                        v.clipToOutline = true
-                        v.foreground = FadeOutline(d, color, fade, 0, stroke)
-                    }
-                }
-                fun walk(v: View) {
-                    // Not the guidance banner: already shown when home is rebuilt during a trip, it lost its background
-                    if (v !is NavBanner && v.elevation >= 5.5f * d && v.background != null && v.width > 120 * d) style(v)
-                    if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
-                }
-                walk(root)
-                more.filter { !it.isAttachedToWindow && it.elevation >= 5.5f * d && it.background != null }.forEach { style(it) }
             }
+            fun walk(v: View) {
+                // Not the guidance banner: already shown when home is rebuilt during a trip, it lost its background
+                if (v !is NavBanner && v.elevation >= 5.5f * d && v.background != null && (!requireWidth || v.width > 120 * d)) style(v)
+                if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+            walk(root)
+            more.filter { !it.isAttachedToWindow && it.elevation >= 5.5f * d && it.background != null }.forEach { style(it) }
         }
     }
 }

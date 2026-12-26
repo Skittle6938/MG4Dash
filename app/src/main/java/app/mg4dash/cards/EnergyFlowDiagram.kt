@@ -111,7 +111,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     private fun dp(v: Float) = v * resources.displayMetrics.density
     private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER; textSize = dp(24f)
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        typeface = app.mg4dash.ui.Fonts.mediumBold
     }
     private val round = dp(14f)
     private val edge = colour(R.color.panel_border)

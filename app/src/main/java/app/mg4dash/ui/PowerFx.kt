@@ -109,7 +109,7 @@ class PowerFx(private val context: Context) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); textAlign = Paint.Align.LEFT
+        typeface = app.mg4dash.ui.Fonts.medium; textAlign = Paint.Align.LEFT
     }
     private val path = Path()
     private val clip = Path()

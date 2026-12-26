@@ -53,14 +53,14 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Ho
     private val lines = (0..6).map { TextView(activity).apply {
         maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER
         setTextColor(Themes.color(activity, R.color.text_sub))
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        typeface = app.mg4dash.ui.Fonts.mediumBold
         includeFontPadding = false
     } }
     /** Synced lyrics: one reel that scrolls (26/11), the rows above only show plain lyrics. */
     private val reel = LyricsReel(activity).apply { visibility = View.GONE }
     private val status = TextView(activity).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f); setTextColor(Themes.color(activity, R.color.text_sub))
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); gravity = Gravity.CENTER
+        typeface = app.mg4dash.ui.Fonts.mediumBold; gravity = Gravity.CENTER
         alpha = .60f; maxLines = 2; visibility = View.GONE
     }
     private val lyricsArea = LinearLayout(activity).apply {
@@ -101,7 +101,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Ho
     override fun karaokePosition() = position(latest)
     override fun searchAgain() = request(force = true, m = latest)
     override fun karaokeClosed() { paintOverlayButtons(); isActivelyDisplayed = cardIsShown }
-    private val lyricsFace: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    private val lyricsFace: Typeface = app.mg4dash.ui.Fonts.mediumBold
     private var lyricsCacheInfo = LyricsRepo.CacheInfo(0, 0)
     private val ticker = object : Runnable {
         override fun run() {
@@ -438,7 +438,7 @@ class LyricsCard(context: Context) : LinearLayout(context), HomeCard, Karaoke.Ho
             lines[row].visibility = if (kotlin.math.abs(row - 3) <= visibleLyricsRows / 2) View.VISIBLE else View.GONE
             lines[row].setTextColor(Themes.color(activity, if (row == 3) R.color.text_value else R.color.text_sub))
             lines[row].setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-            lines[row].typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            lines[row].typeface = app.mg4dash.ui.Fonts.mediumBold
             lines[row].alpha = .85f
         }
     }

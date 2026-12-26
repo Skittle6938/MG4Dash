@@ -49,12 +49,12 @@ object WindowCalibration {
         val danger = Themes.color(a, R.color.accent_danger)
         val main = Handler(Looper.getMainLooper())
 
-        val stepTitle = TextView(a).apply { setTextColor(ink); windowTextSize(22f); typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+        val stepTitle = TextView(a).apply { setTextColor(ink); windowTextSize(22f); typeface = app.mg4dash.ui.Fonts.medium }
         val text = TextView(a).apply { setTextColor(sub); windowTextSize(20f) }
         val timer = TextView(a).apply { setTextColor(ink); windowTextSize(56f); gravity = Gravity.CENTER }
         val error = TextView(a).apply { setTextColor(danger); windowTextSize(20f); gravity = Gravity.CENTER }
         val big = TextView(a).apply {
-            gravity = Gravity.CENTER; windowTextSize(26f); typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            gravity = Gravity.CENTER; windowTextSize(26f); typeface = app.mg4dash.ui.Fonts.medium
             setTextColor(0xFF0B0F17.toInt())
             background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(accent) }
         }

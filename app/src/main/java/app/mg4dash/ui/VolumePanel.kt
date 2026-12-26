@@ -61,7 +61,7 @@ internal class VolumePanel(base: Context) {
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = app.mg4dash.ui.Fonts.medium }
     private val icons = Kind.values().associateWith { c.getDrawable(it.icon)!!.mutate() }
     private val mute = c.getDrawable(R.drawable.ic_volume_off)!!.mutate()
     private val labels = Kind.values().associateWith { c.getString(it.label) }

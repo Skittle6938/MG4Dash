@@ -16,6 +16,8 @@ import app.mg4dash.car.CarBridge
 import app.mg4dash.showroom.MiniSwitch
 import app.mg4dash.weather.WeatherRepo
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The same dimensions and driver side as SimpleHome. Only the two outside panes change pages. */
@@ -100,7 +102,9 @@ internal class SimpleBoard(private val a: PageActivity) {
         }
         a.lifecycleScope.launch {
             a.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                WeatherRepo.shown.combine(CarBridge.state) { w, s -> header.render(w, s) }.collect {}
+                WeatherRepo.shown.combine(CarBridge.state.map { it.outsideTemp }.distinctUntilChanged()) { w, _ ->
+                    header.render(w, CarBridge.state.value)
+                }.collect {}
             }
         }
     }
@@ -108,7 +112,7 @@ internal class SimpleBoard(private val a: PageActivity) {
     fun label(res: Int, size: Float = 30f, color: Int = R.color.text_value, lines: Int = 1) =
         kit.text(if (res == 0) "" else a.getString(res), size, color).apply {
             gravity = Gravity.CENTER_VERTICAL
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
             Soft.words(this)
             FitText.apply(this, size, 20f, lines)
         }

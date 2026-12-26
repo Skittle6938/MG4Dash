@@ -16,7 +16,7 @@ internal object LyricsFit {
      * one may take; [ratio]: the others' size to the big one; [rowGap]: the room taken by each row's margins.
      */
     fun size(w: Int, h: Int, lyrics: List<String>, wrap: Int, others: Int, ratio: Float, rowGap: Int,
-             minPx: Float, maxPx: Float, typeface: Typeface? = Typeface.create("sans-serif-medium", Typeface.BOLD)): Float {
+             minPx: Float, maxPx: Float, typeface: Typeface? = app.mg4dash.ui.Fonts.mediumBold): Float {
         if (w <= 0 || h <= 0) return minPx
         val long = longLine(lyrics)
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply { this.typeface = typeface }

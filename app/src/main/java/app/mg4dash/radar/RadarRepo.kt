@@ -195,6 +195,35 @@ object RadarRepo {
         RadarAlert.start(context.applicationContext)
     }
 
+    private var lastMatchedLat = Double.NaN
+    private var lastMatchedLon = Double.NaN
+    private var lastMatchedKeys: Set<RadarData.Key> = emptySet()
+    private var lastMatchedThresholds: Thresholds? = null
+    private var lastEnsureElapsed = 0L
+
+    private fun resetParkedCache() {
+        lastMatchedLat = Double.NaN
+        lastMatchedLon = Double.NaN
+        lastMatchedKeys = emptySet()
+        lastMatchedThresholds = null
+        lastEnsureElapsed = 0L
+    }
+
+    internal fun canSkipParkedMatch(
+        speed: Float?,
+        lat: Double,
+        lon: Double,
+        currentThresholds: Thresholds,
+    ): Boolean = speed != null && speed < 1f &&
+        loadedKeys.isNotEmpty() &&
+        roads.isNotEmpty() &&
+        lastMatchedKeys == loadedKeys &&
+        _state.value.status == Status.OK &&
+        zoneCam == null &&
+        lastMatchedThresholds == currentThresholds &&
+        !lastMatchedLat.isNaN() &&
+        Geo.dist(lastMatchedLat, lastMatchedLon, lat, lon) < 3.0
+
     fun stop() {
         if (job == null) return
         job?.cancel(); job = null
@@ -202,7 +231,7 @@ object RadarRepo {
         speedWorker.removeCallbacks(speedTick)
         val c = ctx
         worker.post { if (c != null) saveSpeed(c, final = true) }
-        worker.post { speedWorker.removeCallbacks(speedTick); tiles.clear(); roads = emptyList(); cameras = emptyList(); graph = Ahead.Graph(emptyList()); loadedKeys = emptySet(); matcher.reset(); zoneCam = null }
+        worker.post { speedWorker.removeCallbacks(speedTick); tiles.clear(); roads = emptyList(); cameras = emptyList(); graph = Ahead.Graph(emptyList()); loadedKeys = emptySet(); matcher.reset(); zoneCam = null; resetParkedCache() }
         synchronized(speedLock) { thresholds = null; _state.value = State() }
         Log.i(TAG, "alerter off")
     }
@@ -259,12 +288,41 @@ object RadarRepo {
         last?.let { p -> val d = Geo.dist(p.latitude, p.longitude, loc.latitude, loc.longitude); if (d < 300) odo += d }
         last = loc
         val heading = loc.takeIf { it.hasBearing() && (speed ?: 0f) >= MIN_HEADING_KMH }?.bearing
-        ensureTiles(c, loc.latitude, loc.longitude, now, heading, speed)
+        val p = Prefs(c)
+        fun mkThresholds(percent: Boolean, mixed: Boolean, above: Thresholds? = null) = Thresholds(
+            p.radarMargin(false, percent, mixed), p.radarMargin(true, percent, mixed), percent,
+            !mixed && Units.miles(c), above,
+        )
+        val t = when (p.radarThresholdMode) {
+            ThresholdMode.SPEED -> mkThresholds(false, false)
+            ThresholdMode.PERCENT -> mkThresholds(true, false)
+            ThresholdMode.MIXED -> mkThresholds(false, true, mkThresholds(true, true))
+        }
+        val elapsed = android.os.SystemClock.elapsedRealtime()
+        var alreadyEnsured = false
+        if (canSkipParkedMatch(speed, loc.latitude, loc.longitude, t)) {
+            val keysBefore = loadedKeys
+            if (elapsed - lastEnsureElapsed >= 30_000L) {
+                ensureTiles(c, loc.latitude, loc.longitude, now, heading, speed)
+                lastEnsureElapsed = elapsed
+                alreadyEnsured = true
+            }
+            if (loadedKeys == keysBefore) {
+                if (speed != _state.value.speedKmh) {
+                    publishFix(before, _state.value.copy(speedKmh = speed), t)
+                }
+                return
+            }
+        }
+        if (!alreadyEnsured) {
+            ensureTiles(c, loc.latitude, loc.longitude, now, heading, speed)
+            lastEnsureElapsed = elapsed
+        }
         if (loadedKeys.isEmpty() && fetching.isEmpty()) {
             publishFix(before, State(status = if (!netAllowed(c)) Status.WIFI_ONLY else Status.NO_DATA, speedKmh = speed)); return
         }
         if (roads.isEmpty()) { publishFix(before, State(status = Status.LOADING, speedKmh = speed)); return }
-        val m = matcher.update(roads, loc.latitude, loc.longitude, heading, android.os.SystemClock.elapsedRealtime())
+        val m = matcher.update(roads, loc.latitude, loc.longitude, heading, elapsed)
         if (m == null) { publishFix(before, State(status = Status.OFF_ROAD, speedKmh = speed, zone = activeZone())); return }
         val path = Ahead.path(m, loc.latitude, loc.longitude, graph)
         val zones = Ahead.zones(path, cameras)
@@ -276,21 +334,15 @@ object RadarRepo {
             }
         }
         val zone = activeZone()
-        val p = Prefs(c)
-        fun thresholds(percent: Boolean, mixed: Boolean, above: Thresholds? = null) = Thresholds(
-            p.radarMargin(false, percent, mixed), p.radarMargin(true, percent, mixed), percent,
-            !mixed && Units.miles(c), above,
-        )
-        val t = when (p.radarThresholdMode) {
-            ThresholdMode.SPEED -> thresholds(false, false)
-            ThresholdMode.PERCENT -> thresholds(true, false)
-            ThresholdMode.MIXED -> thresholds(false, true, thresholds(true, true))
-        }
         publishFix(before, State(
             status = Status.OK, speedKmh = speed, limit = m.limit, estimated = m.estimated, zone = zone,
             next = zones.filter { it.start > 0 && it.cam.id != zoneCam?.id }.take(3).map { NextZone(it.cam.kind, it.limit, it.start) },
             nextLimit = Ahead.nextLimit(path), highway = m.road.highway,
         ), t)
+        lastMatchedLat = loc.latitude
+        lastMatchedLon = loc.longitude
+        lastMatchedKeys = loadedKeys
+        lastMatchedThresholds = t
     }
 
     /**
@@ -484,6 +536,7 @@ object RadarRepo {
         val r = HashMap<Long, Road>(); val cams = HashMap<Long, Camera>()
         tiles.values.forEach { t -> t.roads.forEach { r[it.id] = it }; t.cameras.forEach { cams[it.id] = it } }
         roads = r.values; cameras = withSources(cams.values, roads, tiles.keys); graph = Ahead.Graph(roads); loadedKeys = tiles.keys.toSet()
+        resetParkedCache()
     }
 
     /** Counts of the last merge logged, so the same line is not written at every tile. */

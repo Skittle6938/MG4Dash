@@ -87,7 +87,7 @@ object HomeChooser {
         private val grey = Themes.color(context, R.color.text_sub)
         /** The ring and the round of the tile chosen: the button colour, light. */
         private val select = Themes.color(Themes.classic(activity), R.color.on_lit)
-        private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        private val medium = app.mg4dash.ui.Fonts.medium
 
         private val stage = FrameLayout(context)
         private val tiles = HOMES.map { Tile(it) }

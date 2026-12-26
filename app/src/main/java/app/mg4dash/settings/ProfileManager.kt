@@ -51,7 +51,7 @@ internal class ProfileManager(private val a: Activity, private val switched: () 
     private fun scroll(box: View) = ScrollView(a).apply { addView(box); isFillViewport = false }
     private fun title(value: String) = TextView(a).apply {
         text = value; windowTextSize(Rows.WINDOW_TITLE_SP); setTextColor(Themes.color(a, R.color.text_value))
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
     }
 
     fun show(onDismiss: () -> Unit = {}) {

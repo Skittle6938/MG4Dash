@@ -202,7 +202,7 @@ class TripsActivity : PageActivity() {
                 android.graphics.drawable.ColorDrawable(kit.color(R.color.text_value)),
             )).apply { setLayerWidth(1, kit.dp(4)) }
             setPadding(kit.dp(12), paddingTop, kit.dp(6), paddingBottom)
-            (getChildAt(0) as TextView).typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            (getChildAt(0) as TextView).typeface = app.mg4dash.ui.Fonts.medium
         }
     }
 

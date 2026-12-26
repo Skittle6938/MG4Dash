@@ -179,7 +179,7 @@ class ZorstControls(c: Context, private val col: (Int) -> Int, private val accen
     private fun value(text: String, dim: Boolean = false) = TextView(context).apply {
         this.text = if (dim) text else "$text  ›"; setTextColor(col(if (dim) R.color.text_sub else R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
         gravity = Gravity.CENTER_VERTICAL or Gravity.END; maxLines = 1
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
     }
 
     /** Chips showing MG4Zorst's value [sel]: a touch sends the choice, the selection stays MG4Zorst's until it confirms. */

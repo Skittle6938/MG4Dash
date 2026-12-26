@@ -154,7 +154,7 @@ class SimplePane(private val a: Activity) {
 
     private inner class Tab(p: SimplePages.Page) {
         val icon = ImageView(a).apply { setImageResource(p.icon) }
-        val text = kit.text("", TAB_SP).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        val text = kit.text("", TAB_SP).apply { typeface = app.mg4dash.ui.Fonts.medium }
         val view = kit.row().apply {
             gravity = Gravity.CENTER; isClickable = true; isFocusable = true
             contentDescription = a.getString(p.title)
@@ -321,23 +321,26 @@ class SimplePane(private val a: Activity) {
         fun render(s: VehicleState) {
             val on = s.hvacOn == true; val known = s.connected && s.hvacOn != null
             temp.put(if (on || s.driverTemp != null) VehicleState.tempLabel(s.driverTemp) else a.getString(R.string.no_data))
-            temp.setTextColor(kit.color(if (on) R.color.text_value else R.color.text_disabled))
+            temp.putColor(kit.color(if (on) R.color.text_value else R.color.text_disabled))
             val climMode = if (on) ShortcutTiles.climateMode(a, s, always = true)?.second else if (known) a.getString(R.string.sc_off) else null
             state.put(climMode.orEmpty())
-            inside.visibility = if (insideText != null) View.VISIBLE else View.GONE
+            val insideVis = if (insideText != null) View.VISIBLE else View.GONE
+            if (inside.visibility != insideVis) inside.visibility = insideVis
             inside.put(insideText?.let { a.getString(R.string.cl_inside, it) })
             kit.dp(if (insideText != null) BOX + 34 else BOX).let { h -> if (box.layoutParams.height != h) box.layoutParams = box.layoutParams.apply { height = h } }
             val auto = on && (s.autoOn == true || s.fanSpeed == app.mg4dash.car.LegacyCar.FAN_AUTO)
             val realFan = s.fanSpeed?.takeIf { it in 0..VehicleState.FAN_MAX }
             gauge.value = if (on && !auto) realFan ?: -1 else 0
-            gauge.visibility = if (auto) View.GONE else View.VISIBLE
-            fanSpaceL.visibility = if (auto) View.VISIBLE else View.GONE
-            fanSpaceR.visibility = if (auto) View.VISIBLE else View.GONE
+            val gaugeVis = if (auto) View.GONE else View.VISIBLE
+            if (gauge.visibility != gaugeVis) gauge.visibility = gaugeVis
+            val spaceVis = if (auto) View.VISIBLE else View.GONE
+            if (fanSpaceL.visibility != spaceVis) fanSpaceL.visibility = spaceVis
+            if (fanSpaceR.visibility != spaceVis) fanSpaceR.visibility = spaceVis
             (fanIcon.layoutParams as LinearLayout.LayoutParams).let { lp ->
                 val ml = kit.dp(if (auto) 0 else 12)
                 if (lp.leftMargin != ml) { lp.leftMargin = ml; fanIcon.layoutParams = lp }
             }
-            fanIcon.setColorFilter(kit.color(if (auto) R.color.fan else R.color.text_sub))
+            fanIcon.putTint(kit.color(if (auto) R.color.fan else R.color.text_sub))
             (fan.layoutParams as LinearLayout.LayoutParams).let { lp ->
                 val w = if (auto) LinearLayout.LayoutParams.WRAP_CONTENT else kit.dp(54)
                 val ml = kit.dp(if (auto) 14 else 4)
@@ -351,7 +354,7 @@ class SimplePane(private val a: Activity) {
                 auto -> a.getString(R.string.chip_auto)
                 else -> realFan?.toString() ?: "—"
             })
-            fan.setTextColor(kit.color(if (auto) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
+            fan.putColor(kit.color(if (auto) R.color.fan else if (on) R.color.text_value else R.color.text_disabled))
             power.isSelected = on
             when {
                 on && s.autoOn == true -> { mode.put(a.getString(R.string.chip_auto)); mode.isSelected = true }
@@ -371,25 +374,25 @@ class SimplePane(private val a: Activity) {
                 else -> R.drawable.ic_flow_face to a.getString(R.string.cl_face)
             }
             flow.isSelected = on && s.fanDirection != null
-            if (flow.tag != flowIcon) {
-                flow.tag = flowIcon
-                (flow.getChildAt(0) as ImageView).setImageResource(flowIcon)
-            }
+            if (flow.tag != flowIcon) flow.tag = flowIcon
+            (flow.getChildAt(0) as ImageView).putImage(flowIcon)
             flow.contentDescription = flowDesc
             recirc.isSelected = s.recirc == 0 || s.recirc == 2
-            (recirc.getChildAt(0) as ImageView).setImageResource(if (s.recirc == 0) R.drawable.ic_air_recirc else R.drawable.ic_air_outside)
-            recircAuto.visibility = if (s.recirc == 2) View.VISIBLE else View.GONE
-            recircAuto.setTextColor(Soft.onLit(a, kit.color(R.color.accent_action)))
+            (recirc.getChildAt(0) as ImageView).putImage(if (s.recirc == 0) R.drawable.ic_air_recirc else R.drawable.ic_air_outside)
+            val recircAutoVis = if (s.recirc == 2) View.VISIBLE else View.GONE
+            if (recircAuto.visibility != recircAutoVis) recircAuto.visibility = recircAutoVis
+            recircAuto.putColor(Soft.onLit(a, kit.color(R.color.accent_action)))
             recirc.contentDescription = a.getString(when (s.recirc) { 0 -> R.string.rc_inner; 2 -> R.string.rc_auto; else -> R.string.rc_outer })
             fun heat(v: FrameLayout?, level: Int?, seat: Boolean) {
                 v ?: return
                 v.isSelected = (level ?: 0) > 0
-                if (seat) (v.getChildAt(0) as ImageView).setImageResource(when (level) { 1 -> R.drawable.ic_seat_heat_1; 2 -> R.drawable.ic_seat_heat_2; 3 -> R.drawable.ic_seat_heat_3; else -> R.drawable.ic_seat_heat_0 })
+                if (seat) (v.getChildAt(0) as ImageView).putImage(when (level) { 1 -> R.drawable.ic_seat_heat_1; 2 -> R.drawable.ic_seat_heat_2; 3 -> R.drawable.ic_seat_heat_3; else -> R.drawable.ic_seat_heat_0 })
             }
             heat(seatL, s.seatHeatL, true); heat(seatR, s.seatHeatR, true); heat(wheelHeat, s.wheelHeat, false)
             eco?.isSelected = s.ecoOn == true
-            listOfNotNull<View>(power, mode, flow, recirc, eco, gauge).forEach { it.isEnabled = known }
-            view.alpha = if (known) 1f else 0.6f
+            listOfNotNull<View>(power, mode, flow, recirc, eco, gauge).forEach { if (it.isEnabled != known) it.isEnabled = known }
+            val alpha = if (known) 1f else 0.6f
+            if (view.alpha != alpha) view.alpha = alpha
         }
     }
 
@@ -445,7 +448,8 @@ class SimplePane(private val a: Activity) {
             val arrival = NavRepo.nav.value?.arrivalBattery
             // Both on the line: 100 % gives way to the arrival
             line.put(listOfNotNull(limit?.takeIf { it < 100 || arrival == null }?.let { a.getString(R.string.sh_limit, it) }, arrival?.let { a.getString(R.string.sh_arrival, it) }).joinToString(" · "))
-            line.visibility = if (line.text.isEmpty()) View.GONE else View.VISIBLE
+            val lineVis = if (line.text.isEmpty()) View.GONE else View.VISIBLE
+            if (line.visibility != lineVis) line.visibility = lineVis
             val t = TripLog.current.value
             trip.second.first.put(t?.let { Units.distText(a, it.km) } ?: "—")
             trip.second.second.put(t?.let { ChargeText.minutes(a, it.minutes) } ?: "")

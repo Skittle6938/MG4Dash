@@ -43,7 +43,7 @@ object CardsEditor {
     private const val TAG = "mg4dash_cards_editor"
     /** Text and icon on the accent (Done, the order numbers): dark in both themes. */
     private const val ON_ACCENT = 0xFF0B0F17.toInt()
-    private val MEDIUM: android.graphics.Typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    private val MEDIUM: android.graphics.Typeface = app.mg4dash.ui.Fonts.medium
     /** Home extra: open the edit mode (Settings › Home). */
     const val EXTRA_EDIT = "edit_cards"
 

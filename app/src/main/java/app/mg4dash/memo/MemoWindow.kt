@@ -30,7 +30,7 @@ class MemoWindow(private val a: Activity) {
     private val d = k.d
     private fun dp(v: Int) = (v * d).toInt()
     private fun col(res: Int) = Themes.color(a, res)
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val medium = app.mg4dash.ui.Fonts.medium
     private val root = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
     private val left = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
     private val right = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }

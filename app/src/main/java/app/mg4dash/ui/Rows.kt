@@ -54,7 +54,7 @@ object Rows {
         minOf((widthDp * scale(c) * c.resources.displayMetrics.density).toInt(), c.resources.displayMetrics.widthPixels - dp(c, marginDp))
 
     const val TAG_ROW = "mg4dash.row"
-    private val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val medium: Typeface = app.mg4dash.ui.Fonts.medium
 
     private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
     private fun col(c: Context, res: Int) = Themes.color(c, res)
@@ -198,14 +198,24 @@ object Rows {
             override fun onMeasure(w: Int, h: Int) {
                 if (MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
                     val width = (MeasureSpec.getSize(w) - paddingStart - paddingEnd).coerceAtLeast(0)
-                    description.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-                    val showInfo = description.lineCount > 1
-                    info.visibility = if (showInfo) VISIBLE else INVISIBLE
-                    description.visibility = if (showInfo) GONE else VISIBLE
-                    if (showInfo) {
-                        setMeasuredDimension(MeasureSpec.getSize(w), 0)
-                        return
+                    val inner = (width - description.compoundPaddingLeft - description.compoundPaddingRight - 1f).coerceAtLeast(0f)
+                    val fastSingle = detail !is android.text.Spanned && '\n' !in detail &&
+                        description.paint.measureText(detail, 0, detail.length) < inner
+                    if (fastSingle) {
+                        if (info.visibility != INVISIBLE) info.visibility = INVISIBLE
+                        if (description.visibility != VISIBLE) description.visibility = VISIBLE
+                    } else {
+                        description.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                        val showInfo = description.lineCount > 1
+                        val infoVis = if (showInfo) VISIBLE else INVISIBLE
+                        val descVis = if (showInfo) GONE else VISIBLE
+                        if (info.visibility != infoVis) info.visibility = infoVis
+                        if (description.visibility != descVis) description.visibility = descVis
+                        if (showInfo) {
+                            setMeasuredDimension(MeasureSpec.getSize(w), 0)
+                            return
+                        }
                     }
                 }
                 super.onMeasure(w, h)

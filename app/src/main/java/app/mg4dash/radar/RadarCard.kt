@@ -72,7 +72,7 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
     }
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val medium = app.mg4dash.ui.Fonts.medium
     private fun col(res: Int) = Themes.color(context, res)
     private val d = resources.displayMetrics.density
 
@@ -265,7 +265,7 @@ class RadarCard(context: Context) : View(context), app.mg4dash.cards.HomeCard {
     }
 
     companion object {
-        private val bold = Typeface.create("sans-serif", Typeface.BOLD)
+        private val bold = app.mg4dash.ui.Fonts.of("sans-serif", Typeface.BOLD)
 
         /** A limit sign: its ring red, or [grey]. */
         internal fun drawSign(c: Canvas, p: Paint, cx: Float, cy: Float, rad: Float, txt: String, grey: Boolean) {

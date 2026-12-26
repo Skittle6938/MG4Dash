@@ -60,8 +60,24 @@ object FmCountry {
         if (!radioInstalled(c) || Maintenance.blocks(c, TAG) || !valid(lat, lon)) return
         val sp = Prefs(c).raw
         val found = iso(code)
-        sp.edit().putFloat(AT_LAT, lat.toFloat()).putFloat(AT_LON, lon.toFloat()).apply { if (found != null) putString(DETECTED, found) }.apply()
-        apply(c, step(current(c), sp.getString(PENDING, null), found, manual(c)), byUser = false)
+        val oldPending = sp.getString(PENDING, null)
+        val next = step(current(c), oldPending, found, manual(c))
+        val oldDetected = sp.getString(DETECTED, null)
+        val close = sp.contains(AT_LAT) && sp.contains(AT_LON) && run {
+            val d = FloatArray(1)
+            Location.distanceBetween(sp.getFloat(AT_LAT, 0f).toDouble(), sp.getFloat(AT_LON, 0f).toDouble(), lat, lon, d)
+            d[0] < 20_000f
+        }
+        val unchanged = found == oldDetected && next.pending == oldPending && close
+        if (!unchanged) {
+            val e = sp.edit().putFloat(AT_LAT, lat.toFloat()).putFloat(AT_LON, lon.toFloat())
+            if (found != null) e.putString(DETECTED, found)
+            e.putString(PENDING, next.pending)
+            e.apply()
+        }
+        val w = next.write ?: return
+        if (Maintenance.blocks(c, TAG)) return
+        try { Settings.Global.putString(c.contentResolver, KEY, w); Log.i(TAG, "written $w") } catch (t: Throwable) { Log.w(TAG, "not written: $t") }
     }
 
     private fun apply(c: Context, s: Step, byUser: Boolean) {

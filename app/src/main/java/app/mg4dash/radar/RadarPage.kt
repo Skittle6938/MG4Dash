@@ -36,7 +36,7 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
     private fun dp(v: Int) = (v * d).toInt()
     private fun col(res: Int) = Themes.color(a, res)
     private val sel get() = Themes.select(a)
-    private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val medium = app.mg4dash.ui.Fonts.medium
     private var correction: TextView? = null
     /** Repaints done by the preparation's progress and the storage figures. */
     private val refreshers = ArrayList<() -> Unit>()
@@ -74,8 +74,8 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         const val WIDTH_DP = 1800
 
         /** The alerter's window, from its card, its shortcut tile and Settings › Car. */
-        fun show(a: Activity, closed: () -> Unit = {}) =
-            OptionsPopup(a, a.getString(R.string.st_rad_title), R.drawable.ic_radar).content(live(a), WIDTH_DP).show(closed)
+        fun show(a: Activity, closed: () -> Unit = {}): OptionsPopup =
+            OptionsPopup(a, a.getString(R.string.st_rad_title), R.drawable.ic_radar).content(live(a), WIDTH_DP).also { it.show(closed) }
 
         /** The window's content, following the preparation while it is on screen. */
         fun live(a: Activity): View {

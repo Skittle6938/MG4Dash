@@ -81,6 +81,8 @@ object DataAlert {
         buttons.addView(button(activity.getString(R.string.du_alert_detail), R.color.text_value) {
             close()
             activity.startActivity(android.content.Intent(activity, app.mg4dash.settings.SettingsActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .putExtra(app.mg4dash.settings.SettingsActivity.EXTRA_FINISH_ONLY, true)
                 .putExtra(app.mg4dash.settings.SettingsActivity.EXTRA_OPEN, app.mg4dash.settings.SettingsActivity.OPEN_DATA))
         }, kit.lp(0, -1, 1f))
         buttons.addView(button(activity.getString(android.R.string.ok), R.color.accent_action) { close() }, kit.lp(0, -1, 1f, l = 10))

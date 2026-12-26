@@ -36,6 +36,7 @@ object TrueSoc {
     /** The key is written again when a point moved this much, at most once per [REWRITE_MS]. */
     const val REWRITE_DELTA = 0.5f
     const val REWRITE_MS = 3600_000L
+    const val DECAY_STEP_MS = 3_600_000L
 
     /** What a band's kWh per % comes from. */
     enum class Source { MEASURED, MIX, VOLTAGE }
@@ -55,6 +56,7 @@ object TrueSoc {
         /** Slow forgetting up to [now]: halved every [HALF_LIFE_MS]. */
         fun decay(now: Long) {
             if (at == 0L || now <= at) { if (at == 0L) at = now; return }
+            if (now - at < DECAY_STEP_MS) return
             val f = Math.pow(0.5, (now - at).toDouble() / HALF_LIFE_MS).toFloat()
             for (a in listOf(kwh, drop, precise, volts, readings)) for (i in 0 until BANDS) a[i] *= f
             at = now

@@ -179,9 +179,11 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         val sw = w / 956f
         val unit = if (q) 1196f / m.w else 952f / m.w
         val groundAt1 = (if (q) 42f - 78f * unit else 58f) + maxOf(g("front"), g("rear")) * unit
-        val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
-        val below = if (pictureOnly) 0 else front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        val below = if (pictureOnly) 0 else {
+            val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
+            front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        }
         val sh = (height - below - (if (pictureOnly) 0 else app.mg4dash.ui.Dock.bottomRoomPx(context))) / (groundAt1 + 40f)
         val s = app.mg4dash.ui.Dock.CAR_SCALE * if (height > 0 && sh > 0f) minOf(sw, sh) else sw
         return if (q) 1196f * s else 952f * s
@@ -202,9 +204,11 @@ class CarStage(context: Context, private val kit: Kit, private val look: CarLook
         val sw = w / 956f
         val unit = if (q) 1196f / m.w else 952f / m.w
         val groundAt1 = (if (q) 42f - 78f * unit else 58f) + maxOf(pt("front", "ground", 1), pt("rear", "ground", 1)) * unit
-        val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
-        val below = if (pictureOnly) 0 else front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        val below = if (pictureOnly) 0 else {
+            val unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            front.view.measure(unspec, unspec); hint.measure(unspec, unspec)
+            front.view.measuredHeight - kit.dp(16) + kit.dp(8) + hint.measuredHeight + kit.dp(12)
+        }
         // As with the bottom dock whatever the bar (27/11); with the side bar the car comes down by half the rest
         val sh = (height - below - (if (pictureOnly) 0 else app.mg4dash.ui.Dock.bottomRoomPx(context))) / (groundAt1 + 40f)
         val s = app.mg4dash.ui.Dock.CAR_SCALE * if (height > 0 && sh > 0f) minOf(sw, sh) else sw

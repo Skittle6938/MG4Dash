@@ -65,7 +65,7 @@ class ChronoWindow(private val a: Activity) {
                 // The press feedback over the tile's own background
                 if (run != null) { Rows.touchable(this); foreground = background; background = Rows.groupBackground(a); setOnClickListener { detail(run) } }
             }
-            tile.addView(tv(label.caps(a), 13f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply { titleSpacing = 0.1f })
+            tile.addView(tv(label.caps(a), 13f, col(R.color.text_title), app.mg4dash.ui.Fonts.medium).apply { titleSpacing = 0.1f })
             tile.addView(LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
                 addView(TrophyView(a, run != null), LinearLayout.LayoutParams(dp(26), dp(26)).apply { rightMargin = dp(8); bottomMargin = dp(8) })
@@ -145,9 +145,9 @@ class ChronoWindow(private val a: Activity) {
                     addView(SlopeView(a), LinearLayout.LayoutParams(dp(22), dp(18)).apply { rightMargin = dp(6) })
                     addView(tv(a.getString(R.string.ch_slope), 15f, col(R.color.text_disabled)))
                 }
-                header -> tv(if (s == "kW") s else s.caps(a), 12f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL), g).apply { titleSpacing = 0.08f }
-                s == RECORD -> tv(a.getString(R.string.ch_record_run), 16f, k.orange, Typeface.create("sans-serif-medium", Typeface.NORMAL), g)
-                i == 2 -> tv(s, 19f, col(R.color.text_value), Typeface.create("sans-serif-medium", Typeface.NORMAL), g)
+                header -> tv(if (s == "kW") s else s.caps(a), 12f, col(R.color.text_title), app.mg4dash.ui.Fonts.medium, g).apply { titleSpacing = 0.08f }
+                s == RECORD -> tv(a.getString(R.string.ch_record_run), 16f, k.orange, app.mg4dash.ui.Fonts.medium, g)
+                i == 2 -> tv(s, 19f, col(R.color.text_value), app.mg4dash.ui.Fonts.medium, g)
                 i == 8 -> tv(s, 24f, col(R.color.text_title), gravity = g)
                 else -> tv(s, 16f, if (i == 0 || i >= 4) col(R.color.text_sub) else col(R.color.text_value), gravity = g)
             }
@@ -164,7 +164,7 @@ class ChronoWindow(private val a: Activity) {
         val rec = h.record(if (run.kind == ChronoMath.Kind.STANDING) ChronoHistory.Rec.FULL else ChronoHistory.Rec.ROLLING, run.mph)
         val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         bar.addView(tv("‹", 34f, col(R.color.text_value)).apply { setPadding(dp(8), 0, dp(20), dp(4)); Rows.touchable(this); setOnClickListener { main() } })
-        bar.addView(tv("${k.date(run.at)} · ${k.label(run.kind)} · ${k.time(run.full)} s", 21f, face = Typeface.create("sans-serif-medium", Typeface.NORMAL)), LinearLayout.LayoutParams(0, -2, 1f))
+        bar.addView(tv("${k.date(run.at)} · ${k.label(run.kind)} · ${k.time(run.full)} s", 21f, face = app.mg4dash.ui.Fonts.medium), LinearLayout.LayoutParams(0, -2, 1f))
         if (!ChronoHistory.counts(run)) bar.addView(tv(a.getString(R.string.ch_downhill, k.climb(run.climb)), 15f, col(R.color.text_sub)))
         root.addView(bar, LinearLayout.LayoutParams(-1, dp(56)))
         root.addView(ChartView(a, run, rec), LinearLayout.LayoutParams(-1, dp(330)).apply { topMargin = dp(8) })
@@ -186,7 +186,7 @@ class ChronoWindow(private val a: Activity) {
             chunk.forEachIndexed { i, (label, v) ->
                 rowv.addView(LinearLayout(a).apply {
                     orientation = LinearLayout.VERTICAL; background = Rows.groupBackground(a); setPadding(dp(18), dp(12), dp(12), dp(12))
-                    addView(tv(label.caps(a), 12f, col(R.color.text_title), Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply { titleSpacing = 0.1f })
+                    addView(tv(label.caps(a), 12f, col(R.color.text_title), app.mg4dash.ui.Fonts.medium).apply { titleSpacing = 0.1f })
                     addView(tv(v, 22f), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
                 }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dp(12) })
             }

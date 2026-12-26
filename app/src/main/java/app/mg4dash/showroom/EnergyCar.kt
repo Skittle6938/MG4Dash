@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 class EnergyCar(context: Context) : View(context) {
     val box = RectF()
     var body = 0
-        set(v) { if (field != v) { field = v; ghost = null; sized = null; load() } }
+        set(v) { if (field != v) { field = v; scaleJob?.cancel(); scaleJob = null; ghost = null; sized = null; load() } }
     var soc = 0f
     /** Charge limit applied by the car (0: none shown): a handle on the battery, slid with a finger ([drag]). */
     var limit: Int
@@ -47,9 +47,19 @@ class EnergyCar(context: Context) : View(context) {
     private var wheelBox: RectF? = null
     var wheel: PaintShop.Wheel = PaintShop.Wheel.AERO17
     private var scope: CoroutineScope? = null
+    private var scaleJob: kotlinx.coroutines.Job? = null
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val img = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val heatBlur = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
+    private val flowBlur = BlurMaskFilter(10f, BlurMaskFilter.Blur.NORMAL)
+    private val dashIntervals = floatArrayOf(20f, 48f)
+    private val heatPath = Path()
+    private val boltPath = Path()
+    private val cabPath = Path()
+    private val innPath = Path()
+    private var pathsBuilt = false
+    private val dashEffects = arrayOfNulls<DashPathEffect>(68)
     private var battery = RectF(575f, 520f, 1365f, 574f)
     /** The battery in view pixels, along which the limit is slid. */
     private val cells = RectF()
@@ -79,7 +89,7 @@ class EnergyCar(context: Context) : View(context) {
     fun batteryTop(): Pair<Float, Float> { val k = box.width() / 1840f; return (box.left + battery.centerX() * k) to (box.top + battery.top * k) }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); load() }
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null; scaleJob = null }
     override fun onVisibilityAggregated(isVisible: Boolean) { super.onVisibilityAggregated(isVisible); if (!isVisible) drag.letGo() }
 
     @android.annotation.SuppressLint("ClickableViewAccessibility")
@@ -88,23 +98,67 @@ class EnergyCar(context: Context) : View(context) {
     private fun load() {
         if (ghost != null) return
         val b = body
+        val w = wheel
+        val cached = getCache(b to w.id)
+        if (cached != null) {
+            ghost = cached.ghost
+            sized = cached.sized
+            wheels = cached.wheels
+            wheelBox = PaintShop.meta(context).getValue(PaintShop.View.SIDE).wheels[w.id]
+            invalidate()
+            return
+        }
         scope?.launch {
-            val w = wheel
             val (g, wb) = withContext(Dispatchers.IO) {
                 Patched.decode(context, "s${b}_ghost.webp") to
                     context.assets.open("showroom/s_wh_${w.id}.webp").use { BitmapFactory.decodeStream(it) }
             }
-            if (b == body) { ghost = g; sized = null; wheels = wb; wheelBox = PaintShop.meta(context).getValue(PaintShop.View.SIDE).wheels[w.id]; invalidate() }
+            if (b == body && w == wheel) {
+                ghost = g
+                sized = null
+                wheels = wb
+                wheelBox = PaintShop.meta(context).getValue(PaintShop.View.SIDE).wheels[w.id]
+                if (g != null) putCache(b to w.id, CachedBitmaps(g, wb, null))
+                invalidate()
+            }
+        }
+    }
+
+    private fun ensureSized(g: Bitmap, w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
+        val cur = sized
+        if (cur != null && cur.width == w && cur.height == h) return
+        val key = body to wheel.id
+        val cached = getCache(key)?.sized
+        if (cached != null && cached.width == w && cached.height == h) {
+            sized = cached
+            return
+        }
+        if (scaleJob?.isActive == true) return
+        val s = scope ?: return
+        scaleJob = s.launch {
+            val scaled = withContext(Dispatchers.Default) {
+                try { Bitmap.createScaledBitmap(g, w, h, true) } catch (_: Throwable) { null }
+            }
+            if (scaled != null && ghost === g) {
+                sized = scaled
+                getCache(key)?.sized = scaled
+                invalidate()
+            }
         }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         ghost?.let { g ->
-            // Brought once to the size it is drawn at: the animated frames (heating, charging) no longer scale it (26/11)
             val w = box.width().toInt(); val h = box.height().toInt()
-            if (w > 0 && h > 0 && (sized?.width != w || sized?.height != h)) sized = android.graphics.Bitmap.createScaledBitmap(g, w, h, true)
-            canvas.drawBitmap(sized ?: g, box.left, box.top, img)
+            val s = sized
+            if (s != null && s.width == w && s.height == h) {
+                canvas.drawBitmap(s, box.left, box.top, img)
+            } else {
+                ensureSized(g, w, h)
+                canvas.drawBitmap(g, null, box, img)
+            }
         }
         val k = box.width() / 1840f
         if (k <= 0f) return
@@ -120,7 +174,7 @@ class EnergyCar(context: Context) : View(context) {
         canvas.save()
         if (stop > 0) (half + drag.space / k).let { canvas.clipOutRect(lx - it, y0 - 40, lx + it, y1 + 40) }
         if (heat) {
-            glow.color = HEAT; glow.alpha = (140 * pulse).toInt(); glow.maskFilter = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
+            glow.color = HEAT; glow.alpha = (140 * pulse).toInt(); glow.maskFilter = heatBlur
             canvas.drawRoundRect(x0 - 10, y0 - 10, x1 + 10, y1 + 10, 16f, 16f, glow)
         }
         p.style = Paint.Style.FILL; p.color = 0xDB05080D.toInt()
@@ -154,8 +208,11 @@ class EnergyCar(context: Context) : View(context) {
             for (i in 0 until 7) {
                 val hx = x0 + w * (i + .5f) / 7
                 p.alpha = (255 * (.65f + .35f * kotlin.math.cos((t + i * .21f) * 2 * Math.PI).toFloat())).toInt()
-                val path = Path().apply { moveTo(hx, y0 - 16); rCubicTo(-13f, -13f, 13f, -22f, 0f, -36f); rCubicTo(-13f, -14f, 13f, -22f, 0f, -36f) }
-                canvas.drawPath(path, p)
+                heatPath.reset()
+                heatPath.moveTo(hx, y0 - 16)
+                heatPath.rCubicTo(-13f, -13f, 13f, -22f, 0f, -36f)
+                heatPath.rCubicTo(-13f, -14f, 13f, -22f, 0f, -36f)
+                canvas.drawPath(heatPath, p)
             }
             p.alpha = 255
         }
@@ -166,27 +223,38 @@ class EnergyCar(context: Context) : View(context) {
         p.style = Paint.Style.FILL; p.color = 0xCC05080D.toInt(); canvas.drawCircle(px, py, 17f, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = 3.5f; p.color = if (plugged) pc else 0x9996C3FF.toInt(); canvas.drawCircle(px, py, 17f, p)
         p.style = Paint.Style.FILL; p.color = if (plugged) pc else 0xBF96C3FF.toInt()
-        canvas.drawPath(Path().apply { moveTo(px - 3, py - 10); rLineTo(-6f, 11f); rLineTo(6f, 0f); rLineTo(-3f, 9f); rLineTo(10f, -13f); rLineTo(-6f, 0f); rLineTo(4f, -7f); close() }, p)
+        val ym = (y0 + y1) / 2
+        if (!pathsBuilt) {
+            pathsBuilt = true
+            boltPath.reset()
+            boltPath.moveTo(px - 3, py - 10); boltPath.rLineTo(-6f, 11f); boltPath.rLineTo(6f, 0f); boltPath.rLineTo(-3f, 9f); boltPath.rLineTo(10f, -13f); boltPath.rLineTo(-6f, 0f); boltPath.rLineTo(4f, -7f); boltPath.close()
+            cabPath.reset()
+            cabPath.moveTo(px + 17, py); cabPath.rCubicTo(70f, 4f, 96f, 60f, 110f, 150f); cabPath.rCubicTo(14f, 90f, 40f, 150f, 130f, 196f)
+            innPath.reset()
+            innPath.moveTo(px, py + 17); innPath.lineTo(px, y0 - 60); innPath.quadTo(px, ym, px - 90, ym); innPath.lineTo(x1 + 9, ym)
+        }
+        canvas.drawPath(boltPath, p)
         if (plugged) {
-            val cab = Path().apply { moveTo(px + 17, py); rCubicTo(70f, 4f, 96f, 60f, 110f, 150f); rCubicTo(14f, 90f, 40f, 150f, 130f, 196f) }
-            val ym = (y0 + y1) / 2
-            val inn = Path().apply { moveTo(px, py + 17); lineTo(px, y0 - 60); quadTo(px, ym, px - 90, ym); lineTo(x1 + 9, ym) }
             p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
             // A little thicker (27/11)
-            p.color = 0xFF0A0E15.toInt(); p.strokeWidth = 22f; canvas.drawPath(cab, p)
-            p.color = pc; p.alpha = if (live) 140 else 204; p.strokeWidth = 8f; canvas.drawPath(cab, p)
-            p.alpha = 102; p.strokeWidth = 6f; canvas.drawPath(inn, p); p.alpha = 255
+            p.color = 0xFF0A0E15.toInt(); p.strokeWidth = 22f; canvas.drawPath(cabPath, p)
+            p.color = pc; p.alpha = if (live) 140 else 204; p.strokeWidth = 8f; canvas.drawPath(cabPath, p)
+            p.alpha = 102; p.strokeWidth = 6f; canvas.drawPath(innPath, p); p.alpha = 255
             if (live) {
-                val off = t * 68f
-                p.pathEffect = DashPathEffect(floatArrayOf(20f, 48f), if (v2l) -off else off)
-                p.strokeWidth = 11f; canvas.drawPath(cab, p)
-                p.pathEffect = DashPathEffect(floatArrayOf(20f, 48f), if (v2l) off else -off)
-                p.strokeWidth = 9f; canvas.drawPath(inn, p)
+                val off = Math.round(t * 68f)
+                val fwdIdx = ((off % 68) + 68) % 68
+                val revIdx = ((-off % 68) + 68) % 68
+                val fwd = dashEffects[fwdIdx] ?: DashPathEffect(dashIntervals, fwdIdx.toFloat()).also { dashEffects[fwdIdx] = it }
+                val rev = dashEffects[revIdx] ?: DashPathEffect(dashIntervals, revIdx.toFloat()).also { dashEffects[revIdx] = it }
+                p.pathEffect = if (v2l) rev else fwd
+                p.strokeWidth = 11f; canvas.drawPath(cabPath, p)
+                p.pathEffect = if (v2l) fwd else rev
+                p.strokeWidth = 9f; canvas.drawPath(innPath, p)
                 p.pathEffect = null
             }
         }
         canvas.restore()
-        if (heat || charging || v2l) postInvalidateDelayed(33)
+        if ((heat || charging || v2l) && isAttachedToWindow && isShown) postInvalidateDelayed(33)
     }
 
     /**
@@ -209,7 +277,7 @@ class EnergyCar(context: Context) : View(context) {
         val cx = from + (to - from) * e + 2.5f
         val a = when { ph < .15f -> ph / .15f; ph > .85f -> (1 - ph) / .15f; else -> 1f }
         p.style = Paint.Style.FILL; p.color = col
-        glow.color = col; glow.alpha = (110 * a).toInt(); glow.maskFilter = BlurMaskFilter(10f, BlurMaskFilter.Blur.NORMAL)
+        glow.color = col; glow.alpha = (110 * a).toInt(); glow.maskFilter = flowBlur
         canvas.save(); canvas.clipRect(x0, y0 - 14, x1 + 7, y1 + 14)
         canvas.drawRoundRect(cx - 4, y0 - 4, cx + cellW - 1, y1 + 4, 6f, 6f, glow)
         p.alpha = (255 * a).toInt(); canvas.drawRoundRect(cx, y0, cx + cellW - 5f, y1, 4f, 4f, p); p.alpha = 255
@@ -218,10 +286,18 @@ class EnergyCar(context: Context) : View(context) {
         if (v2l) { p.color = 0xFF1D2636.toInt(); p.alpha = (255 * e).toInt(); val tx = x0 + target * cellW + 2.5f; canvas.drawRoundRect(tx, y0, tx + cellW - 5f, y1, 4f, 4f, p); p.alpha = 255 }
     }
 
+    private class CachedBitmaps(val ghost: Bitmap, val wheels: Bitmap?, @Volatile var sized: Bitmap?)
+
     private companion object {
         const val ENERGY = 0xFF00E676.toInt()
         const val HEAT = 0xFFFF9100.toInt()
         /** Height of the figures and capitals, of the text's size. */
         const val CAPS = .72f
+        private const val MAX_CACHE = 2
+        private val cache = object : LinkedHashMap<Pair<Int, String>, CachedBitmaps>(4, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Int, String>, CachedBitmaps>?): Boolean = size > MAX_CACHE
+        }
+        private fun getCache(key: Pair<Int, String>): CachedBitmaps? = synchronized(cache) { cache[key] }
+        private fun putCache(key: Pair<Int, String>, value: CachedBitmaps) = synchronized(cache) { cache[key] = value }
     }
 }

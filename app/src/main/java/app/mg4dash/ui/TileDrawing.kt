@@ -25,7 +25,7 @@ class TileDrawing private constructor(private val v: TextView, private val row: 
 
     private val d = v.resources.displayMetrics.density
     private val icons = row.map { (it as? Part.Icon)?.let { i -> ContextCompat.getDrawable(v.context, i.res)!!.mutate() } }
-    private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); textSize = WORD_DP * d; textAlign = Paint.Align.CENTER }
+    private val word = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = app.mg4dash.ui.Fonts.medium; textSize = WORD_DP * d; textAlign = Paint.Align.CENTER }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3 * d; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
 
     private fun width(p: Part) = when (p) { is Part.Icon -> p.dp * d; is Part.Word -> word.measureText(p.text); Part.Plus -> 14 * d; Part.Arrow -> 20 * d }

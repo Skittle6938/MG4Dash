@@ -156,7 +156,7 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val barTop get() = lockTop + lockSize + dp(12.8f)
     private val barBottom get() = height - dp(1f)
     private fun slot(i: Int) = barTop + (barBottom - barTop) * (i + .5f) / 4f
-    private val cText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
+    private val cText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = app.mg4dash.ui.Fonts.mediumBold }
 
     /** The padlock's round button: a halo when unlocked, the fill, its ring and the padlock. */
     private fun lockButton(canvas: Canvas, cx: Float, unlocked: Boolean, bg: Int, border: Int, icon: Int) {

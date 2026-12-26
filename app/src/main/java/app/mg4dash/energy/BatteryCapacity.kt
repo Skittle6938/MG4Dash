@@ -42,19 +42,46 @@ object BatteryCapacity {
     /** One measurement: date, capacity (kWh), % drop and km driven during the measurement (0 before 1.1.5). */
     data class Sample(val at: Long, val kwh: Float, val drop: Int, val km: Float = 0f)
 
+    private const val FROM_CAR_NULL_TTL_MS = 60_000L
+    @Volatile private var cachedFromCar: Float? = null
+    @Volatile private var fromCarNullAt = 0L
+    @Volatile private var fromCarAbsent = false
+    @Volatile private var samplesCache: Pair<String, List<Sample>>? = null
+
     /** Capacity announced by the car, in kWh, or null. */
     fun fromCar(): Float? {
+        if (!app.mg4dash.BuildConfig.MOCK) {
+            cachedFromCar?.let { return it }
+            if (fromCarAbsent) return null
+            val nullAt = fromCarNullAt
+            if (nullAt > 0L && android.os.SystemClock.elapsedRealtime() - nullAt in 0 until FROM_CAR_NULL_TTL_MS) return null
+        }
         val raw = CarProps.readFloatArea(PROP_EV_BATTERY_CAPACITY, 0)?.takeIf { it.isFinite() && it > 0f }
             ?: CarProps.readFloatArea(PROP_EV_BATTERY_CAPACITY, 0x1000000)?.takeIf { it.isFinite() && it > 0f }
-            ?: return null
-        val kwh = if (raw > 1000f) raw / 1000f else raw
-        return kwh.takeIf { it in 20f..120f }
+        val result = raw?.let { if (it > 1000f) it / 1000f else it }?.takeIf { it in 20f..120f }
+        if (!app.mg4dash.BuildConfig.MOCK) {
+            if (result != null) {
+                cachedFromCar = result
+            } else if (CarProps.ready && !CarProps.declares(PROP_EV_BATTERY_CAPACITY)) {
+                fromCarAbsent = true
+            } else if (CarProps.ready) {
+                fromCarNullAt = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+        return result
     }
 
-    fun samples(context: Context): List<Sample> = try {
-        val arr = JSONArray(Prefs(context).raw.getString("cap_samples", "[]"))
-        (0 until arr.length()).map { arr.getJSONObject(it).let { o -> Sample(o.getLong("t"), o.getDouble("k").toFloat(), o.getInt("d"), o.optDouble("m", 0.0).toFloat()) } }
-    } catch (_: Exception) { emptyList() }
+    fun samples(context: Context): List<Sample> {
+        val raw = Prefs(context).raw.getString("cap_samples", "[]") ?: "[]"
+        val hit = samplesCache
+        if (hit != null && hit.first == raw) return hit.second
+        val parsed = try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { arr.getJSONObject(it).let { o -> Sample(o.getLong("t"), o.getDouble("k").toFloat(), o.getInt("d"), o.optDouble("m", 0.0).toFloat()) } }
+        } catch (_: Exception) { emptyList() }
+        samplesCache = raw to parsed
+        return parsed
+    }
 
     private fun save(context: Context, list: List<Sample>) {
         val arr = JSONArray()

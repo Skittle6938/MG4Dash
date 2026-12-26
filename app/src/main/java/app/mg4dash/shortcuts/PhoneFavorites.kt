@@ -30,7 +30,19 @@ object PhoneFavorites {
     fun columns(n: Int): Int = if (n <= 3) n else n / 2
     private const val SEP = '\u001F'
     private const val CACHE = "phone_book_cache"
+    private const val BOOK_PREFS = "mg4dash_phone_book"
     private val main = Handler(Looper.getMainLooper())
+    @Volatile private var bookCtx: android.content.Context? = null
+
+    private fun bookSp(prefs: Prefs): android.content.SharedPreferences? {
+        val c = bookCtx ?: return null
+        return c.getSharedPreferences(BOOK_PREFS, android.content.Context.MODE_PRIVATE)
+    }
+
+    /** Optional context binding so the cache is kept in its own SharedPreferences instead of mg4launcher.xml. */
+    fun bind(context: android.content.Context) {
+        bookCtx = context.applicationContext
+    }
 
     data class Fav(val name: String, val number: String)
 
@@ -45,15 +57,26 @@ object PhoneFavorites {
     }
 
     /** Remembers the phone book read (called as soon as a non-empty phone book is read). */
-    fun remember(prefs: Prefs, book: List<PhoneActivity.Entry>) {
+    fun remember(prefs: Prefs, book: List<PhoneActivity.Entry>, context: android.content.Context? = null) {
+        if (context != null) bind(context)
         if (book.isEmpty()) return
-        prefs.raw.edit().putString(CACHE, book.joinToString("\n") { it.name + SEP + it.number + SEP + it.detail }).apply()
+        val encoded = book.joinToString("\n") { it.name + SEP + it.number + SEP + it.detail }
+        val dedicated = bookSp(prefs)
+        if (dedicated != null) {
+            if (dedicated.getString(CACHE, null) != encoded) dedicated.edit().putString(CACHE, encoded).apply()
+            if (prefs.raw.contains(CACHE)) prefs.raw.edit().remove(CACHE).apply()
+        } else {
+            if (prefs.raw.getString(CACHE, null) != encoded) prefs.raw.edit().putString(CACHE, encoded).apply()
+        }
     }
 
-    private fun remembered(prefs: Prefs): List<PhoneActivity.Entry> =
-        prefs.raw.getString(CACHE, null)?.lines()?.mapNotNull { l ->
+    private fun remembered(prefs: Prefs, context: android.content.Context? = null): List<PhoneActivity.Entry> {
+        if (context != null) bind(context)
+        val raw = bookSp(prefs)?.getString(CACHE, null) ?: prefs.raw.getString(CACHE, null)
+        return raw?.lines()?.mapNotNull { l ->
             l.split(SEP).takeIf { it.size == 3 }?.let { PhoneActivity.Entry(it[0], it[1], it[2]) }
         } ?: emptyList()
+    }
 
     /** Choice for a slot: a contact from the phone book, or empty the slot. */
     fun edit(activity: Activity, i: Int, refresh: () -> Unit) {
@@ -129,11 +152,12 @@ object PhoneFavorites {
      * wait for the sync (up to 15 s).
      */
     internal fun pick(activity: Activity, onPick: (PhoneActivity.Entry) -> Unit) {
+        bind(activity)
         val prefs = Prefs(activity)
         PhoneActivity.sync(activity, manual = false)
         thread {
             var book = PhoneActivity.contacts(activity)
-            if (book.isEmpty()) book = remembered(prefs)
+            if (book.isEmpty()) book = remembered(prefs, activity)
             if (book.isEmpty()) {
                 main.post { app.mg4dash.ui.Toasts.show(activity, R.string.ph_sync_started, long = true) }
                 for (n in 0 until 15) {
@@ -142,7 +166,7 @@ object PhoneFavorites {
                     if (book.isNotEmpty()) break
                 }
             }
-            remember(prefs, book)
+            remember(prefs, book, activity)
             val labels = book.map { "${it.name}  ·  ${app.mg4dash.system.PhoneNumbers.show(activity, it.number)}" }
             // Found by its digits too, typed without the spaces shown
             val digits = book.map { it.number.filter(Char::isDigit) }

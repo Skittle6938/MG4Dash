@@ -25,7 +25,7 @@ class ChronoDraw(val c: Context) {
     val d = c.resources.displayMetrics.density
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
     val light: Typeface = Themes.valueFont(c)
-    val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    val medium: Typeface = app.mg4dash.ui.Fonts.medium
     private val path = Path()
     private val soft = Soft.on(c)
 

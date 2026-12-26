@@ -78,7 +78,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private val frontPair = pair(cells[0], cells[1])
     private val rearPair = pair(cells[2], cells[3])
     private val percent = tv(R.color.text_value, value = true)
-    private val plugText = tv(R.color.text_value).apply { alpha = 0f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
+    private val plugText = tv(R.color.text_value).apply { alpha = 0f; typeface = app.mg4dash.ui.Fonts.medium }
     private val plug = PlugAnimation(car, dashScale = 1.5f) { since ->
         plugText.alpha = since?.let { (it / TEXT_FADE_MS).coerceIn(0f, 1f) } ?: 0f
     }

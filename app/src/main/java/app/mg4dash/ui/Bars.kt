@@ -51,7 +51,7 @@ class SocBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     /** Bubble above ([below] = false, tip down) or under the bar ([below] = true, tip up). */
     private fun bubble(c: Canvas, cx: Float, anchor: Float, label: String, sizeSp: Float, fill: Int, textColor: Int, stroke: Int?, below: Boolean = false, gap: Float = 6f) {
         s.text.textSize = sizeSp * s.sp; s.text.textAlign = Paint.Align.CENTER
-        s.text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        s.text.typeface = app.mg4dash.ui.Fonts.medium
         val w = s.text.measureText(label) + 16 * s.d; val h = s.text.textSize + 8 * s.d
         val left = (cx - w / 2f).coerceIn(0f, width - w)
         if (below) s.rect.set(left, anchor + gap * s.d, left + w, anchor + gap * s.d + h)
@@ -126,7 +126,7 @@ class SocBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
 private fun BarStyle.bubble(c: Canvas?, width: Int, cx: Float, anchor: Float, label: String, sizeSp: Float, fill: Int, textColor: Int,
                             r: RectF, below: Boolean = false, gap: Float = 6f) {
     text.textSize = sizeSp * sp; text.textAlign = Paint.Align.CENTER
-    text.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    text.typeface = app.mg4dash.ui.Fonts.medium
     val w = text.measureText(label) + 16 * d; val h = text.textSize + 8 * d
     val left = (cx - w / 2f).coerceIn(0f, maxOf(0f, width - w))
     if (below) r.set(left, anchor + gap * d, left + w, anchor + gap * d + h) else r.set(left, anchor - h - gap * d, left + w, anchor - gap * d)

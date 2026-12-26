@@ -251,4 +251,6 @@ class OptionsPopup(private val a: Activity, private val title: String, private v
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         dialog.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
+
+    fun dismiss() { closeNow() }
 }

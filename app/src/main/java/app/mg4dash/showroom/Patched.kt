@@ -22,6 +22,7 @@ object Patched {
     internal data class Entry(val base: String, val mirror: Boolean, val patch: String?, val x: Int, val y: Int, val rows: Int = 0)
 
     @Volatile private var table: Map<String, Entry>? = null
+    @Volatile private var files: Set<String>? = null
 
     internal fun table(context: Context): Map<String, Entry> = table ?: synchronized(this) {
         table ?: try {
@@ -34,8 +35,13 @@ object Patched {
     }
 
     /** Whether the showroom has [name] (as a file, or rebuilt from its base). */
-    fun exists(context: Context, name: String): Boolean =
-        name in table(context) || context.assets.list(DIR.trimEnd('/'))?.contains(name) == true
+    fun exists(context: Context, name: String): Boolean {
+        if (name in table(context)) return true
+        val list = files ?: synchronized(this) {
+            files ?: (context.assets.list(DIR.trimEnd('/'))?.toSet() ?: emptySet()).also { files = it }
+        }
+        return name in list
+    }
 
     /** [name] decoded with [opts] as if it were a file of its own; null when it cannot be read. */
     fun decode(context: Context, name: String, opts: BitmapFactory.Options? = null): Bitmap? {

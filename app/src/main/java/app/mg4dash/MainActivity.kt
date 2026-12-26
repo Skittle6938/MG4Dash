@@ -1208,7 +1208,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             // Seat level (1 to 3), small, at the top right
             addView(TextView(this@MainActivity).apply {
                 tag = "level"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setTextColor(color(R.color.lit_icon))
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                typeface = app.mg4dash.ui.Fonts.medium
             }, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = (8 * d).toInt() })
             setOnClickListener { onClick() }
         }
@@ -2658,7 +2658,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         val d = resources.displayMetrics.density
         val pill = consPill ?: TextView(this).apply {
             setTextColor(color(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
             gravity = Gravity.CENTER_VERTICAL; maxLines = 1
             setPadding((10 * d).toInt(), 0, (14 * d).toInt(), 0)
             compoundDrawablePadding = (7 * d).toInt()

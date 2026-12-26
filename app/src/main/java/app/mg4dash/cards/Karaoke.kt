@@ -57,7 +57,7 @@ class Karaoke(private val context: Context, private val host: Host) {
     private var syncedView: LinearLayout? = null
     private var plainView: ScrollView? = null
     private var plainText: TextView? = null
-    private val lyricsFace: Typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    private val lyricsFace: Typeface = app.mg4dash.ui.Fonts.mediumBold
     private var textPx = 0f
     private var gap = 0
     private var screenHeight = 0
@@ -84,7 +84,7 @@ class Karaoke(private val context: Context, private val host: Host) {
         val songTitle = TextView(activity).apply {
             text = host.karaokeNow.title.ifBlank { activity.getString(R.string.wc_lyrics) }; maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END; setTextSize(TypedValue.COMPLEX_UNIT_SP, 48f); includeFontPadding = false
-            setTextColor(Themes.color(activity, R.color.text_value)); typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(Themes.color(activity, R.color.text_value)); typeface = app.mg4dash.ui.Fonts.mediumBold
         }
         val artist = TextView(activity).apply {
             text = host.karaokeNow.artist; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -127,7 +127,7 @@ class Karaoke(private val context: Context, private val host: Host) {
         val synced = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val rows = (0 until 7).map { i -> TextView(activity).apply {
             gravity = Gravity.CENTER; setTextColor(if (i == 3) Themes.color(activity, R.color.text_value) else Themes.color(activity, R.color.text_sub)); includeFontPadding = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            typeface = app.mg4dash.ui.Fonts.mediumBold
             setTextSize(TypedValue.COMPLEX_UNIT_PX, 1f)
             maxLines = if (i == 3 || i == NEXT) 2 else 1; ellipsize = android.text.TextUtils.TruncateAt.END
             alpha = rowAlpha(i)
@@ -146,7 +146,7 @@ class Karaoke(private val context: Context, private val host: Host) {
         val scroll = ScrollView(activity).apply { isFillViewport = true; visibility = View.GONE }
         val plain = TextView(activity).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f); setTextColor(Themes.color(activity, R.color.text_value))
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD); gravity = Gravity.CENTER_HORIZONTAL
+            typeface = app.mg4dash.ui.Fonts.mediumBold; gravity = Gravity.CENTER_HORIZONTAL
             setLineSpacing(dp(7).toFloat(), 1.12f); setPadding(dp(12), dp(24), dp(12), dp(32))
         }
         scroll.addView(plain, android.widget.FrameLayout.LayoutParams(-1, -2))

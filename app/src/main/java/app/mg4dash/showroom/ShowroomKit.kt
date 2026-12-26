@@ -40,7 +40,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
 
     /** The small upper-case title of a card. */
     fun label(text: String, sp: Float = 16f): TextView = kit.text(text.caps(c), sp, R.color.text_title).apply {
-        titleSpacing = .1f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); Soft.words(this)
+        titleSpacing = .1f; typeface = app.mg4dash.ui.Fonts.medium; Soft.words(this)
     }
 
     /** A state tile: label, value, and a line under it; [dot] lights a small green dot (null: none). */
@@ -83,7 +83,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
                 setOnClickListener { onPick(i) }
             }.also {
                 // Each choice as wide as its word (a long "Individuell" next to "Eco"), then fitted if all do not hold
-                val bold = android.text.TextPaint(it.paint).apply { typeface = Typeface.create("sans-serif-medium", Typeface.BOLD) }
+                val bold = android.text.TextPaint(it.paint).apply { typeface = app.mg4dash.ui.Fonts.mediumBold }
                 row.addView(it, kit.lp(0, dp(46), bold.measureText(l) + dp(22)))
             }
         }
@@ -92,7 +92,7 @@ class ShowroomKit(private val c: Context, val kit: Kit, private val cardAlpha: I
                 val on = i == sel
                 v.setTextColor(if (on) Soft.onLit(c, color(R.color.on_action)) else color(R.color.text_sub))
                 v.background = if (on) GradientDrawable().apply { setColor(Soft.lit(c, color(R.color.accent_action))); corners(c, dp(11).toFloat(), 24) } else null
-                v.typeface = Typeface.create("sans-serif-medium", if (on) Typeface.BOLD else Typeface.NORMAL)
+                v.typeface = if (on) app.mg4dash.ui.Fonts.mediumBold else app.mg4dash.ui.Fonts.medium
                 app.mg4dash.ui.FitText.refit(v)   // bold is wider
             }
         }

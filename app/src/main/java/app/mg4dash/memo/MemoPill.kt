@@ -16,6 +16,7 @@ import android.view.View
 import android.view.WindowManager
 import app.mg4dash.R
 import app.mg4dash.system.Log
+import app.mg4dash.ui.Fonts
 import app.mg4dash.ui.Themes
 
 /**
@@ -81,11 +82,11 @@ object MemoPill {
             p.style = Paint.Style.FILL
             p.color = (red and 0x00FFFFFF) or ((0x70 * (1 - t)).toInt() shl 24); cv.drawCircle(h / 2 + 2 * d, h / 2, 7 * d + 7 * d * t, p)
             p.color = red; cv.drawCircle(h / 2 + 2 * d, h / 2, 7 * d, p)
-            p.textSize = 15 * d; p.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); p.letterSpacing = 0.1f
+            p.textSize = 15 * d; p.typeface = Fonts.medium; p.letterSpacing = 0.1f
             cv.drawText("REC", h / 2 + 18 * d, h / 2 + 5 * d, p)
             p.letterSpacing = 0f
             val rec = MemoRecorder.rec.value
-            p.color = Themes.color(context, R.color.text_value); p.textSize = 22 * d; p.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            p.color = Themes.color(context, R.color.text_value); p.textSize = 22 * d; p.typeface = Fonts.regular
             p.fontFeatureSettings = "tnum"
             cv.drawText(MemoFiles.clock(rec?.elapsed() ?: 0L), h / 2 + 62 * d, h / 2 + 8 * d, p)
             // Stop: 44 dp round button

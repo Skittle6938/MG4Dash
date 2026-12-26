@@ -298,21 +298,38 @@ class ClimateActivity : PageActivity() {
         private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
         }
+        private var cachedRect = android.graphics.RectF()
+        private var cachedW = -1
+        private var cachedH = -1
+        private var cachedTall = false
+        private var leftShader: android.graphics.LinearGradient? = null
+        private var rightShader: android.graphics.LinearGradient? = null
+        private var topShader: android.graphics.LinearGradient? = null
+        private var bottomShader: android.graphics.LinearGradient? = null
+
+        private fun ensureShaders() {
+            if (cachedW == width && cachedH == height && cachedTall == tall && cachedRect == rect && leftShader != null) return
+            cachedRect.set(rect); cachedW = width; cachedH = height; cachedTall = tall
+            val f = FADE * rect.width()
+            val fv = minOf(f, rect.height() * .3f)
+            val edgeV = if (tall) fv * .45f else fv
+            val clear = 0; val full = 0xFF000000.toInt()
+            leftShader = android.graphics.LinearGradient(rect.left, 0f, rect.left + f, 0f, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            rightShader = android.graphics.LinearGradient(rect.right, 0f, rect.right - f, 0f, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            topShader = android.graphics.LinearGradient(0f, rect.top, 0f, rect.top + edgeV, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            bottomShader = android.graphics.LinearGradient(0f, rect.bottom, 0f, rect.bottom - edgeV, clear, full, android.graphics.Shader.TileMode.CLAMP)
+        }
+
         override fun dispatchDraw(canvas: android.graphics.Canvas) {
             if (rect.isEmpty) { super.dispatchDraw(canvas); return }
+            ensureShaders()
             val n = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
             super.dispatchDraw(canvas)
-            val f = FADE * rect.width()
-            val clear = 0; val full = 0xFF000000.toInt()
-            fun edge(x0: Float, y0: Float, x1: Float, y1: Float) {
-                mask.shader = android.graphics.LinearGradient(x0, y0, x1, y1, clear, full, android.graphics.Shader.TileMode.CLAMP)
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
-            }
-            val fv = minOf(f, rect.height() * .3f)
-            edge(rect.left, 0f, rect.left + f, 0f); edge(rect.right, 0f, rect.right - f, 0f)
-            // Tall picture: the same short fade at the top and at the bottom of the seats (29/11)
-            if (tall) { edge(0f, rect.top, 0f, rect.top + fv * .45f); edge(0f, rect.bottom, 0f, rect.bottom - fv * .45f) }
-            else { edge(0f, rect.top, 0f, rect.top + fv); edge(0f, rect.bottom, 0f, rect.bottom - fv) }
+            val fw = width.toFloat(); val fh = height.toFloat()
+            mask.shader = leftShader; canvas.drawRect(0f, 0f, fw, fh, mask)
+            mask.shader = rightShader; canvas.drawRect(0f, 0f, fw, fh, mask)
+            mask.shader = topShader; canvas.drawRect(0f, 0f, fw, fh, mask)
+            mask.shader = bottomShader; canvas.drawRect(0f, 0f, fw, fh, mask)
             mask.shader = null
             canvas.restoreToCount(n)
         }
@@ -395,7 +412,7 @@ class ClimateActivity : PageActivity() {
         }
     }
 
-    private val day by lazy { app.mg4dash.ui.Themes.isLight(this) && assets.list("showroom")?.contains("cabin_l_day.webp") == true }
+    private val day by lazy { app.mg4dash.ui.Themes.isLight(this) && app.mg4dash.showroom.Patched.exists(this, "cabin_l_day.webp") }
     private val GLASS_VALUE get() = if (day) DAY_VALUE else NIGHT_VALUE
     private val GLASS_TITLE get() = if (day) DAY_TITLE else NIGHT_TITLE
     private val GLASS_OFF get() = if (day) DAY_OFF else NIGHT_OFF
@@ -430,7 +447,7 @@ class ClimateActivity : PageActivity() {
     /** A tag on the picture: the rear window's. */
     private fun tag(parent: android.widget.FrameLayout, text: String, icon: Int, onClick: () -> Unit): TextView = TextView(this).apply {
         this.text = text; textSize = 21f; gravity = Gravity.CENTER_VERTICAL; maxLines = 1
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = app.mg4dash.ui.Fonts.medium
         val d = androidx.core.content.ContextCompat.getDrawable(context, icon)?.mutate()
         d?.setBounds(0, 0, kit.dp(36), kit.dp(36))
         setCompoundDrawables(d, null, null, null); compoundDrawablePadding = kit.dp(10)
@@ -458,7 +475,7 @@ class ClimateActivity : PageActivity() {
     /** As in the mock-up (1808 × 644): the picture raised by 20 px, the tags at x = 1196 (mirrored in right-hand drive). */
     private fun placeCabin() {
         val w = cabin.width.toFloat(); val h = cabin.height.toFloat(); if (w <= 0f) return
-        tall = (simple || CarBridge.heatingShown(this)) && assets.list("showroom")?.contains("cabin_l_tall.webp") == true
+        tall = (simple || CarBridge.heatingShown(this)) && app.mg4dash.showroom.Patched.exists(this, "cabin_l_tall.webp")
         // Tall picture: from its line 230 to its bottom in the page's height, the front seats in sight
         val s = if (simple) minOf(w / 1808f, h / ((if (tall) 1400f else 900f) * K))
             else if (tall) minOf(w * PICTURE_SCALE / 1808f, h / ((1400f - TALL_FROM) * K)) else w * PICTURE_SCALE / 1808f

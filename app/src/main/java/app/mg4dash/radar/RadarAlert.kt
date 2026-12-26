@@ -190,7 +190,7 @@ object RadarAlert {
         }
         bannerText = TextView(c).apply {
             text = head; setTextColor(0xFFFFFFFF.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f)
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+            typeface = app.mg4dash.ui.Fonts.of("sans-serif-black", Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
         }.also { v.addView(it) }
         bannerSub = TextView(c).apply {
             text = sub; setTextColor(0xFFFFFFFF.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); gravity = Gravity.CENTER; maxLines = 1

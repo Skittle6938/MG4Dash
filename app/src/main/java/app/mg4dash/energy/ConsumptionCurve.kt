@@ -182,14 +182,23 @@ object ConsumptionCurve {
         }.toMap().toMutableMap()
         // Trip left open at the previous stop: the car cuts the head unit, so MG4Dash never saw
         // the end of the trip and the 12 month curve stayed empty (#44). Its last average is kept here.
+        var tripsDirty = false
         sp.getString("cc_open", null)?.split(':')?.let { p ->
             val t = p.getOrNull(0)?.toLongOrNull(); val avg = p.getOrNull(1)?.toFloatOrNull()
             if (t != null && p.size == 6) parseMix(p.drop(2).joinToString(":"))?.let { tripMixes[t] = it }
             if (t != null) sp.getString("cc_open_d", null)?.toFloatOrNull()?.let { tripDists[t] = it }
-            if (t != null && avg != null) { trips.add(t to avg); Log.i(TAG, "previous trip kept for 12 months: ${"%.1f".format(java.util.Locale.US, avg)} kWh/100") }
-            sp.edit().remove("cc_open").remove("cc_open_d").apply()
+            val edit = sp.edit().remove("cc_open").remove("cc_open_d")
+            if (t != null && avg != null) {
+                trips.add(t to avg)
+                tripsDirty = false
+                edit.putString("cc_trips_m", tripMixes.entries.joinToString(";") { "${it.key}=${mixText(it.value)}" })
+                    .putString("cc_trips_d", tripDists.entries.joinToString(";") { "${it.key}=${distText(it.value)}" })
+                    .putString("cc_trips", trips.joinToString(";") { "${it.first}:${String.format(java.util.Locale.US, "%.1f", it.second)}" })
+                Log.i(TAG, "previous trip kept for 12 months: ${"%.1f".format(java.util.Locale.US, avg)} kWh/100")
+            }
+            edit.apply()
         }
-        trips.removeAll { System.currentTimeMillis() - it.first > YEAR_MS }
+        if (trips.removeAll { System.currentTimeMillis() - it.first > YEAR_MS }) tripsDirty = true
         // Short trips let into the 12 months by #29 leave, once (17/11)
         if (!sp.getBoolean("cc_short_cleaned", false)) {
             val kept = withoutShortTrips(trips, tripMixes, tripDists)
@@ -241,6 +250,7 @@ object ConsumptionCurve {
                         trips.removeAll { now - it.first > YEAR_MS }
                         tripMixes.keys.retainAll(trips.map { it.first }.toSet())
                         tripDists.keys.retainAll(trips.map { it.first }.toSet())
+                        tripsDirty = true
                         Log.i(TAG, "trip ended: ${lastStart.km} km, ${"%.1f".format(java.util.Locale.US, avg)} kWh/100")
                     }
                     sp.edit().remove("cc_open").remove("cc_open_d").apply()
@@ -259,7 +269,7 @@ object ConsumptionCurve {
                 when (clearRequest) {
                     0 -> { charge = emptyList(); chargeTimes = emptyList(); chargeMix = emptyList() }
                     1 -> { trip = emptyList(); tripMix = emptyList() }
-                    2 -> { trips.clear(); tripMixes.clear(); tripDists.clear() }
+                    2 -> { trips.clear(); tripMixes.clear(); tripDists.clear(); tripsDirty = true }
                 }
                 if (clearRequest >= 0) { clearRequest = -1; changed = true }
                 val net = start.netKwh
@@ -307,10 +317,13 @@ object ConsumptionCurve {
                         .putString("cc_charge_t", chargeTimes.joinToString(","))
                         .putString("cc_trip_m", tripMix.joinToString(";") { mixText(it) })
                         .putString("cc_charge_m", chargeMix.joinToString(";") { mixText(it) })
-                        .putString("cc_trips_m", tripMixes.entries.joinToString(";") { "${it.key}=${mixText(it.value)}" })
-                        .putString("cc_trips_d", tripDists.entries.joinToString(";") { "${it.key}=${distText(it.value)}" })
-                        .putString("cc_trips", trips.joinToString(";") { "${it.first}:${String.format(java.util.Locale.US, "%.1f", it.second)}" })
                         .apply {
+                            if (tripsDirty) {
+                                tripsDirty = false
+                                putString("cc_trips_m", tripMixes.entries.joinToString(";") { "${it.key}=${mixText(it.value)}" })
+                                putString("cc_trips_d", tripDists.entries.joinToString(";") { "${it.key}=${distText(it.value)}" })
+                                putString("cc_trips", trips.joinToString(";") { "${it.first}:${String.format(java.util.Locale.US, "%.1f", it.second)}" })
+                            }
                             // Average of the current trip, picked up at the next start if it ends with the car off
                             yearAverage(start)?.let { putString("cc_open", "${System.currentTimeMillis()}:${String.format(java.util.Locale.US, "%.1f", it)}" +
                                 (mixOfTotals(start)?.let { x -> ":" + mixText(x) } ?: "")); putString("cc_open_d", distText(start.distKm)) }

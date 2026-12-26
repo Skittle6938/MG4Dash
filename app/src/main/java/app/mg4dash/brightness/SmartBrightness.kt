@@ -33,6 +33,7 @@ object SmartBrightness {
     /** A change: over this long, in steps of [STEP_MS]; less than [MIN_CHANGE] of the range is not done. */
     const val RAMP_MS = 3_000L
     const val STEP_MS = 100L
+    private const val MAX_RAMP_STEPS = 8
     const val MIN_CHANGE = 0.02
     /** On a change of the lights: the ramp starts at once and lasts this long. */
     const val LIGHTS_RAMP_MS = 1_000L
@@ -209,22 +210,30 @@ object SmartBrightness {
 
     private fun current(c: Context): Int = try { Settings.System.getInt(c.contentResolver, "screen_brightness") } catch (_: Exception) { 128 }
 
-    private var rampToken = Any()
+    @Volatile private var rampToken = Any()
 
     /** From [from] to [to] over [ms], in [STEP_MS] steps: no jump, no flicker. */
     internal fun ramp(c: Context, from: Int, to: Int, ms: Long) {
         if (stopped(c)) return
         val token = Any().also { rampToken = it }
-        val steps = (ms / STEP_MS).toInt().coerceAtLeast(1)
+        if (from != written) written = -1
+        val span = Math.abs(to - from)
+        if (span == 0) {
+            if (written != to) write(c, to)
+            return
+        }
+        val steps = minOf((ms / STEP_MS).toInt().coerceAtLeast(1), span, MAX_RAMP_STEPS)
+        val stepDelay = (ms / steps).coerceAtLeast(STEP_MS)
         try { if (Settings.System.getInt(c.contentResolver, "screen_brightness_mode", 0) != 0) Settings.System.putInt(c.contentResolver, "screen_brightness_mode", 0) } catch (_: Exception) {}
         for (k in 1..steps) worker.postDelayed({
             if (rampToken !== token || stopped(c) || SystemClock.uptimeMillis() < userUntil) return@postDelayed
             val v = from + Math.round((to - from) * k / steps.toFloat())
             write(c, v)
-        }, k * STEP_MS)
+        }, k * stepDelay)
     }
 
     private fun write(c: Context, v: Int) {
+        if (v == written) return
         written = v
         try { Settings.System.putInt(c.contentResolver, "screen_brightness", v) } catch (e: Exception) { Log.w(TAG, "brightness: ${e.message}") }
     }

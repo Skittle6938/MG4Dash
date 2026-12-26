@@ -90,10 +90,10 @@ object TripLog {
     fun clear(sp: SharedPreferences) { sp.edit().remove(KEY).apply(); _trips.value = emptyList() }
 
     /** The trip in progress, saved to be recorded at the next start even after a restart. */
-    fun saveCurrent(sp: SharedPreferences, trip0: Trip?) {
+    fun saveCurrent(sp: SharedPreferences, trip0: Trip?, persist: Boolean = true) {
         val trip = trip0?.let { it.copy(profile = it.profile ?: profile()) }
         _current.value = trip
-        sp.edit().apply { if (trip == null) remove(CURRENT) else putString(CURRENT, trip.encode()) }.apply()
+        if (persist) sp.edit().apply { if (trip == null) remove(CURRENT) else putString(CURRENT, trip.encode()) }.apply()
     }
 
     /**

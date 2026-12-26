@@ -430,13 +430,19 @@ object MediaHub {
         return gone
     }
     @Volatile private var aaUsagesRead = true
+    @Volatile private var latestAaUsages: List<Int>? = null
+    @Volatile private var usbMounted: Boolean? = null
+    @Volatile private var cfgPidMethod: java.lang.reflect.Method? = null
+    @Volatile private var cfgStateMethod: java.lang.reflect.Method? = null
+    @Volatile private var allgoPids: Set<Int> = emptySet()
+    @Volatile private var allgoPidsAt = 0L
     @Volatile private var androidAutoSpeaking = false
     private var aaUsagesSeen: List<Int>? = null
 
     private fun watchAaPlayers(now: Long) {
         // Its media session playing is real music too, in case its sound does not show as a player of its own
         if (browserControllers[AA_MBS]?.playbackState?.state == PlaybackState.STATE_PLAYING) aaMediaAt = now
-        val usages = aaUsages()
+        val usages = latestAaUsages
         aaUsagesRead = usages != null
         if (usages == null) return
         if (usages != aaUsagesSeen) { aaUsagesSeen = usages; Log.i(TAG, "Android Auto players: usages $usages") }
@@ -454,18 +460,37 @@ object MediaHub {
     /** Usages of the started players of the AllGo processes (Android Auto, CarPlay), sorted; null if unreadable. */
     private fun aaUsages(): List<Int>? = try {
         val ctx = appContext ?: throw IllegalStateException("no context")
-        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val pids = am.runningAppProcesses.orEmpty().filter { it.processName.startsWith("com.allgo.") }.map { it.pid }.toSet()
         val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-        audio.activePlaybackConfigurations.filter { cfg ->
-            val pid = cfg.javaClass.getMethod("getClientPid").invoke(cfg) as Int
-            val state = cfg.javaClass.getMethod("getPlayerState").invoke(cfg) as Int
-            pid in pids && state == 2   // PLAYER_STATE_STARTED
-        }.map { it.audioAttributes.usage }.sorted()
+        val cfgs = audio.activePlaybackConfigurations
+        if (cfgs.isEmpty()) return emptyList()
+        val pidM = cfgPidMethod ?: cfgs.first().javaClass.getMethod("getClientPid").also { cfgPidMethod = it }
+        val stateM = cfgStateMethod ?: cfgs.first().javaClass.getMethod("getPlayerState").also { cfgStateMethod = it }
+        val active = ArrayList<Pair<Int, Int>>(cfgs.size)
+        for (cfg in cfgs) {
+            val state = stateM.invoke(cfg) as Int
+            if (state == 2) active += (pidM.invoke(cfg) as Int) to cfg.audioAttributes.usage   // PLAYER_STATE_STARTED
+        }
+        if (active.isEmpty()) return emptyList()
+        val now = android.os.SystemClock.elapsedRealtime()
+        var pids = allgoPids
+        val cacheAge = now - allgoPidsAt
+        val miss = pids.isEmpty() || active.none { it.first in pids }
+        if (allgoPidsAt == 0L || cacheAge >= 10_000L || (miss && cacheAge >= 2_000L)) {
+            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            pids = am.runningAppProcesses.orEmpty().filter { it.processName.startsWith("com.allgo.") }.map { it.pid }.toSet()
+            allgoPids = pids
+            allgoPidsAt = now
+        }
+        active.filter { it.first in pids }.map { it.second }.sorted()
     } catch (e: Throwable) {
         if (aaUsagesRead) Log.w(TAG, "Android Auto players unreadable: ${(e.cause ?: e).message}")
         null
     }
+
+    private fun readUsbMounted(ctx: Context): Boolean = try {
+        (ctx.getSystemService(Context.STORAGE_SERVICE) as android.os.storage.StorageManager).storageVolumes
+            .any { it.isRemovable && it.state == android.os.Environment.MEDIA_MOUNTED }
+    } catch (_: Exception) { false }
 
     /**
      * The source replacing [cur], lost: the first of [order] there that MG4Dash can make the car's source (radio,
@@ -580,8 +605,7 @@ object MediaHub {
         className.endsWith(".AapProjectionActivity") || className == "com.allgo.app.androidauto.ProjectionActivity"
 
     private fun appProjection(ctx: Context): Boolean = try {
-        @Suppress("DEPRECATION")
-        (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(30).any { t ->
+        app.mg4dash.system.RunningTasks.snapshot(ctx, maxAgeMs = 800L).any { t ->
             listOfNotNull(t.baseActivity, t.topActivity).any { isProjectionScreen(it.className) }
         }
     } catch (_: Exception) { false }
@@ -968,6 +992,8 @@ object MediaHub {
                         }, 1_500)
                     }
                 }
+                latestAaUsages = aaUsages()
+                usbMounted = readUsbMounted(ctx)
                 prefs()?.let { watchStop(it) }
                 main.post { autoSource() }
                 kotlinx.coroutines.delay(1_000)
@@ -1115,10 +1141,7 @@ object MediaHub {
         return order.filter { pkg ->
             when (pkg) {
                 "com.android.bluetooth" -> btSource()
-                "com.saicmotor.media" -> try {
-                    (ctx.getSystemService(Context.STORAGE_SERVICE) as android.os.storage.StorageManager).storageVolumes
-                        .any { it.isRemovable && it.state == android.os.Environment.MEDIA_MOUNTED }
-                } catch (_: Exception) { false }
+                "com.saicmotor.media" -> usbMounted ?: readUsbMounted(ctx).also { usbMounted = it }
                 AA_MBS -> androidAutoAvailable()
                 else -> true
             }
@@ -1512,11 +1535,11 @@ object MediaHub {
         c.drawCircle(size * 0.82f, size * 0.18f, size * 0.38f, p)
         p.color = 0xFFFFFFFF.toInt()
         p.textAlign = android.graphics.Paint.Align.CENTER
-        p.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        p.typeface = app.mg4dash.ui.Fonts.of("sans-serif-black", android.graphics.Typeface.BOLD)
         p.textSize = size * 0.30f
         c.drawText("RADIO", size / 2f, size * 0.52f, p)
         p.textSize = size * 0.20f
-        p.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        p.typeface = app.mg4dash.ui.Fonts.medium
         c.drawText("DAB+  FM", size / 2f, size * 0.76f, p)
         return bmp
     }

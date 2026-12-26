@@ -42,7 +42,7 @@ object CardKit {
     fun title(c: Context, text: String) = TextView(c).apply {
         this.text = text; setTextColor(Themes.color(c, R.color.text_title))
         setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP); titleSpacing = 0.12f; maxLines = 1
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); Soft.words(this)
+        typeface = app.mg4dash.ui.Fonts.medium; Soft.words(this)
     }
 
     /** A line of text, one line high; [value]: the light font of the big numbers. */

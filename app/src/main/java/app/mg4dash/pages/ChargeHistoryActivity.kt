@@ -87,7 +87,7 @@ class ChargeHistoryActivity : PageActivity() {
             setOnClickListener { onClick() }
         }
         icon?.let { v.addView(ImageView(this).apply { setImageResource(it); setColorFilter(kit.color(color)) }, kit.lp(kit.dp(24), kit.dp(24))) }
-        label?.let { v.addView(kit.text(it, 17f, color).apply { titleSpacing = .06f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }, kit.lp(-2, -2, l = if (icon != null) 10 else 0)) }
+        label?.let { v.addView(kit.text(it, 17f, color).apply { titleSpacing = .06f; typeface = app.mg4dash.ui.Fonts.medium }, kit.lp(-2, -2, l = if (icon != null) 10 else 0)) }
         return v
     }
 

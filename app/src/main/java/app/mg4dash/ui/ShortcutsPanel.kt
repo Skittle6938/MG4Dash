@@ -514,7 +514,8 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
                 if (activity != null) app.mg4dash.radar.RadarPage.show(activity)
                 else ctx.startActivity(android.content.Intent(ctx, app.mg4dash.settings.SettingsActivity::class.java)
                     .putExtra(app.mg4dash.settings.SettingsActivity.EXTRA_OPEN, app.mg4dash.settings.SettingsActivity.OPEN_RADAR)
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    .putExtra(app.mg4dash.settings.SettingsActivity.EXTRA_FINISH_ONLY, true)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                 return
             }
             ShortcutTiles.settingsAction(tile)?.let { action ->
@@ -648,12 +649,12 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             private var lastWrite = 0L
             private val auto = TextView(ctx).apply {
                 text = ctx.getString(R.string.chip_auto); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); titleSpacing = 0.05f
+                typeface = app.mg4dash.ui.Fonts.medium; titleSpacing = 0.05f
             }
             private val autoBg = GradientDrawable().apply { corners(ctx, kit.dp(16).toFloat()); edge(ctx, 1, c(R.color.panel_border)) }
             private fun stepButton(sign: String, dir: Int) = TextView(ctx).apply {
                 text = sign; gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f); setTextColor(c(R.color.text_value))
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                typeface = app.mg4dash.ui.Fonts.medium
                 background = GradientDrawable().apply { setColor(c(R.color.panel)); corners(ctx, kit.dp(16).toFloat()); edge(ctx, 1, c(R.color.panel_border)) }
                 setOnClickListener { step(dir) }
             }
@@ -841,7 +842,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
 
         private fun boxTitle(text: Int) = TextView(ctx).apply {
             this.text = ctx.getString(text); setTextColor(c(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
         }
 
         private fun boxButton(text: Int, onClick: () -> Unit) = TextView(ctx).apply {

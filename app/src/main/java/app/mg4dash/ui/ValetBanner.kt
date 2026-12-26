@@ -83,7 +83,7 @@ internal object ValetBanner {
         val texts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(c).apply {
             text = c.getString(R.string.valet_banner_title); setTextColor(col(R.color.text_value)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); maxLines = 1
+            typeface = Fonts.medium; maxLines = 1
         })
         texts.addView(TextView(c).apply {
             text = c.getString(R.string.valet_banner_sub); setTextColor(col(R.color.text_sub)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
@@ -92,7 +92,7 @@ internal object ValetBanner {
 
         fun button(label: Int, filled: Boolean, onClick: () -> Unit) = TextView(c).apply {
             text = c.getString(label); gravity = Gravity.CENTER; setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = Fonts.medium
             setTextColor(if (filled) Soft.onLit(c, 0xFFFFFFFF.toInt()) else col(R.color.text_value))
             setPadding(dp(28), 0, dp(28), 0)
             background = GradientDrawable().apply {

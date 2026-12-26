@@ -59,6 +59,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** One tab: its button, its page in two columns, and what it shows in Advanced only. */
     private class Tab(val chip: TextView, val page: View, val body: LinearLayout, val left: LinearLayout, val right: LinearLayout) {
+        var built = false
         /** Views shown in Advanced only, with the number of settings they hold. */
         val advanced = mutableListOf<Pair<View, Int>>()
         /** Shown in Advanced only: the last row added to [group]. */
@@ -67,22 +68,57 @@ class SettingsActivity : AppCompatActivity() {
     private val tabs = mutableListOf<Tab>()
     private var shownTab = 0
     private lateinit var hiddenCount: TextView
+    private var activeDataDialog: AlertDialog? = null
+    private var activeRadarPopup: app.mg4dash.ui.OptionsPopup? = null
+    private var pendingOpen: String? = null
+    private var recreateQueued = false
+    private val pendingOpenRetry = Runnable { consumePendingOpen() }
 
     /** The summaries of the rows that open a window, written again once a window closed. */
     private val summaries = mutableListOf<() -> Unit>()
     private fun refreshSummaries() = summaries.forEach { it() }
 
+    private fun ensureBuilt(i: Int) {
+        if (i !in tabs.indices || tabs[i].built) return
+        val tab = tabs[i]
+        when (i) {
+            TAB_HOME -> homeTab(tab)
+            TAB_LOOK -> lookTab(tab)
+            TAB_CAR -> carTab(tab)
+            TAB_SYSTEM -> systemTab(tab)
+        }
+        tab.built = true
+        applyAdvanced(tab)
+        app.mg4dash.ui.FadeOutline.applyToSubtree(tab.page)
+        if (i == shownTab) showHiddenCount()
+    }
+
+    private fun buildNextTab() {
+        if (isFinishing || isDestroyed || app.mg4dash.ui.Themes.changing || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
+        val next = tabs.indexOfFirst { !it.built }
+        if (next < 0) return
+        ensureBuilt(next)
+        if (tabs.any { !it.built }) window.decorView.post { buildNextTab() }
+    }
+
     /** How many settings tab [i] hides now: the banner's counter. */
-    internal fun hiddenIn(i: Int) = if (prefs.settingsAdvanced) 0 else tabs[i].advanced.sumOf { it.second }
+    internal fun hiddenIn(i: Int): Int {
+        ensureBuilt(i)
+        return if (prefs.settingsAdvanced) 0 else tabs[i].advanced.sumOf { it.second }
+    }
 
     private fun showTab(i: Int) {
+        ensureBuilt(i)
         shownTab = i
         tabs.forEachIndexed { k, t ->
-            t.page.visibility = if (k == i) View.VISIBLE else View.GONE
-            t.chip.isSelected = k == i
-            t.chip.typeface = Typeface.create(if (k == i) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+            val vis = if (k == i) View.VISIBLE else View.GONE
+            if (t.page.visibility != vis) t.page.visibility = vis
+            val sel = k == i
+            if (t.chip.isSelected != sel) t.chip.isSelected = sel
+            val face = if (k == i) app.mg4dash.ui.Fonts.medium else app.mg4dash.ui.Fonts.regular
+            if (t.chip.typeface != face) t.chip.typeface = face
         }
-        prefs.raw.edit().putInt("settings_tab", i).apply()
+        if (prefs.raw.getInt("settings_tab", -1) != i) prefs.raw.edit().putInt("settings_tab", i).apply()
         showHiddenCount()
     }
 
@@ -91,13 +127,15 @@ class SettingsActivity : AppCompatActivity() {
         hiddenCount.text = if (n == 0) "" else getString(R.string.st_hidden_here, n)
     }
 
+    private fun applyAdvanced(t: Tab) {
+        val all = prefs.settingsAdvanced
+        t.advanced.forEach { (v, _) -> v.visibility = if (all) View.VISIBLE else View.GONE }
+        t.advanced.mapNotNull { it.first.parent as? LinearLayout }.distinct().forEach { Rows.tidyDividers(it) }
+    }
+
     /** Every setting, or the everyday ones only ([Prefs.settingsAdvanced], per profile). */
     private fun applyAdvanced() {
-        val all = prefs.settingsAdvanced
-        for (t in tabs) {
-            t.advanced.forEach { (v, _) -> v.visibility = if (all) View.VISIBLE else View.GONE }
-            t.advanced.mapNotNull { it.first.parent as? LinearLayout }.distinct().forEach { Rows.tidyDividers(it) }
-        }
+        for (t in tabs) if (t.built) applyAdvanced(t)
         showHiddenCount()
     }
 
@@ -105,8 +143,16 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
         prefs = Prefs(this)
+        builtSimple = prefs.homeStyle == 1
         app.mg4dash.ui.Themes.apply(this)
         themeSig = app.mg4dash.ui.Themes.signature(this)
+        builtVertical = app.mg4dash.ui.Dock.vertical(this)
+        builtRight = builtVertical && app.mg4dash.ui.Dock.rightSide(this)
+        builtLocale = app.mg4dash.system.AppLanguage.chosen(this)
+        builtShortcuts = prefs.shortcutsMenu
+        builtDockAa = prefs.dockAaTarget
+        builtDockSlot = prefs.dockSlot
+        builtConnections = prefs.connectionIcons
         // A fixed banner (title, tabs, Advanced, profile, close) over the chosen tab's two columns of panels.
         // The screen's margins as home's (Grand affichage: enlarged like its bar, which then sits where home's does)
         val bd = app.mg4dash.ui.Dock.sized(this).resources.displayMetrics.density
@@ -115,7 +161,7 @@ class SettingsActivity : AppCompatActivity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(84) }
         top.addView(TextView(pageContext).apply {
             text = getString(R.string.st_settings); setTextColor(color(R.color.text_value)); maxLines = 1
-            windowTextSize(Rows.WINDOW_TITLE_SP); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            windowTextSize(Rows.WINDOW_TITLE_SP); typeface = app.mg4dash.ui.Fonts.medium
         }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = if (vertical) dp(12) else dp(app.mg4dash.ui.Kit.fogSafeDp(this@SettingsActivity) - 8); rightMargin = dp(28) })
         val tabBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(tabBar, LinearLayout.LayoutParams(-2, -2))
@@ -134,7 +180,7 @@ class SettingsActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12) })
         // Profiles (study v4, step 10): the current one, its menu on every tab
         top.addView(ProfileWindow.button(this, pageContext) { recreate() }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(16) })
-        top.addView(app.mg4dash.ui.Rows.closeButton(this, Soft.idleOnPage(this)) { finish() })
+        top.addView(app.mg4dash.ui.Rows.closeButton(this, Soft.idleOnPage(this)) { onBackPressed() })
         root.addView(top, LinearLayout.LayoutParams(-1, -2))
         root.addView(app.mg4dash.ui.Rows.divider(this), LinearLayout.LayoutParams(-1, maxOf(1, dp(1))).apply { bottomMargin = dp(12) })
         val pages = android.widget.FrameLayout(this)
@@ -162,8 +208,8 @@ class SettingsActivity : AppCompatActivity() {
         }
         // Four tabs, one rule each: Home = what it shows and how; Look = colours, light, pictures, the start; Car = the
         // car's equipment and the services, each in its card's window; System = the app and its data
-        val home = tab(R.string.st_tab_home); val look = tab(R.string.st_tab_look)
-        val car = tab(R.string.st_tab_car); val system = tab(R.string.st_tab_system)
+        tab(R.string.st_tab_home); tab(R.string.st_tab_look)
+        tab(R.string.st_tab_car); tab(R.string.st_tab_system)
         // Same dock (or vertical bar) as the other pages
         val dock = LinearLayout(this)
         root.addView(dock, LinearLayout.LayoutParams(-1, dp(84)).apply { topMargin = dp(12) })
@@ -171,14 +217,27 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(root)
         app.mg4dash.ui.FadeOutline.applyTo(root)
 
-        homeTab(home); lookTab(look); carTab(car); systemTab(system)
-        app.mg4dash.energy.BatteryCapacity.apply(this)
-        refreshHome()
+        val appCtx = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) { app.mg4dash.energy.BatteryCapacity.apply(appCtx) }
         migrateTab()
-        applyAdvanced()
-        showTab(prefs.raw.getInt("settings_tab", 0).coerceIn(0, tabs.size - 1))
+        val initialTab = if (savedInstanceState == null) {
+            when (intent.getStringExtra(EXTRA_OPEN)) {
+                OPEN_DATA -> TAB_SYSTEM
+                OPEN_RADAR -> TAB_CAR
+                else -> intent.getIntExtra(EXTRA_TAB, -1).takeIf { it in tabs.indices }
+                    ?: prefs.raw.getInt("settings_tab", 0).coerceIn(0, tabs.size - 1)
+            }
+        } else prefs.raw.getInt("settings_tab", 0).coerceIn(0, tabs.size - 1)
+        showTab(initialTab)
         // Not again when the screen is only built again (a theme, a profile): the tab then on screen stays
         if (savedInstanceState == null) open(intent)
+        else pendingOpen = savedInstanceState.getString("pending_open")
+        window.decorView.post { buildNextTab() }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("pending_open", pendingOpen)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -188,11 +247,63 @@ class SettingsActivity : AppCompatActivity() {
 
     /** The tab or the window asked by another screen. */
     private fun open(i: android.content.Intent) {
-        i.getIntExtra(EXTRA_TAB, -1).takeIf { it in tabs.indices }?.let { showTab(it) }
-        when (i.getStringExtra(EXTRA_OPEN)) {
-            OPEN_DATA -> { showTab(TAB_SYSTEM); window.decorView.post { if (!isFinishing) dataWindow() } }
-            OPEN_RADAR -> { showTab(TAB_CAR); window.decorView.post { if (!isFinishing) app.mg4dash.radar.RadarPage.show(this) { refreshSummaries() } } }
+        val what = i.getStringExtra(EXTRA_OPEN)
+        pendingOpen = what
+        when (what) {
+            OPEN_DATA -> showTab(TAB_SYSTEM)
+            OPEN_RADAR -> showTab(TAB_CAR)
+            else -> i.getIntExtra(EXTRA_TAB, -1).takeIf { it in tabs.indices }?.let { showTab(it) }
         }
+        if (pendingOpen != null && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&
+            !isFinishing && !isDestroyed) {
+            themeHandler.removeCallbacks(pendingOpenRetry)
+            themeHandler.post(pendingOpenRetry)
+        }
+    }
+
+    private fun needsRecreate(): Boolean {
+        val vertical = app.mg4dash.ui.Dock.vertical(this)
+        val right = vertical && app.mg4dash.ui.Dock.rightSide(this)
+        return app.mg4dash.ui.Themes.signature(this) != themeSig || (prefs.homeStyle == 1) != builtSimple ||
+            vertical != builtVertical || right != builtRight ||
+            app.mg4dash.system.AppLanguage.chosen(this) != builtLocale ||
+            prefs.shortcutsMenu != builtShortcuts || prefs.dockAaTarget != builtDockAa ||
+            prefs.dockSlot != builtDockSlot || prefs.connectionIcons != builtConnections
+    }
+
+    private fun consumePendingOpen() {
+        themeHandler.removeCallbacks(pendingOpenRetry)
+        if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
+        if (recreateQueued) return
+        if (needsRecreate()) {
+            if (app.mg4dash.ui.Themes.changing) {
+                if (pendingOpen != null) themeHandler.postDelayed(pendingOpenRetry, 120L)
+            } else {
+                recreateQueued = true
+                app.mg4dash.ui.Themes.recreateSmooth(this)
+            }
+            return
+        }
+        if (app.mg4dash.ui.Themes.changing) {
+            if (pendingOpen != null) themeHandler.postDelayed(pendingOpenRetry, 120L)
+            return
+        }
+        val what = pendingOpen ?: return
+        pendingOpen = null
+        when (what) {
+            OPEN_DATA -> dataWindow()
+            OPEN_RADAR -> showRadarPopup()
+        }
+    }
+
+    private fun showRadarPopup() {
+        activeRadarPopup?.dismiss()
+        var popup: app.mg4dash.ui.OptionsPopup? = null
+        popup = app.mg4dash.radar.RadarPage.show(this) {
+            if (activeRadarPopup === popup) activeRadarPopup = null
+            if (!isFinishing && !isDestroyed) refreshSummaries()
+        }
+        activeRadarPopup = popup
     }
 
     /** A tab saved by an older version opens the same settings. */
@@ -428,7 +539,7 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.sm_wheel, side(app.mg4dash.system.WheelSide.LEFT), side(app.mg4dash.system.WheelSide.RIGHT))
         }) { WheelWindow(this).show(closed) }
         switchDoor(comfort, R.drawable.ic_radar, getString(R.string.du_radars), { getString(R.string.sm_radar, onOff(prefs.radarWifiOnly)) },
-            { prefs.radarOn }, { app.mg4dash.radar.RadarWarner.set(this, it) }) { app.mg4dash.radar.RadarPage.show(this, closed) }
+            { prefs.radarOn }, { app.mg4dash.radar.RadarWarner.set(this, it) }) { showRadarPopup() }
 
         val services = panel(tab.right, getString(R.string.st_energy_services))
         door(services, R.drawable.ic_bolt, getString(R.string.st_energy_charging), { getString(R.string.sm_energy, onOff(prefs.chargeHistory), onOff(prefs.v2lAuto)) }) {
@@ -464,14 +575,27 @@ class SettingsActivity : AppCompatActivity() {
         // Little space left: said at the top in both modes, not only among the diagnostics
         val low = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_panel); setPadding(dp(20), 0, dp(20), 0); tag = TAG_STORAGE_LOW
+            elevation = 6f * resources.displayMetrics.density
+            visibility = View.GONE
         }
         tab.body.addView(low, 1, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         var storeText: TextView? = null
-        fun showStorage() {
-            val (free, total) = app.mg4dash.system.StorageCleaner.space()
+        fun applyStorage(free: Long, total: Long) {
             fun mb(b: Long) = android.text.format.Formatter.formatShortFileSize(this, b)
             storeText?.text = getString(R.string.st_storage, mb(free), mb(total))
-            low.visibility = if (total > 0 && free < app.mg4dash.system.StorageCleaner.LOW_BYTES) View.VISIBLE else View.GONE
+            val show = total > 0 && free < app.mg4dash.system.StorageCleaner.LOW_BYTES
+            low.visibility = if (show) View.VISIBLE else View.GONE
+        }
+        fun showStorage() {
+            if (BuildConfig.MOCK) {
+                val (free, total) = app.mg4dash.system.StorageCleaner.space()
+                applyStorage(free, total)
+                return
+            }
+            lifecycleScope.launch {
+                val (free, total) = withContext(Dispatchers.IO) { app.mg4dash.system.StorageCleaner.space() }
+                if (!isFinishing && !isDestroyed) applyStorage(free, total)
+            }
         }
         fun cleanButton() = Rows.actionButton(pageContext, getString(R.string.st_storage_clean)) {
             Thread { app.mg4dash.system.StorageCleaner.run(this, "settings"); runOnUiThread { showStorage() } }.start()
@@ -489,11 +613,27 @@ class SettingsActivity : AppCompatActivity() {
         val valet = panel(tab.left, getString(R.string.st_home_replace))
         homeState = text(valet, "", R.color.text_sub)
         // Another launcher's startup screen ties with ours before the unlock: ours is off, said here (#222)
-        if (!BuildConfig.MOCK || app.mg4dash.system.BootScreenGuard.demo != null) {
-            val others = app.mg4dash.system.BootScreenGuard.demo ?: app.mg4dash.system.BootScreenGuard.conflicting(this).map { p ->
-                try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { p }
+        val demoOthers = app.mg4dash.system.BootScreenGuard.demo
+        if (demoOthers != null) {
+            if (demoOthers.isNotEmpty()) text(valet, getString(R.string.st_boot_screen_conflict, demoOthers.joinToString()), R.color.accent_danger)
+        } else if (!BuildConfig.MOCK) {
+            val appCtx = applicationContext
+            lifecycleScope.launch {
+                val others = withContext(Dispatchers.IO) {
+                    app.mg4dash.system.BootScreenGuard.conflicting(appCtx).map { p ->
+                        try { appCtx.packageManager.getApplicationLabel(appCtx.packageManager.getApplicationInfo(p, 0)).toString() } catch (_: Exception) { p }
+                    }
+                }
+                if (others.isNotEmpty() && !isFinishing && !isDestroyed) {
+                    val idx = (valet.indexOfChild(homeState) + 1).coerceIn(0, valet.childCount)
+                    valet.addView(TextView(pageContext).apply {
+                        text = getString(R.string.st_boot_screen_conflict, others.joinToString())
+                        setTextColor(color(R.color.accent_danger))
+                        windowTextSize(app.mg4dash.ui.Rows.SUB_SP)
+                        setPadding(0, dp(6), 0, dp(2))
+                    }, idx)
+                }
             }
-            if (others.isNotEmpty()) text(valet, getString(R.string.st_boot_screen_conflict, others.joinToString()), R.color.accent_danger)
         }
         explain(valet, R.string.st_home_replace, getString(R.string.st_home_desc) + "\n\n" + getString(R.string.st_rescue_note))
         row(valet,
@@ -671,6 +811,7 @@ class SettingsActivity : AppCompatActivity() {
         if (prefs.raw.getBoolean("diag_mode", false) || prefs.energyLog)
             toggle(diag, R.string.st_energy_log, R.string.st_energy_log_desc, { prefs.energyLog }) { prefs.energyLog = it }
         tab.advanced += diag to (0 until diag.childCount).count { diag.getChildAt(it).tag == Rows.TAG_ROW }
+        refreshHome()
     }
 
     private fun firstText(v: View): TextView? =
@@ -919,8 +1060,8 @@ class SettingsActivity : AppCompatActivity() {
         explain(bk, R.string.bk_title, getString(R.string.bk_desc))
         val bkStatus = text(bk, "", R.color.text_value).apply { visibility = View.GONE }
         fun bkSay(s: String) { bkStatus.text = s; bkStatus.visibility = View.VISIBLE }
-        val bkSave = button(getString(R.string.bk_save)) {}
-        val bkRestore = button(getString(R.string.bk_restore)) {}
+        val bkSave = button(getString(R.string.bk_save)) {}.apply { isEnabled = false; setTextColor(color(R.color.text_disabled)) }
+        val bkRestore = button(getString(R.string.bk_restore)) {}.apply { isEnabled = false; setTextColor(color(R.color.text_disabled)) }
         row(bk, bkSave, bkRestore)
         toggle(bk, R.string.bk_history, R.string.bk_history_desc, { prefs.raw.getBoolean("backup_history", true) }) { prefs.raw.edit().putBoolean("backup_history", it).apply() }
         tab.advancedLast(bk)
@@ -928,11 +1069,21 @@ class SettingsActivity : AppCompatActivity() {
         tab.advancedLast(bk)
         // The status line under the options
         (bkStatus.parent as LinearLayout).removeView(bkStatus); bk.addView(bkStatus)
-        fun paintBk() {
-            val stick = app.mg4dash.system.UsbExport.stick(this) != null
+        fun applyBk(stick: Boolean) {
             listOf(bkSave, bkRestore).forEach { it.isEnabled = stick; it.setTextColor(color(if (stick) R.color.text_value else R.color.text_disabled)) }
             if (!stick && bkStatus.visibility != View.VISIBLE) bkSay(getString(R.string.bk_no_usb))
             else if (stick && bkStatus.text == getString(R.string.bk_no_usb)) bkStatus.visibility = View.GONE
+        }
+        fun paintBk() {
+            if (BuildConfig.MOCK) {
+                applyBk(app.mg4dash.system.UsbExport.stick(this) != null)
+                return
+            }
+            val appCtx = applicationContext
+            lifecycleScope.launch {
+                val stick = withContext(Dispatchers.IO) { app.mg4dash.system.UsbExport.stick(appCtx) != null }
+                if (!isFinishing && !isDestroyed) applyBk(stick)
+            }
         }
         paintBk()
         bk.viewTreeObserver.addOnWindowFocusChangeListener { if (it) paintBk() }
@@ -982,11 +1133,15 @@ class SettingsActivity : AppCompatActivity() {
         cols.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
         cols.addView(r, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
         val live = dataTab(l, r)
-        app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760, onDismiss = {
+        activeDataDialog?.dismiss()
+        var dlg: AlertDialog? = null
+        dlg = app.mg4dash.ui.Windows.show(this, getString(R.string.du_tab), cols, widthDp = 1760, onDismiss = {
             DataUsage.unlisten(live)
             if (dataListener === live) dataListener = null
-            refreshSummaries()
+            if (activeDataDialog === dlg) activeDataDialog = null
+            if (!isFinishing && !isDestroyed) refreshSummaries()
         })
+        activeDataDialog = dlg
     }
 
     /** The windows: the close when leaving the car, and the travel time of those without a sensor (28/11, once a tab). */
@@ -1021,6 +1176,7 @@ class SettingsActivity : AppCompatActivity() {
         const val TAB_SYSTEM = 3
         /** Window to open at once: the 4G data (its alert), the speed camera alerter (its tile over another app). */
         const val EXTRA_OPEN = "open"
+        const val EXTRA_FINISH_ONLY = "finish_only"
         const val OPEN_DATA = "data"
         const val OPEN_RADAR = "radar"
 
@@ -1168,7 +1324,7 @@ class SettingsActivity : AppCompatActivity() {
         val big = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM }
         val amount = TextView(pageContext).apply {
             setTextColor(color(R.color.text_value)); windowTextSize(40f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); includeFontPadding = false
+            typeface = app.mg4dash.ui.Fonts.medium; includeFontPadding = false
         }
         big.addView(amount)
         big.addView(TextView(pageContext).apply {
@@ -1204,7 +1360,7 @@ class SettingsActivity : AppCompatActivity() {
         netRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val detailTotal = TextView(pageContext).apply {
             setTextColor(color(R.color.text_value)); windowTextSize(20f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = app.mg4dash.ui.Fonts.medium
         }
         netRow.addView(detailTotal)
         total.addView(netRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -1326,33 +1482,108 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (closedForMaintenance) { super.onDestroy(); return }
+        themeHandler.removeCallbacks(themeWatch)
+        themeHandler.removeCallbacks(pendingOpenRetry)
+        themeHandler.removeCallbacks(recreateRetry)
+        activeDataDialog?.dismiss(); activeDataDialog = null
+        activeRadarPopup?.dismiss(); activeRadarPopup = null
         dataListener?.let { DataUsage.unlisten(it) }
         super.onDestroy()
     }
 
     /** Auto mode: day / night switch also while the settings are open. */
     private var themeSig = 0
+    private var builtVertical = false
+    private var builtRight = false
+    private var builtLocale = ""
+    private var builtShortcuts = false
+    private var builtDockAa: String? = null
+    private var builtDockSlot = 0
+    private var builtConnections = false
     private val themeHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val themeWatch = object : Runnable {
         override fun run() {
-            if (app.mg4dash.ui.Themes.signature(this@SettingsActivity) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this@SettingsActivity)) { app.mg4dash.ui.Themes.publish(this@SettingsActivity); app.mg4dash.ui.Themes.recreateSmooth(this@SettingsActivity); return }
+            if (needsRecreate() && !app.mg4dash.ui.Themes.popupOpen(this@SettingsActivity)) {
+                app.mg4dash.ui.Themes.publish(this@SettingsActivity)
+                if (!app.mg4dash.ui.Themes.changing && !recreateQueued) {
+                    recreateQueued = true
+                    app.mg4dash.ui.Themes.recreateSmooth(this@SettingsActivity)
+                    return
+                }
+            }
             themeHandler.postDelayed(this, 5000)
+        }
+    }
+
+    private val recreateRetry: Runnable = object : Runnable {
+        override fun run() {
+            themeHandler.removeCallbacks(this)
+            if (isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
+            if (recreateQueued) return
+            if (needsRecreate()) {
+                if (app.mg4dash.ui.Themes.changing) themeHandler.postDelayed(this, 120L)
+                else { recreateQueued = true; app.mg4dash.ui.Themes.recreateSmooth(this@SettingsActivity) }
+            } else {
+                refreshHome()
+                refreshSummaries()
+                Fullscreen.apply(this@SettingsActivity)
+                app.mg4dash.system.HomeConfirm.show(this@SettingsActivity)
+                consumePendingOpen()
+                if (tabs.any { !it.built }) window.decorView.post { buildNextTab() }
+            }
         }
     }
 
     override fun onResume() {
         if (closedForMaintenance) { super.onResume(); return }
         super.onResume()
+        if (needsRecreate()) {
+            themeHandler.removeCallbacks(pendingOpenRetry)
+            themeHandler.removeCallbacks(recreateRetry)
+            if (!app.mg4dash.ui.Themes.changing) {
+                recreateQueued = true
+                app.mg4dash.ui.Themes.recreateSmooth(this)
+                return
+            }
+            themeHandler.postDelayed(recreateRetry, 120L)
+            themeHandler.postDelayed(themeWatch, 5000)
+            return
+        }
+        refreshHome()
+        refreshSummaries()
         Fullscreen.apply(this)
         themeHandler.postDelayed(themeWatch, 5000)
         // 1.9.1 review: recreated during the 30 s (theme, language), the confirmation shown again over the new one
         app.mg4dash.system.HomeConfirm.show(this)
+        consumePendingOpen()
+        if (tabs.any { !it.built }) window.decorView.post { buildNextTab() }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (closedForMaintenance || intent?.getBooleanExtra(EXTRA_FINISH_ONLY, false) == true) {
+            if (closedForMaintenance) {
+                @Suppress("DEPRECATION")
+                super.onBackPressed()
+            } else {
+                finish()
+                @Suppress("DEPRECATION")
+                overridePendingTransition(0, 0)
+            }
+            return
+        }
+        startActivity(android.content.Intent(this, app.mg4dash.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 
     override fun onPause() {
         if (closedForMaintenance) { super.onPause(); return }
         super.onPause()
         themeHandler.removeCallbacks(themeWatch)
+        themeHandler.removeCallbacks(pendingOpenRetry)
+        themeHandler.removeCallbacks(recreateRetry)
     }
 
     /**
@@ -1947,6 +2178,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun refreshHome() {
+        if (!::homeState.isInitialized) return
         val cur = HomeSwitcher.currentHome(this)
         homeState.text = getString(R.string.st_current_home, when (cur) {
             HomeSwitcher.STOCK -> getString(R.string.st_home_stock)
@@ -2441,7 +2673,7 @@ class SettingsActivity : AppCompatActivity() {
         val p = SettingsPanel(heading).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_panel)
-            elevation = dp(6).toFloat()   // marked as a panel for the outline style (#40)
+            elevation = 6f * resources.displayMetrics.density   // marked as a panel for the outline style (#40)
             setPadding(dp(20), dp(16), dp(20), dp(16))
         }
         parent.addView(p, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
@@ -2558,7 +2790,7 @@ class SettingsActivity : AppCompatActivity() {
         buttons = labels.mapIndexed { i, l -> button(l) { onPick(i); paint() }.apply {
             setBackgroundResource(R.drawable.bg_chip)
             setTextColor(androidx.core.content.ContextCompat.getColorStateList(this@SettingsActivity, R.color.chip_text))
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); titleSpacing = 0.04f
+            typeface = app.mg4dash.ui.Fonts.medium; titleSpacing = 0.04f
         } }
         paint()
         return buttons.toTypedArray()
