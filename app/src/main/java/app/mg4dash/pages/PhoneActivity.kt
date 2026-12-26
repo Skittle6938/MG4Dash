@@ -84,16 +84,21 @@ class PhoneActivity : PageActivity() {
             }
         }
 
+        /** First bonded phone currently connected over Bluetooth, or null. */
+        @android.annotation.SuppressLint("MissingPermission")
+        internal fun connectedDevice(adapter: BluetoothAdapter? = null): android.bluetooth.BluetoothDevice? = try {
+            val a = adapter ?: BluetoothAdapter.getDefaultAdapter()
+            a?.bondedDevices?.firstOrNull { d ->
+                try { d.javaClass.getMethod("isConnected").invoke(d) as Boolean } catch (_: Throwable) { false }
+            }
+        } catch (_: Throwable) { null }
+
         /** Name of the phone connected hands-free (HFP), or null. */
         // System app: the runtime permissions are granted at install (privileged, platform-signed)
         @android.annotation.SuppressLint("MissingPermission")
         fun connectedPhone(): String? {
             if (BuildConfig.MOCK) return "Pixel 8"
-            return try {
-                BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.firstOrNull { d ->
-                    try { d.javaClass.getMethod("isConnected").invoke(d) as Boolean } catch (_: Throwable) { false }
-                }?.name
-            } catch (e: Exception) { null }
+            return connectedDevice()?.name
         }
 
         /** Call through the Bluetooth hands-free account (HFP), like the SAIC app. */
@@ -153,28 +158,66 @@ class PhoneActivity : PageActivity() {
             }
         }
 
-        /** Asks the connected phone (PBAP) to send its phone book and call log again. */
-        fun sync(ctx: Context, manual: Boolean) {
-            if (BuildConfig.MOCK) return
-            val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
-            val ok = adapter.getProfileProxy(ctx, object : android.bluetooth.BluetoothProfile.ServiceListener {
-                override fun onServiceConnected(profile: Int, proxy: android.bluetooth.BluetoothProfile) {
-                    var started = 0
-                    for (d in proxy.connectedDevices) {
-                        for (m in listOf("downloadPhoneBook", "downloadCallLog")) {
-                            try {
-                                val res = proxy.javaClass.getMethod(m, android.bluetooth.BluetoothDevice::class.java).invoke(proxy, d)
-                                Log.i("Phone", "$m → $res"); started++
-                            } catch (e: Throwable) {
-                                Log.w("Phone", "$m unavailable: ${(e.cause ?: e).message}")
-                            }
+        /** Triggers PBAP sync on [proxy], or attempts `connect(device)` when no PBAP device is connected yet. */
+        internal fun syncWithProxy(
+            ctx: Context,
+            proxy: android.bluetooth.BluetoothProfile,
+            pbapState: Int,
+            fallbackDevice: () -> android.bluetooth.BluetoothDevice?,
+            manual: Boolean,
+        ): Boolean {
+            var started = 0
+            val devices = try { proxy.connectedDevices.orEmpty() } catch (_: Throwable) { emptyList() }
+            if (devices.isNotEmpty()) {
+                for (d in devices) {
+                    for (m in listOf("downloadPhoneBook", "downloadCallLog")) {
+                        try {
+                            val res = proxy.javaClass.getMethod(m, android.bluetooth.BluetoothDevice::class.java).invoke(proxy, d)
+                            Log.i("Phone", "$m → $res"); started++
+                        } catch (e: Throwable) {
+                            Log.w("Phone", "$m unavailable: ${(e.cause ?: e).message}")
                         }
                     }
-                    if (manual) app.mg4dash.ui.Toasts.show(ctx, if (started > 0) R.string.ph_sync_started else R.string.ph_no_phone)
-                    adapter.closeProfileProxy(profile, proxy)
                 }
-                override fun onServiceDisconnected(profile: Int) {}
-            }, 17 /* BluetoothProfile.PBAP_CLIENT */)
+            } else {
+                val dev = fallbackDevice()
+                Log.w("Phone", "PBAP connectedDevices empty (pbapState=$pbapState, btConnected=${dev != null})")
+                if (dev != null) {
+                    try {
+                        val res = proxy.javaClass.getMethod("connect", android.bluetooth.BluetoothDevice::class.java).invoke(proxy, dev)
+                        Log.i("Phone", "PBAP connect → $res")
+                        if (res == true) started++
+                    } catch (e: Throwable) {
+                        Log.w("Phone", "PBAP connect unavailable: ${(e.cause ?: e).message}")
+                    }
+                }
+            }
+            if (manual) app.mg4dash.ui.Toasts.show(ctx, if (started > 0) R.string.ph_sync_started else R.string.ph_no_phone)
+            return started > 0
+        }
+
+        /** Asks the connected phone (PBAP) to send its phone book and call log again. */
+        @android.annotation.SuppressLint("MissingPermission")
+        fun sync(ctx: Context, manual: Boolean) {
+            if (BuildConfig.MOCK) return
+            val appCtx = ctx.applicationContext
+            val adapter = try { BluetoothAdapter.getDefaultAdapter() } catch (e: Throwable) { Log.w("Phone", "BT adapter unavailable: ${e.message}"); null } ?: return
+            val ok = try {
+                adapter.getProfileProxy(appCtx, object : android.bluetooth.BluetoothProfile.ServiceListener {
+                    override fun onServiceConnected(profile: Int, proxy: android.bluetooth.BluetoothProfile) {
+                        try {
+                            val pbapState = try { adapter.getProfileConnectionState(17) } catch (_: Throwable) { -1 }
+                            syncWithProxy(appCtx, proxy, pbapState, { connectedDevice(adapter) }, manual)
+                        } finally {
+                            adapter.closeProfileProxy(profile, proxy)
+                        }
+                    }
+                    override fun onServiceDisconnected(profile: Int) {}
+                }, 17 /* BluetoothProfile.PBAP_CLIENT */)
+            } catch (e: Throwable) {
+                Log.w("Phone", "PBAP getProfileProxy failed: ${e.message}")
+                false
+            }
             if (!ok) Log.w("Phone", "PBAP profile unavailable")
         }
 
@@ -355,7 +398,8 @@ class PhoneActivity : PageActivity() {
                 filterContacts("")
             }
             // Phone connected but nothing received: start the sync once
-            if (device != null && book.isEmpty() && calls.isEmpty() && !autoSyncDone) { autoSyncDone = true; sync(this@PhoneActivity, manual = false) }
+            if (device == null) autoSyncDone = false
+            else if (book.isEmpty() && calls.isEmpty() && !autoSyncDone) { autoSyncDone = true; sync(this@PhoneActivity, manual = false) }
         }
     }
 

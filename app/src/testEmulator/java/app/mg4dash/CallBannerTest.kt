@@ -78,14 +78,64 @@ class CallBannerTest {
         val hfp = HfpCalls { _, _ -> true }
         hfp.onServiceConnected(16, phone)
         assertEquals(0, hfp.count(ctx))
+        assertEquals(0, hfp.bannerCount(ctx))
+        assertEquals(emptyList<Int>(), hfp.states(ctx))
         assertFalse(CallBanner.realCall(hfp.count(ctx)) { true })
         assertNull(hfp.number(ctx))
         phone.calls += Call(4, "incoming")
         assertEquals(1, hfp.count(ctx))
+        assertEquals(0, hfp.bannerCount(ctx))
+        assertEquals(listOf(4), hfp.states(ctx))
         assertEquals("incoming", hfp.number(ctx))
         phone.calls += Call(0, "active")
         assertEquals(2, hfp.count(ctx))
+        assertEquals(1, hfp.bannerCount(ctx))
+        assertEquals(listOf(4, 0), hfp.states(ctx))
         assertEquals("active", hfp.number(ctx))
+    }
+
+    @Test fun bannerCountExcludesRingingAndWaitingCallsOnly() {
+        val phone = Phone(emptyList())
+        val hfp = HfpCalls { _, _ -> true }
+        hfp.onServiceConnected(16, phone)
+
+        // INCOMING (4) and WAITING (5): hidden on floating banner, still visible to count() / current()
+        for (ringState in listOf(4, 5)) {
+            phone.calls = listOf(Call(ringState, "ring"))
+            assertEquals("count sees state $ringState", 1, hfp.count(ctx))
+            assertEquals("bannerCount excludes state $ringState", 0, hfp.bannerCount(ctx))
+            assertEquals("states includes $ringState", listOf(ringState), hfp.states(ctx))
+            assertEquals("current still sees $ringState", "ring", hfp.current(ctx)?.number)
+        }
+
+        // ACTIVE (0), HELD (1), DIALING (2), ALERTING (3): shown on floating banner
+        for (st in listOf(0, 1, 2, 3)) {
+            phone.calls = listOf(Call(st, "call"))
+            assertEquals("bannerCount includes state $st", 1, hfp.bannerCount(ctx))
+            assertEquals(listOf(st), hfp.states(ctx))
+        }
+
+        // ACTIVE (0) + WAITING (5) (+ lingering TERMINATED (7)): bannerCount == 1, states excludes 7
+        phone.calls = listOf(Call(0, "active"), Call(5, "waiting"), Call(7, "ended"))
+        assertEquals(1, hfp.bannerCount(ctx))
+        assertEquals(listOf(0, 5), hfp.states(ctx))
+        assertEquals(listOf(0, 5), hfp.lastStates)
+    }
+
+    @Test fun audioFallbackExcludesRingtoneAndAcceptsInCall() {
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        val prevMode = am.mode
+        try {
+            // Default CallBanner.calling uses hfp.bannerCount (null when proxy not connected) + audio fallback
+            am.mode = android.media.AudioManager.MODE_RINGTONE
+            Fullscreen.inCall = { true }
+            assertFalse("MODE_RINGTONE must not show the floating banner", calling(ctx))
+
+            am.mode = android.media.AudioManager.MODE_IN_CALL
+            assertTrue("MODE_IN_CALL must show the floating banner when HFP is unavailable", calling(ctx))
+        } finally {
+            am.mode = prevMode
+        }
     }
 
     /** As Android 9 gives them: the id stays, the creation date is a new one at every reading. */

@@ -34,9 +34,14 @@ object CallBanner {
 
     /**
      * A real call: the hands-free profile's calls when it answers (an assistant or an app's ring also put the audio
-     * in call mode), the audio mode only while that profile is not reachable yet. Tests replace it.
+     * in call mode), the audio mode only while that profile is not reachable yet. Ringing-only calls (INCOMING/WAITING,
+     * and MODE_RINGTONE fallback) are excluded because SystemUI shows its own popup. Tests replace it.
      */
-    internal var calling: (Context) -> Boolean = { c -> realCall(hfp.count(c)) { Fullscreen.inCall(c) } }
+    internal var calling: (Context) -> Boolean = { c ->
+        realCall(hfp.bannerCount(c)) {
+            Fullscreen.inCall(c) && (c.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager)?.mode != android.media.AudioManager.MODE_RINGTONE
+        }
+    }
 
     /** [hfpCalls] when the profile answered (null: not reachable), else the audio mode. */
     internal fun realCall(hfpCalls: Int?, audioInCall: () -> Boolean): Boolean = hfpCalls?.let { it > 0 } ?: audioInCall()
@@ -126,13 +131,14 @@ object CallBanner {
                 if (!v.isAttachedToWindow || v.getTag(R.id.call_banner_tick) == null) return
                 worker.execute {
                     val want = shown(activity)
+                    val st = hfp.lastStates
                     val who = if (want) peer(activity) else null
                     v.post {
                         if ((v.visibility == View.VISIBLE) != want) {
                             // A new call: the last caller's name never shown before this one's is read
                             if (want) showPeer(v, null)
                             v.visibility = if (want) View.VISIBLE else View.GONE
-                            Log.i(TAG, if (want) "call in progress: banner shown" else "call over: banner hidden")
+                            Log.i(TAG, if (want) "call in progress: banner shown (hfp=$st)" else "call over: banner hidden (hfp=$st)")
                         }
                         if (want) showPeer(v, who)
                         if (v.getTag(R.id.call_banner_tick) === this) v.postDelayed(this, POLL_MS)
@@ -258,23 +264,33 @@ internal class HfpCalls(
 ) : BluetoothProfile.ServiceListener {
     @Volatile private var proxy: BluetoothProfile? = null
     @Volatile private var asked = false
+    @Volatile var lastStates: List<Int>? = null
+        private set
 
     override fun onServiceConnected(profile: Int, p: BluetoothProfile) { proxy = p }
-    override fun onServiceDisconnected(profile: Int) { proxy = null; asked = false }
+    override fun onServiceDisconnected(profile: Int) { proxy = null; asked = false; lastStates = null }
 
     private fun state(call: Any) = try { call.javaClass.getMethod("getState").invoke(call) as Int } catch (_: Exception) { -1 }
 
     /** The calls of the connected phones, or null while the profile is not reachable. */
     private fun calls(c: Context): List<Any>? {
-        val p = proxy ?: run { ask(c); return null }
+        val p = proxy ?: run { ask(c); lastStates = null; return null }
         return try {
-            val devices = p.javaClass.getMethod("getConnectedDevices").invoke(p) as? List<*> ?: return null
-            devices.flatMap { d -> (p.javaClass.getMethod("getCurrentCalls", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? List<*>).orEmpty() }
+            val devices = p.javaClass.getMethod("getConnectedDevices").invoke(p) as? List<*> ?: run { lastStates = null; return null }
+            val list = devices.flatMap { d -> (p.javaClass.getMethod("getCurrentCalls", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? List<*>).orEmpty() }
                 .filterNotNull().filterNot { state(it) == 7 } // CALL_STATE_TERMINATED can linger after hang-up.
-        } catch (_: Throwable) { null }
+            lastStates = list.map(::state)
+            list
+        } catch (_: Throwable) { lastStates = null; null }
     }
 
     fun count(c: Context): Int? = calls(c)?.size
+
+    /** Calls for the floating banner: excludes ringing-only calls (INCOMING=4, WAITING=5) where SystemUI shows its own popup. */
+    fun bannerCount(c: Context): Int? = calls(c)?.count { state(it) != 4 && state(it) != 5 }
+
+    /** States of current HFP calls, for diagnostics. */
+    fun states(c: Context): List<Int>? = calls(c)?.map { state(it) }
 
     /** The first connected phone, and the proxy. */
     private fun device(c: Context): Pair<BluetoothProfile, android.bluetooth.BluetoothDevice>? {
