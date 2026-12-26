@@ -1,5 +1,6 @@
 package app.mg4dash.system
 
+import app.mg4dash.car.CarBridge
 import app.mg4dash.car.CarProps
 import app.mg4dash.car.SaicHvacPage
 import android.content.BroadcastReceiver
@@ -110,11 +111,9 @@ object StarKey {
                 // returns at once to the app that was playing
                 if (down && code in VOLUME_KEYS) MediaHub.wheelPressed(null)
                 // Climate key under the screen (288, old firmwares): SystemUI opens its climate page over
-                // MG4Dash; it is closed right after, the previous screen stays shown (#62)
-                if (code == KEY_HVAC && !down && !long && Firmware.family != Firmware.Family.A9 && Prefs(app).hideSaicClimate) {
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                        Thread { SaicHvacPage.close(app) }.start()
-                    }, 250)
+                // MG4Dash; dismiss it quickly and keep watching briefly, the previous screen stays shown (#62, #264)
+                if (code == KEY_HVAC && ((!down && !long) || (down && long)) && Firmware.family != Firmware.Family.A9 && Prefs(app).hideSaicClimate) {
+                    CarBridge.onPhysicalClimateKey(app, long = long)
                     return
                 }
                 if (!down || long) return

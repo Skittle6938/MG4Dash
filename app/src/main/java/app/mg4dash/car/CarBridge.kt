@@ -1089,7 +1089,7 @@ object CarBridge {
             val ok = try { action() } catch (e: Exception) { Log.w(TAG, "SET $label: ${e.message}"); false }
             Log.i(TAG, "SET $label (old SDK) → $ok")
             // #112 (lopezjm2001, SWI165): a command of ours (intermittent A/C resumed at start…) can open the page again
-            if (ok) watchPageFor(OWN_COMMAND_WATCH_MS, "after a climate command from MG4Dash")
+            if (ok) dismissSaicClimateSoon(appContext, "after a climate command from MG4Dash", OWN_COMMAND_WATCH_MS)
             // #215: which SAIC windows that command brought over home
             android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterClimateAction("after climate command $label") }
             delay(300); refreshHvac(); keepFront(front)
@@ -1136,6 +1136,7 @@ object CarBridge {
     internal const val TURN_ON_WATCH_MS = 20_000L
     internal const val SCREEN_ON_WATCH_MS = 45_000L
     internal const val OWN_COMMAND_WATCH_MS = 10_000L
+    internal const val KEY_WATCH_MS = 6_000L
 
     /**
      * How long to look for the SAIC climate page after the climate state [prev] → [on], or null. #112: after a long
@@ -1187,27 +1188,77 @@ object CarBridge {
         } catch (e: Throwable) { Log.w(TAG, "climate page screen watch: ${e.message}") }
     }
 
+    private val pageWatchLock = Any()
     /** Until when the SAIC climate page is looked for (elapsedRealtime), 0 = not looked for. */
     @Volatile private var pageWatchUntil = 0L
+    @Volatile private var pageWatchStartedAt = 0L
+    @Volatile private var pageWatchAllowFallback = false
+    @Volatile private var lastBurstAt = 0L
     /** After a close, the page is given time to go before it is looked for again (no second close of the same page). */
     private const val PAGE_CLOSED_PAUSE_MS = 3_000L
-    private var pageWatch: kotlinx.coroutines.Job? = null
+    @Volatile private var pageWatch: kotlinx.coroutines.Job? = null
+    private val PACKAGE_RE = Regex("""\bpackage=([\w.]+)""")
+
+    /** Physical climate key under the screen (288) on old SDK firmwares (#62, #264). */
+    fun onPhysicalClimateKey(ctx: Context, long: Boolean) {
+        dismissSaicClimateSoon(ctx.applicationContext, if (long) "climate key long-pressed" else "climate key pressed", KEY_WATCH_MS)
+    }
 
     /**
-     * Looks for the SAIC climate page every 1.5 s for [ms] and closes it each time it is seen (#112). The page can come
+     * Dismisses the SAIC "hvac page" quickly without waiting on dumpsys (which can miss an unfocused window or fail),
+     * then keeps watching for [watchMs] in case SystemUI opens or reopens it later (#62, #112, #264).
+     * Does NOT trigger Fullscreen.afterSaicPage blindly from the burst; watchPageFor handles that if the page is detected.
+     */
+    private fun dismissSaicClimateSoon(ctx: Context?, why: String, watchMs: Long, fastBurst: Boolean = true) {
+        if (Firmware.family == Firmware.Family.A9) return
+        val appCtx = ctx ?: return
+        if (!app.mg4dash.system.Prefs(appCtx).hideSaicClimate) return
+        if (fastBurst) {
+            val runBurst = synchronized(pageWatchLock) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastBurstAt >= 200L) { lastBurstAt = now; true } else false
+            }
+            if (runBurst) {
+                scope.launch {
+                    delay(150)
+                    SaicHvacPage.close(appCtx)
+                    delay(300)
+                    SaicHvacPage.close(appCtx)
+                }
+            }
+        }
+        watchPageFor(watchMs, why, ctx = appCtx)
+    }
+
+    /**
+     * Looks for the SAIC climate page for [ms] and closes it each time it is seen (#112). The page can come
      * well after the climate came on, the system UI service may not answer at once, and the car can open it again
      * after a first close (lopezjm2001, SWI165): looked for until the end of the time, not only until the first close.
      */
-    private fun watchPageFor(ms: Long, why: String) {
-        val until = android.os.SystemClock.elapsedRealtime() + ms
-        if (until <= pageWatchUntil) return
-        pageWatchUntil = until
-        Log.i(TAG, "climate page looked for ${ms / 1000} s ($why)")
-        if (pageWatch?.isActive == true) return
-        pageWatch = scope.launch {
-            delay(900)
-            while (android.os.SystemClock.elapsedRealtime() < pageWatchUntil) {
-                delay(if (closeClimateWindow(quiet = true)) PAGE_CLOSED_PAUSE_MS else 1_500)
+    private fun watchPageFor(ms: Long, why: String, ctx: Context? = appContext) {
+        val shouldStart: Boolean
+        synchronized(pageWatchLock) {
+            val started = android.os.SystemClock.elapsedRealtime()
+            val until = started + ms
+            if (ms >= START_WATCH_MS) pageWatchAllowFallback = false
+            else if (until > pageWatchUntil) pageWatchAllowFallback = true
+            if (until <= pageWatchUntil && pageWatch?.isActive == true) return
+            if (until > pageWatchUntil) {
+                pageWatchUntil = until
+                pageWatchStartedAt = started
+                Log.i(TAG, "climate page looked for ${ms / 1000} s ($why)")
+            }
+            shouldStart = pageWatch?.isActive != true
+            if (shouldStart) {
+                pageWatch = scope.launch {
+                    delay(450)
+                    while (android.os.SystemClock.elapsedRealtime() < pageWatchUntil) {
+                        val closed = closeClimateWindow(quiet = true, allowFallbackClose = pageWatchAllowFallback, ctx = ctx ?: appContext)
+                        if (closed == null) break
+                        val fast = android.os.SystemClock.elapsedRealtime() - pageWatchStartedAt < 3_000L
+                        delay(if (closed) PAGE_CLOSED_PAUSE_MS else if (fast) 800L else 1_500L)
+                    }
+                }
             }
         }
     }
@@ -1233,30 +1284,81 @@ object CarBridge {
         } catch (e: Throwable) { Log.w(TAG, "climate window owner: ${e.message}") }
     }
 
-    /** Focused window, read from the system state (null if unreadable). */
-    private fun focusedWindow(): String? = try {
+    /** Raw lines from "dumpsys window windows", or null if unreadable or empty. */
+    private fun windowDump(): List<String>? = try {
         val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
         val lines = p.inputStream.bufferedReader().readLines()
         p.waitFor()
-        lines.firstOrNull { it.contains("mCurrentFocus") }?.trim()
+        lines.takeIf { it.isNotEmpty() }
     } catch (e: Throwable) { Log.w(TAG, "climate window: ${e.message}"); null }
+
+    /**
+     * True when the SAIC SystemUI "hvac page" window is focused OR visible in a "dumpsys window windows" output (#264).
+     */
+    internal fun isSaicHvacShown(lines: List<String>): Boolean {
+        if (lines.any { it.contains("mCurrentFocus") && it.contains("hvac page", ignoreCase = true) }) return true
+        var inHvacPage = false
+        var otherPackage = false
+        var hasOnScreenTrue = false
+        var hasVisibleTrue = false
+        var hasSurfaceTrue = false
+        var viewVisZero = false
+        var explicitlyHidden = false
+        fun blockVisible(): Boolean {
+            if (!inHvacPage || otherPackage || explicitlyHidden) return false
+            return hasOnScreenTrue || hasVisibleTrue || (hasSurfaceTrue && viewVisZero)
+        }
+        for (raw in lines) {
+            val t = raw.trim()
+            if (t.startsWith("Window #")) {
+                if (blockVisible()) return true
+                inHvacPage = t.contains("hvac page", ignoreCase = true)
+                otherPackage = false
+                hasOnScreenTrue = false
+                hasVisibleTrue = false
+                hasSurfaceTrue = false
+                viewVisZero = false
+                explicitlyHidden = false
+                continue
+            }
+            if (!inHvacPage) continue
+            PACKAGE_RE.find(t)?.let { if (it.groupValues[1] != "com.android.systemui") otherPackage = true }
+            if ("isOnScreen=true" in t) hasOnScreenTrue = true
+            if ("isOnScreen=false" in t) explicitlyHidden = true
+            if ("isVisible=true" in t) hasVisibleTrue = true
+            if ("isVisible=false" in t) explicitlyHidden = true
+            if ("mHasSurface=true" in t) hasSurfaceTrue = true
+            if ("mViewVisibility=0x0" in t) viewVisZero = true
+            if ("mViewVisibility=0x8" in t || "mViewVisibility=0x4" in t) explicitlyHidden = true
+        }
+        return blockVisible()
+    }
 
     /**
      * #62: on these firmwares, the SAIC climate page is a system "hvac page" window over
      * MG4Dash (lopezjm2001's log, SWI165). A "back" does not close it; it is closed through
      * SystemUI's service ([SaicHvacPage]): the previous screen stays shown (setting #48).
+     * Returns true if closed (or left shown by setting), false if not shown (or retry needed), null if dumpsys was unreadable and fallback close succeeded.
      */
-    /** True when there is nothing more to do: the page closed, or left shown by the setting. */
-    private fun closeClimateWindow(quiet: Boolean = false): Boolean {
-        val focus = focusedWindow()
+    private fun closeClimateWindow(quiet: Boolean = false, allowFallbackClose: Boolean = false, ctx: Context? = appContext): Boolean? {
+        val c = ctx ?: return true
+        if (!app.mg4dash.system.Prefs(c).hideSaicClimate) return true
+        val lines = windowDump()
+        if (lines == null) {
+            if (!quiet) Log.i(TAG, "climate window: dumpsys unavailable")
+            if (allowFallbackClose && SaicHvacPage.close(c)) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") }
+                return null
+            }
+            return false
+        }
+        val focus = lines.firstOrNull { it.contains("mCurrentFocus") }?.trim()
         if (!quiet) Log.i(TAG, "climate window: ${focus ?: "focus unknown"}")
-        if (focus?.contains("hvac page") != true) return false
-        if (quiet) Log.i(TAG, "climate window: $focus")
+        if (!isSaicHvacShown(lines)) return false
+        if (quiet) Log.i(TAG, "climate window: ${focus ?: "hvac page visible"}")
         logHvacWindow("shown")
-        val ctx = appContext ?: return true
-        if (!app.mg4dash.system.Prefs(ctx).hideSaicClimate) return true
         // Back to the previous screen, as asked by lopezjm2001 (#62); SAIC's dock it brought back hidden again (#215)
-        return SaicHvacPage.close(ctx).also { if (it) android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") } }
+        return SaicHvacPage.close(c).also { if (it) android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") } }
     }
 
     private fun watchSaicClimate(ctx: Context) {
@@ -1746,6 +1848,7 @@ object CarBridge {
                         rec?.let { LegacyCar.loop(it) }
                         if (thenOff) { delay(500); LegacyCar.power(false) }
                     } catch (e: Exception) { Log.w(TAG, "leave AUTO (old SDK): ${e.message}") }
+                    dismissSaicClimateSoon(appContext, "after leaving AUTO from MG4Dash", OWN_COMMAND_WATCH_MS)
                     delay(500); refreshHvac(); return@withLock
                 }
                 val h = hvac ?: return@withLock
@@ -1830,10 +1933,10 @@ object CarBridge {
         ownCommand()
         scope.launch {
             val front = if (useLegacy) ourFrontTask() else null
+            var steps = 0
             try {
                 cycleLock.withLock {
                     // One step at a time, rereading the car, towards the last mode chosen; 3 steps go round the cycle
-                    var steps = 0
                     while (true) {
                         if (recircRequest?.invoke() == false) break
                         val want = recircTarget ?: break
@@ -1848,6 +1951,7 @@ object CarBridge {
                     }
                 }
             } finally { recircRunning.set(false) }
+            if (useLegacy && steps > 0) dismissSaicClimateSoon(appContext, "after recirculation from MG4Dash", OWN_COMMAND_WATCH_MS)
             refreshHvac()
             front?.let { keepFront(it) }
         }
