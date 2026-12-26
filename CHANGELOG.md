@@ -2,6 +2,15 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta8 (2026-12-26)
+
+## What's new
+
+- **Charging speed in km/min (or mi/min)**: shown while charging across the Simple home charge card, the Energy widget, the Energy page (Simple & Full) and the live Charge page, based on the car's implied consumption (falling back to the car's recent consumption then the 12-month average). Hidden during V2L, pauses and trickle power.
+- **Compact 2-line charging status on the Energy page**: power, charging speed and remaining time with monochrome icons on line 1, AC input voltage/current on line 2 (same layout in Simple and Full views).
+- **Incoming call banner on SWI68/133/165**: MG4Dash's red call banner now waits until the call is answered or outgoing before showing, avoiding an overlap behind the car's incoming-call popup while ringing.
+- **Phone book sync recovery**: when a Bluetooth phone is connected but the PBAP profile drops out, MG4Dash now logs the PBAP state, attempts to reconnect PBAP automatically and resets auto-sync on reconnection.
+
 ## 1.9.3-beta7 (2026-12-25)
 
 ## What's new
