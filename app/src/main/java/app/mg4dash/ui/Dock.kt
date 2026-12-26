@@ -210,6 +210,8 @@ object Dock {
      * Settings: touch = launcher settings, long press = car settings.
      */
     private const val BAR_DP = 72
+    /** The wide bar's, the only one of the Simple pages. */
+    internal const val WIDE_BAR_DP = BAR_DP * BigDisplay.DPI / 160 + 1
 
     /** [v]'s background, in each of its states, with corners of [r] px. */
     private fun round(v: android.view.View, r: Float) {

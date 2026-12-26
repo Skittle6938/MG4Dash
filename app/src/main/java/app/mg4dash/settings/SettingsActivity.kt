@@ -70,7 +70,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** The summaries of the rows that open a window, written again once a window closed. */
     private val summaries = mutableListOf<() -> Unit>()
-    private fun refreshSummaries() = summaries.forEach { it() }
+    internal fun refreshSummaries() = summaries.forEach { it() }
 
     /** How many settings tab [i] hides now: the banner's counter. */
     internal fun hiddenIn(i: Int) = if (prefs.settingsAdvanced) 0 else tabs[i].advanced.sumOf { it.second }
@@ -179,6 +179,8 @@ class SettingsActivity : AppCompatActivity() {
         showTab(prefs.raw.getInt("settings_tab", 0).coerceIn(0, tabs.size - 1))
         // Not again when the screen is only built again (a theme, a profile): the tab then on screen stays
         if (savedInstanceState == null) open(intent)
+        // Open before the screen was built again: still there
+        app.mg4dash.ui.GaugePopup.attach(this)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -429,6 +431,10 @@ class SettingsActivity : AppCompatActivity() {
         }) { WheelWindow(this).show(closed) }
         switchDoor(comfort, R.drawable.ic_radar, getString(R.string.du_radars), { getString(R.string.sm_radar, onOff(prefs.radarWifiOnly)) },
             { prefs.radarOn }, { app.mg4dash.radar.RadarWarner.set(this, it) }) { app.mg4dash.radar.RadarPage.show(this, closed) }
+        // After the tyres, on the Vehicle page
+        val gauges = app.mg4dash.ui.GaugeSet(prefs)
+        switchDoor(comfort, R.drawable.ic_gauge, getString(R.string.sg_gauges), { app.mg4dash.ui.GaugePopup.summary(this) },
+            { gauges.on }, { gauges.on = it; closed(); if (it) app.mg4dash.ui.GaugePopup.open(this) }) { app.mg4dash.ui.GaugePopup.open(this) }
 
         val services = panel(tab.right, getString(R.string.st_energy_services))
         door(services, R.drawable.ic_bolt, getString(R.string.st_energy_charging), { getString(R.string.sm_energy, onOff(prefs.chargeHistory), onOff(prefs.v2lAuto)) }) {

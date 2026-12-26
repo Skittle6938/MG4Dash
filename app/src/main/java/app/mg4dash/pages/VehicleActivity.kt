@@ -113,6 +113,7 @@ class VehicleActivity : PageActivity() {
     override fun onStop() {
         super.onStop()
         if (::stage.isInitialized) stage.plug.stop()
+        if (!isChangingConfigurations) app.mg4dash.ui.GaugePopup.on(this)?.close()
     }
 
     override fun buildBody() {
@@ -126,6 +127,7 @@ class VehicleActivity : PageActivity() {
         } else buildFull()
         stage.refresh()
         watchVehicle()
+        app.mg4dash.ui.GaugePopup.attach(this)
     }
 
     private fun buildFull() {
@@ -168,6 +170,10 @@ class VehicleActivity : PageActivity() {
     private fun watchVehicle() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                launch {
+                    simpleView?.shown(true)
+                    try { kotlinx.coroutines.awaitCancellation() } finally { simpleView?.shown(false) }
+                }
                 launch { while (true) { refreshTires(); renderTrips(); kotlinx.coroutines.delay(5_000) } }
                 // The car alive as on the home's card (#182, the owner 07/12): indicators, stop lights, wheels; its option is the card's
                 launch {
