@@ -157,7 +157,7 @@ class SimpleDrivingPage(private val a: Activity, private val tyres: View? = null
         simple.snapshot = if (madeUp) GaugeSnapshot.demo(a, SystemClock.elapsedRealtime()) else withContext(Dispatchers.IO) { GaugeSnapshot.read(a) }
     }
 
-    private suspend fun pollTelemetryOnce() {
+    internal suspend fun pollTelemetryOnce() {
         if (gauge.still) return
         val trip = EnergyMonitor.tripSeq
         if (trip != lastTripSeq) {
@@ -174,7 +174,7 @@ class SimpleDrivingPage(private val a: Activity, private val tyres: View? = null
         } else {
             withContext(Dispatchers.IO) {
                 val v = CarProps.getFloat(CarProps.BMS_PACK_VOL)?.takeIf { it in 100f..900f }
-                val i = CarProps.getFloat(CarProps.BMS_PACK_CRNT)?.takeIf { it.isFinite() }
+                val i = CarProps.getFloat(CarProps.BMS_PACK_CRNT)?.takeIf { it in -600f..1200f }
                 v to i
             }
         }

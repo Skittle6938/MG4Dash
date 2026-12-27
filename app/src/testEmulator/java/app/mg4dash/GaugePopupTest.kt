@@ -234,6 +234,51 @@ class GaugePopupTest {
         left.pause().stop(); assertNull("the page left", GaugePopup.on(left.get())); left.destroy()
     }
 
+    /** Pressing Home stops the Settings preview loop; returning resumes it. */
+    @Test fun previewStopsInBackground() {
+        prefs.raw.edit().clear().putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", 1).putInt("bar_side", 1).commit()
+        val c = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible()
+        try {
+            val a = c.get()
+            GaugePopup.open(a)
+            val popup = GaugePopup.on(a)!!
+            val live = ClimatePageBench.all(popup).filterIsInstance<SimpleDrivingPage>().single()
+            assertTrue("live preview polls while visible", live.pollingActive)
+
+            c.pause().stop()
+            assertFalse("live preview stops when Settings goes to background", live.pollingActive)
+
+            c.start().resume()
+            assertTrue("live preview resumes when Settings returns", live.pollingActive)
+            popup.close()
+            assertFalse("live preview stops when popup closes", live.pollingActive)
+        } finally {
+            c.pause().stop().destroy()
+        }
+    }
+
+    /** GaugePictures caps its bitmap cache to MOST entries. */
+    @Test fun pictureCacheIsCapped() {
+        prefs.raw.edit().clear().putBoolean("tutorial_shortcuts_seen", true).putInt("home_style", 1).putInt("bar_side", 1).commit()
+        val c = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible()
+        try {
+            val a = c.get()
+            val cache = app.mg4dash.ui.GaugePictures(a)
+            val holder = android.widget.ImageView(a)
+            for (g in Gauge.entries) {
+                for (t in ColourTheme.entries) {
+                    val look = app.mg4dash.ui.GaugeLook().with(t)
+                    cache.put(holder, g, look, large = false)
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+            }
+            assertTrue("exercised more entries than cap", Gauge.entries.size * ColourTheme.entries.size > app.mg4dash.ui.GaugePictures.MOST)
+            assertEquals(app.mg4dash.ui.GaugePictures.MOST, cache.cachedCount)
+        } finally {
+            c.pause().stop().destroy()
+        }
+    }
+
     /** The other layout of the Vehicle page has no Tyres tab: it is said. */
     @Test fun theOtherLayout() = window(classic = true) { w -> assertTrue(w.has(R.string.sg_where_desc)); assertFalse(w.has(R.string.sg_where_tyres)) }
 

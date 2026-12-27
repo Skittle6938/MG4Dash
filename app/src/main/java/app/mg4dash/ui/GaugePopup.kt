@@ -18,6 +18,8 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import app.mg4dash.R
 import app.mg4dash.car.CarBridge
 import app.mg4dash.pages.VehicleActivity
@@ -65,6 +67,13 @@ internal class GaugePopup private constructor(private val a: Activity) : FrameLa
         addView(box, k.lp(0, -1, 1f))
     }
     private var live: SimpleDrivingPage? = null
+    private val hostLifecycle = LifecycleEventObserver { _, event ->
+        when (event) {
+            Lifecycle.Event.ON_STOP -> live?.shown(false)
+            Lifecycle.Event.ON_START -> if (parent != null) live?.shown(true)
+            else -> Unit
+        }
+    }
     private val back = object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = if (kept.one == null || kept.alone) close() else all() }
 
     private fun s(res: Int) = a.getString(res)
@@ -76,6 +85,7 @@ internal class GaugePopup private constructor(private val a: Activity) : FrameLa
         addView(window, LayoutParams(if (roomy) Rows.windowWidth(a, ROOMY_WIDTH) else k.dp(WIDTH), -1, Gravity.CENTER_HORIZONTAL).apply { topMargin = k.dp(8); bottomMargin = k.dp(8) })
         a.findViewById<ViewGroup>(android.R.id.content).addView(this, LayoutParams(-1, -1))
         (a as ComponentActivity).onBackPressedDispatcher.addCallback(a, back)
+        (a as ComponentActivity).lifecycle.addObserver(hostLifecycle)
         page?.preview(true) { render() }
         refresh()
     }
@@ -83,11 +93,19 @@ internal class GaugePopup private constructor(private val a: Activity) : FrameLa
     fun close() {
         if (parent == null) return
         kept = Kept()
+        (a as ComponentActivity).lifecycle.removeObserver(hostLifecycle)
+        live?.shown(false)
         back.remove()
         a.intent.removeExtra(EXTRA)
         page?.preview(false)
         (parent as ViewGroup).removeView(this)
         (a as? SettingsActivity)?.refreshSummaries()
+    }
+
+    override fun onDetachedFromWindow() {
+        (a as ComponentActivity).lifecycle.removeObserver(hostLifecycle)
+        live?.shown(false)
+        super.onDetachedFromWindow()
     }
 
     /** The gauge beside the choices: the one just chosen, or the one whose colours are being chosen. */
@@ -97,7 +115,8 @@ internal class GaugePopup private constructor(private val a: Activity) : FrameLa
             live = it; it.demo = true; it.flicked = { render() }
             // On this window, which is a card itself, its card has the outline of the ones beside it
             it.card.background = outline(false, R.color.panel); it.card.elevation = 0f
-            stage.addView(it, LayoutParams(-1, -1)); it.shown(true)
+            stage.addView(it, LayoutParams(-1, -1))
+            if ((a as ComponentActivity).lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) it.shown(true)
         }
         shown.only = kept.one; shown.refreshOptions()
     }
@@ -352,7 +371,8 @@ internal class GaugePictures(private val a: Activity) {
     private data class Key(val gauge: Gauge, val theme: ResolvedTheme, val large: Boolean)
 
     /** The last ones; those of colours tried and left go first. */
-    private val made = object : LinkedHashMap<Key, Bitmap>(64, 0.75f, true) { override fun removeEldestEntry(eldest: Map.Entry<Key, Bitmap>) = size > MOST }
+    private val made = object : LinkedHashMap<Key, Bitmap>(32, 0.75f, true) { override fun removeEldestEntry(eldest: Map.Entry<Key, Bitmap>) = size > MOST }
+    internal val cachedCount: Int get() = made.size
     private val pane = simplePaneSize(a)
     private val dial = DriftPowerGaugeView(a)
     private val simple = SimpleGaugeView(a)
@@ -381,7 +401,7 @@ internal class GaugePictures(private val a: Activity) {
     companion object {
         private const val PX = 180f
         private const val LARGE_PX = 300f
-        private const val MOST = 60
+        internal const val MOST = 24
         private const val KW = 64f
         private const val AMPS = 165f
         private const val PER_100 = 16.2f

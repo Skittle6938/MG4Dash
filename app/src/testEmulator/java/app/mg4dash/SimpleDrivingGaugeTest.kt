@@ -374,4 +374,72 @@ class SimpleDrivingGaugeTest {
         assertTrue("no gauge", views.none { it is SimpleDrivingPage })
         assertTrue("usual pane", views.any { it is TextView && it.text.toString() == a.getString(R.string.vh_drive_mode) })
     }
+
+    /** Spurious BMS current readings outside -600..1200 A are rejected before scaling or peak tracking. */
+    @Test fun spuriousBmsCurrentIsClamped() {
+        val (_, page) = openDriving(chosen = listOf(Gauge.ARC))
+        @Suppress("UNCHECKED_CAST")
+        val mock = org.robolectric.util.ReflectionHelpers.getField<MutableMap<Int, Number>>(app.mg4dash.car.CarProps, "mock")
+        val prevVol = mock[app.mg4dash.car.CarProps.BMS_PACK_VOL]
+        val prevCrnt = mock[app.mg4dash.car.CarProps.BMS_PACK_CRNT]
+        try {
+            val beforeScale = prefs.raw.getFloat("power_scale_kw", -1f)
+            bench.car.value = bench.car.value.copy(speedKmh = 60f, chargeStatus = 0)
+            mock[app.mg4dash.car.CarProps.BMS_PACK_VOL] = 400f
+            page.shown(false)
+            mock[app.mg4dash.car.CarProps.BMS_PACK_CRNT] = 0f
+            kotlinx.coroutines.runBlocking { page.pollTelemetryOnce() }
+            page.gauge.resetSessionPeaks()
+
+            // Out-of-range positive and negative spikes
+            for (badAmps in listOf(2500f, -900f, Float.NaN, Float.POSITIVE_INFINITY)) {
+                mock[app.mg4dash.car.CarProps.BMS_PACK_CRNT] = badAmps
+                kotlinx.coroutines.runBlocking { page.pollTelemetryOnce() }
+                assertEquals("spike $badAmps must not widen power_scale_kw", beforeScale, prefs.raw.getFloat("power_scale_kw", -1f), 0f)
+                assertEquals("spike $badAmps must not set target power", 0f, page.gauge.currentTargetKw, 0.01f)
+                assertEquals("spike $badAmps must not set peak draw", 0f, page.gauge.sessionPeakKw, 0.01f)
+            }
+
+            // Valid reading in range is accepted
+            mock[app.mg4dash.car.CarProps.BMS_PACK_CRNT] = 300f
+            kotlinx.coroutines.runBlocking { page.pollTelemetryOnce() }
+            assertEquals(120f, page.gauge.currentTargetKw, 0.5f)
+            assertEquals(120f, page.gauge.sessionPeakKw, 0.5f)
+        } finally {
+            if (prevVol != null) mock[app.mg4dash.car.CarProps.BMS_PACK_VOL] = prevVol else mock.remove(app.mg4dash.car.CarProps.BMS_PACK_VOL)
+            if (prevCrnt != null) mock[app.mg4dash.car.CarProps.BMS_PACK_CRNT] = prevCrnt else mock.remove(app.mg4dash.car.CarProps.BMS_PACK_CRNT)
+        }
+    }
+
+    /** When VehiclePage is hosted inline inside MainActivity, long-pressing opens GaugePopup and leaving closes it. */
+    @Test fun inlineVehicleSupportsGaugePopup() {
+        prefs.raw.edit().clear().putInt("home_style", 1).putBoolean("tutorial_shortcuts_seen", true).commit()
+        PowerGaugeTextTest.choose(prefs, Gauge.ARC)
+        val c = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        try {
+            val a = c.get()
+            bench.idle(1)
+            assertTrue("Vehicle opens inline", a.showPage(app.mg4dash.ui.Dock.Page.VEHICLE))
+            bench.idle(1)
+            repeat(2) { ClimatePageBench.layout(a.window.decorView) }
+            val page = PowerGaugeTextTest.gauges(a.window.decorView)!!
+            assertTrue("long press opens GaugePopup inline", page.gauge.performLongClick())
+            bench.idle(1)
+            assertTrue("GaugePopup is open over MainActivity", GaugePopup.on(a) != null)
+
+            @Suppress("DEPRECATION")
+            a.onBackPressed()
+            bench.idle(1)
+            assertTrue("Back closes GaugePopup without leaving Vehicle", GaugePopup.on(a) == null && a.currentPage == app.mg4dash.ui.Dock.Page.VEHICLE)
+
+            assertTrue("long press reopens GaugePopup inline", page.gauge.performLongClick())
+            bench.idle(1)
+            assertTrue("GaugePopup reopened", GaugePopup.on(a) != null)
+            assertTrue("Return to Home", a.showPage(app.mg4dash.ui.Dock.Page.HOME))
+            bench.idle(1)
+            assertTrue("Switching away from inline Vehicle closes GaugePopup", GaugePopup.on(a) == null)
+        } finally {
+            c.pause().stop().destroy()
+        }
+    }
 }

@@ -181,6 +181,8 @@ class DriftPowerGaugeView(context: Context) : View(context) {
     }
 
     internal val currentShownKw: Float get() = physics.shownKw
+    internal val currentTargetKw: Float get() = physics.targetKw
+    internal val sessionPeakKw: Float get() = physics.sessionPeakKw
 
     private fun updateAccessibility() {
         val parts = mutableListOf<String>()
