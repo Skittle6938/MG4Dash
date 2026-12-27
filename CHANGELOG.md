@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta10 (2026-12-27)
+
+## What's new
+
+- **Hide SAIC's climate drawer without flashing on SWI68, SWI133, SWI165 and DBI68 TR (#264)**: added 5 platform-signed SystemUI resource overlays (`layout_hvac_page.xml`) that keep the drawer invisible (`0dp × 0dp`) when *Hide SAIC climate* is on, so it never flashes on screen on key 288 or AC power-on. Includes exact version/ID checks, a SystemUI crash-loop guard, automatic cleanup in Rescue v26 (`1.22`), and keeps `SaicHvacPage.close()` as a fallback. Takes effect after a screen restart / reboot.
+
 ## 1.9.3-beta9 (2026-12-27)
 
 ## What's new
