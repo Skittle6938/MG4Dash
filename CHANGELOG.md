@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta11 (2026-12-27)
+
+## What's new
+
+- **Radar-only overlay mode on the Android Auto map card**: *Speed and zone on the map* now offers three choices (**Off / Full / Radar only**). In **Radar only**, only the red camera badge appears inside a speed camera zone (without duplicating the speed bubble and limit sign already shown by Google Maps). In **Full**, it also switches automatically to the radar-only badge whenever Google Maps guidance is active, and returns to the full speed bubble for Waze or free driving.
+
 ## 1.9.3-beta10 (2026-12-27)
 
 ## What's new
