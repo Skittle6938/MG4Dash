@@ -1258,7 +1258,10 @@
     <string name="rp_visual">Farbige Geschwindigkeit</string>
     <string name="rp_visual_sub">Auf der Karte wird die Geschwindigkeit leicht über dem Limit orange, deutlich darüber rot</string>
     <string name="rp_on_map">Tempo und Zone auf der Karte</string>
-    <string name="rp_on_map_sub">Über der Karte der Android-Auto-Kachel auf dem Startbildschirm: Tempo, Limit und eine kleine Kamera in einer Blitzerzone</string>
+    <string name="rp_on_map_sub">Über der Karte der Android-Auto-Kachel auf dem Startbildschirm: Aus, Voll (Tempo, Limit und Blitzerzone) oder nur Blitzer-Symbol. Im Voll-Modus wechselt es bei aktiver Google-Maps-Navigation automatisch zum Blitzer-Symbol.</string>
+    <string name="rp_on_map_off">Aus</string>
+    <string name="rp_on_map_full">Voll</string>
+    <string name="rp_on_map_radar_only">Nur Blitzer</string>
     <string name="rp_banner">Banner über den Apps</string>
     <string name="rp_banner_sub">Erscheint nur, wenn man in einer Blitzerzone zu schnell fährt (starke Warnung)</string>
     <string name="rp_sounds">Ton jeder Warnung</string>

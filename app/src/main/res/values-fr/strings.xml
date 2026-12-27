@@ -1258,7 +1258,10 @@
     <string name="rp_visual">Vitesse en couleur</string>
     <string name="rp_visual_sub">Sur la carte, la vitesse passe en orange un peu au-dessus de la limite, en rouge nettement au-dessus</string>
     <string name="rp_on_map">Vitesse et zone sur la carte</string>
-    <string name="rp_on_map_sub">Sur la carte routière du widget Android Auto de l\'accueil : la vitesse, la limite et un petit radar quand on est dans une zone radar</string>
+    <string name="rp_on_map_sub">Sur la carte du widget Android Auto de l\'accueil : non, complet (vitesse, limite et zone radar), ou icône radar seule. En mode Complet, passe automatiquement en icône radar seule pendant un guidage Google Maps.</string>
+    <string name="rp_on_map_off">Non</string>
+    <string name="rp_on_map_full">Complet</string>
+    <string name="rp_on_map_radar_only">Radar seul</string>
     <string name="rp_banner">Bandeau par-dessus les applis</string>
     <string name="rp_banner_sub">Apparaît seulement quand on dépasse la vitesse dans une zone radar (alerte forte)</string>
     <string name="rp_sounds">Son de chaque alerte</string>

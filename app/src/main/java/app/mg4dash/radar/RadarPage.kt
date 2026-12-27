@@ -166,7 +166,33 @@ class RadarPage(private val a: Activity, private val prefs: Prefs) {
         // Display
         val show = section(column, a.getString(R.string.rp_display))
         toggleRow(show, a.getString(R.string.rp_visual), a.getString(R.string.rp_visual_sub), { prefs.radarVisual }) { prefs.radarVisual = it }
-        toggleRow(show, a.getString(R.string.rp_on_map), a.getString(R.string.rp_on_map_sub), { prefs.radarOnMap }) { prefs.radarOnMap = it }
+        val mapSeg = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = Rows.groupBackground(a).apply { setColor(col(R.color.button_idle)) }
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        val mapModes = listOf(SpeedBubble.MODE_OFF, SpeedBubble.MODE_FULL, SpeedBubble.MODE_RADAR_ONLY)
+        val mapChips = listOf(R.string.rp_on_map_off, R.string.rp_on_map_full, R.string.rp_on_map_radar_only).map { res ->
+            TextView(a).apply {
+                text = a.getString(res); gravity = Gravity.CENTER; maxLines = 1
+                isFocusable = true; windowTextSize(Rows.BUTTON_SP); setPadding(dp(14), 0, dp(14), 0)
+            }
+        }
+        fun paintMapSeg() = mapChips.forEachIndexed { i, c ->
+            val on = mapModes[i] == prefs.radarOnMapMode
+            c.setTextColor(if (on) Soft.onLit(a, sel) else col(R.color.text_sub))
+            c.background = if (on) GradientDrawable().apply {
+                corners(a, dp(12).toFloat(), 24)
+                setColor(Soft.lit(a, (sel and 0x00FFFFFF) or 0x24000000))
+                edge(a, dp(2), sel)
+            } else null
+        }
+        mapChips.forEachIndexed { i, c ->
+            c.setOnClickListener { prefs.radarOnMapMode = mapModes[i]; paintMapSeg() }
+            mapSeg.addView(c, LinearLayout.LayoutParams(-2, dp(Rows.CONTROL_DP)).apply { if (i > 0) leftMargin = dp(4) })
+        }
+        paintMapSeg()
+        Rows.add(show, Rows.rowWithHelp(a, a.getString(R.string.rp_on_map), a.getString(R.string.rp_on_map_sub), mapSeg, null))
         toggleRow(show, a.getString(R.string.rp_banner), a.getString(R.string.rp_banner_sub), { prefs.radarBanner }) { prefs.radarBanner = it }
         // Each alert's sound: the sound on the row, its volume and repeat by touching the row
         val soundTitle = a.getString(R.string.rp_sounds)

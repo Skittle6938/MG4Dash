@@ -289,7 +289,30 @@ class Prefs(context: Context) {
     /** Orange and red speed on the card when over the limit. */
     var radarVisual by bool("radar_visual", true)
     /** The speed, the limit and the camera zone over the Android Auto card's map ([app.mg4dash.radar.SpeedBubble]). */
-    var radarOnMap by bool("radar_on_map", false)
+    var radarOnMap: Boolean
+        get() = sp.getBoolean("radar_on_map", false)
+        set(on) {
+            sp.edit()
+                .putBoolean("radar_on_map", on)
+                .putInt("radar_on_map_mode", if (on) app.mg4dash.radar.SpeedBubble.MODE_FULL else app.mg4dash.radar.SpeedBubble.MODE_OFF)
+                .apply()
+        }
+    /** 3-state map overlay mode ([app.mg4dash.radar.SpeedBubble.MODE_OFF], `MODE_FULL`, `MODE_RADAR_ONLY`). */
+    var radarOnMapMode: Int
+        get() {
+            if (sp.contains("radar_on_map_mode")) {
+                val v = sp.getInt("radar_on_map_mode", -1)
+                if (v in app.mg4dash.radar.SpeedBubble.MODE_OFF..app.mg4dash.radar.SpeedBubble.MODE_RADAR_ONLY) return v
+            }
+            return if (radarOnMap) app.mg4dash.radar.SpeedBubble.MODE_FULL else app.mg4dash.radar.SpeedBubble.MODE_OFF
+        }
+        set(v) {
+            val mode = v.coerceIn(app.mg4dash.radar.SpeedBubble.MODE_OFF, app.mg4dash.radar.SpeedBubble.MODE_RADAR_ONLY)
+            sp.edit()
+                .putInt("radar_on_map_mode", mode)
+                .putBoolean("radar_on_map", mode != app.mg4dash.radar.SpeedBubble.MODE_OFF)
+                .apply()
+        }
     /** Thresholds in % of the limit instead of the speed unit. */
     var radarThresholdMode: app.mg4dash.radar.ThresholdMode
         get() = app.mg4dash.radar.ThresholdMode.entries.firstOrNull { it.name == sp.getString("radar_threshold_mode", null) }
