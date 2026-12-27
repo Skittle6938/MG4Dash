@@ -36,6 +36,7 @@ class HomeCardsTest {
         assertTrue(CardPlace(Size.HALF).tall)
         assertTrue(CardPlace(Size.LARGE).tall && CardPlace(Size.LARGE).wide)
         assertTrue(CardPlace(Size.WIDE).wide && !CardPlace(Size.WIDE).tall)
+        assertTrue(CardPlace(Size.PANORAMA).wide && !CardPlace(Size.PANORAMA).tall && !CardPlace(Size.PANORAMA).big)
         assertTrue(CardPlace(Size.BAND).wide)
         assertFalse(CardPlace(Size.MEDIUM).big)
     }
@@ -49,7 +50,7 @@ class HomeCardsTest {
     }
 
     @Test fun flagsKept() {
-        assertEquals(setOf(Card.MAP, Card.CONSUMPTION, Card.SHORTCUTS, Card.WEB, Card.DRIVING, Card.RADAR, Card.NAV, Card.CHRONO, Card.LYRICS, Card.MEMO, Card.AA, Card.ENERGY_FLOW), Card.entries.filter { it.big }.toSet())
-        assertEquals(setOf(Card.TRIPS, Card.DRIVING, Card.CLIMATE, Card.RADAR, Card.NAV, Card.CHRONO, Card.LYRICS, Card.MEMO, Card.AA, Card.CAR, Card.ENERGY_FLOW), Card.entries.filter { it.manual }.toSet())
+        assertEquals(setOf(Card.MAP, Card.CONSUMPTION, Card.SHORTCUTS, Card.WEB, Card.DRIVING, Card.RADAR, Card.NAV, Card.CHRONO, Card.LYRICS, Card.MEMO, Card.AA, Card.ENERGY_FLOW, Card.EMPTY), Card.entries.filter { it.big }.toSet())
+        assertEquals(setOf(Card.TRIPS, Card.DRIVING, Card.CLIMATE, Card.RADAR, Card.NAV, Card.CHRONO, Card.LYRICS, Card.MEMO, Card.AA, Card.CAR, Card.ENERGY_FLOW, Card.EMPTY), Card.entries.filter { it.manual }.toSet())
     }
 }

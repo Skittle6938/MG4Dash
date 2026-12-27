@@ -2119,9 +2119,6 @@
     <string name="st_layout_radio">Radyo</string>
     <string name="st_dock_long_press">Menü çubuğu düğmelerine uzun basma</string>
     <string name="st_dock_long_press_desc">Uzun basma, aracın orijinal ekranını, uygulama listesini veya Android Auto seçimini açar. Sayfa geçişlerini daha da hızlandırmak ve dokunur dokunmaz değiştirmek için bu seçeneği kapatın.</string>
-    <string name="wc_kind_empty">Boş</string>
-    <string name="wc_place_empty">Arka planı göstermek için boş bırakıldı</string>
-    <string name="wc_empty_title">Boş alan</string>
-    <string name="wc_empty_help">Burada kart gösterilmez ve arka plan görünür kalır.</string>
-    <string name="wc_keep_one_slot">En az bir alanı dolu bırakın</string>
+    <string name="wc_empty">Boş</string>
+    <string name="ly_panorama_top">Üstte tam bant</string>
 </resources>

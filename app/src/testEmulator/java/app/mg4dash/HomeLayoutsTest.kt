@@ -55,9 +55,12 @@ class HomeLayoutsTest {
         }
         // The same size everywhere it is used
         sizes.forEach { (size, dims) -> assertEquals("$size: $dims", 1, dims.size) }
-        assertEquals(5, sizes.size)
+        assertEquals(6, sizes.size)
         val p = sizes.getValue(Size.SMALL).single(); val g = sizes.getValue(Size.LARGE).single()
+        val m = sizes.getValue(Size.MEDIUM).single(); val pano = sizes.getValue(Size.PANORAMA).single()
         assertTrue("a big square is two columns and a gap: $g vs $p", Math.abs(2 * p.first + 12 - g.first) <= 1)
+        assertTrue("a panorama is three columns and two gaps: $pano vs $p", Math.abs(3 * p.first + 24 - pano.first) <= 2)
+        assertTrue("a panorama has medium height: $pano vs $m", Math.abs(pano.second - m.second) <= 1)
     }
 
     @Test fun bigPlacesOnlyForTheCardsThatFillThem() {
@@ -73,7 +76,13 @@ class HomeLayoutsTest {
         assertTrue(HomeSlots.fits(Card.CLIMATE, Size.MEDIUM) && !HomeSlots.fits(Card.CLIMATE, Size.SMALL))
         // The car card (#171): medium or tall, Grand affichage's half too, nothing else
         assertTrue(listOf(Size.MEDIUM, Size.TALL, Size.HALF).all { HomeSlots.fits(Card.CAR, it) })
-        assertTrue(listOf(Size.SMALL, Size.LARGE, Size.WIDE, Size.QUARTER, Size.BAND).none { HomeSlots.fits(Card.CAR, it) })
+        assertTrue(listOf(Size.SMALL, Size.LARGE, Size.WIDE, Size.PANORAMA, Size.QUARTER, Size.BAND).none { HomeSlots.fits(Card.CAR, it) })
+        // Panorama top: narrow cards refused, big cards (including EMPTY) accepted
+        val pano = HomeSlots.load(prefs, Layout.PANORAMA_TOP)
+        assertEquals(HomeSlots.Refusal.TOO_BIG, HomeSlots.toggle(pano, "t", Card.ENERGY).refused)
+        assertEquals(HomeSlots.Refusal.TOO_BIG, HomeSlots.toggle(pano, "t", Card.CLIMATE).refused)
+        assertNull(HomeSlots.toggle(pano, "t", Card.EMPTY).refused)
+        assertNull(HomeSlots.toggle(pano, "t", Card.DRIVING).refused)
     }
 
     /** The owner's matrix (10 Nov 2026): what each size of place offers. */
@@ -81,7 +90,7 @@ class HomeLayoutsTest {
         val all = Size.entries.filter { !it.big }
         fun only(card: Card, vararg sizes: Size) = all.forEach { s -> assertEquals("$card in $s", s in sizes, HomeSlots.fits(card, s)) }
         only(Card.CLIMATE, Size.MEDIUM, Size.TALL)
-        listOf(Card.MAP, Card.WEB, Card.CONSUMPTION, Card.SHORTCUTS, Card.DRIVING, Card.LYRICS).forEach { only(it, *all.toTypedArray()) }
+        listOf(Card.MAP, Card.WEB, Card.CONSUMPTION, Card.SHORTCUTS, Card.DRIVING, Card.LYRICS, Card.EMPTY).forEach { only(it, *all.toTypedArray()) }
         listOf(Card.ENERGY, Card.TRIP, Card.POWER, Card.PHONE, Card.HOURLY, Card.DAILY, Card.TRIPS).forEach { only(it, Size.SMALL, Size.MEDIUM, Size.TALL) }
         assertEquals(listOf(Size.MEDIUM, Size.TALL), all.filter { HomeSlots.mediaFits(it) })
     }
@@ -111,7 +120,7 @@ class HomeLayoutsTest {
 
     @Test fun sevenBigLayoutsOnTwoColumns() {
         assertEquals(listOf("big_quad", "big_left", "big_right", "big_band_bottom", "big_band_top", "big_two", "big_two_bands"), Layout.of(big = true).map { it.key })
-        assertEquals(8, Layout.of(big = false).size)
+        assertEquals(9, Layout.of(big = false).size)
         val sizes = mutableMapOf<Size, MutableSet<Pair<Int, Int>>>()
         val w = 1330; val h = 516; val gap = 12
         Layout.of(big = true).forEach { layout ->
@@ -245,5 +254,9 @@ class HomeLayoutsTest {
         assertTrue("band ${band.getValue("w").width} vs ${2 * p + gap}", Math.abs(band.getValue("w").width - (2 * p + gap)) <= 1)
         assertTrue(Math.abs(band.getValue("bl").width - p) <= 1)
         assertTrue("band height as a medium place", Math.abs(band.getValue("w").height - full.getValue("tl").height) <= 1)
+        val pano = boxes(Layout.PANORAMA_TOP)
+        assertTrue("panorama ${pano.getValue("t").width} vs ${3 * p + 2 * gap}", Math.abs(pano.getValue("t").width - (3 * p + 2 * gap)) <= 2)
+        assertTrue("panorama height as a medium place", Math.abs(pano.getValue("t").height - full.getValue("tl").height) <= 1)
+        assertTrue(Math.abs(pano.getValue("bl").width - p) <= 1)
     }
 }

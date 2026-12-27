@@ -21,16 +21,16 @@ object HomeSlots {
      * height) ≈ 659 × 516, BAND (two columns, half the height) ≈ 1330 × 252.
      */
     enum class Size {
-        SMALL, MEDIUM, TALL, LARGE, WIDE, QUARTER, HALF, BAND;
+        SMALL, MEDIUM, TALL, LARGE, WIDE, PANORAMA, QUARTER, HALF, BAND;
 
         /** Columns it spans. */
-        val span: Int get() = if (this == LARGE || this == WIDE || this == BAND) 2 else 1
+        val span: Int get() = when (this) { PANORAMA -> 3; LARGE, WIDE, BAND -> 2; else -> 1 }
 
         /** A place of Grand affichage's grid. */
         val big: Boolean get() = this == QUARTER || this == HALF || this == BAND
 
         /** The normal place of the closest shape, whose form the cards take until they have their own (step 3). */
-        val form: Size get() = when (this) { QUARTER -> SMALL; HALF -> TALL; BAND -> WIDE; else -> this }
+        val form: Size get() = when (this) { QUARTER -> SMALL; HALF -> TALL; BAND, PANORAMA -> WIDE; else -> this }
     }
 
     /**
@@ -39,7 +39,7 @@ object HomeSlots {
      * columns): the others would look lost in it, they are greyed there in the edit mode; [manual]: only placed by the
      * driver, never put in an empty place by itself (new cards: true).
      */
-    enum class Card(val id: String, val label: Int, val icon: Int, val big: Boolean = false, val manual: Boolean = false) {
+    enum class Card(val id: String, val label: Int, val icon: Int, val big: Boolean = false, val manual: Boolean = false, val repeatable: Boolean = false) {
         /** The climate (pinch mode v2): a card like the others, swiped with the other cards of its place. */
         CLIMATE("climate", R.string.wc_kind_climate, R.drawable.ic_fan, manual = true),
         MAP("map", R.string.wc_map, R.drawable.ic_map, big = true),
@@ -70,7 +70,9 @@ object HomeSlots {
         AA("aa", R.string.wc_aa, R.drawable.ic_sc_aa, big = true, manual = true),
         /** The driver's car, its pressures, battery, padlock and windows, and the plug film (#171): placed by the driver. */
         CAR("car", R.string.wc_car, R.drawable.ic_car, manual = true),
-        ENERGY_FLOW("energy_flow", R.string.wc_energy_flow, R.drawable.ic_bolt, big = true, manual = true);
+        ENERGY_FLOW("energy_flow", R.string.wc_energy_flow, R.drawable.ic_bolt, big = true, manual = true),
+        /** Empty frameless placeholder that can be placed in multiple slots and swiped like any card (#267). */
+        EMPTY("empty", R.string.wc_empty, R.drawable.ic_empty, big = true, manual = true, repeatable = true);
     }
 
     /**
@@ -101,13 +103,11 @@ object HomeSlots {
     sealed class Fill {
         /** The media, alone in its place. */
         data object Media : Fill()
-        /** Intentionally left empty to keep the background visible (#267). */
-        data object Empty : Fill()
         data class Cards(val cards: List<Card>) : Fill()
     }
 
-    /** What a place holds: the media alone, cards, or nothing. */
-    enum class Kind { MEDIA, CARDS, EMPTY }
+    /** What a place holds: the media alone, or cards. */
+    enum class Kind { MEDIA, CARDS }
 
     /** A place: its id, its size and its share of its line (the column's height; in a layout of rows, its share of the row is its span). */
     class Slot(val id: String, val size: Size, val weight: Float = 100f)
@@ -159,6 +159,11 @@ object HomeSlots {
             Line(listOf(Slot("tl", Size.SMALL, 1f), Slot("tc", Size.SMALL, 1f), Slot("tr", Size.SMALL, 1f)), 40f),
             Line(listOf(Slot("bl", Size.MEDIUM, 1f), Slot("w", Size.WIDE, 2f)), 60f),
         ), "tl=hourly,daily;tc=energy;tr=trip,power,phone;bl=climate;w=map,consumption,shortcuts", rows = true),
+        /** Full-width band across all 3 columns on top, 3 small places on the bottom (#267). */
+        PANORAMA_TOP("panorama_top", R.string.ly_panorama_top, listOf(
+            Line(listOf(Slot("t", Size.PANORAMA, 3f)), 60f),
+            Line(listOf(Slot("bl", Size.SMALL, 1f), Slot("bc", Size.SMALL, 1f), Slot("br", Size.SMALL, 1f)), 40f),
+        ), "t=map,consumption,shortcuts;bl=energy;bc=hourly,daily;br=trip,power,phone", rows = true),
 
         // ── Grand affichage (study v4, 19/11): Four by default ──
         BIG_QUAD("big_quad", R.string.ly_big_quad, listOf(col(Q("tl"), Q("bl")), col(Q("tr"), Q("br"))),
@@ -236,7 +241,6 @@ object HomeSlots {
         fun encode(): String = layout.slots.joinToString(";") { s ->
             s.id + "=" + when (val f = fill(s.id)) {
                 Fill.Media -> "media"
-                Fill.Empty -> "empty"
                 is Fill.Cards -> f.cards.joinToString(",") { it.id }
             }
         }
@@ -246,7 +250,7 @@ object HomeSlots {
     }
 
     /** Why a change was refused: the place would have no card left, here or where the card was. */
-    enum class Refusal { KEEP_ONE, ONLY_CARD_THERE, NO_CARD, TOO_BIG, MEDIA_ALONE, EMPTY_SLOT, KEEP_ONE_SLOT }
+    enum class Refusal { KEEP_ONE, ONLY_CARD_THERE, NO_CARD, TOO_BIG, MEDIA_ALONE }
 
     class Change(val config: Config, val refused: Refusal? = null)
 
@@ -325,9 +329,8 @@ object HomeSlots {
             val v = parts[slot.id] ?: ""
             fills[slot.id] = when {
                 v == "media" && mediaFits(slot.size) && !media -> { media = true; Fill.Media }
-                v == "empty" -> Fill.Empty
                 else -> {
-                    val cards = v.split(',').mapNotNull { id -> Card.entries.firstOrNull { it.id == id } }.filter { used.add(it) }
+                    val cards = v.split(',').mapNotNull { id -> Card.entries.firstOrNull { it.id == id } }.filter { it.repeatable || used.add(it) }
                     misplaced += cards.filter { !fits(it, slot.size) }
                     Fill.Cards(cards.filter { fits(it, slot.size) }).ordered()
                 }
@@ -372,9 +375,6 @@ object HomeSlots {
     /** Each place of cards gets one it can show, if it has none. */
     fun fillEmpty(config: Config, unavailable: Set<Card> = emptySet()): Config {
         var c = config
-        if (c.layout.slots.all { c.fill(it.id) == Fill.Empty } && c.layout.slots.isNotEmpty()) {
-            c = c.with(c.layout.slots.first().id, Fill.Cards(emptyList()))
-        }
         c.layout.slots.forEach { slot ->
             val f = c.fill(slot.id)
             if (f is Fill.Cards && f.cards.none { it !in unavailable }) {
@@ -406,8 +406,7 @@ object HomeSlots {
      * Refused if a place would have no card left.
      */
     fun toggle(config: Config, slot: String, card: Card, unavailable: Set<Card> = emptySet()): Change {
-        val existing = config.fill(slot)
-        val here = existing as? Fill.Cards ?: return Change(config, if (existing == Fill.Empty) Refusal.EMPTY_SLOT else Refusal.MEDIA_ALONE)
+        val here = config.fill(slot) as? Fill.Cards ?: return Change(config, Refusal.MEDIA_ALONE)
         if (card !in here.cards && !fits(card, config.layout.slot(slot)?.size ?: Size.SMALL)) return Change(config, Refusal.TOO_BIG)
         fun shown(cards: List<Card>) = cards.count { it !in unavailable }
         if (card in here.cards) {
@@ -415,10 +414,12 @@ object HomeSlots {
             return Change(config.with(slot, Fill.Cards(here.cards - card)))
         }
         var c = config
-        val from = c.slotOf(card)
-        if (from != null) {
-            if (shown(c.cards(from) - card) == 0) return Change(config, Refusal.ONLY_CARD_THERE)
-            c = c.with(from, Fill.Cards(c.cards(from) - card))
+        if (!card.repeatable) {
+            val from = c.slotOf(card)
+            if (from != null) {
+                if (shown(c.cards(from) - card) == 0) return Change(config, Refusal.ONLY_CARD_THERE)
+                c = c.with(from, Fill.Cards(c.cards(from) - card))
+            }
         }
         return Change(c.with(slot, Fill.Cards(c.cards(slot) + card)))
     }
@@ -431,19 +432,13 @@ object HomeSlots {
     fun setKind(config: Config, slot: String, kind: Kind, unavailable: Set<Card> = emptySet()): Change {
         val size = config.layout.slot(slot)?.size ?: return Change(config)
         val old = config.fill(slot)
-        if (kind == Kind.EMPTY) {
-            if (old == Fill.Empty) return Change(config)
-            if (config.layout.slots.none { it.id != slot && config.fill(it.id) != Fill.Empty }) return Change(config, Refusal.KEEP_ONE_SLOT)
-            return Change(config.with(slot, Fill.Empty))
-        }
         if (kind == Kind.MEDIA) {
             if (!mediaFits(size) || old == Fill.Media) return Change(config)
             var c = config
             // The cards that were here go where the media was, those that fit there
             c.slotOf(Fill.Media)?.let { from ->
                 val there = c.layout.slot(from)?.size ?: size
-                c = if (old == Fill.Empty) c.with(from, Fill.Empty)
-                else c.with(from, Fill.Cards((old as? Fill.Cards)?.cards.orEmpty().filter { fits(it, there) }))
+                c = c.with(from, Fill.Cards((old as? Fill.Cards)?.cards.orEmpty().filter { fits(it, there) }))
             }
             return Change(fillEmpty(c.with(slot, Fill.Media), unavailable))
         }
@@ -453,7 +448,7 @@ object HomeSlots {
         return Change(c.with(slot, Fill.Cards(listOf(card))))
     }
 
-    fun kindOf(fill: Fill): Kind = when (fill) { Fill.Media -> Kind.MEDIA; Fill.Empty -> Kind.EMPTY; is Fill.Cards -> Kind.CARDS }
+    fun kindOf(fill: Fill): Kind = when (fill) { Fill.Media -> Kind.MEDIA; is Fill.Cards -> Kind.CARDS }
 
     private fun nowKey(layout: Layout, slot: String) = "slot_now_${layout.key}_$slot"
 
@@ -495,7 +490,7 @@ object HomeSlots {
      * Whether [slot] can hold the bar: any place of the layout, cards or the media (17/11: refused on the media
      * and the small places before); its content makes room below it.
      */
-    fun canHoldConnections(config: Config, slot: String): Boolean = config.layout.slot(slot) != null && config.fill(slot) != Fill.Empty
+    fun canHoldConnections(config: Config, slot: String): Boolean = config.layout.slot(slot) != null
 
     /** Card shown in [slot] among [cards]: the last one shown there, otherwise the page its widget showed before. */
     fun current(prefs: Prefs, layout: Layout, slot: String, cards: List<Card>): Card? {

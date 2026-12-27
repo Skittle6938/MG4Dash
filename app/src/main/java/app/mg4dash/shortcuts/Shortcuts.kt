@@ -109,6 +109,7 @@ object Shortcuts {
         val d = density.coerceIn(DENSITIES)
         // Grand affichage (study v4): a quarter, a half, a band
         when (size) {
+            app.mg4dash.ui.HomeSlots.Size.PANORAMA -> return listOf(6 to 2, 10 to 2, 12 to 3)[d]
             app.mg4dash.ui.HomeSlots.Size.QUARTER -> return listOf(3 to 1, 3 to 2, 4 to 2)[d]
             app.mg4dash.ui.HomeSlots.Size.HALF -> return listOf(3 to 3, 3 to 4, 4 to 4)[d]
             app.mg4dash.ui.HomeSlots.Size.BAND -> return listOf(6 to 1, 6 to 2, 8 to 2)[d]

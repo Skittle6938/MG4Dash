@@ -2119,9 +2119,6 @@
     <string name="st_layout_radio">Radio</string>
     <string name="st_dock_long_press">Lang indrukken van menubalkknoppen</string>
     <string name="st_dock_long_press_desc">Lang indrukken opent het originele autoscherm, de applijst of de Android Auto-keuze. Schakel dit uit om direct bij aanraking van pagina te wisselen, nog sneller.</string>
-    <string name="wc_kind_empty">Leeg</string>
-    <string name="wc_place_empty">Blijft leeg om de achtergrond te tonen</string>
-    <string name="wc_empty_title">Lege plek</string>
-    <string name="wc_empty_help">Hier wordt geen kaart getoond, zodat de achtergrond zichtbaar blijft.</string>
-    <string name="wc_keep_one_slot">Houd minstens één plek bezet</string>
+    <string name="wc_empty">Leeg</string>
+    <string name="ly_panorama_top">Volledige band boven</string>
 </resources>

@@ -28,12 +28,14 @@ class HomeSlotsMoveTest {
 
     /** A card in one place at most, every place of cards with one, the media once, alone, in a medium place. */
     private fun assertValid(c: HomeSlots.Config, unavailable: Set<Card> = emptySet()) {
-        val all = c.layout.slots.flatMap { c.cards(it.id) }
+        val all = c.layout.slots.flatMap { c.cards(it.id) }.filter { !it.repeatable }
         assertEquals("a card twice in $c", all.size, all.toSet().size)
         for (s in c.layout.slots) {
             val f = c.fill(s.id)
-            if (f is Fill.Cards) assertTrue("place ${s.id} without a card in $c", f.cards.any { it !in unavailable })
-            else assertTrue("${s.id} in $c", HomeSlots.mediaFits(s.size))
+            if (f is Fill.Cards) {
+                assertEquals("duplicate card in ${s.id} of $c", f.cards.size, f.cards.toSet().size)
+                assertTrue("place ${s.id} without a card in $c", f.cards.any { it !in unavailable })
+            } else assertTrue("${s.id} in $c", HomeSlots.mediaFits(s.size))
             if (f is Fill.Cards) f.cards.forEach { assertTrue("$it fits ${s.id}", HomeSlots.fits(it, s.size)) }
         }
         assertTrue(c.fills.values.count { it == Fill.Media } <= 1)

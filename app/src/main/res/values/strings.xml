@@ -2119,9 +2119,6 @@
     <string name="st_layout_radio">Radio</string>
     <string name="st_dock_long_press">Long press on menu bar buttons</string>
     <string name="st_dock_long_press_desc">A long press opens the car\'s stock screen, the app list or the Android Auto choice. Turn this off to switch pages as soon as your finger touches the button, making page changes even faster.</string>
-    <string name="wc_kind_empty">Empty</string>
-    <string name="wc_place_empty">Left empty to show the background</string>
-    <string name="wc_empty_title">Empty place</string>
-    <string name="wc_empty_help">No card is shown here, leaving the background visible.</string>
-    <string name="wc_keep_one_slot">Keep at least one place used</string>
+    <string name="wc_empty">Empty</string>
+    <string name="ly_panorama_top">Full band at the top</string>
 </resources>

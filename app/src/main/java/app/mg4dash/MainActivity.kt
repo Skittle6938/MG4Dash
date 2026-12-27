@@ -441,6 +441,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                     if (on) { if (!powerBuilt) buildPower(); ensurePowerFx(); lifecycleScope.launch { updatePower() } } else if (!cardPower) dropPowerFx()
                 }, ::powerOptions, ::powerOptionsClosed)
                 Card.PHONE -> host(card, secondaries.getValue(card), false, { if (it) renderPhoneFavs() })
+                Card.EMPTY -> host(card, View(this).apply { background = null; elevation = 0f }, false)
                 else -> error("card ${card.id} has no builder: add it to HomeCards")
             }
             homeCards[card] = h
@@ -448,9 +449,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (h.options(app.mg4dash.ui.OptionsPopup(this, getString(card.label), card.icon)) != null) h.view.setOnLongClickListener {
                 h.options(app.mg4dash.ui.OptionsPopup(this, getString(card.label), card.icon))?.show { h.optionsClosed() }; true
             }
-            panels[card] = if (h.framed) frame(h.view) else h.view
-            // Another app's content or a picture: an opaque background over a home picture (images-fond)
-            if (card in app.mg4dash.ui.FadeOutline.OPAQUE) panels[card]?.let { app.mg4dash.ui.FadeOutline.opaque(it) }
+            if (card != Card.EMPTY) {
+                panels[card] = if (h.framed) frame(h.view) else h.view
+                // Another app's content or a picture: an opaque background over a home picture (images-fond)
+                if (card in app.mg4dash.ui.FadeOutline.OPAQUE) panels[card]?.let { app.mg4dash.ui.FadeOutline.opaque(it) }
+            }
         }
         webPanel = panels[Card.WEB]
     }
@@ -517,7 +520,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
-    internal fun isShown(card: Card) = frameOf(card)?.shown == card
+    internal fun isShown(card: Card) = frames.values.any { it.shown == card }
 
     /** Power shown in the energy card (#29): no Power card. */
     private fun unavailable(): Set<Card> = (if (cardPower) setOf(Card.POWER) else emptySet()) + HomeSlots.switchedOff(prefs)
@@ -542,7 +545,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         frames.values.forEach { f ->
             when (f.fill) {
                 HomeSlots.Fill.Media -> want[mediaPanel] = f
-                HomeSlots.Fill.Empty -> Unit
                 is HomeSlots.Fill.Cards -> f.cards.forEach { c -> panels[c]?.let { want[it] = f } }
             }
         }
@@ -780,8 +782,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
      * for it, unless the vertical bar is there.
      */
 
+    private fun topLeftFrame(): SlotFrame? = slotLayout.lines.firstOrNull()?.slots?.firstOrNull()?.let { frames[it.id] }
+
     private fun applyFog() {
-        val tl = frames["tl"]
+        val tl = topLeftFrame()
         // The vertical bar takes the button's place only on the left; on the right (right-hand drive, #108) the button
         // still sits in the top left corner, over the top left place
         // The shortcuts menu hides the button: no room to keep
@@ -810,8 +814,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         pill.requestLayout()
         navBanner?.let { nb ->
             (nb.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
+                val fog = Dock.fogShown(this) && !Dock.fogOnBar(Dock.vertical(this), Dock.rightSide(this))
                 lp.topMargin = dp(if (top) 76 else 12)
-                lp.leftMargin = if (f != null && f === frames["tl"] && !Dock.vertical(this)) dp(64) else dp(12)
+                lp.leftMargin = if (f != null && f === topLeftFrame() && fog) dp(64) else dp(12)
                 nb.layoutParams = lp
             }
         }
