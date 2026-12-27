@@ -291,10 +291,8 @@ object HomeSwitcher {
         "wheel stars" to { app.mg4dash.climate.ClimatePopup.giveBack(context) },
         "lyrics" to { Maintenance.hideLyricsOverlay() },
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
-        "radio dash" to {
-            app.mg4dash.radio.RadioBridgeClient.stop(context)
-            if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) }
-        },
+        "radio bridge" to { app.mg4dash.radio.RadioBridgeClient.stop(context) },
+        "radio dash" to { if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
         // The car's own climate popup, bars and brightness back (06/12: in maintenance MG4Dash acts on nothing)

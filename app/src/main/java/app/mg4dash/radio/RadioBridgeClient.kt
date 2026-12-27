@@ -883,9 +883,9 @@ object RadioBridgeClient {
         val dabAll = listOf(
             StationItem(TYPE_DAB, BAND_DAB, 218640, "FRANCE INTER", "Matinale", 0xF201L, 0xF001, 0, "METROPOLITAIN 2", true, orderKey = 0xF201L),
             StationItem(TYPE_DAB, BAND_DAB, 218640, "FIP", "Miles Davis - So What", 0xF204L, 0xF001, 0, "METROPOLITAIN 2", true, orderKey = 0xF204L),
-            StationItem(TYPE_DAB, BAND_DAB, 218640, "FRANCEINFO", "Le journal de 8h", 0xF206L, 0xF001, 0, "METROPOLITAIN 2", true, orderKey = 0xF206L),
-            StationItem(TYPE_DAB, BAND_DAB, 202928, "RTL", "Les Grosses Têtes", 0xF211L, 0xF002, 1, "METROPOLITAIN 1", false, orderKey = 0xF211L),
-            StationItem(TYPE_DAB, BAND_DAB, 202928, "EUROPE 1", "Culture Médias", 0xF213L, 0xF002, 1, "METROPOLITAIN 1", false, orderKey = 0xF213L),
+            StationItem(TYPE_DAB, BAND_DAB, 218640, "FRANCEINFO", "Morning news", 0xF206L, 0xF001, 0, "METROPOLITAIN 2", true, orderKey = 0xF206L),
+            StationItem(TYPE_DAB, BAND_DAB, 202928, "RTL", "Talk show", 0xF211L, 0xF002, 1, "METROPOLITAIN 1", false, orderKey = 0xF211L),
+            StationItem(TYPE_DAB, BAND_DAB, 202928, "EUROPE 1", "Culture show", 0xF213L, 0xF002, 1, "METROPOLITAIN 1", false, orderKey = 0xF213L),
             StationItem(TYPE_DAB, BAND_DAB, 202928, "NOSTALGIE", "Queen - Bohemian Rhapsody", 0xF218L, 0xF002, 1, "METROPOLITAIN 1", true, orderKey = 0xF218L),
         )
         val fmAll = listOf(
