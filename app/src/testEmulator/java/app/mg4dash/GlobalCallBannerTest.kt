@@ -61,8 +61,8 @@ class GlobalCallBannerTest {
         assertFalse(GlobalCallBanner.draws(able = false, wanted = true, active = true, empty = true))
     }
 
-    @Test fun defaultOffAndSharedAcrossProfiles() {
-        assertFalse(Prefs(c).callBannerOverlay)
+    @Test fun defaultOnAndSharedAcrossProfiles() {
+        assertTrue(Prefs(c).callBannerOverlay)
         assertTrue("call_banner_overlay" in Profiles.SHARED)
         assertTrue("call_overlay_refused" in Profiles.SHARED)
     }
