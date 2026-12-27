@@ -73,6 +73,9 @@ class CabinHeat(context: Context) : View(context) {
     var onWheel: (() -> Unit)? = null
 
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    private val dst = RectF()
+    private var heatFilter: PorterDuffColorFilter? = null
+    private var heatFilterColor = 0
 
     /** The layers of this side and theme ("l", "l_day", "r", "r_day"). Off the main thread. */
     fun load(key: String, rhd: Boolean): Triple<Bitmap?, Bitmap?, Bitmap?> {
@@ -90,11 +93,16 @@ class CabinHeat(context: Context) : View(context) {
         val s = spec ?: return
         if (width <= 0) return
         val k = width / WIDTH
+        if (heatFilter == null || heatFilterColor != s.colour) {
+            heatFilterColor = s.colour
+            heatFilter = PorterDuffColorFilter(s.colour, PorterDuff.Mode.SRC_IN)
+        }
+        paint.colorFilter = heatFilter
         fun layer(b: Bitmap?, r: RectF, strength: Float) {
             if (b == null || strength <= 0f) return
-            paint.colorFilter = PorterDuffColorFilter(s.colour, PorterDuff.Mode.SRC_IN)
             paint.alpha = (strength * 255).toInt().coerceIn(0, 255)
-            canvas.drawBitmap(b, null, RectF(r.left * k, r.top * k, r.right * k, r.bottom * k), paint)
+            dst.set(r.left * k, r.top * k, r.right * k, r.bottom * k)
+            canvas.drawBitmap(b, null, dst, paint)
         }
         layer(layers.second, s.seatL, seatStrength(s, seatL))
         layer(layers.third, s.seatR, seatStrength(s, seatR))

@@ -73,7 +73,13 @@ class MediaLyrics(private val activity: Activity, private val style: MediaStyle)
                 launch { LyricsRepo.answer.collect { take() } }
                 launch { LyricsChoices.version.collect { readShift() } }
                 // A paused song publishes nothing more: the card back on the screen, the Lyrics card gone or a Wi-Fi back
-                launch { while (true) { delay(1000); if (needed()) startSearch(now) } }
+                launch {
+                    while (true) {
+                        val pending = key.isNotEmpty() && track == null && !answered()
+                        delay(if (pending) 1_000L else 5_000L)
+                        if (needed()) startSearch(now)
+                    }
+                }
                 MediaHub.now.collect { update(it) }
             }
         } finally {

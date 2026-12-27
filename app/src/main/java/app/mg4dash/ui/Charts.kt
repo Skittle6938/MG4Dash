@@ -26,6 +26,45 @@ class StackedBar @JvmOverloads constructor(context: Context, attrs: AttributeSet
     private val off = app.mg4dash.ui.Themes.color(context, R.color.gauge_off)
 
     private val clip = Path()
+    private var cachedWidth = -1
+    private var cachedParts: List<Part>? = null
+    private var cachedStarts = FloatArray(0)
+    private var cachedWidths = FloatArray(0)
+    private var cachedShaders = arrayOfNulls<LinearGradient>(0)
+    private var cachedCount = 0
+
+    private fun ensureCache(wView: Int) {
+        if (wView == cachedWidth && parts == cachedParts) return
+        cachedWidth = wView
+        cachedParts = parts.toList()
+        var total = 0.0
+        var count = 0
+        for (i in parts.indices) {
+            val v = parts[i].value
+            if (v > 0f) { total += v; count++ }
+        }
+        cachedCount = count
+        if (total <= 0.0 || count == 0) return
+        if (cachedStarts.size < count) {
+            cachedStarts = FloatArray(count)
+            cachedWidths = FloatArray(count)
+            cachedShaders = arrayOfNulls(count)
+        }
+        val avail = wView - gap * (count - 1)
+        val totalF = total.toFloat()
+        var x = 0f
+        var idx = 0
+        for (i in parts.indices) {
+            val p = parts[i]
+            if (p.value <= 0f) continue
+            val w = avail * p.value / totalF
+            cachedStarts[idx] = x
+            cachedWidths[idx] = w
+            cachedShaders[idx] = LinearGradient(x, 0f, x + w, 0f, intArrayOf((p.color and 0x00FFFFFF) or (150 shl 24), p.color), null, Shader.TileMode.CLAMP)
+            x += w + gap
+            idx++
+        }
+    }
 
     /**
      * Power bar style (issue #29): thin rounded rail centred in the view, one gradient
@@ -38,17 +77,15 @@ class StackedBar @JvmOverloads constructor(context: Context, attrs: AttributeSet
         rect.set(0f, top, width.toFloat(), top + barH)
         paint.shader = null; paint.color = off
         canvas.drawRoundRect(rect, barH / 2, barH / 2, paint)
-        val total = parts.sumOf { it.value.toDouble() }.toFloat()
-        if (total <= 0f) return
+        ensureCache(width)
+        if (cachedCount == 0) return
         canvas.save()
         clip.reset(); clip.addRoundRect(rect, barH / 2, barH / 2, Path.Direction.CW); canvas.clipPath(clip)
-        var x = 0f
-        val visible = parts.filter { it.value > 0f }
-        visible.forEach { p ->
-            val w = (width - gap * (visible.size - 1)) * p.value / total
-            paint.shader = LinearGradient(x, 0f, x + w, 0f, intArrayOf((p.color and 0x00FFFFFF) or (150 shl 24), p.color), null, Shader.TileMode.CLAMP)
+        for (i in 0 until cachedCount) {
+            val x = cachedStarts[i]
+            val w = cachedWidths[i]
+            paint.shader = cachedShaders[i]
             canvas.drawRect(x, top, x + w, top + barH, paint)
-            x += w + gap
         }
         canvas.restore(); paint.shader = null
     }
@@ -191,9 +228,10 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     }
 
     private val d = resources.displayMetrics.density
+    private val energyColor = app.mg4dash.ui.Themes.energy(context)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = 2.5f * d; strokeJoin = Paint.Join.ROUND
-        color = app.mg4dash.ui.Themes.energy(context)
+        color = energyColor
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val grid = Paint().apply { color = app.mg4dash.ui.Themes.color(context, R.color.panel_border); strokeWidth = 1f }
@@ -211,35 +249,57 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     private val empty = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = app.mg4dash.ui.Themes.color(context, R.color.text_sub); textSize = 17f * d; textAlign = Paint.Align.CENTER
     }
+    private val avgPath = Path()
+    private val mainPath = Path()
+    private val areaPath = Path()
+    private val bandPath = Path()
+    private val upperPath = Path()
+    private val scaleBuf = FloatArray(3)
+    private var shaderTop = Float.NaN
+    private var shaderBottom = Float.NaN
+    private var singleFillShader: LinearGradient? = null
+    private val layerFillShaders = HashMap<Int, LinearGradient>()
+
+    private fun ensureShaderBounds(top: Float, bottom: Float) {
+        if (top == shaderTop && bottom == shaderBottom) return
+        shaderTop = top
+        shaderBottom = bottom
+        singleFillShader = null
+        layerFillShaders.clear()
+    }
 
     /** Top to bottom: colour veil between two cumulative curves, then each item's thin curve. */
     private fun drawLayers(canvas: Canvas, stack: List<Layer>, x: FloatArray, top: Float, bottom: Float, y: (Float) -> Float) {
-        val tops = ArrayList<FloatArray>()
+        val tops = ArrayList<FloatArray>(stack.size)
         val sum = FloatArray(x.size)
         stack.forEach { l -> for (i in sum.indices) sum[i] += l.values[i]; tops.add(sum.copyOf()) }
         val floor = FloatArray(x.size) { y(0f).coerceAtMost(bottom) }
+        val xRev = x.reversedArray()
         for (k in stack.indices.reversed()) {
             val upper = FloatArray(x.size) { y(tops[k][it]) }
             val lower = if (k == 0) floor else FloatArray(x.size) { y(tops[k - 1][it]) }
-            val band = curvePath(x, upper)
-            band.lineTo(x.last(), lower.last())
-            addCurve(band, x.reversedArray(), lower.reversedArray())
-            band.close()
+            fillCurvePath(bandPath, x, upper)
+            bandPath.lineTo(x.last(), lower.last())
+            addCurve(bandPath, xRev, lower.reversedArray())
+            bandPath.close()
             if (!stack[k].plain) {
                 val rgb = stack[k].color and 0xFFFFFF
-                fill.shader = LinearGradient(0f, top, 0f, bottom, 0x50000000 or rgb, 0x10000000 or rgb, Shader.TileMode.CLAMP)
-                canvas.drawPath(band, fill)
+                fill.shader = layerFillShaders.getOrPut(rgb) {
+                    LinearGradient(0f, top, 0f, bottom, 0x50000000 or rgb, 0x10000000 or rgb, Shader.TileMode.CLAMP)
+                }
+                canvas.drawPath(bandPath, fill)
             }
             line.color = stack[k].color
-            canvas.drawPath(curvePath(x, upper), line)
+            fillCurvePath(upperPath, x, upper)
+            canvas.drawPath(upperPath, line)
         }
     }
 
     /** Rounded curve through each point, without overshooting its neighbours (monotone cubic interpolation). */
-    private fun curvePath(x: FloatArray, y: FloatArray): Path {
-        val path = Path().apply { moveTo(x[0], y[0]) }
-        addCurve(path, x, y)
-        return path
+    private fun fillCurvePath(out: Path, x: FloatArray, y: FloatArray) {
+        out.reset()
+        out.moveTo(x[0], y[0])
+        addCurve(out, x, y)
     }
 
     private fun addCurve(path: Path, x: FloatArray, y: FloatArray) {
@@ -260,29 +320,31 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
             canvas.drawText(context.getString(emptyText), width / 2f, height / 2f, empty)
             return
         }
+        ensureShaderBounds(top, bottom)
         // Stacked: the scale starts from zero, otherwise the bottom of the layers would be cut
         val peak = values.maxOrNull()!!
         val hi = scaleTops?.let { tops -> tops.firstOrNull { peak <= it } ?: tops.last() } ?: (peak + 2f)
         val lo = if (layers != null) 0f else (values.minOrNull()!! - 2f).coerceIn(0f, hi - 2f)
         fun y(v: Float) = bottom - (v.coerceAtMost(hi) - lo) / (hi - lo) * (bottom - top)
-        val scale = listOf(lo, (lo + hi) / 2, hi)
-        scale.forEach { v -> canvas.drawLine(left, y(v), right, y(v), grid) }
+        scaleBuf[0] = lo; scaleBuf[1] = (lo + hi) / 2f; scaleBuf[2] = hi
+        for (i in 0 until 3) canvas.drawLine(left, y(scaleBuf[i]), right, y(scaleBuf[i]), grid)
         val xs = positions
-        val path = curvePath(
-            FloatArray(values.size) { i -> left + (xs?.get(i) ?: (i.toFloat() / (values.size - 1))) * (right - left) },
-            FloatArray(values.size) { i -> y(values[i]) })
-        val first = xs?.first()?.let { left + it * (right - left) } ?: left
-        val last = xs?.last()?.let { left + it * (right - left) } ?: right
-        val area = Path(path).apply { lineTo(last, bottom); lineTo(first, bottom); close() }
+        val n = values.size
+        val xPts = FloatArray(n) { i -> left + (xs?.get(i) ?: (i.toFloat() / (n - 1))) * (right - left) }
+        val first = xPts[0]
+        val last = xPts[n - 1]
         val stack = layers
         if (stack != null) {
-            drawLayers(canvas, stack, FloatArray(values.size) { i -> left + (xs?.get(i) ?: (i.toFloat() / (values.size - 1))) * (right - left) }, top, bottom, ::y)
+            drawLayers(canvas, stack, xPts, top, bottom, ::y)
         } else {
-            line.color = app.mg4dash.ui.Themes.energy(context)
-            val rgb = line.color and 0xFFFFFF
-            fill.shader = LinearGradient(0f, top, 0f, bottom, 0x55000000 or rgb, rgb, Shader.TileMode.CLAMP)
-            canvas.drawPath(area, fill)
-            canvas.drawPath(path, line)
+            val yPts = FloatArray(n) { i -> y(values[i]) }
+            fillCurvePath(mainPath, xPts, yPts)
+            areaPath.set(mainPath); areaPath.lineTo(last, bottom); areaPath.lineTo(first, bottom); areaPath.close()
+            line.color = energyColor
+            val rgb = energyColor and 0xFFFFFF
+            fill.shader = singleFillShader ?: LinearGradient(0f, top, 0f, bottom, 0x55000000 or rgb, rgb, Shader.TileMode.CLAMP).also { singleFillShader = it }
+            canvas.drawPath(areaPath, fill)
+            canvas.drawPath(mainPath, line)
         }
         // Horizontal scale: start on the left, end on the right
         if (axisH > 0f) {
@@ -294,9 +356,10 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         // Scale values above their line, on the curve
         // A short chart (bigger texts, 04/12): its middle value left out, the three would overlap
         val crowded = bottom - top < label.textSize * 6
-        scale.forEachIndexed { i, v ->
-            if (crowded && i == 1) return@forEachIndexed
-            val ty = if (i == scale.lastIndex) y(v) + label.textSize + 2 * d else y(v) - 4 * d
+        for (i in 0 until 3) {
+            if (crowded && i == 1) continue
+            val v = scaleBuf[i]
+            val ty = if (i == 2) y(v) + label.textSize + 2 * d else y(v) - 4 * d
             canvas.drawText(String.format(Locale.getDefault(), "%.0f", v), 2 * d, ty, label)
         }
         // Average: drawn as a path (drawLine ignores dashes in hardware rendering, #44),
@@ -304,7 +367,8 @@ class LineChart @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         val avg = average
         val ay = y(avg)
         averageColor?.let { avgPaint.color = it }
-        canvas.drawPath(Path().apply { moveTo(left, ay); lineTo(right, ay) }, avgPaint)
+        avgPath.reset(); avgPath.moveTo(left, ay); avgPath.lineTo(right, ay)
+        canvas.drawPath(avgPath, avgPaint)
         // Last km: a dot on the curve's right end, inside the view
         lastDotColor?.let { col ->
             dot.color = col
@@ -387,7 +451,20 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private val off = app.mg4dash.ui.Themes.color(context, R.color.gauge_off)
     private val regen = app.mg4dash.ui.Themes.color(context, R.color.accent_energy)
     private val cold = app.mg4dash.ui.Themes.color(context, R.color.accent_cold)
+    private val actionCol = app.mg4dash.ui.Themes.color(context, R.color.accent_action)
+    private val heatCol = app.mg4dash.ui.Themes.color(context, R.color.accent_heat)
+    private val dangerCol = app.mg4dash.ui.Themes.color(context, R.color.accent_danger)
     private val tick = app.mg4dash.ui.Themes.color(context, R.color.text_sub)
+    private val shaderMatrix = android.graphics.Matrix()
+    private val shaderAction = LinearGradient(0f, 0f, 1f, 0f, intArrayOf(cold, actionCol), null, Shader.TileMode.CLAMP)
+    private val shaderHeat = LinearGradient(0f, 0f, 1f, 0f, intArrayOf(cold, heatCol), null, Shader.TileMode.CLAMP)
+    private val shaderDanger = LinearGradient(0f, 0f, 1f, 0f, intArrayOf(cold, dangerCol), null, Shader.TileMode.CLAMP)
+    private var regenShader: LinearGradient? = null
+    private var regenZero = Float.NaN
+    private var regenX0 = Float.NaN
+    private val radiiRight = FloatArray(8)
+    private val radiiLeft = FloatArray(8)
+    private var lastRadius = Float.NaN
 
     private var shown = 0f          // displayed value (animated towards kw)
     private var first = true
@@ -395,10 +472,27 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private var peak = 0f; private var peakAt = 0L
     private var peakRegen = 0f; private var peakRegenAt = 0L
 
+    private fun drawColorFor(kw: Float): Int = when {
+        kw >= peakKw * 0.8f -> dangerCol
+        kw > continuousKw -> heatCol
+        else -> actionCol
+    }
+
+    private fun drawShaderFor(kw: Float): LinearGradient = when {
+        kw >= peakKw * 0.8f -> shaderDanger
+        kw > continuousKw -> shaderHeat
+        else -> shaderAction
+    }
+
     /** Full bar on one side: straight end at 0, rounded outer end. */
     private fun fill(left: Float, top: Float, right: Float, bottom: Float, roundRight: Boolean) {
         val r = (bottom - top) / 2f
-        val radii = if (roundRight) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+        if (r != lastRadius) {
+            lastRadius = r
+            radiiRight[2] = r; radiiRight[3] = r; radiiRight[4] = r; radiiRight[5] = r
+            radiiLeft[0] = r; radiiLeft[1] = r; radiiLeft[6] = r; radiiLeft[7] = r
+        }
+        val radii = if (roundRight) radiiRight else radiiLeft
         path.reset(); rect.set(left, top, right, bottom); path.addRoundRect(rect, radii, Path.Direction.CW)
     }
 
@@ -457,18 +551,26 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         val end = xFor(shown)
         if (shown > 0.05f) {
             // Blue up to continuous power, orange beyond, red from 80 % of the maximum
-            val endCol = drawColor(context, shown, continuousKw, peakKw)
-            paint.shader = LinearGradient(zero, 0f, maxOf(end, zero + barH), 0f, intArrayOf(cold, endCol), null, Shader.TileMode.CLAMP)
-            fill(zero, top, maxOf(end, zero + barH), bottom, roundRight = true); canvas.drawPath(path, paint)
+            val drawRight = maxOf(end, zero + barH)
+            val sh = drawShaderFor(shown)
+            shaderMatrix.setScale((drawRight - zero).coerceAtLeast(1f), 1f)
+            shaderMatrix.postTranslate(zero, 0f)
+            sh.setLocalMatrix(shaderMatrix)
+            paint.shader = sh
+            fill(zero, top, drawRight, bottom, roundRight = true); canvas.drawPath(path, paint)
         } else if (shown < -0.05f) {
-            paint.shader = LinearGradient(zero, 0f, x0, 0f, intArrayOf(0x66000000 or (regen and 0xFFFFFF), regen), null, Shader.TileMode.CLAMP)
+            if (regenShader == null || regenZero != zero || regenX0 != x0) {
+                regenZero = zero; regenX0 = x0
+                regenShader = LinearGradient(zero, 0f, x0, 0f, intArrayOf(0x66000000 or (regen and 0xFFFFFF), regen), null, Shader.TileMode.CLAMP)
+            }
+            paint.shader = regenShader
             fill(minOf(end, zero - barH), top, zero, bottom, roundRight = false); canvas.drawPath(path, paint)
         }
         paint.shader = null
 
         // Dot at the end, with a halo
         if (kotlin.math.abs(shown) > 0.05f) {
-            val col = if (shown > 0f) (drawColor(context, shown, continuousKw, peakKw)) else regen
+            val col = if (shown > 0f) drawColorFor(shown) else regen
             val cy = (top + bottom) / 2f
             paint.color = col; paint.alpha = 70; canvas.drawCircle(end, cy, barH * 0.95f, paint)
             paint.alpha = 255; paint.color = 0xFFFFFFFF.toInt(); canvas.drawCircle(end, cy, barH * 0.42f, paint)
@@ -483,9 +585,9 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
         // Discreet markers: continuous power and 80 % of the maximum
         paint.color = tick; paint.alpha = 110
-        listOf(continuousKw, peakKw * 0.8f).filter { it < maxDrawKw }.forEach { k ->
-            val px = xFor(k); canvas.drawRect(px - d * 0.6f, top, px + d * 0.6f, bottom, paint)
-        }
+        if (continuousKw < maxDrawKw) { val px = xFor(continuousKw); canvas.drawRect(px - d * 0.6f, top, px + d * 0.6f, bottom, paint) }
+        val highMark = peakKw * 0.8f
+        if (highMark < maxDrawKw) { val px = xFor(highMark); canvas.drawRect(px - d * 0.6f, top, px + d * 0.6f, bottom, paint) }
         paint.alpha = 255
 
         // 0 marker and ticks
@@ -510,8 +612,10 @@ class PowerBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         if (kotlin.math.abs(xFor(kw) - xFor(shown)) > 0.5f || decaying) postInvalidateOnAnimation()
         else {
             shown = kw; lastFrame = 0L
-            val holdLeft = listOfNotNull((PEAK_HOLD_MS - (now - peakAt)).takeIf { peakUp }, (PEAK_HOLD_MS - (now - peakRegenAt)).takeIf { regenUp }).minOrNull()
-            if (holdLeft != null) postInvalidateDelayed(holdLeft.coerceAtLeast(16L))
+            val holdPeak = if (peakUp) PEAK_HOLD_MS - (now - peakAt) else Long.MAX_VALUE
+            val holdRegen = if (regenUp) PEAK_HOLD_MS - (now - peakRegenAt) else Long.MAX_VALUE
+            val holdLeft = minOf(holdPeak, holdRegen)
+            if (holdLeft != Long.MAX_VALUE) postInvalidateDelayed(holdLeft.coerceAtLeast(16L))
         }
     }
 }

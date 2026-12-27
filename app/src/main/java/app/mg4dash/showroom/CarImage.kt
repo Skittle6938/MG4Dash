@@ -203,7 +203,25 @@ class CarImage(context: Context) : View(context) {
         else image?.let { scheduleFeather(it) }
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null; job = null }
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null; job = null; glassJob = null }
+
+    private var glassJob: Job? = null
+
+    private fun scheduleGlassPreload(threeQuarter: Boolean, front: Float?, rear: Float?) {
+        val s = scope ?: return
+        if (glassJob?.isActive == true) return
+        lateinit var launched: Job
+        launched = s.launch(Dispatchers.IO) {
+            glass.preload(threeQuarter, front, rear)
+        }
+        glassJob = launched
+        launched.invokeOnCompletion { cause ->
+            if (cause == null) post {
+                if (glassJob === launched) glassJob = null
+                if (isAttachedToWindow) invalidate()
+            }
+        }
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -224,8 +242,11 @@ class CarImage(context: Context) : View(context) {
         previous?.let { if (t < 1f) drawCar(canvas, it, 1f - t) else previous = null }
         // The left windows going down in their doors, once the picture is settled
         val cfg = config
-        val windows = cfg != null && previous == null && !fadeIn && (windowFront != null || windowRear != null)
+        val wantsWindows = cfg != null && previous == null && !fadeIn && (windowFront != null || windowRear != null)
         val q = cfg?.view == PaintShop.View.Q34
+        val windows = wantsWindows && (scope == null || glass.isReady(q, windowFront, windowRear).also { ready ->
+            if (!ready) scheduleGlassPreload(q, windowFront, windowRear)
+        })
         val m = cfg?.let { PaintShop.meta(context).getValue(it.view) }
         if (windows && m != null) {
             // The car in its own layer, the open windows cut out of it: the cabin then the page seen through them
@@ -256,8 +277,9 @@ class CarImage(context: Context) : View(context) {
             val h = box.height()
             val layer = canvas.saveLayer(box.left, ground, box.right, ground + h * MIRROR_REACH, null)
             reflPaint.alpha = (alpha * 255 * MIRROR_ALPHA).toInt()
-            val m = Matrix().apply { setScale(box.width() / b.width, -box.height() / b.height); postTranslate(box.left, 2 * ground - box.top) }
-            canvas.drawBitmap(b, m, reflPaint)
+            mirrorMatrix.setScale(box.width() / b.width, -box.height() / b.height)
+            mirrorMatrix.postTranslate(box.left, 2 * ground - box.top)
+            canvas.drawBitmap(b, mirrorMatrix, reflPaint)
             mirrorCut = reflectedWheels?.cutMirrored(canvas, ground) == true
             if (mirrorShader == null || mirrorGround != ground || mirrorH != h) {
                 mirrorGround = ground
@@ -301,18 +323,22 @@ class CarImage(context: Context) : View(context) {
     /** The ground line under the wheels, in view pixels. */
     var groundY: Float? = null
 
+    private val mirrorMatrix = Matrix()
     private var mirrorGround = Float.NaN
     private var mirrorH = Float.NaN
     private var mirrorShader: LinearGradient? = null
 
-    private var floorKey: List<Any>? = null
+    private val floorBox = RectF()
+    private var floorW = -1; private var floorH = -1
+    private var floorView: PaintShop.View? = null
+    private var floorMetaW = -1; private var floorPaintHex = 0
     private var floorBitmap: Bitmap? = null
 
     /** The floor at this view's size, kept until the size, the car's place, the view or the paint changes. */
     private fun floorLayer(view: PaintShop.View, w: Int, paint: Int): Bitmap? {
-        val key = listOf(width, height, RectF(box), view, w, light, paint and 0xFFFFFF)
-        if (key != floorKey) {
-            floorKey = key
+        val hex = paint and 0xFFFFFF
+        if (width != floorW || height != floorH || box != floorBox || view != floorView || w != floorMetaW || hex != floorPaintHex) {
+            floorW = width; floorH = height; floorBox.set(box); floorView = view; floorMetaW = w; floorPaintHex = hex
             floorBitmap = CarFloor.layer(view, box, w, width, height, light, paint)
         }
         return floorBitmap

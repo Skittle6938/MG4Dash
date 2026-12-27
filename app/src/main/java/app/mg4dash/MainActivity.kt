@@ -279,6 +279,10 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     private fun openRequestedPage(intent: Intent?) {
+        if (intent?.action == app.mg4dash.radio.RadioBridgeClient.ACTION_OPEN_RADIO) {
+            if (!showPage(Dock.Page.RADIO)) app.mg4dash.radio.RadioBridgeClient.openStandalone(this)
+            return
+        }
         val name = intent?.getStringExtra(EXTRA_PAGE) ?: return
         val page = Dock.Page.entries.firstOrNull { it.name == name } ?: return
         if (!showPage(page)) launchStandalonePage(page)
@@ -1123,7 +1127,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onNewIntent(intent: Intent?) {
         if (closedForMaintenance) { super.onNewIntent(intent); return }
         super.onNewIntent(intent)
-        val wantsPage = intent?.getStringExtra(EXTRA_PAGE) != null
+        val wantsPage = intent?.getStringExtra(EXTRA_PAGE) != null ||
+            intent?.action == app.mg4dash.radio.RadioBridgeClient.ACTION_OPEN_RADIO
         // Home key or inline page routing: close open overlays, dialogs and edit mode
         if (intent?.hasCategory(Intent.CATEGORY_HOME) == true || wantsPage) {
             app.mg4dash.ui.ShortcutsPanel.closeAll()
@@ -2231,7 +2236,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 launch { LocationRepo.location.collect { renderLocation(it, CarBridge.state.value) } }
                 // DiAuto guidance: banner on the map (not on the shortcuts)
                 launch { app.mg4dash.map.NavRepo.nav.collect { n -> navBanner?.show(app.mg4dash.ui.NavBanner.shown(n, isShown(Card.MAP), prefs.mapGuidance)) } }
-                launch { while (true) { updatePower(); delay(1_000) } }
+                if (!simpleMode) launch { while (true) { updatePower(); delay(1_000) } }
                 launch {
                     while (true) {
                         if (isFinishing) return@launch
@@ -2298,7 +2303,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             Dock.Page.PHONE -> PhoneActivity::class.java
             Dock.Page.SETTINGS -> SettingsActivity::class.java
             Dock.Page.HOME -> MainActivity::class.java
-            Dock.Page.APPS -> null
+            Dock.Page.RADIO, Dock.Page.APPS -> null
         }
 
         internal fun openPage(activity: android.app.Activity, page: Dock.Page) {

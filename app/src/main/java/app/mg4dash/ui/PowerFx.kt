@@ -126,15 +126,19 @@ class PowerFx(private val context: Context) : Drawable() {
 
     private fun relayout() { val h = host; val b = hBar; val u = hUnder; if (h != null && b != null && u != null) place(h, b, u) }
 
+    private val locCard = IntArray(2)
+    private val locBar = IntArray(2)
+    private val locUnder = IntArray(2)
+
     private fun place(card: View, bar: PowerBar, under: View) {
         setBounds(0, 0, card.width, card.height)
-        val c = IntArray(2); card.getLocationInWindow(c)
-        val p = IntArray(2); bar.getLocationInWindow(p)
-        val u = IntArray(2); under.getLocationInWindow(u)
-        val bx = (p[0] - c[0]).toFloat(); val by = (p[1] - c[1]).toFloat()
+        card.getLocationInWindow(locCard)
+        bar.getLocationInWindow(locBar)
+        under.getLocationInWindow(locUnder)
+        val bx = (locBar[0] - locCard[0]).toFloat(); val by = (locBar[1] - locCard[1]).toFloat()
         barX0 = bx + bar.xAt(-bar.maxRegenKw); barZero = bx + bar.xAt(0f); barX1 = bx + bar.xAt(bar.maxDrawKw)
         barMax = bar.maxDrawKw; barY = by + bar.barCenterY()
-        badgeArea.set((u[0] - c[0]).toFloat(), (u[1] - c[1]).toFloat(), (u[0] - c[0] + under.width).toFloat(), (u[1] - c[1] + under.height).toFloat())
+        badgeArea.set((locUnder[0] - locCard[0]).toFloat(), (locUnder[1] - locCard[1]).toFloat(), (locUnder[0] - locCard[0] + under.width).toFloat(), (locUnder[1] - locCard[1] + under.height).toFloat())
         topInset = if (card.rootView === card) (card.rootWindowInsets?.systemWindowInsetTop ?: 0).toFloat() else 0f
     }
 
@@ -480,6 +484,8 @@ class PowerFx(private val context: Context) : Drawable() {
     }
     private val add = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
     private val src = Rect(0, 0, 64, 64)
+    private val flameGlowShader = LinearGradient(0f, 1f, 0f, 0.35f, intArrayOf(cDanger, 0), null, Shader.TileMode.CLAMP)
+    private val flameGlowMatrix = android.graphics.Matrix()
 
     private fun drawFlameScene(c: Canvas, now: Long, dt: Float) {
         val b = bounds
@@ -487,9 +493,13 @@ class PowerFx(private val context: Context) : Drawable() {
         val burst = ((900 - (now - eventAt)) / 900f).coerceIn(0f, 1f)   // burst at the start and at each record
         val power = (heat + burst * 0.6f).coerceAtMost(1.4f)
         // Bottom glow and glowing edge
-        paint.shader = LinearGradient(0f, b.bottom.toFloat(), 0f, b.top + b.height() * 0.35f,
-            intArrayOf(cDanger and 0x00FFFFFF or ((110 * power.coerceAtMost(1f)).toInt() shl 24), 0), null, Shader.TileMode.CLAMP)
-        c.drawRect(b, paint); paint.shader = null
+        val glowH = b.height().toFloat().coerceAtLeast(1f)
+        flameGlowMatrix.setScale(1f, glowH)
+        flameGlowMatrix.postTranslate(0f, b.top.toFloat())
+        flameGlowShader.setLocalMatrix(flameGlowMatrix)
+        paint.shader = flameGlowShader
+        paint.alpha = (110 * power.coerceAtMost(1f)).toInt()
+        c.drawRect(b, paint); paint.shader = null; paint.alpha = 255
         val pulse = 0.75f + 0.25f * sin(now / 180.0).toFloat()
         r.set(b); r.inset(1.5f * d, 1.5f * d)
         stroke.color = cHeat; stroke.alpha = (90 * pulse * power.coerceAtMost(1f)).toInt(); stroke.strokeWidth = 9 * d; c.drawRoundRect(r, corner, corner, stroke)

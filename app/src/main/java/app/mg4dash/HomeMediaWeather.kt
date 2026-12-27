@@ -31,8 +31,21 @@ internal fun MainActivity.wireMedia() {
     b.mediaInfo.setOnClickListener {
         if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
         when (val t = MediaHub.tapTarget()) {
-            is MediaHub.Tap.Open -> Apps.open(this, t.cn, "Media")
-            MediaHub.Tap.Radio -> Apps.open(this, Apps.RADIO, "Radio")
+            is MediaHub.Tap.Open -> {
+                if (t.cn.packageName == app.mg4dash.radio.RadioBridgeClient.RADIO_PACKAGE &&
+                    app.mg4dash.radio.RadioBridgeClient.isIntegrated(this) &&
+                    showPage(app.mg4dash.ui.Dock.Page.RADIO)) {
+                    return@setOnClickListener
+                }
+                Apps.open(this, t.cn, "Media")
+            }
+            MediaHub.Tap.Radio -> {
+                if (app.mg4dash.radio.RadioBridgeClient.isIntegrated(this) &&
+                    showPage(app.mg4dash.ui.Dock.Page.RADIO)) {
+                    return@setOnClickListener
+                }
+                Apps.open(this, Apps.RADIO, "Radio")
+            }
             MediaHub.Tap.Web -> showWebPage()
             MediaHub.Tap.Nothing -> app.mg4dash.system.Log.i("Media", "media card touched: no app to open for this source")
         }

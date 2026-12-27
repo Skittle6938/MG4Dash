@@ -131,11 +131,13 @@ internal class PageDeck(
         private fun wantsSimple(prefs: Prefs, page: Dock.Page): Boolean = when (page) {
             Dock.Page.VEHICLE, Dock.Page.ENERGY, Dock.Page.CLIMATE, Dock.Page.PHONE ->
                 prefs.simpleLayout(layoutChoice(prefs, page))
+            Dock.Page.RADIO -> true
             else -> false
         }
 
         /** True when [page] can be hosted inline inside MainActivity's current dock orientation and display scale. */
         fun canHostInline(activity: AppCompatActivity, page: Dock.Page): Boolean {
+            if (page == Dock.Page.RADIO) return app.mg4dash.radio.RadioBridgeClient.isIntegrated(activity)
             if (page !in setOf(Dock.Page.VEHICLE, Dock.Page.ENERGY, Dock.Page.CLIMATE, Dock.Page.PHONE)) return false
             val prefs = Prefs(activity)
             val simple = wantsSimple(prefs, page)
@@ -285,6 +287,7 @@ internal class PageDeck(
             Dock.Page.ENERGY -> EnergyPage(host)
             Dock.Page.CLIMATE -> ClimatePage(host)
             Dock.Page.PHONE -> PhonePage(host)
+            Dock.Page.RADIO -> app.mg4dash.radio.RadioPage(host)
             else -> error("Unsupported inline page: $page")
         }
 
@@ -315,11 +318,11 @@ internal class PageDeck(
         if (currentPage == Dock.Page.HOME) return
         val page = currentPage
         val slot = slots[page] ?: return
+        if (!canHostInline(activity, page)) {
+            show(Dock.Page.HOME, forceResumed = true)
+            return
+        }
         if (isStale(slot)) {
-            if (!canHostInline(activity, page)) {
-                show(Dock.Page.HOME, forceResumed = true)
-                return
-            }
             destroySlot(page)
             val rebuilt = buildSlot(page)
             slots[page] = rebuilt

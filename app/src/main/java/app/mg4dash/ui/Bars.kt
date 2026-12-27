@@ -13,6 +13,9 @@ import app.mg4dash.R
  * Bars in the style of the power bar (issue #29, mockup): thin rounded rail, gradient
  * fill, white dot with a halo at the end, discreet markers and ticks under the bar.
  */
+private val QUARTER_PCTS = floatArrayOf(25f, 50f, 75f)
+private val QUARTER_FRACS = floatArrayOf(0.25f, 0.5f, 0.75f)
+
 private class BarStyle(v: View) {
     val d = v.resources.displayMetrics.density
     val sp = v.resources.displayMetrics.scaledDensity
@@ -47,6 +50,7 @@ class SocBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     var smallSp = 11f; set(v) { field = v; invalidate() }
     var tickSp = 12f; set(v) { field = v; invalidate() }
     private val s = BarStyle(this)
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * s.d }
 
     /** Bubble above ([below] = false, tip down) or under the bar ([below] = true, tip up). */
     private fun bubble(c: Canvas, cx: Float, anchor: Float, label: String, sizeSp: Float, fill: Int, textColor: Int, stroke: Int?, below: Boolean = false, gap: Float = 6f) {
@@ -66,8 +70,8 @@ class SocBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         s.path.close()
         c.drawPath(s.path, s.paint)
         if (stroke != null) {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * s.d; color = stroke }
-            c.drawRoundRect(s.rect, 8 * s.d, 8 * s.d, p)
+            strokePaint.color = stroke
+            c.drawRoundRect(s.rect, 8 * s.d, 8 * s.d, strokePaint)
         }
         s.text.color = textColor
         c.drawText(label, s.rect.centerX(), s.rect.centerY() - (s.text.descent() + s.text.ascent()) / 2f, s.text)
@@ -97,7 +101,7 @@ class SocBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         s.rect.set(x0, top, maxOf(end, x0 + barH), bottom); c.drawRoundRect(s.rect, barH / 2, barH / 2, s.paint)
         // 25 / 50 / 75 % markers
         s.paint.color = s.tick; s.paint.alpha = 110
-        listOf(25f, 50f, 75f).forEach { p -> c.drawRect(x(p) - 0.6f * d, top, x(p) + 0.6f * d, bottom, s.paint) }
+        for (p in QUARTER_PCTS) c.drawRect(x(p) - 0.6f * d, top, x(p) + 0.6f * d, bottom, s.paint)
         s.paint.alpha = 255
         // Trip start: line above the bar + discreet bubble
         if (start != null && start > soc + 0.5f) {
@@ -176,7 +180,7 @@ class QuotaBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         s.rect.set(x0, top, maxOf(end, x0 + barH), bottom); c.drawRoundRect(s.rect, barH / 2, barH / 2, s.paint)
         // 25 / 50 / 75 % markers
         s.paint.color = s.tick; s.paint.alpha = 110
-        listOf(0.25f, 0.5f, 0.75f).forEach { p -> val px = x0 + (x1 - x0) * p; c.drawRect(px - 0.6f * d, top, px + 0.6f * d, bottom, s.paint) }
+        for (p in QUARTER_FRACS) { val px = x0 + (x1 - x0) * p; c.drawRect(px - 0.6f * d, top, px + 0.6f * d, bottom, s.paint) }
         s.paint.alpha = 255
         // Where the labels go: the amount above, the threshold below; MG's limit above if free, otherwise below
         val curLabel = du.format(context, used)

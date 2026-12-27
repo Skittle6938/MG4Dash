@@ -30,9 +30,10 @@ class AirFlow(context: Context) : View(context) {
     /** 0: off (nothing drawn), up to 1 at full fan. */
     var power = 0f
     var defrost = false
+    private val addXfer = PorterDuffXfermode(PorterDuff.Mode.ADD)
     /** Day photo: drawn in normal blending with deeper colours (additive turned white on the light picture). */
     var day = false
-        set(v) { field = v; val x = if (v) null else PorterDuffXfermode(PorterDuff.Mode.ADD); fill.xfermode = x; stroke.xfermode = x }
+        set(v) { field = v; val x = if (v) null else addXfer; fill.xfermode = x; stroke.xfermode = x }
     var face = false
     var feet = false
     var screen = false
@@ -40,8 +41,8 @@ class AirFlow(context: Context) : View(context) {
     private class Line(val path: Path, val core: Path, val ax: Float, val ay: Float, val bx: Float, val by: Float, val v: Float, val ph: Float)
 
     private val lines = mapOf("face" to ArrayList<Line>(), "screen" to ArrayList(), "feet" to ArrayList())
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND; xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = addXfer }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND; xfermode = addXfer }
     private val start = android.os.SystemClock.uptimeMillis()
     // Reused each frame (26/11: the page was slow; fewer allocations per frame)
     private val colsBuf = IntArray(N + 1); private val whitesBuf = IntArray(N + 1); private val posBuf = FloatArray(N + 1)
@@ -96,39 +97,55 @@ class AirFlow(context: Context) : View(context) {
     // gradients each frame): a picture at [RES] of the view's size, two buffers, laid on the page in one go ──
     private var worker: android.os.HandlerThread? = null
     private var handler: android.os.Handler? = null
+    private var session: Session? = null
+    private val renderLock = Any()
     private val buffers = arrayOfNulls<android.graphics.Bitmap>(2)
+    private val canvases = arrayOfNulls<Canvas>(2)
     @Volatile private var front: android.graphics.Bitmap? = null
-    @Volatile private var running = false
     private val layPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val dst = android.graphics.Rect()
 
-    private val frame = object : Runnable {
+    private inner class Session(private val h: android.os.Handler) : Runnable {
+        @Volatile var active = true
         override fun run() {
-            if (!running) return
+            if (!active) return
             val t0 = android.os.SystemClock.uptimeMillis()
-            val w = (width * RES).toInt(); val h = (height * RES).toInt()
-            if (power > 0f && w > 0 && h > 0) {
-                val i = if (front === buffers[0]) 1 else 0
-                val b = buffers[i]?.takeIf { it.width == w && it.height == h } ?: android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { buffers[i] = it }
-                b.eraseColor(0)
-                render(Canvas(b), w, h)
-                front = b
-                postInvalidate()
-            } else if (front != null) { front = null; postInvalidate() }
-            handler?.postDelayed(this, (40L - (android.os.SystemClock.uptimeMillis() - t0)).coerceAtLeast(5L))
+            synchronized(renderLock) {
+                if (!active) return
+                val w = (width * RES).toInt(); val ht = (height * RES).toInt()
+                if (power > 0f && w > 0 && ht > 0) {
+                    val i = if (front === buffers[0]) 1 else 0
+                    var b = buffers[i]
+                    var c = canvases[i]
+                    if (b == null || b.width != w || b.height != ht || c == null) {
+                        b = android.graphics.Bitmap.createBitmap(w, ht, android.graphics.Bitmap.Config.ARGB_8888)
+                        c = Canvas(b)
+                        buffers[i] = b
+                        canvases[i] = c
+                    }
+                    b.eraseColor(0)
+                    render(c, w, ht)
+                    front = b
+                    postInvalidate()
+                } else if (front != null) { front = null; postInvalidate() }
+            }
+            if (active) h.postDelayed(this, (40L - (android.os.SystemClock.uptimeMillis() - t0)).coerceAtLeast(5L))
         }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        worker = android.os.HandlerThread("airflow").also { it.start(); handler = android.os.Handler(it.looper) }
-        running = true
-        handler?.post(frame)
+        val ht = android.os.HandlerThread("airflow").also { it.start() }
+        val h = android.os.Handler(ht.looper)
+        val s = Session(h)
+        worker = ht; handler = h; session = s
+        h.post(s)
     }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        running = false
+        session?.let { s -> s.active = false; handler?.removeCallbacks(s) }
+        session = null
         worker?.quitSafely(); worker = null; handler = null
     }
 
@@ -136,7 +153,7 @@ class AirFlow(context: Context) : View(context) {
         super.onDraw(canvas)
         val b = front ?: return
         // Night: added to the picture as the streams were; day: laid over it
-        layPaint.xfermode = if (day) null else PorterDuffXfermode(PorterDuff.Mode.ADD)
+        layPaint.xfermode = if (day) null else addXfer
         dst.set(0, 0, width, height)
         canvas.drawBitmap(b, null, dst, layPaint)
     }
@@ -156,8 +173,8 @@ class AirFlow(context: Context) : View(context) {
         } else colour(tone, day)
         val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
         val sp = .14f + .42f * power
-        for ((k, on) in listOf("screen" to screen, "face" to face, "feet" to feet)) {
-            if (!on) continue
+        for (zi in 0 until 3) {
+            val k = when (zi) { 0 -> if (screen) "screen" else continue; 1 -> if (face) "face" else continue; else -> if (feet) "feet" else continue }
             val boost = if (k == "screen") (if (defrost) 1.5f else 1.15f) else 1f
             val a0 = (.3f + .7f * power) * boost
             for (gl in GLOW.getValue(k)) {

@@ -84,7 +84,10 @@ open class LauncherApp : Application() {
         // Audit A1: no sign of life here, no home is drawn (the rescue took it for a repaired home, SAIC home in front)
         "rescue" -> app.mg4dash.system.Rescue.start(this)
         // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
-        "radio dash off" -> { if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }
+        "radio dash off" -> if (app.mg4dash.system.Maintenance.on(this)) {
+            app.mg4dash.radio.RadioBridgeClient.setIntegratedFlag(this, false)
+            if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this)
+        }
         // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
         "popup overlay off" -> {
@@ -147,7 +150,10 @@ open class LauncherApp : Application() {
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
                 val pkg = i.data?.schemeSpecificPart
-                if (pkg == app.mg4dash.system.RadioDashUpdater.PKG) app.mg4dash.system.RadioDashUpdater.invalidateCache()
+                if (pkg == app.mg4dash.system.RadioDashUpdater.PKG) {
+                    app.mg4dash.system.RadioDashUpdater.invalidateCache()
+                    app.mg4dash.radio.RadioBridgeClient.onRadioPackageChanged(c)
+                }
                 if (pkg == app.mg4dash.system.WebEngine.PKG) app.mg4dash.system.WebEngine.invalidateCache()
                 if (!BuildConfig.MOCK && pkg != c.packageName)
                     Thread({ app.mg4dash.system.BootScreenGuard.apply(c, "$pkg ${i.action?.substringAfterLast('.')}") }, "boot-screen").start()
@@ -206,6 +212,7 @@ open class LauncherApp : Application() {
         app.mg4dash.energy.EnergyLogger.start(this)
         app.mg4dash.energy.ChargeLog.start(this)
         MediaHub.start(this)
+        app.mg4dash.radio.RadioBridgeClient.start(this)
         if (soundRequestedFromHome) {
             soundRequestedFromHome = false
             app.mg4dash.sound.SoundTrigger.onBootOrAppStart(this)

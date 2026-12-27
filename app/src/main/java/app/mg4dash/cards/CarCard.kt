@@ -401,10 +401,13 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
 
     // ── Life ──
 
+    private var liveScope: kotlinx.coroutines.CoroutineScope? = null
+
     override fun shown(on: Boolean) {
-        if (!on) { live.set(false) {}; plug.stop(); motion.stop(); return }
+        if (!on) { liveScope = null; live.set(false) {}; plug.stop(); motion.stop(); return }
         readOptions()
         live.set(true) {
+            liveScope = this
             launch { CarBridge.state.collect { render(it) } }
             launch { while (true) { readOpenings(); delay(1_000) } }
             launch { while (true) { readTyres(); delay(5_000) } }
@@ -440,7 +443,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         plugText.setTextColor(plugColor(m, light))
     }
 
-    private fun readPowerSoon() { if (mode != null && live.running) kotlinx.coroutines.MainScope().launch { readPower() } }
+    private fun readPowerSoon() { if (mode != null && live.running) liveScope?.launch { readPower() } }
 
     /** The battery's power as on the Energy page: pack voltage × current. */
     private suspend fun readPower() {

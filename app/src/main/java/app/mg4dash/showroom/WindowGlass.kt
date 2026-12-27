@@ -23,13 +23,20 @@ class WindowGlass(private val context: Context) {
      * `*_winin_night` dark), the page showing where it is see-through (the far side's tinted windows).
      */
     private val light = app.mg4dash.ui.Themes.isLight(context)
+    private val decodeLock = Any()
     private val interiors = HashMap<Boolean, Bitmap?>()
 
     /** The cabin layer of the view, and where it goes in the picture. */
-    private fun interior(threeQuarter: Boolean): Bitmap? = interiors.getOrPut(threeQuarter) {
+    private fun interior(threeQuarter: Boolean): Bitmap? {
+        synchronized(decodeLock) {
+            if (interiors.containsKey(threeQuarter)) return interiors[threeQuarter]
+        }
         val name = "${if (threeQuarter) "q" else "s"}_winin_${if (light) "day" else "night"}"
-        try { context.assets.open("showroom/$name.png").use { BitmapFactory.decodeStream(it) } }
+        val decoded = try { context.assets.open("showroom/$name.png").use { BitmapFactory.decodeStream(it) } }
         catch (e: Exception) { android.util.Log.w("MG4L.Showroom", "window interior $name: ${e.message}"); null }
+        synchronized(decodeLock) {
+            return interiors.getOrPut(threeQuarter) { decoded }
+        }
     }
     /** A window's mask: its crop, where the crop starts in the picture, and the height of the window's box. */
     private class Mask(val bitmap: Bitmap, val x: Int, val y: Int, val boxH: Int)
@@ -49,12 +56,44 @@ class WindowGlass(private val context: Context) {
     private val tint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) }
     private val dst = RectF()
 
-    private fun mask(name: String): Mask? = masks.getOrPut(name) {
-        val box = BOXES[name] ?: return@getOrPut null
-        try {
+    private fun mask(name: String): Mask? {
+        synchronized(decodeLock) {
+            if (masks.containsKey(name)) return masks[name]
+        }
+        val box = BOXES[name] ?: run {
+            synchronized(decodeLock) { masks[name] = null }
+            return null
+        }
+        val decoded = try {
             context.assets.open("showroom/$name.webp").use { BitmapFactory.decodeStream(it) }
                 ?.let { Mask(it, box[0] - MARGIN, box[1] - MARGIN, box[3] - box[1]) }
         } catch (e: Exception) { android.util.Log.w("MG4L.Showroom", "window mask $name: ${e.message}"); null }
+        synchronized(decodeLock) {
+            return masks.getOrPut(name) { decoded }
+        }
+    }
+
+    /** True when the interior and masks needed for this frame are already decoded in memory. */
+    fun isReady(threeQuarter: Boolean, front: Float?, rear: Float?): Boolean {
+        val showF = shown(front); val showR = shown(rear)
+        if (!showF && !showR) return true
+        val p = if (threeQuarter) "q" else "s"
+        synchronized(decodeLock) {
+            if (!interiors.containsKey(threeQuarter)) return false
+            if (showF && !masks.containsKey("${p}_win_f")) return false
+            if (showR && !masks.containsKey("${p}_win_r")) return false
+            return true
+        }
+    }
+
+    /** Decodes the interior and masks needed for [threeQuarter] off the main thread. */
+    fun preload(threeQuarter: Boolean, front: Float?, rear: Float?) {
+        val showF = shown(front); val showR = shown(rear)
+        if (!showF && !showR) return
+        val p = if (threeQuarter) "q" else "s"
+        interior(threeQuarter)
+        if (showF) mask("${p}_win_f")
+        if (showR) mask("${p}_win_r")
     }
 
     /**

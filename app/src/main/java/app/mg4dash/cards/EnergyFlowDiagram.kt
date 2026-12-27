@@ -40,6 +40,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
     var tyres: List<Tyre>? = null
         set(value) { if (field != value) { field = value; placed = null; invalidate() } }
 
+    private val prefs = Prefs(context)
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private fun colour(id: Int) = Themes.color(context, id)
     private val light = Themes.isLight(context)
@@ -66,8 +67,7 @@ internal class EnergyFlowDiagram(context: Context) : View(context) {
         EnergyFlow.REGEN, EnergyFlow.CHARGE -> green
         EnergyFlow.V2L -> amber
         EnergyFlow.AWD, EnergyFlow.REAR -> {
-            val p = Prefs(context)
-            PowerBar.drawColor(context, frame.kw ?: 0f, PowerBar.continuousFor(p.batteryModel, p.xpower), PowerBar.peakFor(p.batteryModel, p.xpower))
+            PowerBar.drawColor(context, frame.kw ?: 0f, PowerBar.continuousFor(prefs.batteryModel, prefs.xpower), PowerBar.peakFor(prefs.batteryModel, prefs.xpower))
         }
         else -> colour(R.color.text_sub)
     }

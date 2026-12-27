@@ -218,7 +218,15 @@ internal class EnergyFlowCard(context: Context) : FrameLayout(context), HomeCard
                 }
             }
             // Age the flow and pack readings even if a property call is stalled.
-            launch { while (isActive) { delay(400); update() } }
+            launch {
+                while (isActive) {
+                    val m = last?.mode
+                    val hasFreshSample = sample?.fresh(android.os.SystemClock.elapsedRealtime()) != null
+                    val idle = (m == null || (!m.animates && !hasFreshSample)) && last?.kw == null
+                    delay(if (idle) 1_500L else 400L)
+                    update()
+                }
+            }
         }
     }
 
