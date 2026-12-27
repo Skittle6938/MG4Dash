@@ -108,6 +108,22 @@ class ChargeLimitTest : ChargeLimitBase() {
         assertEquals(90, prefs.chargeLimit)
     }
 
+    @Test fun updatesIncrementWhenPrefsOutOfSyncWithKnown() {
+        ChargeLimit.shown(c, 80)
+        assertEquals(80, ChargeLimit.known.value)
+        assertEquals(80, prefs.chargeLimit)
+        val before = ChargeLimit.updates.value
+        // Simulate prefs cleared/changed while StateFlow `known` still holds 80
+        prefs.chargeLimit = 100
+        ChargeLimit.shown(c, 80)
+        assertEquals(80, ChargeLimit.known.value)
+        assertEquals(80, prefs.chargeLimit)
+        assertEquals(before + 1L, ChargeLimit.updates.value)
+        // Re-reading the exact same synced value does not emit an extra update
+        ChargeLimit.shown(c, 80)
+        assertEquals(before + 1L, ChargeLimit.updates.value)
+    }
+
     @Test fun saidInTheCompatibilityReport() {
         battery(51); assertEquals("offered false, car 100 %", ChargeLimit.report(c))
         battery(64); car(80); assertEquals("offered true, car 80 %", ChargeLimit.report(c))

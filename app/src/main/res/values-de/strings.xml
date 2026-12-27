@@ -2112,4 +2112,9 @@
     <string name="st_layout_radio">Radio</string>
     <string name="st_dock_long_press">Langer Druck auf Menüleistentasten</string>
     <string name="st_dock_long_press_desc">Ein langer Druck öffnet den Originalbildschirm des Autos, die App-Liste oder die Android-Auto-Auswahl. Deaktivieren Sie diese Option, um die Seite sofort beim Berühren zu wechseln – noch schneller.</string>
+    <string name="wc_kind_empty">Leer</string>
+    <string name="wc_place_empty">Bleibt leer für den Hintergrund</string>
+    <string name="wc_empty_title">Leerer Platz</string>
+    <string name="wc_empty_help">Hier wird keine Karte angezeigt, sodass der Hintergrund sichtbar bleibt.</string>
+    <string name="wc_keep_one_slot">Mindestens einen Platz belegt lassen</string>
 </resources>

@@ -528,6 +528,8 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         val out = unavailable()
         val config = HomeSlots.load(prefs, slotLayout, out)
         HomeSlots.save(prefs, config)
+        // Restore any card padding reserved for the connection bar before hostWeb/hostMap swap panel views or f.cards changes (#267)
+        connFrame?.let { reserveConnections(it, false); connFrame = null }
         hostWeb()
         hostMap()
         frames.values.forEach { f ->
@@ -540,6 +542,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         frames.values.forEach { f ->
             when (f.fill) {
                 HomeSlots.Fill.Media -> want[mediaPanel] = f
+                HomeSlots.Fill.Empty -> Unit
                 is HomeSlots.Fill.Cards -> f.cards.forEach { c -> panels[c]?.let { want[it] = f } }
             }
         }

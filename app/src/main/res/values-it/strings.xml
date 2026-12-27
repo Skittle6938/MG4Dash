@@ -2112,4 +2112,9 @@
     <string name="st_layout_radio">Radio</string>
     <string name="st_dock_long_press">Pressione lunga sui pulsanti del menu</string>
     <string name="st_dock_long_press_desc">Una pressione lunga apre la schermata originale dell\'auto, l\'elenco delle app o la scelta di Android Auto. Disattiva questa opzione per cambiare pagina appena il dito tocca il pulsante, ancora più rapidamente.</string>
+    <string name="wc_kind_empty">Vuoto</string>
+    <string name="wc_place_empty">Lasciato vuoto per mostrare lo sfondo</string>
+    <string name="wc_empty_title">Spazio vuoto</string>
+    <string name="wc_empty_help">Nessuna scheda viene mostrata qui, lasciando visibile lo sfondo.</string>
+    <string name="wc_keep_one_slot">Lascia almeno uno spazio occupato</string>
 </resources>

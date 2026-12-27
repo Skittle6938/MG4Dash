@@ -249,23 +249,50 @@ object Fullscreen {
         logBars(a, why, delayMs = 1_500L)
     }
 
+    private val pageHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private var pendingPageCheck: Runnable? = null
+    private var pageSeq = 0L
+
     /** SAIC's climate page just closed by MG4Dash: once it is gone and home has the focus back, the bars hidden again. */
-    fun afterSaicPage(why: String) {
+    fun afterSaicPage(why: String, delayMs: Long = AFTER_PAGE_MS) {
         val a = home?.get() ?: return
         val decor = a.window.decorView
+        val seq = ++pageSeq
+        pendingPageCheck?.let { pageHandler.removeCallbacks(it) }
+        pendingPageCheck = null
+        if (a.isFinishing || a.isDestroyed || !decor.isAttachedToWindow) return
+        val actRef = java.lang.ref.WeakReference(a)
+        fun clear() { if (pageSeq == seq) pendingPageCheck = null }
         fun check(waited: Long) {
-            if (a.isFinishing || a.isDestroyed) return
-            if (waited == 0L) logBars(a, why)
-            if (!redoWanted(a)) return
-            when (pageStep(a.hasWindowFocus(), waited)) {
-                PageStep.REDO -> { Log.i("Bars", "$why: SAIC bars hidden again${if (waited > 0) " (focus back after ${waited + AFTER_PAGE_MS} ms)" else ""}"); force(a) }
-                PageStep.WAIT -> decor.postDelayed({ check(waited + FOCUS_POLL_MS) }, FOCUS_POLL_MS)
-                PageStep.GIVE_UP -> Log.i("Bars", "$why: home without the focus, bars left")
+            if (pageSeq != seq) return
+            val act = actRef.get()
+            if (act == null || act.isFinishing || act.isDestroyed) { clear(); return }
+            val d = act.window.decorView
+            if (!d.isAttachedToWindow) { clear(); return }
+            if (waited == 0L) {
+                logBars(act, why)
+                // Read only (#215): is SAIC's dock still there a while after the page?
+                logBars(act, "$why +${AFTER_PAGE_LOOK_MS / 1000} s", delayMs = AFTER_PAGE_LOOK_MS)
+            }
+            if (!redoWanted(act)) { clear(); return }
+            when (pageStep(act.hasWindowFocus(), waited)) {
+                PageStep.REDO -> {
+                    clear()
+                    val total = waited + if (delayMs > 0L) delayMs else AFTER_PAGE_MS
+                    Log.i("Bars", "$why: SAIC bars hidden again${if (waited > 0) " (focus back after $total ms)" else ""}")
+                    force(act)
+                }
+                PageStep.WAIT -> {
+                    val next = Runnable { check(waited + FOCUS_POLL_MS) }
+                    pendingPageCheck = next
+                    pageHandler.postDelayed(next, FOCUS_POLL_MS)
+                }
+                PageStep.GIVE_UP -> { clear(); Log.i("Bars", "$why: home without the focus, bars left") }
             }
         }
-        decor.postDelayed({ check(0L) }, AFTER_PAGE_MS)
-        // Read only (#215): is SAIC's dock still there a while after the page?
-        logBars(a, "$why +${AFTER_PAGE_LOOK_MS / 1000} s", delayMs = AFTER_PAGE_LOOK_MS)
+        val first = Runnable { check(0L) }
+        pendingPageCheck = first
+        if (delayMs <= 0L) first.run() else pageHandler.postDelayed(first, delayMs)
     }
 
     /** As [restore], without asking Android whether the bars are shown (on these firmwares it does not say). */

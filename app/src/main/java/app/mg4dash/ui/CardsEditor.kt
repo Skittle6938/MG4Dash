@@ -229,6 +229,8 @@ object CardsEditor {
                 HomeSlots.Refusal.ONLY_CARD_THERE -> Toasts.show(context, R.string.wc_keep_one_there, long = true)
                 HomeSlots.Refusal.TOO_BIG -> Toasts.show(context, R.string.wc_too_big, long = true)
                 HomeSlots.Refusal.MEDIA_ALONE -> Toasts.show(context, R.string.wc_media_alone)
+                HomeSlots.Refusal.EMPTY_SLOT -> Toasts.show(context, R.string.wc_place_empty)
+                HomeSlots.Refusal.KEEP_ONE_SLOT -> Toasts.show(context, R.string.wc_keep_one_slot)
                 null -> {
                     // The Speed cameras card put in a place: useless with its alerter off
                     if (Card.RADAR in ch.config.placed() && Card.RADAR !in config.placed()) app.mg4dash.radar.RadarWarner.set(context, true)
@@ -271,6 +273,7 @@ object CardsEditor {
             val size = t.slot.size
             val here = c.fill(id)
             val media = here == HomeSlots.Fill.Media
+            val empty = here == HomeSlots.Fill.Empty
             val cards = (here as? HomeSlots.Fill.Cards)?.cards.orEmpty()
             val wide = large(size)
             val inner = ((t.view.width - dp(32)) / d).toInt()
@@ -285,24 +288,34 @@ object CardsEditor {
             titles.addView(TextView(context).apply {
                 text = when {
                     media -> context.getString(R.string.wc_place_media)
+                    empty -> context.getString(R.string.wc_place_empty)
                     wide -> context.getString(R.string.wc_place_hint)
                     cards.size <= 1 -> context.getString(R.string.wc_place_one)
                     else -> context.getString(R.string.wc_place_n, cards.size)
                 }
-                setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); maxLines = 3; ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(12) })
             if (HomeSlots.mediaFits(size)) {
-                header.addView(segmented(listOf(context.getString(R.string.wc_kind_cards), context.getString(R.string.wc_kind_media)), if (media) 1 else 0, fill = false) { i ->
-                    if ((i == 1) != media) change(HomeSlots.setKind(config, id, if (i == 1) HomeSlots.Kind.MEDIA else HomeSlots.Kind.CARDS, unavailable))
+                val labels = listOf(context.getString(R.string.wc_kind_cards), context.getString(R.string.wc_kind_media), context.getString(R.string.wc_kind_empty))
+                val kinds = listOf(HomeSlots.Kind.CARDS, HomeSlots.Kind.MEDIA, HomeSlots.Kind.EMPTY)
+                val selected = when { media -> 1; empty -> 2; else -> 0 }
+                header.addView(segmented(labels, selected, fill = false) { i ->
+                    if (i != selected) change(HomeSlots.setKind(config, id, kinds[i], unavailable))
                 }, LinearLayout.LayoutParams(-2, dp(50)))
             } else {
-                header.addView(View(context).apply { background = glyph(id, accent, sub) }, LinearLayout.LayoutParams(dp(34), dp(18)))
+                val labels = listOf(context.getString(R.string.wc_kind_cards), context.getString(R.string.wc_kind_empty))
+                val kinds = listOf(HomeSlots.Kind.CARDS, HomeSlots.Kind.EMPTY)
+                val selected = if (empty) 1 else 0
+                header.addView(segmented(labels, selected, fill = false) { i ->
+                    if (i != selected) change(HomeSlots.setKind(config, id, kinds[i], unavailable))
+                }, LinearLayout.LayoutParams(-2, dp(50)))
             }
             box.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
             val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             if (media) column.addView(mediaBlock(), LinearLayout.LayoutParams(-1, dp(140)))
+            else if (empty) column.addView(emptyBlock(), LinearLayout.LayoutParams(-1, -2))
             else {
                 // Only the cards that suit this place (owner's choice): the list stays short
                 val offered = Card.entries.filter { it !in unavailable && HomeSlots.fits(it, size) }
@@ -362,7 +375,7 @@ object CardsEditor {
                 })
             }
             // The connection bar: here (one place at a time); switched off where it is, hidden
-            connections?.let { conn ->
+            if (!empty) connections?.let { conn ->
                 val on = conn.host() == id
                 val fits = HomeSlots.canHoldConnections(c, id)
                 val sw = SwitchView(context).apply { this.on = on; alpha = if (fits) 1f else 0.4f }
@@ -440,6 +453,25 @@ object CardsEditor {
             }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18) })
         }
 
+        /** Empty place chosen: no card shown, leaving the background visible. */
+        private fun emptyBlock() = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = rounded(14, raised); setPadding(dp(20), dp(12), dp(20), dp(12))
+            minimumHeight = dp(96)
+            addView(FrameLayout(context).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tint); edge(context, line15, accent) }
+                addView(View(context).apply { background = DashedBox(onTint, d) }, LayoutParams(dp(38), dp(26), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(64), dp(64)))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(context).apply { text = context.getString(R.string.wc_empty_title); setTextColor(ink); typeface = MEDIUM; setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f) })
+                addView(TextView(context).apply {
+                    text = context.getString(R.string.wc_empty_help); setTextColor(sub); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    maxLines = 3; ellipsize = TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(18) })
+        }
+
         /** An option: its name small above, its control below; touched anywhere when [onClick] is given. */
         private fun option(label: String, control: View, onClick: (() -> Unit)? = null) = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -471,7 +503,7 @@ object CardsEditor {
                 addView(TextView(context).apply {
                     text = l; setTextColor(if (on) onTint else sub); typeface = MEDIUM
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-                    setPadding(dp(12), 0, dp(12), 0)
+                    setPadding(dp(if (labels.size > 2) 10 else 12), 0, dp(if (labels.size > 2) 10 else 12), 0)
                     if (on) background = rounded(9, tint, accent)
                     setOnClickListener { onPick(i) }
                 }, LinearLayout.LayoutParams(if (fill) 0 else -2, -1, if (fill) 1f else 0f).apply { if (i > 0) leftMargin = dp(2) })
@@ -543,6 +575,25 @@ object CardsEditor {
             dlg = Windows.show(activity, activity.getString(R.string.wc_web_address), box, widthDp = 900,
                 buttons = listOf(Rows.actionButton(activity, activity.getString(android.R.string.ok)) { ok() }))
             CarKeyboard.attachInDialog(input, dlg, box, onDone = { ok() })
+    }
+
+    /** Dashed rounded rectangle drawn inside the Empty place badge. */
+    private class DashedBox(color: Int, private val d: Float) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f * d
+            this.color = color
+            pathEffect = android.graphics.DashPathEffect(floatArrayOf(5f * d, 4f * d), 0f)
+        }
+        private val r = RectF()
+        override fun draw(c: Canvas) {
+            val h = p.strokeWidth
+            r.set(bounds.left + h, bounds.top + h, bounds.right - h, bounds.bottom - h)
+            c.drawRoundRect(r, 4f * d, 4f * d, p)
+        }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(cf: ColorFilter?) {}
+        @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
     /** The layout's places in miniature ([cells] from 0 to 1), the one at [at] filled: where a card is now. */

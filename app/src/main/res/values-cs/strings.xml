@@ -2112,4 +2112,9 @@
     <string name="st_layout_radio">Rádio</string>
     <string name="st_dock_long_press">Dlouhý stisk tlačítek lišty menu</string>
     <string name="st_dock_long_press_desc">Dlouhý stisk otevře původní obrazovku vozu, seznam aplikací nebo výběr Android Auto. Vypnutím se stránka přepne hned při dotyku tlačítka a přechody budou ještě rychlejší.</string>
+    <string name="wc_kind_empty">Prázdné</string>
+    <string name="wc_place_empty">Ponecháno prázdné pro zobrazení pozadí</string>
+    <string name="wc_empty_title">Prázdné místo</string>
+    <string name="wc_empty_help">Zde se nezobrazuje žádná karta a pozadí zůstává viditelné.</string>
+    <string name="wc_keep_one_slot">Ponechte alespoň jedno místo obsazené</string>
 </resources>

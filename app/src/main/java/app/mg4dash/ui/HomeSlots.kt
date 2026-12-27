@@ -101,11 +101,13 @@ object HomeSlots {
     sealed class Fill {
         /** The media, alone in its place. */
         data object Media : Fill()
+        /** Intentionally left empty to keep the background visible (#267). */
+        data object Empty : Fill()
         data class Cards(val cards: List<Card>) : Fill()
     }
 
-    /** What a place holds: the media alone, or cards. */
-    enum class Kind { MEDIA, CARDS }
+    /** What a place holds: the media alone, cards, or nothing. */
+    enum class Kind { MEDIA, CARDS, EMPTY }
 
     /** A place: its id, its size and its share of its line (the column's height; in a layout of rows, its share of the row is its span). */
     class Slot(val id: String, val size: Size, val weight: Float = 100f)
@@ -234,6 +236,7 @@ object HomeSlots {
         fun encode(): String = layout.slots.joinToString(";") { s ->
             s.id + "=" + when (val f = fill(s.id)) {
                 Fill.Media -> "media"
+                Fill.Empty -> "empty"
                 is Fill.Cards -> f.cards.joinToString(",") { it.id }
             }
         }
@@ -243,7 +246,7 @@ object HomeSlots {
     }
 
     /** Why a change was refused: the place would have no card left, here or where the card was. */
-    enum class Refusal { KEEP_ONE, ONLY_CARD_THERE, NO_CARD, TOO_BIG, MEDIA_ALONE }
+    enum class Refusal { KEEP_ONE, ONLY_CARD_THERE, NO_CARD, TOO_BIG, MEDIA_ALONE, EMPTY_SLOT, KEEP_ONE_SLOT }
 
     class Change(val config: Config, val refused: Refusal? = null)
 
@@ -322,6 +325,7 @@ object HomeSlots {
             val v = parts[slot.id] ?: ""
             fills[slot.id] = when {
                 v == "media" && mediaFits(slot.size) && !media -> { media = true; Fill.Media }
+                v == "empty" -> Fill.Empty
                 else -> {
                     val cards = v.split(',').mapNotNull { id -> Card.entries.firstOrNull { it.id == id } }.filter { used.add(it) }
                     misplaced += cards.filter { !fits(it, slot.size) }
@@ -368,6 +372,9 @@ object HomeSlots {
     /** Each place of cards gets one it can show, if it has none. */
     fun fillEmpty(config: Config, unavailable: Set<Card> = emptySet()): Config {
         var c = config
+        if (c.layout.slots.all { c.fill(it.id) == Fill.Empty } && c.layout.slots.isNotEmpty()) {
+            c = c.with(c.layout.slots.first().id, Fill.Cards(emptyList()))
+        }
         c.layout.slots.forEach { slot ->
             val f = c.fill(slot.id)
             if (f is Fill.Cards && f.cards.none { it !in unavailable }) {
@@ -399,7 +406,8 @@ object HomeSlots {
      * Refused if a place would have no card left.
      */
     fun toggle(config: Config, slot: String, card: Card, unavailable: Set<Card> = emptySet()): Change {
-        val here = config.fill(slot) as? Fill.Cards ?: return Change(config, Refusal.MEDIA_ALONE)
+        val existing = config.fill(slot)
+        val here = existing as? Fill.Cards ?: return Change(config, if (existing == Fill.Empty) Refusal.EMPTY_SLOT else Refusal.MEDIA_ALONE)
         if (card !in here.cards && !fits(card, config.layout.slot(slot)?.size ?: Size.SMALL)) return Change(config, Refusal.TOO_BIG)
         fun shown(cards: List<Card>) = cards.count { it !in unavailable }
         if (card in here.cards) {
@@ -423,13 +431,19 @@ object HomeSlots {
     fun setKind(config: Config, slot: String, kind: Kind, unavailable: Set<Card> = emptySet()): Change {
         val size = config.layout.slot(slot)?.size ?: return Change(config)
         val old = config.fill(slot)
+        if (kind == Kind.EMPTY) {
+            if (old == Fill.Empty) return Change(config)
+            if (config.layout.slots.none { it.id != slot && config.fill(it.id) != Fill.Empty }) return Change(config, Refusal.KEEP_ONE_SLOT)
+            return Change(config.with(slot, Fill.Empty))
+        }
         if (kind == Kind.MEDIA) {
             if (!mediaFits(size) || old == Fill.Media) return Change(config)
             var c = config
             // The cards that were here go where the media was, those that fit there
             c.slotOf(Fill.Media)?.let { from ->
                 val there = c.layout.slot(from)?.size ?: size
-                c = c.with(from, Fill.Cards((old as? Fill.Cards)?.cards.orEmpty().filter { fits(it, there) }))
+                c = if (old == Fill.Empty) c.with(from, Fill.Empty)
+                else c.with(from, Fill.Cards((old as? Fill.Cards)?.cards.orEmpty().filter { fits(it, there) }))
             }
             return Change(fillEmpty(c.with(slot, Fill.Media), unavailable))
         }
@@ -439,7 +453,7 @@ object HomeSlots {
         return Change(c.with(slot, Fill.Cards(listOf(card))))
     }
 
-    fun kindOf(fill: Fill): Kind = when (fill) { Fill.Media -> Kind.MEDIA; is Fill.Cards -> Kind.CARDS }
+    fun kindOf(fill: Fill): Kind = when (fill) { Fill.Media -> Kind.MEDIA; Fill.Empty -> Kind.EMPTY; is Fill.Cards -> Kind.CARDS }
 
     private fun nowKey(layout: Layout, slot: String) = "slot_now_${layout.key}_$slot"
 
@@ -481,7 +495,7 @@ object HomeSlots {
      * Whether [slot] can hold the bar: any place of the layout, cards or the media (17/11: refused on the media
      * and the small places before); its content makes room below it.
      */
-    fun canHoldConnections(config: Config, slot: String): Boolean = config.layout.slot(slot) != null
+    fun canHoldConnections(config: Config, slot: String): Boolean = config.layout.slot(slot) != null && config.fill(slot) != Fill.Empty
 
     /** Card shown in [slot] among [cards]: the last one shown there, otherwise the page its widget showed before. */
     fun current(prefs: Prefs, layout: Layout, slot: String, cards: List<Card>): Card? {

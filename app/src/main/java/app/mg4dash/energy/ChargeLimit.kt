@@ -29,6 +29,8 @@ object ChargeLimit {
     /** The last limit chosen or read (%), 0 before: for the screens that do not read it themselves (the Simple home). */
     private val _known = MutableStateFlow(0)
     val known: StateFlow<Int> get() = _known
+    private val _updates = MutableStateFlow(0L)
+    internal val updates: StateFlow<Long> get() = _updates
 
     /** The limit just chosen, shown until the car gives it back or for [HOLD_MS] (reread too early, the old one came back). */
     private var held: Pair<Int, Long>? = null
@@ -61,8 +63,10 @@ object ChargeLimit {
 
     private fun keep(context: Context, percent: Int) {
         val p = Prefs(context)
+        val changed = p.chargeLimit != percent || _known.value != percent
         if (p.chargeLimit != percent) p.chargeLimit = percent
         _known.value = percent
+        if (changed) _updates.value = _updates.value + 1L
     }
 
     /** Read again and again, for a screen that shows it: set in the stock app or iSMART too. Off the main thread. */

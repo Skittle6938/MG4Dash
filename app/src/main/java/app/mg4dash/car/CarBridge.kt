@@ -1173,7 +1173,10 @@ object CarBridge {
             var prev: Boolean? = null
             _state.state.collect { s ->
                 val on = s.hvacOn
-                climatePageWatch(prev, on, android.os.SystemClock.elapsedRealtime(), ownCommandAt)?.let { watchPageFor(it, if (prev == null) "climate already on at start" else "climate turned on by the car") }
+                climatePageWatch(prev, on, android.os.SystemClock.elapsedRealtime(), ownCommandAt)?.let { ms ->
+                    if (prev == null) watchPageFor(ms, "climate already on at start")
+                    else dismissSaicClimateSoon(ctx, "climate turned on by the car", ms, immediate = true)
+                }
                 if (on != null) prev = on
             }
         }
@@ -1194,7 +1197,8 @@ object CarBridge {
     @Volatile private var pageWatchUntil = 0L
     @Volatile private var pageWatchStartedAt = 0L
     @Volatile private var pageWatchAllowFallback = false
-    @Volatile private var lastBurstAt = 0L
+    @Volatile private var lastBurstAt = -1L
+    @Volatile private var lastPageClosedAt = -1L
     /** After a close, the page is given time to go before it is looked for again (no second close of the same page). */
     private const val PAGE_CLOSED_PAUSE_MS = 3_000L
     @Volatile private var pageWatch: kotlinx.coroutines.Job? = null
@@ -1208,23 +1212,43 @@ object CarBridge {
     /**
      * Dismisses the SAIC "hvac page" quickly without waiting on dumpsys (which can miss an unfocused window or fail),
      * then keeps watching for [watchMs] in case SystemUI opens or reopens it later (#62, #112, #264).
-     * Does NOT trigger Fullscreen.afterSaicPage blindly from the burst; watchPageFor handles that if the page is detected.
+     * If the burst closed the page before watchPageFor's first dumpsys, checks once whether SAIC's dock stayed visible
+     * and triggers Fullscreen.afterSaicPage only then (#215).
      */
-    private fun dismissSaicClimateSoon(ctx: Context?, why: String, watchMs: Long, fastBurst: Boolean = true) {
+    private fun dismissSaicClimateSoon(ctx: Context?, why: String, watchMs: Long, fastBurst: Boolean = true, immediate: Boolean = false) {
         if (Firmware.family == Firmware.Family.A9) return
         val appCtx = ctx ?: return
         if (!app.mg4dash.system.Prefs(appCtx).hideSaicClimate) return
         if (fastBurst) {
-            val runBurst = synchronized(pageWatchLock) {
+            val burstStartedAt = synchronized(pageWatchLock) {
                 val now = android.os.SystemClock.elapsedRealtime()
-                if (now - lastBurstAt >= 200L) { lastBurstAt = now; true } else false
+                if (lastBurstAt < 0L || now - lastBurstAt >= 200L) { lastBurstAt = now; now } else -1L
             }
-            if (runBurst) {
+            if (burstStartedAt >= 0L) {
                 scope.launch {
+                    var closed = false
+                    if (immediate && SaicHvacPage.close(appCtx)) closed = true
                     delay(150)
-                    SaicHvacPage.close(appCtx)
+                    if (SaicHvacPage.close(appCtx)) closed = true
                     delay(300)
-                    SaicHvacPage.close(appCtx)
+                    if (SaicHvacPage.close(appCtx)) closed = true
+                    if (closed && app.mg4dash.ui.Fullscreen.redoWanted(
+                            Firmware.family == Firmware.Family.LEGACY,
+                            app.mg4dash.system.Maintenance.on(appCtx),
+                            app.mg4dash.system.Prefs(appCtx).fullscreen)) {
+                        delay(app.mg4dash.ui.Fullscreen.AFTER_PAGE_MS)
+                        fun alreadyHandled() = synchronized(pageWatchLock) { lastPageClosedAt >= 0L && lastPageClosedAt >= burstStartedAt }
+                        if (!alreadyHandled()) {
+                            val lines = windowDump()
+                            if (lines != null && app.mg4dash.ui.Fullscreen.dockShown(app.mg4dash.ui.Fullscreen.parseWindows(lines))) {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    if (!alreadyHandled()) {
+                                        app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed", delayMs = 0L)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1348,6 +1372,7 @@ object CarBridge {
         if (lines == null) {
             if (!quiet) Log.i(TAG, "climate window: dumpsys unavailable")
             if (allowFallbackClose && SaicHvacPage.close(c)) {
+                synchronized(pageWatchLock) { lastPageClosedAt = android.os.SystemClock.elapsedRealtime() }
                 android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") }
                 return null
             }
@@ -1359,7 +1384,12 @@ object CarBridge {
         if (quiet) Log.i(TAG, "climate window: ${focus ?: "hvac page visible"}")
         logHvacWindow("shown")
         // Back to the previous screen, as asked by lopezjm2001 (#62); SAIC's dock it brought back hidden again (#215)
-        return SaicHvacPage.close(c).also { if (it) android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") } }
+        return SaicHvacPage.close(c).also {
+            if (it) {
+                synchronized(pageWatchLock) { lastPageClosedAt = android.os.SystemClock.elapsedRealtime() }
+                android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") }
+            }
+        }
     }
 
     private fun watchSaicClimate(ctx: Context) {

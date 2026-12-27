@@ -2112,4 +2112,9 @@
     <string name="st_layout_radio">Radio</string>
     <string name="st_dock_long_press">Appui long sur les boutons du menu</string>
     <string name="st_dock_long_press_desc">Un appui long ouvre l\'écran d\'origine de la voiture, la liste d\'applications ou le choix d\'Android Auto. Désactivez cette option pour déclencher le changement de page dès que le doigt touche le bouton et le rendre encore plus rapide.</string>
+    <string name="wc_kind_empty">Vide</string>
+    <string name="wc_place_empty">Laissé vide pour afficher le fond</string>
+    <string name="wc_empty_title">Emplacement vide</string>
+    <string name="wc_empty_help">Aucune carte n\'est affichée ici, ce qui laisse apparaître le fond.</string>
+    <string name="wc_keep_one_slot">Gardez au moins un emplacement occupé</string>
 </resources>
