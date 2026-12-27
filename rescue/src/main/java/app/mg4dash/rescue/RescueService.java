@@ -409,7 +409,7 @@ public class RescueService extends Service {
         // MG4Dash uninstalled while it had disabled SAIC home: restore it
         if (!dashInstalled) {
             if (stockDisabled) restoreStock(pm, stock, "MG4Dash not installed");
-            else { volumeOverlaysOff(); callOverlaysOff(); }
+            else { volumeOverlaysOff(); callOverlaysOff(); hvacDrawerOverlaysOff(); }
             radioDashBack(pm);
             stockRadioBack(pm);
             return;
@@ -1166,6 +1166,26 @@ public class RescueService extends Service {
         } catch (Exception e) { Log.w(TAG, "car's call banner, overlay: " + (e.getCause() != null ? e.getCause() : e).getMessage()); }
     }
 
+    /** HvacDrawerOverlay.PKGS. */
+    static final String[] HVAC_DRAWER_OVERLAYS = {
+        "app.mg4dash.overlay.hvacdrawer.swi68r46", "app.mg4dash.overlay.hvacdrawer.swi68",
+        "app.mg4dash.overlay.hvacdrawer.swi165", "app.mg4dash.overlay.hvacdrawer.swi133r22",
+        "app.mg4dash.overlay.hvacdrawer.swi133"
+    };
+
+    /** Switches off any enabled legacy HVAC drawer overlay when MG4Dash is removed or stock home restored. */
+    private void hvacDrawerOverlaysOff() {
+        try {
+            Object om = overlayManager();
+            for (String pkg : HVAC_DRAWER_OVERLAYS) {
+                Object info = om.getClass().getMethod("getOverlayInfo", String.class, int.class).invoke(om, pkg, 0);
+                if (info == null || !Boolean.TRUE.equals(info.getClass().getMethod("isEnabled").invoke(info))) continue;
+                om.getClass().getMethod("setEnabled", String.class, boolean.class, int.class).invoke(om, pkg, false, 0);
+                Log.i(TAG, "car's HVAC drawer back: " + pkg + " disabled");
+            }
+        } catch (Exception e) { Log.w(TAG, "car's HVAC drawer, overlay: " + (e.getCause() != null ? e.getCause() : e).getMessage()); }
+    }
+
     /** Restarts com.saicmotor.btphone so its stock call layouts come back; replaced in the tests. */
     void restartBtPhone() {
         try {
@@ -1238,6 +1258,7 @@ public class RescueService extends Service {
         forceStop(DASH);
         carVolumeBar();
         callOverlaysOff();
+        hvacDrawerOverlaysOff();
         if (stock == null) { Log.e(TAG, "no SAIC home found"); return; }
         pm.setComponentEnabledSetting(stock, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
         setPreferred(pm, stock);

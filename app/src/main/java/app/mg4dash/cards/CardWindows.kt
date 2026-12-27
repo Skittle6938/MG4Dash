@@ -27,7 +27,10 @@ object CardWindows {
             .choice(a.getString(R.string.st_clim_start), a.getString(R.string.st_clim_start_desc), startLabels(a), { prefs.climateAtStart }) { prefs.climateAtStart = it }
             .toggle(a.getString(R.string.st_air_neutral), null, { prefs.airNeutral }) { prefs.airNeutral = it; changed() }
         if (app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY)
-            popup.toggle(a.getString(R.string.st_hide_saic_climate), a.getString(R.string.st_hide_saic_climate_desc), { prefs.hideSaicClimate }) { prefs.hideSaicClimate = it }
+            popup.toggle(a.getString(R.string.st_hide_saic_climate), a.getString(R.string.st_hide_saic_climate_desc), { prefs.hideSaicClimate }) {
+                prefs.hideSaicClimate = it
+                app.mg4dash.system.HvacDrawerOverlay.applyAsync(a, "hideSaicClimate toggled")
+            }
         // The fine adjustments right here (24/11, once a menu of their own)
         return app.mg4dash.ui.TempCalibration.addTo(a, popup) { changed() }
     }

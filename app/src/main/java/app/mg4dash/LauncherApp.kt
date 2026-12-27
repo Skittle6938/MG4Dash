@@ -92,6 +92,7 @@ open class LauncherApp : Application() {
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
         "popup overlay off" -> {
             app.mg4dash.system.HvacPopupOverlay.start(this)
+            app.mg4dash.system.HvacDrawerOverlay.start(this)
             // The wheel's key filter too, if it is still on (#255)
             Thread({ app.mg4dash.system.WheelKeyFilter.ensure(this) }, "wheel-keys-off").start()
         }
@@ -199,6 +200,7 @@ open class LauncherApp : Application() {
         app.mg4dash.system.HomeSwitcher.ensureHome(this, "start")
         app.mg4dash.system.FogOverlay.start(this)
         app.mg4dash.system.HvacPopupOverlay.start(this)
+        app.mg4dash.system.HvacDrawerOverlay.start(this)
         app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this)
         if (!BuildConfig.MOCK) app.mg4dash.system.BrightnessMemory.start(this)
         Thread {

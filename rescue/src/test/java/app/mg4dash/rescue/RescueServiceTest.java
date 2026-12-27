@@ -295,6 +295,16 @@ public class RescueServiceTest {
         assertEquals("no SystemUI restart for _P overlay", 0, service.sysuiRestarts);
     }
 
+    @Test public void dashUninstalledTurnsOffHvacDrawerOverlay() throws Exception {
+        home(SAIC_HOME);
+        service.overlays.add(RescueService.HVAC_DRAWER_OVERLAYS[0]);
+        service.overlays.add(RescueService.HVAC_DRAWER_OVERLAYS[4]);
+        service.run(0);
+        assertTrue(service.overlays.isEmpty());
+        assertEquals("no btphone restart for HVAC drawer overlay", 0, service.btPhoneRestarts);
+        assertEquals("no SystemUI restart for HVAC drawer overlay", 0, service.sysuiRestarts);
+    }
+
     @Test public void dashUninstalledDuringMaintenanceSwitchesRadioDashOnAgain() throws Exception {
         // MG4Dash had switched Radio Dash off for its maintenance mode, then went (#123)
         home(SAIC_HOME);

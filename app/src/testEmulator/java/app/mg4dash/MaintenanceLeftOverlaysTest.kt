@@ -70,8 +70,8 @@ class MaintenanceLeftOverlaysTest {
     @Test fun bothOverlaysAreReapplied() {
         val src = java.io.File("src/main/java/app/mg4dash/system/Overlays.kt").readText()
         val body = src.substringAfter("internal var afterMaintenance").substringBefore("\n    }")
-        assertEquals(true, body.contains("FogOverlay.maintenanceLeft(") && body.contains("HvacPopupOverlay.applyAsync(") && body.contains("GlobalCallBanner.start("))
-        // Both exist as called (a rename breaks the compile, not this test)
-        FogOverlay::maintenanceLeft; HvacPopupOverlay::applyAsync; app.mg4dash.ui.GlobalCallBanner::start
+        assertEquals(true, body.contains("FogOverlay.maintenanceLeft(") && body.contains("HvacPopupOverlay.applyAsync(") && body.contains("HvacDrawerOverlay.applyAsync(") && body.contains("GlobalCallBanner.start("))
+        // All exist as called (a rename breaks the compile, not this test)
+        FogOverlay::maintenanceLeft; HvacPopupOverlay::applyAsync; app.mg4dash.system.HvacDrawerOverlay::applyAsync; app.mg4dash.ui.GlobalCallBanner::start
     }
 }

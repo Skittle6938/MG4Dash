@@ -26,3 +26,4 @@ __pycache__/
 !app/src/car/assets/web.apk
 !app/src/car/assets/overlay_volume_*.apk
 !app/src/car/assets/overlay_call_*.apk
+!app/src/car/assets/overlay_hvacdrawer_*.apk

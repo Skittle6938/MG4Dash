@@ -13,8 +13,8 @@ android {
         applicationId = "app.mg4dash.rescue"
         minSdk = 28
         targetSdk = 28
-        versionCode = 25
-        versionName = "1.21"
+        versionCode = 26
+        versionName = "1.22"
     }
 
     buildTypes {
