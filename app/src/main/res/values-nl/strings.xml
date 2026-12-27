@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Inkomende oproep</string>
     <string name="call_answer_failed">Opnemen niet gelukt: gebruik de telefoon of het stuur</string>
     <string name="call_end_failed">Ophangen niet gelukt: gebruik de telefoon of het stuur</string>
+    <string name="st_call_banner">MG4Dash-oproepbanner</string>
+    <string name="st_call_banner_desc">Vervangt de oproepbanner van de auto boven elke app, met contactnaam, opnemen, weigeren, ophangen en tweede oproep.</string>
+    <string name="call_dialing">Bellen…</string>
+    <string name="call_on_hold">In de wacht</string>
+    <string name="call_hold_answer">Wacht &amp; opnemen</string>
+    <string name="call_end_answer">Beëindigen &amp; opnemen</string>
+    <string name="call_swap">Wisselen</string>
     <string name="simple_mode_normal">Norm.</string>
     <string name="simple_mode_custom">Eigen</string>
     <string name="simple_window_memo">Memo</string>

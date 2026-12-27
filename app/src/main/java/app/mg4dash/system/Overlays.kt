@@ -26,6 +26,7 @@ internal object Overlays {
         HvacPopupOverlay.applyAsync(c)
         app.mg4dash.climate.ClimatePopup.refresh(c)
         app.mg4dash.ui.VolumeBar.start(c)
+        app.mg4dash.ui.GlobalCallBanner.start(c)
     }
 
     /** Tests: the overlay manager. */

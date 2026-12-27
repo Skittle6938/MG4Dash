@@ -468,6 +468,7 @@ object Themes {
         // Every change of look comes here: the climate pop-up's panel, made ahead, follows at once
         PopupLeds.themeChanged()
         VolumeBar.themeChanged()
+        GlobalCallBanner.themeChanged()
         LyricsOverlay.themeChanged()
     }
 

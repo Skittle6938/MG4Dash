@@ -79,8 +79,10 @@ public class RescueServiceTest {
         /** The volume bar's overlays that are on, and SystemUI's restarts. */
         final java.util.Set<String> overlays = new java.util.HashSet<>();
         int sysuiRestarts = 0;
+        int btPhoneRestarts = 0;
         @Override Object overlayManager() { return new Overlays(overlays); }
         @Override void restartSystemUi() { sysuiRestarts++; }
+        @Override void restartBtPhone() { btPhoneRestarts++; }
         final List<String> removed = new ArrayList<>();
         Runnable onPause = () -> {};
         @Override void removeUpdate(String pkg) { removed.add(pkg); }
@@ -276,6 +278,21 @@ public class RescueServiceTest {
         service.overlays.add(RescueService.VOLUME_OVERLAYS[1]);
         service.run(0);
         assertTrue(service.overlays.isEmpty()); assertEquals("the older one builds it each time", 1, service.sysuiRestarts);
+    }
+
+    @Test public void dashUninstalledGivesTheCallBannerBack() throws Exception {
+        home(SAIC_HOME);
+        service.overlays.add(RescueService.CALL_OVERLAYS[0]); // A9 overlay -> restarts btphone
+        service.run(0);
+        assertTrue(service.overlays.isEmpty());
+        assertEquals("A9 btphone restarted once", 1, service.btPhoneRestarts);
+        assertEquals("no SystemUI restart for A9 call overlay", 0, service.sysuiRestarts);
+
+        service.overlays.add(RescueService.CALL_OVERLAYS[5]); // _P SystemUI overlay -> no restart
+        service.run(0);
+        assertTrue(service.overlays.isEmpty());
+        assertEquals("no btphone restart for _P overlay", 1, service.btPhoneRestarts);
+        assertEquals("no SystemUI restart for _P overlay", 0, service.sysuiRestarts);
     }
 
     @Test public void dashUninstalledDuringMaintenanceSwitchesRadioDashOnAgain() throws Exception {

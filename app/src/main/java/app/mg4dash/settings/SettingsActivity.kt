@@ -417,6 +417,17 @@ class SettingsActivity : AppCompatActivity() {
         }
         tab.advancedLast(barP)
 
+        if (app.mg4dash.ui.GlobalCallBanner.fits(this)) {
+            val phoneP = panel(tab.right, getString(R.string.dock_phone))
+            toggle(phoneP, R.string.st_call_banner, R.string.st_call_banner_desc, { prefs.callBannerOverlay }) {
+                prefs.callBannerOverlay = it
+                app.mg4dash.ui.GlobalCallBanner.settingChanged(this)
+            }
+            ((phoneP.getChildAt(phoneP.childCount - 1) as LinearLayout).getChildAt(0) as LinearLayout).addView(TextView(pageContext).apply {
+                text = getString(R.string.pf_all); setTextColor(color(R.color.text_sub)); windowTextSize(Rows.SUB_SP)
+            })
+        }
+
         // The page opened at the car's start (#239): few drivers need it, the whole panel in Advanced only
         val startP = panel(tab.right, getString(R.string.st_at_startup))
         val start = app.mg4dash.system.StartPage

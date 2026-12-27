@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Chiamata in arrivo</string>
     <string name="call_answer_failed">Impossibile rispondere: usa il telefono o il volante</string>
     <string name="call_end_failed">Impossibile riagganciare: usa il telefono o il volante</string>
+    <string name="st_call_banner">Banner chiamata MG4Dash</string>
+    <string name="st_call_banner_desc">Sostituisce il banner chiamata dell\'auto su tutte le app, con nome contatto, rispondi, rifiuta, riaggancia e seconda chiamata.</string>
+    <string name="call_dialing">Composizione…</string>
+    <string name="call_on_hold">In attesa</string>
+    <string name="call_hold_answer">Metti in attesa</string>
+    <string name="call_end_answer">Termina e rispondi</string>
+    <string name="call_swap">Cambia</string>
     <string name="simple_mode_normal">Norm.</string>
     <string name="simple_mode_custom">Perso.</string>
     <string name="simple_window_memo">Memo</string>

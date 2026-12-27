@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Appel entrant</string>
     <string name="call_answer_failed">Impossible de répondre : utilisez le téléphone ou le volant</string>
     <string name="call_end_failed">Impossible de raccrocher : utilisez le téléphone ou le volant</string>
+    <string name="st_call_banner">Bannière d\'appel MG4Dash</string>
+    <string name="st_call_banner_desc">Remplace la bannière d\'appel de la voiture au-dessus de toutes les applis, avec nom du contact, répondre, refuser, raccrocher et 2e appel.</string>
+    <string name="call_dialing">Numérotation…</string>
+    <string name="call_on_hold">En attente</string>
+    <string name="call_hold_answer">Mettre en attente</string>
+    <string name="call_end_answer">Raccrocher &amp; répondre</string>
+    <string name="call_swap">Basculer</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Perso</string>
     <string name="simple_window_memo">Mémo</string>

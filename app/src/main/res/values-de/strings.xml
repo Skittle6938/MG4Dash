@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Eingehender Anruf</string>
     <string name="call_answer_failed">Annehmen nicht möglich: Telefon oder Lenkrad verwenden</string>
     <string name="call_end_failed">Auflegen nicht möglich: Telefon oder Lenkrad verwenden</string>
+    <string name="st_call_banner">MG4Dash-Anrufbanner</string>
+    <string name="st_call_banner_desc">Ersetzt das Anrufbanner des Fahrzeugs über jeder App, mit Kontaktname, Annehmen, Ablehnen, Auflegen und zweitem Anruf.</string>
+    <string name="call_dialing">Wählt…</string>
+    <string name="call_on_hold">Gehalten</string>
+    <string name="call_hold_answer">Halten &amp; annehmen</string>
+    <string name="call_end_answer">Beenden &amp; annehmen</string>
+    <string name="call_swap">Wechseln</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Indiv.</string>
     <string name="simple_window_memo">Memo</string>

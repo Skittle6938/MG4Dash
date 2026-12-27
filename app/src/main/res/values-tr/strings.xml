@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Gelen arama</string>
     <string name="call_answer_failed">Yanıtlanamadı: telefonu veya direksiyonu kullanın</string>
     <string name="call_end_failed">Kapatılamadı: telefonu veya direksiyonu kullanın</string>
+    <string name="st_call_banner">MG4Dash arama başlığı</string>
+    <string name="st_call_banner_desc">Aracın arama başlığını tüm uygulamaların üzerinde kişi adı, yanıtlama, reddetme, kapatma ve ikinci arama düğmeleriyle değiştirir.</string>
+    <string name="call_dialing">Aranıyor…</string>
+    <string name="call_on_hold">Beklemede</string>
+    <string name="call_hold_answer">Beklet &amp; yanıtla</string>
+    <string name="call_end_answer">Kapat &amp; yanıtla</string>
+    <string name="call_swap">Değiştir</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Özel</string>
     <string name="simple_window_memo">Kayıt</string>

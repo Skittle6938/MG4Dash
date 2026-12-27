@@ -225,6 +225,7 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
         val c = context.applicationContext
         if (!allowed(c)) return
         lastCallAt = now()
+        app.mg4dash.ui.GlobalCallBanner.poke()
         if (a9(c) || !oldPhone(c)) return
         val f = real(c, front(c)) ?: return
         if (!phoneScreen(f.component) && !never(f.component)) watchCall(c, f)
@@ -233,6 +234,7 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
     /** The hands-free profile's call changed: a new call that does not ring has its screen dealt with once. */
     internal fun onCallChanged(c: Context, i: Intent) {
         app.mg4dash.ui.CallBanner.poke()
+        app.mg4dash.ui.GlobalCallBanner.poke()
         val call: Any? = try { i.getParcelableExtra<android.os.Parcelable>(EXTRA_CALL) } catch (_: Throwable) { null }
         val state = call?.let { field(it, "getState") as? Int } ?: return
         val id = call.let { field(it, "getUUID") } ?: field(call, "getNumber") ?: return
@@ -352,6 +354,17 @@ object CallScreenGuard : Application.ActivityLifecycleCallbacks {
         frontCached.set(true)
         val f = try { front(c) } finally { frontCached.remove() }
         real(c, f)?.let { s -> if (s.component.packageName !in PHONES && !never(s.component)) { lastSeen = s; lastSeenAt = now() } }
+        val callingNow = inCall(c)
+        if (CallOverlay.pendingRestart && !callingNow) {
+            if (Maintenance.on(c) || !app.mg4dash.ui.GlobalCallBanner.isStarted()) {
+                CallOverlay.apply(c, false, "deferred btphone restart")
+            } else {
+                app.mg4dash.ui.GlobalCallBanner.settingChanged(c)
+            }
+        }
+        if (!app.mg4dash.ui.GlobalCallBanner.drawn && app.mg4dash.ui.GlobalCallBanner.isTakingOver() && callingNow) {
+            app.mg4dash.ui.GlobalCallBanner.poke()
+        }
         if (onPurpose(f)) return
         if (f != null && phoneScreen(f.component)) replace(c, f, "check")
     }

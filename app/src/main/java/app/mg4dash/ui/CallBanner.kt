@@ -83,8 +83,60 @@ object CallBanner {
     /** The hands-free profile's own commands (tests replace them): a ringing call rejected, else the call ended. */
     internal var hfpEnd: (Context) -> Boolean = { c -> hfp.end(c) }
     internal var hfpAccept: (Context) -> Boolean = { c -> hfp.accept(c) }
+    internal var hfpReject: (Context) -> Boolean = { c -> hfp.reject(c) }
+    internal var hfpAcceptHold: (Context) -> Boolean = { c -> hfp.accept(c, 1) }
+    internal var hfpAcceptTerminate: (Context) -> Boolean = { c -> hfp.accept(c, 2) }
+    internal var hfpHold: (Context) -> Boolean = { c -> hfp.hold(c) }
+    internal var hfpTerminateActive: (Context) -> Boolean = { c -> hfp.terminateActive(c) }
     /** A word to the driver (tests replace it). */
     internal var tell: (Context, Int) -> Unit = { c, res -> Toasts.show(c, res, long = true) }
+
+    internal fun hfpConnect(c: Context) = hfp.connect(c)
+    internal fun hfpSnapshot(c: Context): HfpCalls.Snapshot? = hfp.snapshot(c)
+
+    /** Single incoming call: reject via HFP first, else Telecom endCall. */
+    fun decline(c: Context) {
+        when {
+            hfpReject(c) -> Log.i(TAG, "incoming call declined through HFP")
+            endCall(c) -> Log.i(TAG, "incoming call declined through Telecom")
+            else -> { Log.w(TAG, "incoming call could not be declined"); tell(c, R.string.call_end_failed) }
+        }
+    }
+
+    /** Second waiting call: ONLY reject via HFP (Telecom endCall could drop the active call). */
+    fun declineWaiting(c: Context) {
+        if (hfpReject(c)) Log.i(TAG, "waiting call declined through HFP")
+        else { Log.w(TAG, "waiting call could not be declined"); tell(c, R.string.call_end_failed) }
+    }
+
+    /** Hold the active call and answer the waiting call (CALL_ACCEPT_HOLD = 1). */
+    fun answerHold(c: Context) {
+        if (hfpAcceptHold(c)) Log.i(TAG, "waiting call answered (active held)")
+        else { Log.w(TAG, "could not hold and answer"); tell(c, R.string.call_answer_failed) }
+    }
+
+    /** End the active call and answer the waiting call (CALL_ACCEPT_TERMINATE = 2). */
+    fun answerEnd(c: Context) {
+        if (hfpAcceptTerminate(c)) Log.i(TAG, "waiting call answered (active ended)")
+        else { Log.w(TAG, "could not end and answer"); tell(c, R.string.call_answer_failed) }
+    }
+
+    /** Swap active and held calls (AT+CHLD=2 via holdCall). */
+    fun swap(c: Context) {
+        if (hfpHold(c)) Log.i(TAG, "calls swapped")
+        else Log.w(TAG, "could not swap calls")
+    }
+
+    /** Hang up the active call; when multiple calls exist, only terminate active via HFP so the held call stays. */
+    fun hangUpActive(c: Context) {
+        val snap = hfpSnapshot(c)
+        if (snap != null && snap.calls.size > 1) {
+            if (hfpTerminateActive(c)) Log.i(TAG, "active call ended through HFP (other kept)")
+            else { Log.w(TAG, "active call could not be ended"); tell(c, R.string.call_end_failed) }
+        } else {
+            hangUp(c)
+        }
+    }
 
     /** Answers the ringing call through Telecom (API 26, the same permission); refused: the hands-free profile's own. */
     @android.annotation.SuppressLint("MissingPermission")
@@ -93,9 +145,15 @@ object CallBanner {
         catch (e: Exception) { Log.w(TAG, "answer call: ${e.message}"); false }
     }
 
-    fun answer(c: Context) {
+    fun answer(c: Context): Boolean {
         // Telecom does not tell whether it answered: the page looks again a moment later ([answerAgain])
-        if (acceptCall(c)) Log.i(TAG, "answer asked from the phone page") else answerAgain(c)
+        return if (acceptCall(c)) {
+            Log.i(TAG, "answer asked from the phone page")
+            true
+        } else {
+            answerAgain(c)
+            false
+        }
     }
 
     /** Still ringing after Telecom's answer: the hands-free profile's own, else a word to the driver. */
@@ -105,7 +163,7 @@ object CallBanner {
     }
 
     /** Whether the banner shows: such a phone, and a call in progress (MG4Dash's screen is the one in front). */
-    fun shown(c: Context): Boolean = applies(c) && calling(c)
+    fun shown(c: Context): Boolean = !GlobalCallBanner.isTakingOver() && applies(c) && calling(c)
 
     /** One background worker for the readings (calls, caller), never a thread per tick. */
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "CallBanner").apply { isDaemon = true } }
@@ -301,11 +359,80 @@ internal class HfpCalls(
         } catch (_: Throwable) { null }
     }
 
-    /** acceptCall(device, CALL_ACCEPT_NONE), hidden on P: whether the profile took it. */
-    fun accept(c: Context): Boolean {
+    /** Eagerly requests the HFP profile proxy. */
+    fun connect(c: Context) { if (proxy == null) ask(c) }
+
+    /** A single non-terminated HFP call entry. */
+    internal data class CallEntry(val state: Int, val number: String?, val uuid: Any?, val raw: Any)
+
+    /** A coherent view of the connected phone's current calls. */
+    internal data class Snapshot(
+        val calls: List<CallEntry>,
+        val primary: CallEntry?,
+        val held: CallEntry?,
+        val incoming: CallEntry?,
+        val waiting: CallEntry?,
+        val since: Long?,
+    )
+
+    @Synchronized fun snapshot(c: Context): Snapshot? {
+        val rawCalls = calls(c) ?: return null
+        val entries = rawCalls.map {
+            CallEntry(
+                state = state(it),
+                number = try { it.javaClass.getMethod("getNumber").invoke(it) as? String } catch (_: Exception) { null },
+                uuid = uuid(it),
+                raw = it,
+            )
+        }
+        val incoming = entries.firstOrNull { it.state == 4 }
+        val waiting = entries.firstOrNull { it.state == 5 }
+        val primary = entries.firstOrNull { it.state == 0 }
+            ?: entries.firstOrNull { it.state == 2 }
+            ?: entries.firstOrNull { it.state == 3 }
+            ?: entries.firstOrNull { it.state == 1 }
+        val held = entries.firstOrNull { it.state == 1 && it !== primary }
+        if (entries.isEmpty()) {
+            seen = null; since = null
+        } else if (primary != null) {
+            val key = primary.uuid ?: primary.number
+            if (seen != key) { seen = key; since = null }
+            if (primary.state == 0 && since == null) since = now()
+        }
+        val activeSince = since.takeIf { primary?.state == 0 }
+        return Snapshot(entries, primary, held, incoming, waiting, activeSince)
+    }
+
+    /** acceptCall(device, flag), hidden on P: 0=NONE, 1=HOLD, 2=TERMINATE. */
+    fun accept(c: Context, flag: Int = 0): Boolean {
         val (p, d) = device(c) ?: return false
-        return try { p.javaClass.getMethod("acceptCall", android.bluetooth.BluetoothDevice::class.java, Int::class.javaPrimitiveType).invoke(p, d, 0) as? Boolean == true }
+        return try { p.javaClass.getMethod("acceptCall", android.bluetooth.BluetoothDevice::class.java, Int::class.javaPrimitiveType).invoke(p, d, flag) as? Boolean == true }
         catch (_: Throwable) { false }
+    }
+
+    /** rejectCall(device), hidden on P: rejects an incoming or waiting call. */
+    fun reject(c: Context): Boolean {
+        val (p, d) = device(c) ?: return false
+        return try { p.javaClass.getMethod("rejectCall", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? Boolean == true }
+        catch (_: Throwable) { false }
+    }
+
+    /** holdCall(device), hidden on P: puts active call on hold / swaps active and held (AT+CHLD=2). */
+    fun hold(c: Context): Boolean {
+        val (p, d) = device(c) ?: return false
+        return try { p.javaClass.getMethod("holdCall", android.bluetooth.BluetoothDevice::class.java).invoke(p, d) as? Boolean == true }
+        catch (_: Throwable) { false }
+    }
+
+    /** terminateCall(device, call) for the active call (else first non-terminated call). */
+    fun terminateActive(c: Context): Boolean {
+        val (p, d) = device(c) ?: return false
+        val all = calls(c).orEmpty()
+        val call = all.firstOrNull { state(it) == 0 } ?: all.firstOrNull { state(it) != 4 && state(it) != 5 } ?: all.firstOrNull() ?: return false
+        return try {
+            val m = p.javaClass.methods.first { it.name == "terminateCall" && it.parameterTypes.size == 2 }
+            m.invoke(p, d, call) as? Boolean == true
+        } catch (_: Throwable) { false }
     }
 
     /** A ringing call rejected (rejectCall), else the call ended (terminateCall with the call), hidden on P. */

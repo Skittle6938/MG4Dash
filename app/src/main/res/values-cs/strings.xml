@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Příchozí hovor</string>
     <string name="call_answer_failed">Nelze přijmout: použijte telefon nebo volant</string>
     <string name="call_end_failed">Nelze zavěsit: použijte telefon nebo volant</string>
+    <string name="st_call_banner">Lišta hovoru MG4Dash</string>
+    <string name="st_call_banner_desc">Nahrazuje lištu hovoru vozu nad všemi aplikacemi jménem kontaktu a tlačítky přijmout, odmítnout, zavěsit a druhý hovor.</string>
+    <string name="call_dialing">Vytáčení…</string>
+    <string name="call_on_hold">Přidrženo</string>
+    <string name="call_hold_answer">Přidržet a přijmout</string>
+    <string name="call_end_answer">Ukončit a přijmout</string>
+    <string name="call_swap">Přepnout</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Vlastní</string>
     <string name="simple_window_memo">Paměť</string>

@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Llamada entrante</string>
     <string name="call_answer_failed">No se pudo responder: use el teléfono o el volante</string>
     <string name="call_end_failed">No se pudo colgar: use el teléfono o el volante</string>
+    <string name="st_call_banner">Banner de llamada de MG4Dash</string>
+    <string name="st_call_banner_desc">Sustituye el banner de llamada del vehículo sobre todas las apps, con nombre de contacto, responder, rechazar, colgar y segunda llamada.</string>
+    <string name="call_dialing">Llamando…</string>
+    <string name="call_on_hold">En espera</string>
+    <string name="call_hold_answer">Poner en espera</string>
+    <string name="call_end_answer">Colgar y responder</string>
+    <string name="call_swap">Cambiar</string>
     <string name="simple_mode_normal">Normal</string>
     <string name="simple_mode_custom">Perso.</string>
     <string name="simple_window_memo">Memo</string>

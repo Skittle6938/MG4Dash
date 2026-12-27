@@ -131,7 +131,7 @@ object SystemUiRace {
 
     private fun enabledOverlays(): List<String> {
         val om = Overlays.manager() ?: return emptyList()
-        return (listOf(FogOverlay.PKG, HvacPopupOverlay.PKG) + VolumeOverlay.PKGS).filter { Overlays.enabled(om, it) == true }
+        return (listOf(FogOverlay.PKG, HvacPopupOverlay.PKG) + VolumeOverlay.PKGS + CallOverlay.SYSUI_PKGS).filter { Overlays.enabled(om, it) == true }
     }
 
     internal fun isSysui(pid: Int) = (try { java.io.File("/proc/$pid/cmdline").readText() } catch (_: Exception) { "" }).trimEnd('\u0000') == SYSUI

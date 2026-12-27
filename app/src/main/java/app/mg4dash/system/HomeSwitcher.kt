@@ -94,6 +94,7 @@ object HomeSwitcher {
             Log.i(TAG, "SAIC home disabled; HOME resolves to: ${now?.flattenToShortString()}")
             tellRescue(context, "1")
             app.mg4dash.ui.VolumeBar.settingChanged(context)
+            app.mg4dash.ui.GlobalCallBanner.settingChanged(context)
             true
         } catch (e: SecurityException) {
             Log.e(TAG, "disabling SAIC home refused (system uid required)", e)
@@ -192,6 +193,7 @@ object HomeSwitcher {
             Log.i(TAG, "MG4Dash set as home again ($why): HOME was ${cur?.flattenToShortString()}, now ${currentHome(context)?.flattenToShortString()}")
             noteHome(context)
             app.mg4dash.ui.VolumeBar.settingChanged(context)
+            app.mg4dash.ui.GlobalCallBanner.settingChanged(context)
         } catch (e: Exception) { Log.w(TAG, "home check ($why): ${e.message}") }
     }
 
@@ -298,6 +300,7 @@ object HomeSwitcher {
         // The car's own climate popup, bars and brightness back (06/12: in maintenance MG4Dash acts on nothing)
         "climate popup overlay" to { Thread { try { HvacPopupOverlay.apply(context) } catch (e: Exception) { Log.w(TAG, "popup overlay: ${e.message}") } }.start() },
         "volume bar" to { app.mg4dash.ui.VolumeBar.settingChanged(context) },
+        "call banner" to { app.mg4dash.ui.GlobalCallBanner.settingChanged(context) },
         "bars" to { app.mg4dash.ui.EmbeddedApp.refreshImmersive(context) },
         "brightness" to { app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(context) },
     )

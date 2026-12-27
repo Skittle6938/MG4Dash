@@ -2067,6 +2067,13 @@
     <string name="call_incoming">Εισερχόμενη κλήση</string>
     <string name="call_answer_failed">Δεν ήταν δυνατή η απάντηση: χρησιμοποιήστε το τηλέφωνο ή το τιμόνι</string>
     <string name="call_end_failed">Δεν ήταν δυνατός ο τερματισμός: χρησιμοποιήστε το τηλέφωνο ή το τιμόνι</string>
+    <string name="st_call_banner">Γραμμή κλήσης MG4Dash</string>
+    <string name="st_call_banner_desc">Αντικαθιστά τη γραμμή κλήσης του αυτοκινήτου πάνω από κάθε εφαρμογή, με όνομα επαφής, απάντηση, απόρριψη, τερματισμό και δεύτερη κλήση.</string>
+    <string name="call_dialing">Κλήση…</string>
+    <string name="call_on_hold">Σε αναμονή</string>
+    <string name="call_hold_answer">Αναμονή &amp; απάντηση</string>
+    <string name="call_end_answer">Τερματισμός &amp; απάντηση</string>
+    <string name="call_swap">Εναλλαγή</string>
     <string name="simple_mode_normal">Κανον.</string>
     <string name="simple_mode_custom">Ατομ.</string>
     <string name="simple_window_memo">Μνήμη</string>

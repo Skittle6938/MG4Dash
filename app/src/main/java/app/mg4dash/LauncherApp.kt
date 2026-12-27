@@ -95,7 +95,7 @@ open class LauncherApp : Application() {
             // The wheel's key filter too, if it is still on (#255)
             Thread({ app.mg4dash.system.WheelKeyFilter.ensure(this) }, "wheel-keys-off").start()
         }
-        "bars released" -> { app.mg4dash.ui.EmbeddedApp.refreshImmersive(this); app.mg4dash.ui.VolumeBar.start(this) }
+        "bars released" -> { app.mg4dash.ui.EmbeddedApp.refreshImmersive(this); app.mg4dash.ui.VolumeBar.start(this); app.mg4dash.ui.GlobalCallBanner.start(this) }
         "saic log on" -> app.mg4dash.system.SaicLog.maintenanceAsync(this, true)
         // Nothing recorded from here on, its own log included (errors only)
         "log quiet" -> { Log.i("App", "maintenance mode: nothing recorded from now on, errors only"); Log.quiet = true }
@@ -224,6 +224,7 @@ open class LauncherApp : Application() {
             app.mg4dash.ui.PopupLeds.prepare(this)
             app.mg4dash.climate.ClimatePopup.start(this)
             app.mg4dash.ui.VolumeBar.start(this)
+            app.mg4dash.ui.GlobalCallBanner.start(this)
             app.mg4dash.system.LauncherLink.start(this)
             app.mg4dash.climate.WheelCentre.start()
         }
