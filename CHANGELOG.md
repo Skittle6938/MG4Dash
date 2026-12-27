@@ -2,6 +2,17 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta9 (2026-12-27)
+
+## What's new
+
+- **Global MG4Dash call banner (all SWIs, enabled by default)**: replaces SAIC's incoming, 3-way and active call popups/cards via 9 platform-signed RRO overlays across all SWIs (A9 and `_P`), with an event-driven floating banner matching your theme (0% idle CPU, auto-hidden under the 360° camera and Android Auto/CarPlay) and automatic recovery in Rescue v25.
+- **Responsiveness, CPU & flash-wear optimisations**: Vehicle, Energy, Climate, Phone and Radio pages are now hosted inline inside the main activity for much faster page switching, with an optional dock long-press toggle, faster cold start, reduced polling/drawing overhead, and flash-wear guards.
+- **Empty swipeable widget & Full top band layout (#267)**: new frameless *Empty* card (no frame/border, no pagination dots, repeatable across slots, swipeable in carousels and compatible with the connection bar) and a new *Full band at the top* layout (full-width 3-column band on top + 3 small widgets at the bottom).
+- **Optional Vehicle gauges (#263)**: Vehicle page gauges can now be shown after the tyres (off by default).
+- **Hardened SAIC climate overlay dismissal on legacy SWIs (#264)** and faster dismissal.
+- **Compact Settings updates section**: tighter layout with per-app download progress bars inside each app section.
+
 ## 1.9.3-beta8 (2026-12-26)
 
 ## What's new
