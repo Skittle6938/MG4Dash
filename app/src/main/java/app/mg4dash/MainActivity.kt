@@ -57,8 +57,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal var pageDeck: app.mg4dash.ui.PageDeck? = null
         private set
     val currentPage: Dock.Page get() = pageDeck?.currentPage ?: Dock.Page.HOME
-    internal val simpleVehicle: app.mg4dash.pages.SimpleVehicle?
-        get() = if (currentPage == Dock.Page.VEHICLE) (pageDeck?.slotContent(Dock.Page.VEHICLE) as? app.mg4dash.pages.VehiclePage)?.simpleView else null
     internal val mountedVertical: Boolean get() = builtVertical
     fun showPage(page: Dock.Page): Boolean = pageDeck?.show(page) ?: (page == Dock.Page.HOME)
     internal val handler = Handler(Looper.getMainLooper())
@@ -1150,7 +1148,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     @Deprecated("Accueil : retour sans effet")
     @android.annotation.SuppressLint("MissingSuperCall")
     override fun onBackPressed() {
-        if (onBackPressedDispatcher.hasEnabledCallbacks()) { onBackPressedDispatcher.onBackPressed(); return }
         if (!closedForMaintenance && currentPage != Dock.Page.HOME) { showPage(Dock.Page.HOME); return }
     }
 

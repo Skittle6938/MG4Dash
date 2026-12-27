@@ -108,7 +108,6 @@ internal class PageDeck(
         private set
 
     internal fun slotView(page: Dock.Page): View? = slots[page]?.root
-    internal fun slotContent(page: Dock.Page): PageContent? = slots[page]?.content
 
     init {
         val parent = homeContent.parent as ViewGroup
@@ -151,8 +150,7 @@ internal class PageDeck(
         val prefs = Prefs(activity)
         return slot.builtSimple != wantsSimple(prefs, slot.page) ||
             slot.builtConfigSig != PageActivity.configSig(activity) ||
-            slot.builtLayoutChoice != layoutChoice(prefs, slot.page) ||
-            (slot.content as? VehiclePage)?.simpleView?.needsRebuild() == true
+            slot.builtLayoutChoice != layoutChoice(prefs, slot.page)
     }
 
     private fun destroySlot(page: Dock.Page) {
