@@ -8,13 +8,15 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * MG4Dash's language (29/11): the car's, or one of the nine it is written in, chosen in Settings › General ›
+ * MG4Dash's language: the car's, or one of the available languages, chosen in Settings › General ›
  * Language and formats. A chosen language no longer follows the car's.
  */
 object AppLanguage {
     /** The languages MG4Dash is written in, with their own names. */
-    val CODES = listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el")
-    val NAMES = listOf("English", "Français", "Deutsch", "Español", "Italiano", "Nederlands", "Türkçe", "Čeština", "Ελληνικά")
+    val CODES = listOf("en", "fr", "de", "es", "it", "nl", "tr", "cs", "el", "pt")
+    val NAMES = listOf("English", "Français", "Deutsch", "Español", "Italiano", "Nederlands", "Türkçe", "Čeština", "Ελληνικά", "Português (Portugal)")
+
+    private fun localeFor(code: String): Locale = Locale.forLanguageTag(if (code == "pt") "pt-PT" else code)
 
     /** The language chosen ("" = the car's). */
     fun chosen(c: Context): String = try { Prefs(c).appLanguage.takeIf { it in CODES } ?: "" } catch (_: Throwable) { "" }
@@ -36,10 +38,12 @@ object AppLanguage {
     fun wrap(base: Context): Context {
         val code = chosen(base)
         val conf = Configuration(base.resources.configuration)
-        val language = code.isNotEmpty() && conf.locales[0].language != code
+        val locale = code.takeIf(String::isNotEmpty)?.let(::localeFor)
+        val language = locale != null && conf.locales[0] != locale &&
+            (code == "pt" || conf.locales[0].language != code)
         val font = conf.fontScale != 1f
         if (!language && !font) return base
-        if (language) conf.setLocale(Locale(code))
+        if (language) conf.setLocale(locale)
         conf.fontScale = 1f
         return try { base.createConfigurationContext(conf) } catch (_: Throwable) { base }
     }
@@ -54,7 +58,7 @@ object AppLanguage {
 
     private fun apply(app: Context) {
         try {
-            val locale = chosen(app).ifEmpty { null }?.let { Locale(it) } ?: car()
+            val locale = chosen(app).ifEmpty { null }?.let(::localeFor) ?: car()
             Locale.setDefault(locale)
             val res = app.resources
             // MG4Dash's own text size, whatever the car's font size setting (#170)
