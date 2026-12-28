@@ -288,13 +288,12 @@ class HvacDrawerOverlayTest {
             if (calls == 4) secondAttemptDone.countDown()
             if (calls % 2 == 1) true else null
         }
-        HvacDrawerOverlay.retryMs = 1L
+        HvacDrawerOverlay.retryMs = 50L
         HvacDrawerOverlay.startNow(c, "flapping home")
         assertEquals(1, HvacDrawerOverlay.retryCountForTest())
-        shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
+        shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS)
         assertTrue("retry task executed on worker", secondAttemptDone.await(2, TimeUnit.SECONDS))
-        val deadline = System.currentTimeMillis() + 2_000L
-        while (HvacDrawerOverlay.retryCountForTest() < 2 && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        HvacDrawerOverlay.drainWorkerForTest()
         assertEquals("retryCount advances to 2 instead of resetting", 2, HvacDrawerOverlay.retryCountForTest())
 
         // midW == false disables an already-enabled overlay instead of desyncing active
