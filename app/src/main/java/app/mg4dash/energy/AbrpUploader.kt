@@ -48,8 +48,8 @@ object AbrpUploader {
     private const val BODY_DRAIN_MAX_CHARS = 4_096
     private val ACTIVE_CHARGE_STATES = setOf(1, 3, 10, 12)
 
-    /** Shared ABRP "Telemetry-Only" API key (free, from abetterrouteplanner.com/resources/api). */
-    const val DEFAULT_API_KEY = "7278aff7-d840-4a1e-a2c8-86676efd5e77"
+    /** Shared ABRP "Telemetry-Only" API key for MG4Dash (distinct from MG4Link). */
+    const val DEFAULT_API_KEY = "eff92798-dff5-45ff-a9b2-11338861b952"
 
     fun effectiveApiKey(prefs: Prefs): String = prefs.abrpApiKey.trim().ifEmpty { DEFAULT_API_KEY }
 

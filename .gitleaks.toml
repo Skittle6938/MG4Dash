@@ -19,4 +19,7 @@ regexes = [
   # Shared public ABRP "Telemetry-Only" API key (AbrpUploader.kt, #268):
   # published for free at abetterrouteplanner.com/resources/api, not a secret.
   '''7278aff7-d840-4a1e-a2c8-86676efd5e77''',
+  # Dedicated MG4Dash ABRP "Telemetry-Only" API key (distinct from MG4Link),
+  # bundled in the APK by design and overridable by the user.
+  '''eff92798-dff5-45ff-a9b2-11338861b952''',
 ]
