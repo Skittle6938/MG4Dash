@@ -119,10 +119,9 @@ class UninstallAndClimateTest {
         p.raw.edit().putString("radio_dash_version", "1.6.3").putString("radio_dash_pending", "1.6.3").commit()
         Uninstaller.forget(ctx, "com.allgo.app.androidauto")
         assertEquals("1.6.3", p.raw.getString("radio_dash_version", null))
-        Uninstaller.forget(ctx, app.mg4dash.system.RadioDashUpdater.PKG)
+        Uninstaller.forget(ctx, "com.saicmotor.radio")
         assertNull(p.raw.getString("radio_dash_version", null))
         assertNull(p.raw.getString("radio_dash_pending", null))
-        assertNull(app.mg4dash.system.RadioDashUpdater.installedVersion(ctx))
     }
 
     @Test fun uninstallTextSaysWhatBecomesOfTheData() {

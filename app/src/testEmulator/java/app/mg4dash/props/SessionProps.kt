@@ -1,7 +1,6 @@
 package app.mg4dash.props
 
 import app.mg4dash.system.AirlinkUpdater
-import app.mg4dash.system.RadioDashUpdater
 import app.mg4dash.system.Updater
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.element
@@ -20,7 +19,7 @@ import java.io.File
 @Config(sdk = [28])
 class SessionProps {
     private val c = RuntimeEnvironment.getApplication()
-    enum class Who { DASH, RADIO, LINK }
+    enum class Who { DASH, LINK }
     enum class Fault { FILE_GONE, NOT_A_FILE }
 
     @Test fun noSessionLeftBehind() = runBlocking<Unit> {
@@ -30,7 +29,6 @@ class SessionProps {
             try {
                 when (who) {
                     Who.DASH -> Updater.install(c, apk)
-                    Who.RADIO -> RadioDashUpdater.install(c, apk, "1.0")
                     Who.LINK -> AirlinkUpdater.install(c, apk, "1.0")
                 }
             } catch (_: Exception) {}

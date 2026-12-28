@@ -32,6 +32,11 @@ class HardcodedTextsTest {
         "ui/Soft.kt" to "val KEPT",                           // words recognised to keep their capitals, never shown
         "ui/Soft.kt" to "val GERMAN",
         "ui/Soft.kt" to "w == \"AUTO\"",
+        "radio/RadioLogoHelper.kt" to "Chérie",
+        "radio/RadioLogoHelper.kt" to "Générations",
+        "radio/RadioLogoHelper.kt" to "Méditerranée",
+        "radio/RadioLogoHelper.kt" to "AEIOUY",
+        "radio/tuner/MockRadioTunerBackend.kt" to "Les Grosses Têtes",
     )
 
     private val literal = Regex(""""(?:[^"\\]|\\.)*"""")

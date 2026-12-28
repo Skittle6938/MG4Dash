@@ -29,7 +29,7 @@ class FmCountryTest {
         Settings.Global.putString(ctx.contentResolver, FmCountry.KEY, null)
         FmCountry.radioInstalled = { true }
     }
-    @After fun tearDown() { FmCountry.radioInstalled = { app.mg4dash.system.RadioDashUpdater.installed(it) } }
+    @After fun tearDown() { FmCountry.radioInstalled = { true } }
 
     /** An answer, and the key's value written by it (null: nothing written). */
     private fun answer(code: String?, lat: Double = 48.7, lon: Double = 2.0): String? {

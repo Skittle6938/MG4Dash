@@ -147,6 +147,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         logos = FmLogoStore.get(ctx)
         logos.onUpdated = { main.post { publish() } }
         backend = customBackend ?: if (BuildConfig.MOCK) MockRadioTunerBackend() else CarRadioTunerBackend(ctx)
+        if (customBackend != null) tunerActive = false
 
         if (!BuildConfig.MOCK && customBackend == null) {
             try {
