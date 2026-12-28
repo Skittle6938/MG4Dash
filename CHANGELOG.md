@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta13 (2026-12-28)
+
+## What's new
+
+- **SWI133 R30 overlay support & longer mid-slide HVAC close retries (#264)**: added `SystemUI 1.0.0` (SWI133 R30) to the HVAC drawer, volume bar and call banner overlays (screen restart required after updating), and extended mid-slide `stopHVAC` retries up to 1.5 s (stopping as soon as focus returns) so the top status bar doesn't linger on slower slides.
+- **Android Auto wheel play button relay (MG4Radio#38)**: pressing the right steering wheel centre button (`code 301`) now relays an explicit play command to Android Auto before its first playback, without affecting CarPlay, Radio or USB.
+- **Standalone Radio Dash**: removed the integrated Radio page from MG4Dash; tapping the Radio media card now opens Radio Dash directly (keeping the media card controls and automatic MG4Radio updater intact).
+
 ## 1.9.3-beta12 (2026-12-28)
 
 ## What's new
