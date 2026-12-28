@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!--
+  The shortcut, under the stock radio screen's name (com.saicmotor.hmi.radio), installed as an update of it.
+  The system bar opens app.RadioHomeActivity and the home screen names .MainActivity: both open Radio Dash and close,
+  with nothing on screen. versionCode, versionName and the SDK levels come from scripts/build_bridge.sh (apktool.yml).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.saicmotor.hmi.radio">
+    <application android:allowBackup="false" android:directBootAware="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        <activity android:excludeFromRecents="true" android:launchMode="singleTask" android:name="com.saicmotor.hmi.radio.app.RadioHomeActivity" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:excludeFromRecents="true" android:exported="true" android:launchMode="singleTask" android:name="com.saicmotor.hmi.radio.MainActivity" android:noHistory="true"/>
+    </application>
+</manifest>

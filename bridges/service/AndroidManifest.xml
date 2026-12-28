@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!--
+  The bridge, under the stock radio service's name (com.saicmotor.service.radio), installed as an update of it.
+  Same service class and action as the stock one, so the home screen, the system bar and the cluster bind to it as before.
+  Only one permission, which the stock service also asks for: MANAGE_ACTIVITY_STACKS (call or 360 camera screen in front).
+  versionCode, versionName and the SDK levels come from scripts/build_bridge.sh (apktool.yml); the SWI133 build adds
+  android:sharedUserId="android.uid.system", like the stock service there.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.saicmotor.service.radio">
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_STACKS"/>
+    <application android:allowBackup="false" android:defaultToDeviceProtectedStorage="true" android:directBootAware="true" android:label="@string/app_name">
+        <service android:enabled="true" android:exported="true" android:name="com.saicmotor.service.radio.RadioService">
+            <intent-filter>
+                <action android:name="com.saicmotor.service.radio.radioservice"/>
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

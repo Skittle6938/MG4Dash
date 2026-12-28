@@ -21,11 +21,15 @@ object RadioBridge {
     /** Global setting also read by MG4Dash Rescue: "1" while the car's own radio is off because of MG4Dash. */
     const val OFF_KEY = "mg4dash_stock_radio_off"
 
-    /** [versionName] is the bridge's or its shortcut's, not the car's own radio. */
-    internal fun ours(versionName: String?): Boolean = versionName?.startsWith(PREFIX) == true
+    /** [versionName] is the bridge's or its shortcut's (A9 or _P), not the car's own radio. */
+    internal fun ours(versionName: String?): Boolean =
+        versionName?.startsWith(PREFIX) == true || versionName?.startsWith(A9_PREFIX) == true
 
-    /** The packages Radio Dash has replaced on this car (none without the bridge). */
-    fun installed(c: Context): List<String> = listOf(SERVICE, SCREEN).filter { ours(versionName(c.packageManager, it)) }
+    const val A9_PKG = "com.saicmotor.radio"
+    const val A9_PREFIX = "mg4dash-radio-bridge-"
+
+    /** The packages MG4Dash has replaced with radio bridges on this car (none without a bridge). */
+    fun installed(c: Context): List<String> = listOf(A9_PKG, SERVICE, SCREEN).filter { ours(versionName(c.packageManager, it)) }
 
     private fun versionName(pm: PackageManager, pkg: String): String? =
         try { pm.getPackageInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS).versionName } catch (_: Exception) { null }
