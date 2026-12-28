@@ -40,7 +40,7 @@ class RadiosOrderTest {
     @Test fun theMaintenanceRadioStepsGoThroughTheSameQueue() {
         val src = listOf(java.io.File("src/main/java/app/mg4dash/system/HomeSwitcher.kt"), java.io.File("app/src/main/java/app/mg4dash/system/HomeSwitcher.kt"))
             .first { it.exists() }.readText()
-        assertTrue(src.contains("\"radio dash\" to { if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) } }"))
+        assertTrue(src.contains("\"radio dash\" to { if (!auto) inRadioOrder { if (Prefs(context).valetMode) RadioDashGuard.maintenanceOn(context) } }"))
         // No other thread of its own for them
         assertTrue(!src.contains("\"radios-back\""))
     }
