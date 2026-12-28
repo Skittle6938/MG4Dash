@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta15 (2026-12-28)
+
+## What's new
+
+- **European Portuguese (pt-PT) localization (#271)**: full Portuguese translation across MG4Dash and MG4Dash Rescue (contributed by @sspt), selectable in *Settings › General › Language and formats*, with Portugal date/number formatting.
+
 ## 1.9.3-beta14 (2026-12-28)
 
 ## What's new
