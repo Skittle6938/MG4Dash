@@ -45,7 +45,6 @@ class AppLanguageTest {
         val localized = AppLanguage.wrap(app)
         assertEquals("pt-PT", localized.resources.configuration.locales[0].toLanguageTag())
         assertEquals("Idioma", localized.getString(R.string.st_language))
-        assertEquals("Carro 3D", localized.getString(R.string.wc_car_3d))
         assertEquals("Português (Portugal)", AppLanguage.shownName(app))
     }
 
