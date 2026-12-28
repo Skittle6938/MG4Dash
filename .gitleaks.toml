@@ -16,4 +16,7 @@ regexes = [
   # SHA-256 fingerprint of the AOSP test key's certificate (WebEngine.kt, #98):
   # a public certificate hash, compared against the car's WebView, not a secret.
   '''a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc''',
+  # Shared public ABRP "Telemetry-Only" API key (AbrpUploader.kt, #268):
+  # published for free at abetterrouteplanner.com/resources/api, not a secret.
+  '''7278aff7-d840-4a1e-a2c8-86676efd5e77''',
 ]
