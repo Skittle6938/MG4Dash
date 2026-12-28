@@ -280,7 +280,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     private fun openRequestedPage(intent: Intent?) {
         if (intent?.action == ACTION_OPEN_RADIO) {
-            openStandaloneRadio()
+            showPage(Dock.Page.RADIO)
             return
         }
         val name = intent?.getStringExtra(EXTRA_PAGE) ?: return
@@ -2334,6 +2334,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             Dock.Page.SETTINGS -> SettingsActivity::class.java
             Dock.Page.HOME -> MainActivity::class.java
             Dock.Page.APPS -> null
+            Dock.Page.RADIO -> null
         }
 
         internal fun openPage(activity: android.app.Activity, page: Dock.Page) {

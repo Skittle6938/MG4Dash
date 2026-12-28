@@ -154,8 +154,19 @@ class SimpleHome(private val a: AppCompatActivity) {
             if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
             // The simple home has no web card nor its window: nothing for the web app (#36), never the radio instead
             when (val t = MediaHub.tapTarget()) {
-                is MediaHub.Tap.Open -> Apps.open(a, t.cn, "Media")
-                MediaHub.Tap.Radio -> Apps.open(a, Apps.RADIO, "Radio")
+                is MediaHub.Tap.Open -> {
+                    if (t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.A9_PKG &&
+                        (a as? app.mg4dash.MainActivity)?.showPage(Dock.Page.RADIO) == true) {
+                        return@setOnClickListener
+                    }
+                    Apps.open(a, t.cn, "Media")
+                }
+                MediaHub.Tap.Radio -> {
+                    if ((a as? app.mg4dash.MainActivity)?.showPage(Dock.Page.RADIO) == true) {
+                        return@setOnClickListener
+                    }
+                    Apps.open(a, Apps.RADIO, "Radio")
+                }
                 MediaHub.Tap.Web, MediaHub.Tap.Nothing -> app.mg4dash.system.Log.i("Media", "media card touched: nothing to open for this source")
             }
         }
