@@ -32,7 +32,6 @@ import app.mg4dash.system.Apps
 import app.mg4dash.system.Prefs
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * Bottom dock common to all screens: clock + Home, Vehicle, Energy, Climate, Phone,
@@ -130,7 +129,8 @@ object Dock {
         fun paintClock() {
             val now = Date()
             clock.text = app.mg4dash.system.Clock.hm(activity, now)
-            date.text = SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(now).trimEnd('.')
+            val locale = activity.resources.configuration.locales[0]
+            date.text = SimpleDateFormat("EEE d MMM", locale).format(now).trimEnd('.')
         }
         paintClock()
         if (activity is LifecycleOwner) {

@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** MG4Dash's own language (29/11): the car's by default, one of the eight when chosen, whatever the car's. */
+/** MG4Dash follows the car's language by default and supports an explicit override. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "fr")
 class AppLanguageTest {
@@ -40,8 +40,17 @@ class AppLanguageTest {
         assertSame(app, AppLanguage.wrap(app))
     }
 
-    @Test fun nineLanguages() {
-        assertEquals(9, AppLanguage.CODES.size)
+    @Test fun portugueseUsesPortugalFormatsAndTranslatedResources() {
+        prefs.appLanguage = "pt"
+        val localized = AppLanguage.wrap(app)
+        assertEquals("pt-PT", localized.resources.configuration.locales[0].toLanguageTag())
+        assertEquals("Idioma", localized.getString(R.string.st_language))
+        assertEquals("Carro 3D", localized.getString(R.string.wc_car_3d))
+        assertEquals("Português (Portugal)", AppLanguage.shownName(app))
+    }
+
+    @Test fun tenLanguages() {
+        assertEquals(10, AppLanguage.CODES.size)
         assertEquals(AppLanguage.CODES.size, AppLanguage.NAMES.size)
         assertTrue("fr" in AppLanguage.CODES)
     }

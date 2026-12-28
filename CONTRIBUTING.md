@@ -10,7 +10,7 @@ driving. Before you start something big, open an issue or a discussion so we can
   To get the screenshot tests too, add `-Pscreenshots` (only those) or `-PallTests` (everything). The images are
   written to `app/build/screenshots/`.
 - **Texts.** Every text the driver sees goes in `i18n/strings.psv` (key, then English, French, German, Spanish,
-  Italian, Dutch, Turkish, Czech), then `python i18n/gen.py`. Never write a text directly in the code. CI runs
+  Italian, Dutch, Turkish, Czech, Greek, European Portuguese), then `python i18n/gen.py`. Never write a text directly in the code. CI runs
   `gen.py --check`.
 - **Code comments** are in English.
 - **Settings.** Every setting key must be either personal (it follows the profile) or shared, in
