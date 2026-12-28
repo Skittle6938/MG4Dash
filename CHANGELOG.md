@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta14 (2026-12-28)
+
+## What's new
+
+- **Faster SAIC climate drawer dismissal on all MG4Dash screens (#264)**: extended immediate focus-loss dismissal and fullscreen restoration on legacy _P firmwares (SWI68, SWI133, SWI165) to Settings, all MG4Dash pages and the Apps screen, active whenever the car opens the climate drawer (physical AC button, front defrost, or boot).
+
 ## 1.9.3-beta13 (2026-12-28)
 
 ## What's new
