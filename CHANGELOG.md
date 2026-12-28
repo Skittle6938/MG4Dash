@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3-beta12 (2026-12-28)
+
+## What's new
+
+- **Embedded ABRP telemetry uploader (#268)**: send live MG4 telemetry directly to A Better Routeplanner from *Settings â€º Advanced â€º ABRP* (token + optional personal API key, battery/charging/driving state, protected from backups, tracked in Data usage).
+- **Radio Dash startup reliability (MG4Radio#37)**: deferred bridge startup until Radio Dash is ready with live-binder state/logo/list retries and a startup grace window so the wrong media source no longer flashes on boot.
+- **Reduced top bar flash & faster overlay install on legacy SWIs (#264)**: faster focus-loss dismissal of SAIC's hidden climate drawer as soon as it finishes sliding, no redundant fullscreen toggle when no SAIC bar is visible, and improved home preference / overlay retry handling on multi-launcher setups after updates.
+
 ## 1.9.3-beta11 (2026-12-27)
 
 ## What's new
