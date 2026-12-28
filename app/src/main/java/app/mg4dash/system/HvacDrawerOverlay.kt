@@ -7,7 +7,9 @@ import android.content.pm.PackageInstaller
 import android.os.Handler
 import android.os.Looper
 import app.mg4dash.BuildConfig
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 private val HVAC_DRAWER_IDS = listOf("container", "av_hvac", "iv_pick_up")
@@ -354,7 +356,14 @@ object HvacDrawerOverlay {
         else "${r.name} (${r.idsHex}) -> car's drawer kept"
     }
 
+    internal fun drainWorkerForTest() {
+        val latch = CountDownLatch(1)
+        worker.execute { latch.countDown() }
+        latch.await(2, TimeUnit.SECONDS)
+    }
+
     internal fun resetForTests() {
+        drainWorkerForTest()
         cancelRetry()
         read = null
         active = false

@@ -1202,7 +1202,7 @@ object CarBridge {
     /** After a close, the page is given time to go before it is looked for again (no second close of the same page). */
     private const val PAGE_CLOSED_PAUSE_MS = 3_000L
     internal const val HVAC_LANDED_Y = 80
-    private const val MID_SLIDE_PULSES = 7
+    private const val MID_SLIDE_PULSES = 15
     private const val MID_SLIDE_STEP_MS = 100L
     @Volatile private var pageWatch: kotlinx.coroutines.Job? = null
     @Volatile private var homeWindowFocused = false
