@@ -32,10 +32,6 @@ class HardcodedTextsTest {
         "ui/Soft.kt" to "val KEPT",                           // words recognised to keep their capitals, never shown
         "ui/Soft.kt" to "val GERMAN",
         "ui/Soft.kt" to "w == \"AUTO\"",
-        "radio/RadioLogoHelper.kt" to " to \"",               // French station names casing map
-        "radio/RadioLogoHelper.kt" to "AEIOUY",                // vowel check for French station names
-        "radio/RadioSettingsDialog.kt" to "",                  // temporary until translated in i18n
-        "radio/RadioPage.kt" to "",                            // temporary until translated in i18n
     )
 
     private val literal = Regex(""""(?:[^"\\]|\\.)*"""")

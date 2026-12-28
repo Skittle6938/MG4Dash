@@ -1647,7 +1647,6 @@ object MediaHub {
                 val b = browser ?: return
                 browserControllers[component.packageName] = MediaController(ctx, b.sessionToken)
                 Log.i(TAG, "media browser connected: ${component.packageName}")
-                if (component.packageName == RADIO) io.launch { app.mg4dash.radio.RadioBridgeClient.start(ctx) }
                 reevaluate()
             }
             override fun onConnectionSuspended() {
@@ -2388,15 +2387,46 @@ object MediaHub {
     }
 
     /**
-     * Wheel play button (#78): the stock launcher sends "play", which has no effect after a restart until
-     * the source changes, like the on-screen button above. Only while the source has not played since
-     * MG4Dash started: later, the late Bluetooth state (#36) would turn a pause into a restart.
+     * Wheel play button (#78 / MG4Radio#38):
+     * - For car sources (BT/USB), the stock launcher sends "play", which has no effect after a restart until
+     *   the source changes. Only while the source has not played since MG4Dash started.
+     * - For Android Auto (MG4Radio#38), on first boot before the user has tapped Play once, the car's
+     *   center wheel button (code 301) is not always routed to AA yet: relay an explicit PLAY command.
      */
+    internal fun shouldRelayWheelPlayToAa(
+        pkg: String?,
+        carPlay: Boolean,
+        radioShown: Boolean,
+        usbShown: Boolean,
+        playing: Boolean,
+        sourcePkg: String?,
+        aaEverPlayed: Boolean,
+    ): Boolean = !carPlay && !radioShown && !usbShown && isAndroidAuto(pkg) && !playing &&
+        (sourcePkg != AA_MBS || !aaEverPlayed)
+
     fun wheelPlayPressed() {
         if (BuildConfig.MOCK) return
         userAction("wheel play")
         val c = current ?: return
-        if (c.packageName == RADIO || c.packageName !in CAR_SOURCES) return
+        if (c.packageName == RADIO) return
+        if (shouldRelayWheelPlayToAa(c.packageName, carPlay, radioShown, usbShown, isPlaying(c), sourcePkg, aaMediaAt != null)) {
+            Log.i(TAG, "wheel play: relaying play to Android Auto (${c.packageName})")
+            val hadService = aaService != null
+            aaControl(c, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
+            if (!hadService) {
+                main.postDelayed({
+                    val cur = current ?: return@postDelayed
+                    if (aaService != null &&
+                        shouldRelayWheelPlayToAa(cur.packageName, carPlay, radioShown, usbShown, isPlaying(cur), sourcePkg, aaMediaAt != null)
+                    ) {
+                        Log.i(TAG, "wheel play: retrying play to Android Auto after service bind (${cur.packageName})")
+                        aaControl(cur, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
+                    }
+                }, 1000L)
+            }
+            return
+        }
+        if (c.packageName !in CAR_SOURCES) return
         if (playingAt.containsKey(c.packageName) || isPlaying(c)) return
         retryPlayIfSilent(c.packageName)
     }

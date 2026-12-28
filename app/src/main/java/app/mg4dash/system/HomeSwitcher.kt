@@ -1,7 +1,5 @@
 package app.mg4dash.system
 
-import app.mg4dash.radio.RadioBridgeClient
-
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -142,7 +140,6 @@ object HomeSwitcher {
             // #193 review: maintenance entered again meanwhile: its own radio steps come after this, nothing undone here
             if (Prefs(app).valetMode) { Log.i(TAG, "radios: maintenance again, Radio Dash left off"); return@execute }
             try { RadioDashGuard.maintenanceOff(app) } catch (e: Exception) { Log.w(TAG, "Radio Dash back: ${e.message}") }
-            try { RadioBridgeClient.start(app) } catch (e: Exception) { Log.w(TAG, "Radio bridge back: ${e.message}") }
         }
     }
 
@@ -259,7 +256,6 @@ object HomeSwitcher {
         if (!left) return
         Log.i(TAG, "service mode left: MG4Dash is the home again after its repair")
         Overlays.maintenanceLeft(context, "service mode left after the rescue")
-        app.mg4dash.radio.RadioBridgeClient.start(context)
     }
 
     /** Queues the Rescue notification in strict [homeLock] FIFO order without blocking [homeLock] on cross-process IPC. */
@@ -340,7 +336,6 @@ object HomeSwitcher {
         "wheel stars" to { app.mg4dash.climate.ClimatePopup.giveBack(context) },
         "lyrics" to { Maintenance.hideLyricsOverlay() },
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
-        "radio bridge" to { app.mg4dash.radio.RadioBridgeClient.stop(context) },
         "radio dash" to { if (!auto) inRadioOrder { if (Prefs(context).valetMode) RadioDashGuard.maintenanceOn(context) } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
@@ -359,7 +354,6 @@ object HomeSwitcher {
      * maintenance mode; true only when HOME really resolves to it.
      */
     fun stockHomeBack(context: Context): Boolean = try {
-        app.mg4dash.radio.RadioBridgeClient.stop(context)
         app.mg4dash.energy.AbrpUploader.stop()
         RadioDashGuard.maintenanceOff(context)
         RadioBridge.stockRadioBack(context, "before MG4Dash's uninstall")

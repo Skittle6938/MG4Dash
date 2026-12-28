@@ -70,4 +70,25 @@ class WheelKeysTest {
         assertFalse(MediaHub.wheelSkipLeftToAndroidAuto("app.mg4aa"))
         assertFalse(MediaHub.wheelSkipLeftToAndroidAuto(null))
     }
+
+    /** MG4Radio #38: first-boot center wheel button (code 301) relays PLAY to Android Auto before it starts playing. */
+    @Test fun wheelPlayRelaysToAndroidAutoWhenNeeded() {
+        val aa = "com.allgo.app.androidauto"
+        val aaMbs = "com.allgo.remoteui.mediabrowserservice"
+        // First boot: AA shown, never played yet -> relay PLAY
+        assertTrue(MediaHub.shouldRelayWheelPlayToAa(aa, carPlay = false, radioShown = false, usbShown = false, playing = false, sourcePkg = null, aaEverPlayed = false))
+        assertTrue(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = false, radioShown = false, usbShown = false, playing = false, sourcePkg = null, aaEverPlayed = false))
+        // After switching from radio (AA paused, source still on radio) -> relay PLAY
+        assertTrue(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = false, radioShown = false, usbShown = false, playing = false, sourcePkg = radio, aaEverPlayed = true))
+        // Already playing -> do not relay
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = false, radioShown = false, usbShown = false, playing = true, sourcePkg = aaMbs, aaEverPlayed = true))
+        // AA already owns audio source 70 and already played once -> let SAIC handle 301 (no double toggle)
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = false, radioShown = false, usbShown = false, playing = false, sourcePkg = aaMbs, aaEverPlayed = true))
+        // CarPlay / Radio / USB / other apps -> do not relay
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = true, radioShown = false, usbShown = false, playing = false, sourcePkg = null, aaEverPlayed = false))
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = false, radioShown = true, usbShown = false, playing = false, sourcePkg = null, aaEverPlayed = false))
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(aaMbs, carPlay = false, radioShown = false, usbShown = true, playing = false, sourcePkg = null, aaEverPlayed = false))
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(web, carPlay = false, radioShown = false, usbShown = false, playing = false, sourcePkg = null, aaEverPlayed = false))
+        assertFalse(MediaHub.shouldRelayWheelPlayToAa(null, carPlay = false, radioShown = false, usbShown = false, playing = false, sourcePkg = null, aaEverPlayed = false))
+    }
 }

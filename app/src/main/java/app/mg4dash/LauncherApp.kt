@@ -72,6 +72,18 @@ open class LauncherApp : Application() {
      * car link, the media and radio, the guidance, the location, the speed cameras, the weather, the Wi-Fi first, the
      * star key, the V2L, the brightness, the SAIC launcher link nor the boot's adb.
      */
+    /** Clears the legacy flag so Radio Dash always opens standalone after removing the integrated Radio page. */
+    private fun clearLegacyIntegratedRadioFlag() {
+        if (BuildConfig.MOCK) return
+        Thread({
+            try {
+                android.provider.Settings.Global.putString(contentResolver, "mg4dash_radio_integrated", "0")
+            } catch (e: Throwable) {
+                Log.w("App", "clearLegacyIntegratedRadioFlag: ${e.message}")
+            }
+        }, "clear-radio-flag").apply { isDaemon = true }.start()
+    }
+
     internal fun startMaintenance() {
         Log.i("App", "start ${BuildConfig.VERSION_NAME} in maintenance mode: the three-finger gesture only")
         for (step in MAINTENANCE_START) try { maintenanceStep(step) } catch (e: Throwable) { Log.e("App", "maintenance start, $step", e) }
@@ -85,7 +97,7 @@ open class LauncherApp : Application() {
         "rescue" -> app.mg4dash.system.Rescue.start(this)
         // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
         "radio dash off" -> if (app.mg4dash.system.Maintenance.on(this)) {
-            app.mg4dash.radio.RadioBridgeClient.setIntegratedFlag(this, false)
+            clearLegacyIntegratedRadioFlag()
             if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this)
         }
         // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
@@ -153,7 +165,6 @@ open class LauncherApp : Application() {
                 val pkg = i.data?.schemeSpecificPart
                 if (pkg == app.mg4dash.system.RadioDashUpdater.PKG) {
                     app.mg4dash.system.RadioDashUpdater.invalidateCache()
-                    app.mg4dash.radio.RadioBridgeClient.onRadioPackageChanged(c)
                 }
                 if (pkg == app.mg4dash.system.WebEngine.PKG) app.mg4dash.system.WebEngine.invalidateCache()
                 if (!BuildConfig.MOCK && pkg != c.packageName)
@@ -276,8 +287,7 @@ open class LauncherApp : Application() {
             app.mg4dash.energy.PlugActions.start(this)
         }
         WeatherRepo.start(this)
-        if (BuildConfig.MOCK) app.mg4dash.radio.RadioBridgeClient.start(this)
-        else mainHandler.postDelayed({ if (!app.mg4dash.system.Maintenance.on(this)) app.mg4dash.radio.RadioBridgeClient.start(this) }, 6_000L)
+        clearLegacyIntegratedRadioFlag()
         app.mg4dash.energy.AbrpUploader.start(this)
         app.mg4dash.system.DataUsage.start(this)
         app.mg4dash.system.DataUsage.publishWifiOnly(this)
