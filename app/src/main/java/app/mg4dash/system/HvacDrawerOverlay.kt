@@ -1,5 +1,6 @@
 package app.mg4dash.system
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -93,6 +94,7 @@ object HvacDrawerOverlay {
     private val watching = AtomicInteger(0)
     private val retryLock = Any()
     private var retryCount = 0
+    internal fun retryCountForTest(): Int = synchronized(retryLock) { retryCount }
     private var retryGen = 0
     private var retryScheduled = false
     private var retryTask: Runnable? = null
@@ -107,8 +109,24 @@ object HvacDrawerOverlay {
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
     private fun family(): Firmware.Family = familyForTest ?: Firmware.family
-    private fun homeNow(c: Context): Boolean? = homeForTest?.invoke(c)
-        ?: try { HomeSwitcher.currentHome(c)?.let { it.packageName == c.packageName } } catch (_: Exception) { null }
+    internal fun homeState(current: ComponentName?, ourPkg: String, stockDisabled: Boolean): Boolean? = when {
+        current == null -> null
+        current.packageName == ourPkg -> true
+        stockDisabled && HomeSwitcher.choiceLost(current) -> null
+        else -> false
+    }
+
+    private fun homeNow(c: Context): Boolean? {
+        homeForTest?.let { return it(c) }
+        return try {
+            val cur = HomeSwitcher.currentHome(c)
+            if (cur?.packageName == c.packageName) return true
+            if (cur == null) return null
+            if (!HomeSwitcher.choiceLost(cur)) return false
+            val stockDisabled = HomeSwitcher.stockEnabledOrNull(c)?.not() ?: return null
+            homeState(cur, c.packageName, stockDisabled)
+        } catch (_: Exception) { null }
+    }
 
     private fun read(c: Context): Read? {
         read?.let { return it }
@@ -148,12 +166,10 @@ object HvacDrawerOverlay {
     internal fun wanted(c: Context): Boolean? {
         if (family() == Firmware.Family.A9) return false
         if (leaving || Maintenance.on(c) || !Prefs(c).hideSaicClimate) return false
-        val home = homeNow(c) ?: return null
-        if (!home) return false
         val r = read(c) ?: return null
         if (r.variant == null) return false
         if (refused(c) == r.name) return false
-        return true
+        return homeNow(c)
     }
 
     private fun cancelRetry() {
@@ -201,56 +217,67 @@ object HvacDrawerOverlay {
         now(c.applicationContext, false, "uninstalling")
     }
 
-    private fun startNow(c: Context, why: String) {
+    private fun scheduleRetry(c: Context, why: String, startGen: Int) {
+        val app = c.applicationContext
+        val attempt = synchronized(retryLock) {
+            when {
+                leaving || startGen != retryGen -> 0
+                retryScheduled -> 0
+                retryCount >= RETRIES -> {
+                    retryCount = 0
+                    -1
+                }
+                else -> {
+                    val gen = retryGen
+                    val task = Runnable {
+                        val active = synchronized(retryLock) {
+                            if (gen != retryGen) return@synchronized false
+                            retryScheduled = false
+                            retryTask = null
+                            true
+                        }
+                        if (!active) return@Runnable
+                        worker.execute {
+                            if (synchronized(retryLock) { gen != retryGen }) return@execute
+                            try { startNow(app, why) } catch (e: Exception) { Log.w(TAG, "retry: ${e.message}") }
+                        }
+                    }
+                    retryScheduled = true
+                    retryTask = task
+                    retryCount++
+                    main.postDelayed(task, retryMs)
+                    retryCount
+                }
+            }
+        }
+        when {
+            attempt < 0 -> Log.w(TAG, "SystemUI/home unreadable: overlay left as it is")
+            attempt > 0 -> Log.i(TAG, "SystemUI/home unreadable for now ($why): retry $attempt/$RETRIES in ${retryMs / 1000} s")
+        }
+    }
+
+    internal fun startNow(c: Context, why: String) {
         val startGen = synchronized(retryLock) { retryGen }
         val w = wanted(c)
         if (w == null) {
-            val app = c.applicationContext
-            val attempt = synchronized(retryLock) {
-                when {
-                    leaving || startGen != retryGen -> 0
-                    retryScheduled -> 0
-                    retryCount >= RETRIES -> {
-                        retryCount = 0
-                        -1
-                    }
-                    else -> {
-                        val gen = retryGen
-                        val task = Runnable {
-                            val active = synchronized(retryLock) {
-                                if (gen != retryGen) return@synchronized false
-                                retryScheduled = false
-                                retryTask = null
-                                true
-                            }
-                            if (!active) return@Runnable
-                            worker.execute {
-                                if (synchronized(retryLock) { gen != retryGen }) return@execute
-                                try { startNow(app, why) } catch (e: Exception) { Log.w(TAG, "retry: ${e.message}") }
-                            }
-                        }
-                        retryScheduled = true
-                        retryTask = task
-                        retryCount++
-                        main.postDelayed(task, retryMs)
-                        retryCount
-                    }
-                }
-            }
-            when {
-                attempt < 0 -> Log.w(TAG, "SystemUI/home unreadable: overlay left as it is")
-                attempt > 0 -> Log.i(TAG, "SystemUI/home unreadable for now ($why): retry $attempt/$RETRIES in ${retryMs / 1000} s")
-            }
+            scheduleRetry(c, why, startGen)
             return
         }
-        cancelRetry()
-        now(c, w, why)
+        if (applyInternal(c, w, why)) cancelRetry()
+        else scheduleRetry(c, why, startGen)
     }
 
-    internal fun now(c: Context, on: Boolean, why: String) = synchronized(opLock) {
-        val allowOn = on && wanted(c) == true
-        val v = if (allowOn) variant(c) else null
-        val om = Overlays.manager() ?: return@synchronized
+    internal fun now(c: Context, on: Boolean, why: String) { applyInternal(c, on, why) }
+
+    /** Returns false only when [on] is true and [wanted] transiently became null (caller may schedule retry). */
+    private fun applyInternal(c: Context, on: Boolean, why: String): Boolean = synchronized(opLock) {
+        val w = if (on) wanted(c) else false
+        if (w == null) {
+            Log.i(TAG, "SystemUI/home unreadable during apply ($why): overlay left as it is")
+            return@synchronized false
+        }
+        val v = if (w) variant(c) else null
+        val om = Overlays.manager() ?: return@synchronized true
         try {
             for (p in PKGS) if (p != v?.pkg && Overlays.enabled(om, p) == true) {
                 Overlays.setEnabled(om, p, false)
@@ -261,22 +288,31 @@ object HvacDrawerOverlay {
             if (v == null) {
                 active = false
                 watching.incrementAndGet()
-                return@synchronized
+                return@synchronized true
             }
-            if (wanted(c) != true) {
-                active = false
-                return@synchronized
+            val midW = wanted(c)
+            if (midW != true) {
+                if (midW == false) {
+                    if (Overlays.enabled(om, v.pkg) == true) {
+                        Overlays.setEnabled(om, v.pkg, false)
+                        Log.i(TAG, "${v.pkg} disabled ($why, no longer wanted)")
+                    }
+                    active = false
+                    watching.incrementAndGet()
+                }
+                return@synchronized midW != null
             }
-            if (!Overlays.ensureInstalled(c, v.pkg, v.asset, BUNDLED_VERSION, Result::class.java, TAG)) return@synchronized
+            if (!Overlays.ensureInstalled(c, v.pkg, v.asset, BUNDLED_VERSION, Result::class.java, TAG)) return@synchronized true
             val alreadyOn = Overlays.enabled(om, v.pkg) == true
             if (alreadyOn) {
                 active = true
                 if (!BuildConfig.MOCK) watchSystemUi(c)
-                return@synchronized
+                return@synchronized true
             }
-            if (wanted(c) != true) {
-                active = false
-                return@synchronized
+            val finalW = wanted(c)
+            if (finalW != true) {
+                if (finalW == false) active = false
+                return@synchronized finalW != null
             }
             Overlays.setEnabled(om, v.pkg, true)
             val ok = Overlays.enabled(om, v.pkg) == true
@@ -286,6 +322,7 @@ object HvacDrawerOverlay {
         } catch (e: Exception) {
             Log.w(TAG, "apply: ${(e.cause ?: e).message}")
         }
+        true
     }
 
     private fun watchSystemUi(c: Context) {

@@ -281,6 +281,13 @@ open class LauncherApp : Application() {
         app.mg4dash.energy.AbrpUploader.start(this)
         app.mg4dash.system.DataUsage.start(this)
         app.mg4dash.system.DataUsage.publishWifiOnly(this)
+        if (!BuildConfig.MOCK) mainHandler.postDelayed({
+            if (!app.mg4dash.system.Maintenance.on(this))
+                Thread({
+                    if (!app.mg4dash.system.Maintenance.on(this))
+                        app.mg4dash.system.HomeSwitcher.ensureHome(this, "start, 5 s later")
+                }, "home-check").apply { isDaemon = true }.start()
+        }, 5_000L)
         app.mg4dash.system.StartTimes.mark("stage 2 complete")
     }
 

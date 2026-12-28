@@ -1,6 +1,10 @@
 package app.mg4dash
 
+import android.content.ComponentName
 import android.content.pm.PackageInfo
+import android.os.Looper
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import app.mg4dash.system.Firmware
 import app.mg4dash.system.HvacDrawerOverlay
 import app.mg4dash.system.HvacDrawerOverlay.Variant
@@ -226,5 +230,85 @@ class HvacDrawerOverlayTest {
         val list = java.substringAfter("HVAC_DRAWER_OVERLAYS = {").substringBefore("}")
         assertEquals(HvacDrawerOverlay.PKGS, Regex("\"([^\"]+)\"").findAll(list).map { it.groupValues[1] }.toList())
         assertFalse(HvacDrawerOverlay.PKGS.isEmpty())
+    }
+
+    @Test fun transientLostHomeReturnsNullWithoutDisablingOverlay() {
+        val ourPkg = "app.mg4dash"
+        val ours = ComponentName(ourPkg, "app.mg4dash.MainActivity")
+        val resolver = ComponentName("android", "com.android.internal.app.ResolverActivity")
+        val lens = ComponentName("com.android.support.car.lenspicker", "com.android.support.car.lenspicker.LensResolverActivity")
+        val fallback = ComponentName("com.android.settings", "com.android.settings.FallbackHome")
+        val otherLauncher = ComponentName("com.tommasov.mg4simplelauncher", "com.tommasov.mg4simplelauncher.MainActivity")
+
+        assertEquals(true, HvacDrawerOverlay.homeState(ours, ourPkg, stockDisabled = true))
+        assertEquals(true, HvacDrawerOverlay.homeState(ours, ourPkg, stockDisabled = false))
+        assertNull(HvacDrawerOverlay.homeState(null, ourPkg, stockDisabled = true))
+        assertNull(HvacDrawerOverlay.homeState(null, ourPkg, stockDisabled = false))
+        assertNull(HvacDrawerOverlay.homeState(resolver, ourPkg, stockDisabled = true))
+        assertNull(HvacDrawerOverlay.homeState(lens, ourPkg, stockDisabled = true))
+        assertNull(HvacDrawerOverlay.homeState(fallback, ourPkg, stockDisabled = true))
+        assertEquals(false, HvacDrawerOverlay.homeState(resolver, ourPkg, stockDisabled = false))
+        assertEquals(false, HvacDrawerOverlay.homeState(lens, ourPkg, stockDisabled = false))
+        assertEquals(false, HvacDrawerOverlay.homeState(fallback, ourPkg, stockDisabled = false))
+        assertEquals(false, HvacDrawerOverlay.homeState(otherLauncher, ourPkg, stockDisabled = true))
+        assertEquals(false, HvacDrawerOverlay.homeState(otherLauncher, ourPkg, stockDisabled = false))
+
+        val om = Overlays.managerForTest as FakeOm
+        val v = Variant.SWI68
+        installFakeOverlay(v)
+        setupVariant(v)
+        HvacDrawerOverlay.now(c, true, "enabled before transient resolver")
+        assertEquals(setOf(v.pkg), om.on)
+
+        HvacDrawerOverlay.homeForTest = { null }
+        assertNull(HvacDrawerOverlay.wanted(c))
+        // When home state is temporarily lost, startNow retries and now() leaves the active overlay untouched
+        HvacDrawerOverlay.startNow(c, "transient check")
+        assertEquals(setOf(v.pkg), om.on)
+        assertTrue(HvacDrawerOverlay.active)
+        HvacDrawerOverlay.now(c, true, "transient mid-call")
+        assertEquals(setOf(v.pkg), om.on)
+        assertTrue(HvacDrawerOverlay.active)
+
+        // refuse() still disables the overlay immediately even when home state is unknown
+        HvacDrawerOverlay.refuse(c)
+        assertEquals(false, HvacDrawerOverlay.wanted(c))
+        HvacDrawerOverlay.now(c, true, "refused while home null")
+        assertTrue(om.on.isEmpty())
+        assertFalse(HvacDrawerOverlay.active)
+
+        // Alternating true -> null advances retryCount across retries instead of resetting to 0 forever
+        HvacDrawerOverlay.resetForTests()
+        Prefs(c).raw.edit().clear().putBoolean("hide_saic_climate", true).commit()
+        setupVariant(v)
+        var calls = 0
+        val secondAttemptDone = CountDownLatch(1)
+        HvacDrawerOverlay.homeForTest = {
+            calls++
+            if (calls == 4) secondAttemptDone.countDown()
+            if (calls % 2 == 1) true else null
+        }
+        HvacDrawerOverlay.retryMs = 1L
+        HvacDrawerOverlay.startNow(c, "flapping home")
+        assertEquals(1, HvacDrawerOverlay.retryCountForTest())
+        shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
+        assertTrue("retry task executed on worker", secondAttemptDone.await(2, TimeUnit.SECONDS))
+        val deadline = System.currentTimeMillis() + 2_000L
+        while (HvacDrawerOverlay.retryCountForTest() < 2 && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertEquals("retryCount advances to 2 instead of resetting", 2, HvacDrawerOverlay.retryCountForTest())
+
+        // midW == false disables an already-enabled overlay instead of desyncing active
+        HvacDrawerOverlay.resetForTests()
+        setupVariant(v)
+        HvacDrawerOverlay.now(c, true, "enabled before mid-check flip")
+        assertEquals(setOf(v.pkg), om.on)
+        var midCalls = 0
+        HvacDrawerOverlay.homeForTest = {
+            midCalls++
+            midCalls <= 2
+        }
+        HvacDrawerOverlay.startNow(c, "mid-check became false")
+        assertTrue("midW == false disables overlay instead of desyncing active", om.on.isEmpty())
+        assertFalse(HvacDrawerOverlay.active)
     }
 }

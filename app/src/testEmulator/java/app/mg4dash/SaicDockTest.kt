@@ -100,4 +100,30 @@ class SaicDockTest {
         assertEquals(listOf("NavigationBar NAVIGATION_BAR 142x640@0,80"), Fullscreen.parseSystemUiWindows(dump))
         assertTrue(Fullscreen.AFTER_PAGE_LOOK_MS == 5_000L)
     }
+
+    @Test fun afterClimatePageSkipsForceWhenNoSaicBarVisible() {
+        val nav = Fullscreen.Win("NavigationBar", "com.android.systemui", "NAVIGATION_BAR", "142x640@0,80")
+        val status = Fullscreen.Win("StatusBar", "com.android.systemui", "STATUS_BAR", "1920x80@0,0")
+        val hvac = Fullscreen.Win("hvac page", "com.android.systemui", "APPLICATION_OVERLAY", "1920x640@0,80")
+        val fakeNav = Fullscreen.Win("NavigationBar", "com.other", "APPLICATION_OVERLAY", "142x640@0,80")
+        val fakeStatus = Fullscreen.Win("StatusBar", "com.other", "APPLICATION_OVERLAY", "1920x80@0,0")
+
+        assertTrue(Fullscreen.saicBarsShown(listOf(nav)))
+        assertTrue(Fullscreen.saicBarsShown(listOf(status)))
+        assertTrue(Fullscreen.saicBarsShown(listOf(nav, status)))
+        assertFalse(Fullscreen.saicBarsShown(listOf(hvac)))
+        assertFalse(Fullscreen.saicBarsShown(listOf(fakeNav, fakeStatus)))
+        assertFalse(Fullscreen.saicBarsShown(emptyList()))
+        assertEquals(null, Fullscreen.barsState(emptyList()))
+        assertEquals(false, Fullscreen.barsState(listOf(hvac)))
+        assertEquals(true, Fullscreen.barsState(listOf(status)))
+
+        assertFalse("no bar on screen: skip blind force flash", Fullscreen.pageRedo(wanted = true, focused = true, saicBars = false))
+        assertTrue("bar visible: force hide", Fullscreen.pageRedo(wanted = true, focused = true, saicBars = true))
+        assertTrue("unreadable dump: keep #215 fallback", Fullscreen.pageRedo(wanted = true, focused = true, saicBars = null))
+        assertFalse(Fullscreen.pageRedo(wanted = false, focused = true, saicBars = true))
+        assertFalse(Fullscreen.pageRedo(wanted = true, focused = false, saicBars = true))
+        assertFalse(Fullscreen.pageRedo(wanted = false, focused = true, saicBars = null))
+        assertFalse(Fullscreen.pageRedo(wanted = true, focused = false, saicBars = null))
+    }
 }

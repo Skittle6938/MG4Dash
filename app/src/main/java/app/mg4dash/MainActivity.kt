@@ -1093,7 +1093,16 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (closedForMaintenance) { super.onWindowFocusChanged(hasFocus); return }
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) { Fullscreen.focusBack(this); Fullscreen.homeFocused(this) }
+        if (hasFocus) {
+            CarBridge.onHomeFocusChanged(true)
+            Fullscreen.focusBack(this)
+            Fullscreen.homeFocused(this)
+        } else if (!isFinishing && !isDestroyed) {
+            CarBridge.onHomeFocusChanged(false)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                CarBridge.onHomeFocusLost(this)
+            }
+        }
     }
 
 

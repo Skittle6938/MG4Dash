@@ -24,6 +24,10 @@ import android.content.pm.PackageManager
  */
 object HomeSwitcher {
     private const val TAG = "Home"
+    private val homeLock = Any()
+    private val rescueNotify: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "home-rescue").apply { isDaemon = true }
+    }
     private val DEFAULT_STOCK = ComponentName("com.saicmotor.launcher", "com.saicmotor.launcher.view.MainActivity")
 
     /**
@@ -70,37 +74,45 @@ object HomeSwitcher {
         return ri?.activityInfo?.let { ComponentName(it.packageName, it.name) }
     }
 
-    fun isStockEnabled(context: Context): Boolean = try {
+    internal fun stockEnabledOrNull(context: Context): Boolean? = try {
         context.packageManager.getComponentEnabledSetting(STOCK) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-    } catch (_: Exception) { true }
+    } catch (_: Exception) { null }
+
+    fun isStockEnabled(context: Context): Boolean = stockEnabledOrNull(context) ?: true
 
     /** MG4Dash becomes home: preference set, then SAIC home disabled. */
     fun replaceStock(context: Context): Boolean {
         ownHomesBack(context)
-        Prefs(context).valetMode = false
-        Prefs(context).valetAuto = false
+        val ok = synchronized(homeLock) {
+            Prefs(context).valetMode = false
+            Prefs(context).valetAuto = false
+            setPreferred(context, ours(context))
+            try {
+                context.packageManager.setComponentEnabledSetting(
+                    STOCK, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP,
+                )
+                // Re-register preferred HOME against the final candidate list so multi-launcher setups do not reset to ResolverActivity
+                setPreferred(context, ours(context))
+                val now = currentHome(context)
+                Log.i(TAG, "SAIC home disabled; HOME resolves to: ${now?.flattenToShortString()}")
+                tellRescue(context, "1")
+                true
+            } catch (e: SecurityException) {
+                Log.e(TAG, "disabling SAIC home refused (system uid required)", e)
+                false
+            }
+        }
         // Out of maintenance mode, whatever the way: Radio Dash back if it was switched off for it (#193 review: the
         // package changes off the main thread, the button's own)
         radiosBack(context)
         Overlays.maintenanceLeft(context, "maintenance left, MG4Dash home")
         // Off the main thread: setprop waits for its process (06/12 review)
         SaicLog.maintenanceAsync(context, false)
-        setPreferred(context, ours(context))
-        return try {
-            context.packageManager.setComponentEnabledSetting(
-                STOCK, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP,
-            )
-            val now = currentHome(context)
-            Log.i(TAG, "SAIC home disabled; HOME resolves to: ${now?.flattenToShortString()}")
-            tellRescue(context, "1")
-            app.mg4dash.ui.VolumeBar.settingChanged(context)
-            app.mg4dash.ui.GlobalCallBanner.settingChanged(context)
-            HvacDrawerOverlay.applyAsync(context, "MG4Dash home enabled")
-            true
-        } catch (e: SecurityException) {
-            Log.e(TAG, "disabling SAIC home refused (system uid required)", e)
-            false
-        }
+        if (!ok) return false
+        app.mg4dash.ui.VolumeBar.settingChanged(context)
+        app.mg4dash.ui.GlobalCallBanner.settingChanged(context)
+        HvacDrawerOverlay.applyAsync(context, "MG4Dash home enabled")
+        return true
     }
 
     /** MG4Dash's activities that declare HOME (MG4Dash Rescue's last resort disables them, #196). */
@@ -158,8 +170,10 @@ object HomeSwitcher {
      */
     fun leaveMaintenanceKeepStock(context: Context) {
         ownHomesBack(context)
-        Prefs(context).valetMode = false
-        Prefs(context).valetAuto = false
+        synchronized(homeLock) {
+            Prefs(context).valetMode = false
+            Prefs(context).valetAuto = false
+        }
         radiosBack(context)
         Overlays.maintenanceLeft(context, "maintenance left, SAIC home kept")
         // Off the main thread: setprop waits for its process (06/12 review)
@@ -187,16 +201,21 @@ object HomeSwitcher {
      * Android's home chooser. Checked at each start, after an update and again a few seconds later.
      */
     fun ensureHome(context: Context, why: String) {
-        try {
-            val cur = currentHome(context)
-            if (!needsHomeBack(Prefs(context).valetMode, !isStockEnabled(context), cur, ours(context))) { noteHome(context); return }
-            setPreferred(context, ours(context))
-            Log.i(TAG, "MG4Dash set as home again ($why): HOME was ${cur?.flattenToShortString()}, now ${currentHome(context)?.flattenToShortString()}")
-            noteHome(context)
+        val restored = synchronized(homeLock) {
+            try {
+                val cur = currentHome(context)
+                if (!needsHomeBack(Prefs(context).valetMode, !isStockEnabled(context), cur, ours(context))) { noteHomeLocked(context); return@synchronized false }
+                setPreferred(context, ours(context))
+                Log.i(TAG, "MG4Dash set as home again ($why): HOME was ${cur?.flattenToShortString()}, now ${currentHome(context)?.flattenToShortString()}")
+                noteHomeLocked(context)
+                true
+            } catch (e: Exception) { Log.w(TAG, "home check ($why): ${e.message}"); false }
+        }
+        if (restored) {
             app.mg4dash.ui.VolumeBar.settingChanged(context)
             app.mg4dash.ui.GlobalCallBanner.settingChanged(context)
             HvacDrawerOverlay.applyAsync(context, "MG4Dash home restored")
-        } catch (e: Exception) { Log.w(TAG, "home check ($why): ${e.message}") }
+        }
     }
 
     /** Global setting read by MG4Dash Rescue: "1" MG4Dash is the home chosen, "0" it is not. */
@@ -218,32 +237,44 @@ object HomeSwitcher {
     }
 
     /** Tells MG4Dash Rescue whether MG4Dash is the home now. */
-    fun noteHome(context: Context) = Prefs(context).let { p -> tellRescue(context, homeWord(p.valetMode, !isStockEnabled(context), currentHome(context), ours(context), p.valetAuto)) }
+    fun noteHome(context: Context) = synchronized(homeLock) { noteHomeLocked(context) }
+
+    private fun noteHomeLocked(context: Context) = Prefs(context).let { p ->
+        tellRescue(context, homeWord(p.valetMode, !isStockEnabled(context), currentHome(context), ours(context), p.valetAuto))
+    }
 
     /**
      * Back as the home after MG4Dash Rescue repaired it (19/11): a service mode MG4Dash's own crash guard had put is left,
      * as [replaceStock] leaves it (SAIC home itself as the driver had it); the driver's own service mode stays.
      */
     fun backAfterRescue(context: Context) {
-        val p = Prefs(context)
-        if (!p.valetMode || !p.valetAuto) return
-        if (currentHome(context) != ours(context)) return
-        p.valetMode = false; p.valetAuto = false
+        val left = synchronized(homeLock) {
+            val p = Prefs(context)
+            if (!p.valetMode || !p.valetAuto) return@synchronized false
+            if (currentHome(context) != ours(context)) return@synchronized false
+            p.valetMode = false; p.valetAuto = false
+            tellRescue(context, "1")
+            true
+        }
+        if (!left) return
         Log.i(TAG, "service mode left: MG4Dash is the home again after its repair")
         Overlays.maintenanceLeft(context, "service mode left after the rescue")
         app.mg4dash.radio.RadioBridgeClient.start(context)
-        tellRescue(context, "1")
     }
 
-    private fun tellRescue(context: Context, word: String?) {
-        if (word == null || app.mg4dash.BuildConfig.MOCK) return
-        RescueLink.sync(context, word)
-        try {
-            if (android.provider.Settings.Global.getString(context.contentResolver, KEY_HOME) != word) {
-                android.provider.Settings.Global.putString(context.contentResolver, KEY_HOME, word)
-                Log.i(TAG, "rescue told: home $word")
-            }
-        } catch (e: Exception) { Log.w(TAG, "home word: ${e.message}") }
+    /** Queues the Rescue notification in strict [homeLock] FIFO order without blocking [homeLock] on cross-process IPC. */
+    private fun tellRescue(context: Context, word: String?): java.util.concurrent.Future<*>? {
+        if (word == null || app.mg4dash.BuildConfig.MOCK) return null
+        val app = context.applicationContext
+        return rescueNotify.submit {
+            RescueLink.sync(app, word)
+            try {
+                if (android.provider.Settings.Global.getString(app.contentResolver, KEY_HOME) != word) {
+                    android.provider.Settings.Global.putString(app.contentResolver, KEY_HOME, word)
+                    Log.i(TAG, "rescue told: home $word")
+                }
+            } catch (e: Exception) { Log.w(TAG, "home word: ${e.message}") }
+        }
     }
 
     /**
@@ -251,19 +282,22 @@ object HomeSwitcher {
      * the driver (MG4Dash Rescue then brings MG4Dash back once its code is repaired).
      */
     fun switchToStock(context: Context, auto: Boolean = false, steps: List<Pair<String, () -> Unit>>? = null): Boolean {
-        Prefs(context).valetMode = true
-        Prefs(context).valetAuto = auto
-        // SAIC home first: the crash guard comes here when MG4Dash keeps crashing at start, maybe in the profile code
-        // below, which must then never keep the car without a home
-        val ok = try {
-            context.packageManager.setComponentEnabledSetting(
-                STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP,
-            )
-            setPreferred(context, STOCK)
-            true
-        } catch (e: SecurityException) {
-            Log.e(TAG, "re-enabling SAIC home refused", e)
-            false
+        val ok = synchronized(homeLock) {
+            Prefs(context).valetMode = true
+            Prefs(context).valetAuto = auto
+            // SAIC home first: the crash guard comes here when MG4Dash keeps crashing at start, maybe in the profile code
+            // below, which must then never keep the car without a home
+            val enabled = try {
+                context.packageManager.setComponentEnabledSetting(
+                    STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP,
+                )
+                setPreferred(context, STOCK)
+                true
+            } catch (e: SecurityException) {
+                Log.e(TAG, "re-enabling SAIC home refused", e)
+                false
+            }
+            enabled
         }
         Log.i(TAG, "SAIC home re-enabled → $ok")
         // Opened at once, before anything that could block or fail (06/12 review: from the crash guard too)
@@ -275,7 +309,18 @@ object HomeSwitcher {
                 Log.w(TAG, "opening SAIC launcher: ${e.message}")
             }
         }
-        try { tellRescue(context, if (auto) "auto" else "0") } catch (e: Exception) { Log.w(TAG, "rescue: ${e.message}") }
+        val (stillValet, rescueFuture) = synchronized(homeLock) {
+            val p = Prefs(context)
+            if (p.valetMode) {
+                val f = try { tellRescue(context, if (p.valetAuto) "auto" else "0") } catch (e: Exception) { Log.w(TAG, "rescue: ${e.message}"); null }
+                true to f
+            } else {
+                false to null
+            }
+        }
+        if (!stillValet) return ok
+        try { rescueFuture?.get(1_000L, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: Exception) { Log.w(TAG, "rescue wait: ${e.javaClass.simpleName}") }
+        if (!synchronized(homeLock) { Prefs(context).valetMode }) return ok
         if (steps == null) afterStockHome(context, auto) else afterStockHome(context, auto, steps)
         return ok
     }
@@ -296,7 +341,7 @@ object HomeSwitcher {
         "lyrics" to { Maintenance.hideLyricsOverlay() },
         // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
         "radio bridge" to { app.mg4dash.radio.RadioBridgeClient.stop(context) },
-        "radio dash" to { if (!auto) inRadioOrder { RadioDashGuard.maintenanceOn(context) } },
+        "radio dash" to { if (!auto) inRadioOrder { if (Prefs(context).valetMode) RadioDashGuard.maintenanceOn(context) } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
         // The car's own climate popup, bars and brightness back (06/12: in maintenance MG4Dash acts on nothing)
@@ -321,19 +366,23 @@ object HomeSwitcher {
         try { SaicLog.restoreForUninstall() } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }
         // The SAIC bars as the car has them: MG4Dash's entries out of policy_control (MG4Control's kept)
         try { app.mg4dash.ui.EmbeddedApp.releaseAll(context) } catch (e: Exception) { Log.w(TAG, "bars: ${e.message}") }
-        context.packageManager.setComponentEnabledSetting(STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
-        setPreferred(context, STOCK)
-        (currentHome(context) == STOCK).also { Log.i(TAG, "SAIC home back before the uninstall → $it") }
+        synchronized(homeLock) {
+            context.packageManager.setComponentEnabledSetting(STOCK, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+            setPreferred(context, STOCK)
+            (currentHome(context) == STOCK).also { Log.i(TAG, "SAIC home back before the uninstall → $it") }
+        }
     } catch (e: Exception) { Log.e(TAG, "SAIC home back: ${e.message}"); false }
 
     /**
      * #193 review: MG4Dash chosen as the home in Android's settings while maintenance cannot be left yet (the rescue not
      * ready): that choice undone, SAIC home the preferred HOME again, so Android does not open MG4Dash over and over.
      */
-    fun undoHomeChoice(context: Context): Boolean = try {
-        setPreferred(context, STOCK)
-        (currentHome(context) == STOCK).also { Log.i(TAG, "MG4Dash's choice as the home undone, SAIC home back → $it") }
-    } catch (e: Exception) { Log.w(TAG, "undo home choice: ${e.message}"); false }
+    fun undoHomeChoice(context: Context): Boolean = synchronized(homeLock) {
+        try {
+            setPreferred(context, STOCK)
+            (currentHome(context) == STOCK).also { Log.i(TAG, "MG4Dash's choice as the home undone, SAIC home back → $it") }
+        } catch (e: Exception) { Log.w(TAG, "undo home choice: ${e.message}"); false }
+    }
 
     @Suppress("DEPRECATION")
     private fun setPreferred(context: Context, target: ComponentName) {

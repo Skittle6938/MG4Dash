@@ -115,7 +115,7 @@ object SaicHvacPage {
     fun prepare(ctx: Context) { if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9) bind(ctx) }
 
     /** Closes the SAIC climate page; false if the service cannot be reached. */
-    fun close(ctx: Context): Boolean {
+    fun close(ctx: Context, quiet: Boolean = false): Boolean {
         val b = binder?.takeIf { it.isBinderAlive } ?: run {
             pendingCloseAt = SystemClock.elapsedRealtime()
             bind(ctx)
@@ -128,7 +128,7 @@ object SaicHvacPage {
             data.writeInterfaceToken(token)
             b.transact(TX_STOP_HVAC, data, reply, 0)
             reply.readException()
-            Log.i(TAG, "SAIC climate page closed (stopHVAC)")
+            if (!quiet) Log.i(TAG, "SAIC climate page closed (stopHVAC)")
             true
         } catch (e: Exception) { Log.w(TAG, "stopHVAC: ${e.message}"); false }
         finally { data.recycle(); reply.recycle() }

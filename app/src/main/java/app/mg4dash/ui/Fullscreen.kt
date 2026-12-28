@@ -186,6 +186,15 @@ object Fullscreen {
     /** SAIC's dock (SystemUI's NavigationBar window) among the windows on screen. */
     internal fun dockShown(windows: List<Win>) = windows.any { it.sysui && it.title == "NavigationBar" }
 
+    /** Either SAIC bar (SystemUI's NavigationBar or StatusBar window) among the windows on screen (#264). */
+    internal fun saicBarsShown(windows: List<Win>) = windows.any { it.sysui && (it.title == "NavigationBar" || it.title == "StatusBar") }
+
+    /** Visibility of SAIC bars from a window dump, or null if the dump was empty (keeps #215 fallback). */
+    internal fun barsState(windows: List<Win>): Boolean? = windows.takeIf { it.isNotEmpty() }?.let(::saicBarsShown)
+
+    /** After SAIC's page: force immersive flags only if a SAIC bar is visible or unreadable (null keeps #215 fallback). */
+    internal fun pageRedo(wanted: Boolean, focused: Boolean, saicBars: Boolean?) = wanted && focused && saicBars != false
+
     /** #215: the windows on screen that are not MG4Dash's, "title package type size" (what a left-over bar really is). */
     internal fun othersLine(windows: List<Win>): String =
         windows.filter { it.pkg != "app.mg4dash" }.joinToString(" | ") { "${it.title} ${it.pkg} ${it.type} ${it.size}" }.ifEmpty { "none" }
@@ -197,7 +206,9 @@ object Fullscreen {
     @androidx.annotation.VisibleForTesting
     internal var windowsReader: () -> List<Win> = {
         val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
-        val lines = p.inputStream.bufferedReader().readLines(); p.waitFor()
+        val lines = p.inputStream.bufferedReader().readLines()
+        val exit = p.waitFor()
+        if (exit != 0) throw IllegalStateException("dumpsys exit $exit")
         parseWindows(lines)
     }
 
@@ -253,8 +264,39 @@ object Fullscreen {
     private var pendingPageCheck: Runnable? = null
     private var pageSeq = 0L
 
+    private class RedoRequest(val seq: Long, val actRef: java.lang.ref.WeakReference<Activity>, val why: String, val waited: Long, val total: Long)
+    private val barsChecking = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val pendingRedo = java.util.concurrent.atomic.AtomicReference<RedoRequest?>(null)
+
+    private fun drainPendingRedo() {
+        if (pendingRedo.get() == null || !barsChecking.compareAndSet(false, true)) return
+        Thread({
+            try {
+                while (true) {
+                    val req = pendingRedo.getAndSet(null) ?: break
+                    val bars: Boolean? = try { barsState(windowsReader()) } catch (_: Throwable) { null }
+                    pageHandler.post {
+                        if (pageSeq != req.seq) return@post
+                        val current = req.actRef.get()
+                        if (current == null || current.isFinishing || current.isDestroyed || !current.window.decorView.isAttachedToWindow) return@post
+                        if (!inCall(current) && pageRedo(redoWanted(current), current.hasWindowFocus(), bars)) {
+                            Log.i("Bars", "${req.why}: SAIC bars hidden again${if (req.waited > 0) " (focus back after ${req.total} ms)" else ""}")
+                            force(current)
+                        } else if (bars == false) {
+                            Log.i("Bars", "${req.why}: no SAIC bar on screen, nothing forced")
+                        }
+                    }
+                    if (pendingRedo.get() == null) break
+                }
+            } finally {
+                barsChecking.set(false)
+                if (pendingRedo.get() != null) pageHandler.post { drainPendingRedo() }
+            }
+        }, "bars-after-page").apply { isDaemon = true }.start()
+    }
+
     /** SAIC's climate page just closed by MG4Dash: once it is gone and home has the focus back, the bars hidden again. */
-    fun afterSaicPage(why: String, delayMs: Long = AFTER_PAGE_MS) {
+    fun afterSaicPage(why: String, delayMs: Long = AFTER_PAGE_MS, precheckedBars: Boolean? = null) {
         val a = home?.get() ?: return
         val decor = a.window.decorView
         val seq = ++pageSeq
@@ -279,8 +321,17 @@ object Fullscreen {
                 PageStep.REDO -> {
                     clear()
                     val total = waited + if (delayMs > 0L) delayMs else AFTER_PAGE_MS
-                    Log.i("Bars", "$why: SAIC bars hidden again${if (waited > 0) " (focus back after $total ms)" else ""}")
-                    force(act)
+                    if (precheckedBars != null && waited == 0L) {
+                        if (!inCall(act) && pageRedo(redoWanted(act), act.hasWindowFocus(), precheckedBars)) {
+                            Log.i("Bars", "$why: SAIC bars hidden again")
+                            force(act)
+                        } else if (precheckedBars == false) {
+                            Log.i("Bars", "$why: no SAIC bar on screen, nothing forced")
+                        }
+                    } else {
+                        pendingRedo.set(RedoRequest(seq, actRef, why, waited, total))
+                        drainPendingRedo()
+                    }
                 }
                 PageStep.WAIT -> {
                     val next = Runnable { check(waited + FOCUS_POLL_MS) }
