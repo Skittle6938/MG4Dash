@@ -1,20 +1,37 @@
 package app.mg4dash
 
 import app.mg4dash.car.CarBridge
+import app.mg4dash.system.Firmware
+import app.mg4dash.system.Prefs
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
 
 /** #112 / #264: the SAIC climate page looked for when the car brings the climate back, cold start included. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class ClimatePageWatchTest {
     private val now = 1_000_000L
+
+    @Before fun setUp() {
+        CarBridge.resetFocusWatchForTest()
+    }
+
+    @After fun tearDown() {
+        CarBridge.resetFocusWatchForTest()
+    }
 
     @Test fun climateAlreadyOnAtStart() {
         // After a long stop: MG4Dash's first reading is already "on", no turning on is seen
@@ -122,5 +139,73 @@ class ClimatePageWatchTest {
         assertTrue(CarBridge.needsMidSlidePulses(79))
         assertFalse(CarBridge.needsMidSlidePulses(80))
         assertFalse(CarBridge.needsMidSlidePulses(null))
+    }
+
+    @Test fun focusTrackingDoesNotClobberNewFocusedActivity() {
+        val main = Robolectric.buildActivity(MainActivity::class.java).create().get()
+        val settings = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).create().get()
+
+        CarBridge.onAppFocusChanged(main, true)
+        assertTrue(CarBridge.appWindowFocused())
+
+        // Settings takes focus before MainActivity delivers its late focus-lost callback
+        CarBridge.onAppFocusChanged(settings, true)
+        CarBridge.onAppFocusChanged(main, false)
+        assertTrue("late focus-lost from previous activity must not clear focus", CarBridge.appWindowFocused())
+
+        CarBridge.onAppFocusChanged(settings, false)
+        assertFalse(CarBridge.appWindowFocused())
+    }
+
+    @Test fun focusLossClosesMidSlideWithoutWatchWindowAndStopsWhenSettingsRegainsFocus() = runBlocking {
+        val ctx = RuntimeEnvironment.getApplication()
+        Prefs(ctx).hideSaicClimate = true
+        val settings = Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).create().get()
+        CarBridge.onAppFocusChanged(settings, true)
+        CarBridge.onAppFocusChanged(settings, false)
+        CarBridge.midSlideStepMs = 1L
+
+        CarBridge.windowDumpForTest = {
+            listOf(
+                "  mCurrentFocus=Window{cdbd448 u0 hvac page}",
+                "  Window #3 Window{cdbd448 u0 hvac page}:",
+                "    mOwnerUid=1000 package=com.android.systemui appop=SYSTEM_ALERT_WINDOW",
+                "    mAttrs={(0,-429)(fillx640) gr=TOP CENTER_VERTICAL ty=APPLICATION_OVERLAY fmt=TRANSLUCENT}",
+                "    isOnScreen=true",
+            )
+        }
+        val closes = AtomicInteger(0)
+        CarBridge.hvacCloseForTest = { _, _ ->
+            if (closes.incrementAndGet() >= 2) {
+                CarBridge.onAppFocusChanged(settings, true)
+            }
+            true
+        }
+
+        val job = CarBridge.onAppFocusLostCheck(ctx, Firmware.Family.LEGACY)
+        assertNotNull("focus-loss close must run even with no active watch window", job)
+        job!!.join()
+        assertEquals("initial close + 1 mid-slide pulse before Settings regained focus", 2, closes.get())
+    }
+
+    @Test fun focusLossSkipsOnA9OrWhenDisabledOrInMaintenance() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val dumps = AtomicInteger(0)
+        CarBridge.windowDumpForTest = { dumps.incrementAndGet(); emptyList() }
+
+        Prefs(ctx).hideSaicClimate = true
+        assertNull(CarBridge.onAppFocusLostCheck(ctx, Firmware.Family.A9))
+
+        Prefs(ctx).hideSaicClimate = false
+        assertNull(CarBridge.onAppFocusLostCheck(ctx, Firmware.Family.LEGACY))
+
+        Prefs(ctx).hideSaicClimate = true
+        Prefs(ctx).valetMode = true
+        try {
+            assertNull(CarBridge.onAppFocusLostCheck(ctx, Firmware.Family.LEGACY))
+        } finally {
+            Prefs(ctx).valetMode = false
+        }
+        assertEquals(0, dumps.get())
     }
 }

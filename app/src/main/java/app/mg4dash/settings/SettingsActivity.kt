@@ -1003,6 +1003,20 @@ class SettingsActivity : AppCompatActivity() {
         overridePendingTransition(0, 0)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (closedForMaintenance) { super.onWindowFocusChanged(hasFocus); return }
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            app.mg4dash.car.CarBridge.onAppFocusChanged(this, true)
+            Fullscreen.focusBack(this)
+        } else {
+            app.mg4dash.car.CarBridge.onAppFocusChanged(this, false)
+            if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                app.mg4dash.car.CarBridge.onAppFocusLost(this)
+            }
+        }
+    }
+
     override fun onPause() {
         if (closedForMaintenance) { super.onPause(); return }
         super.onPause()

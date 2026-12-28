@@ -1205,12 +1205,15 @@ object CarBridge {
     private const val MID_SLIDE_PULSES = 15
     private const val MID_SLIDE_STEP_MS = 100L
     @Volatile private var pageWatch: kotlinx.coroutines.Job? = null
-    @Volatile private var homeWindowFocused = false
+    private var focusedActivity: java.lang.ref.WeakReference<android.app.Activity>? = null
     private var focusCloseRunning = false
     private var hvacClosing = false
     private var closeInProgress = false
     private var focusLostPending = false
     private var closeStartedAt = -1L
+    @androidx.annotation.VisibleForTesting internal var windowDumpForTest: (() -> List<String>?)? = null
+    @androidx.annotation.VisibleForTesting internal var hvacCloseForTest: ((Context, Boolean) -> Boolean)? = null
+    @androidx.annotation.VisibleForTesting internal var midSlideStepMs: Long = MID_SLIDE_STEP_MS
     private val PACKAGE_RE = Regex("""\bpackage=([\w.]+)""")
     private val FRAME_TOP_RE = Regex("""mFrame=\[-?\d+,(-?\d+)]\[-?\d+,-?\d+]""")
     private val ATTRS_POS_RE = Regex("""mAttrs=\{\(-?\d+,(-?\d+)\)""")
@@ -1322,12 +1325,15 @@ object CarBridge {
     }
 
     /** Raw lines from "dumpsys window windows", or null if unreadable or empty. */
-    private fun windowDump(): List<String>? = try {
+    private fun windowDump(): List<String>? = windowDumpForTest?.invoke() ?: try {
         val p = Runtime.getRuntime().exec(arrayOf("dumpsys", "window", "windows"))
         val lines = p.inputStream.bufferedReader().readLines()
         p.waitFor()
         lines.takeIf { it.isNotEmpty() }
     } catch (e: Throwable) { Log.w(TAG, "climate window: ${e.message}"); null }
+
+    private fun closeSaicHvac(c: Context, quiet: Boolean = false): Boolean =
+        hvacCloseForTest?.invoke(c, quiet) ?: SaicHvacPage.close(c, quiet = quiet)
 
     private class HvacMatch(val topY: Int?)
 
@@ -1388,32 +1394,68 @@ object CarBridge {
     internal fun isSaicHvacShown(lines: List<String>): Boolean =
         lines.any { it.contains("mCurrentFocus") && it.contains("hvac page", ignoreCase = true) } || findVisibleSaicHvac(lines) != null
 
-    /** Tracks whether MainActivity currently has window focus (used to stop mid-slide stopHVAC pulses early). */
-    fun onHomeFocusChanged(focused: Boolean) { homeWindowFocused = focused }
+    /** Tracks the currently focused MG4Dash activity (used to stop mid-slide stopHVAC pulses early, #264). */
+    fun onAppFocusChanged(activity: android.app.Activity, focused: Boolean) {
+        synchronized(pageWatchLock) {
+            if (focused) {
+                focusedActivity = java.lang.ref.WeakReference(activity)
+            } else if (focusedActivity?.get() === activity) {
+                focusedActivity = null
+            }
+        }
+    }
+
+    internal fun appWindowFocused(): Boolean = synchronized(pageWatchLock) {
+        focusedActivity?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+    }
 
     /**
-     * Fast path for legacy _P (#264): when MainActivity loses focus during an active climate watch window,
-     * check immediately whether SystemUI's "hvac page" stole focus instead of waiting for the 800 ms poll.
+     * Fast path for legacy _P (#264): whenever any resumed MG4Dash screen loses window focus,
+     * check immediately whether SystemUI's "hvac page" stole focus instead of waiting for the 800 ms poll,
+     * even after the boot/command watch window has expired (physical AC button, front defrost).
      */
-    fun onHomeFocusLost(ctx: Context) {
-        if (BuildConfig.MOCK || Firmware.family != Firmware.Family.LEGACY) return
-        if (android.os.SystemClock.elapsedRealtime() >= pageWatchUntil) return
+    fun onAppFocusLost(ctx: Context) {
+        if (BuildConfig.MOCK) return
+        onAppFocusLostCheck(ctx, Firmware.family)
+    }
+
+    internal fun onAppFocusLostCheck(ctx: Context, family: Firmware.Family): kotlinx.coroutines.Job? {
+        if (family != Firmware.Family.LEGACY) return null
         val appCtx = ctx.applicationContext
+        if (app.mg4dash.system.Maintenance.on(appCtx) || !app.mg4dash.system.Prefs(appCtx).hideSaicClimate) return null
         synchronized(pageWatchLock) {
             if (hvacClosing || focusCloseRunning) {
                 focusLostPending = true
-                return
+                return null
             }
             focusCloseRunning = true
             focusLostPending = false
         }
-        scope.launch {
+        return scope.launch {
             try { closeOnFocusLost(appCtx) }
             catch (e: Throwable) {
                 Log.w(TAG, "climate focus close: ${e.message}")
                 synchronized(pageWatchLock) { focusCloseRunning = false }
             }
         }
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun resetFocusWatchForTest() {
+        synchronized(pageWatchLock) {
+            focusedActivity = null
+            focusCloseRunning = false
+            hvacClosing = false
+            closeInProgress = false
+            focusLostPending = false
+            pageWatchUntil = 0L
+            lastPageClosedAt = -1L
+            lastBurstAt = -1L
+            closeStartedAt = -1L
+        }
+        windowDumpForTest = null
+        hvacCloseForTest = null
+        midSlideStepMs = MID_SLIDE_STEP_MS
     }
 
     private suspend fun runWithHvacLock(appCtx: Context, firstIsFocus: Boolean, body: suspend () -> Boolean?): Boolean? {
@@ -1486,16 +1528,16 @@ object CarBridge {
             closeInProgress = true
         }
         return try {
-            if (!SaicHvacPage.close(c)) {
+            if (!closeSaicHvac(c)) {
                 synchronized(pageWatchLock) { if (closeStartedAt == started) closeStartedAt = -1L }
                 return false
             }
             if (needsMidSlidePulses(topY)) {
                 for (i in 0 until MID_SLIDE_PULSES) {
-                    delay(MID_SLIDE_STEP_MS)
-                    if (fromFocusLoss && homeWindowFocused) break
+                    delay(midSlideStepMs)
+                    if (fromFocusLoss && appWindowFocused()) break
                     if (app.mg4dash.system.Maintenance.on(c) || !app.mg4dash.system.Prefs(c).hideSaicClimate) break
-                    if (!SaicHvacPage.close(c, quiet = true)) break
+                    if (!closeSaicHvac(c, quiet = true)) break
                 }
                 Log.i(TAG, "SAIC climate page closed after slide (initial y=$topY)")
             }

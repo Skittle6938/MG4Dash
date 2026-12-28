@@ -180,6 +180,14 @@ abstract class PageActivity : AppCompatActivity(), PageHost {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (closedForMaintenance) { super.onWindowFocusChanged(hasFocus); return }
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) Fullscreen.focusBack(this)
+        if (hasFocus) {
+            CarBridge.onAppFocusChanged(this, true)
+            Fullscreen.focusBack(this)
+        } else {
+            CarBridge.onAppFocusChanged(this, false)
+            if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                CarBridge.onAppFocusLost(this)
+            }
+        }
     }
 }

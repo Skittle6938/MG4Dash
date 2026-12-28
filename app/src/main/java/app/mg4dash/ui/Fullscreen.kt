@@ -59,6 +59,7 @@ object Fullscreen {
      * ends, then once.
      */
     fun focusBack(activity: Activity) {
+        active = java.lang.ref.WeakReference(activity)
         apply(activity)
         val decor = activity.window.decorView
         decor.removeCallbacks(decor.getTag(app.mg4dash.R.id.fullscreen_focus) as? Runnable ?: Runnable {})
@@ -166,6 +167,8 @@ object Fullscreen {
 
     /** The home activity that last had the focus (weak: never kept alive by this). */
     @Volatile private var home: java.lang.ref.WeakReference<Activity>? = null
+    /** Any MG4Dash activity (home, pages, settings, apps) that last gained window focus (#264). */
+    @Volatile private var active: java.lang.ref.WeakReference<Activity>? = null
     @Volatile private var startDone = false
     internal const val AFTER_PAGE_MS = 600L
 
@@ -244,6 +247,7 @@ object Fullscreen {
     /** Home has the focus: remembered; the first time in this process, the bars hidden again at once where wanted. */
     fun homeFocused(activity: Activity) {
         home = java.lang.ref.WeakReference(activity)
+        active = java.lang.ref.WeakReference(activity)
         if (startDone) return
         startDone = true
         logBars(activity, "start", delayMs = 2_000L)
@@ -295,9 +299,11 @@ object Fullscreen {
         }, "bars-after-page").apply { isDaemon = true }.start()
     }
 
-    /** SAIC's climate page just closed by MG4Dash: once it is gone and home has the focus back, the bars hidden again. */
+    /** SAIC's climate page just closed by MG4Dash: once it is gone and the front MG4Dash screen has the focus back, the bars hidden again. */
     fun afterSaicPage(why: String, delayMs: Long = AFTER_PAGE_MS, precheckedBars: Boolean? = null) {
-        val a = home?.get() ?: return
+        val a = active?.get()?.takeIf { !it.isFinishing && !it.isDestroyed && it.window.decorView.isAttachedToWindow }
+            ?: home?.get()
+            ?: return
         val decor = a.window.decorView
         val seq = ++pageSeq
         pendingPageCheck?.let { pageHandler.removeCallbacks(it) }

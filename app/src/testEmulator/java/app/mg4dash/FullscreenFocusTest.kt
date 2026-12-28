@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [28])
 class FullscreenFocusTest {
     @After fun reset() {
+        app.mg4dash.car.CarBridge.resetFocusWatchForTest()
         Fullscreen.inCall = { false }
         Fullscreen.barsShown = { d -> @Suppress("DEPRECATION") (d.windowSystemUiVisibility and View.SYSTEM_UI_FLAG_FULLSCREEN == 0) }
     }
@@ -70,6 +71,12 @@ class FullscreenFocusTest {
 
     @Test fun pageHidesTheBarAgain() =
         callWindowGone(Robolectric.buildActivity(app.mg4dash.pages.ClimateActivity::class.java).setup().get())
+
+    @Test fun settingsHidesTheBarAgain() =
+        callWindowGone(Robolectric.buildActivity(app.mg4dash.settings.SettingsActivity::class.java).setup().get())
+
+    @Test fun appsHidesTheBarAgain() =
+        callWindowGone(Robolectric.buildActivity(app.mg4dash.apps.AppsActivity::class.java).setup().get())
 
     /**
      * During a call (17:23): the SAIC call window keeps the bar, trying again only made home's side bar blink. No try
