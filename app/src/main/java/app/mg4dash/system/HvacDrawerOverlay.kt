@@ -72,6 +72,7 @@ object HvacDrawerOverlay {
             "com.saicmotor.hmi.weiget.HvacView",
             HVAC_DRAWER_IDS,
             listOf(
+                "1.0.0", // SWI133 R30 (#264)
                 "1.0.0_EH32_MCE24_SOP_20240227_2406281056",
                 "1.0.0_EH32_MCE24_SOP_20240227_2502201117",
             ).map { Known(it, listOf(0x7f0a00a2, 0x7f0a0059, 0x7f0a0118)) },

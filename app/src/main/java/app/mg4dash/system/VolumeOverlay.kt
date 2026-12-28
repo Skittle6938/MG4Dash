@@ -43,6 +43,7 @@ object VolumeOverlay {
         SWI68R46("app.mg4dash.overlay.volume.swi68r46", "overlay_volume_swi68r46.apk", "layout_volume_dialog", OLD_IDS, listOf(
             Known("SystemUI.45091", listOf(0x7f07017e, 0x7f07017f, 0x7f070180, 0x7f070181)))),
         SWI133("app.mg4dash.overlay.volume.swi133", "overlay_volume_swi133.apk", "layout_volume_dialog", OLD_IDS, listOf(
+            Known("1.0.0", listOf(0x7f0a0293, 0x7f0a0294, 0x7f0a0295, 0x7f0a0296)), // R30 (#264)
             Known("1.0.0_EH32_MCE24_SOP_20240227_2502201117", listOf(0x7f0a0293, 0x7f0a0294, 0x7f0a0295, 0x7f0a0296)))),  // R42
     }
     val PKGS = Variant.values().map { it.pkg }

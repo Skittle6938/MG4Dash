@@ -27,7 +27,7 @@ class VolumeOverlayTest {
 
     @Test fun theKnownSystemUis() {
         for (v in Variant.values()) for (k in v.known) assertEquals("$k", v, VolumeOverlay.match(k.name, of(v, k.numbers)))
-        assertEquals(setOf("A9_Systemui_V1.0.0.222", "A9_Systemui_V1.0.0.153", "A9_Systemui_V1.0.0.141", "SystemUI.48101", "SystemUI.45091", "1.0.0_EH32_SOP_2502201113", "1.0.0_EH32_MCE24_SOP_20240227_2502201117"), Variant.values().flatMap { it.known }.map { it.name }.toSet())
+        assertEquals(setOf("A9_Systemui_V1.0.0.222", "A9_Systemui_V1.0.0.153", "A9_Systemui_V1.0.0.141", "SystemUI.48101", "SystemUI.45091", "1.0.0_EH32_SOP_2502201113", "1.0.0", "1.0.0_EH32_MCE24_SOP_20240227_2502201117"), Variant.values().flatMap { it.known }.map { it.name }.toSet())
     }
 
     @Test fun anyOtherKeepsTheCarsBar() {

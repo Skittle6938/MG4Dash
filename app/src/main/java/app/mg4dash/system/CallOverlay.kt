@@ -168,6 +168,7 @@ object CallOverlay {
             listOf("bt_phone_two_call", "bt_phone_three_call"),
             P_IDS,
             listOf(
+                "1.0.0", // SWI133 R30 (#264)
                 "1.0.0_EH32_MCE24_SOP_20240227_2406281056",
                 "1.0.0_EH32_MCE24_SOP_20240227_2502201117",
             ).map {

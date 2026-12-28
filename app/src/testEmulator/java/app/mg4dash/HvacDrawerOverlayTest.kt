@@ -86,7 +86,7 @@ class HvacDrawerOverlayTest {
                 assertEquals("${v.name} / ${k.name}", v, matched)
             }
         }
-        assertEquals(9, total)
+        assertEquals(10, total)
     }
 
     @Test fun rejectsWrongIdMissingIdMissingLayoutOrUnknownVersion() {
