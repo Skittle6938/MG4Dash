@@ -888,8 +888,12 @@ object MediaHub {
                 return
             }
             PlayRoute.SAIC_RADIO -> {
-                Log.i(TAG, "$why: ${if (want) "play" else "pause"} on ${pkg ?: _now.value.packageName} (SAIC radio)")
-                radioCommand { if (want) SaicRadio.play() else SaicRadio.pause() }
+                Log.i(TAG, "$why: ${if (want) "play" else "pause"} on ${pkg ?: _now.value.packageName} (SAIC/integrated radio)")
+                if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                    if (want) app.mg4dash.radio.RadioEngine.play() else app.mg4dash.radio.RadioEngine.pause()
+                } else {
+                    radioCommand { if (want) SaicRadio.play() else SaicRadio.pause() }
+                }
                 return
             }
             PlayRoute.SAIC_USB -> {
@@ -1214,16 +1218,16 @@ object MediaHub {
     private const val BAND_RETRY_MS = 800L
     /** Radio Dash's requests, every [BAND_RETRY_MS]: about 6 s, the radio starting after another source can take that long. */
     private const val DIRECT_BAND_TRIES = 8
-    /** Radio Dash is the radio: read once, and again after an install from MG4Dash ([radioDashUpdated]). */
+    /** Integrated radio is always present. */
     private val radioDashInstalled: Boolean
-        get() = radioDashSeen ?: appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it).also { v -> radioDashSeen = v } } ?: false
+        get() = true
     @Volatile private var radioDashSeen: Boolean? = null
 
-    /** Radio Dash just installed or updated from MG4Dash: looked for again, and its session linked as at start-up. */
+    /** Legacy hook kept as a no-op refresh for integrated radio. */
     fun radioDashUpdated() {
         if (appContext == null) return
         radioDashSeen = null; radioDashCheckedAt = 0L
-        main.post { reconnectBrowser(RADIO, "Radio Dash installed"); reevaluate() }
+        main.post { reevaluate() }
     }
     /** Wanted band, until the radio gets there. */
     @Volatile private var bandTarget: String? = null
@@ -2128,7 +2132,7 @@ object MediaHub {
             val now = android.os.SystemClock.uptimeMillis()
             if (now - radioDashCheckedAt > 60_000L || radioDashCheckedAt == 0L) {
                 radioDashCheckedAt = now
-                radioDash = app.mg4dash.system.RadioDashUpdater.installed(ctx)
+                radioDash = app.mg4dash.radio.RadioEngine.isTunerActive()
             }
             return !radioDash
         }
@@ -2163,6 +2167,31 @@ object MediaHub {
     }
 
     private fun publishRadio() {
+        if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+            val s = app.mg4dash.radio.RadioEngine.state.value
+            val freq = if (s.isAnalog && s.frequencyKhz > 0) "${app.mg4dash.radio.core.Names.frequency(s.frequencyKhz, s.band == app.mg4dash.radio.model.RadioBands.AM)} ${app.mg4dash.radio.core.Names.unit(s.band == app.mg4dash.radio.model.RadioBands.AM)}" else s.channelLabel
+            val src = when (s.band) {
+                app.mg4dash.radio.model.RadioBands.DAB -> "RADIO DAB"
+                app.mg4dash.radio.model.RadioBands.AM -> "RADIO AM"
+                else -> "RADIO FM"
+            }
+            _now.value = NowPlaying(
+                available = true,
+                packageName = RADIO,
+                source = src,
+                title = s.displayName.ifBlank { freq },
+                artist = if (s.displayName.isBlank()) "" else freq,
+                album = if (s.band == app.mg4dash.radio.model.RadioBands.DAB) s.ensembleName else "",
+                art = s.art,
+                playing = s.playing,
+                analog = s.isAnalog,
+                radioText = s.radioText,
+                androidAuto = androidAutoAvailable(),
+                androidAutoSpeaking = androidAutoSpeaking,
+                artLogo = s.artIsLogo,
+            )
+            return
+        }
         val st = SaicRadio.last
         val freq = st?.let { SaicRadio.frequencyLabel(it) }.orEmpty()
         val name = st?.name?.takeIf { it.isNotBlank() } ?: st?.takeIf { it.band == SaicRadio.BAND_FM }?.let { rdsNameFor(it.frequencyKhz) }.orEmpty()
@@ -2347,7 +2376,16 @@ object MediaHub {
 
     private fun playPauseRaw() {
         if (usbShown) { val playing = SaicMedia.last?.playing == true; usbCommand { if (playing) SaicMedia.usbPause() else SaicMedia.usbPlay() }; return }
-        if (radioShown) { val playing = SaicRadio.last?.playing == true; radioCommand { if (playing) SaicRadio.pause() else SaicRadio.play() }; return }
+        if (radioShown) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                app.mg4dash.radio.RadioEngine.togglePlayPause()
+                publishRadio()
+            } else {
+                val playing = SaicRadio.last?.playing == true
+                radioCommand { if (playing) SaicRadio.pause() else SaicRadio.play() }
+            }
+            return
+        }
         val c = current ?: return
         val playing = isPlaying(c)
         // The car is on another source (e.g. FM): a "play" sent to Bluetooth or
@@ -2433,7 +2471,11 @@ object MediaHub {
 
     fun next() {
         userAction("next")
-        if (radioShown) { radioCommand { SaicRadio.next() }; return }
+        if (radioShown) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) { app.mg4dash.radio.RadioEngine.nextStation(); publishRadio() }
+            else radioCommand { SaicRadio.next() }
+            return
+        }
         if (usbShown) { usbCommand { SaicMedia.usbNext() }; return }
         val c = current ?: return
         if (isAndroidAuto(c.packageName)) { aaControl(c, AA_NEXT, KeyEvent.KEYCODE_MEDIA_NEXT); watchCarPlaySkip("next") } else c.transportControls.skipToNext()
@@ -2441,7 +2483,11 @@ object MediaHub {
 
     fun previous() {
         userAction("previous")
-        if (radioShown) { radioCommand { SaicRadio.previous() }; return }
+        if (radioShown) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) { app.mg4dash.radio.RadioEngine.previousStation(); publishRadio() }
+            else radioCommand { SaicRadio.previous() }
+            return
+        }
         if (usbShown) { usbCommand { SaicMedia.usbPrevious() }; return }
         val c = current ?: return
         if (isAndroidAuto(c.packageName)) { aaControl(c, AA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_PREVIOUS); watchCarPlaySkip("previous") } else c.transportControls.skipToPrevious()

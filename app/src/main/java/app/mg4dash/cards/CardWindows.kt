@@ -113,7 +113,7 @@ object CardWindows {
         popup.toggle(a.getString(R.string.st_media_lyrics), a.getString(R.string.st_media_lyrics_desc), { prefs.mediaLyricsButton }) { prefs.mediaLyricsButton = it; lyrics() }
         // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
         var watch: android.database.ContentObserver? = null
-        if (app.mg4dash.system.RadioDashUpdater.installed(a)) {
+        if (true) {
             // Too tall for the screen in one column: Radio Dash's two categories in columns of their own
             popup.column()
             popup.section(a.getString(R.string.st_media_cat_radio))

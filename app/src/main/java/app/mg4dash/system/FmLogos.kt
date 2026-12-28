@@ -24,7 +24,8 @@ object FmLogos {
     }
 
     fun cache(c: Context): Pair<Int, Long>? =
-        parseCache(try { Settings.Global.getString(c.contentResolver, KEY_CACHE) } catch (_: Exception) { null })
+        app.mg4dash.radio.core.FmLogoStore.get(c).cacheStats().takeIf { it.first > 0 || it.second > 0L }
+            ?: parseCache(try { Settings.Global.getString(c.contentResolver, KEY_CACHE) } catch (_: Exception) { null })
 
     /** The owner's choice; written to Settings.Global only when it changes, never in maintenance mode. */
     fun setDownload(c: Context, on: Boolean, put: (String, String) -> Unit = { k, v -> Settings.Global.putString(c.contentResolver, k, v) }) {
@@ -35,9 +36,10 @@ object FmLogos {
         try { put(KEY_DOWNLOAD, if (on) "1" else "0"); Log.i(TAG, "download ${if (on) "on" else "off"}") } catch (t: Throwable) { Log.w(TAG, "not written: $t") }
     }
 
-    /** Asks Radio Dash to empty its cache (it writes "0;0" back). */
+    /** Clears the integrated FM logo cache (and writes the key for compatibility). */
     fun clear(c: Context, now: Long = System.currentTimeMillis(), put: (String, String) -> Unit = { k, v -> Settings.Global.putString(c.contentResolver, k, v) }) {
         if (Maintenance.blocks(c, TAG)) return
+        runCatching { app.mg4dash.radio.core.FmLogoStore.get(c).clearCache() }
         try { put(KEY_CLEAR, now.toString()); Log.i(TAG, "clear asked") } catch (t: Throwable) { Log.w(TAG, "clear not written: $t") }
     }
 }

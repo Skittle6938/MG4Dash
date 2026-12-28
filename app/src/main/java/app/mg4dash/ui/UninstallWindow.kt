@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import app.mg4dash.R
 import app.mg4dash.system.AirlinkUpdater
 import app.mg4dash.system.Log
-import app.mg4dash.system.RadioDashUpdater
 import app.mg4dash.system.Uninstaller
 
 /**
@@ -27,8 +26,6 @@ object UninstallWindow {
 
     internal fun apps(a: Activity): List<App> = listOf(
         App("MG4Dash", a.packageName, true, app.mg4dash.BuildConfig.VERSION_NAME, R.string.un_dash_what),
-        App("MG4Radio", RadioDashUpdater.PKG, RadioDashUpdater.installed(a), RadioDashUpdater.installedVersion(a), R.string.un_radio_what,
-            Uninstaller.keepsData(a, RadioDashUpdater.PKG)),
         App("MG4Link", AirlinkUpdater.PKG, AirlinkUpdater.installedVersion(a) != null, AirlinkUpdater.installedVersion(a), R.string.un_link_what,
             Uninstaller.keepsData(a, AirlinkUpdater.PKG)),
     )
@@ -62,7 +59,7 @@ object UninstallWindow {
         lateinit var d: AlertDialog
         val cancel = Rows.ghostButton(a, a.getString(R.string.cancel)) { d.dismiss() }
         val hold = Rows.actionButton(a, a.getString(R.string.un_hold), danger = true) { Toasts.show(a, R.string.un_hold) }.apply {
-            setOnLongClickListener { d.dismiss(); run(a, "MG4Dash") { (Uninstaller.uninstallDash(Uninstaller.CarOps(a.applicationContext), a.packageName).failed == null).also { if (!it) { VolumeBar.giveBack(a, undone = true); GlobalCallBanner.giveBack(a, undone = true); app.mg4dash.system.HvacDrawerOverlay.giveBack(a, undone = true); app.mg4dash.climate.ClimatePopup.refresh(a) } } }; true }
+            setOnLongClickListener { d.dismiss(); run(a, "MG4Dash") { (Uninstaller.uninstallDash(Uninstaller.CarOps(a.applicationContext), a.packageName) { app.mg4dash.system.RadioBridge.installed(a.applicationContext) }.failed == null).also { if (!it) { VolumeBar.giveBack(a, undone = true); GlobalCallBanner.giveBack(a, undone = true); app.mg4dash.system.HvacDrawerOverlay.giveBack(a, undone = true); app.mg4dash.climate.ClimatePopup.refresh(a) } } }; true }
         }
         d = Windows.show(a, a.getString(R.string.un_confirm_title, "MG4Dash"), box, buttons = listOf(cancel, hold))
     }

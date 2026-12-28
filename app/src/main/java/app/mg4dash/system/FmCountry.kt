@@ -97,8 +97,8 @@ object FmCountry {
         return d[0] > LOOKUP_KM * 1000f
     }
 
-    /** Radio Dash installed (replaced in tests). */
-    internal var radioInstalled: (Context) -> Boolean = { RadioDashUpdater.installed(it) }
+    /** Integrated radio is always present (replaced in tests). */
+    internal var radioInstalled: (Context) -> Boolean = { true }
 
     @Volatile private var triedAt = 0L
     /** Last full check (settings, Radio Dash installed): positions come every second, the check runs every [CHECK_MS]. */

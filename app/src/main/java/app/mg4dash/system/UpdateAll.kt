@@ -14,13 +14,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Updates several installed apps sequentially in strict order:
- * MG4Radio → MG4Link → MG4Dash (always last, since MG4Dash restarts the screen).
- * Stops before MG4Dash if MG4Radio or MG4Link fails.
+ * MG4Link → MG4Dash (always last, since MG4Dash restarts the screen).
+ * Stops before MG4Dash if MG4Link fails.
  */
 object UpdateAll {
     private const val TAG = "UpdateAll"
 
-    enum class Target { RADIO, LINK, DASH }
+    enum class Target { LINK, DASH }
     data class Item(val target: Target, val name: String, val release: Updater.Release)
     enum class Step { DOWNLOADING, INSTALLING }
 
@@ -66,10 +66,6 @@ object UpdateAll {
     internal var errorMessage: (Context, Throwable?) -> String = { ctx, _ -> ctx.getString(R.string.st_update_error) }
     internal var valetMessage: (Context) -> String = { ctx -> ctx.getString(R.string.valet_banner_title) }
     internal var busyMessage: (Context) -> String = { ctx -> ctx.getString(R.string.st_update_busy) }
-    internal var downloadRadio: (Context, Updater.Release, (Int) -> Unit) -> File = { ctx, r, p -> RadioDashUpdater.download(ctx, r, p) }
-    internal var installRadio: (Context, File, String) -> Unit = { ctx, apk, v -> RadioDashUpdater.install(ctx, apk, v) }
-    internal var getRadioListener: () -> ((Boolean) -> Unit)? = { RadioDashUpdater.listener }
-    internal var setRadioListener: (((Boolean) -> Unit)?) -> Unit = { RadioDashUpdater.listener = it }
     internal var downloadLink: (Context, Updater.Release, (Int) -> Unit) -> File = { ctx, r, p -> AirlinkUpdater.download(ctx, r, p) }
     internal var installLink: (Context, File, String) -> Unit = { ctx, apk, v -> AirlinkUpdater.install(ctx, apk, v) }
     internal var getLinkListener: () -> ((Boolean) -> Unit)? = { AirlinkUpdater.listener }
@@ -81,7 +77,7 @@ object UpdateAll {
     internal var dashState: () -> StateFlow<Updater.State> = { Updater.state }
     internal var background: (() -> Unit) -> Unit = { Thread(it, "update-all").start() }
 
-    /** Strict update order: RADIO → LINK → DASH, deduplicated by target. */
+    /** Strict update order: LINK → DASH, deduplicated by target. */
     fun order(items: List<Item>): List<Item> = items.distinctBy { it.target }.sortedBy { it.target.ordinal }
 
     fun resetIfFinished() {
@@ -146,7 +142,6 @@ object UpdateAll {
                 states[item.target] = ItemState.Downloading(0)
                 _status.value = Status.Running(index, queue.size, item, Step.DOWNLOADING, 0, states.toMap(), versions)
                 val download = when (item.target) {
-                    Target.RADIO -> downloadRadio
                     Target.LINK -> downloadLink
                     Target.DASH -> downloadDash
                 }
@@ -167,7 +162,7 @@ object UpdateAll {
                 }
             }
 
-            // Phase 2: install all downloaded APKs offline in strict order RADIO → LINK → DASH
+            // Phase 2: install all downloaded APKs offline in strict order LINK → DASH
             for ((index, item) in queue.withIndex()) {
                 if (!allowed(app)) {
                     val msg = valetMessage(app)
@@ -182,12 +177,6 @@ object UpdateAll {
                     return
                 }
                 val ok = when (item.target) {
-                    Target.RADIO -> installPackage(
-                        app, index, queue.size, item, apk, states, versions,
-                        install = installRadio,
-                        getListener = getRadioListener,
-                        setListener = setRadioListener,
-                    )
                     Target.LINK -> installPackage(
                         app, index, queue.size, item, apk, states, versions,
                         install = installLink,
