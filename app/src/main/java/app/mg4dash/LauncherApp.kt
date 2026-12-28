@@ -214,7 +214,6 @@ open class LauncherApp : Application() {
         app.mg4dash.energy.EnergyLogger.start(this)
         app.mg4dash.energy.ChargeLog.start(this)
         MediaHub.start(this)
-        app.mg4dash.radio.RadioBridgeClient.start(this)
         if (soundRequestedFromHome) {
             soundRequestedFromHome = false
             app.mg4dash.sound.SoundTrigger.onBootOrAppStart(this)
@@ -277,6 +276,8 @@ open class LauncherApp : Application() {
             app.mg4dash.energy.PlugActions.start(this)
         }
         WeatherRepo.start(this)
+        if (BuildConfig.MOCK) app.mg4dash.radio.RadioBridgeClient.start(this)
+        else mainHandler.postDelayed({ if (!app.mg4dash.system.Maintenance.on(this)) app.mg4dash.radio.RadioBridgeClient.start(this) }, 6_000L)
         app.mg4dash.energy.AbrpUploader.start(this)
         app.mg4dash.system.DataUsage.start(this)
         app.mg4dash.system.DataUsage.publishWifiOnly(this)

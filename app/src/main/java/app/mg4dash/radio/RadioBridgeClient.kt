@@ -179,13 +179,27 @@ object RadioBridgeClient {
     private val logoWaitersLock = Any()
     private val logoWaiters = HashMap<String, MutableList<(TileArt?) -> Unit>>()
 
+    internal const val MAX_RETRY_DELAY_MS = 15_000L
+    internal const val MAX_STATE_RETRIES = 6
+    internal const val MAX_SYNC_RETRIES = 3
+
+    /** Exponential backoff: 1 s, 2 s, 4 s, 8 s, capped at 15 s. */
+    internal fun retryDelayMs(attempt: Int): Long {
+        val shift = (attempt - 1).coerceIn(0, 4)
+        return (1_000L shl shift).coerceAtMost(MAX_RETRY_DELAY_MS)
+    }
+
     @Volatile private var appContext: Context? = null
     @Volatile private var started = false
     @Volatile private var integrated = false
     @Volatile private var remote: IBinder? = null
     @Volatile private var bound = false
     @Volatile private var reconnectJob: Job? = null
+    @Volatile private var stateRetryJob: Job? = null
+    @Volatile private var syncRetryJob: Job? = null
+    private var reconnectAttempts = 0
     @Volatile private var viewingActive = false
+    @Volatile internal var sleepForRetry: suspend (Long) -> Unit = { delay(it) }
 
     private val lock = Any()
 
@@ -262,9 +276,14 @@ object RadioBridgeClient {
         }
         synchronized(lock) {
             if (started) {
-                if (remote == null && !bound) bindLocked(ctx)
+                if (remote == null && !bound) {
+                    reconnectJob?.cancel()
+                    reconnectJob = null
+                    bindLocked(ctx)
+                }
                 return
             }
+            reconnectAttempts = 0
             started = true
             bindLocked(ctx)
         }
@@ -282,11 +301,13 @@ object RadioBridgeClient {
         val available = isBridgeInstalled(ctx)
         if (!available) setIntegratedFlag(ctx, false)
         synchronized(lock) {
+            reconnectAttempts = 0
             if (!available) {
                 started = false
                 reconnectJob?.cancel()
                 reconnectJob = null
                 unbindLocked(ctx)
+                setIntegratedFlag(ctx, false)
                 _state.value = RadioUiState(connected = false)
             } else {
                 reconnectJob?.cancel()
@@ -300,14 +321,25 @@ object RadioBridgeClient {
 
     fun stop(context: Context) {
         val ctx = context.applicationContext
-        setIntegratedFlag(ctx, false)
         synchronized(lock) {
-            started = false
-            reconnectJob?.cancel()
-            reconnectJob = null
-            unbindLocked(ctx)
+            stopLocked(ctx)
         }
+    }
+
+    private fun stopLocked(ctx: Context) {
+        started = false
+        reconnectAttempts = 0
+        reconnectJob?.cancel()
+        reconnectJob = null
+        unbindLocked(ctx)
+        setIntegratedFlag(ctx, false)
         _state.value = RadioUiState(connected = false)
+    }
+
+    private fun stopIfCurrent(ctx: Context, binder: IBinder) {
+        synchronized(lock) {
+            if (started && remote === binder) stopLocked(ctx)
+        }
     }
 
     private fun bindLocked(ctx: Context) {
@@ -327,7 +359,15 @@ object RadioBridgeClient {
         }
     }
 
+    private fun cancelRetryJobsLocked() {
+        stateRetryJob?.cancel()
+        stateRetryJob = null
+        syncRetryJob?.cancel()
+        syncRetryJob = null
+    }
+
     private fun unbindLocked(ctx: Context) {
+        cancelRetryJobsLocked()
         remote = null
         if (bound) {
             try { ctx.unbindService(connection) } catch (_: Throwable) {}
@@ -336,23 +376,35 @@ object RadioBridgeClient {
     }
 
     private fun scheduleReconnect(ctx: Context) {
-        if (!started || BuildConfig.MOCK) return
+        synchronized(lock) { scheduleReconnectLocked(ctx) }
+    }
+
+    private fun scheduleReconnectLocked(ctx: Context) {
+        if (!started || BuildConfig.MOCK || remote != null) return
         reconnectJob?.cancel()
-        reconnectJob = scope.launch {
-            delay(3_000L)
+        val delayMs = retryDelayMs(++reconnectAttempts)
+        var job: Job? = null
+        job = scope.launch {
+            sleepForRetry(delayMs)
             synchronized(lock) {
-                if (started && remote == null) {
-                    unbindLocked(ctx)
-                    bindLocked(ctx)
+                if (reconnectJob !== job || !started || remote != null) {
+                    if (reconnectJob === job) reconnectJob = null
+                    return@launch
                 }
+                reconnectJob = null
+                unbindLocked(ctx)
+                bindLocked(ctx)
             }
         }
+        reconnectJob = job
     }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             if (service == null) return
             synchronized(lock) {
+                if (!started) return
+                cancelRetryJobsLocked()
                 remote = service
                 reconnectJob?.cancel()
                 reconnectJob = null
@@ -363,17 +415,22 @@ object RadioBridgeClient {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             Log.w(TAG, "disconnected from $SERVICE_CLASS")
-            synchronized(lock) { remote = null }
-            _state.update { it.copy(connected = false) }
-            appContext?.let { scheduleReconnect(it) }
+            synchronized(lock) {
+                cancelRetryJobsLocked()
+                remote = null
+                _state.update { it.copy(connected = false) }
+                appContext?.let { scheduleReconnectLocked(it) }
+            }
         }
 
         override fun onBindingDied(name: ComponentName?) {
             Log.w(TAG, "binding died for $SERVICE_CLASS")
             val ctx = appContext ?: return
-            synchronized(lock) { unbindLocked(ctx) }
-            _state.update { it.copy(connected = false) }
-            scheduleReconnect(ctx)
+            synchronized(lock) {
+                unbindLocked(ctx)
+                _state.update { it.copy(connected = false) }
+                scheduleReconnectLocked(ctx)
+            }
         }
     }
 
@@ -398,13 +455,21 @@ object RadioBridgeClient {
             EV_STATION -> {
                 var prevBand = BAND_FM
                 var nextBand = BAND_FM
-                _state.update { cur ->
-                    prevBand = cur.band
-                    val next = parseStation(args, cur)
-                    nextBand = next.band
-                    next
+                val updated = synchronized(lock) {
+                    if (!started || remote == null) return@synchronized false
+                    _state.update { cur ->
+                        prevBand = cur.band
+                        val next = parseStation(args, cur)
+                        nextBand = next.band
+                        next
+                    }
+                    if (nextBand != prevBand) {
+                        syncRetryJob?.cancel()
+                        syncRetryJob = null
+                    }
+                    true
                 }
-                if (nextBand != prevBand) {
+                if (updated && nextBand != prevBand) {
                     scope.launch { refreshBandLists(nextBand) }
                 }
             }
@@ -420,46 +485,75 @@ object RadioBridgeClient {
         }
     }
 
-    private fun onConnected(binder: IBinder) {
+    internal fun onConnected(binder: IBinder) {
+        if (!started || remote !== binder) return
         val helloOk = callHello(binder)
         if (!helloOk) {
-            val ctx = appContext
-            val wasCurrent = synchronized(lock) {
-                if (remote === binder) {
-                    if (ctx != null) unbindLocked(ctx) else remote = null
-                    true
-                } else false
-            }
-            if (wasCurrent) {
-                _state.update { it.copy(connected = false) }
-                if (ctx != null) scheduleReconnect(ctx)
-            }
+            dropAndReconnect(binder)
             return
         }
-        val stBundle = callBundle(binder, TX_STATE)
-        if (remote !== binder) return
+        loadInitialState(binder, attempt = 0)
+    }
+
+    private fun dropAndReconnect(binder: IBinder) {
         val ctx = appContext
+        synchronized(lock) {
+            if (remote !== binder) return
+            if (ctx != null) unbindLocked(ctx) else {
+                cancelRetryJobsLocked()
+                remote = null
+            }
+            _state.update { it.copy(connected = false) }
+            if (ctx != null) scheduleReconnectLocked(ctx)
+        }
+    }
+
+    internal fun loadInitialState(binder: IBinder, attempt: Int) {
+        if (!started || remote !== binder) return
+        val ctx = appContext
+        val stBundle = callBundle(binder, TX_STATE)
+        if (!started || remote !== binder) return
         if (stBundle == null) {
-            val wasCurrent = synchronized(lock) {
-                if (remote === binder) {
-                    if (ctx != null) unbindLocked(ctx) else remote = null
-                    true
-                } else false
+            if (binder.isBinderAlive && attempt < MAX_STATE_RETRIES) {
+                val delayMs = retryDelayMs(attempt + 1)
+                synchronized(lock) {
+                    if (started && remote === binder) {
+                        stateRetryJob?.cancel()
+                        var job: Job? = null
+                        job = scope.launch {
+                            sleepForRetry(delayMs)
+                            val proceed = synchronized(lock) {
+                                if (stateRetryJob !== job || !started || remote !== binder) return@synchronized false
+                                stateRetryJob = null
+                                true
+                            }
+                            if (proceed) loadInitialState(binder, attempt + 1)
+                        }
+                        stateRetryJob = job
+                    }
+                }
+                return
             }
-            if (wasCurrent) {
-                _state.update { it.copy(connected = false) }
-                if (ctx != null) scheduleReconnect(ctx)
-            }
+            dropAndReconnect(binder)
             return
+        }
+        synchronized(lock) {
+            if (remote !== binder) return
+            reconnectAttempts = 0
+            stateRetryJob = null
         }
         val supportsExtended = stBundle.containsKey(K_BANDS) || stBundle.containsKey(K_FAV_ONLY)
         if (!supportsExtended) {
             Log.i(TAG, "BridgeService does not expose extended MG4Dash protocol: keeping standalone Radio Dash")
-            if (ctx != null) stop(ctx)
+            if (ctx != null) stopIfCurrent(ctx, binder)
             return
         }
-        if (ctx != null && !app.mg4dash.system.Maintenance.on(ctx)) {
-            setIntegratedFlag(ctx, true)
+        if (ctx != null) {
+            val maint = app.mg4dash.system.Maintenance.on(ctx)
+            synchronized(lock) {
+                if (!started || remote !== binder) return
+                if (!maint) setIntegratedFlag(ctx, true)
+            }
         }
         val initBundle = if (stBundle.getInt(K_TYPE, 0) != 0) {
             stBundle
@@ -478,24 +572,96 @@ object RadioBridgeClient {
                 }
             } else stBundle
         }
-        if (remote !== binder) return
         var targetBand = BAND_FM
-        _state.update { cur ->
-            val next = parseStation(initBundle, cur.copy(connected = true))
-            targetBand = next.band
-            next
+        synchronized(lock) {
+            if (!started || remote !== binder) return
+            _state.update { cur ->
+                val next = parseStation(initBundle, cur.copy(connected = true))
+                targetBand = next.band
+                next
+            }
         }
-        if (remote !== binder) return
-        fetchLogo()
-        refreshBandLists(targetBand)
-        if (viewingActive && remote === binder) {
+        if (!started || remote !== binder) return
+        val logoOk = fetchLogo(binder)
+        if (!started || remote !== binder) return
+        val missingLists = refreshBandLists(targetBand, binder)
+        if (!started || remote !== binder) return
+        if (viewingActive) {
             callCommand(binder, "viewing", Bundle().apply { putBoolean(K_ACTIVE, true) })
+        }
+        if (!logoOk || missingLists.isNotEmpty()) {
+            synchronized(lock) {
+                if (started && remote === binder && binder.isBinderAlive && _state.value.band == targetBand) {
+                    scheduleSyncRetryLocked(binder, targetBand, needLogo = !logoOk, missingLists = missingLists, attempt = 1)
+                }
+            }
         }
     }
 
-    private fun refreshBandLists(band: Int) {
-        fetchList(listTypeFor(band, true))
-        fetchList(listTypeFor(band, false))
+    private fun scheduleSyncRetryLocked(
+        binder: IBinder,
+        targetBand: Int,
+        needLogo: Boolean,
+        missingLists: List<Int>,
+        attempt: Int,
+    ) {
+        if (!started || remote !== binder || !binder.isBinderAlive || _state.value.band != targetBand) return
+        val delayMs = retryDelayMs(attempt)
+        syncRetryJob?.cancel()
+        var job: Job? = null
+        job = scope.launch {
+            sleepForRetry(delayMs)
+            val active = synchronized(lock) {
+                if (syncRetryJob !== job || !started || remote !== binder || _state.value.band != targetBand) {
+                    if (syncRetryJob === job) syncRetryJob = null
+                    false
+                } else true
+            }
+            if (!active) return@launch
+            val stillNeedLogo = if (needLogo) !fetchLogo(binder) else false
+            val stillOk = synchronized(lock) {
+                syncRetryJob === job && started && remote === binder && _state.value.band == targetBand
+            }
+            if (!stillOk) {
+                synchronized(lock) { if (syncRetryJob === job) syncRetryJob = null }
+                return@launch
+            }
+            val stillMissing = mutableListOf<Int>()
+            for (type in missingLists) {
+                val keep = synchronized(lock) {
+                    syncRetryJob === job && started && remote === binder && _state.value.band == targetBand
+                }
+                if (!keep) {
+                    synchronized(lock) { if (syncRetryJob === job) syncRetryJob = null }
+                    return@launch
+                }
+                if (!fetchList(type, binder)) stillMissing += type
+            }
+            synchronized(lock) {
+                if (syncRetryJob !== job || !started || remote !== binder ||
+                    !binder.isBinderAlive || _state.value.band != targetBand
+                ) {
+                    if (syncRetryJob === job) syncRetryJob = null
+                } else if ((stillNeedLogo || stillMissing.isNotEmpty()) && attempt < MAX_SYNC_RETRIES) {
+                    scheduleSyncRetryLocked(binder, targetBand, stillNeedLogo, stillMissing, attempt + 1)
+                } else {
+                    syncRetryJob = null
+                }
+            }
+        }
+        syncRetryJob = job
+    }
+
+    private fun refreshBandLists(band: Int, expectedBinder: IBinder? = null): List<Int> {
+        val binder = expectedBinder ?: remote ?: return emptyList()
+        val favType = listTypeFor(band, true)
+        val allType = listTypeFor(band, false)
+        val missing = mutableListOf<Int>()
+        if (!started || remote !== binder) return emptyList()
+        if (!fetchList(favType, binder)) missing += favType
+        if (!started || remote !== binder) return emptyList()
+        if (!fetchList(allType, binder)) missing += allType
+        return missing
     }
 
     fun refreshActiveLists() {
@@ -546,8 +712,9 @@ object RadioBridgeClient {
         }
     }
 
-    private fun fetchLogo() {
-        val binder = remote ?: return
+    private fun fetchLogo(expectedBinder: IBinder? = null): Boolean {
+        val binder = expectedBinder ?: remote ?: return false
+        if (!started || remote !== binder) return false
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         var ok = false
@@ -564,12 +731,17 @@ object RadioBridgeClient {
             data.recycle()
             reply.recycle()
         }
-        if (!ok) return
-        _state.update { it.copy(logo = bmp) }
+        if (!ok) return false
+        synchronized(lock) {
+            if (!started || remote !== binder) return false
+            _state.update { it.copy(logo = bmp) }
+        }
+        return true
     }
 
-    private fun fetchList(type: Int) {
-        val binder = remote ?: return
+    private fun fetchList(type: Int, expectedBinder: IBinder? = null): Boolean {
+        val binder = expectedBinder ?: remote ?: return false
+        if (!started || remote !== binder) return false
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         val raw: ArrayList<Bundle>? = try {
@@ -585,13 +757,17 @@ object RadioBridgeClient {
             data.recycle()
             reply.recycle()
         }
-        if (raw == null) return
+        if (raw == null) return false
         val items = raw.map { parseItem(it, type) }
-        _state.update { cur ->
-            val nextLists = cur.lists.toMutableMap()
-            nextLists[type] = items
-            cur.copy(lists = nextLists)
+        synchronized(lock) {
+            if (!started || remote !== binder) return false
+            _state.update { cur ->
+                val nextLists = cur.lists.toMutableMap()
+                nextLists[type] = items
+                cur.copy(lists = nextLists)
+            }
         }
+        return true
     }
 
     private fun callCommand(binder: IBinder, name: String, args: Bundle = Bundle()): Bundle? {
