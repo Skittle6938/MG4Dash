@@ -12,8 +12,8 @@ import java.io.File
  *
  * What is saved: the settings known to MG4Dash ([Profiles.classified]), less the state of this install (Rescue, boot
  * marks, pending updates, the media playing, maintenance mode, open floating windows). The history (trips, consumption,
- * battery health) only with [Options.history]; the Home Assistant token only with [Options.haToken], since the file is
- * readable by anyone holding the stick.
+ * battery health) only with [Options.history]; the Home Assistant token and ABRP credentials only with [Options.haToken],
+ * since the file is readable by anyone holding the stick.
  *
  * Restoring replaces the same scope and nothing else: a key unknown to this version, or of the wrong type, is skipped.
  */
@@ -52,12 +52,13 @@ object SettingsBackup {
     internal val HISTORY_PREFIXES = listOf("em_", "cc_", "trip_", "trips_")
 
     internal const val TOKEN = "ha_token"
+    internal val SECRETS = setOf(TOKEN, "abrp_enabled", "abrp_token", "abrp_api_key")
 
     internal fun isHistory(key: String) = key in HISTORY || HISTORY_PREFIXES.any { key.startsWith(it) }
 
     /** [key] of the settings is in a backup made with [o]. */
     internal fun inScope(key: String, o: Options): Boolean = Profiles.classified(key) && key !in LOCAL &&
-        (o.history || !isHistory(key)) && (o.haToken || key != TOKEN)
+        (o.history || !isHistory(key)) && (o.haToken || key !in SECRETS)
 
     /** [key] of the profiles' file: the list, the current one, each profile's settings and drive memory; not a switch underway. */
     private fun profileKey(key: String) = key in setOf("list", "current", "next_id", "dashboard_owner") ||

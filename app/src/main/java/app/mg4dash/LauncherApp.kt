@@ -277,6 +277,7 @@ open class LauncherApp : Application() {
             app.mg4dash.energy.PlugActions.start(this)
         }
         WeatherRepo.start(this)
+        app.mg4dash.energy.AbrpUploader.start(this)
         app.mg4dash.system.DataUsage.start(this)
         app.mg4dash.system.DataUsage.publishWifiOnly(this)
         app.mg4dash.system.StartTimes.mark("stage 2 complete")

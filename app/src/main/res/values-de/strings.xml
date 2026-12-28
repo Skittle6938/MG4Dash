@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Wiederherstellen…</string>
     <string name="bk_history">Verlauf einschließen</string>
     <string name="bk_history_desc">Fahrten, Verbrauch, Batteriezustand.</string>
-    <string name="bk_token">Home-Assistant-Token einschließen</string>
+    <string name="bk_token">Home-Assistant- &amp; ABRP-Token einschließen</string>
     <string name="bk_token_desc">Es stünde im Klartext auf dem Stick.</string>
     <string name="bk_saved">✓  Auf dem USB-Stick gesichert: %1$s</string>
     <string name="bk_no_usb">USB-Stick einstecken, um die Einstellungen zu sichern oder wiederherzustellen</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Wiederherstellen</string>
     <string name="bk_confirm_title">Alle Einstellungen ersetzen?</string>
     <string name="bk_confirm">Die Einstellungen, Profile, der Startton und die Webadressen der Sicherung vom %1$s ersetzen die aktuellen. MG4Dash startet danach neu.</string>
-    <string name="bk_confirm_token">Das Home-Assistant-Token war nicht in der Sicherung: bei Bedarf unter Einstellungen › Fahrzeug neu eingeben.</string>
+    <string name="bk_confirm_token">Die Home-Assistant- und ABRP-Token waren nicht in der Sicherung: bei Bedarf unter Einstellungen › Fahrzeug neu eingeben.</string>
     <string name="bk_confirm_ok">Ersetzen und neu starten</string>
     <string name="card_no_data">Noch keine Daten</string>
     <string name="st_cards_offered">Angebotene Karten…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Ein langer Druck öffnet den Originalbildschirm des Autos, die App-Liste oder die Android-Auto-Auswahl. Deaktivieren Sie diese Option, um die Seite sofort beim Berühren zu wechseln – noch schneller.</string>
     <string name="wc_empty">Leer</string>
     <string name="ly_panorama_top">Breites Band oben</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Sendet Live-Fahrzeugdaten über das Internet des Autos an ABRP. Den Token finden Sie in der ABRP-App: Fahrzeugeinstellungen → Live-Daten → Generisch. Aktivieren Sie diese Funktion nicht gleichzeitig in MG4Dash und MG4Link.</string>
+    <string name="abrp_enable">Telemetrie-Upload aktivieren</string>
+    <string name="abrp_token">ABRP-Token</string>
+    <string name="abrp_api_key">Persönlicher API-Schlüssel</string>
+    <string name="abrp_api_key_desc">Optional: leer lassen für den gemeinsamen Schlüssel; ein persönlicher ABRP-Telemetrieschlüssel vermeidet Ratenlimits.</string>
+    <string name="abrp_key_default">Standard</string>
+    <string name="abrp_test_ok">Testmessung von ABRP akzeptiert</string>
+    <string name="abrp_test_refused">Von ABRP abgelehnt (%1$s)</string>
+    <string name="abrp_test_rate">Ratenlimit des gemeinsamen Schlüssels erreicht — erneut versuchen oder persönlichen API-Schlüssel nutzen</string>
+    <string name="abrp_test_offline">Keine Internetverbindung</string>
+    <string name="abrp_test_no_soc">Batteriestand nicht verfügbar</string>
+    <string name="abrp_test_no_token">Geben Sie zuerst Ihren ABRP-Token ein</string>
+    <string name="abrp_import_desc">Kein Einfügen auf Ihrer Tastatur? Legen Sie eine Datei mg4dash_abrp.txt ins Hauptverzeichnis eines USB-Sticks, mit dem Token in der ersten Zeile (und optionalem API-Schlüssel in der zweiten).</string>
+    <string name="abrp_import_none">Keine Datei mg4dash_abrp.txt im Hauptverzeichnis eines USB-Sticks</string>
+    <string name="abrp_test_rate_personal">ABRP-Ratenlimit erreicht (HTTP 429) — kurz darauf erneut versuchen</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt enthält keinen gültigen Token</string>
 </resources>

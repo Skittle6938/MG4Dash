@@ -117,7 +117,7 @@ class MaintenanceGuardTest {
 
     @Test fun enteringMaintenanceUndoesWhatMg4DashChanged() {
         val names = HomeSwitcher.maintenanceSteps(ctx, false).map { it.first }
-        for (n in listOf("profile vehicle", "wheel stars", "radio dash", "saic log", "climate popup overlay", "bars", "brightness"))
+        for (n in listOf("profile vehicle", "wheel stars", "radio dash", "saic log", "climate popup overlay", "abrp", "bars", "brightness"))
             assertTrue("$n undone on entering maintenance", n in names)
     }
 

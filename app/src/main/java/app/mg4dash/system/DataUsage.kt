@@ -48,10 +48,16 @@ object DataUsage {
          * two). Last, the days stored before it keep their order and read 0 here.
          */
         MG4RADIO(MG4RADIO_TAG, R.string.du_mg4radio, R.color.du_radio),
+        /** ABRP live telemetry uploads; last, the days stored keep their order. */
+        ABRP(ABRP_TAG, R.string.du_abrp, R.color.du_abrp),
     }
 
-    /** Whether [use]'s line is shown: MG4Radio's only when Radio Dash is installed or it has bytes this month. */
-    fun shows(use: Use, bytes: Long, radioInstalled: Boolean): Boolean = use != Use.MG4RADIO || radioInstalled || bytes > 0
+    /** Whether [use]'s line is shown: MG4Radio's only when Radio Dash is installed or it has bytes this month; ABRP's when enabled or it has bytes. */
+    fun shows(use: Use, bytes: Long, radioInstalled: Boolean, abrpEnabled: Boolean = false): Boolean = when (use) {
+        Use.MG4RADIO -> radioInstalled || bytes > 0
+        Use.ABRP -> abrpEnabled || bytes > 0
+        else -> true
+    }
 
     /** Months of history kept, the current one included. */
     const val MONTHS = 12
@@ -64,6 +70,8 @@ object DataUsage {
     const val MG4LINK_TAG = 0x4D470009
     /** The tag Radio Dash puts on its internet connections (TrafficStats.setThreadStatsTag), counted as [Use.MG4RADIO]. */
     const val MG4RADIO_TAG = 0x4D47000A
+    /** The tag MG4Dash puts on ABRP telemetry uploads (TrafficStats.setThreadStatsTag), counted as [Use.ABRP]. */
+    const val ABRP_TAG = 0x4D47000B
     /** Scale of the quota bar: 1 GB, then 2, 5 and 10 GB when it is exceeded. */
     fun scale(bytes: Long): Long = longArrayOf(1, 2, 5, 10, 20).map { it * 1_000_000_000L }.firstOrNull { bytes <= it } ?: 50_000_000_000L
 
@@ -326,8 +334,8 @@ object DataUsage {
         return Day(date, longArrayOf(
             if (drive) ((2 + r.nextFloat() * 11) * mb).toLong() else 0L, upd * mb,
             if (drive) ((0.5f + r.nextFloat() * 3) * mb).toLong() else 0L, 370_000L, 300_000L, 200_000L, if (drive) 400_000L else 0L, 0L,
-            if (i == 9) 12 * mb else 0L, if (drive) 60_000L else 0L),
-            longArrayOf((r.nextFloat() * 4 * mb).toLong(), if (i % 9 == 4) 36 * mb else 0L, (r.nextFloat() * 6 * mb).toLong(), 200_000L, 900_000L, 100_000L, 0L, 0L, 0L, 0L))
+            if (i == 9) 12 * mb else 0L, if (drive) 60_000L else 0L, 0L),
+            longArrayOf((r.nextFloat() * 4 * mb).toLong(), if (i % 9 == 4) 36 * mb else 0L, (r.nextFloat() * 6 * mb).toLong(), 200_000L, 900_000L, 100_000L, 0L, 0L, 0L, 0L, 0L))
     }
 
     /**

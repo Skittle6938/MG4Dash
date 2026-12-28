@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Restaurer…</string>
     <string name="bk_history">Inclure l’historique</string>
     <string name="bk_history_desc">Trajets, consommation, santé de la batterie.</string>
-    <string name="bk_token">Inclure le token Home Assistant</string>
+    <string name="bk_token">Inclure les jetons Home Assistant et ABRP</string>
     <string name="bk_token_desc">Il serait écrit en clair sur la clé.</string>
     <string name="bk_saved">✓  Sauvegardé sur la clé USB : %1$s</string>
     <string name="bk_no_usb">Branchez une clé USB pour sauvegarder ou restaurer les réglages</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Restaurer</string>
     <string name="bk_confirm_title">Remplacer tous les réglages ?</string>
     <string name="bk_confirm">Les réglages, les profils, le son de démarrage et les adresses web de la sauvegarde du %1$s remplacent ceux d’aujourd’hui. MG4Dash redémarre ensuite.</string>
-    <string name="bk_confirm_token">Le token Home Assistant n’était pas dans la sauvegarde : à ressaisir dans Réglages › Voiture s’il manque.</string>
+    <string name="bk_confirm_token">Les jetons Home Assistant et ABRP n’étaient pas dans la sauvegarde : à ressaisir dans Réglages › Voiture s’ils manquent.</string>
     <string name="bk_confirm_ok">Remplacer et redémarrer</string>
     <string name="card_no_data">Pas encore de données</string>
     <string name="st_cards_offered">Cartes proposées…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Un appui long ouvre l\'écran d\'origine de la voiture, la liste d\'applications ou le choix d\'Android Auto. Désactivez cette option pour déclencher le changement de page dès que le doigt touche le bouton et le rendre encore plus rapide.</string>
     <string name="wc_empty">Vide</string>
     <string name="ly_panorama_top">Grand bandeau en haut</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Envoie les données de la voiture à ABRP via la connexion de la voiture. Récupérez le jeton dans l\'application ABRP : Réglages véhicule → Données en direct → Générique. Ne l\'activez pas en même temps dans MG4Dash et MG4Link.</string>
+    <string name="abrp_enable">Activer l\'envoi des données</string>
+    <string name="abrp_token">Jeton ABRP</string>
+    <string name="abrp_api_key">Clé API personnelle</string>
+    <string name="abrp_api_key_desc">Facultatif : laissez vide pour utiliser la clé partagée ; une clé de télémétrie ABRP personnelle évite les limites de débit.</string>
+    <string name="abrp_key_default">Par défaut</string>
+    <string name="abrp_test_ok">Mesure de test acceptée par ABRP</string>
+    <string name="abrp_test_refused">Refusé par ABRP (%1$s)</string>
+    <string name="abrp_test_rate">Limite de la clé partagée atteinte — réessayez ou utilisez une clé API personnelle</string>
+    <string name="abrp_test_offline">Aucune connexion internet</string>
+    <string name="abrp_test_no_soc">Niveau de batterie indisponible</string>
+    <string name="abrp_test_no_token">Saisissez d\'abord votre jeton ABRP</string>
+    <string name="abrp_import_desc">Pas de « coller » sur votre clavier ? Mettez un fichier mg4dash_abrp.txt à la racine d\'une clé USB, avec le jeton sur la première ligne (et une clé API facultative sur la deuxième).</string>
+    <string name="abrp_import_none">Aucun fichier mg4dash_abrp.txt à la racine d\'une clé USB</string>
+    <string name="abrp_test_rate_personal">Limite de débit ABRP atteinte (HTTP 429) — réessayez dans un instant</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt ne contient aucun jeton valide</string>
 </resources>

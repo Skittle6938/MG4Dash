@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Geri yükle…</string>
     <string name="bk_history">Geçmişi dahil et</string>
     <string name="bk_history_desc">Yolculuklar, tüketim, batarya sağlığı.</string>
-    <string name="bk_token">Home Assistant tokenini dahil et</string>
+    <string name="bk_token">Home Assistant ve ABRP belirteçlerini dahil et</string>
     <string name="bk_token_desc">Bellekte açık metin olarak yazılır.</string>
     <string name="bk_saved">✓  USB belleğe kaydedildi: %1$s</string>
     <string name="bk_no_usb">Ayarları kaydetmek veya geri yüklemek için bir USB bellek takın</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Geri yükle</string>
     <string name="bk_confirm_title">Tüm ayarlar değiştirilsin mi?</string>
     <string name="bk_confirm">%1$s tarihli yedeğin ayarları, profilleri, açılış sesi ve web adresleri mevcut olanların yerini alır. Ardından MG4Dash yeniden başlar.</string>
-    <string name="bk_confirm_token">Home Assistant tokeni yedekte yoktu: eksikse Ayarlar › Araç bölümünde yeniden girin.</string>
+    <string name="bk_confirm_token">Home Assistant ve ABRP belirteçleri yedekte yoktu: eksikse Ayarlar › Araç bölümünde yeniden girin.</string>
     <string name="bk_confirm_ok">Değiştir ve yeniden başlat</string>
     <string name="card_no_data">Henüz veri yok</string>
     <string name="st_cards_offered">Sunulan kartlar…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Uzun basma, aracın orijinal ekranını, uygulama listesini veya Android Auto seçimini açar. Sayfa geçişlerini daha da hızlandırmak ve dokunur dokunmaz değiştirmek için bu seçeneği kapatın.</string>
     <string name="wc_empty">Boş</string>
     <string name="ly_panorama_top">Üstte tam bant</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Aracın interneti üzerinden canlı verileri ABRP\'ye gönderir. Belirteci ABRP uygulamasından alın: Araç ayarları → Canlı veriler → Genel. Bunu MG4Dash ve MG4Link\'te aynı anda etkinleştirmeyin.</string>
+    <string name="abrp_enable">Telemetri gönderimini etkinleştir</string>
+    <string name="abrp_token">ABRP belirteci</string>
+    <string name="abrp_api_key">Kişisel API anahtarı</string>
+    <string name="abrp_api_key_desc">İsteğe bağlı: paylaşılan anahtar için boş bırakın; kişisel ABRP telemetri anahtarı hız sınırlarını önler.</string>
+    <string name="abrp_key_default">Varsayılan</string>
+    <string name="abrp_test_ok">Test okuması ABRP tarafından kabul edildi</string>
+    <string name="abrp_test_refused">ABRP tarafından reddedildi (%1$s)</string>
+    <string name="abrp_test_rate">Paylaşılan anahtar sınırına ulaşıldı — tekrar deneyin veya kişisel API anahtarı kullanın</string>
+    <string name="abrp_test_offline">İnternet bağlantısı yok</string>
+    <string name="abrp_test_no_soc">Pil seviyesi kullanılamıyor</string>
+    <string name="abrp_test_no_token">Önce ABRP belirtecinizi girin</string>
+    <string name="abrp_import_desc">Klavyenizde yapıştır yok mu? Bir USB belleğin köküne, ilk satırda belirteç (ve isteğe bağlı ikinci satırda API anahtarı) olacak şekilde mg4dash_abrp.txt dosyası koyun.</string>
+    <string name="abrp_import_none">USB belleğin kökünde mg4dash_abrp.txt dosyası yok</string>
+    <string name="abrp_test_rate_personal">ABRP hız sınırına ulaşıldı (HTTP 429) — biraz sonra tekrar deneyin</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt geçerli bir belirteç içermiyor</string>
 </resources>

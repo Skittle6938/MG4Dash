@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Obnovit…</string>
     <string name="bk_history">Zahrnout historii</string>
     <string name="bk_history_desc">Jízdy, spotřeba, stav baterie.</string>
-    <string name="bk_token">Zahrnout token Home Assistant</string>
+    <string name="bk_token">Zahrnout tokeny Home Assistant a ABRP</string>
     <string name="bk_token_desc">Byl by na disku zapsán čitelně.</string>
     <string name="bk_saved">✓  Uloženo na USB disk: %1$s</string>
     <string name="bk_no_usb">Připojte USB disk pro uložení nebo obnovení nastavení</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Obnovit</string>
     <string name="bk_confirm_title">Nahradit všechna nastavení?</string>
     <string name="bk_confirm">Nastavení, profily, zvuk při startu a webové adresy ze zálohy z %1$s nahradí ty současné. MG4Dash se pak restartuje.</string>
-    <string name="bk_confirm_token">Token Home Assistant nebyl v záloze: pokud chybí, zadejte ho znovu v Nastavení › Vůz.</string>
+    <string name="bk_confirm_token">Tokeny Home Assistant a ABRP nebyly v záloze: pokud chybí, zadejte je znovu v Nastavení › Vůz.</string>
     <string name="bk_confirm_ok">Nahradit a restartovat</string>
     <string name="card_no_data">Zatím žádná data</string>
     <string name="st_cards_offered">Nabízené karty…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Dlouhý stisk otevře původní obrazovku vozu, seznam aplikací nebo výběr Android Auto. Vypnutím se stránka přepne hned při dotyku tlačítka a přechody budou ještě rychlejší.</string>
     <string name="wc_empty">Prázdné</string>
     <string name="ly_panorama_top">Celý pás nahoře</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Odesílá živá data vozu do ABRP přes internet vozu. Token najdete v aplikaci ABRP: Nastavení vozu → Živá data → Obecné. Nezapínejte to současně v MG4Dash a MG4Link.</string>
+    <string name="abrp_enable">Povolit odesílání telemetrie</string>
+    <string name="abrp_token">Token ABRP</string>
+    <string name="abrp_api_key">Osobní API klíč</string>
+    <string name="abrp_api_key_desc">Volitelné: nechte prázdné pro sdílený klíč; osobní telemetrický klíč ABRP zabrání omezení požadavků.</string>
+    <string name="abrp_key_default">Výchozí</string>
+    <string name="abrp_test_ok">Testovací údaj přijat ABRP</string>
+    <string name="abrp_test_refused">Odmítnuto ABRP (%1$s)</string>
+    <string name="abrp_test_rate">Dosažen limit sdíleného klíče — zkuste to znovu nebo použijte osobní API klíč</string>
+    <string name="abrp_test_offline">Žádné připojení k internetu</string>
+    <string name="abrp_test_no_soc">Úroveň baterie není k dispozici</string>
+    <string name="abrp_test_no_token">Nejprve zadejte svůj token ABRP</string>
+    <string name="abrp_import_desc">Klávesnice neumí vkládat? Uložte do kořene USB disku soubor mg4dash_abrp.txt s tokenem na prvním řádku (a volitelným API klíčem na druhém).</string>
+    <string name="abrp_import_none">V kořeni USB disku není soubor mg4dash_abrp.txt</string>
+    <string name="abrp_test_rate_personal">Dosažen limit požadavků ABRP (HTTP 429) — zkuste to za chvíli znovu</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt neobsahuje platný token</string>
 </resources>

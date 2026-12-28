@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Ripristina…</string>
     <string name="bk_history">Includi la cronologia</string>
     <string name="bk_history_desc">Viaggi, consumi, stato della batteria.</string>
-    <string name="bk_token">Includi il token di Home Assistant</string>
+    <string name="bk_token">Includi i token di Home Assistant e ABRP</string>
     <string name="bk_token_desc">Sarebbe scritto in chiaro sulla chiavetta.</string>
     <string name="bk_saved">✓  Salvato sulla chiavetta USB: %1$s</string>
     <string name="bk_no_usb">Collega una chiavetta USB per salvare o ripristinare le impostazioni</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Ripristina</string>
     <string name="bk_confirm_title">Sostituire tutte le impostazioni?</string>
     <string name="bk_confirm">Le impostazioni, i profili, il suono di avvio e gli indirizzi web del backup del %1$s sostituiscono quelli attuali. Poi MG4Dash si riavvia.</string>
-    <string name="bk_confirm_token">Il token di Home Assistant non era nel backup: reinseriscilo in Impostazioni › Auto se manca.</string>
+    <string name="bk_confirm_token">I token di Home Assistant e ABRP non erano nel backup: reinseriscili in Impostazioni › Auto se mancano.</string>
     <string name="bk_confirm_ok">Sostituisci e riavvia</string>
     <string name="card_no_data">Ancora nessun dato</string>
     <string name="st_cards_offered">Schede proposte…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Una pressione lunga apre la schermata originale dell\'auto, l\'elenco delle app o la scelta di Android Auto. Disattiva questa opzione per cambiare pagina appena il dito tocca il pulsante, ancora più rapidamente.</string>
     <string name="wc_empty">Vuoto</string>
     <string name="ly_panorama_top">Banda intera in alto</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Invia i dati in tempo reale dell\'auto ad ABRP tramite la connessione dell\'auto. Trovi il token nell\'app ABRP: Impostazioni auto → Dati in tempo reale → Generico. Non attivarlo contemporaneamente in MG4Dash e MG4Link.</string>
+    <string name="abrp_enable">Attiva invio telemetria</string>
+    <string name="abrp_token">Token ABRP</string>
+    <string name="abrp_api_key">Chiave API personale</string>
+    <string name="abrp_api_key_desc">Facoltativo: lascia vuoto per usare la chiave condivisa; una chiave personale di telemetria ABRP evita i limiti di frequenza.</string>
+    <string name="abrp_key_default">Predefinita</string>
+    <string name="abrp_test_ok">Lettura di prova accettata da ABRP</string>
+    <string name="abrp_test_refused">Rifiutato da ABRP (%1$s)</string>
+    <string name="abrp_test_rate">Limite della chiave condivisa raggiunto — riprova o usa una chiave API personale</string>
+    <string name="abrp_test_offline">Nessuna connessione internet</string>
+    <string name="abrp_test_no_soc">Livello batteria non disponibile</string>
+    <string name="abrp_test_no_token">Inserisci prima il tuo token ABRP</string>
+    <string name="abrp_import_desc">La tastiera non permette di incollare? Metti un file mg4dash_abrp.txt nella radice di una chiavetta USB, con il token sulla prima riga (e una chiave API facoltativa sulla seconda).</string>
+    <string name="abrp_import_none">Nessun file mg4dash_abrp.txt nella radice di una chiavetta USB</string>
+    <string name="abrp_test_rate_personal">Limite di frequenza ABRP raggiunto (HTTP 429) — riprova tra poco</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt non contiene alcun token valido</string>
 </resources>

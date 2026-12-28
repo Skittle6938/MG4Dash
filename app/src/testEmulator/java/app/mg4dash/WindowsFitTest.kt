@@ -99,6 +99,9 @@ class WindowsFitTest {
             ShadowDialog.reset()
             app.mg4dash.settings.HaWindow.show(s); idle()
             check(s, "home_assistant$tag")
+            ShadowDialog.reset()
+            app.mg4dash.settings.AbrpWindow.show(s); idle()
+            check(s, "abrp$tag")
             // The inside temperature's, with what each source needs
             Ismart.edit(s, user = "driver@example.com", password = "password")
             for (source in CabinTemp.Source.values()) {

@@ -579,6 +579,13 @@ class SettingsActivity : AppCompatActivity() {
         door(services, R.drawable.ic_ha, "Home Assistant", {
             if (prefs.haConfigured) getString(R.string.st_ha_url, prefs.haUrl) else getString(R.string.sm_ha_none)
         }) { HaWindow.show(this, closed) }
+        door(services, R.drawable.ic_navigation, "ABRP", {
+            when {
+                prefs.abrpEnabled && prefs.abrpToken.isNotBlank() -> getString(R.string.st_on)
+                prefs.abrpToken.isNotBlank() -> getString(R.string.st_off)
+                else -> getString(R.string.sm_ha_none)
+            }
+        }) { AbrpWindow.show(this, closed) }
 
         note(tab, getString(R.string.st_car_note))
     }

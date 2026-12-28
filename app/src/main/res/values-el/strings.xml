@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Επαναφορά…</string>
     <string name="bk_history">Συμπερίληψη ιστορικού</string>
     <string name="bk_history_desc">Διαδρομές, κατανάλωση, υγεία μπαταρίας.</string>
-    <string name="bk_token">Συμπερίληψη του token Home Assistant</string>
+    <string name="bk_token">Συμπερίληψη των token Home Assistant και ABRP</string>
     <string name="bk_token_desc">Θα αποθηκευτεί ως απλό κείμενο στο stick.</string>
     <string name="bk_saved">✓  Αποθηκεύτηκε στο USB stick: %1$s</string>
     <string name="bk_no_usb">Συνδέστε ένα USB stick για αποθήκευση ή επαναφορά των ρυθμίσεων</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Επαναφορά</string>
     <string name="bk_confirm_title">Αντικατάσταση όλων των ρυθμίσεων;</string>
     <string name="bk_confirm">Οι ρυθμίσεις, τα προφίλ, ο ήχος εκκίνησης και οι διευθύνσεις web του αντιγράφου ασφαλείας της %1$s αντικαθιστούν τις τρέχουσες. Έπειτα το MG4Dash επανεκκινείται.</string>
-    <string name="bk_confirm_token">Το token Home Assistant δεν περιλαμβανόταν στο αντίγραφο ασφαλείας: εισαγάγετέ το ξανά στις Ρυθμίσεις › Αυτοκίνητο αν λείπει.</string>
+    <string name="bk_confirm_token">Τα token Home Assistant και ABRP δεν περιλαμβάνονταν στο αντίγραφο ασφαλείας: εισαγάγετέ τα ξανά στις Ρυθμίσεις › Αυτοκίνητο αν λείπουν.</string>
     <string name="bk_confirm_ok">Αντικατάσταση και επανεκκίνηση</string>
     <string name="card_no_data">Δεν υπάρχουν ακόμα δεδομένα</string>
     <string name="st_cards_offered">Διαθέσιμες κάρτες…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Το παρατεταμένο πάτημα ανοίγει την εργοστασιακή οθόνη του αυτοκινήτου, τη λίστα εφαρμογών ή την επιλογή Android Auto. Απενεργοποιήστε το για αλλαγή σελίδας μόλις ακουμπήσετε το κουμπί, ακόμα πιο γρήγορα.</string>
     <string name="wc_empty">Κενό</string>
     <string name="ly_panorama_top">Πλήρης ζώνη επάνω</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Στέλνει ζωντανά δεδομένα του αυτοκινήτου στο ABRP μέσω του ίντερνετ του αυτοκινήτου. Βρείτε το token στην εφαρμογή ABRP: Ρυθμίσεις οχήματος → Ζωντανά δεδομένα → Γενικό. Μην το ενεργοποιείτε ταυτόχρονα σε MG4Dash και MG4Link.</string>
+    <string name="abrp_enable">Ενεργοποίηση αποστολής τηλεμετρίας</string>
+    <string name="abrp_token">Token ABRP</string>
+    <string name="abrp_api_key">Προσωπικό κλειδί API</string>
+    <string name="abrp_api_key_desc">Προαιρετικό: αφήστε κενό για το κοινόχρηστο κλειδί· ένα προσωπικό κλειδί τηλεμετρίας ABRP αποφεύγει τα όρια κλήσεων.</string>
+    <string name="abrp_key_default">Προεπιλογή</string>
+    <string name="abrp_test_ok">Η δοκιμαστική μέτρηση έγινε δεκτή από το ABRP</string>
+    <string name="abrp_test_refused">Απορρίφθηκε από το ABRP (%1$s)</string>
+    <string name="abrp_test_rate">Συμπληρώθηκε το όριο του κοινόχρηστου κλειδιού — δοκιμάστε ξανά ή χρησιμοποιήστε προσωπικό κλειδί API</string>
+    <string name="abrp_test_offline">Δεν υπάρχει σύνδεση στο διαδίκτυο</string>
+    <string name="abrp_test_no_soc">Το επίπεδο μπαταρίας δεν είναι διαθέσιμο</string>
+    <string name="abrp_test_no_token">Εισαγάγετε πρώτα το token ABRP</string>
+    <string name="abrp_import_desc">Το πληκτρολόγιο δεν έχει επικόλληση; Τοποθετήστε ένα αρχείο mg4dash_abrp.txt στη ρίζα ενός USB stick, με το token στην πρώτη γραμμή (και προαιρετικό κλειδί API στη δεύτερη).</string>
+    <string name="abrp_import_none">Δεν βρέθηκε αρχείο mg4dash_abrp.txt στη ρίζα USB stick</string>
+    <string name="abrp_test_rate_personal">Συμπληρώθηκε το όριο κλήσεων ABRP (HTTP 429) — δοκιμάστε ξανά σε λίγο</string>
+    <string name="abrp_import_invalid">Το mg4dash_abrp.txt δεν περιέχει έγκυρο token</string>
 </resources>

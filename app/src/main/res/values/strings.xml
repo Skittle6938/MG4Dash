@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Restore…</string>
     <string name="bk_history">Include the history</string>
     <string name="bk_history_desc">Trips, consumption, battery health.</string>
-    <string name="bk_token">Include the Home Assistant token</string>
+    <string name="bk_token">Include Home Assistant &amp; ABRP tokens</string>
     <string name="bk_token_desc">It would be written in plain text on the stick.</string>
     <string name="bk_saved">✓  Saved on the USB stick: %1$s</string>
     <string name="bk_no_usb">Plug in a USB stick to save or restore the settings</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Restore</string>
     <string name="bk_confirm_title">Replace all the settings?</string>
     <string name="bk_confirm">The settings, profiles, startup sound and web addresses of the backup of %1$s replace the current ones. MG4Dash then restarts.</string>
-    <string name="bk_confirm_token">The Home Assistant token was not in the backup: enter it again in Settings › Car if it is missing.</string>
+    <string name="bk_confirm_token">Home Assistant and ABRP tokens were not in the backup: enter them again in Settings › Car if missing.</string>
     <string name="bk_confirm_ok">Replace and restart</string>
     <string name="card_no_data">No data yet</string>
     <string name="st_cards_offered">Cards offered…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">A long press opens the car\'s stock screen, the app list or the Android Auto choice. Turn this off to switch pages as soon as your finger touches the button, making page changes even faster.</string>
     <string name="wc_empty">Empty</string>
     <string name="ly_panorama_top">Full band at the top</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Sends live car data to ABRP over the car\'s internet. Get your token in the ABRP app: Car settings → Live data → Generic. Do not enable this in both MG4Dash and MG4Link at the same time.</string>
+    <string name="abrp_enable">Enable telemetry upload</string>
+    <string name="abrp_token">ABRP token</string>
+    <string name="abrp_api_key">Personal API key</string>
+    <string name="abrp_api_key_desc">Optional: leave empty to use the shared key; a personal ABRP telemetry key avoids rate limits.</string>
+    <string name="abrp_key_default">Default</string>
+    <string name="abrp_test_ok">Test reading accepted by ABRP</string>
+    <string name="abrp_test_refused">Refused by ABRP (%1$s)</string>
+    <string name="abrp_test_rate">Shared key rate limit reached — try again or use a personal API key</string>
+    <string name="abrp_test_offline">No internet connection</string>
+    <string name="abrp_test_no_soc">Battery level unavailable</string>
+    <string name="abrp_test_no_token">Enter your ABRP token first</string>
+    <string name="abrp_import_desc">No paste on your keyboard? Put a file named mg4dash_abrp.txt at the root of a USB stick, with the token on the first line (and an optional API key on the second).</string>
+    <string name="abrp_import_none">No mg4dash_abrp.txt file at the root of a USB stick</string>
+    <string name="abrp_test_rate_personal">ABRP rate limit reached (HTTP 429) — try again shortly</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt contains no valid token</string>
 </resources>

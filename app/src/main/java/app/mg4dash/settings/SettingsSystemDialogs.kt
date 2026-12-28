@@ -386,7 +386,7 @@ internal fun SettingsActivity.dataTab(left: LinearLayout, right: LinearLayout): 
         quota.used = s.total; quota.threshold = DataUsage.threshold(this)
         val max = DataUsage.Use.values().maxOf { s.of(it, g, w) }.coerceAtLeast(1L)
         for (u in DataUsage.Use.values()) {
-            val v = if (DataUsage.shows(u, s.of(u, true, true), radioInstalled)) View.VISIBLE else View.GONE
+            val v = if (DataUsage.shows(u, s.of(u, true, true), radioInstalled, prefs.abrpEnabled && prefs.abrpToken.isNotBlank())) View.VISIBLE else View.GONE
             shareLines[u]?.visibility = v; legendItems[u]?.forEach { it.visibility = v }
         }
         shares.forEach { (u, bar, value) ->

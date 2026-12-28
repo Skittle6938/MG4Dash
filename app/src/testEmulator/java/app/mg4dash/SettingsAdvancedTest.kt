@@ -132,6 +132,13 @@ class SettingsAdvancedTest {
         prefs.haUrl = "http://ha.test:8123"; prefs.haToken = "t"
         ShadowDialog.getLatestDialog().dismiss(); idle()
         assertTrue("its line follows", text(root, a.getString(R.string.st_ha_url, "http://ha.test:8123")).isShown)
+        val abrpRow = row(text(root, "ABRP"))
+        assertTrue("ABRP starts not set up", text(abrpRow, a.getString(R.string.sm_ha_none)).isShown)
+        abrpRow.performClick(); idle()
+        assertTrue(dialogTexts().contains(a.getString(R.string.abrp_token)))
+        prefs.abrpToken = "tok"; prefs.abrpEnabled = true
+        ShadowDialog.getLatestDialog().dismiss(); idle()
+        assertTrue("ABRP line follows", text(abrpRow, a.getString(R.string.st_on)).isShown)
     }
 
     @Test fun the4gAlertOpensItsWindow() {

@@ -1494,7 +1494,7 @@
     <string name="bk_restore">Terugzetten…</string>
     <string name="bk_history">Geschiedenis meenemen</string>
     <string name="bk_history_desc">Ritten, verbruik, accuconditie.</string>
-    <string name="bk_token">Home Assistant-token meenemen</string>
+    <string name="bk_token">Home Assistant- en ABRP-tokens meenemen</string>
     <string name="bk_token_desc">Het zou leesbaar op de stick staan.</string>
     <string name="bk_saved">✓  Opgeslagen op de USB-stick: %1$s</string>
     <string name="bk_no_usb">Steek een USB-stick in om de instellingen op te slaan of terug te zetten</string>
@@ -1509,7 +1509,7 @@
     <string name="bk_restore_ok">Terugzetten</string>
     <string name="bk_confirm_title">Alle instellingen vervangen?</string>
     <string name="bk_confirm">De instellingen, profielen, het opstartgeluid en de webadressen van de back-up van %1$s vervangen de huidige. Daarna start MG4Dash opnieuw.</string>
-    <string name="bk_confirm_token">Het Home Assistant-token zat niet in de back-up: voer het zo nodig opnieuw in bij Instellingen › Auto.</string>
+    <string name="bk_confirm_token">De Home Assistant- en ABRP-tokens zaten niet in de back-up: voer ze zo nodig opnieuw in bij Instellingen › Auto.</string>
     <string name="bk_confirm_ok">Vervangen en herstarten</string>
     <string name="card_no_data">Nog geen gegevens</string>
     <string name="st_cards_offered">Aangeboden kaarten…</string>
@@ -2124,4 +2124,21 @@
     <string name="st_dock_long_press_desc">Lang indrukken opent het originele autoscherm, de applijst of de Android Auto-keuze. Schakel dit uit om direct bij aanraking van pagina te wisselen, nog sneller.</string>
     <string name="wc_empty">Leeg</string>
     <string name="ly_panorama_top">Volledige band boven</string>
+    <string name="du_abrp">ABRP</string>
+    <string name="abrp_desc">Stuurt live autogegevens naar ABRP via het internet van de auto. Haal uw token op in de ABRP-app: Auto-instellingen → Live gegevens → Generiek. Schakel dit niet tegelijk in MG4Dash en MG4Link in.</string>
+    <string name="abrp_enable">Telemetrie-upload inschakelen</string>
+    <string name="abrp_token">ABRP-token</string>
+    <string name="abrp_api_key">Persoonlijke API-sleutel</string>
+    <string name="abrp_api_key_desc">Optioneel: laat leeg voor de gedeelde sleutel; een persoonlijke ABRP-telemetriesleutel voorkomt limieten.</string>
+    <string name="abrp_key_default">Standaard</string>
+    <string name="abrp_test_ok">Testmeting geaccepteerd door ABRP</string>
+    <string name="abrp_test_refused">Geweigerd door ABRP (%1$s)</string>
+    <string name="abrp_test_rate">Limiet van gedeelde sleutel bereikt — probeer opnieuw of gebruik een persoonlijke API-sleutel</string>
+    <string name="abrp_test_offline">Geen internetverbinding</string>
+    <string name="abrp_test_no_soc">Batterijniveau niet beschikbaar</string>
+    <string name="abrp_test_no_token">Voer eerst uw ABRP-token in</string>
+    <string name="abrp_import_desc">Geen plakken op uw toetsenbord? Zet een bestand mg4dash_abrp.txt in de hoofdmap van een USB-stick, met het token op de eerste regel (en een optionele API-sleutel op de tweede).</string>
+    <string name="abrp_import_none">Geen bestand mg4dash_abrp.txt in de hoofdmap van een USB-stick</string>
+    <string name="abrp_test_rate_personal">ABRP-limiet bereikt (HTTP 429) — probeer het zo opnieuw</string>
+    <string name="abrp_import_invalid">mg4dash_abrp.txt bevat geen geldig token</string>
 </resources>

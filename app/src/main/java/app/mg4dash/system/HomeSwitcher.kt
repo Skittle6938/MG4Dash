@@ -304,6 +304,7 @@ object HomeSwitcher {
         "hvac drawer overlay" to { HvacDrawerOverlay.applyAsync(context, "maintenance") },
         "volume bar" to { app.mg4dash.ui.VolumeBar.settingChanged(context) },
         "call banner" to { app.mg4dash.ui.GlobalCallBanner.settingChanged(context) },
+        "abrp" to { app.mg4dash.energy.AbrpUploader.stop() },
         "bars" to { app.mg4dash.ui.EmbeddedApp.refreshImmersive(context) },
         "brightness" to { app.mg4dash.brightness.SmartBrightness.releaseForMaintenance(context) },
     )
@@ -314,6 +315,7 @@ object HomeSwitcher {
      */
     fun stockHomeBack(context: Context): Boolean = try {
         app.mg4dash.radio.RadioBridgeClient.stop(context)
+        app.mg4dash.energy.AbrpUploader.stop()
         RadioDashGuard.maintenanceOff(context)
         RadioBridge.stockRadioBack(context, "before MG4Dash's uninstall")
         try { SaicLog.restoreForUninstall() } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }

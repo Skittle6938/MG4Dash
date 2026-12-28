@@ -28,6 +28,8 @@
     <color name="accent_danger">#FFFF5252</color>
     <!-- MG4Radio's line in the data counter: apart from every other line's colour -->
     <color name="du_radio">#FFFF4F9A</color>
+    <!-- ABRP telemetry's line in the data counter -->
+    <color name="du_abrp">#FFE6A800</color>
     <color name="gauge_off">#FF262D3D</color>
 
     <!-- Classic's values of what the style changes (Themes.color gives the current style's) -->

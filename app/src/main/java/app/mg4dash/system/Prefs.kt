@@ -536,6 +536,17 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("ha_token", v.trim()).apply()
     val haConfigured: Boolean get() = haUrl.isNotBlank() && haToken.isNotBlank()
 
+    /** ABRP live telemetry upload (energy/AbrpUploader). Off by default; empty API key uses the shared key. */
+    var abrpEnabled: Boolean
+        get() = sp.getBoolean("abrp_enabled", false)
+        set(v) = sp.edit().putBoolean("abrp_enabled", v).apply()
+    var abrpToken: String
+        get() = sp.getString("abrp_token", "") ?: ""
+        set(v) = sp.edit().putString("abrp_token", v.trim()).apply()
+    var abrpApiKey: String
+        get() = sp.getString("abrp_api_key", "") ?: ""
+        set(v) = sp.edit().putString("abrp_api_key", v.trim()).apply()
+
     /** Inside temperature: where it is read (CabinTemp.Source), none by default; the Home Assistant sensor, the thermometer. */
     var cabinTempSource by int("cabin_temp_source", 0)
     var cabinHaEntity by string("cabin_ha_entity", null)

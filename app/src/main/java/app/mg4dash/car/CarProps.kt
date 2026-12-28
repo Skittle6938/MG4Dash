@@ -36,6 +36,8 @@ object CarProps {
     const val BMS_PACK_VOL = 560002054           // battery pack voltage (V, float)
     const val BAT_VOL = 291518514                // 12 V battery voltage (V, float), stock Vehicle status page
     const val BMS_PACK_CRNT = 560002055          // battery pack current (A, float)
+    const val EV_INSTANTANEOUS_CHARGE_RATE = 0x1160030C // mW, + charge / - discharge (AAOS fallback power)
+    const val EV_BATTERY_AVG_TEMP = 0x1160030E          // battery pack average temperature (°C, AAOS / VHAL v3)
     const val ENERGY_FLOW = 0x2140a15a          // AAD_ELECVEHSYSMD, global INT32 (stock Energy screen)
     const val TRANSFER_CASE = 0x21704235        // CAL_TRANSFERCASE, first byte describes the fitted drivetrain
     /** Steering wheel button function (0x21407b14): 0 = central screen, 1 = driver's display, 2 = climate (quick climate window open). */
@@ -285,6 +287,24 @@ object CarProps {
     /** [v] as read from [id]: a failure noted ([failed]). */
     private fun <T> noted(id: Int, v: T?): T? { if (v == null) failed(id) else failures.remove(id); return v }
 
+    /** Per-(id, area) tracking for [readFloatArea] so an area mismatch never disables [getFloat] on area 0. */
+    private val areaAbsent: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val areaFailures = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+    internal fun areaKey(id: Int, area: Int): Long = (id.toLong() shl 32) or (area.toLong() and 0xFFFFFFFFL)
+    internal fun isAreaAbsent(id: Int, area: Int): Boolean = areaKey(id, area) in areaAbsent
+    internal fun clearAreaAbsentForTest() { areaAbsent.clear(); areaFailures.clear() }
+    private fun areaFailed(id: Int, area: Int) {
+        val k = areaKey(id, area)
+        if (k in areaAbsent || listed(id) != false) return
+        if (areaFailures.merge(k, 1, Int::plus)!! < DROP_AFTER) return
+        if (areaAbsent.add(k)) Log.w("Props", "0x${Integer.toHexString(id)} (area 0x${Integer.toHexString(area)}) unreadable $DROP_AFTER times in a row and not in the car's list: no longer asked for")
+    }
+    private fun <T> areaNoted(id: Int, area: Int, v: T?): T? {
+        val k = areaKey(id, area)
+        if (v == null) areaFailed(id, area) else areaFailures.remove(k)
+        return v
+    }
+
     fun getInt(id: Int): Int? {
         if (!declares(id)) return null
         if (BuildConfig.MOCK) return noted(id, mock[id]?.toInt())
@@ -336,14 +356,14 @@ object CarProps {
     }
 
     fun readFloatArea(id: Int, area: Int): Float? {
-        if (!declares(id)) return null
+        if (!declares(id) || isAreaAbsent(id, area)) return null
         if (BuildConfig.MOCK) return null
         val m = cpm ?: return null
         return bounded(id) {
             try {
                 val fn = mGetFloat ?: m.javaClass.getMethod("getFloatProperty", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).also { mGetFloat = it }
-                fn.invoke(m, id, area) as? Float
-            } catch (_: Throwable) { null }
+                areaNoted(id, area, fn.invoke(m, id, area) as? Float)
+            } catch (_: Throwable) { areaFailed(id, area); null }
         }
     }
 

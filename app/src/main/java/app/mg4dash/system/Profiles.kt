@@ -92,6 +92,8 @@ object Profiles {
         // The global floating call banner replacing SAIC's (one choice for the car)
         "call_banner_overlay",
         "hvac_drawer_refused",
+        // ABRP live telemetry (shared by the car)
+        "abrp_enabled", "abrp_token", "abrp_api_key",
         // The state of the moment
         "last_playing", "last_playing_at", "playing_before", "tutorial_pending", "tutorial_shortcuts_seen", app.mg4dash.ui.HomeChooser.PENDING,
     )

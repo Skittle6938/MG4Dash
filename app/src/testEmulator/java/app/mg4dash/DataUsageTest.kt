@@ -77,13 +77,36 @@ class DataUsageTest {
 
     // ── MG4Radio (Radio Dash's FM logos, its own tag) ──
 
-    @Test fun mg4RadioIsLastWithItsOwnTag() {
+    @Test fun mg4RadioHasItsOwnTagAndOrder() {
         assertEquals(0x4D47000A, DataUsage.MG4RADIO_TAG)
         assertEquals(DataUsage.MG4RADIO_TAG, Use.MG4RADIO.tag)
-        assertEquals("last: the days stored keep their order", Use.values().last(), Use.MG4RADIO)
         assertEquals(Use.MG4LINK.ordinal + 1, Use.MG4RADIO.ordinal)
         val colours = Use.values().filter { it != Use.MG4RADIO }.map { it.colorRes }
         assertFalse("a colour of its own", Use.MG4RADIO.colorRes in colours)
+    }
+
+    @Test fun abrpIsLastWithItsOwnTag() {
+        assertEquals(0x4D47000B, DataUsage.ABRP_TAG)
+        assertEquals(DataUsage.ABRP_TAG, Use.ABRP.tag)
+        assertEquals("last: the days stored keep their order", Use.values().last(), Use.ABRP)
+        assertEquals(Use.MG4RADIO.ordinal + 1, Use.ABRP.ordinal)
+        val colours = Use.values().filter { it != Use.ABRP }.map { it.colorRes }
+        assertFalse("a colour of its own", Use.ABRP.colorRes in colours)
+    }
+
+    @Test fun daysStoredBeforeAbrpReadZeroForIt() {
+        val old = DataUsage.parse("1,2,3,4,5,6,7,8,9,10")
+        assertEquals(Use.values().size, old.size)
+        assertEquals(10L, old[Use.MG4RADIO.ordinal])
+        assertEquals(0L, old[Use.ABRP.ordinal])
+        val now = DataUsage.parse("1,2,3,4,5,6,7,8,9,10,11")
+        assertEquals(11L, now[Use.ABRP.ordinal])
+    }
+
+    @Test fun abrpLineOnlyWhenEnabledOrBytes() {
+        assertFalse(DataUsage.shows(Use.ABRP, 0L, radioInstalled = false, abrpEnabled = false))
+        assertTrue(DataUsage.shows(Use.ABRP, 0L, radioInstalled = false, abrpEnabled = true))
+        assertTrue("bytes left after disabling", DataUsage.shows(Use.ABRP, 1L, radioInstalled = false, abrpEnabled = false))
     }
 
     @Test fun daysStoredBeforeMg4RadioReadTheSameAndZeroForIt() {
@@ -93,10 +116,12 @@ class DataUsageTest {
         assertEquals(5_000_000L, old[Use.MAP.ordinal]); assertEquals(40_000_000L, old[Use.UPDATES.ordinal])
         assertEquals(12_000_000L, old[Use.MG4LINK.ordinal])
         assertEquals(0L, old[Use.MG4RADIO.ordinal])
+        assertEquals(0L, old[Use.ABRP.ordinal])
         assertEquals(59_270_000L, old.sum())
         assertArrayEquals(LongArray(Use.values().size), DataUsage.parse(null))
-        val now = DataUsage.parse("1,2,3,4,5,6,7,8,9,10")
+        val now = DataUsage.parse("1,2,3,4,5,6,7,8,9,10,11")
         assertEquals(10L, now[Use.MG4RADIO.ordinal])
+        assertEquals(11L, now[Use.ABRP.ordinal])
     }
 
     @Test fun mg4RadioCountsInTheQuotaOnItsOwnLine() {
@@ -116,7 +141,7 @@ class DataUsageTest {
         assertFalse(DataUsage.shows(Use.MG4RADIO, 0L, radioInstalled = false))
         assertTrue(DataUsage.shows(Use.MG4RADIO, 0L, radioInstalled = true))
         assertTrue("bytes left after an uninstall", DataUsage.shows(Use.MG4RADIO, 1L, radioInstalled = false))
-        assertTrue("the others always", Use.values().filter { it != Use.MG4RADIO }.all { DataUsage.shows(it, 0L, false) })
+        assertTrue("the others always", Use.values().filter { it != Use.MG4RADIO && it != Use.ABRP }.all { DataUsage.shows(it, 0L, false) })
     }
 
     // ── Quota bar and thresholds ──

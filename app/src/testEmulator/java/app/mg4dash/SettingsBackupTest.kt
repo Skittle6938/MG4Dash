@@ -157,6 +157,24 @@ class SettingsBackupTest {
         assertTrue(Profiles.classified("backup_history")); assertTrue(Profiles.classified("backup_token"))
     }
 
+    @Test fun abrpSecretsOnlySavedWhenTokenIncluded() {
+        setUp()
+        settings.edit().putBoolean("abrp_enabled", true).putString("abrp_token", "abrp-secret-tok").putString("abrp_api_key", "abrp-secret-key").commit()
+        val without = SettingsBackup.build(c, SettingsBackup.Options(haToken = false), "1.9.3")
+        assertFalse("abrp enabled omitted without secrets", without.contains("\"abrp_enabled\""))
+        assertFalse("abrp token nowhere in file", without.contains("abrp-secret-tok"))
+        assertFalse("abrp api key nowhere in file", without.contains("abrp-secret-key"))
+        val with = SettingsBackup.build(c, SettingsBackup.Options(haToken = true), "1.9.3")
+        assertTrue(with.contains("\"abrp_enabled\""))
+        assertTrue(with.contains("abrp-secret-tok"))
+        assertTrue(with.contains("abrp-secret-key"))
+        reset()
+        SettingsBackup.restore(c, JSONObject(with))
+        assertTrue(settings.getBoolean("abrp_enabled", false))
+        assertEquals("abrp-secret-tok", settings.getString("abrp_token", null))
+        assertEquals("abrp-secret-key", settings.getString("abrp_api_key", null))
+    }
+
     @Test fun theNewestFirstAndOtherFilesIgnored() {
         val usb = tmp.newFolder("usb"); UsbExport.simulated = usb
         fun put(name: String, created: Long) = File(usb, name).writeText(JSONObject().put("app", "MG4Dash").put("format", 1).put("created", created).toString())
