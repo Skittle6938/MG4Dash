@@ -30,6 +30,8 @@ import kotlinx.coroutines.sync.withLock
  */
 object CarBridge {
     private const val TAG = "Car"
+    /** Optional UI recovery hook wired by `LauncherApp.startAll()` to keep `car/` decoupled from `ui.Fullscreen`. */
+    @Volatile var fullscreenRecovery: FullscreenRecovery? = null
     private const val ADAPTER_PKG = "com.saicmotor.caradapter"
     private const val ADAPTER_ACTION = "com.saicmotor.caradapter.CarAdapterService"
     private const val CODE_GENERAL = 1
@@ -1092,7 +1094,7 @@ object CarBridge {
             // #112 (lopezjm2001, SWI165): a command of ours (intermittent A/C resumed at start…) can open the page again
             if (ok) dismissSaicClimateSoon(appContext, "after a climate command from MG4Dash", OWN_COMMAND_WATCH_MS)
             // #215: which SAIC windows that command brought over home
-            android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterClimateAction("after climate command $label") }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { fullscreenRecovery?.afterClimateAction("after climate command $label") }
             delay(300); refreshHvac(); keepFront(front)
             delay(700); refreshHvac(); keepFront(front)
             delay(1000); keepFront(front)
@@ -1246,11 +1248,12 @@ object CarBridge {
                     if (SaicHvacPage.close(appCtx)) closed = true
                     delay(300)
                     if (SaicHvacPage.close(appCtx)) closed = true
-                    if (closed && app.mg4dash.ui.Fullscreen.redoWanted(
+                    val rec = fullscreenRecovery
+                    if (closed && rec != null && rec.redoWanted(
                             Firmware.family == Firmware.Family.LEGACY,
                             app.mg4dash.system.Maintenance.on(appCtx),
                             app.mg4dash.system.Prefs(appCtx).fullscreen)) {
-                        delay(app.mg4dash.ui.Fullscreen.AFTER_PAGE_MS)
+                        delay(rec.afterPageMs)
                         fun alreadyHandled() = synchronized(pageWatchLock) {
                             closeInProgress ||
                                 (lastPageClosedAt >= 0L && lastPageClosedAt >= burstStartedAt) ||
@@ -1258,10 +1261,10 @@ object CarBridge {
                         }
                         if (!alreadyHandled()) {
                             val lines = windowDump()
-                            if (lines != null && app.mg4dash.ui.Fullscreen.saicBarsShown(app.mg4dash.ui.Fullscreen.parseWindows(lines))) {
+                            if (lines != null && rec.saicBarsShown(lines)) {
                                 android.os.Handler(android.os.Looper.getMainLooper()).post {
                                     if (!alreadyHandled()) {
-                                        app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed", delayMs = 0L, precheckedBars = true)
+                                        rec.afterSaicPage("SAIC climate page closed", delayMs = 0L, precheckedBars = true)
                                     }
                                 }
                             }
@@ -1549,7 +1552,7 @@ object CarBridge {
                 Log.i(TAG, "SAIC climate page closed after slide (initial y=$topY)")
             }
             synchronized(pageWatchLock) { lastPageClosedAt = android.os.SystemClock.elapsedRealtime() }
-            android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { fullscreenRecovery?.afterSaicPage("SAIC climate page closed") }
             true
         } finally {
             synchronized(pageWatchLock) { closeInProgress = false }
@@ -1579,7 +1582,7 @@ object CarBridge {
                 if (!quiet) Log.i(TAG, "climate window: dumpsys unavailable")
                 if (allowFallbackClose && SaicHvacPage.close(c)) {
                     synchronized(pageWatchLock) { lastPageClosedAt = android.os.SystemClock.elapsedRealtime() }
-                    android.os.Handler(android.os.Looper.getMainLooper()).post { app.mg4dash.ui.Fullscreen.afterSaicPage("SAIC climate page closed") }
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { fullscreenRecovery?.afterSaicPage("SAIC climate page closed") }
                     return@runWithHvacLock null
                 }
                 return@runWithHvacLock false
