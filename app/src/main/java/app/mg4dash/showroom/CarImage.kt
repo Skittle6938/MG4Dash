@@ -204,7 +204,12 @@ class CarImage(context: Context) : View(context) {
         else image?.let { scheduleFeather(it) }
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null; job = null; glassJob = null }
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        scope?.cancel(); scope = null; job = null; glassJob = null
+        reflBitmap = null; reflKeySrc = null
+        floorBitmap = null; floorW = -1; floorH = -1
+    }
 
     private var glassJob: Job? = null
 
@@ -307,6 +312,7 @@ class CarImage(context: Context) : View(context) {
                                 }
                             } finally {
                                 reflBuildPending.set(false)
+                                if (isAttachedToWindow && scope != null && reflBitmap == null) post { invalidate() }
                             }
                         }
                     }
@@ -416,6 +422,7 @@ class CarImage(context: Context) : View(context) {
                             }
                         } finally {
                             floorPending.set(false)
+                            if (isAttachedToWindow && scope != null && floorBitmap == null) post { invalidate() }
                         }
                     }
                 }

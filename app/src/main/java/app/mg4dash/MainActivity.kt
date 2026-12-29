@@ -285,6 +285,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private lateinit var climatePanel: View
     private lateinit var mediaPanel: View
     internal lateinit var columnsRow: LinearLayout
+    private var aspect169Listener: View.OnLayoutChangeListener? = null
     private val homeCards = LinkedHashMap<Card, app.mg4dash.cards.HomeCard>()
     internal lateinit var shortcutsHolder: LinearLayout
 
@@ -307,12 +308,95 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
+    internal fun syncAspect169() {
+        if (!::columnsRow.isInitialized || !::slotLayout.isInitialized || slotLayout.rows || !slotLayout.aspect169) return
+        val lines = (0 until columnsRow.childCount).map { columnsRow.getChildAt(it) as LinearLayout }
+        val gap = resources.getDimensionPixelSize(R.dimen.gap)
+        applyAspect169(lines, gap)
+    }
+
+    private fun applyAspect169(lines: List<LinearLayout>, gap: Int) {
+        if (columnsRow.width <= 0 || columnsRow.height <= 0) return
+        val mainIdx = slotLayout.lines.indexOfFirst { line -> line.slots.any { it.size == HomeSlots.Size.WIDE169 } }
+        val sideIdx = slotLayout.lines.indexOfFirst { line -> line.slots.none { it.size == HomeSlots.Size.WIDE169 } }
+        if (mainIdx < 0 || sideIdx < 0) return
+        val mainCol = lines[mainIdx]
+        val mainLp = mainCol.layoutParams as LinearLayout.LayoutParams
+        val sideLp = lines[sideIdx].layoutParams as LinearLayout.LayoutParams
+        val mainBox = mainCol.getChildAt(0)
+        val mainBoxLp = mainBox?.layoutParams as? LinearLayout.LayoutParams
+        if (lines[sideIdx].visibility == View.GONE || mainCol.visibility == View.GONE) {
+            val activeIdx = if (lines[sideIdx].visibility == View.GONE) mainIdx else sideIdx
+            val activeLp = if (activeIdx == mainIdx) mainLp else sideLp
+            var changed = false
+            if (activeLp.width != 0 || activeLp.weight != 1f) {
+                activeLp.width = 0; activeLp.weight = 1f
+                lines[activeIdx].layoutParams = activeLp
+                changed = true
+            }
+            if (activeIdx == mainIdx && mainBoxLp != null) {
+                if (mainBoxLp.height != 0 || mainBoxLp.weight != 100f) {
+                    mainBoxLp.height = 0; mainBoxLp.weight = 100f
+                    mainBox.layoutParams = mainBoxLp
+                    changed = true
+                }
+                if ((mainCol.gravity and Gravity.VERTICAL_GRAVITY_MASK) != Gravity.TOP) {
+                    mainCol.gravity = Gravity.TOP or Gravity.START
+                    changed = true
+                }
+            }
+            if (changed) columnsRow.post { columnsRow.requestLayout() }
+            return
+        }
+        val availW = columnsRow.width - columnsRow.paddingLeft - columnsRow.paddingRight
+        val availH = columnsRow.height - columnsRow.paddingTop - columnsRow.paddingBottom
+        val innerW = (availW - gap).coerceAtLeast(1)
+        val minSideW = minOf(dp(320), innerW / 3)
+        val maxMainW = (innerW - minSideW).coerceAtLeast(1)
+        val idealW = Math.round(availH * 16f / 9f)
+        val targetMainW: Int
+        val targetBoxH: Int
+        val targetBoxWeight: Float
+        val targetGravity: Int
+        if (idealW <= maxMainW) {
+            targetMainW = idealW
+            targetBoxH = 0
+            targetBoxWeight = 100f
+            targetGravity = Gravity.TOP
+        } else {
+            targetMainW = maxMainW
+            targetBoxH = Math.round(targetMainW * 9f / 16f).coerceIn(1, availH)
+            targetBoxWeight = 0f
+            targetGravity = Gravity.CENTER_VERTICAL
+        }
+        var changed = false
+        if (mainLp.width != targetMainW || mainLp.weight != 0f || sideLp.width != 0 || sideLp.weight != 1f) {
+            mainLp.width = targetMainW; mainLp.weight = 0f
+            sideLp.width = 0; sideLp.weight = 1f
+            mainCol.layoutParams = mainLp
+            lines[sideIdx].layoutParams = sideLp
+            changed = true
+        }
+        if (mainBoxLp != null && (mainBoxLp.height != targetBoxH || mainBoxLp.weight != targetBoxWeight)) {
+            mainBoxLp.height = targetBoxH; mainBoxLp.weight = targetBoxWeight
+            mainBox.layoutParams = mainBoxLp
+            changed = true
+        }
+        if ((mainCol.gravity and Gravity.VERTICAL_GRAVITY_MASK) != targetGravity) {
+            mainCol.gravity = targetGravity or Gravity.START
+            changed = true
+        }
+        if (changed) columnsRow.post { columnsRow.requestLayout() }
+    }
+
     private fun buildSlots() {
         columnsRow = b.climateCard.parent.parent as LinearLayout
+        aspect169Listener?.let { columnsRow.removeOnLayoutChangeListener(it); aspect169Listener = null }
         val lines = (0 until columnsRow.childCount).map { columnsRow.getChildAt(it) as LinearLayout }
         lines.forEach { it.removeAllViews() }
         val gap = resources.getDimensionPixelSize(R.dimen.gap)
         val rows = slotLayout.rows
+        val aspect169 = !rows && slotLayout.aspect169
         columnsRow.orientation = if (rows) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         lines.forEachIndexed { li, holder ->
             val line = slotLayout.lines.getOrNull(li)
@@ -322,6 +406,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (rows) {
                 lp.width = -1; lp.height = 0; lp.weight = line?.weight ?: 0f
                 lp.leftMargin = 0; lp.rightMargin = 0; lp.topMargin = if (li > 0) gap else 0
+            } else if (aspect169) {
+                val isMain = line?.slots?.any { it.size == HomeSlots.Size.WIDE169 } == true
+                lp.width = 0; lp.height = -1; lp.weight = if (line == null) 0f else if (isMain) 2.08f else 1f; lp.topMargin = 0
+                lp.leftMargin = if (li > 0) gap / 2 else 0
+                lp.rightMargin = if (li < slotLayout.lines.size - 1) gap - gap / 2 else 0
             } else {
                 val span = line?.span ?: 1
                 lp.width = (span - 1) * gap; lp.height = -1; lp.weight = span.toFloat(); lp.topMargin = 0
@@ -335,6 +424,12 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 holder.addView(f.box, if (rows) LinearLayout.LayoutParams((slot.size.span - 1) * gap, -1, slot.size.span.toFloat()).apply { if (i > 0) leftMargin = gap }
                     else LinearLayout.LayoutParams(-1, 0, slot.weight).apply { if (i > 0) topMargin = gap })
             }
+        }
+        if (aspect169) {
+            val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyAspect169(lines, gap) }
+            aspect169Listener = listener
+            columnsRow.addOnLayoutChangeListener(listener)
+            applyAspect169(lines, gap)
         }
     }
 

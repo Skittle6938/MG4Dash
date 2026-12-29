@@ -72,6 +72,7 @@
     <string name="wh_page">Άνοιγμα σελίδας</string>
     <string name="wh_projection">Εναλλαγή Android Auto</string>
     <string name="wh_profile">Εφαρμογή προφίλ</string>
+    <string name="wh_profile_next">Επόμενο προφίλ</string>
     <string name="wh_open_windows">Άνοιγμα όλων των παραθύρων</string>
     <string name="wh_close_windows">Κλείσιμο όλων των παραθύρων</string>
     <string name="wh_stop_windows">Διακοπή όλων των παραθύρων</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · εξωτ. %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB κατά την εκκίνηση</string>
-    <string name="st_adb_start_desc">Ενεργοποιεί το ADB μέσω της θύρας USB σε κάθε εκκίνηση του αυτοκινήτου, όπως η εφαρμογή adbutil.</string>
-    <string name="sc_adb_already">Το ADB είναι ήδη ενεργό (απενεργοποιείται στην επόμενη εκκίνηση του αυτοκινήτου)</string>
+    <string name="st_adb_start_desc">Ενεργοποιεί το ADB μέσω USB σε κάθε εκκίνηση (θέτει τη θύρα USB-C σε λειτουργία συσκευής, απενεργοποιώντας τα αξεσουάρ USB-C όσο είναι ενεργό). Η απενεργοποίηση επαναφέρει τη λειτουργία host USB-C.</string>
     <string name="sc_lights_off">Φώτα σβηστά</string>
     <string name="sc_lights_needed">Ανάψτε τα φώτα (Auto ή μεσαία σκάλα)</string>
     <string name="sc_lane">Διατήρηση λωρίδας</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Το παρατεταμένο πάτημα ανοίγει την εργοστασιακή οθόνη του αυτοκινήτου, τη λίστα εφαρμογών ή την επιλογή Android Auto. Απενεργοποιήστε το για αλλαγή σελίδας μόλις ακουμπήσετε το κουμπί, ακόμα πιο γρήγορα.</string>
     <string name="wc_empty">Κενό</string>
     <string name="ly_panorama_top">Πλήρης ζώνη επάνω</string>
+    <string name="ly_wide169_left">16:9 αριστερά</string>
+    <string name="ly_wide169_right">16:9 δεξιά</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Στέλνει ζωντανά δεδομένα του αυτοκινήτου στο ABRP μέσω του ίντερνετ του αυτοκινήτου. Βρείτε το token στην εφαρμογή ABRP: Ρυθμίσεις οχήματος → Ζωντανά δεδομένα → Γενικό. Μην το ενεργοποιείτε ταυτόχρονα σε MG4Dash και MG4Link.</string>
     <string name="abrp_enable">Ενεργοποίηση αποστολής τηλεμετρίας</string>

@@ -72,6 +72,7 @@
     <string name="wh_page">Apri una pagina</string>
     <string name="wh_projection">Attiva/disattiva Android Auto</string>
     <string name="wh_profile">Applica un profilo</string>
+    <string name="wh_profile_next">Profilo successivo</string>
     <string name="wh_open_windows">Apri tutti i finestrini</string>
     <string name="wh_close_windows">Chiudi tutti i finestrini</string>
     <string name="wh_stop_windows">Ferma i finestrini</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · est. %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB all’avvio</string>
-    <string name="st_adb_start_desc">Attiva ADB dalla porta USB a ogni avvio dell’auto, come l’app adbutil.</string>
-    <string name="sc_adb_already">ADB già attivo (si spegne al prossimo avvio dell’auto)</string>
+    <string name="st_adb_start_desc">Attiva ADB via USB a ogni avvio (imposta la porta USB-C in modalità dispositivo disabilitando gli accessori USB-C finché è attivo). Disattivandola viene ripristinata la modalità host USB-C.</string>
     <string name="sc_lights_off">Luci spente</string>
     <string name="sc_lights_needed">Accendi le luci (Auto o anabbaglianti)</string>
     <string name="sc_lane">Mantenimento corsia</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Una pressione lunga apre la schermata originale dell\'auto, l\'elenco delle app o la scelta di Android Auto. Disattiva questa opzione per cambiare pagina appena il dito tocca il pulsante, ancora più rapidamente.</string>
     <string name="wc_empty">Vuoto</string>
     <string name="ly_panorama_top">Banda intera in alto</string>
+    <string name="ly_wide169_left">16:9 a sinistra</string>
+    <string name="ly_wide169_right">16:9 a destra</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Invia i dati in tempo reale dell\'auto ad ABRP tramite la connessione dell\'auto. Trovi il token nell\'app ABRP: Impostazioni auto → Dati in tempo reale → Generico. Non attivarlo contemporaneamente in MG4Dash e MG4Link.</string>
     <string name="abrp_enable">Attiva invio telemetria</string>

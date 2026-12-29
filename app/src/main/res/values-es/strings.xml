@@ -72,6 +72,7 @@
     <string name="wh_page">Abrir una página</string>
     <string name="wh_projection">Alternar Android Auto</string>
     <string name="wh_profile">Aplicar un perfil</string>
+    <string name="wh_profile_next">Siguiente perfil</string>
     <string name="wh_open_windows">Abrir todas las ventanillas</string>
     <string name="wh_close_windows">Cerrar todas las ventanillas</string>
     <string name="wh_stop_windows">Detener las ventanillas</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · ext. %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB al arrancar</string>
-    <string name="st_adb_start_desc">Activa ADB por el puerto USB en cada arranque del coche, como la app adbutil.</string>
-    <string name="sc_adb_already">ADB ya está activado (se apaga en el próximo arranque del coche)</string>
+    <string name="st_adb_start_desc">Activa ADB por USB en cada arranque (pone el puerto USB-C en modo dispositivo y desactiva los accesorios USB-C mientras esté activo). Al desactivarlo se restablece el modo host USB-C.</string>
     <string name="sc_lights_off">Luces apagadas</string>
     <string name="sc_lights_needed">Enciende las luces (Auto o cruce)</string>
     <string name="sc_lane">Mantenimiento de carril</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Una pulsación larga abre la pantalla original del coche, la lista de aplicaciones o la elección de Android Auto. Desactívela para cambiar de página en cuanto el dedo toque el botón, aún más rápido.</string>
     <string name="wc_empty">Vacío</string>
     <string name="ly_panorama_top">Banda completa arriba</string>
+    <string name="ly_wide169_left">16:9 a la izquierda</string>
+    <string name="ly_wide169_right">16:9 a la derecha</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Envía los datos en directo del coche a ABRP mediante la conexión del coche. Consigue tu token en la app ABRP: Ajustes del coche → Datos en directo → Genérico. No lo actives a la vez en MG4Dash y MG4Link.</string>
     <string name="abrp_enable">Activar envío de telemetría</string>

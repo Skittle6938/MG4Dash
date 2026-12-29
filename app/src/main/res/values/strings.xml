@@ -72,6 +72,7 @@
     <string name="wh_page">Open a page</string>
     <string name="wh_projection">Toggle Android Auto</string>
     <string name="wh_profile">Apply a profile</string>
+    <string name="wh_profile_next">Next profile</string>
     <string name="wh_open_windows">Open all windows</string>
     <string name="wh_close_windows">Close all windows</string>
     <string name="wh_stop_windows">Stop all windows</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · out. %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB at start</string>
-    <string name="st_adb_start_desc">Turns on ADB over the USB port at each start of the car, as the adbutil app does.</string>
-    <string name="sc_adb_already">ADB is already on (it goes off at the car\'s next start)</string>
+    <string name="st_adb_start_desc">Turns on ADB over USB at each start (switches the USB-C port to device mode, disabling USB-C host/accessories while active). Turning this off restores USB-C host mode.</string>
     <string name="sc_lights_off">Lights off</string>
     <string name="sc_lights_needed">Turn the lights on (Auto or dipped beam)</string>
     <string name="sc_lane">Lane keeping</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">A long press opens the car\'s stock screen, the app list or the Android Auto choice. Turn this off to switch pages as soon as your finger touches the button, making page changes even faster.</string>
     <string name="wc_empty">Empty</string>
     <string name="ly_panorama_top">Full band at the top</string>
+    <string name="ly_wide169_left">16:9 on the left</string>
+    <string name="ly_wide169_right">16:9 on the right</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Sends live car data to ABRP over the car\'s internet. Get your token in the ABRP app: Car settings → Live data → Generic. Do not enable this in both MG4Dash and MG4Link at the same time.</string>
     <string name="abrp_enable">Enable telemetry upload</string>

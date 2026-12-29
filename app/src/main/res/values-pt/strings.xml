@@ -72,6 +72,7 @@
     <string name="wh_page">Abra uma página</string>
     <string name="wh_projection">Alternar Android Auto</string>
     <string name="wh_profile">Aplicar um perfil</string>
+    <string name="wh_profile_next">Perfil seguinte</string>
     <string name="wh_open_windows">Abra todas as janelas</string>
     <string name="wh_close_windows">Feche todas as janelas</string>
     <string name="wh_stop_windows">Pare as janelas</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · ext. %2$s</string>
     <string name="sc_adb">BAD</string>
     <string name="st_adb_start">Ativar ADB na arranque</string>
-    <string name="st_adb_start_desc">Activa o ADB através da porta USB sempre que o carro é ligado, como por exemplo a aplicação adbutil.</string>
-    <string name="sc_adb_already">ADB já ativado (desliga na próxima vez que o carro é ligado)</string>
+    <string name="st_adb_start_desc">Ativa o ADB por USB em cada arranque (muda a porta USB-C para modo de dispositivo, desativando acessórios USB-C enquanto estiver ativo). Desativar esta opção repõe o modo anfitrião USB-C.</string>
     <string name="sc_lights_off">Luzes apagadas</string>
     <string name="sc_lights_needed">Acenda as luzes (automático ou de médios)</string>
     <string name="sc_lane">Mantendo-se na pista</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Um toque longo abre o ecrã original do carro, a lista de aplicações ou a escolha do Android Auto. Desative esta opção para acionar a mudança de página assim que o dedo tocar no botão e torná-la ainda mais rápida.</string>
     <string name="wc_empty">Vazio</string>
     <string name="ly_panorama_top">Faixa grande na parte superior</string>
+    <string name="ly_wide169_left">16:9 à esquerda</string>
+    <string name="ly_wide169_right">16:9 à direita</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Envia dados do carro em tempo real para o ABRP através da ligação à Internet do carro. Obtenha o token na app ABRP em Definições do carro → Dados em tempo real → Genérico. Ative esta opção apenas numa das aplicações, MG4Dash ou MG4Link.</string>
     <string name="abrp_enable">Ativar o envio de telemetria</string>

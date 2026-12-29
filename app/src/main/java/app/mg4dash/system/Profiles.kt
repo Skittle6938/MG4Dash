@@ -236,6 +236,10 @@ object Profiles {
 
     fun setStartChoice(c: Context, v: String) { store(c).edit().putString("start_profile", v).apply() }
 
+    /** The profile after [current] in [ids] (wrapping around), or null when fewer than 2 profiles exist. */
+    fun nextId(ids: List<String>, current: String): String? =
+        if (ids.size < 2) null else ids[(ids.indexOf(current).coerceAtLeast(0) + 1) % ids.size]
+
     /** The profile to apply at start for [choice] ([current]: the last used); null: none. */
     internal fun startTarget(choice: String, profiles: List<Profile>, current: String): String? = when (choice) {
         START_NONE -> null

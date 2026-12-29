@@ -42,7 +42,7 @@ class HomeLayoutsTest {
 
     @Test fun fiveSizesOnOneGrid() {
         val sizes = mutableMapOf<Size, MutableSet<Pair<Int, Int>>>()
-        Layout.of(big = false).forEach { layout ->
+        Layout.of(big = false).filter { !it.aspect169 }.forEach { layout ->
             val cells = layout.cells(12f / 1888, 12f / 708)
             layout.slots.forEach { s ->
                 val r = cells.getValue(s.id)
@@ -83,6 +83,14 @@ class HomeLayoutsTest {
         assertEquals(HomeSlots.Refusal.TOO_BIG, HomeSlots.toggle(pano, "t", Card.CLIMATE).refused)
         assertNull(HomeSlots.toggle(pano, "t", Card.EMPTY).refused)
         assertNull(HomeSlots.toggle(pano, "t", Card.DRIVING).refused)
+        // Wide 16:9 (#273): accepts big cards, rejects narrow cards, CLIMATE and CAR
+        val w169 = HomeSlots.load(prefs, Layout.WIDE169_LEFT)
+        assertEquals(HomeSlots.Refusal.TOO_BIG, HomeSlots.toggle(w169, "g", Card.ENERGY).refused)
+        assertEquals(HomeSlots.Refusal.TOO_BIG, HomeSlots.toggle(w169, "g", Card.CLIMATE).refused)
+        assertEquals(HomeSlots.Refusal.TOO_BIG, HomeSlots.toggle(w169, "g", Card.CAR).refused)
+        assertNull(HomeSlots.toggle(w169, "g", Card.WEB).refused)
+        assertNull(HomeSlots.toggle(w169, "g", Card.EMPTY).refused)
+        assertNull(HomeSlots.toggle(w169, "g", Card.DRIVING).refused)
     }
 
     /** The owner's matrix (10 Nov 2026): what each size of place offers. */
@@ -120,7 +128,7 @@ class HomeLayoutsTest {
 
     @Test fun sevenBigLayoutsOnTwoColumns() {
         assertEquals(listOf("big_quad", "big_left", "big_right", "big_band_bottom", "big_band_top", "big_two", "big_two_bands"), Layout.of(big = true).map { it.key })
-        assertEquals(9, Layout.of(big = false).size)
+        assertEquals(11, Layout.of(big = false).size)
         val sizes = mutableMapOf<Size, MutableSet<Pair<Int, Int>>>()
         val w = 1330; val h = 516; val gap = 12
         Layout.of(big = true).forEach { layout ->
@@ -258,5 +266,93 @@ class HomeLayoutsTest {
         assertTrue("panorama ${pano.getValue("t").width} vs ${3 * p + 2 * gap}", Math.abs(pano.getValue("t").width - (3 * p + 2 * gap)) <= 2)
         assertTrue("panorama height as a medium place", Math.abs(pano.getValue("t").height - full.getValue("tl").height) <= 1)
         assertTrue(Math.abs(pano.getValue("bl").width - p) <= 1)
+    }
+
+    @Test fun wide169LayoutsHaveExact16To9AndStackedSideCards() {
+        val leftCells = Layout.WIDE169_LEFT.cells(12f / 1888f, 12f / 708f)
+        val rightCells = Layout.WIDE169_RIGHT.cells(12f / 1888f, 12f / 708f)
+        for ((name, cells, layout) in listOf(
+            Triple("left", leftCells, Layout.WIDE169_LEFT),
+            Triple("right", rightCells, Layout.WIDE169_RIGHT),
+        )) {
+            layout.slots.forEach { s ->
+                val r = cells.getValue(s.id)
+                assertTrue("$name/${s.id} inside", r.left >= -1e-4f && r.top >= -1e-4f && r.right <= 1.0001f && r.bottom <= 1.0001f)
+            }
+            val all = layout.slots.map { cells.getValue(it.id) }
+            all.forEachIndexed { i, a -> all.drop(i + 1).forEach { b -> assertTrue("$name: no overlap", !android.graphics.RectF.intersects(a, b)) } }
+        }
+        assertTrue("mirrored main width", Math.abs(leftCells.getValue("g").width() - rightCells.getValue("g").width()) < 1e-4f)
+        assertTrue("small on top", leftCells.getValue("tr").height() < leftCells.getValue("br").height())
+        assertTrue("small on top right", rightCells.getValue("tl").height() < rightCells.getValue("bl").height())
+
+        fun assertExact169(tag: String, g: View, top: View, bottom: View) {
+            val err = Math.abs(g.width * 9 - g.height * 16)
+            println("16:9 [$tag] g=${g.width}x${g.height} err=$err sideTop=${top.width}x${top.height} sideBot=${bottom.width}x${bottom.height}")
+            assertTrue("$tag g non-empty (${g.width}x${g.height})", g.width > 0 && g.height > 0)
+            assertTrue("$tag g strict 16:9 (${g.width}x${g.height}, err=$err)", err <= 9)
+            assertTrue("$tag small on top (${top.height} vs ${bottom.height})", top.height < bottom.height)
+        }
+
+        fun extractFrames(act: MainActivity): Map<String, View> {
+            @Suppress("UNCHECKED_CAST")
+            val frames = MainActivity::class.java.getDeclaredField("frames").apply { isAccessible = true }.get(act) as Map<String, Any>
+            return frames.mapValues { (_, f) -> f.javaClass.getDeclaredField("box").apply { isAccessible = true }.get(f) as View }
+        }
+
+        fun boxes(layout: Layout, vertical: Boolean, wideBar: Boolean): Map<String, View> {
+            prefs.raw.edit().clear()
+                .putBoolean("vertical_dock", vertical)
+                .putBoolean("wide_bar", wideBar)
+                .putString("home_layout", layout.key)
+                .commit()
+            val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+            return extractFrames(act)
+        }
+
+        for ((vertical, wideBar) in listOf(true to false, true to true, false to false, false to true)) {
+            val cfg = "v=$vertical,w=$wideBar"
+            val l = boxes(Layout.WIDE169_LEFT, vertical, wideBar)
+            val gl = l.getValue("g"); val tr = l.getValue("tr"); val br = l.getValue("br")
+            assertExact169("left $cfg", gl, tr, br)
+            assertTrue("left $cfg g before side", (gl.parent as View).left < (tr.parent as View).left)
+
+            val r = boxes(Layout.WIDE169_RIGHT, vertical, wideBar)
+            val gr = r.getValue("g"); val tl = r.getValue("tl"); val bl = r.getValue("bl")
+            assertExact169("right $cfg", gr, tl, bl)
+            assertTrue("right $cfg side before g", (tl.parent as View).left < (gr.parent as View).left)
+        }
+
+        // Real window sizes via Robolectric qualifiers: non-fullscreen MG4 (1778x640, 1778x720), narrow (1280x720), ultrawide (2560x720, 2880x720)
+        try {
+            for ((w, h) in listOf(1778 to 640, 1778 to 720, 1280 to 720, 2560 to 720, 2880 to 720)) {
+                RuntimeEnvironment.setQualifiers("w${w}dp-h${h}dp-land-mdpi")
+                prefs.raw.edit().clear()
+                    .putBoolean("vertical_dock", true)
+                    .putBoolean("wide_bar", true)
+                    .putString("home_layout", Layout.WIDE169_LEFT.key)
+                    .commit()
+                val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+                repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+                val map = extractFrames(act)
+                assertExact169("size ${w}x$h", map.getValue("g"), map.getValue("tr"), map.getValue("br"))
+            }
+        } finally {
+            RuntimeEnvironment.setQualifiers("w1920dp-h720dp-land-mdpi")
+        }
+
+        // Fullscreen map on WIDE169_LEFT must expand past 16:9 to fill columnsRow, then restore strict 16:9 on exit
+        prefs.raw.edit().clear().putBoolean("vertical_dock", true).putString("home_layout", Layout.WIDE169_LEFT.key).commit()
+        val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        val gBox = extractFrames(act).getValue("g")
+        val normalW = gBox.width
+        act.floatHost.setMapFullscreen(true)
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        assertTrue("fullscreen expands beyond 16:9 (${gBox.width} vs $normalW, row=${act.columnsRow.width})", gBox.width > normalW + 300)
+        act.floatHost.setMapFullscreen(false)
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        assertTrue("exit restores strict 16:9 (${gBox.width}x${gBox.height})", Math.abs(gBox.width * 9 - gBox.height * 16) <= 9)
     }
 }

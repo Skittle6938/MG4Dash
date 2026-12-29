@@ -72,6 +72,7 @@
     <string name="wh_page">Pagina openen</string>
     <string name="wh_projection">Android Auto wisselen</string>
     <string name="wh_profile">Profiel toepassen</string>
+    <string name="wh_profile_next">Volgend profiel</string>
     <string name="wh_open_windows">Alle ramen openen</string>
     <string name="wh_close_windows">Alle ramen sluiten</string>
     <string name="wh_stop_windows">Alle ramen stoppen</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · buiten %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB bij het starten</string>
-    <string name="st_adb_start_desc">Zet ADB via de USB-poort aan bij elke start van de auto, zoals de app adbutil.</string>
-    <string name="sc_adb_already">ADB staat al aan (uit bij de volgende start van de auto)</string>
+    <string name="st_adb_start_desc">Zet ADB via USB aan bij elke start (zet de USB-C-poort in apparaatmodus, waardoor USB-C-accessoires tijdelijk uitvallen). Uitschakelen herstelt de USB-C-hostmodus.</string>
     <string name="sc_lights_off">Lichten uit</string>
     <string name="sc_lights_needed">Zet de lichten aan (Auto of dimlicht)</string>
     <string name="sc_lane">Rijstrookassistent</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Lang indrukken opent het originele autoscherm, de applijst of de Android Auto-keuze. Schakel dit uit om direct bij aanraking van pagina te wisselen, nog sneller.</string>
     <string name="wc_empty">Leeg</string>
     <string name="ly_panorama_top">Volledige band boven</string>
+    <string name="ly_wide169_left">16:9 links</string>
+    <string name="ly_wide169_right">16:9 rechts</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Stuurt live autogegevens naar ABRP via het internet van de auto. Haal uw token op in de ABRP-app: Auto-instellingen → Live gegevens → Generiek. Schakel dit niet tegelijk in MG4Dash en MG4Link in.</string>
     <string name="abrp_enable">Telemetrie-upload inschakelen</string>

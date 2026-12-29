@@ -127,6 +127,7 @@ internal class HomeFloatHost(private val host: MainActivity) {
             }
             hiddenForMap = hidden
             fullMargins = margins
+            host.syncAspect169()
             alignToBar()
         } else {
             hiddenForMap?.forEach { (v, vis) -> v.visibility = vis }
@@ -136,6 +137,7 @@ internal class HomeFloatHost(private val host: MainActivity) {
             leftMargins.forEach { (lp, m) -> lp.leftMargin = m }
             leftMargins.clear()
             unalignFromBar()
+            host.syncAspect169()
             host.columnsRow.requestLayout()
         }
         host.touchCoordinator.syncMapPan()

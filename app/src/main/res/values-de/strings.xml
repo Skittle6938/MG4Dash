@@ -72,6 +72,7 @@
     <string name="wh_page">Seite öffnen</string>
     <string name="wh_projection">Android Auto ein/aus</string>
     <string name="wh_profile">Profil anwenden</string>
+    <string name="wh_profile_next">Nächstes Profil</string>
     <string name="wh_open_windows">Alle Fenster öffnen</string>
     <string name="wh_close_windows">Alle Fenster schließen</string>
     <string name="wh_stop_windows">Alle Fenster stoppen</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · außen %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB beim Start</string>
-    <string name="st_adb_start_desc">Schaltet ADB über den USB-Anschluss bei jedem Start des Autos ein, wie die App adbutil.</string>
-    <string name="sc_adb_already">ADB ist schon an (aus beim nächsten Start des Autos)</string>
+    <string name="st_adb_start_desc">Schaltet ADB über USB bei jedem Start ein (setzt den USB-C-Anschluss in den Gerätemodus und deaktiviert dabei USB-C-Zubehör). Durch Ausschalten wird der USB-C-Hostmodus wiederhergestellt.</string>
     <string name="sc_lights_off">Licht aus</string>
     <string name="sc_lights_needed">Licht einschalten (Auto oder Abblendlicht)</string>
     <string name="sc_lane">Spurhalteassistent</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Ein langer Druck öffnet den Originalbildschirm des Autos, die App-Liste oder die Android-Auto-Auswahl. Deaktivieren Sie diese Option, um die Seite sofort beim Berühren zu wechseln – noch schneller.</string>
     <string name="wc_empty">Leer</string>
     <string name="ly_panorama_top">Breites Band oben</string>
+    <string name="ly_wide169_left">16:9 links</string>
+    <string name="ly_wide169_right">16:9 rechts</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Sendet Live-Fahrzeugdaten über das Internet des Autos an ABRP. Den Token finden Sie in der ABRP-App: Fahrzeugeinstellungen → Live-Daten → Generisch. Aktivieren Sie diese Funktion nicht gleichzeitig in MG4Dash und MG4Link.</string>
     <string name="abrp_enable">Telemetrie-Upload aktivieren</string>

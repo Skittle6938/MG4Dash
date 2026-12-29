@@ -72,6 +72,7 @@
     <string name="wh_page">Otevřít stránku</string>
     <string name="wh_projection">Přepnout Android Auto</string>
     <string name="wh_profile">Použít profil</string>
+    <string name="wh_profile_next">Další profil</string>
     <string name="wh_open_windows">Otevřít všechna okna</string>
     <string name="wh_close_windows">Zavřít všechna okna</string>
     <string name="wh_stop_windows">Zastavit všechna okna</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · venku %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB při spuštění</string>
-    <string name="st_adb_start_desc">Při každém spuštění vozu zapne ADB přes port USB, stejně jako aplikace adbutil.</string>
-    <string name="sc_adb_already">ADB je již zapnuto (vypne se při příštím spuštění vozu)</string>
+    <string name="st_adb_start_desc">Při každém spuštění zapne ADB přes USB (přepne port USB-C do režimu zařízení, čímž po dobu aktivace vypne příslušenství USB-C). Vypnutím se obnoví režim hostitele USB-C.</string>
     <string name="sc_lights_off">Světla vypnuta</string>
     <string name="sc_lights_needed">Zapněte světla (Auto nebo potkávací světla)</string>
     <string name="sc_lane">Udržování v pruhu</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Dlouhý stisk otevře původní obrazovku vozu, seznam aplikací nebo výběr Android Auto. Vypnutím se stránka přepne hned při dotyku tlačítka a přechody budou ještě rychlejší.</string>
     <string name="wc_empty">Prázdné</string>
     <string name="ly_panorama_top">Celý pás nahoře</string>
+    <string name="ly_wide169_left">16:9 vlevo</string>
+    <string name="ly_wide169_right">16:9 vpravo</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Odesílá živá data vozu do ABRP přes internet vozu. Token najdete v aplikaci ABRP: Nastavení vozu → Živá data → Obecné. Nezapínejte to současně v MG4Dash a MG4Link.</string>
     <string name="abrp_enable">Povolit odesílání telemetrie</string>

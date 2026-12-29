@@ -612,7 +612,7 @@ object LegacyRadioImporter {
                 matchedTables++
                 db.rawQuery("SELECT * FROM $t", null).use { c ->
                     while (c.moveToNext()) {
-                        val isFav = isFavTable || (favCol != null && c.getInt(c.getColumnIndex(favCol)) != 0)
+                        val isFav = isFavTable || (favCol != null && c.getColumnIndex(favCol).takeIf { it >= 0 }?.let { c.getInt(it) != 0 } == true)
                         if (!isFav) continue
                         val sid = sidCol?.let { col -> c.getColumnIndex(col).takeIf { it >= 0 }?.let { c.getLong(it) } } ?: 0L
                         val rawFreq = freqCol?.let { col -> c.getColumnIndex(col).takeIf { it >= 0 }?.let { c.getLong(it).toInt() } } ?: 0

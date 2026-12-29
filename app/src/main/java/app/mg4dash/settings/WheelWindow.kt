@@ -76,7 +76,7 @@ internal class WheelWindow(private val a: Activity) {
     private fun pick(side: WheelSide, press: WheelPress) {
         val current = WheelShortcuts.action(a, side, press)
         fun set(target: String?) { WheelShortcuts.set(a, side, press, target); paint() }
-        val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_page, R.string.sc_app, R.string.wh_projection)
+        val ids = mutableListOf(R.string.wh_none, R.string.wh_profile, R.string.wh_profile_next, R.string.wh_page, R.string.sc_app, R.string.wh_projection)
         // The car's climate pop-up: short press only, the only one the car acts on (30/11)
         if (WheelShortcuts.popupOffered(press)) ids.add(1, R.string.wh_hvac_popup)
         if (Prefs(a).haConfigured) ids += R.string.sc_ha
@@ -96,6 +96,7 @@ internal class WheelWindow(private val a: Activity) {
                 R.string.wh_hvac_popup -> set(WheelShortcuts.HVAC_POPUP)
                 R.string.wh_projection -> set(WheelShortcuts.PROJECTION)
                 R.string.zs_wheel -> set(WheelShortcuts.ZORST)
+                R.string.wh_profile_next -> set(WheelShortcuts.PROFILE_NEXT)
                 R.string.wh_profile -> {
                     val profiles = Profiles.list(a)
                     Windows.pick(a, s(R.string.wh_profile), profiles.map { it.name }, selected = profiles.indexOfFirst { current == "profile/" + it.id }) { set("profile/" + profiles[it].id) }

@@ -45,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.WeakHashMap
@@ -61,7 +62,9 @@ object Dock {
     private class DockCell(val view: View, val icon: ImageView, val label: TextView?, val isCustomIcon: Boolean)
     private class DockState(var selected: Page, val cells: Map<Page, DockCell>)
 
-    private val dockStates = WeakHashMap<Activity, DockState>()
+    // Values are WeakReferences while the dock bar View holds the strong reference via R.id.dock_state,
+    // breaking the WeakHashMap value -> View -> Activity key cycle that otherwise leaks every destroyed Activity.
+    private val dockStates = WeakHashMap<Activity, WeakReference<DockState>>()
 
     internal val INLINE_PAGES: Set<Page> = setOf(Page.VEHICLE, Page.ENERGY, Page.CLIMATE, Page.PHONE, Page.RADIO)
     private val TOP_PAGES: Set<Class<out Activity>> = setOf(
@@ -89,7 +92,7 @@ object Dock {
 
     /** Updates the selected dock item in place without rebuilding the bar. */
     fun select(activity: Activity, page: Page) {
-        val state = dockStates[activity] ?: return
+        val state = dockStates[activity]?.get() ?: return
         if (state.selected == page) return
         state.selected = page
         fun color(r: Int) = Themes.color(activity, r)
@@ -214,7 +217,9 @@ object Dock {
             }
             dock.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { if (index >= 0) leftMargin = kit.dp(6) })
         }
-        dockStates[activity] = DockState(current, cells)
+        val state = DockState(current, cells)
+        dock.setTag(R.id.dock_state, state)
+        dockStates[activity] = WeakReference(state)
     }
 
     /** Places a screen's dock: at the bottom or as a vertical bar on the driver's side. */
@@ -293,7 +298,9 @@ object Dock {
             }
             bar.addView(cell, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = kit.dp(4) })
         }
-        dockStates[activity] = DockState(current, cells)
+        val state = DockState(current, cells)
+        bar.setTag(R.id.dock_state, state)
+        dockStates[activity] = WeakReference(state)
     }
 
     private fun isProjectionItem(item: Item, custom: ComponentName?): Boolean =
@@ -318,7 +325,7 @@ object Dock {
     }
 
     private fun watchEsc(activity: Activity, cell: View, icon: ImageView, selected: Boolean) =
-        EscIndicatorWatcher.watchEsc(activity, cell, icon, selected) { a -> dockStates[a]?.let { it.selected == Page.VEHICLE } }
+        EscIndicatorWatcher.watchEsc(activity, cell, icon, selected) { a -> dockStates[a]?.get()?.let { it.selected == Page.VEHICLE } }
 
     // ── Policy & projection facades (preserved for callers and tests) ──
 

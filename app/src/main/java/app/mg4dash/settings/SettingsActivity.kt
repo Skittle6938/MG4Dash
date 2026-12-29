@@ -379,7 +379,7 @@ class SettingsActivity : AppCompatActivity() {
         val entries = listOfNotNull(dashEntry, linkEntry)
         val engineShown = webEngine(upd)
         if (engineShown) tab.advancedLast(upd)
-        explain(upd, R.string.st_update, getString(R.string.st_upd_note, "SWI69, SWI68, SWI133, SWI165 R11") + (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
+        explain(upd, R.string.st_update, getString(R.string.st_upd_note) + (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
         val allState = text(upd, "", R.color.text_title).apply { visibility = View.GONE }
         coordinator = UpdateAllCoordinator(this, entries, upd, allState).also { it.attach() }
         toggle(upd, R.string.st_update_auto, R.string.st_update_auto_desc, { prefs.updateAuto }) { prefs.updateAuto = it }
@@ -412,7 +412,9 @@ class SettingsActivity : AppCompatActivity() {
                 Thread { app.mg4dash.system.SaicLog.setOff(this, it, "settings") }.start()
             }
         toggle(diag, R.string.st_adb_start, R.string.st_adb_start_desc, { prefs.adbAtStart }) {
-            prefs.adbAtStart = it; if (it) app.mg4dash.system.AdbSwitch.enable(this, "setting turned on")
+            prefs.adbAtStart = it
+            if (it) app.mg4dash.system.AdbSwitch.enable(this, "setting turned on")
+            else app.mg4dash.system.AdbSwitch.disable(this, "setting turned off")
         }
         if (prefs.raw.getBoolean("diag_mode", false) || prefs.energyLog)
             toggle(diag, R.string.st_energy_log, R.string.st_energy_log_desc, { prefs.energyLog }) { prefs.energyLog = it }

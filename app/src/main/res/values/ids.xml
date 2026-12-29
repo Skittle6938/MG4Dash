@@ -17,4 +17,6 @@
     <!-- Soft style: a panel with the climate's warm gradient; a panel's own corner radius, in dp (the bar) -->
     <item name="card_warm" type="id" />
     <item name="card_radius" type="id" />
+    <!-- DockState pinned to the dock bar View instead of strongly held in a static WeakHashMap -->
+    <item name="dock_state" type="id" />
 </resources>

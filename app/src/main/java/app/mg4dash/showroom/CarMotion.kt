@@ -115,7 +115,12 @@ class CarMotion(context: Context) : View(context) {
         postDelayed(frame, next)
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(frame) }
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        removeCallbacks(frame)
+        mirrorScratch = null
+        mirrorScratchCanvas = null
+    }
 
     // ── Drawing ──
 

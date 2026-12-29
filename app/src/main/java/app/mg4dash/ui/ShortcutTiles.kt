@@ -390,8 +390,7 @@ object ShortcutTiles {
             Tile.CHARGE_LOCK -> { val locked = shown?.inverted ?: return null; CarBridge.setChargeLock(!locked) }
             Tile.V2L -> if (shown?.inverted ?: VehicleState.isDischarging(s)) CarBridge.stopV2L() else CarBridge.startV2L()
             Tile.SCREEN -> activity.startActivity(Intent(activity, ScreenOffActivity::class.java).apply { if (activity !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-            // ADB: on only (adbutil has no off either; the car's next start switches it off)
-            Tile.ADB -> if (shown?.inverted == true) { Toasts.show(activity, R.string.sc_adb_already); return null }
+            Tile.ADB -> if (shown?.inverted == true) app.mg4dash.system.AdbSwitch.disable(activity, "shortcuts menu")
                 else app.mg4dash.system.AdbSwitch.enable(activity, "shortcuts menu")
             Tile.PROFILE -> {
                 val list = app.mg4dash.system.Profiles.list(activity)
@@ -439,7 +438,7 @@ object ShortcutTiles {
 
     /** The profile a touch on the Profile tile goes to: the next one (with two, the other one); null with one. */
     internal fun nextProfile(ids: List<String>, current: String): String? =
-        if (ids.size < 2) null else ids[(ids.indexOf(current).coerceAtLeast(0) + 1) % ids.size]
+        app.mg4dash.system.Profiles.nextId(ids, current)
 
     /** The aids tile after a change in its list, shown at once. */
     fun aidsShown(context: Context, a: Aids): Shown = aidsState(context, a).let { if (it.available) hold(Tile.AIDS, it) else it }

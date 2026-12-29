@@ -72,6 +72,7 @@
     <string name="wh_page">Sayfa aç</string>
     <string name="wh_projection">Android Auto\'yu aç/kapat</string>
     <string name="wh_profile">Profil uygula</string>
+    <string name="wh_profile_next">Sonraki profil</string>
     <string name="wh_open_windows">Tüm camları aç</string>
     <string name="wh_close_windows">Tüm camları kapat</string>
     <string name="wh_stop_windows">Camları durdur</string>
@@ -1027,8 +1028,7 @@
     <string name="sc_clim_state">%1$s · dış %2$s</string>
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">Açılışta ADB</string>
-    <string name="st_adb_start_desc">Araç her açıldığında USB portundan ADB’yi açar, adbutil uygulaması gibi.</string>
-    <string name="sc_adb_already">ADB zaten açık (aracın bir sonraki açılışında kapanır)</string>
+    <string name="st_adb_start_desc">Her açılışta USB üzerinden ADB’yi açar (USB-C portunu cihaz moduna alır ve etkinken USB-C aksesuarlarını devre dışı bırakır). Kapatmak USB-C ana bilgisayar modunu geri yükler.</string>
     <string name="sc_lights_off">Farlar kapalı</string>
     <string name="sc_lights_needed">Farları açın (Otomatik veya kısa far)</string>
     <string name="sc_lane">Şerit takip</string>
@@ -1931,6 +1931,8 @@
     <string name="st_dock_long_press_desc">Uzun basma, aracın orijinal ekranını, uygulama listesini veya Android Auto seçimini açar. Sayfa geçişlerini daha da hızlandırmak ve dokunur dokunmaz değiştirmek için bu seçeneği kapatın.</string>
     <string name="wc_empty">Boş</string>
     <string name="ly_panorama_top">Üstte tam bant</string>
+    <string name="ly_wide169_left">Solda 16:9</string>
+    <string name="ly_wide169_right">Sağda 16:9</string>
     <string name="du_abrp">ABRP</string>
     <string name="abrp_desc">Aracın interneti üzerinden canlı verileri ABRP\'ye gönderir. Belirteci ABRP uygulamasından alın: Araç ayarları → Canlı veriler → Genel. Bunu MG4Dash ve MG4Link\'te aynı anda etkinleştirmeyin.</string>
     <string name="abrp_enable">Telemetri gönderimini etkinleştir</string>
