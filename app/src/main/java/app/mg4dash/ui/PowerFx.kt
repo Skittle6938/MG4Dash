@@ -182,6 +182,7 @@ class PowerFx(private val context: Context) : Drawable() {
     private fun endAt(): Long = lastAbove + HOLD_MS
 
     fun stop() {
+        unscheduleSelf(frameTick)
         shakeBy(0f)
         if (active) { active = false; onBadge?.invoke(false) }
         clearParticles(); invalidateSelf()
