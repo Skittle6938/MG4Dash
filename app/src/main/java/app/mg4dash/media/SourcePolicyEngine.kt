@@ -75,13 +75,45 @@ internal class SourcePolicyEngine(
     /** When Android Auto last had the phone (uptime ms; 0: not since start). */
     @Volatile private var projectionSeenAt: Long = 0L
 
+    internal sealed interface BootArmState {
+        data object Unstarted : BootArmState
+        data class WaitingForUse(val seq: StartupSequence, val waitedAt: Long) : BootArmState
+        data class Armed(val seq: StartupSequence, val startedAt: Long) : BootArmState
+        data object GivenUp : BootArmState
+    }
+
+    internal sealed interface PromptRecoveryState {
+        data object Idle : PromptRecoveryState
+        data class Monitoring(
+            val from: String,
+            val at: Long,
+            val wasPlaying: Boolean,
+            val quietTicks: Int = 0,
+            val soundingTicks: Int = 0,
+        ) : PromptRecoveryState
+    }
+
     /** Car source before an app (DiAuto) took it for an announcement, and since when. */
-    @Volatile var promptFrom: String? = null
-    @Volatile private var promptAt: Long = 0L
-    @Volatile private var promptWasPlaying: Boolean = false
+    @Volatile
+    internal var promptRecovery: PromptRecoveryState = PromptRecoveryState.Idle
+        private set
+
+    var promptFrom: String?
+        get() = (promptRecovery as? PromptRecoveryState.Monitoring)?.from
+        set(value) {
+            if (value == null) {
+                promptRecovery = PromptRecoveryState.Idle
+            } else {
+                val cur = promptRecovery as? PromptRecoveryState.Monitoring
+                promptRecovery = cur?.copy(from = value) ?: PromptRecoveryState.Monitoring(
+                    from = value,
+                    at = SystemClock.uptimeMillis(),
+                    wasPlaying = false,
+                )
+            }
+        }
+
     val playingAt = ConcurrentHashMap<String, Long>()
-    private var promptQuiet = 0
-    private var promptSounding = 0
 
     private var diAutoBtReadAt = 0L
     private var diAutoBt = false
@@ -94,19 +126,22 @@ internal class SourcePolicyEngine(
 
     // ── Startup sequence (#36 / #133) ────────────────────────────────────────
     val carStart: Boolean = isCarStart(SystemClock.elapsedRealtime())
-    @Volatile private var armed = false
-    @Volatile private var useGivenUp = false
-    @Volatile private var useWaited = false
-    private var seqT0 = 0L
-    var seq: StartupSequence? = null
+    @Volatile
+    internal var bootArm: BootArmState = BootArmState.Unstarted
         private set
+    val seq: StartupSequence?
+        get() = when (val s = bootArm) {
+            is BootArmState.WaitingForUse -> s.seq
+            is BootArmState.Armed -> s.seq
+            BootArmState.Unstarted, BootArmState.GivenUp -> null
+        }
     private var stepping = false
     private var soundConfigured = false
     private var silence: PauseSilence? = null
     @Volatile private var userAt: Long? = null
 
     /** A car start still waiting for the car in use: the startup sound waits too ([app.mg4dash.sound.SoundTrigger]). */
-    val waitingForUse: Boolean get() = useWaited && !armed && !useGivenUp
+    val waitingForUse: Boolean get() = bootArm is BootArmState.WaitingForUse
 
     // ── State at last stop ("As at switch-off") ──────────────────────────────
     private var lastReady: Boolean? = null
@@ -142,7 +177,7 @@ internal class SourcePolicyEngine(
         userPickAt = SystemClock.uptimeMillis()
         userPickRetried = false
         setFixedLost(null, null)
-        promptFrom = null
+        promptRecovery = PromptRecoveryState.Idle
     }
 
     fun resumeOnBluetooth() {
@@ -150,21 +185,25 @@ internal class SourcePolicyEngine(
     }
 
     fun noteDiAutoPrompt(src: String, prev: String?) {
-        promptFrom = prev
-        promptAt = SystemClock.uptimeMillis()
-        promptQuiet = 0
-        promptSounding = 0
-        promptWasPlaying = prev != null && promptAt - (playingAt[prev] ?: 0L) < 3_000
-        Log.i(TAG, "$src took the car source from $prev (music over Bluetooth: ${musicOverBluetooth(src)}, was playing: $promptWasPlaying)")
+        val now = SystemClock.uptimeMillis()
+        val wasPlaying = prev != null && now - (playingAt[prev] ?: 0L) < 3_000
+        promptRecovery = if (prev != null) {
+            PromptRecoveryState.Monitoring(from = prev, at = now, wasPlaying = wasPlaying)
+        } else {
+            PromptRecoveryState.Idle
+        }
+        Log.i(TAG, "$src took the car source from $prev (music over Bluetooth: ${musicOverBluetooth(src)}, was playing: $wasPlaying)")
     }
 
     fun userAction(why: String) {
         readyPause.driverActed()
-        if (seq?.done != false) return
+        val cur = bootArm
+        val s = seq
+        if (s == null || s.done) return
         userAt = SystemClock.uptimeMillis()
         Log.i(TAG, "startup sequence: driver's action ($why)")
         // Before READY: the driver's choice is the startup, kept as it is (25/11)
-        if (!armed && !useGivenUp) main.post { arm("driver's action: $why", byDriver = true) }
+        if (cur is BootArmState.WaitingForUse) main.post { arm("driver's action: $why", byDriver = true) }
     }
 
     fun onReevaluateTick() {
@@ -284,27 +323,35 @@ internal class SourcePolicyEngine(
     }
 
     private fun restoreAfterPrompt(now: Long) {
-        val back = promptFrom ?: return
+        val mon = promptRecovery as? PromptRecoveryState.Monitoring ?: return
         val app = host.sourcePkg
-        if (app == null || !WheelInterceptController.handlesWheelKeys(app) || now - promptAt > 10 * 60_000) {
-            promptFrom = null
+        if (app == null || !WheelInterceptController.handlesWheelKeys(app) || now - mon.at > 10 * 60_000) {
+            promptRecovery = PromptRecoveryState.Idle
             return
         }
-        if (!musicOverBluetooth(app)) { promptFrom = null; return }
-        if (now - promptAt < 2_000) return
+        if (!musicOverBluetooth(app)) {
+            promptRecovery = PromptRecoveryState.Idle
+            return
+        }
+        if (now - mon.at < 2_000) return
         if (appSounding(app)) {
-            promptQuiet = 0
-            if (++promptSounding > 25) {
+            val nextSounding = mon.soundingTicks + 1
+            if (nextSounding > 25) {
                 Log.i(TAG, "$app playing for a while: music, source kept")
-                promptFrom = null
+                promptRecovery = PromptRecoveryState.Idle
+            } else {
+                promptRecovery = mon.copy(quietTicks = 0, soundingTicks = nextSounding)
             }
             return
         }
-        promptSounding = 0
-        if (++promptQuiet < 2) return
-        promptFrom = null
-        Log.i(TAG, "announcement from $app over: car source back to $back (${if (promptWasPlaying) "was playing" else "was paused, no play"})")
-        autoSwitch(back, "announcement over", play = promptWasPlaying)
+        val nextQuiet = mon.quietTicks + 1
+        if (nextQuiet < 2) {
+            promptRecovery = mon.copy(quietTicks = nextQuiet, soundingTicks = 0)
+            return
+        }
+        promptRecovery = PromptRecoveryState.Idle
+        Log.i(TAG, "announcement from $app over: car source back to ${mon.from} (${if (mon.wasPlaying) "was playing" else "was paused, no play"})")
+        autoSwitch(mon.from, "announcement over", play = mon.wasPlaying)
     }
 
     fun musicOverBluetooth(pkg: String): Boolean = try {
@@ -427,7 +474,7 @@ internal class SourcePolicyEngine(
             else -> StartupSequence.Mode.Fixed(fallbackOrder(p.startSource, p).first())
         }
         userAt = null
-        seq = StartupSequence(mode, want, RADIO)
+        val pendingSeq = StartupSequence(mode, want, RADIO)
         soundConfigured = host.appContext?.let { app.mg4dash.sound.SoundTrigger.bootSoundConfigured(it) } == true
         app.mg4dash.sound.SoundTrigger.holdFocusAfterBoot = soundConfigured && !want
         Log.i(
@@ -435,7 +482,7 @@ internal class SourcePolicyEngine(
             "startup sequence: source $mode, ${if (want) "play" else "pause"} (setting ${p.startPlayback}, " +
                 "last ${p.lastPlaying}, before ${p.playingBefore}, frozen at READY off ${p.stopFrozen})",
         )
-        waitForUse()
+        waitForUse(pendingSeq)
     }
 
     private fun startWanted(p: Prefs) = when (p.startPlayback) {
@@ -451,12 +498,12 @@ internal class SourcePolicyEngine(
     }
 
     private fun arm(why: String, byDriver: Boolean = false) {
-        if (armed) return
-        armed = true
-        seqT0 = SystemClock.uptimeMillis()
+        val waiting = bootArm as? BootArmState.WaitingForUse ?: return
+        val now = SystemClock.uptimeMillis()
+        bootArm = BootArmState.Armed(seq = waiting.seq, startedAt = now)
         Log.i(TAG, "car in use ($why): startup sequence armed")
         if (byDriver) {
-            userAt = seqT0
+            userAt = now
             app.mg4dash.sound.SoundTrigger.useGivenUp()
         } else {
             host.appContext?.let { app.mg4dash.sound.SoundTrigger.useStarted(it) }
@@ -464,18 +511,17 @@ internal class SourcePolicyEngine(
         seqStep()
     }
 
-    private fun waitForUse() {
+    private fun waitForUse(pendingSeq: StartupSequence) {
         val ctx = host.appContext ?: return
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        useWaited = true
+        bootArm = BootArmState.WaitingForUse(seq = pendingSeq, waitedAt = SystemClock.uptimeMillis())
         io.launch {
             var logged = false
-            while (!armed) {
+            while (bootArm is BootArmState.WaitingForUse) {
                 if (SystemClock.uptimeMillis() - startedAt > USE_WAIT_MS) {
                     main.post {
-                        if (armed) return@post
-                        useGivenUp = true
-                        seq = null
+                        if (bootArm !is BootArmState.WaitingForUse) return@post
+                        bootArm = BootArmState.GivenUp
                         app.mg4dash.sound.SoundTrigger.useGivenUp()
                         Log.i(TAG, "car never in use within 5 min: no startup sequence, no startup sound (#133)")
                     }
@@ -500,8 +546,10 @@ internal class SourcePolicyEngine(
         ProjectionRelay.isAndroidAuto(pkg) || WheelInterceptController.handlesWheelKeys(pkg)
 
     fun seqStep() {
-        val s = seq ?: return
-        if (s.done || stepping || !armed) return
+        val state = bootArm as? BootArmState.Armed ?: return
+        val s = state.seq
+        if (s.done || stepping) return
+        val seqT0 = state.startedAt
         stepping = true
         try {
             val up = SystemClock.uptimeMillis()

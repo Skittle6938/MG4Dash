@@ -218,6 +218,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     private fun leaveHome() {
         touchCoordinator.setAwake(null)
+        touchCoordinator.resetGestures()
         if (!simpleMode) {
             floatHost.onLeaveHome()
             mapCard.onPause()
@@ -676,6 +677,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         pageDeck?.onHostPause()
         app.mg4dash.system.Profiles.offSwitch(onProfileSwitch)
         touchCoordinator.setAwake(null)
+        touchCoordinator.resetGestures()
         app.mg4dash.ui.DataAlert.detach(this)
         CarBridge.setForeground(false)
         if (!simpleMode) mapCard.onPause()

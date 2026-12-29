@@ -275,6 +275,7 @@ internal class CarHvacCommands(
         scope.launch {
             val front = if (useLegacy()) hvacGuard.ourFrontTask() else null
             var steps = 0
+            var reachedTarget: Int? = null
             try {
                 cycleLock.withLock {
                     // One step at a time, rereading the car, towards the last mode chosen; 3 steps go round the cycle
@@ -283,7 +284,7 @@ internal class CarHvacCommands(
                         val want = recircTarget ?: break
                         val h = hvac()
                         val cur = if (h != null) safe { h.airCirculationStatus }?.takeIf { it >= 0 } else LegacyCar.loopMode()
-                        if (cur == want) { Log.i(TAG, "SET recirc=$want reached ($steps step(s))"); break }
+                        if (cur == want) { reachedTarget = want; Log.i(TAG, "SET recirc=$want reached ($steps step(s))"); break }
                         if (cur == null) { Log.w(TAG, "SET recirc=$want: state unreadable"); break }
                         if (steps >= 4) { Log.w(TAG, "SET recirc=$want NOT reached (read $cur)"); break }
                         try { if (h != null) h.switchAirCirculationStatus() else LegacyCar.loopStep() } catch (e: Exception) { Log.w(TAG, "SET recirc: ${e.message}"); break }
@@ -291,7 +292,14 @@ internal class CarHvacCommands(
                         delay(400)
                     }
                 }
-            } finally { recircRunning.set(false) }
+            } finally {
+                recircRunning.set(false)
+                // Dekker re-check: if a new target arrived right as the previous target was reached, re-enter cleanly.
+                val nextWant = recircTarget
+                if (reachedTarget != null && nextWant != null && nextWant != reachedTarget) {
+                    setRecirc(nextWant)
+                }
+            }
             if (useLegacy() && steps > 0) hvacGuard.dismissSaicClimateSoon(appContext(), "after recirculation from MG4Dash", SaicHvacWindowGuard.OWN_COMMAND_WATCH_MS)
             refreshHvac()
             front?.let { hvacGuard.keepFront(it) }

@@ -378,11 +378,19 @@ object Themes {
                     img.postDelayed(this, 16)
                 }
             })
-            // Recreation only when the old image is on screen, above everything
+            // Recreation only when the old image is on screen, above everything; safety timeout ensures
+            // `recreating` can never remain stuck true if the window is paused/hidden before pre-draw.
+            val done = java.util.concurrent.atomic.AtomicBoolean(false)
+            fun triggerRecreate() {
+                if (!done.compareAndSet(false, true)) return
+                recreating = false
+                if (!activity.isFinishing && !activity.isDestroyed) activity.recreate()
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ triggerRecreate() }, 1_500L)
             img.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
                     img.viewTreeObserver.removeOnPreDrawListener(this)
-                    img.postDelayed({ recreating = false; if (!activity.isFinishing && !activity.isDestroyed) activity.recreate() }, 50)
+                    img.postDelayed({ triggerRecreate() }, 50)
                     return true
                 }
             })

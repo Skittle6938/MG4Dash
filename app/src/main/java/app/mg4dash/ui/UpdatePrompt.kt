@@ -55,17 +55,24 @@ object UpdatePrompt {
         if (!prefs.updateAuto) return
         val every = if (prefs.updateBeta) DAY_MS else 7 * DAY_MS
         if (System.currentTimeMillis() - prefs.raw.getLong(CHECKED_AT, 0L) < every) return
-        checked = true
         val owner = activity as? LifecycleOwner ?: return
+        checked = true
         owner.lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                val mine = try { Updater.latest(prefs.updateBeta) } catch (e: Exception) { Log.w(TAG, "periodic check: ${e.message}"); return@withContext }
-                val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
-                    try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
-                else null
-                remember(activity, mine?.version, null, aa?.version)
-                Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, MG4Link ${aa?.version}")
+            var ok = false
+            try {
+                ok = withContext(Dispatchers.IO) {
+                    val mine = try { Updater.latest(prefs.updateBeta) } catch (e: Exception) { Log.w(TAG, "periodic check: ${e.message}"); return@withContext false }
+                    val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
+                        try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
+                    else null
+                    remember(activity, mine?.version, null, aa?.version)
+                    Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, MG4Link ${aa?.version}")
+                    true
+                }
+            } finally {
+                if (!ok) checked = false
             }
+            if (!ok) return@launch
             val r = withContext(Dispatchers.IO) {
                 try { Updater.latestStable() } catch (e: Exception) { Log.w(TAG, "startup check: ${e.message}"); null }
             } ?: return@launch

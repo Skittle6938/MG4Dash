@@ -359,11 +359,13 @@ class ClimatePage(internal val host: PageHost) : PageContent {
         private val m = android.graphics.Matrix()
         private val tick = Runnable { take() }
 
-        private var dirty = true
+        private var dirtyGen = 1
+        private var capturedGen = 0
+        private val dirty: Boolean get() = dirtyGen != capturedGen
 
         /** A setting changed: the screen is taken again a moment later (not on a timer any more, 26/11). */
         fun changed() {
-            dirty = true
+            dirtyGen++
             if (isShown) { removeCallbacks(tick); postDelayed(tick, 700) }
         }
         /** While the page is drawn into the snapshot: the screen keeps the picture's own (one level only, 26/11). */
@@ -424,13 +426,14 @@ class ClimatePage(internal val host: PageHost) : PageContent {
             val w = 480; val h = w * root.height / root.width
             val tw = (quad[2] - quad[0]).toInt().coerceAtLeast(8); val th = (quad[5] - quad[3]).toInt().coerceAtLeast(4)
             val b = spare?.takeIf { it.width == w && it.height == h } ?: android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            val snapGen = dirtyGen
             inFlight = true
             val finish: (android.graphics.Bitmap) -> Unit = { captured ->
                 if (forceShot) {
                     try {
                         small = downscale(captured, tw, th)
                         spare = shot; shot = captured
-                        dirty = false
+                        capturedGen = snapGen
                         app.mg4dash.system.Log.i("Perf", "climate screen snapshot ${android.os.SystemClock.uptimeMillis() - t0} ms")
                         invalidate()
                     } finally {
@@ -446,9 +449,10 @@ class ClimatePage(internal val host: PageHost) : PageContent {
                                 if (!isAttachedToWindow) { out.recycle(); return@withContext }
                                 small = out
                                 spare = shot; shot = captured
-                                dirty = false
+                                capturedGen = snapGen
                                 app.mg4dash.system.Log.i("Perf", "climate screen snapshot ${android.os.SystemClock.uptimeMillis() - t0} ms")
                                 invalidate()
+                                if (dirty && isShown) { removeCallbacks(tick); postDelayed(tick, 400) }
                             }
                         } finally {
                             withContext(Dispatchers.Main) { inFlight = false }

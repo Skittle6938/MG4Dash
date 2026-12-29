@@ -31,6 +31,13 @@ internal class SaicHvacWindowGuard(
     private val stateFlow: StateFlow<VehicleState>,
     private val ownCommandAt: () -> Long,
 ) {
+    internal sealed interface ClosePhase {
+        data object Idle : ClosePhase
+        data class BurstClosing(val startedAt: Long) : ClosePhase
+        data class FocusClosing(val startedAt: Long, val focusLostPending: Boolean = false) : ClosePhase
+        data class MidSlidePulsing(val startedAt: Long, val focusLostPending: Boolean = false) : ClosePhase
+    }
+
     private val pageWatchLock = Any()
     private var lastTopSeen: String? = null
 
@@ -42,11 +49,7 @@ internal class SaicHvacWindowGuard(
     @Volatile private var lastPageClosedAt = -1L
     @Volatile private var pageWatch: Job? = null
     private var focusedWindow: WeakReference<Any>? = null
-    private var focusCloseRunning = false
-    private var hvacClosing = false
-    private var closeInProgress = false
-    private var focusLostPending = false
-    private var closeStartedAt = -1L
+    private var closePhase: ClosePhase = ClosePhase.Idle
 
     var windowDumpForTest: (() -> List<String>?)? = null
     var hvacCloseForTest: ((Context, Boolean) -> Boolean)? = null
@@ -142,9 +145,8 @@ internal class SaicHvacWindowGuard(
                             Prefs(appCtx).fullscreen)) {
                         delay(rec.afterPageMs)
                         fun alreadyHandled() = synchronized(pageWatchLock) {
-                            closeInProgress ||
-                                (lastPageClosedAt >= 0L && lastPageClosedAt >= burstStartedAt) ||
-                                (closeStartedAt >= 0L && closeStartedAt >= burstStartedAt)
+                            closePhase is ClosePhase.MidSlidePulsing ||
+                                (lastPageClosedAt >= 0L && lastPageClosedAt >= burstStartedAt)
                         }
                         if (!alreadyHandled()) {
                             val lines = windowDump()
@@ -272,19 +274,32 @@ internal class SaicHvacWindowGuard(
         if (family != Firmware.Family.LEGACY) return null
         val appCtx = ctx.applicationContext
         if (Maintenance.on(appCtx) || !Prefs(appCtx).hideSaicClimate) return null
-        synchronized(pageWatchLock) {
-            if (hvacClosing || focusCloseRunning) {
-                focusLostPending = true
-                return null
+        val acquired = synchronized(pageWatchLock) {
+            when (val phase = closePhase) {
+                ClosePhase.Idle -> {
+                    closePhase = ClosePhase.FocusClosing(SystemClock.elapsedRealtime(), focusLostPending = false)
+                    true
+                }
+                is ClosePhase.BurstClosing -> {
+                    closePhase = ClosePhase.FocusClosing(phase.startedAt, focusLostPending = true)
+                    false
+                }
+                is ClosePhase.FocusClosing -> {
+                    closePhase = phase.copy(focusLostPending = true)
+                    false
+                }
+                is ClosePhase.MidSlidePulsing -> {
+                    closePhase = phase.copy(focusLostPending = true)
+                    false
+                }
             }
-            focusCloseRunning = true
-            focusLostPending = false
         }
+        if (!acquired) return null
         return scope.launch {
             try { closeOnFocusLost(appCtx) }
             catch (e: Throwable) {
                 Log.w(TAG, "climate focus close: ${e.message}")
-                synchronized(pageWatchLock) { focusCloseRunning = false }
+                synchronized(pageWatchLock) { closePhase = ClosePhase.Idle }
             }
         }
     }
@@ -292,21 +307,17 @@ internal class SaicHvacWindowGuard(
     fun resetFocusWatchForTest() {
         synchronized(pageWatchLock) {
             focusedWindow = null
-            focusCloseRunning = false
-            hvacClosing = false
-            closeInProgress = false
-            focusLostPending = false
+            closePhase = ClosePhase.Idle
             pageWatchUntil = 0L
             lastPageClosedAt = -1L
             lastBurstAt = -1L
-            closeStartedAt = -1L
         }
         windowDumpForTest = null
         hvacCloseForTest = null
         midSlideStepMs = MID_SLIDE_STEP_MS
     }
 
-    private suspend fun runWithHvacLock(appCtx: Context, firstIsFocus: Boolean, body: suspend () -> Boolean?): Boolean? {
+    private suspend fun runWithHvacLock(appCtx: Context, body: suspend () -> Boolean?): Boolean? {
         var result: Boolean? = null
         try {
             result = body()
@@ -314,12 +325,12 @@ internal class SaicHvacWindowGuard(
             while (extra++ < 3) {
                 val retryFocus = synchronized(pageWatchLock) {
                     val alreadyClosed = result == true || result == null
-                    if (!alreadyClosed && focusLostPending && !Maintenance.on(appCtx) && Prefs(appCtx).hideSaicClimate) {
-                        focusLostPending = false; true
+                    val pending = (closePhase as? ClosePhase.FocusClosing)?.focusLostPending == true
+                    if (!alreadyClosed && pending && !Maintenance.on(appCtx) && Prefs(appCtx).hideSaicClimate) {
+                        closePhase = ClosePhase.FocusClosing(SystemClock.elapsedRealtime(), focusLostPending = false)
+                        true
                     } else {
-                        hvacClosing = false
-                        focusLostPending = false
-                        if (firstIsFocus) focusCloseRunning = false
+                        closePhase = ClosePhase.Idle
                         false
                     }
                 }
@@ -330,31 +341,17 @@ internal class SaicHvacWindowGuard(
             return result
         } finally {
             synchronized(pageWatchLock) {
-                hvacClosing = false
-                focusLostPending = false
-                if (firstIsFocus) focusCloseRunning = false
+                closePhase = ClosePhase.Idle
             }
         }
     }
 
     private suspend fun closeOnFocusLost(appCtx: Context) {
         if (Maintenance.on(appCtx) || !Prefs(appCtx).hideSaicClimate) {
-            synchronized(pageWatchLock) { focusCloseRunning = false; focusLostPending = false }
+            synchronized(pageWatchLock) { closePhase = ClosePhase.Idle }
             return
         }
-        val acquired = synchronized(pageWatchLock) {
-            if (hvacClosing) {
-                focusLostPending = true
-                focusCloseRunning = false
-                false
-            } else {
-                hvacClosing = true
-                focusLostPending = false
-                true
-            }
-        }
-        if (!acquired) return
-        runWithHvacLock(appCtx, firstIsFocus = true) { closeOnFocusLostHoldingLock(appCtx) }
+        runWithHvacLock(appCtx) { closeOnFocusLostHoldingLock(appCtx) }
     }
 
     private suspend fun closeOnFocusLostHoldingLock(appCtx: Context): Boolean {
@@ -371,15 +368,16 @@ internal class SaicHvacWindowGuard(
     private suspend fun closeShownHvacPage(c: Context, lines: List<String>, fromFocusLoss: Boolean): Boolean {
         val topY = saicHvacTopY(lines)
         val started = SystemClock.elapsedRealtime()
-        synchronized(pageWatchLock) {
-            closeStartedAt = started
-            closeInProgress = true
+        val prevPhase = synchronized(pageWatchLock) {
+            val prev = closePhase
+            check(prev is ClosePhase.BurstClosing || prev is ClosePhase.FocusClosing) {
+                "Unexpected ClosePhase transition $prev -> MidSlidePulsing"
+            }
+            closePhase = ClosePhase.MidSlidePulsing(started)
+            prev
         }
         return try {
-            if (!closeSaicHvac(c)) {
-                synchronized(pageWatchLock) { if (closeStartedAt == started) closeStartedAt = -1L }
-                return false
-            }
+            if (!closeSaicHvac(c)) return false
             if (needsMidSlidePulses(topY)) {
                 for (i in 0 until MID_SLIDE_PULSES) {
                     delay(midSlideStepMs)
@@ -393,7 +391,21 @@ internal class SaicHvacWindowGuard(
             Handler(Looper.getMainLooper()).post { CarBridge.fullscreenRecovery?.afterSaicPage("SAIC climate page closed") }
             true
         } finally {
-            synchronized(pageWatchLock) { closeInProgress = false }
+            synchronized(pageWatchLock) {
+                val cur = closePhase
+                if (cur is ClosePhase.MidSlidePulsing) {
+                    closePhase = if (cur.focusLostPending) {
+                        val prevStartedAt = when (prevPhase) {
+                            is ClosePhase.BurstClosing -> prevPhase.startedAt
+                            is ClosePhase.FocusClosing -> prevPhase.startedAt
+                            else -> cur.startedAt
+                        }
+                        ClosePhase.FocusClosing(prevStartedAt, focusLostPending = true)
+                    } else {
+                        prevPhase
+                    }
+                }
+            }
         }
     }
 
@@ -411,10 +423,14 @@ internal class SaicHvacWindowGuard(
         }
         if (sinceClosed < 1_000L) return false
         val acquired = synchronized(pageWatchLock) {
-            if (hvacClosing) false else { hvacClosing = true; true }
+            if (closePhase != ClosePhase.Idle) false
+            else {
+                closePhase = ClosePhase.BurstClosing(SystemClock.elapsedRealtime())
+                true
+            }
         }
         if (!acquired) return false
-        return runWithHvacLock(c, firstIsFocus = false) {
+        return runWithHvacLock(c) {
             val lines = windowDump()
             if (lines == null) {
                 if (!quiet) Log.i(TAG, "climate window: dumpsys unavailable")

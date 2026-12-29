@@ -21,15 +21,35 @@ import app.mg4dash.ui.ShortcutsPanel
 /** Coordinates wake/rest gestures, long-press menus, floating window routing, edge swipe and pinch-to-edit. */
 internal class HomeTouchCoordinator(private val host: MainActivity) {
 
+    internal sealed interface TouchPhase {
+        data object Idle : TouchPhase
+        /** Gesture started on a floating window (`onPanel = false`) or a window-level panel (`onPanel = true`). */
+        data class WindowTouch(val onPanel: Boolean) : TouchPhase
+        /** Touch outside an awake card/window put it at rest: swallow the rest of that gesture (#98). */
+        data object RestingTouch : TouchPhase
+        /** Gesture started at rest on a covering card; may also have long-press armed for WEB/MAP. */
+        data class RestingCandidate(
+            val frame: MainActivity.SlotFrame,
+            val x: Float,
+            val y: Float,
+            val multi: Boolean = false,
+            val longPressArmed: Boolean = false,
+        ) : TouchPhase
+        /** Long-press armed on an awake/direct-touch WEB/MAP card, or menu opened (`taken = true`). */
+        data class LongPressArmed(
+            val frame: MainActivity.SlotFrame,
+            val x: Float,
+            val y: Float,
+            val taken: Boolean = false,
+        ) : TouchPhase
+    }
+
+    private var phase: TouchPhase = TouchPhase.Idle
+
     private val sleep = Runnable {
         if (host.awake?.shown == Card.WEB && host.webCard?.typing == true) host.awake?.let { setAwake(it) }
         else setAwake(null)
     }
-    /** Gesture started at rest on this card, followed up to its end. */
-    private var restFrame: MainActivity.SlotFrame? = null
-    private var restX = 0f
-    private var restY = 0f
-    private var restMulti = false
     /** First touch of a possible double tap, and the wake it delays. */
     private var tapFrame: MainActivity.SlotFrame? = null
     private var tapAt = 0L
@@ -38,23 +58,23 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
         tapFrame = null
     }
 
-    // Long press on the web app, at rest or awake (#98): a small menu with Back and the addresses of the edit mode.
-    private var pressFrame: MainActivity.SlotFrame? = null
-    private var pressX = 0f
-    private var pressY = 0f
-    /** The menu opened: the rest of the gesture goes nowhere. */
-    private var pressTaken = false
+    // Long press on the web app or map, at rest or awake (#98): a small menu with Back and the addresses of the edit mode.
     private val longPressed = Runnable {
-        val f = pressFrame ?: return@Runnable
-        pressFrame = null
-        if (f.shown != Card.WEB && f.shown != Card.MAP || CardsEditor.isOpen(host)) return@Runnable
-        pressTaken = true
+        val (f, x, y) = when (val p = phase) {
+            is TouchPhase.RestingCandidate -> if (p.longPressArmed) Triple(p.frame, p.x, p.y) else return@Runnable
+            is TouchPhase.LongPressArmed -> if (!p.taken) Triple(p.frame, p.x, p.y) else return@Runnable
+            else -> return@Runnable
+        }
+        if (f.shown != Card.WEB && f.shown != Card.MAP || CardsEditor.isOpen(host)) {
+            if (phase is TouchPhase.LongPressArmed) phase = TouchPhase.Idle
+            return@Runnable
+        }
+        phase = TouchPhase.LongPressArmed(f, x, y, taken = true)
         // At rest no tap must follow; awake, the page lets go of the touch it had
         tapFrame = null
         host.handler.removeCallbacks(wakeTapped)
-        restFrame = null
         val now = SystemClock.uptimeMillis()
-        MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, pressX, pressY, 0).also {
+        MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, x, y, 0).also {
             superDispatchRef?.invoke(it)
             it.recycle()
         }
@@ -64,12 +84,14 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
 
     private var superDispatchRef: ((MotionEvent) -> Boolean)? = null
 
-    /** A touch outside the page or app awake put it at rest: the rest of that gesture goes nowhere (#98). */
-    private var restingTouch = false
-    /** The gesture started on a window over home, or while one is moved: not for the cards under it. */
-    private var onWindow = false
-    /** The gesture started on a panel laid on the window itself, over home's layout: that panel's until its end. */
-    private var onWindowPanel = false
+    /** Clears all in-flight touch state and pending gesture timers (called on pause / leaving home). */
+    fun resetGestures() {
+        host.handler.removeCallbacks(longPressed)
+        host.handler.removeCallbacks(wakeTapped)
+        phase = TouchPhase.Idle
+        tapFrame = null
+        tapAt = 0L
+    }
 
     /** One finger in from the left or right edge: the phone's projection (MG4Link). */
     private val edgeSwipe by lazy { EdgeSwipe(host) }
@@ -133,37 +155,132 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
         return r.contains(ev.rawX.toInt(), ev.rawY.toInt())
     }
 
-    /** True while a long press opened the menu, up to the end of its gesture. */
-    private fun longPress(ev: MotionEvent): Boolean {
+    /**
+     * Handles long-press menu arming/consumption and resting-card gestures (swipe, tap-to-wake, double-tap).
+     * Returns true when this coordinator consumed the event (never forwarded to the underlying WebView/Map).
+     */
+    private fun handleCardTouch(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                pressTaken = false
                 host.handler.removeCallbacks(longPressed)
-                pressFrame = host.frames.values.firstOrNull { (it.shown == Card.WEB || it.shown == Card.MAP) && inBox(it, ev) }
-                pressX = ev.rawX
-                pressY = ev.rawY
-                if (pressFrame != null) host.handler.postDelayed(longPressed, ViewConfiguration.getLongPressTimeout().toLong())
+                // Awake: each touch keeps it awake
+                host.awake?.let { if (inBox(it, ev)) setAwake(it) }
+                val rest = host.frames.values
+                    .firstOrNull { covering(it) && it !== host.awake && inBox(it, ev) }
+                    ?.takeUnless { it.shown == Card.MAP && onMapButton(ev) }
+                if (rest != null) {
+                    val canLongPress = rest.shown == Card.WEB || rest.shown == Card.MAP
+                    phase = TouchPhase.RestingCandidate(rest, ev.rawX, ev.rawY, multi = false, longPressArmed = canLongPress)
+                    if (canLongPress) host.handler.postDelayed(longPressed, ViewConfiguration.getLongPressTimeout().toLong())
+                    return true
+                }
+                val press = host.frames.values.firstOrNull { (it.shown == Card.WEB || it.shown == Card.MAP) && inBox(it, ev) }
+                if (press != null) {
+                    phase = TouchPhase.LongPressArmed(press, ev.rawX, ev.rawY, taken = false)
+                    host.handler.postDelayed(longPressed, ViewConfiguration.getLongPressTimeout().toLong())
+                }
+                return false
             }
-            MotionEvent.ACTION_MOVE -> if (pressFrame != null) {
+            MotionEvent.ACTION_MOVE -> {
                 val slop = host.dp(16)
-                if (Math.abs(ev.rawX - pressX) > slop || Math.abs(ev.rawY - pressY) > slop) {
-                    pressFrame = null
-                    host.handler.removeCallbacks(longPressed)
+                when (val p = phase) {
+                    is TouchPhase.LongPressArmed -> {
+                        if (p.taken) return true
+                        if (Math.abs(ev.rawX - p.x) > slop || Math.abs(ev.rawY - p.y) > slop) {
+                            phase = TouchPhase.Idle
+                            host.handler.removeCallbacks(longPressed)
+                        }
+                        return false
+                    }
+                    is TouchPhase.RestingCandidate -> {
+                        if (p.longPressArmed && (Math.abs(ev.rawX - p.x) > slop || Math.abs(ev.rawY - p.y) > slop)) {
+                            phase = p.copy(longPressArmed = false)
+                            host.handler.removeCallbacks(longPressed)
+                        }
+                        return true
+                    }
+                    else -> return false
                 }
             }
-            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                pressFrame = null
+            MotionEvent.ACTION_POINTER_DOWN -> {
                 host.handler.removeCallbacks(longPressed)
+                return when (val p = phase) {
+                    is TouchPhase.LongPressArmed -> {
+                        if (p.taken) true
+                        else { phase = TouchPhase.Idle; false }
+                    }
+                    is TouchPhase.RestingCandidate -> {
+                        phase = p.copy(multi = true, longPressArmed = false)
+                        true
+                    }
+                    else -> false
+                }
             }
-        }
-        return pressTaken.also {
-            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) pressTaken = false
+            MotionEvent.ACTION_UP -> {
+                host.handler.removeCallbacks(longPressed)
+                when (val p = phase) {
+                    is TouchPhase.LongPressArmed -> {
+                        phase = TouchPhase.Idle
+                        return p.taken
+                    }
+                    is TouchPhase.RestingCandidate -> {
+                        phase = TouchPhase.Idle
+                        if (p.multi) return true
+                        val f = p.frame
+                        val dx = ev.rawX - p.x
+                        val dy = ev.rawY - p.y
+                        val slop = host.dp(24)
+                        // As on the other cards: left or up = next card, right or down = previous
+                        if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
+                            tapFrame = null
+                            host.handler.removeCallbacks(wakeTapped)
+                            val dir = if (Math.abs(dx) > Math.abs(dy)) (if (dx < 0) 1 else -1) else (if (dy < 0) 1 else -1)
+                            if (f.cards.size >= 2 && !host.floatHost.isFullscreen) host.swipeSlot(f, dir)
+                        } else if (Math.abs(dx) < slop && Math.abs(dy) < slop) {
+                            if (tapFrame === f && ev.eventTime - tapAt < ViewConfiguration.getDoubleTapTimeout()) {
+                                tapFrame = null
+                                host.handler.removeCallbacks(wakeTapped)
+                                // Web app: detached over home instead, if chosen in the edit mode
+                                if (f.shown == Card.WEB && host.floatWeb != null) host.detachWeb()
+                                else if (f.shown == Card.MAP && host.floatMap != null) host.detachMap()
+                                else host.setMapFullscreen(!host.floatHost.isFullscreen, web = f.shown == Card.WEB)
+                            } else {
+                                tapFrame = f
+                                tapAt = ev.eventTime
+                                host.handler.removeCallbacks(wakeTapped)
+                                host.handler.postDelayed(wakeTapped, ViewConfiguration.getDoubleTapTimeout().toLong())
+                            }
+                        }
+                        return true
+                    }
+                    else -> return false
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                host.handler.removeCallbacks(longPressed)
+                return when (val p = phase) {
+                    is TouchPhase.LongPressArmed -> {
+                        phase = TouchPhase.Idle
+                        p.taken
+                    }
+                    is TouchPhase.RestingCandidate -> {
+                        phase = TouchPhase.Idle
+                        true
+                    }
+                    else -> false
+                }
+            }
+            else -> return when (val p = phase) {
+                is TouchPhase.LongPressArmed -> p.taken
+                is TouchPhase.RestingCandidate -> true
+                else -> false
+            }
         }
     }
 
     /**
      * One finger moves the map while it is awake, in full screen or in its window over home; at rest its
-     * touches are taken by [restTouch] (swipe between cards, a touch wakes it).
+     * touches are taken by [handleCardTouch] (swipe between cards, a touch wakes it).
      */
     fun syncMapPan() {
         host.mapCard.oneFingerPan = host.frameOf(Card.MAP)?.let(::directTouch) == true ||
@@ -180,54 +297,6 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
         return r.contains(ev.rawX.toInt(), ev.rawY.toInt())
     }
 
-    /** Touches on a page, an app or the map at rest: true when taken here, the page seeing none of them. */
-    private fun restTouch(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-            restFrame = host.frames.values
-                .firstOrNull { covering(it) && it !== host.awake && inBox(it, ev) }
-                ?.takeUnless { it.shown == Card.MAP && onMapButton(ev) }
-            restX = ev.rawX
-            restY = ev.rawY
-            restMulti = false
-            // Awake: each touch keeps it awake
-            host.awake?.let { if (inBox(it, ev)) setAwake(it) }
-        }
-        val f = restFrame ?: return false
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_POINTER_DOWN -> restMulti = true
-            MotionEvent.ACTION_UP -> {
-                restFrame = null
-                if (restMulti) return true
-                val dx = ev.rawX - restX
-                val dy = ev.rawY - restY
-                val slop = host.dp(24)
-                // As on the other cards: left or up = next card, right or down = previous
-                if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
-                    tapFrame = null
-                    host.handler.removeCallbacks(wakeTapped)
-                    val dir = if (Math.abs(dx) > Math.abs(dy)) (if (dx < 0) 1 else -1) else (if (dy < 0) 1 else -1)
-                    if (f.cards.size >= 2 && !host.floatHost.isFullscreen) host.swipeSlot(f, dir)
-                } else if (Math.abs(dx) < slop && Math.abs(dy) < slop) {
-                    if (tapFrame === f && ev.eventTime - tapAt < ViewConfiguration.getDoubleTapTimeout()) {
-                        tapFrame = null
-                        host.handler.removeCallbacks(wakeTapped)
-                        // Web app: detached over home instead, if chosen in the edit mode
-                        if (f.shown == Card.WEB && host.floatWeb != null) host.detachWeb()
-                        else if (f.shown == Card.MAP && host.floatMap != null) host.detachMap()
-                        else host.setMapFullscreen(!host.floatHost.isFullscreen, web = f.shown == Card.WEB)
-                    } else {
-                        tapFrame = f
-                        tapAt = ev.eventTime
-                        host.handler.removeCallbacks(wakeTapped)
-                        host.handler.postDelayed(wakeTapped, ViewConfiguration.getDoubleTapTimeout().toLong())
-                    }
-                }
-            }
-            MotionEvent.ACTION_CANCEL -> restFrame = null
-        }
-        return true
-    }
-
     /**
      * A touch anywhere outside the web page or the app awake (in its card, or its window over home) puts it at rest at
      * once (#98), instead of waiting for the time set. That touch does nothing else: what is under it is not pressed,
@@ -235,7 +304,6 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
      */
     private fun outsideRest(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-            restingTouch = false
             if (host.webCard?.typing == true) return false
             val awakeWindows = listOfNotNull(host.floatWeb, host.floatMap).filter { it.floating && it.awake && !it.moving }
             val windows = awakeWindows.filterNot { it.holds(ev) }
@@ -245,10 +313,14 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
             if (docked != null) setAwake(null)
             Log.i("Rest", "touch outside: at rest")
             // On the other page or app awake: that touch is its own, it goes on to it
-            restingTouch = awakeWindows.none { it.holds(ev) } && host.awake?.let { inBox(it, ev) } != true
+            if (awakeWindows.none { it.holds(ev) } && host.awake?.let { inBox(it, ev) } != true) {
+                phase = TouchPhase.RestingTouch
+                return true
+            }
+            return false
         }
-        if (!restingTouch) return false
-        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) restingTouch = false
+        if (phase != TouchPhase.RestingTouch) return false
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) phase = TouchPhase.Idle
         return true
     }
 
@@ -291,20 +363,21 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
             if (edgeSwipe.onTouch(ev, host.window.decorView.width) { superDispatch(it) }) return true
             return superDispatch(ev)
         }
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onWindowPanel = windowPanelAt(ev)
-        if (onWindowPanel || panelOver() || ShortcutsPanel.covers(host)) {
-            // The card gestures under it end there
-            if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-                pressFrame = null
-                host.handler.removeCallbacks(longPressed)
-                restFrame = null
-            }
+        val ended = ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            host.handler.removeCallbacks(longPressed)
+            phase = if (windowPanelAt(ev)) TouchPhase.WindowTouch(onPanel = true) else TouchPhase.Idle
+        }
+        if (phase == TouchPhase.WindowTouch(onPanel = true) || panelOver() || ShortcutsPanel.covers(host)) {
+            if (ended && phase == TouchPhase.WindowTouch(onPanel = true)) phase = TouchPhase.Idle
             return superDispatch(ev)
         }
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-            onWindow = listOfNotNull(host.floatWeb, host.floatMap).any { it.floating && (it.moving || it.holds(ev)) }
-        }
         if (!CardsEditor.isOpen(host) && outsideRest(ev)) return true
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN &&
+            listOfNotNull(host.floatWeb, host.floatMap).any { it.floating && (it.moving || it.holds(ev)) }
+        ) {
+            phase = TouchPhase.WindowTouch(onPanel = false)
+        }
         // The windows over home (web app, map): at rest their gestures, awake straight to their page; the front one first
         if (!CardsEditor.isOpen(host)) {
             val ordered = if (host.floatHost.webInFront) listOfNotNull(host.floatWeb, host.floatMap)
@@ -317,9 +390,11 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
         if (edgeSwipe.onTouch(ev, host.window.decorView.width) { superDispatch(it) }) return true
         if (!host.simpleMode && !CardsEditor.isOpen(host) && pinchToEdit.onTouch(ev) { superDispatch(it) }) return true
         // A window over home moved (its OK) or touched: the card at rest under it takes none of that gesture
-        if (onWindow) return superDispatch(ev)
-        if (!CardsEditor.isOpen(host) && longPress(ev)) return true
-        if (!CardsEditor.isOpen(host) && restTouch(ev)) return true
+        if (phase == TouchPhase.WindowTouch(onPanel = false)) {
+            if (ended) phase = TouchPhase.Idle
+            return superDispatch(ev)
+        }
+        if (!CardsEditor.isOpen(host) && handleCardTouch(ev)) return true
         return superDispatch(ev)
     }
 }
