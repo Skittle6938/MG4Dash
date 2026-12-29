@@ -64,6 +64,15 @@ class UninstallAndClimateTest {
         assertFalse(f.log.any { it == "remove app.mg4dash" || it == "remove app.mg4dash.rescue" })
     }
 
+    @Test fun bridgeRemovalFailingStopsBeforeRescueAndDash() {
+        val withBridge = all + "com.saicmotor.radio"
+        val f = Fake(installed = withBridge, failing = setOf("com.saicmotor.radio"))
+        val r = Uninstaller.uninstallDash(f, "app.mg4dash") { listOf("com.saicmotor.radio") }
+        assertEquals(Step.BRIDGE, r.failed)
+        assertFalse("Rescue must not be removed if bridge failed", f.log.contains("remove app.mg4dash.rescue"))
+        assertFalse("Dash must not be removed if bridge failed", f.log.contains("remove app.mg4dash"))
+    }
+
     @Test fun settingsClearedIncludeTheTrialsAndThePopupDelay() {
         assertTrue("mg4dash_stock_radio_off" in Uninstaller.SETTINGS_KEYS)
         assertFalse("Radio Dash's own", "radiodash_stock_takeover" in Uninstaller.SETTINGS_KEYS)

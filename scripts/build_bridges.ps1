@@ -17,7 +17,7 @@ $androidJar = "$sdk\platforms\android-28\android.jar"
 $shared = Join-Path $root "app\src\main\java\app\mg4dash\radio\bridge"
 $work = Join-Path $root "build\bridges"
 $out = Join-Path $root "app\src\car\assets\bridge"
-$a9Ver = 3
+$a9Ver = 4
 $pVer = 4
 
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }

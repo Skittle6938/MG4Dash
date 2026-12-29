@@ -184,51 +184,68 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         this.listener = listener
         audioManager = resolveAudioManager()
         try {
-            @Suppress("WrongConstant")
-            val rm = appContext.getSystemService("broadcastradio") as? RadioManager
-            radioManager = rm
-            if (rm == null) {
-                Log.w(TAG, "RadioManager unavailable")
+            if (!initRadioManagerAndModules()) {
+                scheduleReopen()
                 return
             }
-            val list = ArrayList<RadioManager.ModuleProperties>()
-            rm.listModules(list)
-            modules = list
-            for (m in list) {
-                val bands = m.bands ?: continue
-                for (b in bands) {
-                    if (b == null) continue
-                    if (fmDesc == null && b.type == RadioBands.FM && b is RadioManager.FmBandDescriptor) {
-                        fmDesc = b
-                    } else if (amDesc == null && b.type == RadioBands.AM && b is RadioManager.AmBandDescriptor) {
-                        amDesc = b
-                    }
-                }
-            }
-            fmDesc?.let {
-                fmConfig = RadioManager.FmBandConfig.Builder(it).setStereo(true).setRds(true).build()
-            }
-            amDesc?.let {
-                amConfig = RadioManager.AmBandConfig.Builder(it).setStereo(true).build()
-            }
-            val fmLower = try { fmDesc?.lowerLimit ?: 0 } catch (_: Throwable) { 0 }
-            val tunerType = readCarConfigTunerType()
-            // On SAIC A9: tunerType == 1 is the single-chip HAL 2.0 "DSP" FM/AM-only tuner (e.g. SWI173).
-            // Never open DAB+ on tunerType == 1. Dual/DAB tuners (SWI69: tunerType != 1) take 10 kHz FM steps.
-            dspTuner = (tunerType == 1)
-            dabExpected = tunerType != null && tunerType != 1
-            fmUses10Khz = (fmLower in 6_400..20_000) || dabExpected
-            dabAvailable = !dspTuner
-            dabOpenRetries = 0
-            dabReopenBackoffMs = 500L
-            dabRetryScheduled = false
             val rt = ensureAnalogTuner()
             val dt = if (dspTuner) null else ensureDabTuner(allowRetry = true)
             if (rt == null) scheduleReopen()
-            Log.i(TAG, "CarRadioTunerBackend initialized (modules=${modules.size}, analog=${rt != null}, dab=${dt != null}, dsp=$dspTuner, tunerType=$tunerType, fmLower=$fmLower, fm10k=$fmUses10Khz)")
+            Log.i(TAG, "CarRadioTunerBackend initialized (modules=${modules.size}, analog=${rt != null}, dab=${dt != null}, dsp=$dspTuner, fm10k=$fmUses10Khz)")
         } catch (t: Throwable) {
             Log.w(TAG, "start failed: ${t.message}")
+            scheduleReopen()
         }
+    }
+
+    private fun initRadioManagerAndModules(): Boolean {
+        @Suppress("WrongConstant")
+        val rm = appContext.getSystemService("broadcastradio") as? RadioManager
+        radioManager = rm
+        if (rm == null) {
+            Log.w(TAG, "RadioManager unavailable (will retry)")
+            return false
+        }
+        val list = ArrayList<RadioManager.ModuleProperties>()
+        rm.listModules(list)
+        modules = list
+        if (list.isEmpty()) {
+            Log.w(TAG, "RadioManager listModules empty (will retry)")
+            return false
+        }
+        fmDesc = null
+        amDesc = null
+        fmConfig = null
+        amConfig = null
+        for (m in list) {
+            val bands = m.bands ?: continue
+            for (b in bands) {
+                if (b == null) continue
+                if (fmDesc == null && b.type == RadioBands.FM && b is RadioManager.FmBandDescriptor) {
+                    fmDesc = b
+                } else if (amDesc == null && b.type == RadioBands.AM && b is RadioManager.AmBandDescriptor) {
+                    amDesc = b
+                }
+            }
+        }
+        fmDesc?.let {
+            fmConfig = RadioManager.FmBandConfig.Builder(it).setStereo(true).setRds(true).build()
+        }
+        amDesc?.let {
+            amConfig = RadioManager.AmBandConfig.Builder(it).setStereo(true).build()
+        }
+        val fmLower = try { fmDesc?.lowerLimit ?: 0 } catch (_: Throwable) { 0 }
+        val tunerType = readCarConfigTunerType()
+        // On SAIC A9: tunerType == 1 is the single-chip HAL 2.0 "DSP" FM/AM-only tuner (e.g. SWI173).
+        // Never open DAB+ on tunerType == 1. Dual/DAB tuners (SWI69: tunerType != 1) take 10 kHz FM steps.
+        dspTuner = (tunerType == 1)
+        dabExpected = tunerType != null && tunerType != 1
+        fmUses10Khz = (fmLower in 6_400..20_000) || dabExpected
+        dabAvailable = !dspTuner
+        dabOpenRetries = 0
+        dabReopenBackoffMs = 500L
+        dabRetryScheduled = false
+        return true
     }
 
     /**
@@ -281,7 +298,9 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         val rm = radioManager ?: return null
         val mod = modules.firstOrNull() ?: return null
         return try {
-            val t = rm.openTuner(mod.id, fmConfig, true, tunerCallback, main)
+            // Pass null config at open time so opening the tuner never forces FM configuration while on DAB+/AM;
+            // openBand() applies fmConfig / amConfig explicitly when switching to FM or AM.
+            val t = rm.openTuner(mod.id, null, true, tunerCallback, main)
             radioTuner = t
             t
         } catch (t: Throwable) {
@@ -370,12 +389,21 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
 
     private var reopenBackoffMs = 2_000L
     private val reopenTask = Runnable {
-        if (listener == null || radioManager == null) return@Runnable
-        Log.i(TAG, "Reopening BroadcastRadio tuner after HAL error")
+        if (listener == null) return@Runnable
+        Log.i(TAG, "Reopening BroadcastRadio tuner after HAL error / cold boot")
         try { radioTuner?.close() } catch (_: Throwable) {}
         radioTuner = null
         try { dabTuner?.close() } catch (_: Throwable) {}
         dabTuner = null
+        if (radioManager == null || modules.isEmpty()) {
+            val ok = try { initRadioManagerAndModules() } catch (t: Throwable) {
+                Log.w(TAG, "reopen initRadioManager failed: ${t.message}"); false
+            }
+            if (!ok) {
+                scheduleReopen()
+                return@Runnable
+            }
+        }
         dabOpenRetries = 0
         dabReopenBackoffMs = 500L
         val rt = ensureAnalogTuner()
@@ -431,11 +459,25 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         val halFreq = if (band == RadioBands.FM && fmUses10Khz && frequencyKhz >= 64_000) frequencyKhz / 10 else frequencyKhz
         Log.i(TAG, "tuneAnalog(band=$band, khz=$frequencyKhz, halFreq=$halFreq)")
         try {
-            // Stock SAIC RadioStationManager passes BAND_INVALID (-1) so 10 kHz FM steps are accepted.
+            // Explicitly set PROGRAM_TYPE_FM (2) for FM so 10 kHz FM values (< 50_000, e.g. 8750..10800 on
+            // SWI69 / _P) are never misclassified as PROGRAM_TYPE_AM by ProgramSelector.createAmFmSelector(BAND_INVALID).
             val sel = try {
-                ProgramSelector.createAmFmSelector(RadioManager.BAND_INVALID, halFreq)
-            } catch (_: IllegalArgumentException) {
-                ProgramSelector.createAmFmSelector(selectorBand, frequencyKhz)
+                if (band == RadioBands.FM) {
+                    ProgramSelector(
+                        ProgramSelector.PROGRAM_TYPE_FM,
+                        ProgramSelector.Identifier(ProgramSelector.IDENTIFIER_TYPE_AMFM_FREQUENCY, halFreq.toLong()),
+                        null,
+                        null,
+                    )
+                } else {
+                    ProgramSelector.createAmFmSelector(RadioManager.BAND_AM, halFreq)
+                }
+            } catch (_: Throwable) {
+                try {
+                    ProgramSelector.createAmFmSelector(RadioManager.BAND_INVALID, halFreq)
+                } catch (_: IllegalArgumentException) {
+                    ProgramSelector.createAmFmSelector(selectorBand, frequencyKhz)
+                }
             }
             rt.tune(sel)
         } catch (t: Throwable) {

@@ -198,6 +198,12 @@ object LegacyRadioImporter {
                 (map["radio_channel_am"] as? Int)?.let { khz ->
                     if (khz in 520..1_710) { store.amChannelKhz = khz; prefsCount++ }
                 }
+                (map["radio_dab_station"] as? String)?.takeIf { it.isNotBlank() }?.let { rawJson ->
+                    parseDabStationJson(rawJson)?.let { st ->
+                        if (store.getCurrentDab() == null) store.setCurrentDab(st)
+                        prefsCount++
+                    }
+                }
             }
         }
         val rdsXml = File(spDir, "RADIO_RDS_INFO.xml")
@@ -219,11 +225,17 @@ object LegacyRadioImporter {
                 val (map, xmlErr) = parseSharedPrefsXmlChecked(dashXml)
                 if (xmlErr) anyError = true
                 val ed = store.prefs.edit()
+                var fmFoundRaw = ""
+                var amFoundRaw = ""
                 for ((k, v) in map) {
                     if (k.contains("cluster", ignoreCase = true)) continue
                     when (v) {
                         is Boolean -> {
-                            if (k == "rd_fav_only") store.favOnly = v else ed.putBoolean(k, v)
+                            when (k) {
+                                "rd_fav_only" -> store.favOnly = v
+                                "rd_bridge_on" -> if (!v) BridgeInstall.restoreOnPref(context, false)
+                                else -> ed.putBoolean(k, v)
+                            }
                             prefsCount++
                         }
                         is Int -> { ed.putInt(k, v); prefsCount++ }
@@ -231,24 +243,74 @@ object LegacyRadioImporter {
                         is String -> {
                             if (k.startsWith("rd_fm_name_") || k.startsWith("rd_am_name_") ||
                                 k.startsWith("rd_fav_order_") || k.startsWith("rd_fav_dab_") ||
-                                k.startsWith("rd_fm_pi") || k.startsWith("rd_pi_")) {
+                                k.startsWith("rd_fav_pi_") || k.startsWith("rd_fav_at_") ||
+                                k.startsWith("rd_fm_pi") || k.startsWith("rd_pi_") ||
+                                k == "rd_fm_found" || k == "rd_am_found" ||
+                                k == "rd_fm_hidden" || k == "rd_am_hidden") {
                                 ed.putString(k, v)
+                                if (k == "rd_fm_found") fmFoundRaw = v
+                                if (k == "rd_am_found") amFoundRaw = v
                                 prefsCount++
                             }
                         }
                     }
                 }
                 ed.commit()
+                if (fmFoundRaw.isNotBlank()) {
+                    val hiddenFm = store.hiddenChannels(RadioBands.FM)
+                    val favFm = store.getFavorites(RadioBands.FM).map { it.channelNumber }.toSet()
+                    val merged = LinkedHashMap<Int, RadioStation>()
+                    for (st in store.getPreScanned(RadioBands.FM)) {
+                        if (st.channelNumber !in hiddenFm || st.channelNumber in favFm) merged[st.channelNumber] = st
+                    }
+                    for (khz in parseFoundKhz(fmFoundRaw, 64_000..RadioBands.FM_MAX_KHZ)) {
+                        if (khz !in hiddenFm || khz in favFm) {
+                            merged.putIfAbsent(khz, RadioStation(khz, 0, RadioBands.FM, store.fmName(khz)))
+                        }
+                    }
+                    if (merged.isNotEmpty()) {
+                        store.replacePreScanned(RadioBands.FM, merged.values.sortedBy { it.channelNumber })
+                        preScanned = maxOf(preScanned, merged.size)
+                    }
+                }
+                if (amFoundRaw.isNotBlank()) {
+                    val hiddenAm = store.hiddenChannels(RadioBands.AM)
+                    val favAm = store.getFavorites(RadioBands.AM).map { it.channelNumber }.toSet()
+                    val merged = LinkedHashMap<Int, RadioStation>()
+                    for (st in store.getPreScanned(RadioBands.AM)) {
+                        if (st.channelNumber !in hiddenAm || st.channelNumber in favAm) merged[st.channelNumber] = st
+                    }
+                    for (khz in parseFoundKhz(amFoundRaw, RadioBands.AM_MIN_KHZ..RadioBands.AM_MAX_KHZ)) {
+                        if (khz !in hiddenAm || khz in favAm) {
+                            merged.putIfAbsent(khz, RadioStation(khz, 0, RadioBands.AM, store.amName(khz)))
+                        }
+                    }
+                    if (merged.isNotEmpty()) {
+                        store.replacePreScanned(RadioBands.AM, merged.values.sortedBy { it.channelNumber })
+                        preScanned += merged.size
+                    }
+                }
             }
         }
 
-        // FM logo files (MG4Radio stores them in files/fm_logos/<CC>_<PI>.png + index)
+        // FM logo files (MG4Radio stores images in files/fm_logos/<CC>_<PI>.png + text files index/names/seen)
         val srcLogos = File(legacyDir, "files/fm_logos").takeIf { it.isDirectory && it.canRead() }
             ?: File(legacyDir, "cache/fm_logos")
         val dstLogos = File(context.filesDir, "fm_logos")
         if (srcLogos.isDirectory && srcLogos.canRead()) {
             dstLogos.mkdirs()
-            val piEntries = ArrayList<String>()
+            val mergedPi = LinkedHashMap<Int, String>()
+            val existingPi = store.prefs.getString("rd_fm_pi_map", "").orEmpty()
+            if (existingPi.isNotBlank()) {
+                for (entry in existingPi.split(',')) {
+                    val parts = entry.split('=', limit = 2)
+                    val khz = parts.getOrNull(0)?.trim()?.toIntOrNull()
+                    val hex = parts.getOrNull(1)?.trim()?.uppercase()
+                    if (khz != null && khz > 0 && hex != null && hex.length == 4 && hex.toIntOrNull(16) != null) {
+                        mergedPi[khz] = hex
+                    }
+                }
+            }
             val indexFile = File(srcLogos, "index")
             if (indexFile.isFile && indexFile.canRead()) {
                 try {
@@ -260,19 +322,40 @@ object LegacyRadioImporter {
                             val khz = parts[0].trim().toIntOrNull()
                             val piHex = parts[1].trim().substringAfterLast('_').uppercase()
                             if (khz != null && khz > 0 && piHex.length == 4 && piHex.toIntOrNull(16) != null) {
-                                piEntries.add("$khz=$piHex")
+                                mergedPi.putIfAbsent(khz, piHex)
                             }
                         }
                     }
-                    if (piEntries.isNotEmpty()) {
-                        store.prefs.edit().putString("rd_fm_pi_map", piEntries.joinToString(",")).commit()
+                    if (mergedPi.isNotEmpty()) {
+                        val serialized = mergedPi.entries.joinToString(",") { "${it.key}=${it.value}" }
+                        store.prefs.edit().putString("rd_fm_pi_map", serialized).commit()
                     }
                 } catch (_: Exception) {}
             }
+            // Copy MG4Radio's text metadata files (`names`, `seen`) when present as files
+            for (metaName in listOf("names", "seen")) {
+                val meta = File(srcLogos, metaName)
+                if (meta.isFile && meta.canRead()) {
+                    runCatching {
+                        val out = File(dstLogos, metaName)
+                        if (!out.exists()) meta.copyTo(out, overwrite = false)
+                    }
+                }
+            }
+            val countryPrefix = app.mg4dash.system.FmCountry.resolved(context)
             srcLogos.listFiles()?.forEach { f ->
-                if (f.isFile && f.canRead() && (f.name.endsWith(".png", true) || f.name.endsWith(".jpg", true) || f.name.endsWith(".webp", true))) {
+                if (f.isFile && f.canRead() && !f.name.endsWith(".tmp") &&
+                    (f.name.endsWith(".png", true) || f.name.endsWith(".jpg", true) ||
+                        f.name.endsWith(".webp", true) || f.name.endsWith(".svg", true))) {
                     try {
-                        val out = File(dstLogos, f.name)
+                        val base = f.name
+                        val dot = base.lastIndexOf('.')
+                        val stem = if (dot > 0) base.substring(0, dot) else base
+                        val targetName = if ('_' !in stem && stem.length == 4 && stem.toIntOrNull(16) != null &&
+                            countryPrefix.length == 2) {
+                            "${countryPrefix.uppercase()}_${stem.uppercase()}${base.substring(dot)}"
+                        } else base
+                        val out = File(dstLogos, targetName)
                         if (!out.exists()) {
                             f.copyTo(out, overwrite = false)
                             fmLogos++
@@ -666,6 +749,48 @@ object LegacyRadioImporter {
 
     private fun charsToString(arr: CharArray?): String =
         arr?.let { String(it).substringBefore('\u0000').trim() }.orEmpty()
+
+    /**
+     * Parses `radio_dab_station` JSON from `com.saicmotor.radio.RadioStorage.xml`.
+     * Stock SAIC `RadioDabStation` uses `m`-prefixed Gson fields (`mServiceId`, `mServiceName`, …);
+     * also supports camelCase and snake_case fallbacks.
+     */
+    internal fun parseDabStationJson(raw: String): DabStation? = try {
+        val o = org.json.JSONObject(raw)
+        fun optLongAny(vararg keys: String): Long {
+            for (k in keys) if (o.has(k) && !o.isNull(k)) return o.optLong(k, 0L)
+            return 0L
+        }
+        fun optIntAny(def: Int, vararg keys: String): Int {
+            for (k in keys) if (o.has(k) && !o.isNull(k)) return o.optInt(k, def)
+            return def
+        }
+        fun optStrAny(vararg keys: String): String {
+            for (k in keys) if (o.has(k) && !o.isNull(k)) return o.optString(k, "").trim()
+            return ""
+        }
+        val sid = optLongAny("mServiceId", "serviceId", "service_id")
+        if (sid <= 0L) null
+        else DabStation(
+            pty = optIntAny(0, "mPty", "pty"),
+            serviceName = optStrAny("mServiceName", "serviceName", "service_name"),
+            serviceId = sid,
+            ensembleName = optStrAny("mEnsembleName", "ensembleName", "ensemble_name"),
+            ensembleId = optIntAny(0, "mEnsembleId", "ensembleId", "ensemble_id"),
+            frequencyIndex = optIntAny(0, "mFrequencyIndex", "frequencyIndex", "frequency_index"),
+            type = optIntAny(1, "mType", "type"),
+            frequencyChannel = optIntAny(0, "mFrequencyChannel", "frequencyChannel", "frequency_channel"),
+        )
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun parseFoundKhz(raw: String, range: IntRange): List<Int> =
+        raw.split(',', ';', ' ')
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in range }
+            .distinct()
+            .sorted()
 
     private fun tableExists(db: SQLiteDatabase, name: String): Boolean =
         db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?", arrayOf(name))

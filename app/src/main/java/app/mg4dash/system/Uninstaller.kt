@@ -29,7 +29,7 @@ object Uninstaller {
         fun clearSettings()
     }
 
-    enum class Step { HOME, OVERLAY, WEB, SETTINGS, RESCUE, DASH }
+    enum class Step { HOME, BRIDGE, OVERLAY, WEB, SETTINGS, RESCUE, DASH }
 
     /**
      * What removing a package does: an update of a system app (MG4Radio on SWI69, MG4Link) is removed and the car's own
@@ -86,10 +86,11 @@ object Uninstaller {
         val done = ArrayList<Step>()
         fun step(s: Step, ok: Boolean): Boolean { if (ok) done += s else Log.w(TAG, "stopped at $s"); return ok }
         if (!step(Step.HOME, ops.stockHomeBack())) return Result(done, Step.HOME)
-        // Remove any installed A9 or _P radio bridge updates so the car's own radio comes back cleanly
+        // Remove any installed A9 or _P radio bridge updates so the car's own radio comes back cleanly.
+        // Stop immediately on failure so MG4Dash + Rescue stay intact and never leave an orphan bridge behind.
         val bridges = bridge()
         if (bridges.isNotEmpty()) runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
-        for (b in bridges) if (ops.installed(b) && !ops.remove(b)) Log.w(TAG, "removing bridge $b failed")
+        for (b in bridges) if (ops.installed(b) && !step(Step.BRIDGE, ops.remove(b))) return Result(done, Step.BRIDGE)
         // Its SystemUI overlays: the fog light one, and the climate popup's (its bottom line tells presses nothing handles any more)
         for (pkg in OVERLAYS) if (ops.installed(pkg) && !step(Step.OVERLAY, ops.remove(pkg))) return Result(done, Step.OVERLAY)
         if (ops.installed(WebViewer.PKG) && !step(Step.WEB, ops.remove(WebViewer.PKG))) return Result(done, Step.WEB)

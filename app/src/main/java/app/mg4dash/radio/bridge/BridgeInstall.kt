@@ -42,7 +42,7 @@ object BridgeInstall {
     const val P_BRIDGE_PREFIX = "radiodash-bridge-"
     const val P_SHORTCUT_PREFIX = "radiodash-shortcut-"
 
-    const val BUNDLED_A9_VERSION = 3
+    const val BUNDLED_A9_VERSION = 4
     const val BUNDLED_P_VERSION = 4
 
     private const val LEGACY_INTEGRATED_KEY = "mg4dash_radio_integrated"
@@ -131,7 +131,8 @@ object BridgeInstall {
             return if (a9FactoryCode == 2L && a9SameKey) CAR_A9 else CAR_UNKNOWN
         }
         if (hasPScreen && pFunctions < 0) return CAR_UNREADABLE
-        if (!hasPScreen || pDiff != null) return CAR_NONE
+        if (!hasPScreen) return CAR_NONE
+        if (pDiff != null) return CAR_UNKNOWN
         if (pFunctions == BridgeTable.SWI68_FUNCTIONS && pSharedUid == null) return CAR_SWI68
         if (pFunctions == BridgeTable.SWI133_FUNCTIONS && pSharedUid == "android.uid.system") return CAR_SWI133
         return CAR_UNKNOWN
@@ -311,13 +312,19 @@ object BridgeInstall {
             }
             val failures = failuresFor(p, bundledVer)
             val maintSuspended = p.getBoolean(KEY_MAINT_SUSPENDED, false)
-            // If user manually uninstalled the bridge from Android Settings, forget instead of force-reinstalling.
+            // If user manually uninstalled the bridge (or either APK of the _P pair) from Android Settings,
+            // respect the removal: clean up any remaining sibling APK and turn the switch off instead of re-installing.
             // Never misclassify our own temporary removal during maintenance mode as a manual uninstall.
-            if (on && !neutral && !maintSuspended && prevInstalled > 0 && bridgeVer < 0 && shortcutVer < 0 &&
-                (car == CAR_A9 || car == CAR_SWI68 || car == CAR_SWI133)) {
-                Log.i(TAG, "check($why): bridge removed externally, turning switch off")
-                p.edit().putBoolean(KEY_ON, false).putInt(KEY_INSTALLED, 0).remove(KEY_FAILURES).apply()
+            val externallyRemoved = when (car) {
+                CAR_A9 -> bridgeVer < 0
+                CAR_SWI68, CAR_SWI133 -> bridgeVer < 0 || shortcutVer < 0
+                else -> false
+            }
+            if (on && !neutral && !maintSuspended && prevInstalled > 0 && externallyRemoved) {
+                Log.i(TAG, "check($why): bridge removed externally (b=$bridgeVer s=$shortcutVer), turning switch off")
                 runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
+                for (pkg in anyBridgePackages(c)) uninstall(c, pkg)
+                p.edit().putBoolean(KEY_ON, false).putInt(KEY_INSTALLED, 0).remove(KEY_FAILURES).commit()
                 return
             }
             val action = decide(car, on, neutral, bridgeVer, shortcutVer, bundledVer, failures)
@@ -326,6 +333,7 @@ object BridgeInstall {
                 DO_INSTALL -> {
                     installing = true
                     runCatching { app.mg4dash.radio.RadioEngine.publishBridgeProgress() }
+                    var abortedEarly = false
                     val err = try {
                         val store = app.mg4dash.radio.store.RadioStore.get(c)
                         // Import legacy standalone MG4Radio data synchronously BEFORE replacing/removing
@@ -354,23 +362,30 @@ object BridgeInstall {
                                 }
                             }
                         }
-                        if (app.mg4dash.system.Maintenance.on(c)) return
-                        preInstallErr ?: when (car) {
-                            CAR_A9 -> installAsset(c, A9_ASSET, A9_PKG)
-                            CAR_SWI68 -> {
-                                val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI68_ASSET, P_SERVICE) else null
-                                e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                        if (app.mg4dash.system.Maintenance.on(c) || !isOn(c)) {
+                            abortedEarly = true
+                            null
+                        } else {
+                            preInstallErr ?: when (car) {
+                                CAR_A9 -> installAsset(c, A9_ASSET, A9_PKG)
+                                CAR_SWI68 -> {
+                                    val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI68_ASSET, P_SERVICE) else null
+                                    e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                                }
+                                CAR_SWI133 -> {
+                                    val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI133_ASSET, P_SERVICE) else null
+                                    e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                                }
+                                else -> "unsupported"
                             }
-                            CAR_SWI133 -> {
-                                val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI133_ASSET, P_SERVICE) else null
-                                e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
-                            }
-                            else -> "unsupported"
                         }
                     } finally {
                         installing = false
                     }
-                    if (app.mg4dash.system.Maintenance.on(c)) return
+                    if (abortedEarly || app.mg4dash.system.Maintenance.on(c)) {
+                        runCatching { app.mg4dash.radio.RadioEngine.publishBridgeProgress() }
+                        return
+                    }
                     if (err == null) {
                         p.edit()
                             .putInt(KEY_INSTALLED, bundledVer)
@@ -380,6 +395,11 @@ object BridgeInstall {
                             .commit()
                         Log.i(TAG, "bridge installed (car=$car, ver=$bundledVer); activating integrated tuner")
                         runCatching { app.mg4dash.radio.RadioEngine.syncBridgeState(c) }
+                        if (car == CAR_A9) {
+                            Thread({
+                                runCatching { app.mg4dash.system.OldProcess.restartRadio(c, killRadio = false) }
+                            }, "mg4-radio-launcher-rebind").apply { isDaemon = true }.start()
+                        }
                     } else {
                         p.edit().putString(KEY_FAILURES, "$bundledVer|${failures + 1}").commit()
                         Log.w(TAG, "bridge install failed ($err)")
@@ -393,10 +413,16 @@ object BridgeInstall {
                 }
                 DO_REMOVE -> {
                     runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
-                    for (pkg in anyBridgePackages(c)) uninstall(c, pkg)
+                    val removed = anyBridgePackages(c)
+                    for (pkg in removed) uninstall(c, pkg)
                     val e = p.edit().putInt(KEY_INSTALLED, 0).putBoolean(KEY_MAINT_SUSPENDED, false).putBoolean(KEY_REBOOT, true)
                     if (neutral) e.putBoolean(KEY_ON, false).remove(KEY_NEUTRAL)
                     e.apply()
+                    if (car == CAR_A9 && A9_PKG in removed) {
+                        Thread({
+                            runCatching { app.mg4dash.system.OldProcess.restartRadio(c, killRadio = false) }
+                        }, "mg4-radio-launcher-rebind").apply { isDaemon = true }.start()
+                    }
                 }
             }
         }

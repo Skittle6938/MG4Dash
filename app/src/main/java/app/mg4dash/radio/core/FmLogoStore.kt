@@ -31,6 +31,10 @@ class FmLogoStore private constructor(context: Context) {
     }
     private val piPrefs = appContext.getSharedPreferences("mg4dash_radio", Context.MODE_PRIVATE)
     private val piByFreq = ConcurrentHashMap<Int, Int>()
+    private val indexLock = Any()
+    @Volatile private var fileIndex: Map<String, File> = emptyMap()
+    private val negativeMem = ConcurrentHashMap.newKeySet<String>()
+    private val decoding = ConcurrentHashMap.newKeySet<String>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val missedAt = ConcurrentHashMap<String, Long>()
     @Volatile var stamp: Long = 0L
@@ -39,6 +43,62 @@ class FmLogoStore private constructor(context: Context) {
 
     init {
         reloadPiMap()
+        io.execute { rebuildFileIndex() }
+    }
+
+    /** Atomically swaps the in-memory hex->File index on the background I/O thread so UI lookups never hit disk. */
+    fun rebuildFileIndex() {
+        val fresh = HashMap<String, File>()
+        val ccPref = app.mg4dash.system.FmCountry.resolved(appContext)
+        cacheDir.listFiles()?.forEach { f ->
+            if (!f.isFile || f.length() <= 0L || f.name.endsWith(".tmp")) return@forEach
+            val hex = hexFromFileName(f.name) ?: return@forEach
+            val prev = fresh[hex]
+            if (prev == null || (ccPref.length == 2 && f.name.startsWith("${ccPref}_", ignoreCase = true) && !prev.name.startsWith("${ccPref}_", ignoreCase = true))) {
+                fresh[hex] = f
+            }
+        }
+        synchronized(indexLock) {
+            fileIndex = fresh
+        }
+        negativeMem.clear()
+        if (fresh.isNotEmpty()) {
+            stamp = System.currentTimeMillis()
+            onUpdated?.invoke()
+        }
+    }
+
+    private fun putFileIndex(hex: String, f: File) {
+        synchronized(indexLock) {
+            val copy = HashMap(fileIndex)
+            copy[hex] = f
+            fileIndex = copy
+        }
+    }
+
+    private fun removeFileIndexIfSame(hex: String, f: File) {
+        synchronized(indexLock) {
+            if (fileIndex[hex] == f) {
+                val copy = HashMap(fileIndex)
+                copy.remove(hex)
+                fileIndex = copy
+            }
+        }
+    }
+
+    private fun hexFromFileName(name: String): String? {
+        val ext = EXTS.firstOrNull { name.endsWith(it, ignoreCase = true) } ?: return null
+        val stem = name.substring(0, name.length - ext.length)
+        val hex = stem.substringAfterLast('_').uppercase(Locale.ROOT)
+        return if (hex.length == 4 && hex.toIntOrNull(16) != null) hex else null
+    }
+
+    /** Evicts RAM/negative/miss caches and re-indexes for the active country so changing country or enabling logos retries immediately. */
+    fun retryMissed() {
+        memory.evictAll()
+        missedAt.clear()
+        negativeMem.clear()
+        io.execute { rebuildFileIndex() }
     }
 
     /** Re-reads persisted frequency->PI mappings (e.g. right after legacy radio import or backup restore). */
@@ -122,53 +182,101 @@ class FmLogoStore private constructor(context: Context) {
         return null
     }
 
-    /** Resolves the best PI candidate for a DAB+ service (serviceId low 16 bits, known brand, or local prefix). */
+    /**
+     * Resolves the best PI candidate for a DAB+ service:
+     * tests the service's own 16-bit `sidPi` FIRST (correct across all countries), and only falls back
+     * to the curated French brand table (`FmLogoBrands.knownPi`) if `sidPi` is absent or returns 404.
+     */
     fun requestDabLogo(serviceId: Long, name: String, countryCode: String) {
+        val sidPi = (serviceId and 0xFFFFL).toInt()
         val known = FmLogoBrands.knownPi(name)
             ?: LocalName.prefixes(name).firstNotNullOfOrNull { FmLogoBrands.knownPi(it) }
-        val sidPi = (serviceId and 0xFFFFL).toInt()
-        if (known != null) requestLogo(known, countryCode)
-        else if (sidPi > 0) requestLogo(sidPi, countryCode)
+        if (sidPi > 0) {
+            requestLogo(sidPi, countryCode, fallbackPi = known?.takeIf { it != sidPi })
+        } else if (known != null) {
+            requestLogo(known, countryCode)
+        }
     }
 
     fun hasLogo(khz: Int, pi: Int): Boolean {
         val code = if (pi > 0) pi else piByFreq[khz] ?: return false
         val hex = FmLogoBrands.piHex(code)
-        return memory.get(hex) != null || findCacheFile(hex, null) != null
+        return memory.get(hex) != null || fileIndex.containsKey(hex)
     }
 
+    /** Non-blocking RAM lookup; schedules async disk decode on the background I/O thread if cached on disk. */
     fun forPi(pi: Int): Bitmap? {
         if (pi <= 0) return null
         val hex = FmLogoBrands.piHex(pi)
         memory.get(hex)?.let { if (!it.isRecycled) return it }
-        val f = findCacheFile(hex, null) ?: return null
-        return decodeFile(f)?.also { memory.put(hex, it) }
+        if (hex in negativeMem) return null
+        val f = fileIndex[hex] ?: return null
+        if (decoding.add(hex)) {
+            io.execute {
+                try {
+                    val bmp = decodeFile(f)
+                    if (bmp != null) {
+                        memory.put(hex, bmp)
+                        stamp = System.currentTimeMillis()
+                        onUpdated?.invoke()
+                    } else {
+                        negativeMem.add(hex)
+                    }
+                } catch (_: Throwable) {
+                    negativeMem.add(hex)
+                } finally {
+                    decoding.remove(hex)
+                }
+            }
+        }
+        return null
     }
 
     /** Queues an asynchronous fetch for [pi] in the current reception country if enabled. */
-    fun requestLogo(pi: Int, countryCode: String) {
+    fun requestLogo(pi: Int, countryCode: String, fallbackPi: Int? = null) {
         if (pi <= 0) return
         val cc = countryCode.trim().uppercase(Locale.ROOT)
         if (cc.length != 2) return
         if (!Prefs(appContext).fmLogosDownload) return
         val hex = FmLogoBrands.piHex(pi)
         val cacheKey = "${cc}_$hex"
-        val existing = findCacheFile(hex, cc)
         val now = System.currentTimeMillis()
-        if (existing != null && now - existing.lastModified() < REVALIDATE_MS) return
         val miss = missedAt[cacheKey]
-        if (miss != null && now - miss < RETRY_MISS_MS) return
+        if (miss != null && now - miss < RETRY_MISS_MS) {
+            if (fallbackPi != null && fallbackPi > 0 && fallbackPi != pi) requestLogo(fallbackPi, cc)
+            return
+        }
         if (!inFlight.add(cacheKey)) return
         io.execute {
             try {
+                val existing = findCacheFile(hex, cc)
+                if (existing != null) {
+                    putFileIndex(hex, existing)
+                    negativeMem.remove(hex)
+                    if (System.currentTimeMillis() - existing.lastModified() < REVALIDATE_MS) {
+                        if (memory.get(hex) == null) {
+                            decodeFile(existing)?.let { bmp ->
+                                memory.put(hex, bmp)
+                                stamp = System.currentTimeMillis()
+                                onUpdated?.invoke()
+                            }
+                        }
+                        return@execute
+                    }
+                }
                 val res = DataUsage.tag(DataUsage.Use.MG4RADIO) { fetch(cc, hex) }
                 if (res.bitmap != null) {
                     memory.put(hex, res.bitmap)
+                    negativeMem.remove(hex)
+                    File(cacheDir, "${cc}_$hex.png").takeIf { it.isFile }?.let { putFileIndex(hex, it) }
                     stamp = System.currentTimeMillis()
                     trimCache()
                     onUpdated?.invoke()
                 } else if (res.notFound) {
                     missedAt[cacheKey] = System.currentTimeMillis()
+                    if (fallbackPi != null && fallbackPi > 0 && fallbackPi != pi) {
+                        requestLogo(fallbackPi, cc)
+                    }
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "fetch $cc/$hex: ${t.message}")
@@ -185,10 +293,15 @@ class FmLogoStore private constructor(context: Context) {
 
     fun clearCache() {
         memory.evictAll()
+        synchronized(indexLock) { fileIndex = emptyMap() }
+        negativeMem.clear()
         missedAt.clear()
-        cacheDir.listFiles()?.forEach { runCatching { it.delete() } }
         stamp = System.currentTimeMillis()
         onUpdated?.invoke()
+        io.execute {
+            cacheDir.listFiles()?.forEach { runCatching { it.delete() } }
+            synchronized(indexLock) { fileIndex = emptyMap() }
+        }
     }
 
     private fun findCacheFile(hex: String, cc: String?): File? {
@@ -322,7 +435,10 @@ class FmLogoStore private constructor(context: Context) {
         for (f in files.sortedBy { it.lastModified() }) {
             if (total <= MAX_CACHE_BYTES) break
             val len = f.length()
-            if (f.delete()) total -= len
+            if (f.delete()) {
+                total -= len
+                hexFromFileName(f.name)?.let { removeFileIndexIfSame(it, f) }
+            }
         }
     }
 }

@@ -58,6 +58,9 @@ internal class RadioPage(private val host: PageHost) : PageContent {
     private lateinit var gridScroll: ScrollView
     private lateinit var gridHost: FrameLayout
     private lateinit var emptyText: TextView
+    private lateinit var announcementBanner: LinearLayout
+    private lateinit var announcementText: TextView
+    private lateinit var announcementClose: TextView
 
     // Band buttons
     private lateinit var btnDab: TextView
@@ -68,6 +71,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
     private lateinit var centreRow: LinearLayout
     private lateinit var centreCard: FrameLayout
     private lateinit var clockBlock: FrameLayout
+    private lateinit var clockReceptionRow: LinearLayout
     private lateinit var clockText: TextView
     private lateinit var scanDoneText: TextView
     private lateinit var receptionRow: LinearLayout
@@ -244,6 +248,38 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         }
         box.addView(gridScroll, FrameLayout.LayoutParams(-1, -1))
         box.addView(emptyText, FrameLayout.LayoutParams(-1, -1))
+
+        // Discrete dismissible banner shown only during an active DAB+ announcement or FM TA interruption
+        announcementText = TextView(activity).apply {
+            typeface = Fonts.medium
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            maxLines = 1
+            maxWidth = dp(700)
+            ellipsize = TextUtils.TruncateAt.END
+            includeFontPadding = false
+        }
+        announcementClose = TextView(activity).apply {
+            text = "✕"
+            gravity = Gravity.CENTER
+            typeface = Fonts.mediumBold
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setPadding(dp(14), dp(4), dp(6), dp(4))
+        }
+        announcementBanner = kit.row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(10), dp(14), dp(10))
+            isClickable = true
+            visibility = View.GONE
+            addView(announcementText, kit.lp(-2, -2))
+            addView(announcementClose, kit.lp(-2, -2))
+            setOnClickListener { RadioEngine.cancelAnnouncement() }
+        }
+        box.addView(
+            announcementBanner,
+            FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = dp(8)
+            },
+        )
         box.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
             if ((r - l != oldR - oldL || b - t != oldB - oldT) && r - l > 0 && b - t > 0) {
                 layoutTiles(latestState)
@@ -309,6 +345,10 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         }
 
         clockBlock = FrameLayout(activity)
+        clockReceptionRow = kit.row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+        }
         clockText = TextView(activity).apply {
             text = Clock.hm(activity, Date())
             typeface = Fonts.light
@@ -320,12 +360,37 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             gravity = Gravity.CENTER_VERTICAL
             visibility = if (Dock.vertical(activity)) View.VISIBLE else View.GONE
         }
-        clockBlock.addView(
+        clockReceptionRow.addView(
             clockText,
-            FrameLayout.LayoutParams(-2, -1, Gravity.START or Gravity.CENTER_VERTICAL).apply {
+            LinearLayout.LayoutParams(-2, -1).apply {
                 leftMargin = dp(24)
+                rightMargin = dp(16)
             },
         )
+
+        receptionRow = kit.row().apply {
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            visibility = View.GONE
+        }
+        signalIcon = ImageView(activity).apply {
+            setImageDrawable(signalBars)
+        }
+        infoText = TextView(activity).apply {
+            typeface = Fonts.medium
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 24f else 28f)
+            setTextColor(Themes.color(activity, R.color.text_sub))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        receptionRow.addView(signalIcon, kit.lp(dp(42), dp(36), r = 14))
+        receptionRow.addView(infoText, LinearLayout.LayoutParams(-2, -2))
+        clockReceptionRow.addView(
+            receptionRow,
+            LinearLayout.LayoutParams(0, -1, 1f).apply {
+                rightMargin = dp(24)
+            },
+        )
+        clockBlock.addView(clockReceptionRow, FrameLayout.LayoutParams(-1, -1))
 
         scanDoneText = TextView(activity).apply {
             typeface = Fonts.medium
@@ -348,29 +413,6 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             visibility = View.GONE
         }
         clockBlock.addView(scanDoneText, FrameLayout.LayoutParams(-1, -1))
-
-        receptionRow = kit.row().apply {
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            visibility = View.GONE
-        }
-        signalIcon = ImageView(activity).apply {
-            setImageDrawable(signalBars)
-        }
-        infoText = TextView(activity).apply {
-            typeface = Fonts.medium
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 24f else 28f)
-            setTextColor(Themes.color(activity, R.color.text_sub))
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }
-        receptionRow.addView(signalIcon, kit.lp(dp(42), dp(36), r = 16))
-        receptionRow.addView(infoText, kit.lp(-2, -2))
-        clockBlock.addView(
-            receptionRow,
-            FrameLayout.LayoutParams(-2, -1, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-                rightMargin = dp(28)
-            },
-        )
 
         centreCard.addView(clockBlock, FrameLayout.LayoutParams(-1, -1))
         if (embedTuner) {
@@ -563,6 +605,17 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             barsColor = barsColor,
         )
 
+        if (s.announcementActive) {
+            announcementBanner.visibility = View.VISIBLE
+            announcementBanner.background = activeChipBg(lit, soft, radiusDp = if (soft) 24f else 12f)
+            val label = s.announcementLabel.ifBlank { activity.getString(R.string.rd_ann_traffic) }
+            announcementText.text = label
+            announcementText.setTextColor(onLit)
+            announcementClose.setTextColor(onLit)
+        } else {
+            announcementBanner.visibility = View.GONE
+        }
+
         // Update bands visibility, trailing margins, & selection
         val hasDab = RadioBands.DAB in s.availableBands
         val hasFm = RadioBands.FM in s.availableBands
@@ -634,10 +687,10 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         if (showScanDone) {
             scanDoneText.visibility = View.VISIBLE
             scanDoneText.text = activity.getString(R.string.rd_scan_done, s.scanDoneCount)
-            clockText.visibility = View.GONE
-            receptionRow.visibility = View.GONE
+            clockReceptionRow.visibility = View.GONE
         } else {
             scanDoneText.visibility = View.GONE
+            clockReceptionRow.visibility = View.VISIBLE
             clockText.visibility = if (showClock) View.VISIBLE else View.GONE
             receptionRow.visibility = if (showReception) View.VISIBLE else View.GONE
             if (showReception) {
@@ -699,8 +752,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             layoutTiles(s, items)
         } else {
             for ((item, tv) in tileViews) {
-                val isCurrent = if (s.band == RadioBands.DAB) item.sid == s.dabServiceId
-                else item.khz == s.frequencyKhz
+                val isCurrent = isTileCurrent(item, s)
                 tv.setPlaying(isCurrent)
                 val art = RadioEngine.tileLogo(item.band, item.khz, item.sid, item.name)
                 tv.setTileImage(art?.first, art?.second ?: true)
@@ -708,11 +760,29 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         }
     }
 
+    private fun isTileCurrent(item: RadioStationItem, s: RadioSnapshot): Boolean =
+        if (s.band == RadioBands.DAB) {
+            item.sid == s.dabServiceId && (item.eid == 0 || s.dabEnsembleId == 0 || item.eid == s.dabEnsembleId)
+        } else {
+            item.khz == s.frequencyKhz
+        }
+
     private fun buildItems(s: RadioSnapshot): List<RadioStationItem> = when (s.band) {
         RadioBands.DAB -> {
-            val favSids = s.dabFavorites.map { it.serviceId }.toSet()
-            val src = if (s.favOnly) s.dabFavorites else s.dabStations
+            val favPairs = s.dabFavorites.map { it.serviceId to it.ensembleId }.toSet()
+            val favAnySid = s.dabFavorites.map { it.serviceId }.toSet()
+            val src = if (s.favOnly) {
+                s.dabFavorites
+            } else {
+                // Merge out-of-reception DAB+ favorites into "All" without duplicating stations already live locally.
+                val liveSids = s.dabStations.map { it.serviceId }.toSet()
+                val extraFavs = s.dabFavorites.filter { it.serviceId !in liveSids }
+                if (extraFavs.isEmpty()) s.dabStations else s.dabStations + extraFavs
+            }
             src.map {
+                val isFav = (it.serviceId to it.ensembleId) in favPairs ||
+                    (it.serviceId to 0) in favPairs ||
+                    (it.ensembleId == 0 && it.serviceId in favAnySid)
                 RadioStationItem(
                     band = RadioBands.DAB,
                     khz = it.frequencyKhz,
@@ -721,8 +791,8 @@ internal class RadioPage(private val host: PageHost) : PageContent {
                     index = it.frequencyIndex,
                     name = it.serviceName,
                     ensemble = it.ensembleName,
-                    favorite = it.serviceId in favSids,
-                    orderKey = it.serviceId,
+                    favorite = isFav,
+                    orderKey = RadioEngine.dabOrderKey(it),
                 )
             }
         }
@@ -770,34 +840,41 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         val visibleRows = if (big) 2 else 3
         val gap = dp(12)
         val tileW = (width - gap * (cols - 1)) / cols
-        val tileH = maxOf(dp(if (big) 240 else 160), (availH - gap * (visibleRows - 1)) / visibleRows)
+        // Keep exact MG4Radio height (~287/187 dp) on Simple layout while allowing 2 rows to fit cleanly
+        // in Full layout + bottom dock + FM/AM dial bar without clipping row 2.
+        val minTileH = dp(if (big) 156 else 112)
+        val tileH = maxOf(minTileH, (availH - gap * (visibleRows - 1)) / visibleRows)
         val rows = ceil(items.size / cols.toFloat()).toInt()
         gridHost.layoutParams = FrameLayout.LayoutParams(-1, rows * tileH + (rows - 1) * gap)
 
         for ((idx, item) in items.withIndex()) {
             val col = idx % cols
             val row = idx / cols
-            val isCurrent = if (s.band == RadioBands.DAB) item.sid == s.dabServiceId
-            else item.khz == s.frequencyKhz
+            val isCurrent = isTileCurrent(item, s)
             val tv = RadioTileView(activity, big, item, isCurrent, !s.favOnly, item.favorite)
             val art = RadioEngine.tileLogo(item.band, item.khz, item.sid, item.name)
             tv.setTileImage(art?.first, art?.second ?: true)
+            fun resolveDabItem(cur: RadioSnapshot) =
+                cur.dabStations.firstOrNull { it.serviceId == item.sid && (item.eid == 0 || it.ensembleId == item.eid) }
+                    ?: cur.dabFavorites.firstOrNull { it.serviceId == item.sid && (item.eid == 0 || it.ensembleId == item.eid) }
+                    ?: cur.dabStations.firstOrNull { it.serviceId == item.sid }
+                    ?: cur.dabFavorites.firstOrNull { it.serviceId == item.sid }
             tv.setOnClickListener {
                 stopRepeat()
                 tuner.cancel()
                 RadioEngine.retryBridgeIfNeeded(activity)
+                val cur = latestState
                 if (item.band == RadioBands.DAB) {
-                    val dab = s.dabStations.firstOrNull { it.serviceId == item.sid }
-                        ?: s.dabFavorites.firstOrNull { it.serviceId == item.sid }
+                    val dab = resolveDabItem(cur)
                     if (dab != null) RadioEngine.tuneDab(dab)
                 } else {
                     RadioEngine.tuneAnalog(item.band, item.khz)
                 }
             }
             val onStarClick: () -> Unit = {
+                val cur = latestState
                 if (item.band == RadioBands.DAB) {
-                    val dab = s.dabStations.firstOrNull { it.serviceId == item.sid }
-                        ?: s.dabFavorites.firstOrNull { it.serviceId == item.sid }
+                    val dab = resolveDabItem(cur)
                     if (dab != null) RadioEngine.toggleDabFavorite(dab)
                 } else {
                     RadioEngine.toggleAnalogFavorite(item.band, item.khz, item.name)

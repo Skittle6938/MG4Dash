@@ -40,6 +40,15 @@ class BridgeInstallUnifiedTest {
             BridgeInstall.CAR_SWI133,
             BridgeInstall.carOf(false, 0L, false, true, BridgeTable.SWI133_FUNCTIONS, null, "android.uid.system")
         )
+        // SWI133 R22: _P screen present but mismatched IRadioAppService table -> CAR_UNKNOWN (distinct from CAR_NONE)
+        assertEquals(
+            BridgeInstall.CAR_UNKNOWN,
+            BridgeInstall.carOf(false, 0L, false, true, 25, "mismatch at 12", "android.uid.system")
+        )
+        assertEquals(
+            BridgeInstall.CAR_NONE,
+            BridgeInstall.carOf(false, 0L, false, false, 0, null, null)
+        )
     }
 
     @Test fun decideHandlesInstallUpdateRemoveAndFailures() {
@@ -61,6 +70,8 @@ class BridgeInstallUnifiedTest {
         assertEquals(1, BridgeInstall.number("mg4dash-radio-bridge-1", BridgeInstall.A9_PREFIX))
         assertEquals(2, BridgeInstall.number("mg4dash-radio-bridge-2", BridgeInstall.A9_PREFIX))
         assertEquals(3, BridgeInstall.number("mg4dash-radio-bridge-3", BridgeInstall.A9_PREFIX))
+        assertEquals(4, BridgeInstall.number("mg4dash-radio-bridge-4", BridgeInstall.A9_PREFIX))
+        assertEquals(4, BridgeInstall.BUNDLED_A9_VERSION)
         assertEquals(3, BridgeInstall.number("radiodash-bridge-3", BridgeInstall.P_BRIDGE_PREFIX))
         assertEquals(-1, BridgeInstall.number("A9_Radio_V1.0.0.115", BridgeInstall.A9_PREFIX))
     }

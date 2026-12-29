@@ -47,6 +47,16 @@ object FmCountry {
     fun detected(c: Context): String? = Prefs(c).raw.getString(DETECTED, null)
     fun current(c: Context): String? = try { Settings.Global.getString(c.contentResolver, KEY) } catch (_: Throwable) { null }
 
+    /** Best available ISO-2 country for station logos: manual/global -> GPS-detected -> cellular network ISO. */
+    fun resolved(c: Context): String {
+        iso(current(c))?.let { return it }
+        iso(detected(c))?.let { return it }
+        val net = try {
+            (c.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager)?.networkCountryIso
+        } catch (_: Throwable) { null }
+        return iso(net).orEmpty()
+    }
+
     /** The user's choice ("" = automatic): written at once. Back to automatic, the value stays until the next answer. */
     fun setManual(c: Context, iso: String) {
         val m = iso(iso) ?: ""

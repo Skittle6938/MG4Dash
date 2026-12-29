@@ -205,7 +205,13 @@ class SimpleHome(private val a: AppCompatActivity) {
         } else {
             mediaSource.put(m.source.ifEmpty { a.getString(R.string.title_media) } + "  ▾")
             mediaTitle.put(m.title.ifEmpty { m.source })
-            mediaArtist.put(listOf(m.artist, m.album, m.radioText).filter { it.isNotBlank() }.joinToString(" · "))
+            val isDabRadio = m.packageName == "com.saicmotor.radio" && !m.analog
+            val sub = if (isDabRadio && m.radioText.isNotBlank()) {
+                m.radioText
+            } else {
+                listOf(m.artist, m.album, m.radioText).filter { it.isNotBlank() }.joinToString(" · ")
+            }
+            mediaArtist.put(sub)
         }
         val art = m.art.takeUnless { prefs.mediaHideArt }   // the media card's option (#36)
         val isRadio = m.packageName == "com.saicmotor.radio"

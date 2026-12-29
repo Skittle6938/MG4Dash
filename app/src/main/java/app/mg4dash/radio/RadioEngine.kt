@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.LruCache
 import app.mg4dash.BuildConfig
 import app.mg4dash.radio.core.ClusterOverlay
 import app.mg4dash.radio.core.DabFallback
@@ -29,6 +30,7 @@ import app.mg4dash.radio.store.RadioStore
 import app.mg4dash.radio.tuner.CarRadioTunerBackend
 import app.mg4dash.radio.tuner.MockRadioTunerBackend
 import app.mg4dash.radio.tuner.RadioTunerBackend
+import app.mg4dash.system.Firmware
 import app.mg4dash.system.FmCountry
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
@@ -125,8 +128,11 @@ object RadioEngine : RadioTunerBackend.Listener {
     private lateinit var logos: FmLogoStore
     private lateinit var backend: RadioTunerBackend
 
-    private val dabSlides = ConcurrentHashMap<Long, Pair<Bitmap, Long>>()
-    private val dabLogosMem = ConcurrentHashMap<Long, Bitmap>()
+    private val dabSlides = LruCache<Long, Pair<Bitmap, Long>>(12)
+    private val dabLogosMem = LruCache<Long, Bitmap>(64)
+    private val dabLogosNegative = ConcurrentHashMap.newKeySet<Long>()
+    private val dabLogosLoading = ConcurrentHashMap.newKeySet<Long>()
+    private val logoIo = Executors.newSingleThreadExecutor { r -> Thread(r, "mg4-radio-spi").apply { isDaemon = true } }
     private var dabArtRev = 0L
     private var receptionMonitor: DabReceptionMonitor? = null
     private var fallbackSavedDab: DabStation? = null
@@ -154,6 +160,10 @@ object RadioEngine : RadioTunerBackend.Listener {
     @Volatile private var dabTuneAtMs: Long = 0L
     @Volatile private var dabConfirmedForSid: Boolean = false
     @Volatile private var currentDab: DabStation? = null
+    @Volatile private var dabAnnouncementActive = false
+    @Volatile private var dabAnnouncementLabel = ""
+    @Volatile private var fmTaActive = false
+    @Volatile private var fmTaLabel = ""
     @Volatile private var announcementActive = false
     @Volatile private var announcementLabel = ""
     @Volatile private var viewing = false
@@ -167,6 +177,7 @@ object RadioEngine : RadioTunerBackend.Listener {
     private var scanStationAtMs = 0L
     private var scanLastMoveAtMs = 0L
     private var scanSeekIssuedAtMs = 0L
+    private var scanSeekStartKhz = 0
     private var scanLastSeenKhz = 0
     private var scanInitialTune = false
     private var scanWaitingSeek = false
@@ -202,7 +213,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         appContext = ctx
         store = RadioStore.get(ctx)
         logos = FmLogoStore.get(ctx)
-        logos.onUpdated = { main.post { publish() } }
+        logos.onUpdated = { main.post { dabArtRev++; publish() } }
         backend = customBackend ?: if (BuildConfig.MOCK) MockRadioTunerBackend() else CarRadioTunerBackend(ctx)
         if (customBackend != null) tunerActive = false
 
@@ -238,6 +249,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         lastDabServiceId = 0L
         lastDabBrand = ""
         clearScanDone()
+        clearAnnouncements()
         clearSubtitlesForTransition(band)
         reloadLists()
         currentDab = store.getCurrentDab() ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
@@ -284,7 +296,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             ClusterOverlay.attach(ctx)
         }
         tunerActive = true
-        val cc = FmCountry.current(ctx).orEmpty()
+        val cc = FmCountry.resolved(ctx)
         if (backend.hasDabModule) {
             currentDab?.let { logos.requestDabLogo(it.serviceId, it.serviceName, cc) }
         }
@@ -351,6 +363,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
         lastDabBrand = ""
+        clearAnnouncements()
         clearSubtitlesForTransition(band)
         publish()
         Log.i(TAG, "Hardware tuner released")
@@ -375,7 +388,11 @@ object RadioEngine : RadioTunerBackend.Listener {
             return
         }
         if (!::store.isInitialized) return
-        if (::logos.isInitialized) logos.reloadPiMap()
+        if (::logos.isInitialized) {
+            logos.reloadPiMap()
+            logos.retryMissed()
+        }
+        dabLogosNegative.clear()
         band = store.band
         if (tunerActive && !backend.hasDabModule && band == RadioBands.DAB) {
             band = RadioBands.FM
@@ -393,6 +410,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         lastDabServiceId = 0L
         lastDabBrand = ""
         clearScanDone()
+        clearAnnouncements()
         clearSubtitlesForTransition(band)
         reloadLists()
         currentDab = store.getCurrentDab() ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
@@ -409,12 +427,38 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     /** Re-publishes snapshot after band visibility preferences change (e.g. AM toggle). */
     fun refreshBands() {
-        if (started) publish()
+        if (!started) return
+        val allowed = availableBands()
+        if (band !in allowed && tunerActive) {
+            setBand(allowed.first())
+        } else {
+            if (band !in allowed) {
+                band = allowed.first()
+                store.band = band
+            }
+            publish()
+        }
+    }
+
+    /** Retries station logo downloads immediately after country or logo-download preference changes. */
+    fun refreshLogos() {
+        if (!started || !::logos.isInitialized) return
+        val ctx = appContext ?: return
+        logos.retryMissed()
+        val cc = FmCountry.resolved(ctx)
+        if (band == RadioBands.DAB) {
+            currentDab?.let { logos.requestDabLogo(it.serviceId, it.serviceName, cc) }
+        } else if (band == RadioBands.FM) {
+            val pi = if (currentPi > 0) currentPi else logos.piForFreq(currentFmKhz)
+            if (pi > 0) logos.requestLogo(pi, cc)
+        }
+        publish()
     }
 
     fun availableBands(): List<Int> {
         val ctx = appContext
-        val amAllowed = ctx != null && Prefs(ctx).radioDashAm
+        val amAllowed = ctx != null && Prefs(ctx).radioDashAm &&
+            (Firmware.family != Firmware.Family.A9 || !hasDabModule())
         val out = ArrayList<Int>(3)
         if (hasDabModule()) out.add(RadioBands.DAB)
         out.add(RadioBands.FM)
@@ -526,7 +570,8 @@ object RadioEngine : RadioTunerBackend.Listener {
         }
         when (band) {
             RadioBands.DAB -> {
-                val st = currentDab ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
+                val raw = currentDab ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
+                val st = raw?.let { resolveDabStation(it) }
                 if (st != null) {
                     currentDab = st
                     store.setCurrentDab(st)
@@ -545,6 +590,7 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     fun pause() {
         if (!started || !tunerActive) return
+        if (scanning) stopScan(restore = false)
         val wasTransientLost = pausedByTransientFocus
         stoppedByUser = true
         pausedByTransientFocus = false
@@ -568,6 +614,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (chosen == band && !scanning) return
         stopScan(restore = false)
         clearScanDone()
+        clearAnnouncements()
         receptionMonitor?.onUserTook()
         fallbackActive = false
         band = chosen
@@ -581,12 +628,13 @@ object RadioEngine : RadioTunerBackend.Listener {
         clearSubtitlesForTransition(chosen, targetFmKhz = if (chosen == RadioBands.FM) currentFmKhz else 0)
         backend.openBand(chosen)
         if (playing) {
-            backend.requestAudioFocus(chosen)
-            backend.setMute(false)
+            val gotFocus = backend.requestAudioFocus(chosen) || backend.hasAudioFocus
+            if (gotFocus) backend.setMute(false) else playing = false
         }
         when (chosen) {
             RadioBands.DAB -> {
-                val st = currentDab ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
+                val raw = currentDab ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
+                val st = raw?.let { resolveDabStation(it) }
                 if (st != null) {
                     currentDab = st
                     store.setCurrentDab(st)
@@ -625,24 +673,25 @@ object RadioEngine : RadioTunerBackend.Listener {
         receptionMonitor?.onUserTook()
         fallbackActive = false
         val b = if (targetBand == RadioBands.AM) RadioBands.AM else RadioBands.FM
-        val sameBandDiffFm = band == RadioBands.FM && b == RadioBands.FM && khz != currentFmKhz
+        val resolvedKhz = if (b == RadioBands.FM) resolveFmFavoriteKhz(khz) else khz
+        val sameBandDiffFm = band == RadioBands.FM && b == RadioBands.FM && resolvedKhz != currentFmKhz
         if (band != b) {
             band = b
             store.band = b
             backend.openBand(b)
         }
         if (b == RadioBands.AM) {
-            currentAmKhz = khz
-            store.amChannelKhz = khz
+            currentAmKhz = resolvedKhz
+            store.amChannelKhz = resolvedKhz
         } else {
-            currentFmKhz = khz
-            store.fmChannelKhz = khz
+            currentFmKhz = resolvedKhz
+            store.fmChannelKhz = resolvedKhz
         }
-        currentPsName = if (b == RadioBands.AM) store.amName(khz) else store.fmName(khz)
-        currentPi = if (b == RadioBands.FM) logos.piForFreq(khz) else 0
+        currentPsName = if (b == RadioBands.AM) store.amName(resolvedKhz) else store.fmName(resolvedKhz)
+        currentPi = if (b == RadioBands.FM) logos.piForFreq(resolvedKhz) else 0
         clearSubtitlesForTransition(
             enteringBand = b,
-            targetFmKhz = if (b == RadioBands.FM) khz else 0,
+            targetFmKhz = if (b == RadioBands.FM) resolvedKhz else 0,
             rememberPrevFmRt = sameBandDiffFm,
         )
         val gotFocus = backend.requestAudioFocus(b) || backend.hasAudioFocus
@@ -650,7 +699,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             backend.setMute(false)
             playing = true
         }
-        backend.tuneAnalog(b, khz)
+        backend.tuneAnalog(b, resolvedKhz)
         updateReceptionMonitor()
         publish()
     }
@@ -662,14 +711,15 @@ object RadioEngine : RadioTunerBackend.Listener {
         pausedByTransientFocus = false
         receptionMonitor?.onUserTook()
         fallbackActive = false
-        val diffDabSid = band == RadioBands.DAB && currentDab?.serviceId != station.serviceId
+        val resolved = resolveDabStation(station)
+        val diffDabSid = band == RadioBands.DAB && currentDab?.serviceId != resolved.serviceId
         if (band != RadioBands.DAB) {
             band = RadioBands.DAB
             store.band = RadioBands.DAB
             backend.openBand(RadioBands.DAB)
         }
-        currentDab = station
-        store.setCurrentDab(station)
+        currentDab = resolved
+        store.setCurrentDab(resolved)
         clearSubtitlesForTransition(RadioBands.DAB, rememberPrevDabDls = diffDabSid)
         receptionMonitor?.onTuned()
         val gotFocus = backend.requestAudioFocus(RadioBands.DAB) || backend.hasAudioFocus
@@ -677,10 +727,61 @@ object RadioEngine : RadioTunerBackend.Listener {
             backend.setMute(false)
             playing = true
         }
-        backend.tuneDab(station)
-        appContext?.let { logos.requestDabLogo(station.serviceId, station.serviceName, FmCountry.current(it).orEmpty()) }
+        backend.tuneDab(resolved)
+        appContext?.let { logos.requestDabLogo(resolved.serviceId, resolved.serviceName, FmCountry.resolved(it)) }
         updateReceptionMonitor()
         publish()
+    }
+
+    /**
+     * Resolves a DAB+ favorite or remembered station onto the locally received multiplex:
+     * 1) exact `(serviceId, ensembleId, frequencyIndex)` match in `dabStations`,
+     * 2) same `serviceId` on a local multiplex,
+     * 3) alternate `serviceId` remembered in `rd_fav_dab_<sid>` (multi-city DAB+ follow),
+     * 4) normalized station name match in `dabStations` (records alternate `serviceId` for future trips).
+     */
+    internal fun resolveDabStation(target: DabStation): DabStation {
+        if (dabStations.isEmpty()) return target
+        dabStations.firstOrNull {
+            it.serviceId == target.serviceId &&
+                (target.ensembleId == 0 || it.ensembleId == target.ensembleId) &&
+                (target.frequencyIndex == 0 || it.frequencyIndex == target.frequencyIndex)
+        }?.let { return it }
+        dabStations.firstOrNull { it.serviceId == target.serviceId }?.let { return it }
+        val altCodes = store.dabFavCodes(target.serviceId)
+        if (altCodes.isNotEmpty()) {
+            dabStations.firstOrNull { it.serviceId in altCodes }?.let { return it }
+        }
+        val wantName = Names.pretty(target.serviceName).trim()
+        if (wantName.isNotEmpty()) {
+            dabStations.firstOrNull {
+                Names.pretty(it.serviceName).trim().equals(wantName, ignoreCase = true)
+            }?.let { match ->
+                if (target.serviceId > 0L && match.serviceId > 0L && match.serviceId != target.serviceId) {
+                    store.rememberDabFavCode(target.serviceId, match.serviceId)
+                }
+                return match
+            }
+        }
+        return target
+    }
+
+    /** Resolves an out-of-area FM favorite via its remembered RDS PI (`rd_fav_pi_<khz>`) when another local frequency broadcasts the same PI. */
+    private fun resolveFmFavoriteKhz(khz: Int): Int {
+        if (fmStations.isEmpty() || fmStations.any { it.channelNumber == khz }) return khz
+        if (fmFavorites.none { it.channelNumber == khz }) return khz
+        val favPi = store.fmFavPi(khz).takeIf { it > 0 } ?: logos.piForFreq(khz)
+        if (favPi > 0) {
+            val local = fmStations.firstOrNull { st ->
+                val p = if (st.piCode > 0) st.piCode else logos.piForFreq(st.channelNumber)
+                p == favPi
+            }
+            if (local != null) {
+                store.setFmFavAt(khz, local.channelNumber)
+                return local.channelNumber
+            }
+        }
+        return khz
     }
 
     fun nextStation() = cycleStation(forward = true)
@@ -693,7 +794,9 @@ object RadioEngine : RadioTunerBackend.Listener {
             RadioBands.DAB -> {
                 val list = if (favOnly && dabFavorites.isNotEmpty()) dabFavorites else dabStations
                 if (list.isEmpty()) { seek(forward); return }
-                val idx = list.indexOfFirst { it.serviceId == currentDab?.serviceId }
+                val idx = list.indexOfFirst { dabMatches(it, currentDab) }
+                    .takeIf { it >= 0 }
+                    ?: list.indexOfFirst { it.serviceId == currentDab?.serviceId }
                 val next = if (idx < 0) 0 else (idx + (if (forward) 1 else -1) + list.size) % list.size
                 tuneDab(list[next])
             }
@@ -773,6 +876,10 @@ object RadioEngine : RadioTunerBackend.Listener {
         } else {
             val saved = name.ifBlank { if (targetBand == RadioBands.AM) store.amName(khz) else store.fmName(khz) }
             store.addFavorite(RadioStation(khz, 0, targetBand, saved))
+            if (targetBand == RadioBands.FM) {
+                val pi = if (khz == currentFmKhz && currentPi > 0) currentPi else logos.piForFreq(khz)
+                if (pi > 0) store.setFmFavPi(khz, pi)
+            }
         }
         reloadLists()
         publish()
@@ -781,9 +888,9 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     fun toggleDabFavorite(station: DabStation): Boolean {
         if (!started || station.serviceId <= 0L) return false
-        val exists = dabFavorites.any { it.serviceId == station.serviceId }
+        val exists = dabFavorites.any { dabMatches(it, station) }
         if (exists) {
-            store.removeDabFavorite(station.serviceId)
+            store.removeDabFavorite(station.serviceId, station.ensembleId)
         } else {
             store.addDabFavorite(station)
         }
@@ -791,6 +898,13 @@ object RadioEngine : RadioTunerBackend.Listener {
         publish()
         return !exists
     }
+
+    internal fun dabOrderKey(st: DabStation): Long =
+        if (st.ensembleId > 0) ((st.serviceId shl 16) xor (st.ensembleId.toLong() and 0xFFFFL)) else st.serviceId
+
+    private fun dabMatches(a: DabStation, b: DabStation?): Boolean =
+        b != null && a.serviceId == b.serviceId &&
+            (a.ensembleId == 0 || b.ensembleId == 0 || a.ensembleId == b.ensembleId)
 
     fun reorderFavorites(targetBand: Int, keys: List<Long>) {
         if (!started) return
@@ -853,6 +967,7 @@ object RadioEngine : RadioTunerBackend.Listener {
                     scanStationAtMs = now
                     scanLastMoveAtMs = now
                     scanSeekIssuedAtMs = now
+                    scanSeekStartKhz = RadioBands.FM_MIN_KHZ
                     scanLastSeenKhz = RadioBands.FM_MIN_KHZ
                     scanInitialTune = true
                     scanWaitingSeek = false
@@ -984,6 +1099,7 @@ object RadioEngine : RadioTunerBackend.Listener {
                         scanInitialTune = false
                         scanWaitingSeek = true
                         scanSeekIssuedAtMs = now
+                        scanSeekStartKhz = currentFmKhz
                         scanLastMoveAtMs = now
                         backend.seekAnalog(true)
                     }
@@ -1005,6 +1121,7 @@ object RadioEngine : RadioTunerBackend.Listener {
                         }
                         scanWaitingSeek = true
                         scanSeekIssuedAtMs = now
+                        scanSeekStartKhz = currentFmKhz
                         backend.seekAnalog(true)
                     }
                 }
@@ -1025,11 +1142,14 @@ object RadioEngine : RadioTunerBackend.Listener {
         scanTimeout = null
         backend.cancelAnalog()
         val foundCount = scanFoundMap.size
-        val merged = LinkedHashMap<Int, RadioStation>()
-        for (fav in fmFavorites) merged[fav.channelNumber] = fav
-        for ((k, v) in scanFoundMap) merged[k] = v
-        store.replacePreScanned(RadioBands.FM, merged.values.sortedBy { it.channelNumber })
-        reloadLists()
+        // Preserve existing pre-scanned FM list if scan found 0 stations (e.g. underground garage).
+        if (foundCount > 0) {
+            val merged = LinkedHashMap<Int, RadioStation>()
+            for (fav in fmFavorites) merged[fav.channelNumber] = fav
+            for ((k, v) in scanFoundMap) merged[k] = v
+            store.replacePreScanned(RadioBands.FM, merged.values.sortedBy { it.channelNumber })
+            reloadLists()
+        }
         if (scanBeforeKhz > 0) {
             currentFmKhz = scanBeforeKhz
             store.fmChannelKhz = scanBeforeKhz
@@ -1048,11 +1168,13 @@ object RadioEngine : RadioTunerBackend.Listener {
         scanTimeout = null
         backend.cancelAnalog()
         val foundCount = scanFoundMap.size
-        val merged = LinkedHashMap<Int, RadioStation>()
-        for (fav in amFavorites) merged[fav.channelNumber] = fav
-        for ((k, v) in scanFoundMap) merged[k] = v
-        store.replacePreScanned(RadioBands.AM, merged.values.sortedBy { it.channelNumber })
-        reloadLists()
+        if (foundCount > 0) {
+            val merged = LinkedHashMap<Int, RadioStation>()
+            for (fav in amFavorites) merged[fav.channelNumber] = fav
+            for ((k, v) in scanFoundMap) merged[k] = v
+            store.replacePreScanned(RadioBands.AM, merged.values.sortedBy { it.channelNumber })
+            reloadLists()
+        }
         if (scanBeforeKhz > 0) {
             currentAmKhz = scanBeforeKhz
             store.amChannelKhz = scanBeforeKhz
@@ -1110,25 +1232,71 @@ object RadioEngine : RadioTunerBackend.Listener {
         publish()
     }
 
-    fun stopDabAnnouncement() {
+    fun stopDabAnnouncement() = cancelAnnouncement()
+
+    /** Dismisses an active DAB+ announcement or FM TA interruption and re-tunes the current station. */
+    fun cancelAnnouncement() {
         if (!started || !tunerActive) return
-        announcementActive = false
-        backend.stopDabAnnouncement()
+        val wasDab = dabAnnouncementActive
+        val wasTa = fmTaActive
+        clearAnnouncements()
+        if (wasDab && band == RadioBands.DAB && backend.hasDabModule) {
+            backend.stopDabAnnouncement()
+            currentDab?.let { backend.tuneDab(it) }
+        }
+        if (wasTa && band == RadioBands.FM) {
+            backend.cancelAnalog()
+            backend.tuneAnalog(RadioBands.FM, currentFmKhz)
+        }
         publish()
+    }
+
+    private fun clearAnnouncements() {
+        dabAnnouncementActive = false
+        dabAnnouncementLabel = ""
+        fmTaActive = false
+        fmTaLabel = ""
+        announcementActive = false
+        announcementLabel = ""
     }
 
     fun fmLogoCacheStats(): Pair<Int, Long> = if (::logos.isInitialized) logos.cacheStats() else 0 to 0L
     fun clearFmLogoCache() { if (::logos.isInitialized) logos.clearCache() }
 
-    /** Returns tile artwork (Bitmap + isLogo flag) for a station tile without blocking the network. */
+    private fun lookupDabSpiLogoAsync(serviceId: Long): Bitmap? {
+        if (serviceId <= 0L) return null
+        dabLogosMem.get(serviceId)?.let { if (!it.isRecycled) return it }
+        if (serviceId in dabLogosNegative) return null
+        if (dabLogosLoading.add(serviceId)) {
+            logoIo.execute {
+                try {
+                    val bytes = store.getDabLogo(serviceId)
+                    val bmp = bytes?.takeIf { it.isNotEmpty() }?.let {
+                        BitmapFactory.decodeByteArray(it, 0, it.size)
+                    }
+                    if (bmp != null) {
+                        dabLogosMem.put(serviceId, bmp)
+                        main.post { dabArtRev++; publish() }
+                    } else {
+                        dabLogosNegative.add(serviceId)
+                    }
+                } catch (_: Throwable) {
+                    dabLogosNegative.add(serviceId)
+                } finally {
+                    dabLogosLoading.remove(serviceId)
+                }
+            }
+        }
+        return null
+    }
+
+    /** Returns tile artwork (Bitmap + isLogo flag) without blocking the UI thread on disk/SQLite/network I/O. */
     fun tileLogo(targetBand: Int, khz: Int, serviceId: Long, name: String): Pair<Bitmap, Boolean>? {
         if (!started) return null
         return if (targetBand == RadioBands.DAB) {
-            val slide = dabSlides[serviceId]?.first?.takeUnless { it.isRecycled }
+            val slide = dabSlides.get(serviceId)?.first?.takeUnless { it.isRecycled }
             val fmLogo = logos.forDab(serviceId, name)
-            val spi = dabLogosMem[serviceId] ?: store.getDabLogo(serviceId)?.let { bytes ->
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { dabLogosMem[serviceId] = it }
-            }
+            val spi = lookupDabSpiLogoAsync(serviceId)
             when {
                 fmLogo != null -> fmLogo to true
                 spi != null -> spi to true
@@ -1191,13 +1359,20 @@ object RadioEngine : RadioTunerBackend.Listener {
                     return
                 }
                 val now = SystemClock.elapsedRealtime()
+                // Ignore RDS AF frequency jumps while dwelling on a station (not actively seeking).
+                if (!scanWaitingSeek && !scanInitialTune && khz != scanLastSeenKhz) {
+                    return
+                }
                 if (scanHighestKhz > 88_500 && khz < scanHighestKhz - 1_000) {
                     finishFmScan()
                     return
                 }
                 val seekElapsed = now - scanSeekIssuedAtMs
+                // Require the tuner to have moved (or elapsed >= 1.5 s after seek) so RDS updates on the
+                // current station right after issuing seekAnalog(true) never falsely trip wraparound.
+                val movedFromSeekStart = khz != scanSeekStartKhz
                 val singleOrNarrowWrap = !scanInitialTune && isTuned && scanWaitingSeek &&
-                    (backend.isMock || seekElapsed >= 300L) &&
+                    (backend.isMock || (movedFromSeekStart && seekElapsed >= 300L) || seekElapsed >= 1_500L) &&
                     (scanFoundMap.containsKey(khz) || (scanHighestKhz > RadioBands.FM_MIN_KHZ && khz < scanHighestKhz))
                 if (singleOrNarrowWrap) {
                     finishFmScan()
@@ -1224,9 +1399,10 @@ object RadioEngine : RadioTunerBackend.Listener {
                 if (piCode > 0) {
                     currentPi = piCode
                     logos.rememberPi(khz, piCode)
-                    appContext?.let { logos.requestLogo(piCode, FmCountry.current(it).orEmpty()) }
+                    appContext?.let { logos.requestLogo(piCode, FmCountry.resolved(it)) }
                 }
-                val acceptInitial = !scanInitialTune || decoded.length >= 2 || piCode > 0
+                val fakeEmptyMin = khz == RadioBands.FM_MIN_KHZ && decoded.isEmpty() && piCode == 0 && scanFoundMap.isEmpty()
+                val acceptInitial = (!scanInitialTune && !fakeEmptyMin) || decoded.length >= 2 || piCode > 0
                 if (isTuned && acceptInitial) {
                     if (scanInitialTune && (khz > RadioBands.FM_MIN_KHZ || decoded.length >= 2 || piCode > 0)) {
                         scanInitialTune = false
@@ -1269,7 +1445,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             if (piCode > 0) {
                 currentPi = piCode
                 logos.rememberPi(khz, piCode)
-                appContext?.let { logos.requestLogo(piCode, FmCountry.current(it).orEmpty()) }
+                appContext?.let { logos.requestLogo(piCode, FmCountry.resolved(it)) }
             }
         }
         publish()
@@ -1289,9 +1465,10 @@ object RadioEngine : RadioTunerBackend.Listener {
             if (piCode > 0) {
                 currentPi = piCode
                 if (currentFmKhz > 0) logos.rememberPi(currentFmKhz, piCode)
-                appContext?.let { logos.requestLogo(piCode, FmCountry.current(it).orEmpty()) }
+                appContext?.let { logos.requestLogo(piCode, FmCountry.resolved(it)) }
             }
-            if (currentFmKhz > 0 && (scanFoundMap.containsKey(currentFmKhz) || !scanInitialTune || decoded.length >= 2 || piCode > 0)) {
+            val fakeEmptyMin = currentFmKhz == RadioBands.FM_MIN_KHZ && decoded.isEmpty() && piCode == 0 && scanFoundMap.isEmpty()
+            if (currentFmKhz > 0 && !fakeEmptyMin && (scanFoundMap.containsKey(currentFmKhz) || !scanInitialTune || decoded.length >= 2 || piCode > 0)) {
                 if (scanInitialTune && (decoded.length >= 2 || piCode > 0)) scanInitialTune = false
                 val prev = scanFoundMap[currentFmKhz]
                 val mergedPs = decoded.ifBlank { currentPsName.ifBlank { prev?.programService.orEmpty().ifBlank { store.fmName(currentFmKhz) } } }
@@ -1318,7 +1495,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (piCode > 0) {
             currentPi = piCode
             if (khz > 0) logos.rememberPi(khz, piCode)
-            appContext?.let { logos.requestLogo(piCode, FmCountry.current(it).orEmpty()) }
+            appContext?.let { logos.requestLogo(piCode, FmCountry.resolved(it)) }
         }
         publish()
     }
@@ -1402,7 +1579,10 @@ object RadioEngine : RadioTunerBackend.Listener {
             clearSubtitlesForTransition(RadioBands.DAB, rememberPrevDabDls = true)
         }
         dabConfirmedForSid = true
-        val match = dabStations.firstOrNull { it.serviceId == serviceId }
+        val match = dabStations.firstOrNull { it.serviceId == serviceId && (ensembleId == 0 || it.ensembleId == ensembleId) }
+            ?: dabFavorites.firstOrNull { it.serviceId == serviceId && (ensembleId == 0 || it.ensembleId == ensembleId) }
+            ?: currentDab?.takeIf { it.serviceId == serviceId && (ensembleId == 0 || it.ensembleId == ensembleId) }
+            ?: dabStations.firstOrNull { it.serviceId == serviceId }
             ?: dabFavorites.firstOrNull { it.serviceId == serviceId }
             ?: currentDab?.takeIf { it.serviceId == serviceId }
             ?: DabStation(pty = pty, serviceId = serviceId, ensembleId = ensembleId, frequencyChannel = frequencyKhz)
@@ -1410,31 +1590,37 @@ object RadioEngine : RadioTunerBackend.Listener {
         store.setCurrentDab(match)
         receptionMonitor?.onTuned()
         appContext?.let {
-            logos.requestDabLogo(serviceId, match.serviceName, FmCountry.current(it).orEmpty())
+            logos.requestDabLogo(serviceId, match.serviceName, FmCountry.resolved(it))
         }
         publish()
     }
 
-    override fun onAnalogScanList(scanBand: Int, stations: List<RadioStation>) {
-        if (!scanning || scanBand != band || scanBand == RadioBands.DAB) return
+    override fun onAnalogScanList(band: Int, stations: List<RadioStation>) {
+        if (!scanning || band != this.band || band == RadioBands.DAB) return
         scanFoundMap.clear()
         for (st in stations) {
             val decoded = Rds.decode(st.programService).orEmpty().trim()
             val name = decoded.ifBlank {
-                if (scanBand == RadioBands.AM) store.amName(st.channelNumber) else store.fmName(st.channelNumber)
+                if (band == RadioBands.AM) store.amName(st.channelNumber) else store.fmName(st.channelNumber)
             }
-            if (scanBand == RadioBands.FM && decoded.isNotEmpty()) store.setFmName(st.channelNumber, decoded)
-            if (scanBand == RadioBands.FM && st.piCode > 0) {
+            if (band == RadioBands.FM && decoded.isNotEmpty()) store.setFmName(st.channelNumber, decoded)
+            if (band == RadioBands.FM && st.piCode > 0) {
                 logos.rememberPi(st.channelNumber, st.piCode)
-                appContext?.let { logos.requestLogo(st.piCode, FmCountry.current(it).orEmpty()) }
+                appContext?.let { logos.requestLogo(st.piCode, FmCountry.resolved(it)) }
             }
             scanFoundMap[st.channelNumber] = st.copy(programService = name)
         }
-        if (scanBand == RadioBands.AM) finishAmScan() else finishFmScan()
+        if (band == RadioBands.AM) finishAmScan() else finishFmScan()
     }
 
     override fun onTunerReopened() {
         if (!started || !tunerActive) return
+        if (!backend.hasDabModule && band == RadioBands.DAB) {
+            band = RadioBands.FM
+            store.band = RadioBands.FM
+            currentPsName = store.fmName(currentFmKhz)
+            currentPi = logos.piForFreq(currentFmKhz)
+        }
         clearSubtitlesForTransition(band, targetFmKhz = if (band == RadioBands.FM) currentFmKhz else 0)
         backend.setRdsConfig(store.rdsConfig)
         if (backend.hasDabModule) {
@@ -1444,11 +1630,16 @@ object RadioEngine : RadioTunerBackend.Listener {
         backend.openBand(band)
         if (backend.hasDabModule) backend.queryDabStationList()
         if (playing) {
-            backend.setMute(false)
-            when (band) {
-                RadioBands.DAB -> currentDab?.let { backend.tuneDab(it) }
-                RadioBands.AM -> backend.tuneAnalog(RadioBands.AM, currentAmKhz)
-                else -> backend.tuneAnalog(RadioBands.FM, currentFmKhz)
+            val gotFocus = backend.hasAudioFocus || backend.requestAudioFocus(band)
+            if (gotFocus) {
+                backend.setMute(false)
+                when (band) {
+                    RadioBands.DAB -> currentDab?.let { backend.tuneDab(resolveDabStation(it)) }
+                    RadioBands.AM -> backend.tuneAnalog(RadioBands.AM, currentAmKhz)
+                    else -> backend.tuneAnalog(RadioBands.FM, currentFmKhz)
+                }
+            } else {
+                playing = false
             }
         }
         publish()
@@ -1497,8 +1688,9 @@ object RadioEngine : RadioTunerBackend.Listener {
         val sid = currentDab?.serviceId ?: return
         val eid = currentDab?.ensembleId ?: 0
         store.saveDabLogo(sid, eid, buffer)
+        dabLogosNegative.remove(sid)
         BitmapFactory.decodeByteArray(buffer, 0, buffer.size)?.let {
-            dabLogosMem[sid] = it
+            dabLogosMem.put(sid, it)
             dabArtRev++
         }
         if (band == RadioBands.DAB) publish()
@@ -1506,15 +1698,36 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     override fun onDabSlideshow(bitmap: Bitmap) {
         val sid = currentDab?.serviceId ?: return
-        dabSlides[sid] = bitmap to SystemClock.elapsedRealtime()
+        dabSlides.put(sid, bitmap to SystemClock.elapsedRealtime())
         dabArtRev++
         if (band == RadioBands.DAB) publish()
     }
 
     override fun onDabAnnouncement(active: Boolean, label: String) {
-        announcementActive = active
-        announcementLabel = label
+        dabAnnouncementActive = active
+        dabAnnouncementLabel = label.trim()
+        syncAnnouncementState()
         publish()
+    }
+
+    override fun onRdsTaInfo(frequencyKhz: Int, psName: String, active: Boolean) {
+        if (band != RadioBands.FM) return
+        fmTaActive = active
+        val decoded = Rds.decode(psName).orEmpty().trim()
+        fmTaLabel = if (active) {
+            decoded.ifBlank { if (frequencyKhz > 0) "${Names.frequency(frequencyKhz, false)} MHz" else "TA" }
+        } else ""
+        syncAnnouncementState()
+        publish()
+    }
+
+    private fun syncAnnouncementState() {
+        announcementActive = dabAnnouncementActive || fmTaActive
+        announcementLabel = when {
+            dabAnnouncementActive -> dabAnnouncementLabel
+            fmTaActive -> fmTaLabel
+            else -> ""
+        }
     }
 
     override fun onAudioFocusChanged(focusChange: Int, hadFocus: Boolean) {
@@ -1522,6 +1735,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (Focus.skip(ctx, focusChange, hadFocus, stoppedByUser)) return
         when (focusChange) {
             android.media.AudioManager.AUDIOFOCUS_LOSS -> {
+                if (scanning) stopScan(restore = false)
                 backend.setFocusState(held = false, transientLost = false)
                 playing = false
                 pausedByTransientFocus = false
@@ -1599,31 +1813,54 @@ object RadioEngine : RadioTunerBackend.Listener {
     }
 
     private fun reloadLists() {
-        fmStations = store.getPreScanned(RadioBands.FM).map { st ->
+        val fmFavList = store.getFavorites(RadioBands.FM).map { st ->
             val n = store.fmName(st.channelNumber)
             if (n.isNotEmpty() && n != st.programService) st.copy(programService = n) else st
         }
-        amStations = store.getPreScanned(RadioBands.AM).map { st ->
+        val amFavList = store.getFavorites(RadioBands.AM).map { st ->
             val n = store.amName(st.channelNumber)
             if (n.isNotEmpty() && n != st.programService) st.copy(programService = n) else st
         }
+        val fmFavKeys = fmFavList.map { it.channelNumber }.toSet()
+        val amFavKeys = amFavList.map { it.channelNumber }.toSet()
+        val fmHidden = store.hiddenChannels(RadioBands.FM)
+        val amHidden = store.hiddenChannels(RadioBands.AM)
+
+        fmStations = store.getPreScanned(RadioBands.FM)
+            .filter { it.channelNumber !in fmHidden || it.channelNumber in fmFavKeys }
+            .map { st ->
+                val n = store.fmName(st.channelNumber)
+                if (n.isNotEmpty() && n != st.programService) st.copy(programService = n) else st
+            }
+        amStations = store.getPreScanned(RadioBands.AM)
+            .filter { it.channelNumber !in amHidden || it.channelNumber in amFavKeys }
+            .map { st ->
+                val n = store.amName(st.channelNumber)
+                if (n.isNotEmpty() && n != st.programService) st.copy(programService = n) else st
+            }
         dabStations = store.getDabStations().sortedBy { it.serviceName.lowercase(Locale.ROOT) }
-        fmFavorites = applyOrder(store.getFavorites(RadioBands.FM).map { st ->
-            val n = store.fmName(st.channelNumber)
-            if (n.isNotEmpty() && n != st.programService) st.copy(programService = n) else st
-        }, store.favoriteOrder(RadioBands.FM)) { it.channelNumber.toLong() }
-        amFavorites = applyOrder(store.getFavorites(RadioBands.AM).map { st ->
-            val n = store.amName(st.channelNumber)
-            if (n.isNotEmpty() && n != st.programService) st.copy(programService = n) else st
-        }, store.favoriteOrder(RadioBands.AM)) { it.channelNumber.toLong() }
-        dabFavorites = applyOrder(store.getDabFavorites(), store.favoriteOrder(RadioBands.DAB)) { it.serviceId }
+        fmFavorites = applyOrder(fmFavList, store.favoriteOrder(RadioBands.FM)) { it.channelNumber.toLong() }
+        amFavorites = applyOrder(amFavList, store.favoriteOrder(RadioBands.AM)) { it.channelNumber.toLong() }
+        dabFavorites = applyOrder(
+            store.getDabFavorites(),
+            store.favoriteOrder(RadioBands.DAB),
+            fallbackKeyOf = { it.serviceId },
+            keyOf = { dabOrderKey(it) },
+        )
     }
 
-    private fun <T> applyOrder(items: List<T>, order: List<Long>, keyOf: (T) -> Long): List<T> {
+    private fun <T> applyOrder(
+        items: List<T>,
+        order: List<Long>,
+        fallbackKeyOf: ((T) -> Long)? = null,
+        keyOf: (T) -> Long,
+    ): List<T> {
         if (order.isEmpty() || items.size <= 1) return items
         val rank = HashMap<Long, Int>(order.size)
         order.forEachIndexed { idx, k -> rank[k] = idx }
-        return items.sortedBy { rank[keyOf(it)] ?: Int.MAX_VALUE }
+        return items.sortedBy { item ->
+            rank[keyOf(item)] ?: fallbackKeyOf?.let { rank[it(item)] } ?: Int.MAX_VALUE
+        }
     }
 
     private fun publish() {
@@ -1641,7 +1878,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         else if (band != RadioBands.DAB && freq > 0) "${Names.frequency(freq, band == RadioBands.AM)} ${Names.unit(band == RadioBands.AM)}"
         else ""
         val isFav = when (band) {
-            RadioBands.DAB -> dabFavorites.any { it.serviceId == currentDab?.serviceId }
+            RadioBands.DAB -> dabFavorites.any { dabMatches(it, currentDab) }
             RadioBands.AM -> amFavorites.any { it.channelNumber == currentAmKhz }
             else -> fmFavorites.any { it.channelNumber == currentFmKhz }
         }
@@ -1716,13 +1953,11 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (!started) return null
         return if (band == RadioBands.DAB) {
             val d = currentDab ?: return null
-            val slide = dabSlides[d.serviceId]
+            val slide = dabSlides.get(d.serviceId)
             val slideBmp = slide?.first?.takeUnless { it.isRecycled }
             val recentSlide = slide?.takeIf { SystemClock.elapsedRealtime() - it.second < SLIDESHOW_MAX_AGE_MS }?.first?.takeUnless { it.isRecycled }
             val fmLogo = logos.forDab(d.serviceId, d.serviceName)
-            val spi = dabLogosMem[d.serviceId] ?: store.getDabLogo(d.serviceId)?.let { bytes ->
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { dabLogosMem[d.serviceId] = it }
-            }
+            val spi = lookupDabSpiLogoAsync(d.serviceId)
             // MG4Radio priority: 1) SLS < 5 min (COVER) -> 2) Station logo (LOGO) -> 3) Last SLS even if older -> 4) initials
             when {
                 recentSlide != null -> recentSlide to false

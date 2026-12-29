@@ -61,6 +61,8 @@ object CarProps {
 
     @Volatile private var car: Any? = null
     @Volatile private var cpm: Any? = null
+    @Volatile private var vendorCluster: Any? = null
+    @Volatile private var mClusterGlobalProp: java.lang.reflect.Method? = null
     @Volatile private var mGetInt: java.lang.reflect.Method? = null
     @Volatile private var mGetFloat: java.lang.reflect.Method? = null
     @Volatile private var mGetBool: java.lang.reflect.Method? = null
@@ -90,6 +92,8 @@ object CarProps {
                 override fun onServiceConnected(name: ComponentName?, service: IBinder?) { resolve(carClass) }
                 override fun onServiceDisconnected(name: ComponentName?) {
                     cpm = null
+                    vendorCluster = null
+                    mClusterGlobalProp = null
                     mGetInt = null; mGetFloat = null; mGetBool = null
                     mGetProp = null; mPropVal = null; mSetInt = null; mSetFloat = null
                     if (rhdCache == null) rhdCache = RHD_UNSET
@@ -122,9 +126,36 @@ object CarProps {
             }
             cpm = m
             Log.i(TAG, "CarPropertyManager ready")
+            resolveVendorCluster(carClass)
         } catch (e: Throwable) {
             Log.w(TAG, "CarPropertyManager unavailable: ${e.message}")
         }
+    }
+
+    private fun resolveVendorCluster(carClass: Class<*>) {
+        val c = car ?: return
+        val svc = runCatching { carClass.getField("VENDOR_INSTRUMENT_CLUSTER_SERVICE").get(null) as? String }.getOrNull()
+            ?: "vendorinstrumentcluster"
+        val mgr = runCatching { carClass.getMethod("getCarManager", String::class.java).invoke(c, svc) }.getOrNull()
+            ?: return
+        val m = runCatching {
+            mgr.javaClass.getMethod("getGlobalProperty", Class::class.java, Int::class.javaPrimitiveType)
+        }.getOrNull() ?: return
+        vendorCluster = mgr
+        mClusterGlobalProp = m
+    }
+
+    /** Reads a SAIC vendor instrument cluster global integer property (e.g. cluster tab 0x21407b18 on _P). */
+    fun readVendorClusterGlobalInt(id: Int): Int? {
+        val mgr = vendorCluster ?: return null
+        val m = mClusterGlobalProp ?: return null
+        return runCatching {
+            val raw = m.invoke(mgr, Integer::class.java, id) ?: return@runCatching null
+            when (raw) {
+                is Number -> raw.toInt()
+                else -> (runCatching { raw.javaClass.getMethod("getValue").invoke(raw) }.getOrNull() as? Number)?.toInt()
+            }
+        }.getOrNull()
     }
 
     // ── #193: no car read may block the main thread ──

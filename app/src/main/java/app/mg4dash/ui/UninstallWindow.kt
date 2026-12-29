@@ -59,7 +59,7 @@ object UninstallWindow {
         lateinit var d: AlertDialog
         val cancel = Rows.ghostButton(a, a.getString(R.string.cancel)) { d.dismiss() }
         val hold = Rows.actionButton(a, a.getString(R.string.un_hold), danger = true) { Toasts.show(a, R.string.un_hold) }.apply {
-            setOnLongClickListener { d.dismiss(); run(a, "MG4Dash") { (Uninstaller.uninstallDash(Uninstaller.CarOps(a.applicationContext), a.packageName) { app.mg4dash.system.RadioBridge.installed(a.applicationContext) }.failed == null).also { if (!it) { VolumeBar.giveBack(a, undone = true); GlobalCallBanner.giveBack(a, undone = true); app.mg4dash.system.HvacDrawerOverlay.giveBack(a, undone = true); app.mg4dash.climate.ClimatePopup.refresh(a) } } }; true }
+            setOnLongClickListener { d.dismiss(); run(a, "MG4Dash") { (Uninstaller.uninstallDash(Uninstaller.CarOps(a.applicationContext), a.packageName) { app.mg4dash.radio.bridge.BridgeInstall.installedPackages(a.applicationContext) }.failed == null).also { if (!it) { VolumeBar.giveBack(a, undone = true); GlobalCallBanner.giveBack(a, undone = true); app.mg4dash.system.HvacDrawerOverlay.giveBack(a, undone = true); app.mg4dash.climate.ClimatePopup.refresh(a); runCatching { app.mg4dash.radio.RadioEngine.syncBridgeState(a.applicationContext) } } } }; true }
         }
         d = Windows.show(a, a.getString(R.string.un_confirm_title, "MG4Dash"), box, buttons = listOf(cancel, hold))
     }

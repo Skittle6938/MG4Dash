@@ -264,7 +264,7 @@ class RadioBridgeService : Service() {
         putInt(BridgeProtocol.TYPE, type)
         putInt(BridgeProtocol.BAND, s.band)
         putInt(BridgeProtocol.KHZ, if (s.frequencyKhz > 0) s.frequencyKhz else 174928)
-        putString(BridgeProtocol.NAME, s.displayName.ifBlank { s.stationName })
+        putString(BridgeProtocol.NAME, if (s.stationName.isNotBlank()) s.displayName else "")
         putString(BridgeProtocol.RT, s.radioText)
         val isDab = s.band == RadioBands.DAB
         putString(BridgeProtocol.ENSEMBLE, if (isDab) s.ensembleName else "")

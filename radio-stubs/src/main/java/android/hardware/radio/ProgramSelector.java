@@ -7,7 +7,7 @@ public final class ProgramSelector {
     public static final int IDENTIFIER_TYPE_AMFM_FREQUENCY = 1;
     public static final int IDENTIFIER_TYPE_RDS_PI = 2;
 
-    private ProgramSelector() {
+    public ProgramSelector(int programType, Identifier primaryId, Identifier[] secondaryIds, long[] vendorIds) {
         throw new RuntimeException("Stub!");
     }
 
@@ -28,6 +28,10 @@ public final class ProgramSelector {
     }
 
     public static final class Identifier {
+        public Identifier(int type, long value) {
+            throw new RuntimeException("Stub!");
+        }
+
         public int getType() {
             throw new RuntimeException("Stub!");
         }

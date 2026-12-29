@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import app.mg4dash.media.MediaHub
+import app.mg4dash.radio.RadioEngine
 import app.mg4dash.climate.ClimatePopup
 import app.mg4dash.climate.WheelCentre
 import app.mg4dash.ui.PopupLeds
@@ -53,6 +54,7 @@ object StarKey {
     fun start(context: Context) {
         if (app.mg4dash.system.Maintenance.blocks(context, "StarKey")) return
         val app = context.applicationContext
+        var radioWheelLongFired = false
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 val code = code(i)
@@ -82,14 +84,42 @@ object StarKey {
                     WheelCentre.key(app, function, code, down, long)
                     return
                 }
-                // Radio Dash on old firmware: right joystick, or media keys depending on wheel versions
-                if (down && !long && code in setOf(JOY_LEFT, JOY_RIGHT, JOY_OK, KEY_MEDIA_PREVIOUS, KEY_MEDIA_NEXT) && MediaHub.radioDashNeedsWheelKeys()) {
-                    Log.i(TAG, "steering wheel button $code sent to Radio Dash")
-                    when (code) {
-                        JOY_LEFT, KEY_MEDIA_PREVIOUS -> MediaHub.previous()
-                        JOY_RIGHT, KEY_MEDIA_NEXT -> MediaHub.next()
-                        JOY_OK -> MediaHub.playPause()
+                // Radio Dash / integrated radio on old firmware (_P): right joystick, or media keys depending on wheel versions.
+                // Never act during a BT call or while the 360 camera / call screen is on top (matches bridges/service/Keys.java).
+                // Short prev/next acts on release so a long press (seek) never fires prev/next before seeking.
+                if (code in setOf(JOY_LEFT, JOY_RIGHT, JOY_OK, KEY_MEDIA_PREVIOUS, KEY_MEDIA_NEXT) && MediaHub.radioDashNeedsWheelKeys()) {
+                    if (isRadioWheelBlocked(app)) {
+                        if (down) Log.i(TAG, "steering wheel button $code ignored (call or 360 camera active)")
+                        return
                     }
+                    if (code == JOY_OK) {
+                        if (down && !long) {
+                            Log.i(TAG, "steering wheel button $code sent to Radio")
+                            MediaHub.playPause()
+                        }
+                        return
+                    }
+                    if (down && long) {
+                        radioWheelLongFired = true
+                        Log.i(TAG, "steering wheel button $code (long) -> Radio seek")
+                        when (code) {
+                            JOY_LEFT, KEY_MEDIA_PREVIOUS -> if (RadioEngine.isTunerActive()) RadioEngine.seek(false)
+                            JOY_RIGHT, KEY_MEDIA_NEXT -> if (RadioEngine.isTunerActive()) RadioEngine.seek(true)
+                        }
+                        return
+                    }
+                    if (down) {
+                        radioWheelLongFired = false
+                        return
+                    }
+                    if (!long && !radioWheelLongFired) {
+                        Log.i(TAG, "steering wheel button $code sent to Radio")
+                        when (code) {
+                            JOY_LEFT, KEY_MEDIA_PREVIOUS -> MediaHub.previous()
+                            JOY_RIGHT, KEY_MEDIA_NEXT -> MediaHub.next()
+                        }
+                    }
+                    radioWheelLongFired = false
                     return
                 }
                 if (code == JOY_OK && down && !long) {
@@ -119,9 +149,9 @@ object StarKey {
                 if (!down || long) return
                 // SWI173: the stock launcher keeps the camera state and drives it itself (LauncherLink, #78)
                 if (Firmware.gen == Firmware.Gen.SWI173) return
-                // "*" codes by firmware: 5 (left) on the SWI69 launcher; 17 (left) and
+                // "*" codes by firmware: 5 (left) on A9 launchers; 17 (left) and
                 // 286 or 18 (right) on old firmwares, as in MG4Control
-                val a9 = Firmware.gen in setOf(Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132)
+                val a9 = Firmware.family == Firmware.Family.A9
                 val setting = when {
                     code == KEY_LEFT_STAR && a9 -> STAR_FUNCTION
                     code == KEY_LEFT_STAR_ALT && !a9 -> STAR_FUNCTION
@@ -160,6 +190,41 @@ object StarKey {
     @Volatile private var avmStartedAt = 0L
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private val RADIO_BLOCK_PKGS = setOf(
+        "com.saicmotor.service.btcall",
+        "com.saicmotor.hmi.btcall",
+        "com.saicmotor.btphone",
+        "com.saicmotor.hmi.aroundview",
+        "com.saicmotor.avm",
+    )
+
+    internal fun isRadioWheelBlocked(context: Context): Boolean {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+        val mode = am?.mode ?: android.media.AudioManager.MODE_NORMAL
+        if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) {
+            return true
+        }
+        try {
+            val svc = android.app.ActivityManager::class.java.getMethod("getService").invoke(null)
+            val stacks = svc.javaClass.getMethod("getAllStackInfos").invoke(svc) as? List<*>
+            if (stacks != null) {
+                for (s in stacks) {
+                    if (s == null) continue
+                    val vis = s.javaClass.getField("visible").getBoolean(s)
+                    val top = s.javaClass.getField("topActivity").get(s) as? ComponentName
+                    if (vis && top != null && top.packageName in RADIO_BLOCK_PKGS) return true
+                }
+                return false
+            }
+        } catch (_: Throwable) {}
+        return try {
+            @Suppress("DEPRECATION")
+            val top = (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+                ?.getRunningTasks(1)?.firstOrNull()?.topActivity?.packageName
+            top != null && top in RADIO_BLOCK_PKGS
+        } catch (_: Throwable) { false }
+    }
 
     /** Camera installed and in the foreground (on some firmwares it does not show there, #33). */
     private fun avmTop(context: Context, pkg: String): Boolean = try {

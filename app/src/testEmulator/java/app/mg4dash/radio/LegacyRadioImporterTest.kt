@@ -16,6 +16,14 @@ import java.io.File
 @Config(sdk = [28])
 class LegacyRadioImporterTest {
 
+    @org.junit.Before fun resetStore() {
+        val ctx = RuntimeEnvironment.getApplication()
+        RadioStore.resetForTest()
+        ctx.getSharedPreferences(RadioStore.PREFS_NAME, 0).edit().clear().commit()
+        ctx.deleteDatabase(RadioStore.DB_NAME)
+        app.mg4dash.radio.bridge.BridgeInstall.restoreOnPref(ctx, true)
+    }
+
     @Test fun parsesSharedPrefsXmlCorrectly() {
         val f = File.createTempFile("legacy_prefs", ".xml")
         try {
@@ -300,5 +308,89 @@ class LegacyRadioImporterTest {
         assertTrue(rep.imported)
         org.junit.Assert.assertFalse("Per-band fallback succeeded so anyError must stay false", rep.hadError)
         assertEquals(1, rep.analogFavorites)
+    }
+
+    @Test fun importsDabJsonFoundHiddenBridgeOffMultiEnsembleAndMetaFiles() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        // Pre-seed existing PI map and pre_scanned_table to verify merge (not overwrite) + hidden filtering
+        store.prefs.edit().putString("rd_fm_pi_map", "91400=F202").commit()
+        store.replacePreScanned(
+            app.mg4dash.radio.model.RadioBands.FM,
+            listOf(
+                app.mg4dash.radio.model.RadioStation(91400, 0, app.mg4dash.radio.model.RadioBands.FM, "CULTURE"),
+                app.mg4dash.radio.model.RadioStation(107700, 0, app.mg4dash.radio.model.RadioBands.FM, "107.7"),
+            ),
+        )
+        app.mg4dash.radio.bridge.BridgeInstall.restoreOnPref(ctx, true)
+
+        val root = File(ctx.cacheDir, "legacy_full_${System.nanoTime()}").apply { mkdirs() }
+        val sp = File(root, "shared_prefs").apply { mkdirs() }
+        // Real SAIC RadioDabStation Gson format uses m-prefixed field names
+        File(sp, "com.saicmotor.radio.RadioStorage.xml").writeText(
+            """
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <map>
+                <int name="radio_band" value="4" />
+                <string name="radio_dab_station">{"mServiceId":61953,"mServiceName":"FRANCE INTER","mEnsembleName":"M1","mEnsembleId":61441,"mFrequencyIndex":12,"mFrequencyChannel":195936,"mPty":10,"mType":1}</string>
+            </map>
+            """.trimIndent()
+        )
+        // Real MG4Radio DabCodes format uses multi-line `;`-delimited records
+        File(sp, "radio_dash.xml").writeText(
+            """
+            <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+            <map>
+                <boolean name="rd_bridge_on" value="false" />
+                <string name="rd_fm_found">88200,99300,107700</string>
+                <string name="rd_am_found">864,1206</string>
+                <string name="rd_fm_hidden">107700</string>
+                <string name="rd_am_hidden">585</string>
+                <string name="rd_fav_dab_61953">61984;10;61442;25;1;216928;NRJ;M2&#10;61969;10;61442;25;1;216928;RTL;M2</string>
+                <int name="rd_fav_pi_99300" value="61984" />
+                <int name="rd_fav_at_99300" value="100300" />
+            </map>
+            """.trimIndent()
+        )
+        val logos = File(root, "files/fm_logos").apply { mkdirs() }
+        File(logos, "index").writeText("99300=FR_F220\n")
+        File(logos, "names").writeText("FR_F220=NRJ\n")
+        File(logos, "seen").writeText("99300=29400000\n")
+        File(logos, "F220.png").writeBytes(byteArrayOf(1, 2, 3))
+        File(logos, "FR_F201.png").writeBytes(byteArrayOf(4, 5, 6))
+
+        val rep = LegacyRadioImporter.importIfNeeded(ctx, store, root)
+        assertTrue(rep.imported)
+        org.junit.Assert.assertFalse(rep.hadError)
+        assertEquals(61953L, store.getCurrentDab()?.serviceId)
+        assertEquals("FRANCE INTER", store.getCurrentDab()?.serviceName)
+        org.junit.Assert.assertFalse("rd_bridge_on=false must carry over to BridgeInstall", app.mg4dash.radio.bridge.BridgeInstall.isOn(ctx))
+        // rd_fm_found merged with existing 91400, while hidden 107700 is excluded
+        assertEquals(setOf(88200, 91400, 99300), store.getPreScanned(app.mg4dash.radio.model.RadioBands.FM).map { it.channelNumber }.toSet())
+        assertEquals(setOf(864, 1206), store.getPreScanned(app.mg4dash.radio.model.RadioBands.AM).map { it.channelNumber }.toSet())
+        assertEquals(setOf(107700), store.hiddenChannels(app.mg4dash.radio.model.RadioBands.FM))
+        assertEquals(setOf(585), store.hiddenChannels(app.mg4dash.radio.model.RadioBands.AM))
+        assertEquals(setOf(61984L, 61969L), store.dabFavCodes(61953L))
+        store.rememberDabFavCode(61953L, 77777L)
+        assertEquals(setOf(61984L, 61969L, 77777L), store.dabFavCodes(61953L))
+        assertTrue("Existing MG4Radio DabCodes lines preserved", store.prefs.getString("rd_fav_dab_61953", "").orEmpty().contains(";NRJ;M2"))
+        assertEquals(61984, store.fmFavPi(99300))
+        assertEquals(100300, store.fmFavAt(99300))
+        val mergedPi = store.prefs.getString("rd_fm_pi_map", "").orEmpty()
+        assertTrue("Existing PI entry preserved: $mergedPi", "91400=F202" in mergedPi)
+        assertTrue("Imported PI entry added: $mergedPi", "99300=F220" in mergedPi)
+        assertTrue("Logos copied from fm_logos", rep.fmLogosCopied >= 2)
+        assertTrue("names metadata file copied", File(ctx.filesDir, "fm_logos/names").isFile)
+        assertTrue("seen metadata file copied", File(ctx.filesDir, "fm_logos/seen").isFile)
+
+        // Multi-ensemble DAB+ favorites: same serviceId on two different ensembles are both preserved
+        store.addDabFavorite(app.mg4dash.radio.model.DabStation(10, "INTER", 0xF201L, "M1-Paris", 0xF001, 12, 1, 195936))
+        store.addDabFavorite(app.mg4dash.radio.model.DabStation(10, "INTER", 0xF201L, "M1-Lyon", 0xF002, 20, 1, 209936))
+        assertEquals(2, store.getDabFavorites().count { it.serviceId == 0xF201L })
+        store.removeDabFavorite(0xF201L, 0xF002)
+        assertEquals(1, store.getDabFavorites().count { it.serviceId == 0xF201L })
+        assertEquals(0xF001, store.getDabFavorites().first { it.serviceId == 0xF201L }.ensembleId)
+        // Reset bridge pref for subsequent tests
+        app.mg4dash.radio.bridge.BridgeInstall.restoreOnPref(ctx, true)
     }
 }

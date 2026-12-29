@@ -139,7 +139,7 @@ public final class RadioService extends Service {
                     relayCommandAsync(muteReq ? BridgeProtocol.CMD_PAUSE : BridgeProtocol.CMD_PLAY);
                     if (reply != null) {
                         reply.writeNoException();
-                        reply.writeInt(1);
+                        reply.writeInt(muteReq ? 1 : 0);
                     }
                     return true;
                 }

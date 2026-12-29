@@ -48,6 +48,10 @@ class RadioStore(context: Context) {
         const val KEY_AM_NAME_PREFIX = "rd_am_name_"
         const val KEY_FAV_ORDER_PREFIX = "rd_fav_order_"
         const val KEY_FAV_DAB_PREFIX = "rd_fav_dab_"
+        const val KEY_FAV_PI_PREFIX = "rd_fav_pi_"
+        const val KEY_FAV_AT_PREFIX = "rd_fav_at_"
+        const val KEY_FM_HIDDEN = "rd_fm_hidden"
+        const val KEY_AM_HIDDEN = "rd_am_hidden"
         const val KEY_LEGACY_MIGRATED = "legacy_migrated"
 
         @Volatile private var instance: RadioStore? = null
@@ -165,6 +169,92 @@ class RadioStore(context: Context) {
         prefs.edit().putString("$KEY_FAV_ORDER_PREFIX$band", keys.joinToString(",")).apply()
     }
 
+    /**
+     * Multi-city DAB+ follow codes (`rd_fav_dab_<sid>`): supports both MG4Radio's multi-line `;`-delimited
+     * `DabCodes` format (`sid;pty;ensembleId;frequencyIndex;type;frequencyChannel;name;ensemble\n...`)
+     * and compact comma-separated serviceId lists.
+     */
+    fun dabFavCodes(serviceId: Long): Set<Long> {
+        if (serviceId <= 0L) return emptySet()
+        val raw = prefs.getString("$KEY_FAV_DAB_PREFIX$serviceId", "").orEmpty().trim()
+        if (raw.isEmpty()) return emptySet()
+        val out = LinkedHashSet<Long>()
+        for (line in raw.split('\n')) {
+            val trimmed = line.trim()
+            if (trimmed.isEmpty()) continue
+            if (';' in trimmed) {
+                val sidTok = trimmed.substringBefore(';').trim()
+                val parsed = parseServiceIdToken(sidTok)
+                if (parsed != null && parsed > 0L) out.add(parsed)
+            } else {
+                for (tok in trimmed.split(',')) {
+                    val parsed = parseServiceIdToken(tok.trim())
+                    if (parsed != null && parsed > 0L) out.add(parsed)
+                }
+            }
+        }
+        return out
+    }
+
+    private fun parseServiceIdToken(tok: String): Long? {
+        if (tok.isEmpty()) return null
+        return if (tok.startsWith("0x", true)) tok.substring(2).toLongOrNull(16)
+        else tok.toLongOrNull() ?: tok.toLongOrNull(16)
+    }
+
+    fun rememberDabFavCode(primaryServiceId: Long, altServiceId: Long) {
+        if (primaryServiceId <= 0L || altServiceId <= 0L || primaryServiceId == altServiceId) return
+        if (altServiceId in dabFavCodes(primaryServiceId)) return
+        val key = "$KEY_FAV_DAB_PREFIX$primaryServiceId"
+        val existing = prefs.getString(key, "").orEmpty().trim()
+        val updated = when {
+            existing.isEmpty() -> altServiceId.toString()
+            ';' in existing || '\n' in existing -> "$existing\n$altServiceId"
+            else -> "$existing,$altServiceId"
+        }
+        prefs.edit().putString(key, updated).apply()
+    }
+
+    /** Multi-city FM favorite PI (`rd_fav_pi_<khz>`) & last followed frequency (`rd_fav_at_<khz>`). */
+    fun fmFavPi(khz: Int): Int {
+        if (khz <= 0) return 0
+        val k = "$KEY_FAV_PI_PREFIX$khz"
+        return try {
+            prefs.getInt(k, 0)
+        } catch (_: ClassCastException) {
+            val s = prefs.getString(k, "").orEmpty().trim()
+            s.toIntOrNull() ?: s.toIntOrNull(16) ?: 0
+        }
+    }
+
+    fun setFmFavPi(khz: Int, pi: Int) {
+        if (khz <= 0 || pi <= 0) return
+        val code = pi and 0xFFFF
+        if (fmFavPi(khz) != code) prefs.edit().putInt("$KEY_FAV_PI_PREFIX$khz", code).apply()
+    }
+
+    fun fmFavAt(khz: Int): Int {
+        if (khz <= 0) return 0
+        val k = "$KEY_FAV_AT_PREFIX$khz"
+        return try {
+            prefs.getInt(k, 0)
+        } catch (_: ClassCastException) {
+            prefs.getString(k, "").orEmpty().trim().toIntOrNull() ?: 0
+        }
+    }
+
+    fun setFmFavAt(khz: Int, followedKhz: Int) {
+        if (khz <= 0 || followedKhz <= 0) return
+        if (fmFavAt(khz) != followedKhz) prefs.edit().putInt("$KEY_FAV_AT_PREFIX$khz", followedKhz).apply()
+    }
+
+    fun hiddenChannels(band: Int): Set<Int> {
+        val key = if (band == RadioBands.AM) KEY_AM_HIDDEN else KEY_FM_HIDDEN
+        val raw = prefs.getString(key, "").orEmpty().trim()
+        if (raw.isEmpty()) return emptySet()
+        return raw.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it > 0 }.toSet()
+    }
+
     // ── SQLite queries ──────────────────────────────────────────────────────
 
     fun getFavorites(band: Int): List<RadioStation> = safeQuery(emptyList()) { db ->
@@ -268,7 +358,15 @@ class RadioStore(context: Context) {
     fun addDabFavorite(st: DabStation) = safeExec { db ->
         db.beginTransaction()
         try {
-            db.delete("dab_favorite_list_table", "service_id = ?", arrayOf(st.serviceId.toString()))
+            if (st.ensembleId > 0) {
+                db.delete(
+                    "dab_favorite_list_table",
+                    "service_id = ? AND (ensemble_id = ? OR ensemble_id = 0)",
+                    arrayOf(st.serviceId.toString(), st.ensembleId.toString()),
+                )
+            } else {
+                db.delete("dab_favorite_list_table", "service_id = ?", arrayOf(st.serviceId.toString()))
+            }
             db.insert("dab_favorite_list_table", null, dabValues(st))
             db.setTransactionSuccessful()
         } finally {
@@ -276,8 +374,16 @@ class RadioStore(context: Context) {
         }
     }
 
-    fun removeDabFavorite(serviceId: Long) = safeExec { db ->
-        db.delete("dab_favorite_list_table", "service_id = ?", arrayOf(serviceId.toString()))
+    fun removeDabFavorite(serviceId: Long, ensembleId: Int = -1) = safeExec { db ->
+        if (ensembleId > 0) {
+            db.delete(
+                "dab_favorite_list_table",
+                "service_id = ? AND ensemble_id = ?",
+                arrayOf(serviceId.toString(), ensembleId.toString()),
+            )
+        } else {
+            db.delete("dab_favorite_list_table", "service_id = ?", arrayOf(serviceId.toString()))
+        }
     }
 
     fun getDabStations(): List<DabStation> = safeQuery(emptyList()) { db ->

@@ -85,6 +85,10 @@ object RadioSettingsDialog {
 
         lateinit var dlg: Dialog
 
+        val vertical = Dock.vertical(activity)
+        val rightDock = vertical && Dock.rightSide(activity)
+        val fogSafeLeft = Dock.fogShown(activity) && !Dock.fogOnBar(vertical, Dock.rightSide(activity))
+
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -92,10 +96,10 @@ object RadioSettingsDialog {
                 cornerRadius = dp(if (soft) 28 else 20).toFloat()
                 if (!soft) setStroke(dp(1).coerceAtLeast(1), borderCol)
             }
-            setPadding(dp(24), dp(12), dp(24), dp(20))
+            setPadding(dp(24), dp(10), dp(24), dp(14))
         }
 
-        // ── Header (88 dp): Title 32 sp bold + horizontal tabs 26 sp + round Close 56×56 dp ──
+        // ── Header (72 dp): Title 32 sp bold (fog-safe when bottom/right dock) + tabs 26 sp + Close 56×56 dp ──
         val header = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -125,13 +129,16 @@ object RadioSettingsDialog {
             contentDescription = activity.getString(R.string.sc_done)
             setOnClickListener { dlg.dismiss() }
         }
-        header.addView(titleView, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(32) })
+        header.addView(titleView, LinearLayout.LayoutParams(-2, -2).apply {
+            if (fogSafeLeft) leftMargin = dp(Kit.fogSafeDp(activity))
+            rightMargin = dp(28)
+        })
         header.addView(tabBar, LinearLayout.LayoutParams(0, -1, 1f))
         header.addView(closeBtn, LinearLayout.LayoutParams(dp(56), dp(56)))
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(80)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(72)))
 
         val divider = View(activity).apply { setBackgroundColor(borderCol) }
-        root.addView(divider, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply { bottomMargin = dp(18) })
+        root.addView(divider, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply { bottomMargin = dp(12) })
 
         val contentHost = FrameLayout(activity)
         val scroll = ScrollView(activity).apply {
@@ -142,7 +149,7 @@ object RadioSettingsDialog {
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        fun makePanel(sectionTitle: String): LinearLayout {
+        fun makePanel(sectionTitle: String, compact: Boolean = false): LinearLayout {
             val box = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 background = GradientDrawable().apply {
@@ -150,25 +157,25 @@ object RadioSettingsDialog {
                     cornerRadius = dp(if (soft) 24 else 16).toFloat()
                     if (!soft) setStroke(dp(1).coerceAtLeast(1), borderCol)
                 }
-                setPadding(dp(22), dp(18), dp(22), dp(18))
+                setPadding(dp(20), dp(if (compact) 12 else 16), dp(20), dp(if (compact) 12 else 16))
             }
             box.addView(TextView(activity).apply {
                 text = sectionTitle.caps(activity)
                 typeface = Fonts.mediumBold
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 20f else 22f)
                 setTextColor(subCol)
                 titleSpacing = 0.05f
-            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (compact) 8 else 12) })
             return box
         }
 
-        fun addSep(parent: LinearLayout) {
+        fun addSep(parent: LinearLayout, compact: Boolean = false) {
             parent.addView(View(activity).apply {
                 setBackgroundColor(borderCol)
                 alpha = 0.45f
             }, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply {
-                topMargin = dp(4)
-                bottomMargin = dp(4)
+                topMargin = dp(if (compact) 2 else 4)
+                bottomMargin = dp(if (compact) 2 else 4)
             })
         }
 
@@ -183,7 +190,7 @@ object RadioSettingsDialog {
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(if (compact) 58 else 68)
+                minimumHeight = dp(if (compact) 48 else 64)
                 isClickable = true
                 setOnClickListener {
                     sw.on = !sw.on
@@ -197,7 +204,7 @@ object RadioSettingsDialog {
             textColBox.addView(TextView(activity).apply {
                 text = title
                 typeface = Fonts.medium
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 23f else 26f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 21f else 25f)
                 setTextColor(textCol)
                 maxLines = if (compact) 1 else 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -206,14 +213,14 @@ object RadioSettingsDialog {
                 textColBox.addView(TextView(activity).apply {
                     text = sub
                     typeface = Fonts.regular
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                     setTextColor(subCol)
-                    maxLines = 2
+                    maxLines = 4
                     ellipsize = TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             }
-            row.addView(textColBox, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(14) })
-            row.addView(sw, LinearLayout.LayoutParams(dp(84), dp(48)))
+            row.addView(textColBox, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(12) })
+            row.addView(sw, LinearLayout.LayoutParams(dp(if (compact) 76 else 84), dp(if (compact) 42 else 48)))
             return row
         }
 
@@ -309,7 +316,7 @@ object RadioSettingsDialog {
                         RadioEngine.setRdsFlag(RdsFlags.SERVICE_FOLLOW, it)
                     })
 
-                    val rightPanel = makePanel(activity.getString(R.string.rd_sec_announcements))
+                    val rightPanel = makePanel(activity.getString(R.string.rd_sec_announcements), compact = true)
                     val ann = snap.dabAnnouncements
                     val allAnn = listOf(
                         DabAnnouncementFlags.ALARM to R.string.rd_ann_alarm,
@@ -333,7 +340,7 @@ object RadioSettingsDialog {
                     val colB = kit.column()
                     allAnn.forEachIndexed { idx, (flag, labelRes) ->
                         val target = if (idx < half) colA else colB
-                        if (target.childCount > 0) addSep(target)
+                        if (target.childCount > 0) addSep(target, compact = true)
                         target.addView(switchItem(
                             activity.getString(labelRes),
                             null,
@@ -379,6 +386,7 @@ object RadioSettingsDialog {
                         prefs.fmLogosDownload,
                     ) {
                         FmLogos.setDownload(activity, it)
+                        if (it) RadioEngine.refreshLogos()
                     })
                     addSep(rightPanel)
                     val countries = FmCountry.countries()
@@ -406,8 +414,15 @@ object RadioSettingsDialog {
                         activity.getString(R.string.st_fm_country_desc),
                         countryVal,
                     ) {
-                        SourceMenu.choose(activity, countryVal, labels, curIdx) { i ->
+                        SourceMenu.choose(
+                            activity,
+                            countryVal,
+                            labels,
+                            curIdx,
+                            title = activity.getString(R.string.st_fm_country),
+                        ) { i ->
                             FmCountry.setManual(activity, if (i == 0) "" else countries[i - 1].first)
+                            RadioEngine.refreshLogos()
                             renderTab()
                         }
                     })
@@ -460,7 +475,7 @@ object RadioSettingsDialog {
                         prefs.radioDashBands = it
                         MediaHub.radioDashUpdated()
                     })
-                    if (Firmware.family != Firmware.Family.A9) {
+                    if (Firmware.family != Firmware.Family.A9 || !RadioEngine.hasDabModule()) {
                         addSep(rightPanel)
                         rightPanel.addView(switchItem(
                             activity.getString(R.string.st_radio_am),
@@ -507,8 +522,6 @@ object RadioSettingsDialog {
         val dm = activity.resources.displayMetrics
         val screenW = activity.window?.decorView?.width?.takeIf { it > 0 } ?: dm.widthPixels
         val screenH = activity.window?.decorView?.height?.takeIf { it > 0 } ?: dm.heightPixels
-        val vertical = Dock.vertical(activity)
-        val rightDock = vertical && Dock.rightSide(activity)
         val dockPx = dp(Dock.barDp(activity))
         val margin = dp(12)
         val popX: Int
@@ -521,7 +534,7 @@ object RadioSettingsDialog {
             popW = (screenW - dockPx - 2 * margin).coerceAtLeast(dp(640))
             popH = (screenH - 2 * margin).coerceAtLeast(dp(400))
         } else {
-            val bottomDockPx = dp(Dock.barDp(activity) + 12)
+            val bottomDockPx = dp(Dock.barDp(activity))
             popX = margin
             popY = margin
             popW = (screenW - 2 * margin).coerceAtLeast(dp(640))

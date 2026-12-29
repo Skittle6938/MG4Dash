@@ -42,8 +42,8 @@ object DriveSettings {
     @androidx.annotation.VisibleForTesting internal var fcwRead: (() -> Int?)? = null
 
     internal fun routeOf(gen: Firmware.Gen): Route = when (gen) {
-        Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173 -> Route.A9
-        Firmware.Gen.SWI68, Firmware.Gen.SWI165 -> Route.VSM_68
+        Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173, Firmware.Gen.SWI86 -> Route.A9
+        Firmware.Gen.SWI68, Firmware.Gen.SWI165, Firmware.Gen.DBI68 -> Route.VSM_68
         else -> Route.VPM_133
     }
 

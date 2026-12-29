@@ -708,4 +708,264 @@ class IntegratedRadioEngineTest {
             app.mg4dash.system.Prefs(ctx).valetMode = false
         }
     }
+
+    @Test fun resolvesDabFavoriteAcrossCitiesAndFmFavoriteByPi() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        // Old city favorite on ensemble 0x9999 / idx 5 vs live local multiplex M1 (0xF001 / idx 12)
+        val oldCityFav = DabStation(10, "FRANCE INTER", 0xF201L, "OLD", 0x9999, 5, 1, 178352)
+        val resolvedBySid = RadioEngine.resolveDabStation(oldCityFav)
+        assertEquals(0xF001, resolvedBySid.ensembleId)
+        assertEquals(12, resolvedBySid.frequencyIndex)
+
+        // Different serviceId in another city matched by station name -> remembers alternate code
+        val diffSidFav = DabStation(10, "NRJ", 0xAAAAAL, "OLD", 0x8888, 3, 1, 178352)
+        val resolvedByName = RadioEngine.resolveDabStation(diffSidFav)
+        assertEquals(0xF220L, resolvedByName.serviceId)
+        assertTrue(0xF220L in store.dabFavCodes(0xAAAAAL))
+
+        // FM favorite out of area resolves via remembered PI onto local scanned frequency
+        store.addFavorite(app.mg4dash.radio.model.RadioStation(95500, 0, RadioBands.FM, "NRJ"))
+        store.setFmFavPi(95500, 0xF220)
+        store.replacePreScanned(RadioBands.FM, listOf(app.mg4dash.radio.model.RadioStation(100300, 0, RadioBands.FM, "NRJ")))
+        app.mg4dash.radio.core.FmLogoStore.get(ctx).rememberPi(100300, 0xF220)
+        RadioEngine.reloadFromStore()
+        RadioEngine.tuneAnalog(RadioBands.FM, 95500)
+        assertEquals("Out-of-area FM favorite should follow local PI frequency", 100300, RadioEngine.state.value.frequencyKhz)
+        assertEquals(100300, store.fmFavAt(95500))
+    }
+
+    @Test fun hardenedFmScanIgnoresAfJumpsPreservesListOnZeroAndStopsOnPauseAndFocusLoss() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        store.replacePreScanned(RadioBands.FM, listOf(app.mg4dash.radio.model.RadioStation(99300, 0, RadioBands.FM, "NRJ")))
+        val hwBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val hasDabModule: Boolean = true
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, hwBackend)
+        RadioEngine.setBand(RadioBands.FM)
+        RadioEngine.tuneAnalog(RadioBands.FM, 99300)
+
+        // 0-station scan (parking garage) preserves existing pre_scanned_table
+        RadioEngine.startScan()
+        assertTrue(RadioEngine.state.value.scanning)
+        // Fake empty 87.5 MHz callback must be ignored
+        RadioEngine.onProgramChanged(RadioBands.FM, 87500, "", 0, true)
+        repeat(34) { ShadowLooper.idleMainLooper(500L, TimeUnit.MILLISECONDS) }
+        assertFalse(RadioEngine.state.value.scanning)
+        assertEquals(0, RadioEngine.state.value.scanDoneCount)
+        assertEquals("Existing FM list preserved on 0-station scan", 1, RadioEngine.state.value.fmStations.size)
+
+        // AF jump while dwelling (not waiting seek) must be ignored and not trigger premature wraparound
+        RadioEngine.startScan()
+        ShadowLooper.idleMainLooper(500L, TimeUnit.MILLISECONDS) // issues first seekAnalog
+        RadioEngine.onProgramChanged(RadioBands.FM, 95000, "INTER", 0xF201, true) // lands on 95.0, now dwelling
+        assertTrue(RadioEngine.state.value.scanning)
+        RadioEngine.onProgramChanged(RadioBands.FM, 88000, "INTER", 0xF201, true) // AF jump backwards while dwelling -> ignored!
+        assertTrue("AF jump while dwelling must not terminate scan", RadioEngine.state.value.scanning)
+        assertEquals(95000, RadioEngine.state.value.frequencyKhz)
+
+        // pause() stops ongoing scan cleanly
+        RadioEngine.pause()
+        assertFalse("pause() must stop scan", RadioEngine.state.value.scanning)
+
+        // AUDIOFOCUS_LOSS stops ongoing scan cleanly
+        RadioEngine.startScan()
+        assertTrue(RadioEngine.state.value.scanning)
+        RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_LOSS, hadFocus = true)
+        assertFalse("AUDIOFOCUS_LOSS must stop scan", RadioEngine.state.value.scanning)
+    }
+
+    @Test fun announcementsTaCancelAndAmDisableSwitchOffAm() {
+        val ctx = RuntimeEnvironment.getApplication()
+        // FM TA announcement -> cancelAnnouncement dismisses and restores FM
+        RadioEngine.setBand(RadioBands.FM)
+        RadioEngine.tuneAnalog(RadioBands.FM, 107700)
+        RadioEngine.onRdsTaInfo(107700, "107.7", true)
+        assertTrue(RadioEngine.state.value.announcementActive)
+        assertEquals("107.7", RadioEngine.state.value.announcementLabel)
+        RadioEngine.cancelAnnouncement()
+        assertFalse(RadioEngine.state.value.announcementActive)
+        assertEquals("", RadioEngine.state.value.announcementLabel)
+
+        // Turning AM OFF while listening to AM switches away cleanly in refreshBands()
+        app.mg4dash.system.Prefs(ctx).radioDashAm = true
+        RadioEngine.refreshBands()
+        RadioEngine.setBand(RadioBands.AM)
+        assertEquals(RadioBands.AM, RadioEngine.state.value.band)
+        app.mg4dash.system.Prefs(ctx).radioDashAm = false
+        RadioEngine.refreshBands()
+        assertFalse("Disabling AM while on AM must switch away", RadioEngine.state.value.band == RadioBands.AM)
+    }
+
+    @Test fun setBandAndTunerReopenedNeverUnmuteWithoutAudioFocus() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        var unmutedCount = 0
+        var denyFocus = false
+        val backend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val hasDabModule: Boolean = true
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = false
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted; if (!muted) unmutedCount++ }
+            override fun requestAudioFocus(band: Int): Boolean {
+                if (denyFocus) { hasAudioFocus = false; return false }
+                hasAudioFocus = true; return true
+            }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, backend)
+        RadioEngine.play()
+        assertTrue(RadioEngine.state.value.playing)
+
+        // Deny focus -> setBand must NOT unmute and must drop playing
+        denyFocus = true
+        backend.hasAudioFocus = false
+        unmutedCount = 0
+        RadioEngine.setBand(RadioBands.FM)
+        assertEquals("setBand must not unmute when focus denied", 0, unmutedCount)
+        assertFalse(RadioEngine.state.value.playing)
+
+        // Re-enable playing then simulate tuner reopen while focus denied -> must not unmute
+        denyFocus = false
+        RadioEngine.play()
+        denyFocus = true
+        backend.hasAudioFocus = false
+        unmutedCount = 0
+        RadioEngine.onTunerReopened()
+        assertEquals("onTunerReopened must not unmute without focus", 0, unmutedCount)
+        assertFalse(RadioEngine.state.value.playing)
+    }
+
+    @Test fun multiEnsembleDabFavoritesToggleAndCycleWithoutInfiniteLoop() {
+        val paris = DabStation(10, "FRANCE INTER", 0xF201L, "M1-Paris", 0xF001, 12, 1, 195936)
+        val lyon = DabStation(10, "FRANCE INTER", 0xF201L, "M1-Lyon", 0xF002, 20, 1, 209936)
+        val rtl = DabStation(10, "RTL", 0xF211L, "M2", 0xF003, 25, 1, 216928)
+        RadioEngine.onDabStationList(listOf(paris, lyon, rtl))
+        RadioEngine.setBand(RadioBands.DAB)
+        RadioEngine.setFavOnly(true)
+        assertTrue(RadioEngine.toggleDabFavorite(paris))
+        assertTrue(RadioEngine.toggleDabFavorite(lyon))
+        assertTrue(RadioEngine.toggleDabFavorite(rtl))
+        assertEquals(3, RadioEngine.state.value.dabFavorites.size)
+
+        // Cycling from Paris -> Lyon -> RTL must reach RTL instead of looping between index 0 and 1
+        RadioEngine.tuneDab(paris)
+        assertEquals(0xF001, RadioEngine.state.value.dabEnsembleId)
+        RadioEngine.nextStation()
+        assertEquals(0xF002, RadioEngine.state.value.dabEnsembleId)
+        RadioEngine.nextStation()
+        assertEquals(0xF211L, RadioEngine.state.value.dabServiceId)
+
+        // Removing Lyon favorite keeps Paris favorite intact
+        assertFalse(RadioEngine.toggleDabFavorite(lyon))
+        assertEquals(2, RadioEngine.state.value.dabFavorites.size)
+        assertTrue(RadioEngine.state.value.dabFavorites.any { it.serviceId == 0xF201L && it.ensembleId == 0xF001 })
+    }
+
+    @Test fun clusterSourceExtractionAndLogoUpdateIncrementsArtRev() {
+        // ClusterOverlay.extractCarSourceCode parses both raw Numbers and SAIC AudioAttributes bundle
+        assertEquals(3, app.mg4dash.radio.core.ClusterOverlay.extractCarSourceCode(3))
+        val fakeAttr = object {
+            @Suppress("unused")
+            fun getBundle(): android.os.Bundle = android.os.Bundle().apply { putInt("key_car_source_type", 70) }
+        }
+        assertEquals(70, app.mg4dash.radio.core.ClusterOverlay.extractCarSourceCode(fakeAttr))
+        org.junit.Assert.assertNull(app.mg4dash.radio.core.ClusterOverlay.extractCarSourceCode(null))
+
+        // FmLogoStore.onUpdated increments RadioSnapshot.artRev so MutableStateFlow emits even for non-current tiles
+        val ctx = RuntimeEnvironment.getApplication()
+        val revBefore = RadioEngine.state.value.artRev
+        app.mg4dash.radio.core.FmLogoStore.get(ctx).onUpdated?.invoke()
+        ShadowLooper.idleMainLooper()
+        assertTrue("Logo update must bump artRev", RadioEngine.state.value.artRev > revBefore)
+    }
+
+    @Test fun tunerReopenedOnNonDabDspForcesFmAndBandSwitchClearsAnnouncements() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        var dabAvailable = true
+        val backend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val isDsp: Boolean = true
+            override val hasDabModule: Boolean get() = dabAvailable
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioStore.get(ctx).band = RadioBands.DAB
+        RadioEngine.start(ctx, backend)
+        assertEquals(RadioBands.DAB, RadioEngine.state.value.band)
+        RadioEngine.onDabAnnouncement(true, "TRAFFIC")
+        assertTrue(RadioEngine.state.value.announcementActive)
+
+        // Switching band clears announcement banner cleanly
+        RadioEngine.setBand(RadioBands.FM)
+        assertFalse(RadioEngine.state.value.announcementActive)
+
+        // Cold-boot reopen discovers DSP has no DAB -> onTunerReopened forces FM
+        RadioEngine.setBand(RadioBands.DAB)
+        assertEquals(RadioBands.DAB, RadioEngine.state.value.band)
+        dabAvailable = false
+        RadioEngine.onTunerReopened()
+        assertEquals(RadioBands.FM, RadioEngine.state.value.band)
+    }
 }

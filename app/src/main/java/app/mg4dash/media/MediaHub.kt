@@ -1244,17 +1244,23 @@ object MediaHub {
     private fun radioBandsSplit(): Boolean =
         radioDashInstalled && prefs()?.radioDashBands == true &&
             radioBands(radioAmOn(), dab = app.mg4dash.radio.RadioEngine.hasDabModule()).size > 1
-    /** AM asked for, on a car whose radio may have it (aligned with RadioEngine.availableBands when integrated). */
+    /** AM asked for, on a car whose radio may have it (aligned with RadioEngine.availableBands). */
     private fun radioAmOn() = prefs()?.radioDashAm == true &&
-        (radioDashInstalled || app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
+        (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9 ||
+            (radioDashInstalled && !app.mg4dash.radio.RadioEngine.hasDabModule()))
 
     /**
      * Old firmware with Radio Dash shown: its launcher only knows its own radio and does not pass it
      * the wheel buttons, MG4Dash does it. On SWI69, the stock launcher already does.
      */
-    fun radioDashNeedsWheelKeys(): Boolean =
-        app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY &&
-            radioDashInstalled && (current?.packageName == RADIO || radioShown)
+    fun radioDashNeedsWheelKeys(): Boolean {
+        if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.LEGACY) return false
+        if (!radioDashInstalled || !(current?.packageName == RADIO || radioShown)) return false
+        val radioPlaying = app.mg4dash.radio.RadioEngine.isTunerActive() && app.mg4dash.radio.RadioEngine.state.value.playing
+        // Let JOY_OK reach wheelPlayPressed() on first boot when Android Auto is in front while radio is paused.
+        if (!radioPlaying && (sourcePkg == AA_MBS || aaTopScreen(appContext))) return false
+        return true
+    }
 
     /** Sources offered by swipe and menu: those available, the radio split into its bands. */
     fun menuSources(): List<String> {
@@ -2205,12 +2211,13 @@ object MediaHub {
                 app.mg4dash.radio.model.RadioBands.AM -> "RADIO AM"
                 else -> "RADIO FM"
             }
+            val hasName = s.stationName.isNotBlank()
             _now.value = NowPlaying(
                 available = true,
                 packageName = RADIO,
                 source = src,
-                title = s.displayName.ifBlank { freq },
-                artist = if (s.displayName.isBlank()) "" else freq,
+                title = if (hasName) s.displayName else freq,
+                artist = if (hasName) freq else "",
                 album = if (s.band == app.mg4dash.radio.model.RadioBands.DAB) s.ensembleName else "",
                 art = s.art,
                 playing = s.playing,
@@ -2477,20 +2484,38 @@ object MediaHub {
     ): Boolean = !carPlay && !radioShown && !usbShown && isAndroidAuto(pkg) && !playing &&
         (sourcePkg != AA_MBS || !aaEverPlayed)
 
+    private fun aaTopScreen(context: Context?): Boolean = try {
+        @Suppress("DEPRECATION")
+        val top = (context?.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+            ?.getRunningTasks(1)?.firstOrNull()?.topActivity?.packageName
+        top != null && isAndroidAuto(top)
+    } catch (_: Throwable) { false }
+
     fun wheelPlayPressed() {
         if (BuildConfig.MOCK) return
         userAction("wheel play")
-        val c = current ?: return
-        if (c.packageName == RADIO) return
-        if (shouldRelayWheelPlayToAa(c.packageName, carPlay, radioShown, usbShown, isPlaying(c), sourcePkg, aaMediaAt != null)) {
-            Log.i(TAG, "wheel play: relaying play to Android Auto (${c.packageName})")
+        val c = current
+        val aaCtrl = c?.takeIf { isAndroidAuto(it.packageName) }
+            ?: (browserControllers[AA_MBS] ?: lastCandidates.firstOrNull { isAndroidAuto(it.packageName) })
+        val radioPlaying = app.mg4dash.radio.RadioEngine.isTunerActive() && app.mg4dash.radio.RadioEngine.state.value.playing
+        val aaInFront = !radioPlaying && aaCtrl != null && (sourcePkg == AA_MBS || aaTopScreen(appContext))
+        val target = if (c == null || c.packageName == RADIO) {
+            if (aaInFront) aaCtrl else return
+        } else c
+        val effectiveRadioShown = radioShown && !aaInFront
+        if (shouldRelayWheelPlayToAa(target.packageName, carPlay, effectiveRadioShown, usbShown, isPlaying(target), sourcePkg, aaMediaAt != null)) {
+            Log.i(TAG, "wheel play: relaying play to Android Auto (${target.packageName})")
             val hadService = aaService != null
-            aaControl(c, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
+            aaControl(target, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
             if (!hadService) {
                 main.postDelayed({
-                    val cur = current ?: return@postDelayed
+                    val cur = current?.takeIf { isAndroidAuto(it.packageName) }
+                        ?: (browserControllers[AA_MBS] ?: lastCandidates.firstOrNull { isAndroidAuto(it.packageName) })
+                        ?: return@postDelayed
+                    val stillRadioPlaying = app.mg4dash.radio.RadioEngine.isTunerActive() && app.mg4dash.radio.RadioEngine.state.value.playing
+                    val stillAaInFront = !stillRadioPlaying && (sourcePkg == AA_MBS || aaTopScreen(appContext))
                     if (aaService != null &&
-                        shouldRelayWheelPlayToAa(cur.packageName, carPlay, radioShown, usbShown, isPlaying(cur), sourcePkg, aaMediaAt != null)
+                        shouldRelayWheelPlayToAa(cur.packageName, carPlay, radioShown && !stillAaInFront, usbShown, isPlaying(cur), sourcePkg, aaMediaAt != null)
                     ) {
                         Log.i(TAG, "wheel play: retrying play to Android Auto after service bind (${cur.packageName})")
                         aaControl(cur, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
@@ -2499,6 +2524,7 @@ object MediaHub {
             }
             return
         }
+        if (c == null || c.packageName == RADIO) return
         if (c.packageName !in CAR_SOURCES) return
         if (playingAt.containsKey(c.packageName) || isPlaying(c)) return
         retryPlayIfSilent(c.packageName)

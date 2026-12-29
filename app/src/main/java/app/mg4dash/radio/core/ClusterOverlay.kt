@@ -52,6 +52,7 @@ object ClusterOverlay {
     @Volatile private var lastTabAtMs = 0L
     @Volatile private var lastGear: Int? = null
     @Volatile private var lastCarSource: Int? = null
+    @Volatile private var lastOtherSessionPlaying = false
     private var lastVisible = false
     private var registered = false
 
@@ -191,24 +192,62 @@ object ClusterOverlay {
         val tab = readIntProperty(app, ClusterPolicy.TAB_PROPERTY)
         val gear = readIntProperty(app, ClusterPolicy.GEAR_PROPERTY)
         val carSrc = readCarSource(app)
+        val otherPlaying = isOtherMediaSessionPlaying(app)
         val now = SystemClock.elapsedRealtime()
-        val changed = screenOn != lastScreenOn || tab != lastTab || gear != lastGear || carSrc != lastCarSource
+        val changed = screenOn != lastScreenOn || tab != lastTab || gear != lastGear ||
+            carSrc != lastCarSource || otherPlaying != lastOtherSessionPlaying
         lastScreenOn = screenOn
         lastTab = tab
         if (tab != null) lastTabAtMs = now
         lastGear = gear
         lastCarSource = carSrc
+        lastOtherSessionPlaying = otherPlaying
         if (changed || (!lastVisible && tab == ClusterPolicy.TAB_MEDIA)) main.post { updateVisibility() }
     }
 
     private fun readCarSource(app: Context): Int? = try {
         val am = app.getSystemService(Context.AUDIO_SERVICE) ?: return null
-        am.javaClass.getMethod("getLastSource").invoke(am) as? Int
+        val cur = extractCarSourceCode(runCatching { am.javaClass.getMethod("getCurrentSource").invoke(am) }.getOrNull())
+        if (cur != null && cur >= 0) cur
+        else extractCarSourceCode(runCatching { am.javaClass.getMethod("getLastSource").invoke(am) }.getOrNull())
     } catch (_: Throwable) { null }
 
+    /** Extracts SAIC's integer audio source code from either an `AudioAttributes` (`key_car_source_type` bundle) or a `Number`. */
+    internal fun extractCarSourceCode(obj: Any?): Int? {
+        if (obj == null) return null
+        if (obj is Number) return obj.toInt()
+        val bundle = runCatching { obj.javaClass.getMethod("getBundle").invoke(obj) as? android.os.Bundle }.getOrNull()
+        if (bundle != null && bundle.containsKey("key_car_source_type")) {
+            return bundle.getInt("key_car_source_type", -1).takeIf { it >= 0 }
+        }
+        return null
+    }
+
     private fun readIntProperty(app: Context, propId: Int): Int? = try {
+        if (propId == ClusterPolicy.TAB_PROPERTY) {
+            CarProps.readVendorClusterGlobalInt(propId)?.let { return it }
+            CarProps.readIntArea(propId, 0x1000000)?.let { return it }
+        }
         CarProps.readIntArea(propId, 0)
     } catch (_: Throwable) { null }
+
+    private fun isOtherMediaSessionPlaying(app: Context): Boolean {
+        val fromSessions = runCatching {
+            val msm = app.getSystemService(Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
+                ?: return@runCatching null
+            val active = msm.getActiveSessions(null)
+            active.any { ctrl ->
+                val pkg = ctrl.packageName
+                val playing = ctrl.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
+                pkg != app.packageName && ClusterPolicy.isOtherPlayingSession(pkg, playing, BridgeInstall.A9_PKG)
+            }
+        }.getOrNull()
+        if (fromSessions != null) return fromSessions
+        val mediaNow = runCatching { MediaHub.now.value }.getOrNull()
+        return mediaNow != null &&
+            mediaNow.packageName != app.packageName &&
+            ClusterPolicy.isOtherPlayingSession(mediaNow.packageName, mediaNow.playing, BridgeInstall.A9_PKG)
+    }
 
     private fun updateVisibility() {
         val app = appContext ?: return
@@ -224,10 +263,7 @@ object ClusterOverlay {
 
         val now = SystemClock.elapsedRealtime()
         val pbState = if (lastPlaying) ClusterPolicy.STATE_PLAYING else ClusterPolicy.STATE_PAUSED
-        val mediaNow = runCatching { MediaHub.now.value }.getOrNull()
-        val otherSessionPlaying = mediaNow != null &&
-            mediaNow.packageName != app.packageName &&
-            ClusterPolicy.isOtherPlayingSession(mediaNow.packageName, mediaNow.playing, BridgeInstall.A9_PKG)
+        val otherSessionPlaying = lastOtherSessionPlaying
         val radioFocus = ClusterPolicy.hasRadioFocus(lastHasFocus, pbState, otherSessionPlaying, lastCarSource)
         val hasContent = !lastTitle.isNullOrBlank() || lastArt != null
         val tabAgeMs = if (lastTabAtMs > 0L) (now - lastTabAtMs).coerceAtLeast(0L) else Long.MAX_VALUE

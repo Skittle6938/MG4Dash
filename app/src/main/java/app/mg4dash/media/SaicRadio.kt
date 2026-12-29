@@ -34,22 +34,69 @@ object SaicRadio {
 
     data class Station(val name: String, val frequencyKhz: Int, val band: Int, val playing: Boolean)
 
+    @Volatile private var appContext: Context? = null
     @Volatile private var binder: IBinder? = null
     @Volatile private var bound = false
     @Volatile var last: Station? = null
         private set
 
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile private var rebindAttempts = 0
+    private val reconnectTask = Runnable {
+        appContext?.let { connect(it) }
+    }
+
     val ready: Boolean get() = binder?.isBinderAlive == true
 
     private val conn = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) { binder = service; Log.i(TAG, "radio service connected") }
-        override fun onServiceDisconnected(name: ComponentName?) { binder = null; Log.w(TAG, "radio service disconnected") }
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            main.removeCallbacks(reconnectTask)
+            rebindAttempts = 0
+            binder = service
+            Log.i(TAG, "radio service connected")
+        }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            binder = null
+            Log.w(TAG, "radio service disconnected")
+        }
+        override fun onBindingDied(name: ComponentName?) {
+            binder = null
+            Log.w(TAG, "radio service binding died -> reconnecting")
+            rebindSoon(cap = false)
+        }
+        override fun onNullBinding(name: ComponentName?) {
+            binder = null
+            Log.w(TAG, "radio service null binding -> reconnecting")
+            rebindSoon(cap = true)
+        }
+    }
+
+    private fun rebindSoon(cap: Boolean) {
+        val ctx = appContext ?: return
+        if (bound) {
+            runCatching { ctx.unbindService(conn) }
+            bound = false
+        }
+        if (cap && rebindAttempts >= 5) {
+            Log.w(TAG, "radio service null binding retry limit reached")
+            return
+        }
+        val delayMs = (2_000L shl rebindAttempts.coerceAtMost(4)).coerceAtMost(30_000L)
+        rebindAttempts++
+        main.removeCallbacks(reconnectTask)
+        main.postDelayed(reconnectTask, delayMs)
     }
 
     fun connect(context: Context) {
-        if (bound && binder != null) return
+        val app = context.applicationContext ?: context
+        appContext = app
+        if (bound && binder?.isBinderAlive == true) return
+        if (bound) {
+            runCatching { app.unbindService(conn) }
+            bound = false
+        }
         bound = try {
-            context.applicationContext.bindService(Intent(ACTION).setPackage(PKG), conn, Context.BIND_AUTO_CREATE)
+            app.bindService(Intent(ACTION).setPackage(PKG), conn, Context.BIND_AUTO_CREATE)
         } catch (e: Exception) { Log.w(TAG, "binding radio service: ${e.message}"); false }
         Log.i(TAG, "binding radio service: $bound")
     }
