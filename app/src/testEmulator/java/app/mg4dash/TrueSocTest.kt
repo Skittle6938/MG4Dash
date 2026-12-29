@@ -325,4 +325,16 @@ class TrueSocTest {
         check(homeStyle = 0, requireNoScroll = true)
         check(homeStyle = Prefs.STYLE_BIG, requireNoScroll = false)
     }
+
+    @Test fun formatPassesShowsBandPassesWithoutZero() {
+        assertEquals("—", TrueSocDetails.formatPasses(0f, java.util.Locale.US))
+        assertEquals("—", TrueSocDetails.formatPasses(-1f, java.util.Locale.US))
+        assertEquals("—", TrueSocDetails.formatPasses(Float.NaN, java.util.Locale.US))
+        assertEquals("—", TrueSocDetails.formatPasses(0.1f, java.util.Locale.US))
+        assertEquals("0.1×", TrueSocDetails.formatPasses(0.25f, java.util.Locale.US))
+        assertEquals("0.5×", TrueSocDetails.formatPasses(2.7f, java.util.Locale.US))
+        assertEquals("1.0×", TrueSocDetails.formatPasses(5.0f, java.util.Locale.US))
+        assertEquals("2.3×", TrueSocDetails.formatPasses(11.4f, java.util.Locale.US))
+        assertEquals("2,3×", TrueSocDetails.formatPasses(11.4f, java.util.Locale.FRANCE))
+    }
 }

@@ -2011,7 +2011,7 @@
     <string name="tsoc_now">Şimdi: %1$s araç → %2$s gerçek</string>
     <string name="tsoc_col_band" formatted="false">Araç %</string>
     <string name="tsoc_col_kwh" formatted="false">% başına kWh</string>
-    <string name="tsoc_col_drop">Ölçülen düşüş</string>
+    <string name="tsoc_col_drop">Geçiş</string>
     <string name="tsoc_col_source">Kaynak</string>
     <string name="tsoc_src_measured">ölçülen</string>
     <string name="tsoc_src_voltage">gerilim</string>

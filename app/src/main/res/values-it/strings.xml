@@ -2011,7 +2011,7 @@
     <string name="tsoc_now">Ora: %1$s auto → %2$s reale</string>
     <string name="tsoc_col_band" formatted="false">% auto</string>
     <string name="tsoc_col_kwh" formatted="false">kWh per %</string>
-    <string name="tsoc_col_drop">Calo misurato</string>
+    <string name="tsoc_col_drop">Passaggi</string>
     <string name="tsoc_col_source">Fonte</string>
     <string name="tsoc_src_measured">misurata</string>
     <string name="tsoc_src_voltage">tensione</string>

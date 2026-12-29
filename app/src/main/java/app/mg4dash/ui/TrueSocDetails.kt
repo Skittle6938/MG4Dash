@@ -61,7 +61,7 @@ object TrueSocDetails {
                 val b = bands[i]
                 val src = a.getString(when (b.source) { TrueSoc.Source.MEASURED -> R.string.tsoc_src_measured; TrueSoc.Source.MIX -> R.string.tsoc_src_mix
                     TrueSoc.Source.VOLTAGE -> R.string.tsoc_src_voltage })
-                table.addView(line(a, listOf("${(i * 5)}–${(i + 1) * 5}", f3(b.kwhPerPct), if (b.drop > 0.05f) f1(b.drop) + " %" else "—", src), head = false))
+                table.addView(line(a, listOf("${(i * 5)}–${(i + 1) * 5}", f3(b.kwhPerPct), formatPasses(b.drop), src), head = false))
             }
             val up = TrueSocStore.bins(a).updated
             foot.text = a.getString(R.string.tsoc_capacity, f1(TrueSocStore.capacity(a))) + "  ·  " +
@@ -86,6 +86,13 @@ object TrueSocDetails {
 
     /** The bands' table's text: 20 rows under a fixed header, sized to fit a 720p screen without scrolling. */
     private const val ROW_SP = 12f
+
+    /** Cumulative % drop across a 5 % band shown as passes (e.g. 11.4 % -> "2.3×"), never "0.0×". */
+    internal fun formatPasses(drop: Float, locale: Locale = Locale.getDefault()): String {
+        if (!drop.isFinite() || drop <= 0f) return "—"
+        val tenths = Math.round(drop / TrueSoc.STEP * 10f)
+        return if (tenths > 0) String.format(locale, "%.1f×", tenths / 10f) else "—"
+    }
 
     /** One row of the bands' table: the band on the left, the numbers right-aligned. */
     private fun line(c: Context, cells: List<String>, head: Boolean): View = LinearLayout(c).apply {
