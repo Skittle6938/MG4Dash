@@ -224,6 +224,7 @@ class EnergyFlowCardTest {
         // Every place of the home, in its real size
         val places = mapOf(HomeSlots.Size.SMALL to (594 to 274), HomeSlots.Size.MEDIUM to (594 to 410), HomeSlots.Size.TALL to (595 to 696),
             HomeSlots.Size.WIDE to (1197 to 410), HomeSlots.Size.PANORAMA to (1792 to 410), HomeSlots.Size.LARGE to (1189 to 696),
+            HomeSlots.Size.WIDE169 to (1237 to 696),
             HomeSlots.Size.QUARTER to (659 to 252), HomeSlots.Size.HALF to (659 to 516), HomeSlots.Size.BAND to (1330 to 252))
         assertEquals(HomeSlots.Size.entries.toSet(), places.keys)
         for ((size, dp) in places) {

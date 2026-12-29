@@ -42,17 +42,12 @@ class EnergyCar(context: Context) : View(context) {
 
     private var ghost: Bitmap? = null
     private var sized: Bitmap? = null
-    /** The near side's wheels, opaque, over the see-through car: the far wheels behind them no longer show (26/11). */
-    private var wheels: Bitmap? = null
-    private var wheelBox: RectF? = null
     var wheel: PaintShop.Wheel = PaintShop.Wheel.AERO17
     private var scope: CoroutineScope? = null
     private var scaleJob: kotlinx.coroutines.Job? = null
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val img = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val heatBlur = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL)
-    private val flowBlur = BlurMaskFilter(10f, BlurMaskFilter.Blur.NORMAL)
     private val dashIntervals = floatArrayOf(20f, 48f)
     private val heatPath = Path()
     private val boltPath = Path()
@@ -70,7 +65,6 @@ class EnergyCar(context: Context) : View(context) {
     private var port = floatArrayOf(1580f, 285f)
 
     init {
-        setLayerType(LAYER_TYPE_SOFTWARE, null)   // blurred glows
         val an = PaintShop.meta(context).getValue(PaintShop.View.SIDE).anchors
         an.optJSONArray("battery")?.let { b -> battery = RectF(b.getJSONArray(0).getDouble(0).toFloat(), b.getJSONArray(0).getDouble(1).toFloat(), b.getJSONArray(1).getDouble(0).toFloat(), b.getJSONArray(2).getDouble(1).toFloat()) }
         an.optJSONArray("port")?.let { q -> port = floatArrayOf(((q.getJSONArray(0).getDouble(0) + q.getJSONArray(1).getDouble(0)) / 2).toFloat(), ((q.getJSONArray(0).getDouble(1) + q.getJSONArray(1).getDouble(1)) / 2).toFloat()) }
@@ -103,22 +97,17 @@ class EnergyCar(context: Context) : View(context) {
         if (cached != null) {
             ghost = cached.ghost
             sized = cached.sized
-            wheels = cached.wheels
-            wheelBox = PaintShop.meta(context).getValue(PaintShop.View.SIDE).wheels[w.id]
             invalidate()
             return
         }
         scope?.launch {
-            val (g, wb) = withContext(Dispatchers.IO) {
-                Patched.decode(context, "s${b}_ghost.webp") to
-                    context.assets.open("showroom/s_wh_${w.id}.webp").use { BitmapFactory.decodeStream(it) }
+            val g = withContext(Dispatchers.IO) {
+                Patched.decode(context, "s${b}_ghost.webp")
             }
             if (b == body && w == wheel) {
                 ghost = g
                 sized = null
-                wheels = wb
-                wheelBox = PaintShop.meta(context).getValue(PaintShop.View.SIDE).wheels[w.id]
-                if (g != null) putCache(b to w.id, CachedBitmaps(g, wb, null))
+                if (g != null) putCache(b to w.id, CachedBitmaps(g, null))
                 invalidate()
             }
         }
@@ -174,8 +163,11 @@ class EnergyCar(context: Context) : View(context) {
         canvas.save()
         if (stop > 0) (half + drag.space / k).let { canvas.clipOutRect(lx - it, y0 - 40, lx + it, y1 + 40) }
         if (heat) {
-            glow.color = HEAT; glow.alpha = (140 * pulse).toInt(); glow.maskFilter = heatBlur
-            canvas.drawRoundRect(x0 - 10, y0 - 10, x1 + 10, y1 + 10, 16f, 16f, glow)
+            // Hardware-accelerated multi-pass glow instead of LAYER_TYPE_SOFTWARE BlurMaskFilter
+            glow.style = Paint.Style.FILL; glow.color = HEAT
+            glow.alpha = (42 * pulse).toInt(); canvas.drawRoundRect(x0 - 22, y0 - 22, x1 + 22, y1 + 22, 24f, 24f, glow)
+            glow.alpha = (75 * pulse).toInt(); canvas.drawRoundRect(x0 - 14, y0 - 14, x1 + 14, y1 + 14, 18f, 18f, glow)
+            glow.alpha = (115 * pulse).toInt(); canvas.drawRoundRect(x0 - 9, y0 - 9, x1 + 9, y1 + 9, 14f, 14f, glow)
         }
         p.style = Paint.Style.FILL; p.color = 0xDB05080D.toInt()
         canvas.drawRoundRect(x0 - 7, y0 - 7, x1 + 7, y1 + 7, 12f, 12f, p)
@@ -277,16 +269,17 @@ class EnergyCar(context: Context) : View(context) {
         val cx = from + (to - from) * e + 2.5f
         val a = when { ph < .15f -> ph / .15f; ph > .85f -> (1 - ph) / .15f; else -> 1f }
         p.style = Paint.Style.FILL; p.color = col
-        glow.color = col; glow.alpha = (110 * a).toInt(); glow.maskFilter = flowBlur
+        glow.style = Paint.Style.FILL; glow.color = col
         canvas.save(); canvas.clipRect(x0, y0 - 14, x1 + 7, y1 + 14)
-        canvas.drawRoundRect(cx - 4, y0 - 4, cx + cellW - 1, y1 + 4, 6f, 6f, glow)
+        glow.alpha = (40 * a).toInt(); canvas.drawRoundRect(cx - 8, y0 - 8, cx + cellW + 3, y1 + 8, 9f, 9f, glow)
+        glow.alpha = (85 * a).toInt(); canvas.drawRoundRect(cx - 4, y0 - 4, cx + cellW - 1, y1 + 4, 6f, 6f, glow)
         p.alpha = (255 * a).toInt(); canvas.drawRoundRect(cx, y0, cx + cellW - 5f, y1, 4f, 4f, p); p.alpha = 255
         canvas.restore()
         // V2L: the cell leaving shows emptying
         if (v2l) { p.color = 0xFF1D2636.toInt(); p.alpha = (255 * e).toInt(); val tx = x0 + target * cellW + 2.5f; canvas.drawRoundRect(tx, y0, tx + cellW - 5f, y1, 4f, 4f, p); p.alpha = 255 }
     }
 
-    private class CachedBitmaps(val ghost: Bitmap, val wheels: Bitmap?, @Volatile var sized: Bitmap?)
+    private class CachedBitmaps(val ghost: Bitmap, @Volatile var sized: Bitmap?)
 
     private companion object {
         const val ENERGY = 0xFF00E676.toInt()

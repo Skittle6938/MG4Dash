@@ -7,7 +7,6 @@ import app.mg4dash.radio.core.Names
 import app.mg4dash.radio.core.Rds
 import app.mg4dash.radio.core.Reception
 import app.mg4dash.radio.core.Signal
-import app.mg4dash.radio.ui.Panes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -103,15 +102,6 @@ class RadioCoreParityTest {
         assertFalse(ClusterPolicy.yielded(4_000L))
         val b = ClusterPolicy.bounds(1920, 720)
         assertEquals(ClusterPolicy.MAX_SIDE, b[2])
-    }
-
-    @Test fun panesComputesSimpleAndFullLayouts() {
-        val simple = Panes.of(1920, 1080, 1f, 72, false, true, false, false, true)
-        val full = Panes.of(1920, 1080, 1f, 72, false, false, true, false, true)
-        assertTrue(simple.simple)
-        assertFalse(full.simple)
-        assertNotNull(simple.player)
-        assertNotNull(full.dial)
     }
 
     @Test fun fmLogoItuUrlsBrandsAnd38BlockDabTable() {

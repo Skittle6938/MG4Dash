@@ -19,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The painted car (redesign, 26/11): drawn at [box] (view pixels, the render's whole frame), on its floor ([CarFloor]:
@@ -203,7 +204,12 @@ class CarImage(context: Context) : View(context) {
         else image?.let { scheduleFeather(it) }
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); scope?.cancel(); scope = null; job = null; glassJob = null }
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        scope?.cancel(); scope = null; job = null; glassJob = null
+        reflBitmap = null; reflKeySrc = null
+        floorBitmap = null; floorW = -1; floorH = -1
+    }
 
     private var glassJob: Job? = null
 
@@ -269,26 +275,63 @@ class CarImage(context: Context) : View(context) {
     /** The mirror's line, in view pixels; null without a mirror image. */
     internal val mirrorLine: Float? get() = if (reflection) groundY ?: box.bottom else null
 
+    private var reflBitmap: Bitmap? = null
+    private var reflKeySrc: Bitmap? = null
+    private var reflKeyW = 0f; private var reflKeyH = 0f; private var reflKeyGround = 0f; private var reflKeyCut = false
+    private val reflBuildPending = java.util.concurrent.atomic.AtomicBoolean(false)
+
     private fun drawCar(canvas: Canvas, b: Bitmap, alpha: Float) {
-        mirrorCut = false
         if (reflection) {
-            // Mirror below the ground line, fading out, like a showroom floor
+            // Pre-rendered faded floor reflection (zero per-frame saveLayer FBO on MT2712).
             val ground = groundY ?: box.bottom
             val h = box.height()
-            val layer = canvas.saveLayer(box.left, ground, box.right, ground + h * MIRROR_REACH, null)
-            reflPaint.alpha = (alpha * 255 * MIRROR_ALPHA).toInt()
-            mirrorMatrix.setScale(box.width() / b.width, -box.height() / b.height)
-            mirrorMatrix.postTranslate(box.left, 2 * ground - box.top)
-            canvas.drawBitmap(b, mirrorMatrix, reflPaint)
-            mirrorCut = reflectedWheels?.cutMirrored(canvas, ground) == true
-            if (mirrorShader == null || mirrorGround != ground || mirrorH != h) {
-                mirrorGround = ground
-                mirrorH = h
-                mirrorShader = LinearGradient(0f, ground, 0f, ground + h * MIRROR_REACH, intArrayOf(0xFF000000.toInt(), 0x00000000), floatArrayOf(.0f, 1f), Shader.TileMode.CLAMP)
+            val w = box.width()
+            val holes = reflectedWheels?.mirrorHoles(ground) ?: emptyList()
+            val wantCut = holes.isNotEmpty()
+            val cached = reflBitmap
+            val keyMatches = cached != null && reflKeySrc === b && reflKeyW == w && reflKeyH == h && reflKeyGround == ground && reflKeyCut == wantCut
+            if (keyMatches) {
+                mirrorCut = wantCut
+                reflPaint.alpha = (alpha * 255).toInt()
+                canvas.drawBitmap(cached, box.left, ground, reflPaint)
+            } else {
+                val rw = w.toInt().coerceAtLeast(1)
+                val rh = (h * MIRROR_REACH).toInt().coerceAtLeast(1)
+                val s = scope
+                if (s != null) {
+                    if (reflBuildPending.compareAndSet(false, true)) {
+                        val bLeft = box.left; val bTop = box.top
+                        s.launch(Dispatchers.Default) {
+                            try {
+                                val built = renderReflectionBitmap(b, rw, rh, bLeft, bTop, w, h, ground, holes)
+                                withContext(Dispatchers.Main) {
+                                    reflBitmap = built
+                                    reflKeySrc = b; reflKeyW = w; reflKeyH = h; reflKeyGround = ground; reflKeyCut = wantCut
+                                    mirrorCut = wantCut
+                                    invalidate()
+                                }
+                            } finally {
+                                reflBuildPending.set(false)
+                                if (isAttachedToWindow && scope != null && reflBitmap == null) post { invalidate() }
+                            }
+                        }
+                    }
+                    // Draw previous reflection softly while new one builds
+                    if (cached != null) {
+                        reflPaint.alpha = (alpha * 180).toInt()
+                        canvas.drawBitmap(cached, box.left, ground, reflPaint)
+                    }
+                } else {
+                    val built = renderReflectionBitmap(b, rw, rh, box.left, box.top, w, h, ground, holes)
+                    reflBitmap = built
+                    reflKeySrc = b; reflKeyW = w; reflKeyH = h; reflKeyGround = ground; reflKeyCut = wantCut
+                    mirrorCut = wantCut
+                    reflPaint.alpha = (alpha * 255).toInt()
+                    canvas.drawBitmap(built, box.left, ground, reflPaint)
+                }
             }
-            maskPaint.shader = mirrorShader
-            canvas.drawRect(box.left, ground, box.right, ground + h * MIRROR_REACH, maskPaint)
-            canvas.restoreToCount(layer)
+        } else {
+            mirrorCut = false
         }
         paint.alpha = (alpha * 255).toInt()
         val drawn = if (softEdge) {
@@ -306,6 +349,32 @@ class CarImage(context: Context) : View(context) {
             }
         } else b
         canvas.drawBitmap(drawn, null, box, paint)
+    }
+
+    private fun renderReflectionBitmap(
+        b: Bitmap, rw: Int, rh: Int, bLeft: Float, bTop: Float, w: Float, h: Float, ground: Float, holes: List<FloatArray>
+    ): Bitmap {
+        val out = Bitmap.createBitmap(rw, rh, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            alpha = (255 * MIRROR_ALPHA).toInt()
+        }
+        val m = Matrix()
+        m.setScale(w / b.width, -h / b.height)
+        m.postTranslate(0f, ground - bTop)
+        c.drawBitmap(b, m, p)
+        if (holes.isNotEmpty()) {
+            val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+            for (hCircle in holes) {
+                c.drawCircle(hCircle[0] - bLeft, hCircle[1] - ground, hCircle[2], holePaint)
+            }
+        }
+        val mask = Paint().apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+            shader = LinearGradient(0f, 0f, 0f, rh.toFloat(), intArrayOf(0xFF000000.toInt(), 0x00000000), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+        }
+        c.drawRect(0f, 0f, rw.toFloat(), rh.toFloat(), mask)
+        return out
     }
 
     private val glass by lazy { WindowGlass(context) }
@@ -333,13 +402,34 @@ class CarImage(context: Context) : View(context) {
     private var floorView: PaintShop.View? = null
     private var floorMetaW = -1; private var floorPaintHex = 0
     private var floorBitmap: Bitmap? = null
+    private val floorPending = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    /** The floor at this view's size, kept until the size, the car's place, the view or the paint changes. */
+    /** The floor at this view's size, built off the main thread so onDraw never blocks on CarFloor.texture(). */
     private fun floorLayer(view: PaintShop.View, w: Int, paint: Int): Bitmap? {
         val hex = paint and 0xFFFFFF
         if (width != floorW || height != floorH || box != floorBox || view != floorView || w != floorMetaW || hex != floorPaintHex) {
-            floorW = width; floorH = height; floorBox.set(box); floorView = view; floorMetaW = w; floorPaintHex = hex
-            floorBitmap = CarFloor.layer(view, box, w, width, height, light, paint)
+            val s = scope
+            if (s != null) {
+                if (floorPending.compareAndSet(false, true)) {
+                    val reqW = width; val reqH = height; val reqBox = RectF(box); val reqLight = light
+                    s.launch(Dispatchers.Default) {
+                        try {
+                            val built = CarFloor.layer(view, reqBox, w, reqW, reqH, reqLight, hex)
+                            withContext(Dispatchers.Main) {
+                                floorW = reqW; floorH = reqH; floorBox.set(reqBox); floorView = view; floorMetaW = w; floorPaintHex = hex
+                                floorBitmap = built
+                                invalidate()
+                            }
+                        } finally {
+                            floorPending.set(false)
+                            if (isAttachedToWindow && scope != null && floorBitmap == null) post { invalidate() }
+                        }
+                    }
+                }
+            } else {
+                floorW = width; floorH = height; floorBox.set(box); floorView = view; floorMetaW = w; floorPaintHex = hex
+                floorBitmap = CarFloor.layer(view, box, w, width, height, light, hex)
+            }
         }
         return floorBitmap
     }

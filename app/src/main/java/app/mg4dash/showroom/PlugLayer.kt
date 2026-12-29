@@ -141,24 +141,44 @@ internal class PlugLayer(private val context: Context) {
     }
 
     /** The current's dashes along the cable: towards the car while charging, out of it in V2L, fading out at the far end. */
+    private val dashIntervals = FloatArray(2)
+    private val dashCache = arrayOfNulls<DashPathEffect>(DASH_BUCKETS)
+    private var dashCacheOn = -1f
+    private var dashCacheOff = -1f
+    private var cachedFadeColor = 0
+    private var cachedFadeView: PaintShop.View? = null
+    private var cachedFadeShader: LinearGradient? = null
+
     private fun drawCurrent(canvas: Canvas, v: PlugData.ViewData, view: PaintShop.View, color: Int, mode: PlugMode, t: Float, s: Float) {
         val a = ((t - DASH_DELAY_S) / DASH_IN_S).coerceIn(0f, 1f)
         if (a <= 0f) return
-        if (cableView != view) { cable = path(v.cable, false); cableView = view; dash.shader = null }
+        if (cableView != view) { cable = path(v.cable, false); cableView = view; cachedFadeShader = null }
         val on = v.dash[1] * s; val off = v.dash[2] * s
+        if (on != dashCacheOn || off != dashCacheOff) {
+            dashCacheOn = on; dashCacheOff = off
+            dashIntervals[0] = on; dashIntervals[1] = off
+            dashCache.fill(null)
+        }
         val step = on + off
         val moved = ((t - DASH_DELAY_S) / DASH_PERIOD_S % 1f) * step
-        // DashPathEffect: a growing phase moves the dashes towards the line's start, the socket
         val phase = if (mode == PlugMode.CHARGE) moved else step - moved
-        dash.pathEffect = DashPathEffect(floatArrayOf(on, off), phase)
+        val bucket = if (step > 0f) (((phase / step) * DASH_BUCKETS).toInt() % DASH_BUCKETS + DASH_BUCKETS) % DASH_BUCKETS else 0
+        val quantizedPhase = (bucket.toFloat() / DASH_BUCKETS) * step
+        dash.pathEffect = dashCache[bucket] ?: DashPathEffect(dashIntervals, quantizedPhase).also { dashCache[bucket] = it }
         dash.strokeWidth = v.dash[0] * s
         val c = (color and 0x00FFFFFF) or ((a * 255).toInt() shl 24)
-        dash.shader = LinearGradient(v.fade[0], 0f, v.fade[1], 0f, c, c and 0x00FFFFFF, Shader.TileMode.CLAMP)
+        if (cachedFadeShader == null || cachedFadeView != view || cachedFadeColor != c) {
+            cachedFadeView = view
+            cachedFadeColor = c
+            cachedFadeShader = LinearGradient(v.fade[0], 0f, v.fade[1], 0f, c, c and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            dash.shader = cachedFadeShader
+        }
         cable?.let { canvas.drawPath(it, dash) }
     }
 
     companion object {
         private val stills = HashMap<String, Bitmap>()
+        private const val DASH_BUCKETS = 48
         const val RING_S = .75f
         const val DASH_DELAY_S = .15f
         const val DASH_IN_S = .6f

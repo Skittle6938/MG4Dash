@@ -65,8 +65,8 @@ object AcCycle {
                 var on = true
                 cycle@ while (true) {
                     setAc(on)
-                    val until = System.currentTimeMillis() + 1000L * (if (on) prefs.acCycleOnSec else prefs.acCycleOffSec)
-                    while (System.currentTimeMillis() < until) {
+                    val until = android.os.SystemClock.elapsedRealtime() + 1000L * (if (on) prefs.acCycleOnSec else prefs.acCycleOffSec)
+                    while (android.os.SystemClock.elapsedRealtime() < until) {
                         delay(1000)
                         ready = tripCheck(prefs, ready) ?: return@launch
                         if (CarBridge.state.value.hvacOn != true) { Log.i(TAG, "climate off: waiting for it to come back on"); break@cycle }

@@ -62,7 +62,7 @@ class RadioBridgeService : Service() {
                 reply?.writeString(BridgeProtocol.DESCRIPTOR)
                 return true
             }
-            if (code < BridgeProtocol.HELLO || code > BridgeProtocol.TILE_LOGO) {
+            if (code < BridgeProtocol.HELLO || code > BridgeProtocol.COMMAND) {
                 return super.onTransact(code, data, reply, flags)
             }
             if (reply == null) return false
@@ -111,23 +111,6 @@ class RadioBridgeService : Service() {
                             reply.writeInt(0)
                         } else {
                             reply.writeInt(1)
-                            bmp.writeToParcel(reply, 0)
-                        }
-                        return true
-                    }
-                    BridgeProtocol.TILE_LOGO -> {
-                        val band = data.readInt()
-                        val khz = data.readInt()
-                        val sid = data.readLong()
-                        @Suppress("UNUSED_VARIABLE") val pi = data.readInt()
-                        val pair = RadioEngine.tileLogo(band, khz, sid, "")
-                        val bmp = scaleLogo(pair?.first)
-                        reply.writeNoException()
-                        if (bmp == null) {
-                            reply.writeInt(0)
-                        } else {
-                            reply.writeInt(1)
-                            reply.writeInt(if (pair?.second == true) 1 else 0)
                             bmp.writeToParcel(reply, 0)
                         }
                         return true

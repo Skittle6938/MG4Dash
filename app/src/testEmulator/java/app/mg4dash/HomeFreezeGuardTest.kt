@@ -106,10 +106,10 @@ class HomeFreezeGuardTest {
     }
 
     @Test fun theReplaceButtonAsksTheRescueFirst() {
-        val src = listOf(File("src/main/java/app/mg4dash/settings/SettingsActivity.kt"), File("app/src/main/java/app/mg4dash/settings/SettingsActivity.kt"))
+        val src = listOf(File("src/main/java/app/mg4dash/settings/HomeReplacementController.kt"), File("app/src/main/java/app/mg4dash/settings/HomeReplacementController.kt"))
             .first { it.exists() }.readText()
-        val confirm = src.substringAfter("private fun confirmReplace()").substringBefore("private fun confirmValet()")
-        assertTrue(confirm.indexOf("Rescue.ready(this)") in 0 until confirm.indexOf("HomeSwitcher.replaceStock"))
+        val confirm = src.substringAfter("fun confirmReplace()").substringBefore("fun confirmValet()")
+        assertTrue(confirm.indexOf("Rescue.ready(activity)") in 0 until confirm.indexOf("HomeSwitcher.replaceStock"))
     }
 
     // ── The main thread's stack written once per stall (case 16) ──

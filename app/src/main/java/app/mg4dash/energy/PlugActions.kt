@@ -98,9 +98,9 @@ object PlugActions {
     }
 
     private suspend fun switchOffWhenCharging(prefs: Prefs) {
-        val until = System.currentTimeMillis() + CHARGE_WAIT_MS
+        val until = android.os.SystemClock.elapsedRealtime() + CHARGE_WAIT_MS
         while (!VehicleState.isCharging(CarBridge.state.value.chargeStatus)) {
-            if (System.currentTimeMillis() > until) { Log.i(TAG, "switch-off: the charge did not start, car left on"); return }
+            if (android.os.SystemClock.elapsedRealtime() > until) { Log.i(TAG, "switch-off: the charge did not start, car left on"); return }
             delay(2000)
         }
         delay(SETTLE_MS)

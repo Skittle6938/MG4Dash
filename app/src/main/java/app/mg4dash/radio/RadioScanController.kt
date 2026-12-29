@@ -1,0 +1,604 @@
+package app.mg4dash.radio
+
+import android.os.Handler
+import android.os.SystemClock
+import app.mg4dash.radio.core.FmLogoStore
+import app.mg4dash.radio.core.Rds
+import app.mg4dash.radio.model.RadioBands
+import app.mg4dash.radio.model.RadioStation
+import app.mg4dash.radio.store.RadioStore
+import app.mg4dash.radio.tuner.RadioTunerBackend
+
+/**
+ * Owns the FM step/dwell and HAL 2.0 DSP auto-store scan, AM timeout scan,
+ * and DAB+ stability-polled scan state machines extracted from [RadioEngine].
+ */
+internal class RadioScanController(
+    private val main: Handler,
+    private val host: Host,
+) {
+    interface Host {
+        val band: Int
+        val backend: RadioTunerBackend
+        val store: RadioStore
+        val logos: FmLogoStore
+        var currentFmKhz: Int
+        var currentAmKhz: Int
+        var currentPsName: String
+        var currentPi: Int
+        val fmFavorites: List<RadioStation>
+        val amFavorites: List<RadioStation>
+        val dabStationCount: Int
+        fun countryCode(): String?
+        fun clearSubtitlesForTransition(enteringBand: Int, targetFmKhz: Int = 0)
+        fun reloadLists()
+        fun publish()
+    }
+
+    internal sealed interface ScanPhase {
+        data object Idle : ScanPhase
+        data class FmStepDwell(
+            val beforeKhz: Int,
+            var highestKhz: Int = RadioBands.FM_MIN_KHZ,
+            val startedAtMs: Long,
+            var stationAtMs: Long,
+            var lastMoveAtMs: Long,
+            var seekIssuedAtMs: Long,
+            var seekStartKhz: Int = RadioBands.FM_MIN_KHZ,
+            var lastSeenKhz: Int = RadioBands.FM_MIN_KHZ,
+            var initialTune: Boolean = true,
+            var waitingSeek: Boolean = false,
+            var freshPsForCurFreq: Boolean = false,
+            val found: LinkedHashMap<Int, RadioStation> = LinkedHashMap(),
+        ) : ScanPhase
+
+        data class FmDsp(
+            val beforeKhz: Int,
+            var highestKhz: Int = RadioBands.FM_MIN_KHZ,
+            val found: LinkedHashMap<Int, RadioStation> = LinkedHashMap(),
+        ) : ScanPhase
+
+        data class Am(
+            val beforeKhz: Int,
+            val startedAtMs: Long,
+            val found: LinkedHashMap<Int, RadioStation> = LinkedHashMap(),
+        ) : ScanPhase
+
+        data class Dab(
+            val startedAtMs: Long,
+            var lastCount: Int = -1,
+            var stablePolls: Int = 0,
+            var listUpdates: Int = 0,
+        ) : ScanPhase
+
+        data class DoneBanner(val count: Int) : ScanPhase
+    }
+
+    @Volatile
+    internal var phase: ScanPhase = ScanPhase.Idle
+        private set
+
+    val scanning: Boolean
+        get() = when (phase) {
+            ScanPhase.Idle, is ScanPhase.DoneBanner -> false
+            is ScanPhase.FmStepDwell, is ScanPhase.FmDsp, is ScanPhase.Am, is ScanPhase.Dab -> true
+        }
+
+    val scanDoneCount: Int
+        get() = (phase as? ScanPhase.DoneBanner)?.count ?: -1
+
+    private var scanTimeout: Runnable? = null
+    private var fmScanPollTask: Runnable? = null
+    private var dabScanPollTask: Runnable? = null
+
+    private val clearScanDoneTask = Runnable {
+        if (phase is ScanPhase.DoneBanner) {
+            phase = ScanPhase.Idle
+            host.publish()
+        }
+    }
+
+    val foundCount: Int
+        get() = when (val p = phase) {
+            is ScanPhase.FmStepDwell -> p.found.size
+            is ScanPhase.FmDsp -> p.found.size
+            is ScanPhase.Am -> p.found.size
+            ScanPhase.Idle, is ScanPhase.Dab, is ScanPhase.DoneBanner -> 0
+        }
+
+    fun progress(band: Int, currentFmKhz: Int, currentAmKhz: Int): Int = when (val p = phase) {
+        is ScanPhase.FmStepDwell -> if (band == RadioBands.FM) {
+            (((maxOf(currentFmKhz, p.highestKhz) - RadioBands.FM_MIN_KHZ) * 100f) /
+                (RadioBands.FM_MAX_KHZ - RadioBands.FM_MIN_KHZ)).toInt().coerceIn(0, 100)
+        } else 0
+        is ScanPhase.FmDsp -> if (band == RadioBands.FM) {
+            (((maxOf(currentFmKhz, p.highestKhz) - RadioBands.FM_MIN_KHZ) * 100f) /
+                (RadioBands.FM_MAX_KHZ - RadioBands.FM_MIN_KHZ)).toInt().coerceIn(0, 100)
+        } else 0
+        is ScanPhase.Am -> if (band == RadioBands.AM) {
+            (((currentAmKhz - RadioBands.AM_MIN_KHZ) * 100f) /
+                (RadioBands.AM_MAX_KHZ - RadioBands.AM_MIN_KHZ)).toInt().coerceIn(0, 100)
+        } else 0
+        ScanPhase.Idle, is ScanPhase.Dab, is ScanPhase.DoneBanner -> 0
+    }
+
+    fun startScan() {
+        if (scanning) return
+        val band = host.band
+        val backend = host.backend
+        clearScanDone()
+        host.clearSubtitlesForTransition(band)
+        when (band) {
+            RadioBands.DAB -> {
+                if (!backend.hasDabModule) return
+                val now = SystemClock.elapsedRealtime()
+                phase = ScanPhase.Dab(startedAtMs = now)
+                backend.scanDab(true)
+                if (phase is ScanPhase.Dab) {
+                    scheduleDabScanPoll()
+                    host.publish()
+                }
+            }
+            RadioBands.AM -> {
+                phase = ScanPhase.Am(
+                    beforeKhz = host.currentAmKhz,
+                    startedAtMs = SystemClock.elapsedRealtime(),
+                )
+                backend.scanAnalog(true)
+                if (phase is ScanPhase.Am) {
+                    scheduleScanTimeout(if (backend.isDsp) DSP_SCAN_TIMEOUT_MS else AM_SCAN_TIMEOUT_MS) { finishAmScan() }
+                    host.publish()
+                }
+            }
+            else -> {
+                val now = SystemClock.elapsedRealtime()
+                if (backend.isDsp) {
+                    phase = ScanPhase.FmDsp(beforeKhz = host.currentFmKhz)
+                    backend.scanAnalog(true)
+                    if (phase is ScanPhase.FmDsp) {
+                        scheduleScanTimeout(DSP_SCAN_TIMEOUT_MS) { finishFmScan() }
+                        host.publish()
+                    }
+                } else {
+                    phase = ScanPhase.FmStepDwell(
+                        beforeKhz = host.currentFmKhz,
+                        startedAtMs = now,
+                        stationAtMs = now,
+                        lastMoveAtMs = now,
+                        seekIssuedAtMs = now,
+                    )
+                    host.currentFmKhz = RadioBands.FM_MIN_KHZ
+                    host.currentPsName = ""
+                    host.currentPi = 0
+                    backend.tuneAnalog(RadioBands.FM, RadioBands.FM_MIN_KHZ)
+                    if (phase is ScanPhase.FmStepDwell) {
+                        scheduleFmScanPoll()
+                        host.publish()
+                    }
+                }
+            }
+        }
+    }
+
+    fun stopScan(restore: Boolean = true) {
+        val active = phase
+        if (active is ScanPhase.Idle || active is ScanPhase.DoneBanner) return
+        val backend = host.backend
+        phase = ScanPhase.Idle
+        stopFmScanPoll()
+        stopDabScanPoll()
+        scanTimeout?.let { main.removeCallbacks(it) }
+        scanTimeout = null
+        when (active) {
+            is ScanPhase.Dab -> backend.scanDab(false)
+            is ScanPhase.Am -> {
+                backend.cancelAnalog()
+                if (restore && active.beforeKhz > 0) {
+                    host.currentAmKhz = active.beforeKhz
+                    host.store.amChannelKhz = active.beforeKhz
+                    host.currentPsName = host.store.amName(active.beforeKhz)
+                    host.currentPi = 0
+                    host.clearSubtitlesForTransition(RadioBands.AM)
+                    backend.tuneAnalog(RadioBands.AM, active.beforeKhz)
+                }
+            }
+            is ScanPhase.FmStepDwell, is ScanPhase.FmDsp -> {
+                backend.cancelAnalog()
+                val beforeKhz = if (active is ScanPhase.FmStepDwell) active.beforeKhz else (active as ScanPhase.FmDsp).beforeKhz
+                if (restore && beforeKhz > 0) {
+                    host.currentFmKhz = beforeKhz
+                    host.store.fmChannelKhz = beforeKhz
+                    host.currentPsName = host.store.fmName(beforeKhz)
+                    host.currentPi = host.logos.piForFreq(beforeKhz)
+                    host.clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = beforeKhz)
+                    backend.tuneAnalog(RadioBands.FM, beforeKhz)
+                }
+            }
+            ScanPhase.Idle, is ScanPhase.DoneBanner -> return
+        }
+        host.publish()
+    }
+
+    fun clearScanDone() {
+        main.removeCallbacks(clearScanDoneTask)
+        if (phase is ScanPhase.DoneBanner) {
+            phase = ScanPhase.Idle
+        }
+    }
+
+    fun onAmProgramChanged(frequencyKhz: Int, isTuned: Boolean) {
+        val s = phase as? ScanPhase.Am ?: return
+        if (!isTuned) return
+        val pastInitial = host.backend.isMock || frequencyKhz != s.beforeKhz ||
+            (SystemClock.elapsedRealtime() - s.startedAtMs >= AM_SCAN_INITIAL_GUARD_MS)
+        if (pastInitial) {
+            val st = RadioStation(frequencyKhz, 0, RadioBands.AM, host.store.amName(frequencyKhz))
+            s.found[frequencyKhz] = st
+            host.store.upsertPreScanned(st)
+            host.reloadLists()
+        }
+    }
+
+    fun onFmProgramChanged(khz: Int, psName: String, piCode: Int, isTuned: Boolean) {
+        val backend = host.backend
+        val store = host.store
+        val logos = host.logos
+        when (val s = phase) {
+            is ScanPhase.FmDsp -> {
+                if (khz in 64_000..RadioBands.FM_MAX_KHZ) {
+                    host.currentFmKhz = khz
+                    if (khz > s.highestKhz) s.highestKhz = khz
+                    val decoded = Rds.decode(psName).orEmpty().trim()
+                    if (decoded.isNotEmpty()) {
+                        host.currentPsName = decoded
+                        store.setFmName(khz, decoded)
+                    }
+                    if (piCode > 0) {
+                        host.currentPi = piCode
+                        logos.rememberPi(khz, piCode)
+                    }
+                    if (isTuned) {
+                        val prev = s.found[khz]
+                        val mergedPs = decoded.ifBlank { prev?.programService.orEmpty().ifBlank { store.fmName(khz) } }
+                        val mergedPi = if (piCode > 0) piCode else (prev?.piCode ?: 0)
+                        s.found[khz] = RadioStation(khz, 0, RadioBands.FM, mergedPs, piCode = mergedPi)
+                    }
+                    host.publish()
+                }
+            }
+            is ScanPhase.FmStepDwell -> {
+                val now = SystemClock.elapsedRealtime()
+                // Ignore RDS AF frequency jumps while dwelling on a station (not actively seeking).
+                if (!s.waitingSeek && !s.initialTune && khz != s.lastSeenKhz) {
+                    return
+                }
+                if (s.highestKhz > 88_500 && khz < s.highestKhz - 1_000) {
+                    finishFmScan()
+                    return
+                }
+                val seekElapsed = now - s.seekIssuedAtMs
+                // Require the tuner to have moved (or elapsed >= 1.5 s after seek) so RDS updates on the
+                // current station right after issuing seekAnalog(true) never falsely trip wraparound.
+                val movedFromSeekStart = khz != s.seekStartKhz
+                val singleOrNarrowWrap = !s.initialTune && isTuned && s.waitingSeek &&
+                    (backend.isMock || (movedFromSeekStart && seekElapsed >= 300L) || seekElapsed >= 1_500L) &&
+                    (s.found.containsKey(khz) || (s.highestKhz > RadioBands.FM_MIN_KHZ && khz < s.highestKhz))
+                if (singleOrNarrowWrap) {
+                    finishFmScan()
+                    return
+                }
+                val moved = khz != s.lastSeenKhz
+                if (moved) {
+                    s.lastSeenKhz = khz
+                    s.lastMoveAtMs = now
+                    s.freshPsForCurFreq = false
+                    if (khz > s.highestKhz) s.highestKhz = khz
+                }
+                if (khz != host.currentFmKhz) {
+                    host.currentPsName = ""
+                    host.currentPi = logos.piForFreq(khz)
+                }
+                host.currentFmKhz = khz
+                val decoded = Rds.decode(psName).orEmpty().trim()
+                if (decoded.isNotEmpty()) {
+                    host.currentPsName = decoded
+                    store.setFmName(khz, decoded)
+                    if (decoded.length >= 2) s.freshPsForCurFreq = true
+                }
+                if (piCode > 0) {
+                    host.currentPi = piCode
+                    logos.rememberPi(khz, piCode)
+                    host.countryCode()?.let { logos.requestLogo(piCode, it) }
+                }
+                val fakeEmptyMin = khz == RadioBands.FM_MIN_KHZ && decoded.isEmpty() && piCode == 0 && s.found.isEmpty()
+                val acceptInitial = (!s.initialTune && !fakeEmptyMin) || decoded.length >= 2 || piCode > 0
+                if (isTuned && acceptInitial) {
+                    if (s.initialTune && (khz > RadioBands.FM_MIN_KHZ || decoded.length >= 2 || piCode > 0)) {
+                        s.initialTune = false
+                    }
+                    if (moved || (s.waitingSeek && !s.found.containsKey(khz))) {
+                        s.waitingSeek = false
+                        s.stationAtMs = now
+                    }
+                    val prev = s.found[khz]
+                    val mergedPs = decoded.ifBlank { host.currentPsName.ifBlank { prev?.programService.orEmpty().ifBlank { store.fmName(khz) } } }
+                    val mergedPi = if (host.currentPi > 0) host.currentPi else (prev?.piCode ?: 0)
+                    val st = RadioStation(khz, 0, RadioBands.FM, mergedPs, piCode = mergedPi)
+                    s.found[khz] = st
+                    store.upsertPreScanned(st)
+                    host.reloadLists()
+                }
+                host.publish()
+            }
+            else -> return
+        }
+    }
+
+    fun onFmRdsMainInfo(decoded: String, piCode: Int) {
+        val found = when (val s = phase) {
+            is ScanPhase.FmStepDwell -> s.found
+            is ScanPhase.FmDsp -> s.found
+            else -> return
+        }
+        val stepDwell = phase as? ScanPhase.FmStepDwell
+        val khz = host.currentFmKhz
+        val store = host.store
+        val logos = host.logos
+        if (decoded.isNotEmpty()) {
+            host.currentPsName = decoded
+            if (khz > 0) store.setFmName(khz, decoded)
+            if (decoded.length >= 2 && stepDwell != null) stepDwell.freshPsForCurFreq = true
+        }
+        if (piCode > 0) {
+            host.currentPi = piCode
+            if (khz > 0) logos.rememberPi(khz, piCode)
+            host.countryCode()?.let { logos.requestLogo(piCode, it) }
+        }
+        val initialTune = stepDwell?.initialTune ?: false
+        val fakeEmptyMin = khz == RadioBands.FM_MIN_KHZ && decoded.isEmpty() && piCode == 0 && found.isEmpty()
+        if (khz > 0 && !fakeEmptyMin && (found.containsKey(khz) || !initialTune || decoded.length >= 2 || piCode > 0)) {
+            if (stepDwell != null && stepDwell.initialTune && (decoded.length >= 2 || piCode > 0)) {
+                stepDwell.initialTune = false
+            }
+            val prev = found[khz]
+            val mergedPs = decoded.ifBlank { host.currentPsName.ifBlank { prev?.programService.orEmpty().ifBlank { store.fmName(khz) } } }
+            val mergedPi = if (host.currentPi > 0) host.currentPi else (prev?.piCode ?: 0)
+            val st = RadioStation(khz, 0, RadioBands.FM, mergedPs, piCode = mergedPi)
+            found[khz] = st
+            store.upsertPreScanned(st)
+            host.reloadLists()
+        }
+        host.publish()
+    }
+
+    fun onAnalogScanList(band: Int, stations: List<RadioStation>) {
+        val found = when (val s = phase) {
+            is ScanPhase.Am -> if (band == RadioBands.AM && host.band == RadioBands.AM) s.found else return
+            is ScanPhase.FmStepDwell -> if (band == RadioBands.FM && host.band == RadioBands.FM) s.found else return
+            is ScanPhase.FmDsp -> if (band == RadioBands.FM && host.band == RadioBands.FM) s.found else return
+            else -> return
+        }
+        val store = host.store
+        val logos = host.logos
+        found.clear()
+        for (st in stations) {
+            val decoded = Rds.decode(st.programService).orEmpty().trim()
+            val name = decoded.ifBlank {
+                if (band == RadioBands.AM) store.amName(st.channelNumber) else store.fmName(st.channelNumber)
+            }
+            if (band == RadioBands.FM && decoded.isNotEmpty()) store.setFmName(st.channelNumber, decoded)
+            if (band == RadioBands.FM && st.piCode > 0) {
+                logos.rememberPi(st.channelNumber, st.piCode)
+                host.countryCode()?.let { logos.requestLogo(st.piCode, it) }
+            }
+            found[st.channelNumber] = st.copy(programService = name)
+        }
+        if (band == RadioBands.AM) finishAmScan() else finishFmScan()
+    }
+
+    /** Returns true if a mock DAB scan finished immediately and the caller should return. */
+    fun onDabStationListUpdated(): Boolean {
+        val s = phase as? ScanPhase.Dab ?: return false
+        if (host.band != RadioBands.DAB) return false
+        s.listUpdates++
+        if (host.backend.isMock) {
+            finishDabScan()
+            return true
+        }
+        return false
+    }
+
+    private fun stopDabScanPoll() {
+        dabScanPollTask?.let { main.removeCallbacks(it) }
+        dabScanPollTask = null
+    }
+
+    private fun scheduleDabScanPoll() {
+        stopDabScanPoll()
+        val r = object : Runnable {
+            override fun run() {
+                val s = phase as? ScanPhase.Dab ?: return
+                if (host.band != RadioBands.DAB) return
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = now - s.startedAtMs
+                if (elapsed >= DAB_SCAN_MAX_MS) {
+                    finishDabScan()
+                    return
+                }
+                host.backend.queryDabStationList()
+                if (phase !== s) return
+                val count = host.dabStationCount
+                if (s.listUpdates > 0 && count > 0 && count == s.lastCount) {
+                    s.stablePolls++
+                } else {
+                    s.lastCount = if (s.listUpdates > 0) count else -1
+                    s.stablePolls = 0
+                }
+                if (elapsed >= DAB_SCAN_MIN_SETTLE_MS && s.listUpdates > 0 && count > 0 && s.stablePolls >= DAB_SCAN_STABLE_POLLS) {
+                    finishDabScan()
+                    return
+                }
+                if (phase === s && host.band == RadioBands.DAB) {
+                    main.postDelayed(this, DAB_SCAN_POLL_MS)
+                }
+            }
+        }
+        dabScanPollTask = r
+        main.postDelayed(r, DAB_SCAN_POLL_MS)
+    }
+
+    private fun showScanDone(count: Int) {
+        phase = ScanPhase.DoneBanner(count.coerceAtLeast(0))
+        main.removeCallbacks(clearScanDoneTask)
+        main.postDelayed(clearScanDoneTask, SCAN_DONE_DISPLAY_MS)
+        host.publish()
+    }
+
+    private fun scheduleScanTimeout(delayMs: Long, onDone: () -> Unit) {
+        scanTimeout?.let { main.removeCallbacks(it) }
+        val r = Runnable {
+            if (!scanning) return@Runnable
+            onDone()
+        }
+        scanTimeout = r
+        main.postDelayed(r, delayMs)
+    }
+
+    private fun stopFmScanPoll() {
+        fmScanPollTask?.let { main.removeCallbacks(it) }
+        fmScanPollTask = null
+    }
+
+    private fun scheduleFmScanPoll() {
+        stopFmScanPoll()
+        val r = object : Runnable {
+            override fun run() {
+                val s = phase as? ScanPhase.FmStepDwell ?: return
+                if (host.band != RadioBands.FM) return
+                val now = SystemClock.elapsedRealtime()
+                if (now - s.startedAtMs >= FM_SCAN_MAX_TOTAL_MS) {
+                    finishFmScan()
+                    return
+                }
+                if (s.initialTune) {
+                    if (now - s.startedAtMs >= FM_SCAN_POLL_MS) {
+                        s.initialTune = false
+                        s.waitingSeek = true
+                        s.seekIssuedAtMs = now
+                        s.seekStartKhz = host.currentFmKhz
+                        s.lastMoveAtMs = now
+                        host.backend.seekAnalog(true)
+                    }
+                    if (phase === s && host.band == RadioBands.FM) main.postDelayed(this, FM_SCAN_POLL_MS)
+                    return
+                }
+                if (now - s.lastMoveAtMs >= FM_SCAN_STALL_TIMEOUT_MS) {
+                    finishFmScan()
+                    return
+                }
+                if (!s.waitingSeek) {
+                    val dwell = now - s.stationAtMs
+                    val ready = dwell >= FM_SCAN_MAX_DWELL_MS ||
+                        (dwell >= FM_SCAN_MIN_DWELL_MS && s.freshPsForCurFreq)
+                    if (ready) {
+                        if (host.currentFmKhz >= RadioBands.FM_MAX_KHZ) {
+                            finishFmScan()
+                            return
+                        }
+                        s.waitingSeek = true
+                        s.seekIssuedAtMs = now
+                        s.seekStartKhz = host.currentFmKhz
+                        host.backend.seekAnalog(true)
+                    }
+                }
+                if (phase === s && host.band == RadioBands.FM) {
+                    main.postDelayed(this, FM_SCAN_POLL_MS)
+                }
+            }
+        }
+        fmScanPollTask = r
+        main.postDelayed(r, FM_SCAN_POLL_MS)
+    }
+
+    private fun finishFmScan() {
+        val (beforeKhz, found) = when (val s = phase) {
+            is ScanPhase.FmStepDwell -> s.beforeKhz to s.found
+            is ScanPhase.FmDsp -> s.beforeKhz to s.found
+            else -> return
+        }
+        phase = ScanPhase.Idle
+        stopFmScanPoll()
+        scanTimeout?.let { main.removeCallbacks(it) }
+        scanTimeout = null
+        host.backend.cancelAnalog()
+        val foundCount = found.size
+        // Preserve existing pre-scanned FM list if scan found 0 stations (e.g. underground garage).
+        if (foundCount > 0) {
+            val merged = LinkedHashMap<Int, RadioStation>()
+            for (fav in host.fmFavorites) merged[fav.channelNumber] = fav
+            for ((k, v) in found) merged[k] = v
+            host.store.replacePreScanned(RadioBands.FM, merged.values.sortedBy { it.channelNumber })
+            host.reloadLists()
+        }
+        if (beforeKhz > 0) {
+            host.currentFmKhz = beforeKhz
+            host.store.fmChannelKhz = beforeKhz
+            host.currentPsName = host.store.fmName(beforeKhz)
+            host.currentPi = host.logos.piForFreq(beforeKhz)
+            host.clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = beforeKhz)
+            host.backend.tuneAnalog(RadioBands.FM, beforeKhz)
+        }
+        showScanDone(foundCount)
+    }
+
+    private fun finishAmScan() {
+        val s = phase as? ScanPhase.Am ?: return
+        phase = ScanPhase.Idle
+        scanTimeout?.let { main.removeCallbacks(it) }
+        scanTimeout = null
+        host.backend.cancelAnalog()
+        val foundCount = s.found.size
+        if (foundCount > 0) {
+            val merged = LinkedHashMap<Int, RadioStation>()
+            for (fav in host.amFavorites) merged[fav.channelNumber] = fav
+            for ((k, v) in s.found) merged[k] = v
+            host.store.replacePreScanned(RadioBands.AM, merged.values.sortedBy { it.channelNumber })
+            host.reloadLists()
+        }
+        if (s.beforeKhz > 0) {
+            host.currentAmKhz = s.beforeKhz
+            host.store.amChannelKhz = s.beforeKhz
+            host.currentPsName = host.store.amName(s.beforeKhz)
+            host.currentPi = 0
+            host.clearSubtitlesForTransition(RadioBands.AM)
+            host.backend.tuneAnalog(RadioBands.AM, s.beforeKhz)
+        }
+        showScanDone(foundCount)
+    }
+
+    private fun finishDabScan() {
+        if (phase !is ScanPhase.Dab) return
+        phase = ScanPhase.Idle
+        stopDabScanPoll()
+        scanTimeout?.let { main.removeCallbacks(it) }
+        scanTimeout = null
+        host.backend.scanDab(false)
+        showScanDone(host.dabStationCount)
+    }
+
+    companion object {
+        private const val FM_SCAN_POLL_MS = 500L
+        private const val FM_SCAN_MIN_DWELL_MS = 1_000L
+        private const val FM_SCAN_MAX_DWELL_MS = 5_000L
+        private const val FM_SCAN_STALL_TIMEOUT_MS = 15_000L
+        private const val FM_SCAN_MAX_TOTAL_MS = 15L * 60L * 1000L
+        private const val AM_SCAN_TIMEOUT_MS = 20_000L
+        private const val AM_SCAN_INITIAL_GUARD_MS = 400L
+        private const val DSP_SCAN_TIMEOUT_MS = 60_000L
+        private const val DAB_SCAN_POLL_MS = 3_000L
+        private const val DAB_SCAN_MIN_SETTLE_MS = 15_000L
+        private const val DAB_SCAN_MAX_MS = 30_000L
+        private const val DAB_SCAN_STABLE_POLLS = 3
+        private const val SCAN_DONE_DISPLAY_MS = 10_000L
+    }
+}

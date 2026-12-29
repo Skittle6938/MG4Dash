@@ -83,6 +83,8 @@ object WheelShortcuts {
     const val HVAC_POPUP = "native/hvac_popup"
     /** #207: what the bar's Android Auto button does (the phone's projection, MG4Link or the chosen app), any press. */
     const val PROJECTION = "open/projection"
+    /** #274: cycle to the next profile in order (wrapping around to the first). */
+    const val PROFILE_NEXT = "profiles/next"
     /** #262: any installed app assigned to a star button, toggling back to MG4Dash home when already in front. */
     const val APP_PREFIX = "app/"
     fun appTarget(cn: android.content.ComponentName): String = APP_PREFIX + cn.flattenToString()
@@ -190,6 +192,7 @@ object WheelShortcuts {
         appComponent(target)?.let { return Shortcuts.appLabel(c, it) }
         if (target?.startsWith("profile/") == true)
             return Profiles.list(c).firstOrNull { it.id == target.substringAfter('/') }?.let { c.getString(R.string.pf_menu, it.name) } ?: c.getString(R.string.wh_none)
+        if (target == PROFILE_NEXT) return c.getString(R.string.wh_profile_next)
         if (target == ZORST) return c.getString(R.string.zs_wheel)
         if (target == HVAC_POPUP) return c.getString(R.string.wh_hvac_popup)
         if (target == PROJECTION) return c.getString(R.string.wh_projection)
@@ -214,6 +217,17 @@ object WheelShortcuts {
         target ?: return
         when {
             target.startsWith("ha|") -> Shortcuts.Slot.Ha.decode(target)?.let { Shortcuts.runHa(c, it) }
+            target == PROFILE_NEXT -> {
+                val list = Profiles.list(c)
+                val cur = Profiles.current(c)
+                val nextId = Profiles.nextId(list.map { it.id }, cur.id)
+                if (nextId == null) {
+                    Toasts.show(c, c.getString(R.string.pf_switched, cur.name))
+                } else {
+                    val next = list.find { it.id == nextId } ?: return
+                    if (!Profiles.switchTo(c, next.id, "wheel")) Toasts.show(c, c.getString(R.string.pf_switched, next.name))
+                }
+            }
             target.startsWith("profile/") -> {
                 val id = target.substringAfter('/')
                 val profile = Profiles.list(c).find { it.id == id } ?: return

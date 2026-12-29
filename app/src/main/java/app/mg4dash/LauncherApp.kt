@@ -144,6 +144,17 @@ open class LauncherApp : Application() {
         // ── Stage 0: minimal synchronous core before Home's first frame ──
         Log.diskErrorsOnly = !app.mg4dash.system.Prefs(this).logFull
         app.mg4dash.system.AppLanguage.applyToApp(this)
+        // Decouple car/ from ui.Fullscreen via interface wiring once at startup.
+        app.mg4dash.car.CarBridge.fullscreenRecovery = object : app.mg4dash.car.FullscreenRecovery {
+            override val afterPageMs: Long get() = app.mg4dash.ui.Fullscreen.AFTER_PAGE_MS
+            override fun afterClimateAction(why: String) = app.mg4dash.ui.Fullscreen.afterClimateAction(why)
+            override fun afterSaicPage(why: String, delayMs: Long, precheckedBars: Boolean) =
+                app.mg4dash.ui.Fullscreen.afterSaicPage(why, delayMs, precheckedBars)
+            override fun redoWanted(legacy: Boolean, maintenance: Boolean, fullscreen: Boolean): Boolean =
+                app.mg4dash.ui.Fullscreen.redoWanted(legacy, maintenance, fullscreen)
+            override fun saicBarsShown(windowDumpLines: List<String>): Boolean =
+                app.mg4dash.ui.Fullscreen.saicBarsShown(app.mg4dash.ui.Fullscreen.parseWindows(windowDumpLines))
+        }
         installCrashGuard()
         // The car's own radio switched on again if an older MG4Dash had it off, in maintenance mode too
         Thread({ app.mg4dash.system.RadioBridge.stockRadioBack(this, "start") }, "stock-radio").start()

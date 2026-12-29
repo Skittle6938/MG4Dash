@@ -115,7 +115,12 @@ class CarMotion(context: Context) : View(context) {
         postDelayed(frame, next)
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(frame) }
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        removeCallbacks(frame)
+        mirrorScratch = null
+        mirrorScratchCanvas = null
+    }
 
     // ── Drawing ──
 
@@ -125,12 +130,14 @@ class CarMotion(context: Context) : View(context) {
         advance(now)
         val a = appear?.invoke() ?: 1f
         if (a <= 0f) return
-        if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
+        frameAlpha = a
+        c.save()
         drawWheels(c)
         // The stop lights under the indicators: an indicator on the same side stays orange over the red
         if (brake) drawStrokes(c, brakeStrokes(threeQuarter), BRAKE, soft = true)
         if (signal != Signal.NONE && blinkOn(now - signalSince)) drawHalos(c)
         c.restore()
+        frameAlpha = 1f
     }
 
     /**
@@ -247,6 +254,26 @@ class CarMotion(context: Context) : View(context) {
     // The wheels in the floor's mirror (21/12): the car's picture leaves two round holes in its mirror image, drawn once,
     // and the same discs go in them, upside down, at each frame. Standing at the picture's own angle: neither.
 
+    /** Whether turning wheels currently need mirror cutouts in [CarImage]'s pre-rendered reflection. */
+    internal fun isActiveForMirror(): Boolean = turned() != null
+
+    /**
+     * Thread-safe snapshot of mirror wheel hole circles ([cx, cy, r] in view pixels) captured on the UI thread
+     * so [CarImage] can render its reflection bitmap off the main thread without touching [tmpPts]/[tmpRect].
+     */
+    internal fun mirrorHoles(ground: Float): List<FloatArray> {
+        val list = turned() ?: return emptyList()
+        val k = scale()
+        return list.map { d ->
+            val p = floatArrayOf(0f, 0f, 1f, 0f)
+            d.toRender.mapPoints(p)
+            val r = (p[2] - p[0]) * k
+            val x = box.left + p[0] * k
+            val y = 2 * ground - (box.top + p[1] * k)
+            floatArrayOf(x, y, r)
+        }
+    }
+
     /** The two holes in the car's mirror image, [ground] being the mirror line. Called by the car while it draws it. */
     internal fun cutMirrored(c: Canvas, ground: Float): Boolean {
         val list = turned() ?: return false
@@ -254,17 +281,26 @@ class CarMotion(context: Context) : View(context) {
         return true
     }
     private val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
-    private val mirrorMask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
-    private var maskKey: Pair<Float, Float>? = null
+    private val tmpPts = FloatArray(4)
+    private val tmpRect = RectF()
+    private var frameAlpha = 1f
 
     /** Where [d] shows in the mirror, in this view's pixels. */
     private fun mirrored(d: Disc, ground: Float): RectF {
         val k = scale()
-        val p = floatArrayOf(0f, 0f, 1f, 0f).also { d.toRender.mapPoints(it) }
-        val r = (p[2] - p[0]) * k
-        val x = box.left + p[0] * k; val y = 2 * ground - (box.top + p[1] * k)
-        return RectF(x - r, y - r, x + r, y + r)
+        tmpPts[0] = 0f; tmpPts[1] = 0f; tmpPts[2] = 1f; tmpPts[3] = 0f
+        d.toRender.mapPoints(tmpPts)
+        val r = (tmpPts[2] - tmpPts[0]) * k
+        val x = box.left + tmpPts[0] * k; val y = 2 * ground - (box.top + tmpPts[1] * k)
+        tmpRect.set(x - r, y - r, x + r, y + r)
+        return tmpRect
     }
+
+    private val mirrorMask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private var mirrorScratch: Bitmap? = null
+    private var mirrorScratchCanvas: Canvas? = null
+    private var mirrorScratchMask: LinearGradient? = null
+    private var mirrorScratchH = -1
 
     private fun drawMirrored(c: Canvas, list: List<Disc>?) {
         val car = mirror ?: return
@@ -273,24 +309,49 @@ class CarMotion(context: Context) : View(context) {
         if (car.mirrorCut != (list != null && ground != null)) post { car.invalidate() }
         if (list == null || ground == null) return
         val reach = box.height() * CarImage.MIRROR_REACH
-        if (maskKey != ground to reach) {
-            maskKey = ground to reach
-            mirrorMask.shader = LinearGradient(0f, ground, 0f, ground + reach,
-                (CarImage.MIRROR_ALPHA * 255).toInt() shl 24, 0, Shader.TileMode.CLAMP)
-        }
+        if (reach <= 0f) return
         val k = scale()
         for (d in list) {
-            val at = mirrored(d, ground).apply { inset(-1f, -1f); top = maxOf(top, ground); bottom = minOf(bottom, ground + reach) }
-            if (at.height() <= 0f) continue
-            val layer = c.saveLayer(at, null)
-            c.save()
-            c.scale(1f, -1f, 0f, ground)
-            c.translate(box.left, box.top)
-            c.scale(k, k)
-            drawWheel(c, d)
-            c.restore()
-            c.drawRect(at, mirrorMask)
-            c.restoreToCount(layer)
+            val at = mirrored(d, ground)
+            val l = Math.floor((at.left - 1f).toDouble()).toFloat()
+            val t = Math.floor(maxOf(at.top - 1f, ground).toDouble()).toFloat()
+            val r = Math.ceil((at.right + 1f).toDouble()).toFloat()
+            val b = Math.ceil(minOf(at.bottom + 1f, ground + reach).toDouble()).toFloat()
+            val bw = Math.ceil((r - l).toDouble()).toInt()
+            val bh = Math.ceil((b - t).toDouble()).toInt()
+            if (bw <= 0 || bh <= 0) continue
+            // Single reused tiny scratch bitmap (zero per-frame GPU FBO saveLayer on MT2712, pixel-exact DST_IN fade).
+            var scratch = mirrorScratch
+            if (scratch == null || scratch.width < bw || scratch.height < bh) {
+                scratch = Bitmap.createBitmap(maxOf(bw, scratch?.width ?: 0), maxOf(bh, scratch?.height ?: 0), Bitmap.Config.ARGB_8888)
+                mirrorScratch = scratch
+                mirrorScratchCanvas = Canvas(scratch)
+            } else {
+                scratch.eraseColor(0)
+            }
+            val sc = mirrorScratchCanvas ?: continue
+            val tx = l; val ty = t
+            sc.save()
+            sc.clipRect(0f, 0f, r - l, b - t)
+            sc.translate(-tx, -ty)
+            sc.scale(1f, -1f, 0f, ground)
+            sc.translate(box.left, box.top)
+            sc.scale(k, k)
+            drawWheel(sc, d)
+            sc.restore()
+            val gradTop = ground - ty
+            val gradBot = gradTop + reach
+            if (mirrorScratchMask == null || mirrorScratchH != bh) {
+                mirrorScratchH = bh
+            }
+            mirrorMask.shader = LinearGradient(
+                0f, gradTop, 0f, gradBot,
+                (CarImage.MIRROR_ALPHA * 255).toInt() shl 24, 0, Shader.TileMode.CLAMP,
+            )
+            sc.drawRect(0f, 0f, r - l, b - t, mirrorMask)
+            val src = android.graphics.Rect(0, 0, bw, bh)
+            tmpRect.set(l, t, l + bw, t + bh)
+            c.drawBitmap(scratch, src, tmpRect, d.paint)
         }
     }
 
@@ -301,40 +362,61 @@ class CarMotion(context: Context) : View(context) {
         val showFace = drawSpokes || !d.layered
         if (blurAlpha < 255 || !showFace) {
             when {
-                !d.fixedLight -> drawFace(c, d, angle)
+                !d.fixedLight -> drawFace(c, d, angle, 255)
                 drawSpokes -> drawAlloy(c, d)
-                d.still != null -> c.drawBitmap(d.still, -d.r, -d.r, d.paint)
+                d.still != null -> {
+                    d.paint.alpha = (255f * frameAlpha).roundToInt()
+                    c.drawBitmap(d.still, -d.r, -d.r, d.paint)
+                    d.paint.alpha = 255
+                }
             }
         }
         if (blurAlpha > 0 && showFace) {
-            d.paint.alpha = blurAlpha
+            d.paint.alpha = (blurAlpha * frameAlpha).roundToInt()
             c.drawBitmap(d.blurred, -d.r, -d.r, d.paint)
             d.paint.alpha = 255
         }
-        d.shade?.let { c.drawBitmap(it, -d.r, -d.r, d.paint) }
+        d.shade?.let {
+            d.paint.alpha = (255f * frameAlpha).roundToInt()
+            c.drawBitmap(it, -d.r, -d.r, d.paint)
+            d.paint.alpha = 255
+        }
         c.restore()
     }
 
-    /** The five identical alloy spokes pass through the same lighting every 72°. Blend the two neighbouring
-     * orientations so reflections stay on their side of the wheel and the animation is continuous across each gap. */
+    /** The five identical alloy spokes pass through the same lighting every 72°. Draw the base orientation
+     * opaque (255) and blend the second on top at alpha=weight for exact linear interpolation with zero dark-brake
+     * bleed-through and zero saveLayerAlpha FBOs. */
     private fun drawAlloy(c: Canvas, d: Disc) {
         val gap = 360f / 5
         val phase = (angle % gap + gap) % gap
         val weight = (255f * phase / gap).roundToInt()
-        if (weight < 255) drawFace(c, d, phase)
-        if (weight > 0) {
-            if (weight < 255) c.saveLayerAlpha(-d.r, -d.r, d.r, d.r, weight)
-            drawFace(c, d, phase - gap)
-            if (weight < 255) c.restore()
+        d.still?.let {
+            d.paint.alpha = (255f * frameAlpha).roundToInt()
+            c.drawBitmap(it, -d.r, -d.r, d.paint)
         }
+        if (weight < 255) drawSpokesOnly(c, d, phase, 255)
+        if (weight > 0) drawSpokesOnly(c, d, phase - gap, weight)
+        d.paint.alpha = 255
     }
 
-    private fun drawFace(c: Canvas, d: Disc, rotation: Float) {
+    private fun drawSpokesOnly(c: Canvas, d: Disc, rotation: Float, alpha: Int) {
+        d.paint.alpha = (alpha * frameAlpha).roundToInt()
+        c.save()
+        c.rotate(rotation)
+        c.drawBitmap(d.bmp, -d.r, -d.r, d.paint)
+        c.restore()
+    }
+
+    private fun drawFace(c: Canvas, d: Disc, rotation: Float, alpha: Int = 255) {
+        val scaled = (alpha * frameAlpha).roundToInt()
+        d.paint.alpha = scaled
         d.still?.let { c.drawBitmap(it, -d.r, -d.r, d.paint) }
         c.save()
         c.rotate(rotation)
         c.drawBitmap(d.bmp, -d.r, -d.r, d.paint)
         c.restore()
+        d.paint.alpha = 255
     }
 
     /** The rims for this view and these wheels: the lip's ellipse (centre, half axes, tilt) and the hub, render pixels. */

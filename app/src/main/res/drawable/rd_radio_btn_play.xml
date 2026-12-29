@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- MG4-Radio-Dash : icône vectorielle (la pilule est le fond du bouton) ; 56 dp dans la pilule de 214 x 118 du lecteur -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/rd_ic_play" android:width="56dp" android:height="56dp" />
-</layer-list>

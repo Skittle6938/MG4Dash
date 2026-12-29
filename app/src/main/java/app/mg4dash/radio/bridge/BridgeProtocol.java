@@ -23,15 +23,12 @@ public final class BridgeProtocol {
     public static final int LIST = 4;
     public static final int LOGO = 5;
     public static final int COMMAND = 6;
-    public static final int TILE_LOGO = 7;
 
     // One-way event: MG4Dash -> bridge
     public static final int EVENT = 1;
 
     // SAIC station types and states
     public static final int TYPE_AM = 1, TYPE_FM = 2, TYPE_COLLECTION = 3, TYPE_DAB = 4;
-    public static final int TYPE_AM_ALL = 11, TYPE_FM_ALL = 12, TYPE_DAB_ALL = 14;
-    public static final int TYPE_AM_FAVS = 21, TYPE_FM_FAVS = 22, TYPE_DAB_FAVS = 24;
     public static final int STATE_LOADING = 0, STATE_PLAYING = 1, STATE_STOPPED = 2;
 
     // Station bundle keys
@@ -73,15 +70,6 @@ public final class BridgeProtocol {
     public static final String CMD_STOP_ANNOUNCEMENT = "stopAnnouncement";
     public static final String CMD_NEUTRAL = "neutral";
     public static final String CMD_SET_BAND = "setBand";
-    public static final String CMD_TOGGLE_FAVORITE = "toggleFavorite";
-    public static final String CMD_SET_FAV_ONLY = "setFavOnly";
-    public static final String CMD_REORDER_FAVORITES = "reorderFavorites";
-    public static final String CMD_SCAN = "scan";
-    public static final String CMD_STEP = "step";
-    public static final String CMD_SET_AM_NAME = "setAmName";
-    public static final String CMD_VIEWING = "viewing";
-    public static final String CMD_RDS_GET = "rdsGet";
-    public static final String CMD_RDS_SET = "rdsSet";
     public static final String FORWARD = "forward";
     public static final String TEXT = "text";
     public static final String OK = "ok";

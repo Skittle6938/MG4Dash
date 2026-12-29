@@ -18,6 +18,7 @@ import android.view.Display
 import android.view.Gravity
 import android.view.WindowManager
 import app.mg4dash.car.CarProps
+import app.mg4dash.media.CarAudioSourceCoordinator
 import app.mg4dash.media.MediaHub
 import app.mg4dash.radio.RadioSnapshot
 import app.mg4dash.radio.bridge.BridgeInstall
@@ -205,12 +206,16 @@ object ClusterOverlay {
         if (changed || (!lastVisible && tab == ClusterPolicy.TAB_MEDIA)) main.post { updateVisibility() }
     }
 
-    private fun readCarSource(app: Context): Int? = try {
-        val am = app.getSystemService(Context.AUDIO_SERVICE) ?: return null
-        val cur = extractCarSourceCode(runCatching { am.javaClass.getMethod("getCurrentSource").invoke(am) }.getOrNull())
-        if (cur != null && cur >= 0) cur
-        else extractCarSourceCode(runCatching { am.javaClass.getMethod("getLastSource").invoke(am) }.getOrNull())
-    } catch (_: Throwable) { null }
+    private fun readCarSource(app: Context): Int? {
+        val coord = CarAudioSourceCoordinator.state.value
+        if (coord.carSourceUpdatedAtMs > 0L && coord.carSourceCode != null) return coord.carSourceCode
+        return try {
+            val am = app.getSystemService(Context.AUDIO_SERVICE) ?: return null
+            val cur = extractCarSourceCode(runCatching { am.javaClass.getMethod("getCurrentSource").invoke(am) }.getOrNull())
+            if (cur != null && cur >= 0) cur
+            else extractCarSourceCode(runCatching { am.javaClass.getMethod("getLastSource").invoke(am) }.getOrNull())
+        } catch (_: Throwable) { null }
+    }
 
     /** Extracts SAIC's integer audio source code from either an `AudioAttributes` (`key_car_source_type` bundle) or a `Number`. */
     internal fun extractCarSourceCode(obj: Any?): Int? {
@@ -232,6 +237,8 @@ object ClusterOverlay {
     } catch (_: Throwable) { null }
 
     private fun isOtherMediaSessionPlaying(app: Context): Boolean {
+        val coord = CarAudioSourceCoordinator.state.value
+        if (coord.sessionUpdatedAtMs > 0L) return coord.otherSessionPlaying
         val fromSessions = runCatching {
             val msm = app.getSystemService(Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
                 ?: return@runCatching null

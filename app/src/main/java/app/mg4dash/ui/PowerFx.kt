@@ -62,6 +62,7 @@ class PowerFx(private val context: Context) : Drawable() {
     }
 
     var style = FLAMES
+    private val frameTick = Runnable { invalidateSelf() }
     /** Called when the peak badge appears (true) or disappears (false): the host hides its text underneath. */
     var onBadge: ((Boolean) -> Unit)? = null
     /** Edge rounding: that of the cards, 0 when the animation covers the whole screen. */
@@ -180,6 +181,7 @@ class PowerFx(private val context: Context) : Drawable() {
     private fun endAt(): Long = lastAbove + HOLD_MS
 
     fun stop() {
+        unscheduleSelf(frameTick)
         shakeBy(0f)
         if (active) { active = false; onBadge?.invoke(false) }
         clearParticles(); invalidateSelf()
@@ -202,9 +204,11 @@ class PowerFx(private val context: Context) : Drawable() {
 
         val b = bounds
         canvas.save()
-        clip.reset(); r.set(b); clip.addRoundRect(r, corner, corner, Path.Direction.CW)
-        canvas.clipPath(clip)
-        val layer = if (alpha < 1f) canvas.saveLayerAlpha(r, (alpha * 255).toInt()) else -1
+        if (corner > 0f) {
+            clip.reset(); r.set(b); clip.addRoundRect(r, corner, corner, Path.Direction.CW)
+            canvas.clipPath(clip)
+        }
+        val layer = if (alpha < 1f) canvas.saveLayerAlpha(null, (alpha * 255).toInt()) else -1
         when (style) {
             LIGHTNING -> drawLightningScene(canvas, now, dt)
             FLAMES -> drawFlameScene(canvas, now, dt)
@@ -212,7 +216,7 @@ class PowerFx(private val context: Context) : Drawable() {
         }
         if (layer >= 0) canvas.restoreToCount(layer)
         canvas.restore()
-        invalidateSelf()   // image suivante
+        scheduleSelf(frameTick, now + 16L)   // next frame without synchronous invalidateSelf() inside draw()
     }
 
     // ── Peak badge ────────────────────────────────────────────────────────

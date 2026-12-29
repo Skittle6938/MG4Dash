@@ -322,11 +322,12 @@ internal class HfpCalls(
 ) : BluetoothProfile.ServiceListener {
     @Volatile private var proxy: BluetoothProfile? = null
     @Volatile private var asked = false
+    @Volatile private var askedAt = Long.MIN_VALUE
     @Volatile var lastStates: List<Int>? = null
         private set
 
-    override fun onServiceConnected(profile: Int, p: BluetoothProfile) { proxy = p }
-    override fun onServiceDisconnected(profile: Int) { proxy = null; asked = false; lastStates = null }
+    override fun onServiceConnected(profile: Int, p: BluetoothProfile) { proxy = p; askedAt = Long.MIN_VALUE }
+    override fun onServiceDisconnected(profile: Int) { proxy = null; asked = false; askedAt = Long.MIN_VALUE; lastStates = null }
 
     private fun state(call: Any) = try { call.javaClass.getMethod("getState").invoke(call) as Int } catch (_: Exception) { -1 }
 
@@ -480,11 +481,13 @@ internal class HfpCalls(
     private fun uuid(call: Any): Any? = try { call.javaClass.getMethod("getUUID").invoke(call) } catch (_: Exception) { null }
 
     private fun ask(c: Context) {
-        if (asked) return
+        val t = now()
+        if (asked && (askedAt == Long.MIN_VALUE || t - askedAt < 30_000L)) return
         asked = true
+        askedAt = t
         try {
             // A rejected request won't get a callback. Try again on the next poll.
-            if (requestProxy(c, this) != true) asked = false
-        } catch (_: Throwable) { asked = false }
+            if (requestProxy(c, this) != true) { asked = false; askedAt = Long.MIN_VALUE }
+        } catch (_: Throwable) { asked = false; askedAt = Long.MIN_VALUE }
     }
 }

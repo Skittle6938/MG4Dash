@@ -55,19 +55,24 @@ object UpdatePrompt {
         if (!prefs.updateAuto) return
         val every = if (prefs.updateBeta) DAY_MS else 7 * DAY_MS
         if (System.currentTimeMillis() - prefs.raw.getLong(CHECKED_AT, 0L) < every) return
-        checked = true
         val owner = activity as? LifecycleOwner ?: return
+        checked = true
         owner.lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                val mine = try { Updater.latest(prefs.updateBeta) } catch (e: Exception) { Log.w(TAG, "periodic check: ${e.message}"); return@withContext }
-                // Radio is now integrated into MG4Dash (no separate MG4Radio release check)
-                val rd: Updater.Release? = null
-                val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
-                    try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
-                else null
-                remember(activity, mine?.version, rd?.version, aa?.version)
-                Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, Radio Dash ${rd?.version}, MG4Link ${aa?.version}")
+            var ok = false
+            try {
+                ok = withContext(Dispatchers.IO) {
+                    val mine = try { Updater.latest(prefs.updateBeta) } catch (e: Exception) { Log.w(TAG, "periodic check: ${e.message}"); return@withContext false }
+                    val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
+                        try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
+                    else null
+                    remember(activity, mine?.version, null, aa?.version)
+                    Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, MG4Link ${aa?.version}")
+                    true
+                }
+            } finally {
+                if (!ok) checked = false
             }
+            if (!ok) return@launch
             val r = withContext(Dispatchers.IO) {
                 try { Updater.latestStable() } catch (e: Exception) { Log.w(TAG, "startup check: ${e.message}"); null }
             } ?: return@launch
@@ -79,18 +84,13 @@ object UpdatePrompt {
         }
     }
 
-    /** The Radio Dash to announce: looked up only where it can be, kept if installed already or validated here. */
-    internal fun offered(tested: Boolean, installed: Boolean, validated: (String) -> Boolean, latest: () -> Updater.Release?): Updater.Release? =
-        if (!tested && !installed) null else latest()?.takeIf { installed || validated(it.version) }
-
     private const val CHECKED_AT = "upd_checked_at"
     private const val DAY_MS = 24 * 60 * 60 * 1000L
 
     /** Latest versions found (null: not looked up this time), shown on the lines of Settings › System. */
-    fun remember(context: android.content.Context, app: String? = null, rd: String? = null, aa: String? = null) {
+    fun remember(context: android.content.Context, app: String? = null, @Suppress("UNUSED_PARAMETER") rd: String? = null, aa: String? = null) {
         val e = Prefs(context).raw.edit().putLong(CHECKED_AT, System.currentTimeMillis())
         app?.let { e.putString("upd_new_app", it) }
-        rd?.let { e.putString("upd_new_rd", it) }
         aa?.let { e.putString("upd_new_aa", it) }
         e.apply()
     }

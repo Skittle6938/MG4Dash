@@ -201,12 +201,13 @@ public final class ClusterCard {
         private Bitmap fadeMask;
         private int maskW;
         private int maskH;
+        private static int sharedFadeColor;
+        private int vignetteColor;
         private final Paint bgPaint = new Paint();
-        private final Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint vignettePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         CardView(Context context) {
             super(context);
-            maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         }
 
         void setCardBackground(int color) {
@@ -245,33 +246,39 @@ public final class ClusterCard {
                 super.dispatchDraw(canvas);
                 return;
             }
-            int save = canvas.saveLayer(0f, 0f, w, h, null);
+            // Cluster background is opaque: draw solid fill, children, then cached inverse edge-vignette
+            // with standard SRC_OVER (zero per-frame saveLayer FBO thrashing during 60 fps marquee).
             bgPaint.setColor(cardBgColor);
             canvas.drawRect(0f, 0f, w, h, bgPaint);
             super.dispatchDraw(canvas);
-            Bitmap mask = ensureFadeMask(w, h);
-            if (mask != null) canvas.drawBitmap(mask, 0f, 0f, maskPaint);
-            canvas.restoreToCount(save);
+            Bitmap vignette = ensureFadeMask(w, h);
+            if (vignette != null) canvas.drawBitmap(vignette, 0f, 0f, vignettePaint);
         }
 
         private Bitmap ensureFadeMask(int w, int h) {
-            if (fadeMask != null && !fadeMask.isRecycled() && maskW == w && maskH == h) return fadeMask;
+            if (fadeMask != null && !fadeMask.isRecycled() && maskW == w && maskH == h && vignetteColor == cardBgColor) {
+                return fadeMask;
+            }
             if (sharedFadeMask != null && !sharedFadeMask.isRecycled()
-                    && sharedMaskW == w && sharedMaskH == h && sharedMaskScale == scale) {
+                    && sharedMaskW == w && sharedMaskH == h && sharedMaskScale == scale
+                    && sharedFadeColor == cardBgColor) {
                 fadeMask = sharedFadeMask;
                 maskW = w;
                 maskH = h;
+                vignetteColor = cardBgColor;
                 return fadeMask;
             }
             recycleMask();
             int side = Math.min(w, h);
             float fadeRadius = ClusterPolicy.FADE_CORNER_RADIUS * scale;
             float fadeWidth = ClusterPolicy.EDGE_FADE * scale;
+            int bgRgb = cardBgColor & 0x00FFFFFF;
             int[] pixels = new int[w * h];
             for (int y = 0; y < h; y++) {
                 int row = y * w;
                 for (int x = 0; x < w; x++) {
-                    pixels[row + x] = ClusterPolicy.fadeAlpha(x, y, side, fadeRadius, fadeWidth) << 24;
+                    int invAlpha = 255 - ClusterPolicy.fadeAlpha(x, y, side, fadeRadius, fadeWidth);
+                    pixels[row + x] = (invAlpha << 24) | bgRgb;
                 }
             }
             Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -280,6 +287,8 @@ public final class ClusterCard {
             sharedMaskW = w;
             sharedMaskH = h;
             sharedMaskScale = scale;
+            sharedFadeColor = cardBgColor;
+            vignetteColor = cardBgColor;
             fadeMask = bmp;
             maskW = w;
             maskH = h;

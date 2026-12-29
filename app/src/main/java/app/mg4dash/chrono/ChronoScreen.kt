@@ -90,15 +90,25 @@ object ChronoScreen {
             val w = width.toFloat(); val h = height.toFloat()
             cv.drawColor(bg)
             when (val p = ChronoEngine.phase.value) {
-                is ChronoEngine.Phase.Running -> running(cv, w, h, p)
+                is ChronoEngine.Phase.Running -> {
+                    running(cv, w, h, p)
+                    postInvalidateOnAnimation()
+                }
                 is ChronoEngine.Phase.Done -> {
                     if (doneAt == 0L) doneAt = SystemClock.uptimeMillis()
-                    if (SystemClock.elapsedRealtime() - p.at > 10_000) { ChronoEngine.dismiss(); return }
+                    val elapsed = SystemClock.elapsedRealtime() - p.at
+                    if (elapsed > 10_000) { ChronoEngine.dismiss(); return }
                     result(cv, w, h, p)
+                    // Animate at 60 fps only during the record burst / shimmer; otherwise schedule single dismiss wakeup.
+                    val t = (SystemClock.uptimeMillis() - doneAt) / 1000f
+                    if (p.beaten.isNotEmpty() && t < 3.5f) {
+                        postInvalidateOnAnimation()
+                    } else {
+                        postInvalidateDelayed((10_050L - elapsed).coerceAtLeast(100L))
+                    }
                 }
                 else -> {}
             }
-            postInvalidateOnAnimation()
         }
 
         /** Thin lines streaking right to left, more and faster with the speed. */

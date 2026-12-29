@@ -297,7 +297,7 @@ object ProfileVehicle {
     internal fun carUnknown(f: PresetField, s: VehicleState) = f.assist?.isLaneWarning == true && f.assist in s.assistUnknown
 
     /** #209: a lane warning written on "unknown", watched in memory until the end of the watch. */
-    private class Blind(var sentAt: Long, val firstAt: Long = sentAt, var resent: Boolean = false, var kept: Boolean = false, var rewrites: Int = 0)
+    private class Blind(var sentAt: Long, val firstAt: Long = sentAt, var resent: Boolean = false, var rewrites: Int = 0)
 
     /** One-pedal driving depends on the battery's charge (28/11): sent, never checked nor reported. */
     internal fun unchecked(f: PresetField, v: Int?) = f == PresetField.REGEN && v == app.mg4dash.car.DriveSettings.REGEN_ONE_PEDAL
@@ -536,9 +536,7 @@ object ProfileVehicle {
             }
             /** #209, end of the watch: a lane warning the car never kept is reported now, and only now. */
             fun endBlind() {
-                val kept = blind.filterValues { it.kept }.keys
-                val never = blind.filterValues { !it.kept }.keys
-                if (kept.isNotEmpty()) Log.i("Profiles", "${kept.joinToString { it.name }}: kept by the car until the end of the watch")
+                val never = blind.keys
                 if (never.isNotEmpty()) {
                     Log.w("Profiles", "profile $id: ${never.joinToString { it.name }} never kept by the car in ${LATE_MS / 1000} s, refused")
                     Toasts.show(c, c.getString(R.string.pf_partial, never.joinToString(", ") { c.getString(it.title) }), long = true)
@@ -549,7 +547,7 @@ object ProfileVehicle {
                 override fun run() {
                     if (!current()) return
                     if (readyAtStart && readyNow() == false) {
-                        val never = blind.filterValues { !it.kept }.keys
+                        val never = blind.keys
                         if (late.isNotEmpty() || never.isNotEmpty()) {
                             Log.i("Profiles", "profile $id: READY ended before the car told or kept ${(late + never).joinToString { it.name }}, sent again at the next READY")
                             resendAtReady = id
@@ -594,7 +592,7 @@ object ProfileVehicle {
                             }
                             since < CONFIRM_MS -> Unit
                             b.rewrites < MAX_REWRITES -> {
-                                Log.i("Profiles", "${f.name}: the car went to $actual${if (b.kept) " after keeping $v" else ""}, $v sent again")
+                                Log.i("Profiles", "${f.name}: the car went to $actual, $v sent again")
                                 lateSend(f, v); b.rewrites++; b.sentAt = now
                             }
                             else -> Unit

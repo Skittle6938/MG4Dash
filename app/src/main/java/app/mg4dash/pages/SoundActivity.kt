@@ -126,25 +126,53 @@ class SoundActivity : PageActivity() {
         if (send) sendUserEq(eq.values.copyOf())
     }
 
-    @Volatile private var pendingField: Pair<Int, Int>? = null
+    private val pendingField = java.util.concurrent.atomic.AtomicReference<Pair<Int, Int>?>(null)
+    private val fieldDraining = java.util.concurrent.atomic.AtomicBoolean(false)
     private fun sendField(b: Int, f: Int) {
-        val first = pendingField == null
-        pendingField = b to f
-        if (first) io.execute {
-            val (pb, pf) = pendingField ?: return@execute
-            pendingField = null
-            call("balance $pb fader $pf") { it.setSoundField(pb + fieldOffset, fieldOffset - pf) }
+        pendingField.set(b to f)
+        drainField()
+    }
+    private fun drainField() {
+        if (io.isShutdown || !fieldDraining.compareAndSet(false, true)) return
+        try {
+            io.execute {
+                try {
+                    while (true) {
+                        val (pb, pf) = pendingField.getAndSet(null) ?: break
+                        call("balance $pb fader $pf") { it.setSoundField(pb + fieldOffset, fieldOffset - pf) }
+                    }
+                } finally {
+                    fieldDraining.set(false)
+                    if (pendingField.get() != null) drainField()
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            fieldDraining.set(false)
         }
     }
 
-    @Volatile private var pendingEq: IntArray? = null
+    private val pendingEq = java.util.concurrent.atomic.AtomicReference<IntArray?>(null)
+    private val eqDraining = java.util.concurrent.atomic.AtomicBoolean(false)
     private fun sendUserEq(v: IntArray) {
-        val first = pendingEq == null
-        pendingEq = v
-        if (first) io.execute {
-            val e = pendingEq ?: return@execute
-            pendingEq = null
-            call("equaliser ${e.joinToString()}") { a -> a.setUserEq(IntArray(5) { e[it] + EQ_CENTER }).also { if (a.equalizerPreset != USER) a.setEqualizerPreset(USER) } }
+        pendingEq.set(v)
+        drainEq()
+    }
+    private fun drainEq() {
+        if (io.isShutdown || !eqDraining.compareAndSet(false, true)) return
+        try {
+            io.execute {
+                try {
+                    while (true) {
+                        val e = pendingEq.getAndSet(null) ?: break
+                        call("equaliser ${e.joinToString()}") { a -> a.setUserEq(IntArray(5) { e[it] + EQ_CENTER }).also { if (a.equalizerPreset != USER) a.setEqualizerPreset(USER) } }
+                    }
+                } finally {
+                    eqDraining.set(false)
+                    if (pendingEq.get() != null) drainEq()
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            eqDraining.set(false)
         }
     }
 

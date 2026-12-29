@@ -47,21 +47,14 @@ internal object RadioLogoHelper {
         val w = logo.width; val h = logo.height
         val px = IntArray(w * h)
         logo.getPixels(px, 0, w, 0, 0, w, h)
-        val box = findBox(px, w, h)
-        val s = if (box == null) Shape(null, IntArray(0), null)
-        else Shape(findPlate(px, w, box), findEdge(px, w, box), box)
+        val core = app.mg4dash.ui.LogoBack.shape(px, w, h)
+        val s = Shape(core.plate, core.edge, core.box)
         synchronized(shapes) { shapes[logo] = s }
         return s
     }
 
-    fun backing(s: Shape, theme: Int): Int {
-        if (s.plate != null) return s.plate
-        val n = s.edge.size
-        if (n == 0 || lost(s.edge, theme) * 2 < n) return theme
-        val white = lost(s.edge, CARD_LIGHT); val black = lost(s.edge, CARD_DARK)
-        if (white != black) return if (white < black) CARD_LIGHT else CARD_DARK
-        return if (meanRatio(s.edge, CARD_LIGHT) >= meanRatio(s.edge, CARD_DARK)) CARD_LIGHT else CARD_DARK
-    }
+    fun backing(s: Shape, theme: Int): Int =
+        app.mg4dash.ui.LogoBack.backing(app.mg4dash.ui.LogoBack.Shape(s.plate, s.edge, s.box), theme)
 
     fun tileBacking(logo: Bitmap, lightTheme: Boolean): Int {
         val s = shades(logo)
@@ -123,10 +116,7 @@ internal object RadioLogoHelper {
         return Bitmap.createBitmap(b, 0, cutTop, w, newH)
     }
 
-    fun ratio(a: Int, b: Int): Double {
-        val la = luminance(a); val lb = luminance(b)
-        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
-    }
+    fun ratio(a: Int, b: Int): Double = app.mg4dash.ui.LogoBack.ratio(a, b)
 
     fun glyphOn(color: Int): Int = if (ratio(0xFFFFFFFF.toInt(), color) >= 3.0) 0xFFFFFFFF.toInt() else 0xFF1A1A1A.toInt()
 

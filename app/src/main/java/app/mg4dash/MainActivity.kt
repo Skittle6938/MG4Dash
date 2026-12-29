@@ -1,47 +1,50 @@
 package app.mg4dash
 
-import app.mg4dash.ui.CardsEditor
-import app.mg4dash.ui.HomeSlots
-import app.mg4dash.ui.HomeSlots.Card
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import app.mg4dash.map.LocationRepo
-import app.mg4dash.map.MapCard
-import app.mg4dash.pages.ClimateActivity
-import app.mg4dash.pages.PhoneActivity
-import app.mg4dash.ui.Fullscreen
-import app.mg4dash.ui.Dock
-import app.mg4dash.ui.SimpleHome
 import android.provider.Settings
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import app.mg4dash.ui.Soft
-import app.mg4dash.ui.put
 import app.mg4dash.car.CarBridge
 import app.mg4dash.car.VehicleState
 import app.mg4dash.databinding.ActivityMainBinding
 import app.mg4dash.energy.ConsumptionEstimator
+import app.mg4dash.energy.PowerTelemetrySampler
+import app.mg4dash.home.EmbeddedMapAppController
+import app.mg4dash.home.HomeBuildSpec
+import app.mg4dash.home.HomeConnectionsHost
+import app.mg4dash.home.HomeEnergyPresenter
+import app.mg4dash.home.HomeFloatHost
+import app.mg4dash.home.HomeTouchCoordinator
+import app.mg4dash.map.LocationRepo
+import app.mg4dash.map.MapCard
 import app.mg4dash.media.MediaHub
+import app.mg4dash.pages.ClimateActivity
+import app.mg4dash.pages.PhoneActivity
 import app.mg4dash.settings.SettingsActivity
 import app.mg4dash.system.HomeSwitcher
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
+import app.mg4dash.ui.CardsEditor
+import app.mg4dash.ui.Dock
+import app.mg4dash.ui.Fullscreen
+import app.mg4dash.ui.HomeSlots
+import app.mg4dash.ui.HomeSlots.Card
+import app.mg4dash.ui.SimpleHome
+import app.mg4dash.ui.Soft
 import app.mg4dash.weather.WeatherRepo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     /** Grand affichage: this screen enlarged (BigDisplay), Android's own setting untouched. */
@@ -50,18 +53,26 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal lateinit var b: ActivityMainBinding
     internal lateinit var prefs: Prefs
     internal lateinit var mapCard: MapCard
-    private var simpleMode = false
+    internal var simpleMode = false
     internal var mapLayout = false
-    private var themeSig = 0
+    private var buildSpec: HomeBuildSpec? = null
     private var simple: SimpleHome? = null
+    internal val simpleRoot: View? get() = simple?.root
     internal var pageDeck: app.mg4dash.ui.PageDeck? = null
         private set
     val currentPage: Dock.Page get() = pageDeck?.currentPage ?: Dock.Page.HOME
     internal val simpleVehicle: app.mg4dash.pages.SimpleVehicle?
         get() = if (currentPage == Dock.Page.VEHICLE) (pageDeck?.slotContent(Dock.Page.VEHICLE) as? app.mg4dash.pages.VehiclePage)?.simpleView else null
-    internal val mountedVertical: Boolean get() = builtVertical
+    internal val mountedVertical: Boolean get() = buildSpec?.vertical ?: false
     fun showPage(page: Dock.Page): Boolean = pageDeck?.show(page) ?: (page == Dock.Page.HOME)
     internal val handler = Handler(Looper.getMainLooper())
+
+    internal val floatHost by lazy { HomeFloatHost(this) }
+    internal val mapAppController by lazy { EmbeddedMapAppController(this) }
+    internal val touchCoordinator by lazy { HomeTouchCoordinator(this) }
+    internal val connectionsHost by lazy { HomeConnectionsHost(this) }
+    internal val energyPresenter by lazy { HomeEnergyPresenter(this) }
+    private val powerSampler by lazy { PowerTelemetrySampler(this) }
 
     /** Closed at once in maintenance mode (19/11): nothing of home runs then. */
     private var closedForMaintenance = false
@@ -70,40 +81,27 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         super.onCreate(savedInstanceState)
         app.mg4dash.system.StartTimes.mark("app start to home")
         if (!BuildConfig.MOCK && app.mg4dash.system.Maintenance.closeIfOn(this)) { closedForMaintenance = true; return }
-        // #193 trials (-PcrashTest, never published): home's main thread blocked before its first frame, or a minute after it
-        // "freezeboot": the same, only within 5 minutes of the car's start (so it can be made the home first)
-        if (BuildConfig.CRASH_TEST == "freezeboot" && android.os.SystemClock.elapsedRealtime() < 300_000) { app.mg4dash.system.Log.e("CrashTest", "freeze before the first frame, after boot"); while (true) Thread.sleep(60_000) }
-        if (BuildConfig.CRASH_TEST == "freezestart") { app.mg4dash.system.Log.e("CrashTest", "freeze before the first frame"); while (true) Thread.sleep(60_000) }
-        if (BuildConfig.CRASH_TEST == "freeze") handler.postDelayed({ app.mg4dash.system.Log.e("CrashTest", "freeze"); while (true) Thread.sleep(60_000) }, 60_000)
+        if (BuildConfig.CRASH_TEST == "freezeboot" && android.os.SystemClock.elapsedRealtime() < 300_000) { Log.e("CrashTest", "freeze before the first frame, after boot"); while (true) Thread.sleep(60_000) }
+        if (BuildConfig.CRASH_TEST == "freezestart") { Log.e("CrashTest", "freeze before the first frame"); while (true) Thread.sleep(60_000) }
+        if (BuildConfig.CRASH_TEST == "freeze") handler.postDelayed({ Log.e("CrashTest", "freeze"); while (true) Thread.sleep(60_000) }, 60_000)
         // MG4Dash Rescue's sign of life: once this screen is drawn, the code really loads
         app.mg4dash.system.Rescue.aliveAtFirstFrame(this)
         prefs = Prefs(this)
         if (savedInstanceState == null) LauncherApp.requestBootSound()
-        // Defer non-UI disk/prefs recovery until after Home's first frame
         app.mg4dash.ui.Themes.apply(this)
         // The car's bars hidden before the first frame: a rebuilt home (profile switch) no longer shows the side bar
-        // for a moment (28/11)
         Fullscreen.apply(this)
-        themeSig = app.mg4dash.ui.Themes.signature(this)
-        builtGeneration = app.mg4dash.system.Profiles.generation(this)
-        // Heated seats read after the screen was built (app restart): rebuild
-        // to show their buttons, instead of waiting for a return to the home screen (#19).
+        val initialSimple = prefs.homeStyle == 1
+        buildSpec = HomeBuildSpec.capture(this, simpleMode = initialSimple)
+        // Heated seats read after the screen was built (app restart): rebuild to show their buttons (#19).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                CarBridge.state.collect { if (CarBridge.heatingKey(this@MainActivity) != builtHeating) recreate() }
+                CarBridge.state.collect { buildSpec?.let { spec -> if (CarBridge.heatingKey(this@MainActivity) != spec.heatingKey) recreate() } }
             }
         }
         followTheme()
-        if (prefs.homeStyle == 1) {
-            // Simple home: same HOME activity, other content
+        if (initialSimple) {
             simpleMode = true
-            builtVertical = Dock.vertical(this)
-            builtRight = Dock.rightSide(this)
-            builtShortcuts = prefs.shortcutsMenu
-            builtHideTitles = prefs.hideTitles
-            builtHeating = CarBridge.heatingKey(this)
-            builtConnections = prefs.connectionIcons
-            builtDockLongPress = prefs.dockLongPress
             val sh = SimpleHome(this)
             simple = sh
             setContentView(sh.root)
@@ -134,25 +132,19 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         app.mg4dash.system.StartTimes.mark("home: layout inflated")
         homePicture(b.root)
         b.fanGauge.segments = VehicleState.FAN_MAX
-        // Touched or slid along: that fan level, sent once when lifted
         b.fanGauge.onSegmentPick = { CarBridge.setFanLevel(it + 1) }
-        // Held still on the fan's levels (20/11): the climate's settings, as on the temperature; a touch or a slide still sets the fan
         b.fanGauge.onPickHold = { climateSettings() }
         b.kersGauge.segments = 4
         b.kersGauge.onColor = color(R.color.accent_energy)
-        // Touch a segment = regeneration level; long press = one-pedal driving
         b.kersGauge.onSegmentTap = { CarBridge.setRegenLevel(it) }
         b.kersGauge.onLongTap = { CarBridge.toggleOnePedal() }
         // Eight layouts (#38): the Full layout keeps its tightened cards, the others are built as the Map layout was
         slotLayout = HomeSlots.layoutOf(prefs)
         mapLayout = slotLayout != HomeSlots.Layout.FULL
-        builtCardPower = cardPower
-        builtCardsOff = prefs.cardsOff
-        builtPowerVa = prefs.powerVa; builtXpower = prefs.xpower; builtHeatedSeats = prefs.heatedSeats
+        buildSpec = HomeBuildSpec.capture(this, simpleMode = false, slotLayout = slotLayout, cardPower = cardPower)
         if (cardPower) buildPowerEnergyCard()
         else if (!mapLayout && !Dock.vertical(this)) compactEnergyCard()
         if (!mapLayout && !Dock.vertical(this)) compactClimateCard(b.climateCard)
-        // Places of the layout (#97), then the cards that go in them
         buildSlots()
         buildPanels()
         layoutLook()
@@ -168,16 +160,16 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             .map { (b.root as LinearLayout).getChildAt(it) }
             .first { it.id != R.id.dock }
         mountPageDeck(b.root as LinearLayout, standardHomeContent)
-        setupConnections()
+        connectionsHost.setupConnections()
         wireClimate()
         wireMedia()
         mediaStyle = app.mg4dash.ui.MediaStyle.apply(this, b)
         mediaLyrics = mediaStyle?.let { app.mg4dash.cards.MediaLyrics(this, it) }
         wireCards()
         applySlots()
-        // Web app detached over home before: detached again once the cards are laid out
-        if (prefs.webFloat && prefs.webFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.WEB) != null) detachWhenLaidOut(0) { detachWeb() }
-        if (prefs.mapFloat && prefs.mapFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.MAP) != null) detachWhenLaidOut(0) { detachMap() }
+        // Web app / map detached over home before: detached again once the cards are laid out
+        if (prefs.webFloat && prefs.webFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.WEB) != null) floatHost.detachWhenLaidOut(0) { detachWeb() }
+        if (prefs.mapFloat && prefs.mapFloating && HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.MAP) != null) floatHost.detachWhenLaidOut(0) { detachMap() }
         observe()
         b.root.post {
             LauncherApp.onHomeFirstFrame()
@@ -186,24 +178,19 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
         restoreOrOpenPage(savedInstanceState, intent)
         warmUpStockLauncherIfNeeded()
-        // Map (or map app) in full screen before a rebuild (day / night theme…):
-        // it stays there; only Home and the enlarge / reduce button bring it back to the widget
         if (savedInstanceState?.getBoolean(KEY_MAP_FULL) == true || mapFullOnRecreate) b.mapCard.post { setMapFullscreen(true) }
         mapFullOnRecreate = false
-        // Gesture tutorial: once after a first install, or when asked from the settings
         openTour(savedInstanceState == null)
-        // Cards' edit mode asked from Settings › Home (#97)
-        if (savedInstanceState == null && intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true) b.root.post { editCards() }
-        // Layout changed in the edit mode (#38): back in it over the new grid
+        if (savedInstanceState == null && intent?.getBooleanExtra(CardsEditor.EXTRA_EDIT, false) == true) b.root.post { editCards() }
         if (CardsEditor.reopen) { CardsEditor.reopen = false; b.root.post { editCards() } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         if (closedForMaintenance) { super.onSaveInstanceState(outState); return }
         super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_MAP_FULL, hiddenForMap != null)
+        outState.putBoolean(KEY_MAP_FULL, floatHost.isFullscreen)
         if (currentPage != Dock.Page.HOME) outState.putString(KEY_PAGE, currentPage.name)
-        if (isChangingConfigurations && hiddenForMap != null) mapFullOnRecreate = true
+        if (isChangingConfigurations && floatHost.isFullscreen) mapFullOnRecreate = true
     }
 
     private val restoreBars = Runnable { Fullscreen.restore(this) }
@@ -229,30 +216,21 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         )
     }
 
-    private var pendingDetachWeb = false
-    private var pendingDetachMap = false
-    private var pendingRebuildMapApp = false
-
     private fun leaveHome() {
-        setAwake(null)
+        touchCoordinator.setAwake(null)
+        touchCoordinator.resetGestures()
         if (!simpleMode) {
-            setMapFullscreen(false)
+            floatHost.onLeaveHome()
             mapCard.onPause()
             webCard?.pause()
-            floatWeb?.setHostVisible(false)
-            floatMap?.setHostVisible(false)
-            mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, false) }
+            mapAppController.onLeaveHome()
         }
         handler.removeCallbacksAndMessages(null)
     }
 
     private fun restoreHomeOverlays() {
-        floatWeb?.setHostVisible(true)
-        floatMap?.setHostVisible(true)
-        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, isShown(Card.MAP) || mapDetached) }
-        if (pendingDetachWeb && currentPage == Dock.Page.HOME) detachWhenLaidOut(0) { detachWeb() }
-        if (pendingDetachMap && currentPage == Dock.Page.HOME) detachWhenLaidOut(0) { detachMap() }
-        if (pendingRebuildMapApp && currentPage == Dock.Page.HOME) b.mapCard.post { rebuildMapApp() }
+        floatHost.onRestoreHomeOverlays()
+        mapAppController.onRestoreHomeOverlays()
     }
 
     private fun enterHome() {
@@ -261,7 +239,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             simple?.onResume()
         } else {
             mapCard.onResume()
-            if (isShown(Card.WEB) || webDetached) webCard?.show()
+            if (isShown(Card.WEB) || floatHost.webDetached) webCard?.show()
             if (isShown(Card.SHORTCUTS)) renderShortcuts()
             restoreHomeOverlays()
         }
@@ -279,10 +257,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     private fun openRequestedPage(intent: Intent?) {
-        if (intent?.action == ACTION_OPEN_RADIO) {
-            showPage(Dock.Page.RADIO)
-            return
-        }
+        if (intent?.action == ACTION_OPEN_RADIO) { showPage(Dock.Page.RADIO); return }
         val name = intent?.getStringExtra(EXTRA_PAGE) ?: return
         val page = Dock.Page.entries.firstOrNull { it.name == name } ?: return
         if (!showPage(page)) launchStandalonePage(page)
@@ -295,49 +270,36 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     override fun onDestroy() {
         if (closedForMaintenance) { super.onDestroy(); return }
-        if (aliveMainRef?.get() === this) {
-            aliveMainRef = null
-            activeInlinePage = null
-        }
+        if (aliveMainRef?.get() === this) { aliveMainRef = null; activeInlinePage = null }
         pageDeck?.onHostDestroy()
         try { unregisterReceiver(callChanged) } catch (_: Exception) {}
-        if (isChangingConfigurations && hiddenForMap != null) mapFullOnRecreate = true
+        if (isChangingConfigurations && floatHost.isFullscreen) mapFullOnRecreate = true
         super.onDestroy()
     }
 
     // ── Places of the home screen (#97) ──────────────────────────────────────
 
-    /**
-     * The layout's places (HomeSlots): each one shows the climate, the media or cards in turn, chosen
-     * in the edit mode. Full: three medium places on top, three small ones below. Map (a user's proposal,
-     * issue #6): small places on top, medium ones below, the map at full height on the right.
-     */
-    private lateinit var slotLayout: HomeSlots.Layout
-    private val frames = LinkedHashMap<String, SlotFrame>()
-    /** View of each card; the climate and the media apart. */
-    private val panels = HashMap<Card, View>()
+    internal lateinit var slotLayout: HomeSlots.Layout
+    internal val frames = LinkedHashMap<String, SlotFrame>()
+    internal val panels = HashMap<Card, View>()
     private lateinit var climatePanel: View
     private lateinit var mediaPanel: View
-    /** Row of the three columns: the full screen map hides everything else up to it. */
-    private lateinit var columnsRow: LinearLayout
-    /** The cards built through the card contract ([app.mg4dash.cards.HomeCards]). */
+    internal lateinit var columnsRow: LinearLayout
+    private var aspect169Listener: View.OnLayoutChangeListener? = null
     private val homeCards = LinkedHashMap<Card, app.mg4dash.cards.HomeCard>()
     internal lateinit var shortcutsHolder: LinearLayout
 
     /** Trip energy, power and phone cards: same frame, title, page dots and content. */
     internal class Secondary(val title: TextView, val dots: TextView, val grid: LinearLayout)
     internal val secondary = HashMap<Card, Secondary>()
-    /** The weather cards' content (moved clear of MG's fog light button). */
-    private val weathers get() = homeCards.values.filterIsInstance<app.mg4dash.ui.WeatherCard>().associate { it.card to it.weather }
+    internal val weathers get() = homeCards.values.filterIsInstance<app.mg4dash.ui.WeatherCard>().associate { it.card to it.weather }
 
     /** A place on screen: its frame (swipes, and the outline of a web page or an app awake) and what it shows. */
-    internal inner class SlotFrame(val slot: HomeSlots.Slot) {
+    inner class SlotFrame(val slot: HomeSlots.Slot) {
         val box = app.mg4dash.ui.SwipeBox(this@MainActivity) { dir -> swipeSlot(this, dir) }
         var fill: HomeSlots.Fill = HomeSlots.Fill.Cards(emptyList())
-        /** Cards shown here in turn (the power left out when it is in the energy card). */
         var cards: List<Card> = emptyList()
         var current: Card? = null
-        /** Shown for a while instead: consumption while the map is offline, power at full power. */
         var instead: Card? = null
         val shown: Card? get() = instead ?: current
 
@@ -346,17 +308,95 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
-    /**
-     * The places of the layout (their cards come later), on the shared grid of three equal columns (#38): in columns,
-     * or in rows for the bands. A place two columns wide is one gap plus two shares wide, so that it lines up with
-     * two places side by side.
-     */
+    internal fun syncAspect169() {
+        if (!::columnsRow.isInitialized || !::slotLayout.isInitialized || slotLayout.rows || !slotLayout.aspect169) return
+        val lines = (0 until columnsRow.childCount).map { columnsRow.getChildAt(it) as LinearLayout }
+        val gap = resources.getDimensionPixelSize(R.dimen.gap)
+        applyAspect169(lines, gap)
+    }
+
+    private fun applyAspect169(lines: List<LinearLayout>, gap: Int) {
+        if (columnsRow.width <= 0 || columnsRow.height <= 0) return
+        val mainIdx = slotLayout.lines.indexOfFirst { line -> line.slots.any { it.size == HomeSlots.Size.WIDE169 } }
+        val sideIdx = slotLayout.lines.indexOfFirst { line -> line.slots.none { it.size == HomeSlots.Size.WIDE169 } }
+        if (mainIdx < 0 || sideIdx < 0) return
+        val mainCol = lines[mainIdx]
+        val mainLp = mainCol.layoutParams as LinearLayout.LayoutParams
+        val sideLp = lines[sideIdx].layoutParams as LinearLayout.LayoutParams
+        val mainBox = mainCol.getChildAt(0)
+        val mainBoxLp = mainBox?.layoutParams as? LinearLayout.LayoutParams
+        if (lines[sideIdx].visibility == View.GONE || mainCol.visibility == View.GONE) {
+            val activeIdx = if (lines[sideIdx].visibility == View.GONE) mainIdx else sideIdx
+            val activeLp = if (activeIdx == mainIdx) mainLp else sideLp
+            var changed = false
+            if (activeLp.width != 0 || activeLp.weight != 1f) {
+                activeLp.width = 0; activeLp.weight = 1f
+                lines[activeIdx].layoutParams = activeLp
+                changed = true
+            }
+            if (activeIdx == mainIdx && mainBoxLp != null) {
+                if (mainBoxLp.height != 0 || mainBoxLp.weight != 100f) {
+                    mainBoxLp.height = 0; mainBoxLp.weight = 100f
+                    mainBox.layoutParams = mainBoxLp
+                    changed = true
+                }
+                if ((mainCol.gravity and Gravity.VERTICAL_GRAVITY_MASK) != Gravity.TOP) {
+                    mainCol.gravity = Gravity.TOP or Gravity.START
+                    changed = true
+                }
+            }
+            if (changed) columnsRow.post { columnsRow.requestLayout() }
+            return
+        }
+        val availW = columnsRow.width - columnsRow.paddingLeft - columnsRow.paddingRight
+        val availH = columnsRow.height - columnsRow.paddingTop - columnsRow.paddingBottom
+        val innerW = (availW - gap).coerceAtLeast(1)
+        val minSideW = minOf(dp(320), innerW / 3)
+        val maxMainW = (innerW - minSideW).coerceAtLeast(1)
+        val idealW = Math.round(availH * 16f / 9f)
+        val targetMainW: Int
+        val targetBoxH: Int
+        val targetBoxWeight: Float
+        val targetGravity: Int
+        if (idealW <= maxMainW) {
+            targetMainW = idealW
+            targetBoxH = 0
+            targetBoxWeight = 100f
+            targetGravity = Gravity.TOP
+        } else {
+            targetMainW = maxMainW
+            targetBoxH = Math.round(targetMainW * 9f / 16f).coerceIn(1, availH)
+            targetBoxWeight = 0f
+            targetGravity = Gravity.CENTER_VERTICAL
+        }
+        var changed = false
+        if (mainLp.width != targetMainW || mainLp.weight != 0f || sideLp.width != 0 || sideLp.weight != 1f) {
+            mainLp.width = targetMainW; mainLp.weight = 0f
+            sideLp.width = 0; sideLp.weight = 1f
+            mainCol.layoutParams = mainLp
+            lines[sideIdx].layoutParams = sideLp
+            changed = true
+        }
+        if (mainBoxLp != null && (mainBoxLp.height != targetBoxH || mainBoxLp.weight != targetBoxWeight)) {
+            mainBoxLp.height = targetBoxH; mainBoxLp.weight = targetBoxWeight
+            mainBox.layoutParams = mainBoxLp
+            changed = true
+        }
+        if ((mainCol.gravity and Gravity.VERTICAL_GRAVITY_MASK) != targetGravity) {
+            mainCol.gravity = targetGravity or Gravity.START
+            changed = true
+        }
+        if (changed) columnsRow.post { columnsRow.requestLayout() }
+    }
+
     private fun buildSlots() {
         columnsRow = b.climateCard.parent.parent as LinearLayout
+        aspect169Listener?.let { columnsRow.removeOnLayoutChangeListener(it); aspect169Listener = null }
         val lines = (0 until columnsRow.childCount).map { columnsRow.getChildAt(it) as LinearLayout }
         lines.forEach { it.removeAllViews() }
         val gap = resources.getDimensionPixelSize(R.dimen.gap)
         val rows = slotLayout.rows
+        val aspect169 = !rows && slotLayout.aspect169
         columnsRow.orientation = if (rows) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         lines.forEachIndexed { li, holder ->
             val line = slotLayout.lines.getOrNull(li)
@@ -366,6 +406,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (rows) {
                 lp.width = -1; lp.height = 0; lp.weight = line?.weight ?: 0f
                 lp.leftMargin = 0; lp.rightMargin = 0; lp.topMargin = if (li > 0) gap else 0
+            } else if (aspect169) {
+                val isMain = line?.slots?.any { it.size == HomeSlots.Size.WIDE169 } == true
+                lp.width = 0; lp.height = -1; lp.weight = if (line == null) 0f else if (isMain) 2.08f else 1f; lp.topMargin = 0
+                lp.leftMargin = if (li > 0) gap / 2 else 0
+                lp.rightMargin = if (li < slotLayout.lines.size - 1) gap - gap / 2 else 0
             } else {
                 val span = line?.span ?: 1
                 lp.width = (span - 1) * gap; lp.height = -1; lp.weight = span.toFloat(); lp.topMargin = 0
@@ -380,105 +425,86 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                     else LinearLayout.LayoutParams(-1, 0, slot.weight).apply { if (i > 0) topMargin = gap })
             }
         }
+        if (aspect169) {
+            val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyAspect169(lines, gap) }
+            aspect169Listener = listener
+            columnsRow.addOnLayoutChangeListener(listener)
+            applyAspect169(lines, gap)
+        }
     }
 
-    /** One view per card, placed later in its place; a card left out keeps its view, out of the screen. */
     private fun buildPanels() {
         climatePanel = b.climateCard
-        // Over a home picture the media card is see-through like the others without a cover (#36): with one, its
-        // player's frame covers the whole card (MediaStyle), so it is not marked opaque
-        // Media: vertical swipe = source (issue #6), left / right = next / previous track, like the buttons
         mediaPanel = app.mg4dash.ui.SwipeBox(this, vertical = true, horizontal = false) { MediaHub.cycleSource(it) }.apply {
             onHorizontal = { if (it > 0) MediaHub.next() else MediaHub.previous() }
             addView(b.mediaCard, android.widget.FrameLayout.LayoutParams(-1, -1))
         }
-        // Filled to its edges, drawn like the map card (rounded corners, outline over it): as when
-        // these cards were pages of the map card
         fun frame(content: View) = (layoutInflater.inflate(R.layout.card_frame, null, false) as android.widget.FrameLayout).apply {
             addView(content, android.widget.FrameLayout.LayoutParams(-1, -1))
             tag = app.mg4dash.ui.FadeOutline.FRONT
         }
         b.mapCard.tag = app.mg4dash.ui.FadeOutline.FRONT
-        // The map's own clip at the cards' corners: rounder (20 dp), it showed under the card's outline and differed
-        // from its detached window (#15)
         b.mapHolder.radiusDp = app.mg4dash.ui.FadeOutline.radiusDp(this)
         shortcutsHolder = LinearLayout(this, null, 0, R.style.Panel).apply { orientation = LinearLayout.VERTICAL; background = null; elevation = 0f }
-        // Web app (#97): the page itself is only loaded when shown
         val web = app.mg4dash.ui.WebCard(this).also { webCard = it }
         web.keyboardSpan = { webKeyboardSpan(it) }
         web.visibility = View.GONE
         val secondaries = mapOf(Card.TRIP to R.string.sw_energy, Card.POWER to R.string.sw_power, Card.PHONE to R.string.sw_phone).mapValues { (card, title) ->
             val v = layoutInflater.inflate(R.layout.card_secondary, null, false)
-            if (card != Card.TRIP) v.id = View.NO_ID   // the tutorial points at the trip card
+            if (card != Card.TRIP) v.id = View.NO_ID
             val s = Secondary(v.findViewById(R.id.secondaryTitle), v.findViewById(R.id.secondaryDots), v.findViewById(R.id.secondaryGrid))
             s.title.text = getString(title)
             secondary[card] = s
-            // A touch: the next card of its place
             v.setOnClickListener { frameOf(card)?.let { swipeSlot(it, 1) } }
             v
         }
-        // Every card from the card list (app.mg4dash.cards): those of the card contract built by their own code, those
-        // still drawn by the home screen ([HostCard], exception) from its layout; in the list's order
         homeCards.clear()
         fun host(card: Card, view: View, framed: Boolean, shown: (Boolean) -> Unit = {}, options: ((app.mg4dash.ui.OptionsPopup) -> app.mg4dash.ui.OptionsPopup)? = null, closed: () -> Unit = {}) =
             app.mg4dash.cards.HostCard(card, view, framed, shown, options, closed)
         Card.entries.forEach { card ->
             val h = app.mg4dash.cards.HomeCards.create(card, this) ?: when (card) {
-                // The climate (pinch mode v2): a card like the others, swiped with the other cards of its place
                 Card.CLIMATE -> host(card, climatePanel, false, { climateShown.value = it; if (it) renderClimate(CarBridge.state.value) }, ::climateOptions, ::climateOptionsClosed)
                 Card.MAP -> host(card, b.mapCard, false, { on ->
                     if (!on) setMapFullscreen(false)
-                    applyMapApp(on)
+                    mapAppController.applyMapApp(on)
                     navBanner?.show(app.mg4dash.ui.NavBanner.shown(app.mg4dash.map.NavRepo.nav.value, on, prefs.mapGuidance))
                     if (on) renderLocation(LocationRepo.location.value, CarBridge.state.value)
                 })
                 Card.SHORTCUTS -> host(card, shortcutsHolder, true, { if (it) renderShortcuts() }, ::shortcutsOptions)
                 Card.WEB -> host(card, web, true, { on -> web.visibility = if (on) View.VISIBLE else View.GONE; if (on) web.show() else web.pause() })
-                // Its own options in a popup (17/11): a long press on the card
                 Card.ENERGY -> host(card, b.energyCard, false, {}, ::energyOptions, ::energyOptionsClosed)
                 Card.TRIP -> host(card, secondaries.getValue(card), false, { if (it) renderTripEnergy() })
                 Card.POWER -> host(card, secondaries.getValue(card), false, { on ->
-                    if (on) { if (!powerBuilt) buildPower(); ensurePowerFx(); lifecycleScope.launch { updatePower() } } else if (!cardPower) dropPowerFx()
+                    if (on) { if (!powerBuilt) buildPower(); ensurePowerFx(); lifecycleScope.launch { powerSampler.updatePower() } } else if (!cardPower) dropPowerFx()
                 }, ::powerOptions, ::powerOptionsClosed)
                 Card.PHONE -> host(card, secondaries.getValue(card), false, { if (it) renderPhoneFavs() })
                 Card.EMPTY -> host(card, View(this).apply { background = null; elevation = 0f }, false)
                 else -> error("card ${card.id} has no builder: add it to HomeCards")
             }
             homeCards[card] = h
-            // Its options on a long press, in the standard window
             if (h.options(app.mg4dash.ui.OptionsPopup(this, getString(card.label), card.icon)) != null) h.view.setOnLongClickListener {
                 h.options(app.mg4dash.ui.OptionsPopup(this, getString(card.label), card.icon))?.show { h.optionsClosed() }; true
             }
             if (card != Card.EMPTY) {
                 panels[card] = if (h.framed) frame(h.view) else h.view
-                // Another app's content or a picture: an opaque background over a home picture (images-fond)
                 if (card in app.mg4dash.ui.FadeOutline.OPAQUE) panels[card]?.let { app.mg4dash.ui.FadeOutline.opaque(it) }
             }
         }
-        webPanel = panels[Card.WEB]
+        floatHost.webPanel = panels[Card.WEB]
     }
 
-    /** Titles hidden (less busy, always), and the Map layout's finish. */
     private fun layoutLook() {
         b.climHeader.visibility = if (mapLayout || Dock.vertical(this)) View.GONE else View.INVISIBLE
         (b.energyCard.getChildAt(0) as LinearLayout).getChildAt(0).visibility = View.INVISIBLE
         secondary.values.forEach { it.title.visibility = View.INVISIBLE }
-        // Map: speed, heading and altitude in place of the "Position" title (issue #6)
         (0 until b.mapCard.childCount).map { b.mapCard.getChildAt(it) }
             .filter { it is TextView && it.text?.toString() == getString(R.string.title_position) }
             .forEach { b.mapCard.removeView(it) }
-        // Bottom of the Climate and Media cards aligned with the vertical bar and the map (#38): the outline
-        // fades downwards, their buttons mark the edge (only with the faded outline)
         if (mapLayout && prefs.panelOutline == 0) listOf(b.climateCard, b.mediaCard).forEach { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, dp(2)) }
     }
 
     internal fun frameOf(card: Card): SlotFrame? = frames.values.firstOrNull { card in it.cards }
 
-    /**
-     * MG4Dash's keyboard for the web app's page (#98): over the two columns on the driver's side, as on the phone
-     * page, or over the two others if the card is in the way, so that the field stays in sight. The card above
-     * the keyboard, in full screen or in the middle column: the driver's side.
-     */
     private fun webKeyboardSpan(card: View): IntArray? {
         val cols = (0 until columnsRow.childCount).map { columnsRow.getChildAt(it) }
         if (cols.size != 3 || cols.any { it.visibility != View.VISIBLE || it.width == 0 }) return null
@@ -492,14 +518,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         return if (at[1] + card.height <= top || !covers(driver) || covers(other)) driver else other
     }
 
-    /**
-     * Gesture tour (#97): each step points at the place its widget has now. The trip, power and phone
-     * step goes to their place if it has several cards, otherwise to another place with several (not the map's).
-     */
-    /**
-     * The gesture tour asked from the settings, or still to see ([fresh]: home opened, not rebuilt). On a new install the
-     * choice of the home screen comes first, and comes back when home is rebuilt under it.
-     */
     private fun openTour(fresh: Boolean) {
         val tour = app.mg4dash.ui.Tutorial
         if (fresh && intent?.getBooleanExtra(tour.EXTRA_SHOW, false) == true) { window.decorView.post { tour.show(this) }; return }
@@ -523,22 +541,20 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal fun isShown(card: Card) = frames.values.any { it.shown == card }
 
     /** Power shown in the energy card (#29): no Power card. */
-    private fun unavailable(): Set<Card> = (if (cardPower) setOf(Card.POWER) else emptySet()) + HomeSlots.switchedOff(prefs)
+    internal fun unavailable(): Set<Card> = (if (cardPower) setOf(Card.POWER) else emptySet()) + HomeSlots.switchedOff(prefs)
 
     /** What each place shows: at start, and at once after each change in the edit mode. */
-    private fun applySlots() {
+    fun applySlots() {
         setMapFullscreen(false)
         val out = unavailable()
         val config = HomeSlots.load(prefs, slotLayout, out)
         HomeSlots.save(prefs, config)
-        // Restore any card padding reserved for the connection bar before hostWeb/hostMap swap panel views or f.cards changes (#267)
-        connFrame?.let { reserveConnections(it, false); connFrame = null }
-        hostWeb()
-        hostMap()
+        connectionsHost.clearBeforeApplySlots()
+        floatHost.hostWeb()
+        floatHost.hostMap()
         frames.values.forEach { f ->
             f.fill = config.fill(f.slot.id)
-            // The web app detached over home: its place goes on with its other cards
-            f.cards = config.cards(f.slot.id).filter { it !in out && !(it == Card.WEB && webDetached) && !(it == Card.MAP && mapDetached) }
+            f.cards = config.cards(f.slot.id).filter { it !in out && !(it == Card.WEB && floatHost.webDetached) && !(it == Card.MAP && floatHost.mapDetached) }
             f.instead = null
         }
         val want = HashMap<View, SlotFrame>()
@@ -548,8 +564,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 is HomeSlots.Fill.Cards -> f.cards.forEach { c -> panels[c]?.let { want[it] = f } }
             }
         }
-        // An app or a page embedded in a card that changes place goes with its old frame: started again in the new one
-        if (floatMap == null && b.mapCard.parent !== want[b.mapCard]?.box) dropMapApp()
+        if (floatMap == null && b.mapCard.parent !== want[b.mapCard]?.box) mapAppController.dropMapApp()
         panels[Card.WEB]?.let { if (floatWeb == null && it.parent !== want[it]?.box) webCard?.reset() }
         (panels.values + mediaPanel).forEach { v ->
             val target = want[v]?.box
@@ -558,46 +573,35 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 target?.addView(v, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
             }
         }
-        frames.values.forEach { f ->
-            f.current = HomeSlots.current(prefs, slotLayout, f.slot.id, f.cards)
-        }
-        // Smaller versions in a small place: consumption, map without + and −, one row of shortcuts
-        // The contract's cards: their place, in one common shape
+        frames.values.forEach { f -> f.current = HomeSlots.current(prefs, slotLayout, f.slot.id, f.cards) }
         homeCards.forEach { (c, h) -> frameOf(c)?.slot?.size?.let { h.place(app.mg4dash.cards.CardPlace(it)) } }
         applyMapButtons()
-        placeMapInfo()
-        applyFog()
+        connectionsHost.placeMapInfo()
+        connectionsHost.applyFog()
         applyBigForms()
         frames.values.forEach { showFrame(it) }
-        syncMapPan()
-        // Cards left out: nothing of theirs runs
-        Card.entries.filter { frameOf(it) == null && !(it == Card.WEB && webDetached) && !(it == Card.MAP && mapDetached) }.forEach { cardShown(it, false) }
+        touchCoordinator.syncMapPan()
+        Card.entries.filter { frameOf(it) == null && !(it == Card.WEB && floatHost.webDetached) && !(it == Card.MAP && floatHost.mapDetached) }.forEach { cardShown(it, false) }
     }
 
-    /** Shows [f]'s card (or the climate, the media), and runs what the cards shown or hidden need. */
     internal fun showFrame(f: SlotFrame) {
         f.instead = insteadOf(f)
         val shown = f.shown
         f.cards.forEach { c -> panels[c]?.visibility = if (c == shown) View.VISIBLE else View.INVISIBLE }
         if (f.fill == HomeSlots.Fill.Media) mediaPanel.visibility = View.VISIBLE
         f.cards.forEach { cardShown(it, it == shown) }
-        // A window docked in this place shows or hides with its card at once (#15)
         floatMap?.sync(); floatWeb?.sync()
-        // Page dots of the trip, power and phone cards (Full layout, as before), only among themselves:
-        // elsewhere they would not fall in the same place from one card to the next
         val dots = !mapLayout && f.cards.size > 1 && f.cards.all { it == Card.TRIP || it == Card.POWER || it == Card.PHONE }
         f.cards.forEach { c -> secondary[c]?.dots?.text = if (dots) f.cards.joinToString(" ") { if (it == shown) "●" else "○" } else "" }
-        updateToggle(f)
-        placeConnections()
+        touchCoordinator.updateToggle(f)
+        connectionsHost.placeConnections()
     }
 
-    /** Consumption instead of the map with no connection and no tiles (#15), the power at full power (#29). */
     private fun insteadOf(f: SlotFrame): Card? = when {
         fxBoost && boostFrame === f -> Card.POWER
         else -> offlineInstead(f, f.current)
     }
 
-    /** Consumption shown instead of [card] in [f] while offline: the map without tiles, the web app (#44). */
     private fun offlineInstead(f: SlotFrame, card: Card?): Card? = when {
         card != Card.MAP && card != Card.WEB -> null
         Card.CONSUMPTION !in f.cards || !prefs.mapOfflineSwitch || !offline() -> null
@@ -605,240 +609,36 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         else -> Card.CONSUMPTION
     }
 
-    /** A card shown or hidden: what it starts or stops. */
-    private fun cardShown(card: Card, on: Boolean) {
-        // The cards of the contract run only while shown and home in sight (see observe()); those drawn by the home
-        // screen itself as before
+    internal fun cardShown(card: Card, on: Boolean) {
         val h = homeCards[card] ?: return
         h.shown(on && (!h.pausesWithHome || lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))
     }
 
-    /** Swipe or touch on a place: its next card, kept for the next time. */
-    private fun swipeSlot(f: SlotFrame, dir: Int) {
+    fun swipeSlot(f: SlotFrame, dir: Int) {
         if (f.cards.size < 2) return
-        cancelBoost(f)   // the driver changes card: no going back after the full power
-        // Offline, the map and the web app give way to consumption, which has its own turn: skipped, or the
-        // swipe would land on consumption again and never reach the cards beyond (shortcuts, 16/11)
+        cancelBoost(f)
         val next = HomeSlots.next(f.cards, f.shown, dir) { offlineInstead(f, it) != null } ?: return
         f.current = next
         HomeSlots.setCurrent(prefs, slotLayout, f.slot.id, next)
         showFrame(f)
     }
 
-    /** A place's own swipes: not in full screen, nor over a web page or an app (at rest, [restTouch] takes them). */
-    private fun slotSwipes(f: SlotFrame) = f.cards.size >= 2 && hiddenForMap == null && f.shown != Card.WEB && f.shown != Card.MAP
+    private fun slotSwipes(f: SlotFrame) = f.cards.size >= 2 && !floatHost.isFullscreen && f.shown != Card.WEB && f.shown != Card.MAP
 
-    /** Card alone in its place with direct touches on (#259): touches go straight to the app or map without waking it first. */
-    private fun directTouch(f: SlotFrame) = f.cards.size == 1 && when (f.shown) {
-        Card.MAP -> prefs.mapDirectTouch
-        Card.WEB -> prefs.webDirectTouch
-        else -> false
-    }
+    /** Card whose page or app is awake (one at a time; reflected by tests). */
+    internal var awake: SlotFrame? = null
 
-    /**
-     * A web page, an app or the map fills the card and takes its touches once woken (#41, #97, #98): at rest a
-     * one-finger swipe changes card, a touch wakes it. The map too (14/11), as the web app and the apps:
-     * no more two fingers to move it.
-     */
-    private fun covering(f: SlotFrame) = restsUntilTouched(f.shown, directTouch(f))
-
-    /** The page or the app of [f] gone (another card shown): it is at rest again. */
-    private fun updateToggle(f: SlotFrame) {
-        if (awake === f && !covering(f)) setAwake(null)
-    }
-
-    // ── Web page or app at rest (#98) ────────────────────────────────────────
-    //
-    // At rest, a web page or an app in a card is handled like the other cards: a one-finger swipe changes
-    // card, a double tap goes full screen and back; the page sees none of it. A touch wakes it: it then takes
-    // the touches as in a browser, its outline lit, until it is left alone for the time set in the edit mode.
-
-    /** Card whose page or app is awake (one at a time). */
-    private var awake: SlotFrame? = null
-    private val sleep = Runnable { if (awake?.shown == Card.WEB && webCard?.typing == true) awake?.let { setAwake(it) } else setAwake(null) }
-    /** Gesture started at rest on this card, followed up to its end. */
-    private var restFrame: SlotFrame? = null
-    private var restX = 0f; private var restY = 0f; private var restMulti = false
-    /** First touch of a possible double tap, and the wake it delays. */
-    private var tapFrame: SlotFrame? = null
-    private var tapAt = 0L
-    private val wakeTapped = Runnable { tapFrame?.let { if (covering(it)) setAwake(it) }; tapFrame = null }
-
-    private fun setAwake(f: SlotFrame?) {
-        handler.removeCallbacks(sleep)
-        if (awake !== f) {
-            awake?.box?.foreground = null
-            f?.box?.foreground = app.mg4dash.ui.FadeOutline.Awake(resources.displayMetrics.density, color(R.color.accent_action), dp(3).toFloat(), radius = app.mg4dash.ui.FadeOutline.radius(this))
-            awake = f
-            floatWeb?.dockOutline(f?.shown == Card.WEB)
-            // The App card's window in its card (#98): its outline lit as the web app's, and the map moved with one finger while awake
-            floatMap?.takeIf { !it.floating }?.dockOutline(f?.shown == Card.MAP)
-            syncMapPan()
-            app.mg4dash.system.Log.i("Rest", if (f == null) "page or app at rest" else "${f.shown} awake")
-        }
-        if (f != null) handler.postDelayed(sleep, prefs.webWakeSeconds * 1000L)
-    }
-
-    private fun inBox(f: SlotFrame, ev: android.view.MotionEvent): Boolean {
-        val r = android.graphics.Rect(); f.box.getGlobalVisibleRect(r)
-        return r.contains(ev.rawX.toInt(), ev.rawY.toInt())
-    }
-
-    // Long press on the web app, at rest or awake (#98): a small menu with Back and the addresses of the edit mode.
-    private var pressFrame: SlotFrame? = null
-    private var pressX = 0f; private var pressY = 0f
-    /** The menu opened: the rest of the gesture goes nowhere. */
-    private var pressTaken = false
-    private val longPressed = Runnable {
-        val f = pressFrame ?: return@Runnable
-        pressFrame = null
-        if (f.shown != Card.WEB && f.shown != Card.MAP || app.mg4dash.ui.CardsEditor.isOpen(this)) return@Runnable
-        pressTaken = true
-        // At rest no tap must follow; awake, the page lets go of the touch it had
-        tapFrame = null; handler.removeCallbacks(wakeTapped); restFrame = null
-        val now = android.os.SystemClock.uptimeMillis()
-        android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_CANCEL, pressX, pressY, 0).also { super.dispatchTouchEvent(it); it.recycle() }
-        app.mg4dash.system.Log.i("Rest", "${f.shown} menu")
-        if (f.shown == Card.WEB) webCard?.menu() else mapMenu(null)
-    }
-
-    /** True while a long press opened the menu, up to the end of its gesture. */
-    private fun longPress(ev: android.view.MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> {
-                pressTaken = false
-                handler.removeCallbacks(longPressed)
-                pressFrame = frames.values.firstOrNull { (it.shown == Card.WEB || it.shown == Card.MAP) && inBox(it, ev) }
-                pressX = ev.rawX; pressY = ev.rawY
-                if (pressFrame != null) handler.postDelayed(longPressed, android.view.ViewConfiguration.getLongPressTimeout().toLong())
-            }
-            android.view.MotionEvent.ACTION_MOVE -> if (pressFrame != null) {
-                val slop = dp(16)
-                if (Math.abs(ev.rawX - pressX) > slop || Math.abs(ev.rawY - pressY) > slop) { pressFrame = null; handler.removeCallbacks(longPressed) }
-            }
-            android.view.MotionEvent.ACTION_POINTER_DOWN, android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                pressFrame = null; handler.removeCallbacks(longPressed)
-            }
-        }
-        return pressTaken.also { if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) pressTaken = false }
-    }
-
-    /**
-     * One finger moves the map while it is awake, in full screen or in its window over home; at rest its
-     * touches are taken by [restTouch] (swipe between cards, a touch wakes it).
-     */
-    private fun syncMapPan() {
-        mapCard.oneFingerPan = frameOf(Card.MAP)?.let(::directTouch) == true || awake?.shown == Card.MAP || hiddenForMap != null || floatMap?.floating == true
-    }
-
-    /** The map's recentre button, which works at rest too. */
-    private fun onMapButton(ev: android.view.MotionEvent): Boolean {
-        if (b.mapButtons.visibility != View.VISIBLE || !b.mapButtons.isShown) return false
-        val r = android.graphics.Rect(); b.mapButtons.getGlobalVisibleRect(r)
-        return r.contains(ev.rawX.toInt(), ev.rawY.toInt())
-    }
-
-    /** Touches on a page, an app or the map at rest: true when taken here, the page seeing none of them. */
-    private fun restTouch(ev: android.view.MotionEvent): Boolean {
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-            restFrame = frames.values.firstOrNull { covering(it) && it !== awake && inBox(it, ev) }?.takeUnless { it.shown == Card.MAP && onMapButton(ev) }
-            restX = ev.rawX; restY = ev.rawY; restMulti = false
-            // Awake: each touch keeps it awake
-            awake?.let { if (inBox(it, ev)) setAwake(it) }
-        }
-        val f = restFrame ?: return false
-        when (ev.actionMasked) {
-            android.view.MotionEvent.ACTION_POINTER_DOWN -> restMulti = true
-            android.view.MotionEvent.ACTION_UP -> {
-                restFrame = null
-                if (restMulti) return true
-                val dx = ev.rawX - restX; val dy = ev.rawY - restY; val slop = dp(24)
-                // As on the other cards: left or up = next card, right or down = previous
-                if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
-                    tapFrame = null; handler.removeCallbacks(wakeTapped)
-                    val dir = if (Math.abs(dx) > Math.abs(dy)) (if (dx < 0) 1 else -1) else (if (dy < 0) 1 else -1)
-                    if (f.cards.size >= 2 && hiddenForMap == null) swipeSlot(f, dir)
-                } else if (Math.abs(dx) < slop && Math.abs(dy) < slop) {
-                    if (tapFrame === f && ev.eventTime - tapAt < android.view.ViewConfiguration.getDoubleTapTimeout()) {
-                        tapFrame = null; handler.removeCallbacks(wakeTapped)
-                        // Web app: detached over home instead, if chosen in the edit mode
-                        if (f.shown == Card.WEB && floatWeb != null) detachWeb()
-                        else if (f.shown == Card.MAP && floatMap != null) detachMap()
-                        else setMapFullscreen(hiddenForMap == null, web = f.shown == Card.WEB)
-                    } else {
-                        tapFrame = f; tapAt = ev.eventTime
-                        handler.removeCallbacks(wakeTapped)
-                        handler.postDelayed(wakeTapped, android.view.ViewConfiguration.getDoubleTapTimeout().toLong())
-                    }
-                }
-            }
-            android.view.MotionEvent.ACTION_CANCEL -> restFrame = null
-        }
-        return true
-    }
-
-    /**
-     * MG's fog light button covers the top left corner (#38): what the top left place shows leaves room
-     * for it, unless the vertical bar is there.
-     */
-
-    private fun topLeftFrame(): SlotFrame? = slotLayout.lines.firstOrNull()?.slots?.firstOrNull()?.let { frames[it.id] }
-
-    private fun applyFog() {
-        val tl = topLeftFrame()
-        // The vertical bar takes the button's place only on the left; on the right (right-hand drive, #108) the button
-        // still sits in the top left corner, over the top left place
-        // The shortcuts menu hides the button: no room to keep
-        val fog = if (!Dock.fogShown(this) || Dock.fogOnBar(Dock.vertical(this), Dock.rightSide(this))) 0 else dp(64)
-        (b.climHeader.getChildAt(0).layoutParams as LinearLayout.LayoutParams).leftMargin =
-            if (tl != null && Card.CLIMATE in tl.cards) fog else 0
-        weathers.forEach { (c, w) -> w.setLeftInset(if (tl != null && c in tl.cards) fog else 0) }
-        fun pad(v: View, on: Boolean) {
-            val base = basePad.getOrPut(v) { v.paddingLeft }
-            v.setPadding(if (on) maxOf(base, fog) else base, v.paddingTop, v.paddingRight, v.paddingBottom)
-        }
-        listOf(Card.ENERGY, Card.TRIP, Card.POWER, Card.PHONE, Card.CONSUMPTION, Card.SHORTCUTS, Card.WEB, Card.TRIPS, Card.DRIVING, Card.RADAR, Card.NAV).forEach { c ->
-            panels[c]?.let { pad(it, tl != null && c in tl.cards) }
-        }
-        // The media card keeps its full width (15/11, #118): its cover goes to the edge, under the button if any
-        pad(b.mediaCard, false)
-    }
-    private val basePad = HashMap<View, Int>()
-
-    /** Speed and guidance banner of the map: at the top left on the tall map of the Map layout (#6), otherwise at the bottom left. */
-    private fun placeMapInfo() {
-        val f = frameOf(Card.MAP)
-        val top = mapLayout && f?.slot?.size?.form.let { it == HomeSlots.Size.TALL || it == HomeSlots.Size.LARGE }
-        val pill = b.mapSpeed.parent as View
-        (pill.layoutParams as android.widget.FrameLayout.LayoutParams).gravity = if (top) Gravity.TOP or Gravity.START else Gravity.BOTTOM or Gravity.LEFT
-        pill.requestLayout()
-        navBanner?.let { nb ->
-            (nb.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
-                val fog = Dock.fogShown(this) && !Dock.fogOnBar(Dock.vertical(this), Dock.rightSide(this))
-                lp.topMargin = dp(if (top) 76 else 12)
-                lp.leftMargin = if (f != null && f === topLeftFrame() && fog) dp(64) else dp(12)
-                nb.layoutParams = lp
-            }
-        }
-    }
-
-    /** Every 5 s: the map gives way to consumption with no connection, the trip and consumption cards follow (the
-     *  card contract's cards refresh themselves). */
     private fun refreshCards() {
         frames.values.forEach { f -> if (insteadOf(f) != f.instead) showFrame(f) }
         if (isShown(Card.TRIP)) renderTripEnergy()
     }
 
     private var lastPlugged: Boolean? = null
-    private var navBanner: app.mg4dash.ui.NavBanner? = null
-
-    private var builtCardPower = false
-    private var builtCardsOff: Set<String> = emptySet()
+    internal var navBanner: app.mg4dash.ui.NavBanner? = null
 
     /** "Power" energy card (#29): the Power card is no longer among the cards. */
     internal val cardPower: Boolean get() = prefs.energyCardPower && !simpleMode
 
-    /** Auto stack: when the car has just been plugged in, the energy card comes back in its place. */
     private fun stackAuto(s: VehicleState) {
         val plugged = VehicleState.isPlugged(s.chargeStatus)
         if (prefs.stackAuto && plugged && lastPlugged == false) frameOf(Card.ENERGY)?.takeIf { it.cards.size > 1 }?.let { f ->
@@ -849,132 +649,33 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         lastPlugged = plugged
     }
 
-    // ── Grand affichage (step 3): the cards take the shape of their place, a quarter, a half or a band ──
-
-    /** The climate card's lines as built (view, its layout), to put them back after a band. */
     internal var climateLines: List<Pair<View, android.view.ViewGroup.LayoutParams>>? = null
     internal var climateBand: List<LinearLayout>? = null
     internal var climatePlus: TextView? = null
-    /** Energy card's own text sizes (sp) and gauge height (px), before a quarter shrinks them. */
-    private var energyBase: FloatArray? = null
+    internal var mediaBase: FloatArray? = null
 
-    /**
-     * Each card in the form of its place (study v4, "card by card"), applied again at each change of the edit mode.
-     * Climate: in a quarter the essentials (temperature, fan, on, A/C, AUTO) and "More" for the rest, in a band two
-     * lines, in a half the whole card. Media: no album line in a quarter. Energy: its compact numbers in a quarter.
-     * Weather: tight in a quarter or a band.
-     */
     private fun applyBigForms() {
         if (!slotLayout.big) return
         climateForm(frameOf(Card.CLIMATE)?.slot?.size)
         val media = frames.values.firstOrNull { it.fill == HomeSlots.Fill.Media }?.slot?.size
         b.mediaAlbum.visibility = if (media == HomeSlots.Size.QUARTER) View.GONE else View.VISIBLE
-        // A quarter (20/11): the title on one line, so a long title and its artist never push the buttons out of the place
         b.mediaTitle.maxLines = if (media == HomeSlots.Size.QUARTER) 1 else 2
         mediaQuarter(media == HomeSlots.Size.QUARTER)
-        energyForm(frameOf(Card.ENERGY)?.slot?.size == HomeSlots.Size.QUARTER)
+        energyPresenter.energyForm(frameOf(Card.ENERGY)?.slot?.size == HomeSlots.Size.QUARTER)
     }
 
-    /** The media card's own sizes (title sp, play button height px, controls' top padding px), before a quarter tightens them. */
-    internal var mediaBase: FloatArray? = null
-
-    private fun energyForm(quarter: Boolean) {
-        val sp = resources.displayMetrics.scaledDensity
-        val base = energyBase ?: floatArrayOf(b.battery.textSize / sp, b.range.textSize / sp, b.consumption.textSize / sp,
-            b.consAvgLabel.textSize / sp, b.batteryGauge.layoutParams.height.toFloat()).also { energyBase = it }
-        // The compact numbers of the bottom bar's energy card (#43), never bigger than the card's own
-        val want = if (quarter) floatArrayOf(minOf(46f, base[0]), minOf(25f, base[1]), minOf(25f, base[2]), minOf(16f, base[3]),
-            if (base[4] > 0) minOf(52 * resources.displayMetrics.density, base[4]) else base[4]) else base
-        b.battery.setTextSize(TypedValue.COMPLEX_UNIT_SP, want[0])
-        b.range.setTextSize(TypedValue.COMPLEX_UNIT_SP, want[1])
-        b.consumption.setTextSize(TypedValue.COMPLEX_UNIT_SP, want[2])
-        b.consAvgLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, want[3])
-        if (base[4] > 0) b.batteryGauge.layoutParams = b.batteryGauge.layoutParams.apply { height = want[4].toInt() }
-    }
-
-    private var builtConnections = false
-    private var connections: View? = null
-
-    /** Connection icons (#86): at the top right of the weather, to the right of the city; they follow the weather card shown. */
-    private fun setupConnections() {
-        HomeSlots.migrateConnections(prefs)
-        builtConnections = prefs.connectionIcons
-        if (!builtConnections) return
-        connections = app.mg4dash.ui.ConnectionRow(this)
-        placeConnections()
-    }
-
-    /** The frame whose cards make room at their top for the connection bar (a place other than the weather's). */
-    private var connFrame: SlotFrame? = null
-    /** Height of the bar's line (its icons and their frame). */
-    private val connBarDp = 34
-    /** Each card's own top padding, before the bar's room is added. */
-    private val baseTopPad = HashMap<View, Int>()
-
-    /**
-     * Connection icons (#86): in the weather by default (to the right of the city, following the weather card shown),
-     * or at the top of the place chosen in the edit mode (17/11): centred, at the height of the weather's line.
-     * The bar belongs to the place: every card shown there in turn makes room for it inside, its frame unchanged.
-     * Hidden when chosen so.
-     */
-    private fun placeConnections() {
-        val row = connections ?: return
-        val choice = if (simpleMode) null else HomeSlots.connectionsChoice(prefs, slotLayout)
-        val host = choice?.let { HomeSlots.connectionsSlot(it, HomeSlots.load(prefs, slotLayout, unavailable())) }
-        val f = host?.let { frames[it] }
-        // In the weather (default, or the place chosen showing the weather now): to the right of the city
-        val inWeather = choice == null || (f != null && (f.shown == Card.HOURLY || f.shown == Card.DAILY))
-        val strip = if (inWeather || choice == HomeSlots.CONN_NONE) null else f
-        if (connFrame != null && connFrame !== strip) { reserveConnections(connFrame!!, false); connFrame = null }
-        when {
-            choice == HomeSlots.CONN_NONE || (choice != null && f == null) -> (row.parent as? android.view.ViewGroup)?.removeView(row)
-            // On the weather shown: at the top of its place as on the other cards, over the weather, which keeps its
-            // whole height (19/11: its layout leaves that room); no weather shown, no bar
-            inWeather -> {
-                val card = listOf(Card.HOURLY, Card.DAILY).firstOrNull { isShown(it) }
-                val wf = card?.let { frameOf(it) }
-                if (wf == null) (row.parent as? android.view.ViewGroup)?.removeView(row) else attachConnections(row, wf)
-            }
-            strip != null -> {
-                attachConnections(row, strip)
-                reserveConnections(strip, true); connFrame = strip
-            }
-        }
-        // A station logo on the right of the media card starts below the bar there (#230)
-        mediaStyle?.bar = if (connFrame?.fill == HomeSlots.Fill.Media && row.parent != null) row else null
-        // The energy card's charge line follows the bar (#29)
-        placeChargeOnBar(VehicleState.isPlugged(CarBridge.state.value.chargeStatus))
-    }
-
-    /** The bar at the top of [f]'s place, centred: the same place, size and margin on every card. */
-    private fun attachConnections(row: View, f: SlotFrame) {
-        if (row.parent !== f.box) {
-            (row.parent as? android.view.ViewGroup)?.removeView(row)
-            f.box.addView(row, android.widget.FrameLayout.LayoutParams(-2, dp(connBarDp), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-                .apply { topMargin = resources.getDimensionPixelSize(R.dimen.panel_pad) })
-        }
-        row.bringToFront()
-    }
-
-    /** The climate card's warm / cold animation (#122), made when first needed. */
+    internal var connections: View? = null
     internal var climateFx: app.mg4dash.ui.ClimateFx.Effect? = null
-
-    /**
-     * The climate card heats or cools (#122): its animation, as strong as the set point is far from the outside, by the
-     * shortcut tile's own mode; none with the climate off, the option off or no outside temperature.
-     */
-    /** The home climate card's air tone, kept for its margin (#34). */
     internal var homeAirTone: app.mg4dash.climate.AirTone? = null
 
-    /** The OpenStreetMap map's options (17/11, once in Settings › Home): zoom, colours, energy when offline. */
-    private fun mapOptions() {
+    fun mapOptions() {
         val zoom = prefs.mapZoom; val theme = prefs.mapTheme
         app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_style_map), R.drawable.ic_map)
             .stepper(getString(R.string.st_map_zoom), null, app.mg4dash.ui.Stepper(this, prefs.MAP_ZOOMS.first, prefs.MAP_ZOOMS.last,
                 label = { "$it" }, typedTitle = getString(R.string.st_map_zoom), valueMinDp = 72,
                 get = { prefs.mapZoom }, set = { prefs.mapZoom = it }))
             .choice(getString(R.string.st_map_theme), null, listOf(R.string.st_mode_auto, R.string.st_mode_light, R.string.st_mode_dark).map { getString(it) }, { prefs.mapTheme }) { prefs.mapTheme = it }
-            .toggle(getString(R.string.st_map_offline_switch).trimEnd(' ', ':', ' ', ' '), getString(R.string.st_map_offline_switch_desc), { prefs.mapOfflineSwitch }) { prefs.mapOfflineSwitch = it }
+            .toggle(getString(R.string.st_map_offline_switch).trimEnd(' ', ':', '\u00A0', '\u202F'), getString(R.string.st_map_offline_switch_desc), { prefs.mapOfflineSwitch }) { prefs.mapOfflineSwitch = it }
             .toggle(getString(R.string.st_map_radar), getString(R.string.st_map_radar_desc), { prefs.mapRadar }) { prefs.switchRadar(it); mapCard.applyRadar() }
             .toggle(getString(R.string.st_map_guidance), getString(R.string.st_map_guidance_desc), { prefs.mapGuidance }) {
                 prefs.mapGuidance = it
@@ -983,48 +684,20 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             .show { if (prefs.mapZoom != zoom || prefs.mapTheme != theme) app.mg4dash.ui.Themes.recreateSmooth(this) else refreshCards() }
     }
 
-    /** What the energy and power cards were built with: the volts and amps, the power's scale. */
-    private var builtPowerVa = false
-    private var builtXpower = false
-
     private fun energyOptions(popup: app.mg4dash.ui.OptionsPopup) =
-        app.mg4dash.cards.CardWindows.energy(this, popup, power = cardPower) { renderCharge() }
+        app.mg4dash.cards.CardWindows.energy(this, popup, power = cardPower) { energyPresenter.renderCharge() }
 
-    /** The card is built with these: rebuilt at once when one changed (21/11: V / A did not show until home was built again). */
     private fun energyOptionsClosed() {
-        if (prefs.energyCardPower != builtCardPower || prefs.powerVa != builtPowerVa || prefs.xpower != builtXpower) app.mg4dash.ui.Themes.recreateSmooth(this)
+        val spec = buildSpec ?: return
+        if (prefs.energyCardPower != spec.cardPower || prefs.powerVa != spec.powerVa || prefs.xpower != spec.xpower) app.mg4dash.ui.Themes.recreateSmooth(this)
     }
 
-    /**
-     * The content of [f]'s cards starts below the bar ([on]) or where it was: a top padding inside each card, so the
-     * cards keep their frame (17/11: the places do not move).
-     */
-    private fun reserveConnections(f: SlotFrame, on: Boolean) {
-        val room = resources.getDimensionPixelSize(R.dimen.panel_pad) + dp(connBarDp + 6)
-        // The media keeps its whole frame: the bar sits over the top of its cover, in the middle, clear of its title on the left
-        val views = f.cards.mapNotNull { panels[it] }
-        views.forEach { v -> run {
-            val base = baseTopPad.getOrPut(v) { v.paddingTop }
-            val top = if (on) maxOf(base, room) else base
-            if (v.paddingTop != top) v.setPadding(v.paddingLeft, top, v.paddingRight, v.paddingBottom)
-        } }
-    }
-
-    /** Called by the dock when the clock / Wi-Fi slot changes. */
-    /** The profiles' generation this home was built with. */
-    private var builtGeneration: Any? = null
-
-    /** A profile switch: the new layout at once, not at the next 5 s check, without the fade (28/11). */
     private val onProfileSwitch: (app.mg4dash.system.Profiles.Profile) -> Unit = {
         runOnUiThread {
-            // Only the home in front (a popup open over it: the 5 s check takes over). Not on the emulator build, whose
-            // unit tests keep earlier screens registered across tests
-            if (!BuildConfig.MOCK && !isFinishing && !isDestroyed && hasWindowFocus() && app.mg4dash.ui.Themes.signature(this) != themeSig && !app.mg4dash.ui.Themes.popupOpen(this)) {
-                // Straight to the new layout, no fade (28/11: faster)
+            val sig = buildSpec?.themeSig ?: 0
+            if (!BuildConfig.MOCK && !isFinishing && !isDestroyed && hasWindowFocus() && app.mg4dash.ui.Themes.signature(this) != sig && !app.mg4dash.ui.Themes.popupOpen(this)) {
                 app.mg4dash.ui.Themes.publish(this); recreate()
-            } else if (!isFinishing && !isDestroyed && app.mg4dash.ui.Themes.signature(this) == themeSig) {
-                // Same dashboard (06/12): no rebuild, what shows the driver refreshed in place (the profile tile, the
-                // trips of the driver)
+            } else if (!isFinishing && !isDestroyed && app.mg4dash.ui.Themes.signature(this) == sig) {
                 if (currentPage == Dock.Page.HOME) {
                     if (isShown(Card.SHORTCUTS)) renderShortcuts()
                     homeCards.forEach { (c, h) -> if (isShown(c)) h.shown(true) }
@@ -1034,32 +707,22 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     override fun onResume() {
-        // hmi.btcall firmwares: a way back to the call screen while a call lasts, maintenance included (#213)
         if (!BuildConfig.MOCK) app.mg4dash.ui.CallBanner.attach(this)
         if (closedForMaintenance) { super.onResume(); return }
         super.onResume()
         app.mg4dash.system.StartPage.homeShown(this)
         app.mg4dash.system.Profiles.onSwitch(onProfileSwitch)
         CarBridge.setForeground(true)
-        // The speed camera alerter, on every home style: this profile's switch (its card no longer decides)
         app.mg4dash.radar.RadarWarner.sync(this)
-        // As the stock launcher: back in front (Home), the SAIC phone's call shrinks to its floating card (#93)
         if (!BuildConfig.MOCK) app.mg4dash.system.SaicPhone.onHome(this)
-        // "policy_control" merged again with MG4Control's apps (#248), CarPlay taken out (#104)
         app.mg4dash.ui.EmbeddedApp.refreshImmersive(this)
-        // MG4Dash had not started and the rescue app stepped in: say so once
         app.mg4dash.system.Rescue.notice?.let { app.mg4dash.system.Rescue.notice = null; app.mg4dash.ui.Toasts.show(this, it, long = true) }
-        // #196: SAIC home just replaced, MG4Dash still to confirm as the home
         app.mg4dash.system.HomeConfirm.show(this)
-        // Home layout changed in the settings: rebuild the screen
-        if ((prefs.homeStyle == 1) != simpleMode || (!simpleMode && HomeSlots.layoutOf(prefs) != slotLayout) || Dock.vertical(this) != builtVertical || (builtVertical && Dock.rightSide(this) != builtRight) || prefs.shortcutsMenu != builtShortcuts || prefs.hideTitles != builtHideTitles ||
-            CarBridge.heatingKey(this) != builtHeating || (!simpleMode && cardPower != builtCardPower) || (!simpleMode && prefs.cardsOff != builtCardsOff) ||
-            (!simpleMode && (prefs.powerVa != builtPowerVa || prefs.xpower != builtXpower)) ||
-            prefs.connectionIcons != builtConnections ||
-            prefs.dockLongPress != builtDockLongPress ||
-            app.mg4dash.ui.Themes.signature(this) != themeSig) { app.mg4dash.ui.Themes.recreateSmooth(this); return }
-        // Map app uninstalled in the meantime (#54): back to the OpenStreetMap map
-        mapAppCn?.let { if (!mapAppInstalled(it)) refreshMap() }
+        buildSpec?.let { spec ->
+            val now = HomeBuildSpec.capture(this, slotLayout = if (simpleMode) null else HomeSlots.layoutOf(prefs), cardPower = cardPower)
+            if (spec.needsRecreate(now)) { app.mg4dash.ui.Themes.recreateSmooth(this); return }
+        }
+        mapAppController.onResumeCheck()
         app.mg4dash.ui.UpdatePrompt.maybeShow(this)
         app.mg4dash.ui.DataAlert.attach(this)
         val wasPage = currentPage
@@ -1070,7 +733,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             if (simpleMode) simple?.onResume()
             else {
                 mapCard.onResume()
-                if (isShown(Card.WEB) || webDetached) webCard?.show()
+                if (isShown(Card.WEB) || floatHost.webDetached) webCard?.show()
                 if (isShown(Card.SHORTCUTS)) renderShortcuts()
                 restoreHomeOverlays()
             }
@@ -1078,7 +741,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         Fullscreen.apply(this)
     }
 
-    /** The driver's own picture behind home (images-fond), for the look shown; else the theme's colours. */
     private fun homePicture(root: View) {
         app.mg4dash.system.Backgrounds.homeDrawable(this, app.mg4dash.ui.Themes.isLight(this))?.let { root.background = it }
     }
@@ -1086,8 +748,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         if (closedForMaintenance) { super.onConfigurationChanged(newConfig); return }
         super.onConfigurationChanged(newConfig)
-        // Car day / night change (auto mode): redraw with the other theme
-        if (app.mg4dash.ui.Themes.signature(this) != themeSig) { app.mg4dash.ui.Themes.publish(this); app.mg4dash.ui.Themes.recreateSmooth(this) }
+        if (app.mg4dash.ui.Themes.signature(this) != (buildSpec?.themeSig ?: 0)) { app.mg4dash.ui.Themes.publish(this); app.mg4dash.ui.Themes.recreateSmooth(this) }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -1099,12 +760,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             Fullscreen.homeFocused(this)
         } else {
             CarBridge.onAppFocusChanged(this, false)
-            if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                CarBridge.onAppFocusLost(this)
-            }
+            if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) CarBridge.onAppFocusLost(this)
         }
     }
-
 
     override fun onPause() {
         app.mg4dash.ui.CallBanner.pause(this)
@@ -1113,21 +771,18 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         activeInlinePage = null
         pageDeck?.onHostPause()
         app.mg4dash.system.Profiles.offSwitch(onProfileSwitch)
-        setAwake(null)
+        touchCoordinator.setAwake(null)
+        touchCoordinator.resetGestures()
         app.mg4dash.ui.DataAlert.detach(this)
         CarBridge.setForeground(false)
-        // (the map's full screen is no longer left here: the bar does it when opening a page, and
-        // a rebuild (theme) or the map app taking over must not leave it)
         if (!simpleMode) mapCard.onPause()
         webCard?.pauseHome()
         handler.removeCallbacksAndMessages(null)
     }
 
-    /** Home no longer in sight (a page, another app): the keyboard over it for the web app's page goes too. */
     override fun onStop() {
         if (closedForMaintenance) { super.onStop(); return }
         pageDeck?.onHostStop()
-        // The detached window rests only when home is out of sight: home pauses as soon as its page is touched
         floatWeb?.rest()
         webCard?.closeKeyboard()
         super.onStop()
@@ -1135,40 +790,33 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        // The microphone asked by the voice memos card on its first recording
         if (requestCode == app.mg4dash.memo.MemoRecorder.PERMISSION_REQUEST)
             app.mg4dash.memo.MemoRecorder.permissionResult(this, grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
     }
 
-    /** HOME pressed while already home: nothing is recreated, the map goes back to its widget size. */
     override fun onNewIntent(intent: Intent?) {
         if (closedForMaintenance) { super.onNewIntent(intent); return }
         super.onNewIntent(intent)
-        val wantsPage = intent?.getStringExtra(EXTRA_PAGE) != null ||
-            intent?.action == ACTION_OPEN_RADIO
-        // Home key or inline page routing: close open overlays, dialogs and edit mode
+        val wantsPage = intent?.getStringExtra(EXTRA_PAGE) != null || intent?.action == ACTION_OPEN_RADIO
         if (intent?.hasCategory(Intent.CATEGORY_HOME) == true || wantsPage) {
             app.mg4dash.ui.ShortcutsPanel.closeAll()
-            // Every settings window, popup and menu closes too (24/11), and a chrono run stops as with Cancel
             app.mg4dash.ui.Dialogs.closeAll()
             app.mg4dash.chrono.ChronoEngine.home()
-            // The edit mode closes as with Done (29/11), unless this intent opens it
-            if (intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) != true) app.mg4dash.ui.CardsEditor.finish(this)
+            if (intent?.getBooleanExtra(CardsEditor.EXTRA_EDIT, false) != true) CardsEditor.finish(this)
             if (!wantsPage) showPage(Dock.Page.HOME)
         }
         if (!simpleMode) setMapFullscreen(false)
         val wantsTour = intent?.getBooleanExtra(app.mg4dash.ui.Tutorial.EXTRA_SHOW, false) == true
-        val wantsEdit = intent?.getBooleanExtra(app.mg4dash.ui.CardsEditor.EXTRA_EDIT, false) == true
+        val wantsEdit = intent?.getBooleanExtra(CardsEditor.EXTRA_EDIT, false) == true
         if (wantsTour || wantsEdit) showPage(Dock.Page.HOME)
         openRequestedPage(intent)
         if (wantsTour) window.decorView.post { app.mg4dash.ui.Tutorial.show(this) }
         if (wantsEdit) {
-            if (simpleMode && prefs.homeStyle != 1) app.mg4dash.ui.CardsEditor.reopen = true
+            if (simpleMode && prefs.homeStyle != 1) CardsEditor.reopen = true
             else window.decorView.post { editCards() }
         }
     }
 
-    // The home never closes: back returns to Home from an inline page, or does nothing on Home
     @Deprecated("Accueil : retour sans effet")
     @android.annotation.SuppressLint("MissingSuperCall")
     override fun onBackPressed() {
@@ -1176,33 +824,11 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (!closedForMaintenance && currentPage != Dock.Page.HOME) { showPage(Dock.Page.HOME); return }
     }
 
-    // ── Dock ─────────────────────────────────────────────────────────────────
-
     private fun buildDock() {
-        // Vertical bar (option, all screens): the fog light button sits on it,
-        // the top left widgets no longer need to leave room for it.
-        if (Dock.vertical(this)) {
-            columnsRow.let { row ->
-                (row.layoutParams as LinearLayout.LayoutParams).bottomMargin = 0
-            }
-        }
+        if (Dock.vertical(this)) (columnsRow.layoutParams as LinearLayout.LayoutParams).bottomMargin = 0
         Dock.mount(this, b.root as LinearLayout, b.dock, Dock.Page.HOME)
-        builtVertical = Dock.vertical(this)
-        builtRight = Dock.rightSide(this)
-        builtShortcuts = prefs.shortcutsMenu
-        builtHideTitles = prefs.hideTitles
-        builtHeating = CarBridge.heatingKey(this)
-        builtDockLongPress = prefs.dockLongPress
+        buildSpec = HomeBuildSpec.capture(this, simpleMode = simpleMode, slotLayout = if (simpleMode) null else slotLayout, cardPower = cardPower)
     }
-
-    private var builtVertical = false
-    /** Side of the vertical bar and shortcuts menu setting the screen was built with (a change in the settings rebuilds it). */
-    private var builtRight = false
-    private var builtShortcuts = true
-    private var builtHideTitles = false
-    private var builtHeating = 0
-    private var builtDockLongPress = true
-
 
     // ── Clim ─────────────────────────────────────────────────────────────────
 
@@ -1210,242 +836,45 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal var heatSeatR: android.widget.FrameLayout? = null
     internal var heatWheel: android.widget.FrameLayout? = null
 
-    /** The climate's settings: the calibration of the displayed temperature. */
-    /** A long press on the temperature or the fan: the climate card's options, as a long press on the card. */
     internal fun climateSettings() {
         homeCards[Card.CLIMATE]?.let { h -> h.options(app.mg4dash.ui.OptionsPopup(this, getString(Card.CLIMATE.label), Card.CLIMATE.icon))?.show { h.optionsClosed() } }
     }
 
     private fun powerOptions(popup: app.mg4dash.ui.OptionsPopup) = app.mg4dash.cards.CardWindows.power(this, popup)
+    private fun powerOptionsClosed() { if (prefs.xpower != (buildSpec?.xpower ?: false)) app.mg4dash.ui.Themes.recreateSmooth(this) }
 
-    /** XPower changes the power's scale: the card is built again. */
-    private fun powerOptionsClosed() { if (prefs.xpower != builtXpower) app.mg4dash.ui.Themes.recreateSmooth(this) }
-
-    /** The media card's options, here and on the Simple home. */
     internal fun mediaOptions() = app.mg4dash.cards.CardWindows.media(this,
         changed = { if (simpleMode) simple?.renderMedia(MediaHub.now.value) else renderMedia(MediaHub.now.value) },
         lyrics = { if (simpleMode) simple?.mediaLyrics?.refresh() else mediaLyrics?.refresh() })
 
-    /** The shortcuts card's options (24/11): Home Assistant, which its shortcuts use. */
     private fun shortcutsOptions(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup =
-        popup.action(getString(R.string.st_ha_settings), getString(R.string.st_ha_desc), getString(R.string.opt_open)) {
-            app.mg4dash.settings.SettingsActivity.openHa(this)
-        }
+        popup.action(getString(R.string.st_ha_settings), getString(R.string.st_ha_desc), getString(R.string.opt_open)) { SettingsActivity.openHa(this) }
 
     private fun climateOptions(popup: app.mg4dash.ui.OptionsPopup) = app.mg4dash.cards.CardWindows.climate(this, popup) { renderClimate(CarBridge.state.value) }
+    private fun climateOptionsClosed() { if (prefs.heatedSeats != (buildSpec?.heatedSeats ?: 0)) app.mg4dash.ui.Themes.recreateSmooth(this) }
 
-    /** The seats' and wheel's buttons follow the setting at once. */
-    private fun climateOptionsClosed() { if (prefs.heatedSeats != builtHeatedSeats) app.mg4dash.ui.Themes.recreateSmooth(this) }
-    private var builtHeatedSeats = 0
-
-    /** The temperature inside as written ("21°"); null: no source chosen for it, nothing shown (#251). */
     internal var insideText: String? = null
-    /** The climate card in sight on this home: what starts and stops the readings of the temperature inside. */
     private val climateShown = MutableStateFlow(false)
-
-    /**
-     * Height for a third line under the set temperature: not in Grand affichage, nor with the bottom bar, the heated
-     * seats' line or the connection icons in the card.
-     */
-    internal fun insideOwnLine() = !slotLayout.big && builtVertical && !CarBridge.heatingShown(this) && connFrame?.cards?.contains(Card.CLIMATE) != true
-
-    /** Recirculation really active (HVAC_RECIRC_ON), read every 5 s; null if the car does not provide it. */
+    internal fun insideOwnLine() = !slotLayout.big && (buildSpec?.vertical ?: false) && !CarBridge.heatingShown(this) && connectionsHost.connFrame?.cards?.contains(Card.CLIMATE) != true
     @Volatile internal var actualRecirc: Boolean? = null
 
-    // ── Energy ───────────────────────────────────────────────────────────────
-
-    /** Height of the power card's battery bar, unplugged (start marker included). */
-    private var gaugeHeight = 0
-
-    private fun renderEnergy(s: VehicleState, avg: Float?) {
-        // The % shown (true SOC with its option on), the trip's start in the same scale
-        val shown = app.mg4dash.system.TrueSocStore.shown(s)
-        val batteryText = VehicleState.socLabel(s) ?: "— %"
-        b.batteryGauge.currentBubble = false   // the large % is just above
-        b.batteryGauge.soc = shown ?: 0f
-        b.batteryGauge.tripStart = app.mg4dash.system.TrueSocStore.tripStart()
-        b.batteryGauge.charging = VehicleState.isCharging(s.chargeStatus)
-        blinkPlug(app.mg4dash.system.TrueSocStore.shownPercent(s))
-        val rangeText = s.rangeKm?.let { app.mg4dash.system.Units.distText(this, it.toFloat()) } ?: "— ${app.mg4dash.system.Units.distUnit(this)}"
-        // Power card (#29): units half the size of the numbers
-        b.battery.put(if (cardPower) halfUnit(batteryText) else batteryText)
-        // Power card (#29): range from the consumption chosen with a tap on the kWh/100
-        b.range.put(if (cardPower) powerRange(s) else rangeText)
-        b.consumption.put(avg?.let { app.mg4dash.system.Units.consText(this, it) } ?: "—")
-        b.consAvgLabel.put(getString(if (app.mg4dash.system.Units.miles(this)) R.string.cons_avg_mi else R.string.cons_avg))
-        b.driveMode.put(VehicleState.driveModeLabel(s.driveMode))
-        b.kersGauge.value = if (s.onePedal == 1) 4 else VehicleState.regenGauge(s.regenLevel)
-        b.kersLabel.put(VehicleState.regenLabel(s.regenLevel, s.onePedal))
-        // Charge state: values found in the stock launcher, not yet confirmed on the
-        // vehicle; only "charging" is shown when a remaining time is provided.
-        val remain = s.chargeRemainMin
-        val discharge = VehicleState.isDischargeMode(s.chargeStatus)
-        b.chargeState.put(when {
-            !VehicleState.isPlugged(s.chargeStatus) -> ""
-            VehicleState.isCharging(s.chargeStatus) && remain != null && remain in 1..2000 ->
-                getString(R.string.charging_eta, remain / 60, remain % 60)
-            else -> VehicleState.chargeStatusLabel(s.chargeStatus)
-        })
-        b.chargeState.setTextColor(color(if (discharge) R.color.accent_heat else R.color.accent_energy))
-        // Button as on the stock launcher: inactive with the cable unplugged, and switches
-        // automatically to "V2L" when a discharge adapter is plugged in.
-        b.chargeAction.isEnabled = VehicleState.isPlugged(s.chargeStatus)
-        // "Power" card: the charge / V2L line only appears with the cable plugged in (#29)
-        if (cardPower) {
-            val plugged = VehicleState.isPlugged(s.chargeStatus)
-            (b.chargeState.parent as View).visibility = if (plugged) View.VISIBLE else View.GONE
-            // Cable plugged in: the charge line takes the place, the plug under the km disappears
-            b.rangePlug.visibility = View.GONE
-            // ... and so does the trip start marker: the bar moves up under the numbers, the km
-            // stay aligned with the % without the charge button pushing them (#29)
-            if (plugged) b.batteryGauge.tripStart = null
-            val lp = b.batteryGauge.layoutParams as LinearLayout.LayoutParams
-            if (gaugeHeight == 0) gaugeHeight = lp.height
-            val want = if (plugged) (26 * resources.displayMetrics.density).toInt() else gaugeHeight
-            if (lp.height != want) { lp.height = want; b.batteryGauge.layoutParams = lp }
-        }
-        b.chargeAction.visibility = if (CarBridge.chargeControl) View.VISIBLE else View.GONE
-        b.chargeAction.setBackgroundResource(if (discharge) R.drawable.bg_chip_heat else R.drawable.bg_chip)
-        b.chargeAction.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, if (discharge) R.color.chip_text_heat else R.color.chip_text))
-        b.chargeAction.isSelected = app.mg4dash.ui.ChargeButton.stops(s)
-        b.chargeAction.put(app.mg4dash.ui.ChargeButton.label(this, s))
-        placeChargeOnBar(VehicleState.isPlugged(s.chargeStatus))
-        renderCharge(s)
-    }
-
-    /** The energy card during a charge or V2L (design A1, 01/12/2026): the live curve in place of its rows. */
-    private var chargeMount: app.mg4dash.ui.ChargeCardMount? = null
-    private fun renderCharge(s: VehicleState = CarBridge.state.value) {
-        if (simpleMode) return
-        val m = chargeMount ?: app.mg4dash.ui.ChargeCardMount(this, b.energyCard) { listOf(chargeOverlay) }.also { chargeMount = it }
-        val was = m.active
-        m.update(app.mg4dash.energy.ChargeLog.live.value, s)
-        // Back to the card as it was: drawn again from the car's state
-        if (was && !m.active) renderEnergy(s, ConsumptionEstimator.average.value)
-    }
-
-    /**
-     * The charge line on the bar's own line (#29): the time on the left of the icons, on two lines when one is too
-     * wide, the button on the right. Room short (every icon shown): both go over the icons, the time on a solid
-     * background. The card never moves down, so the trip start marker stays under the battery bar.
-     */
-    private var chargeOverlay: LinearLayout? = null
-    private fun placeChargeOnBar(plugged: Boolean) {
-        val ev = panels[Card.ENERGY] ?: return
-        val bar = connections
-        val f = connFrame
-        val on = cardPower && plugged && f != null && f.shown == Card.ENERGY && bar != null && bar.parent === f.box &&
-            f.slot.size.form == HomeSlots.Size.SMALL   // only the small places: the others have room under the bar (#29, 23/11)
-        val rowV = b.chargeState.parent.let { if (it === chargeOverlay) chargeRow!! else it as LinearLayout }
-        chargeRow = rowV
-        val title = rowV.getChildAt(0)
-        if (on) {
-            if (bar!!.width == 0 || ev.width == 0) { ev.post { renderEnergy(CarBridge.state.value, ConsumptionEstimator.average.value) }; return }
-            if (!chargeOnBar) chargeTitleVis = title.visibility
-            chargeOnBar = true
-            // The card exactly as unplugged (23/11): the same room kept for the bar, the emptied charge row gone,
-            // so the %, the km and the battery bar never move when plugging in
-            reserveConnections(f!!, true)
-            title.visibility = View.GONE
-            val btnH = b.chargeAction.layoutParams.height
-            rowV.visibility = View.GONE
-            // The room under the bar kept: the trip start marker stays (#29, 23/11)
-            b.batteryGauge.tripStart = app.mg4dash.system.TrueSocStore.tripStart()
-            (b.batteryGauge.layoutParams as LinearLayout.LayoutParams).let { g -> if (gaugeHeight != 0 && g.height != gaugeHeight) { g.height = gaugeHeight; b.batteryGauge.layoutParams = g } }
-            // Over the bar: an overlay in the place, above the icons
-            val box = f!!.box
-            val ov = chargeOverlay ?: LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }.also { chargeOverlay = it }
-            if (b.chargeState.parent !== ov) {
-                (b.chargeState.parent as? android.view.ViewGroup)?.removeView(b.chargeState)
-                (b.chargeAction.parent as? android.view.ViewGroup)?.removeView(b.chargeAction)
-                ov.removeAllViews()
-                ov.addView(b.chargeState, LinearLayout.LayoutParams(-2, -2))
-                ov.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-                ov.addView(b.chargeAction, LinearLayout.LayoutParams(-2, btnH))
-            }
-            if (ov.parent !== box) { (ov.parent as? android.view.ViewGroup)?.removeView(ov); box.addView(ov) }
-            ov.elevation = bar.elevation + dp(1)
-            val barTop = (bar.layoutParams as android.widget.FrameLayout.LayoutParams).topMargin
-            ov.layoutParams = android.widget.FrameLayout.LayoutParams(-1, btnH, Gravity.TOP).apply {
-                topMargin = barTop - (btnH - dp(connBarDp)) / 2
-                leftMargin = ev.left + ev.paddingLeft; rightMargin = box.width - ev.right + ev.paddingRight
-            }
-            // One line if it fits left of the icons, else two; still too wide: over the icons, on a solid background
-            val st = b.chargeState
-            st.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
-            val full = st.text.toString().replace("\n", " · ")
-            val room = bar.left - ev.left - ev.paddingLeft - dp(10)
-            val p = android.graphics.Paint(st.paint)
-            fun w(t: String, sp: Float) = t.split("\n").maxOf { p.apply { textSize = sp * resources.displayMetrics.scaledDensity }.measureText(it) }
-            val split = full.replace(" · ", "\n").replace(", ", ",\n").replace(" : ", " :\n").replace(": ", ":\n")
-            // No natural break: at the space nearest the middle
-            val two = if ("\n" in split || ' ' !in full) split
-                else full.indices.filter { full[it] == ' ' }.minBy { kotlin.math.abs(it - full.length / 2) }.let { full.substring(0, it) + "\n" + full.substring(it + 1) }
-            val (text, sp) = when {
-                w(full, 19f) <= room -> full to 19f
-                w(two, 17f) <= room -> two to 17f
-                else -> two to 16f
-            }
-            if (st.text.toString() != text) st.text = text
-            st.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-            st.maxLines = 2; st.setLineSpacing(0f, 0.92f)
-            st.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            val over = w(text, sp) > room
-            st.background = if (!over) null else android.graphics.drawable.GradientDrawable().apply {
-                setColor(app.mg4dash.ui.Themes.attr(this@MainActivity, R.attr.mgPanel, 0xFF000000.toInt())); cornerRadius = dp(8).toFloat()
-            }
-            st.setPadding(0, 0, if (over) dp(10) else 0, 0)
-        } else if (chargeOnBar) {
-            chargeOnBar = false
-            chargeOverlay?.let { ov ->
-                ov.removeAllViews(); (ov.parent as? android.view.ViewGroup)?.removeView(ov)
-                rowV.addView(b.chargeState, 1, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_VERTICAL; rightMargin = dp(10) })
-                rowV.addView(b.chargeAction, 2, LinearLayout.LayoutParams(-2, b.chargeAction.layoutParams?.height ?: dp(44)))
-            }
-            title.visibility = chargeTitleVis
-            rowV.visibility = if (cardPower && !plugged) View.GONE else View.VISIBLE
-            b.chargeState.background = null; b.chargeState.setPadding(0, 0, 0, 0); b.chargeState.maxLines = 1
-            b.chargeState.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-            if (f != null) reserveConnections(f, true)
-        }
-    }
-    private var chargeRow: LinearLayout? = null
-    private var chargeOnBar = false
-    private var chargeTitleVis = View.VISIBLE
-
-    private fun onChargeAction() = app.mg4dash.ui.ChargeButton.press()
-
-    // ── Media ────────────────────────────────────────────────────────────────
+    // ── Media / Cards / Map ──────────────────────────────────────────────────
 
     internal var mediaStyle: app.mg4dash.ui.MediaStyle? = null
-    /** The media card's lyrics button (an option). */
     private var mediaLyrics: app.mg4dash.cards.MediaLyrics? = null
     internal var shownArt: android.graphics.Bitmap? = null
-
     private fun renderMedia(m: MediaHub.NowPlaying) = renderMediaUi(m)
-    private fun scaleUnit(t: CharSequence): CharSequence = scaleUnitText(t)
-
-    // ── Weather ──────────────────────────────────────────────────────────────
-
-
-    // ── Cards ────────────────────────────────────────────────────────────────
+    internal fun scaleUnit(t: CharSequence): CharSequence = scaleUnitText(t)
 
     private fun wireCards() {
-        // No Energy page on a tap (the bar has its button): it opened by mistake when aiming at the card's own touches
-        b.chargeAction.setOnClickListener { onChargeAction() }
-        // Hidden buttons (#15): each press restarts the 6 s display
+        b.chargeAction.setOnClickListener { app.mg4dash.ui.ChargeButton.press() }
         b.mapCenter.setOnClickListener { mapCard.recenter(LocationRepo.location.value); tintMapCenter() }
         tintMapCenter()
-        // Double tap: full screen and back (#98), as over a web page or an app; no more zoom or full screen buttons
-        mapCard.onDoubleTap = { if (floatMap != null) { if (mapDetached) attachMap() else detachMap() } else setMapFullscreen(hiddenForMap == null) }
+        mapCard.onDoubleTap = { if (floatMap != null) { if (floatHost.mapDetached) attachMap() else detachMap() } else setMapFullscreen(!floatHost.isFullscreen) }
         applyMapButtons()
     }
 
-    // ── Map or shortcuts ─────────────────────────────────────────────────────
-
     internal var shortcutsPage = 0
-
-    /** Fan running: the icon turns slowly, whatever the speed (#34). */
     private var fanSpin: android.animation.ObjectAnimator? = null
     internal fun spinFan(on: Boolean) {
         if (on == (fanSpin != null)) return
@@ -1455,384 +884,38 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         } else { fanSpin?.cancel(); fanSpin = null; b.fanIcon.rotation = 0f }
     }
 
-    /** Plug icon under the range: blinks gently below 30 %, faster below 15 % (#29). */
-    private var plugBlink: android.animation.ObjectAnimator? = null
-    private var plugBlinkMs = 0L
-    private fun blinkPlug(soc: Int?) {
-        val ms = when { soc == null -> 0L; soc < 15 -> 500L; soc < 30 -> 1400L; else -> 0L }
-        if (ms == plugBlinkMs) return
-        plugBlinkMs = ms
-        val plug: View = b.rangePlug
-        plugBlink?.cancel(); plugBlink = null; plug.alpha = 1f
-        if (ms > 0) plugBlink = android.animation.ObjectAnimator.ofFloat(plug, View.ALPHA, 1f, 0.15f).apply {
-            duration = ms; repeatCount = android.animation.ValueAnimator.INFINITE; repeatMode = android.animation.ValueAnimator.REVERSE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator(); start()
-        }
-    }
-
-    /** The heading button alone, in the top right corner (#98): the map zooms with two fingers, a double tap is full screen. */
     private fun applyMapButtons() {
         listOf(b.mapZoomIn, b.mapZoomOut, b.mapFullscreen).forEach { it.visibility = View.GONE }
-        (b.mapCenter.layoutParams as android.widget.LinearLayout.LayoutParams).let { it.topMargin = 0; b.mapCenter.layoutParams = it }
+        (b.mapCenter.layoutParams as LinearLayout.LayoutParams).let { it.topMargin = 0; b.mapCenter.layoutParams = it }
         (b.mapButtons.layoutParams as android.widget.FrameLayout.LayoutParams).let {
             it.gravity = Gravity.TOP or Gravity.RIGHT; it.topMargin = dp(14); b.mapButtons.layoutParams = it
         }
     }
 
-    /** "Recentre" button green when the map follows the car's heading, button colour when north is up. */
-    private fun tintMapCenter() {
-        b.mapCenter.setColorFilter(color(if (mapCard.headingUp) R.color.accent_energy else R.color.accent_action))
-    }
+    private fun tintMapCenter() = b.mapCenter.setColorFilter(color(if (mapCard.headingUp) R.color.accent_energy else R.color.accent_action))
 
-    /** Without a data connection, the map (online tiles) gives way to consumption. */
     private fun offline(): Boolean {
-        // Same signal as the weather widget (#15): no weather, or last request failed;
-        // Android's "internet available" stayed true without real access.
         val w = WeatherRepo.weather.value
         return w == null || WeatherRepo.offline ||
             !app.mg4dash.system.StatusMonitor.hasInternet(this) && System.currentTimeMillis() - w.updatedAt > 3600_000L
     }
 
-    /** Views hidden by the full screen map, with their previous visibility (null: map as a widget). */
-    private var hiddenForMap: List<Pair<View, Int>>? = null
-    /** Gaps above the map's place, taken off in full screen. */
-    private var fullMargins: List<Pair<android.view.ViewGroup.MarginLayoutParams, Int>> = emptyList()
-    /** Gaps before a place along its row (the bands, #38), taken away in full screen. */
-    private val leftMargins = mutableListOf<Pair<android.view.ViewGroup.MarginLayoutParams, Int>>()
-    /** Screen margins and bar margins before full screen (top, bottom), put back after. */
-    private var barAlign: IntArray? = null
-    /** The card's place changed with the bar's alignment, for the embedded page's layer. */
-    private var barMoved = false
-
-    /**
-     * Full screen with the vertical bar (#98): the card takes the bar's height, same top and same bottom
-     * (on the left, the bar rises a little higher, under MG's fog light button). The screen margin shrinks
-     * by the difference and the bar's margin grows as much, so the bar stays where it is.
-     */
-    private fun alignToBar() {
-        val bar = findViewById<View>(R.id.dock) ?: return
-        val root = b.root
-        if (!Dock.vertical(this) || bar.height == 0 || columnsRow.height == 0) return
-        val blp = bar.layoutParams as? LinearLayout.LayoutParams ?: return
-        val a = IntArray(2).also { bar.getLocationInWindow(it) }[1]
-        val r = IntArray(2).also { columnsRow.getLocationInWindow(it) }[1]
-        val up = (r - a).coerceIn(0, root.paddingTop)
-        val down = ((a + bar.height) - (r + columnsRow.height)).coerceIn(0, root.paddingBottom)
-        app.mg4dash.system.Log.i("FullScreen", "bar $a..${a + bar.height}, cards $r..${r + columnsRow.height}: up $up, down $down")
-        if (up == 0 && down == 0) return
-        barMoved = true
-        barAlign = intArrayOf(root.paddingTop, root.paddingBottom, blp.topMargin, blp.bottomMargin)
-        root.setPadding(root.paddingLeft, root.paddingTop - up, root.paddingRight, root.paddingBottom - down)
-        blp.topMargin += up; blp.bottomMargin += down
-        bar.layoutParams = blp
-    }
-
-    private fun unalignFromBar() {
-        val m = barAlign ?: return
-        barAlign = null
-        barMoved = true
-        val root = b.root
-        root.setPadding(root.paddingLeft, m[0], root.paddingRight, m[1])
-        val bar = findViewById<View>(R.id.dock) ?: return
-        (bar.layoutParams as? LinearLayout.LayoutParams)?.let { it.topMargin = m[2]; it.bottomMargin = m[3]; bar.layoutParams = it }
-    }
-
     /** Called by the bar: each of its buttons brings the map back to its widget size. */
     fun exitMapFullscreen() = setMapFullscreen(false)
+    fun setMapFullscreen(on: Boolean, web: Boolean = false) = floatHost.setMapFullscreen(on, web)
 
-    /**
-     * Full screen map (issue #4): the other widgets disappear, the bar (vertical or bottom)
-     * stays. HOME, a bar button or the same button bring the map back to its widget size.
-     */
-    private fun setMapFullscreen(on: Boolean, web: Boolean = false) {
-        if (simpleMode || on == (hiddenForMap != null)) return
-        // The web page (#98), otherwise the map (or its app)
-        val from: View = if (web) panels[Card.WEB] ?: return else panels[Card.MAP] ?: b.mapCard
-        if (on && !isShown(if (web) Card.WEB else Card.MAP)) return
-        if (on) {
-            // Walk up from the card to the column row, hiding everything around it
-            val hidden = mutableListOf<Pair<View, Int>>()
-            val margins = mutableListOf<Pair<android.view.ViewGroup.MarginLayoutParams, Int>>()
-            var child: View = from
-            while (child !== columnsRow) {
-                val parent = child.parent as? android.view.ViewGroup ?: break
-                for (i in 0 until parent.childCount) {
-                    val v = parent.getChildAt(i)
-                    if (v !== child && v.visibility != View.GONE) { hidden += v to v.visibility; v.visibility = View.GONE }
-                }
-                // A place lower down its column (or further along its row): no gap before it in full screen
-                val lp = child.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                if (lp != null && lp.topMargin != 0) { margins += lp to lp.topMargin; lp.topMargin = 0; child.layoutParams = lp }
-                if (lp != null && slotLayout.rows && lp.leftMargin != 0 && parent !== columnsRow) { leftMargins += lp to lp.leftMargin; lp.leftMargin = 0; child.layoutParams = lp }
-                child = parent
-            }
-            hiddenForMap = hidden
-            fullMargins = margins
-            alignToBar()
-        } else {
-            hiddenForMap?.forEach { (v, vis) -> v.visibility = vis }
-            hiddenForMap = null
-            fullMargins.forEach { (lp, m) -> lp.topMargin = m }
-            fullMargins = emptyList()
-            leftMargins.forEach { (lp, m) -> lp.leftMargin = m }
-            leftMargins.clear()
-            unalignFromBar()
-            columnsRow.requestLayout()
-        }
-        syncMapPan()
-        // The card's top moves with the bar's (#98): an embedded page or app gets its layer again at the new place,
-        // once the new size's surface is made (on the car, the layer stayed lower than the bar's top)
-        if (barMoved) {
-            barMoved = false
-            b.root.postDelayed({
-                if (web) webCard?.moved() else mapAppView?.let { app.mg4dash.ui.EmbeddedApp.moved(it) }
-            }, 600)
-        }
-        // App that sets its size at launch (wireless CarPlay MG4CPlay / DiPlay: the video stayed at
-        // the map's size in full screen, #52): relaunch it at the new size
-        if (mapAppCn?.let { relaunchOnResize(it.packageName) } == true) b.mapCard.post { rebuildMapApp() }
-    }
+    // ── Floating windows & reflected members ─────────────────────────────────
 
-    private fun relaunchOnResize(pkg: String) = pkg.startsWith("com.shihab.diplay")
-
-    private fun rebuildMapApp() {
-        if (currentPage != Dock.Page.HOME) { pendingRebuildMapApp = true; return }
-        pendingRebuildMapApp = false
-        dropMapApp()
-        applyMapApp(isShown(Card.MAP) || mapDetached)
-        frameOf(Card.MAP)?.let { updateToggle(it) }
-    }
-
-    /** The map's app leaves (its virtual display with it); [applyMapApp] starts it again. */
-    private fun dropMapApp() {
-        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.release(it); b.mapCard.removeView(it) }
-        mapAppView = null; mapAppCn = null
-    }
-
-    /** Map app chosen, gone or failed: the map card follows. */
-    private fun refreshMap() {
-        frameOf(Card.MAP)?.let { showFrame(it) } ?: applyMapApp(false)
-    }
-
-    /** Web app card (#97). */
-    private var webCard: app.mg4dash.ui.WebCard? = null
-
-    // ── Web app detached over home (trial) ──────────────────────────────
-
-    /** The web app's panel itself, and its placeholder in a card while it lives over home ("Detached window" chosen). */
-    private var webPanel: View? = null
-    private val webHole by lazy { android.widget.FrameLayout(this) }
-    /** "Detached window" chosen for a double tap in the edit mode: the web app's panel over home, docked or detached. */
-    private var floatWeb: app.mg4dash.ui.FloatWindow? = null
-    private val webDetached get() = floatWeb?.floating == true
-
-    /** The cards' area, in the content's coordinates: where the window may go, the bar left free. */
-    private fun cardsArea(): android.graphics.Rect {
-        val content = findViewById<View>(android.R.id.content)
-        val a = IntArray(2).also { columnsRow.getLocationInWindow(it) }
-        val c = IntArray(2).also { content.getLocationInWindow(it) }
-        val l = a[0] - c[0]; val t = a[1] - c[1]
-        return android.graphics.Rect(l, t, l + columnsRow.width, t + columnsRow.height)
-    }
-
-    /**
-     * The web app's panel where the edit mode's choice wants it: in its card (fixed full screen, as before), or over home
-     * ([app.mg4dash.ui.FloatWindow]) with a placeholder in its card, so that detaching it and putting it back never
-     * takes the page off the window (it went on loading again, ~10 s of black on the car). The page starts again
-     * only when the choice changes.
-     */
-    private fun hostWeb() {
-        val panel = webPanel ?: return
-        val w = webCard ?: return
-        val want = prefs.webFloat && !simpleMode
-        if (want && floatWeb == null) {
-            w.reset()
-            floatWeb = app.mg4dash.ui.FloatWindow(this, panel, webHole, bounds = { cardsArea() }, onAttach = { attachWeb() },
-                onMenu = { w.menu(onMove = { floatWeb?.startMoving() }) }, onMoved = { w.moved() }, keepAwake = { w.typing },
-                cards = { frames.values.map { it.box } + listOfNotNull(dockView(), floatMap?.takeIf { it.floating }?.frameView) },
-                onTouched = { floatMap?.front(false); floatWeb?.front(true); webInFront = true }).also { it.open() }
-            panels[Card.WEB] = webHole
-        } else if (!want && floatWeb != null) {
-            w.reset()
-            floatWeb?.close(); floatWeb = null
-            prefs.webFloating = false
-            (webHole.parent as? android.view.ViewGroup)?.removeView(webHole)
-            panels[Card.WEB] = panel
-        }
-    }
-
-    private fun detachWhenLaidOut(n: Int, detach: () -> Unit) {
-        columnsRow.postDelayed({
-            if (currentPage != Dock.Page.HOME) { detach(); return@postDelayed }
-            if (columnsRow.width > 0 && columnsRow.height > 0) detach() else if (n < 20) detachWhenLaidOut(n + 1, detach)
-        }, if (n == 0) 0L else 250L)
-    }
-
-    /**
-     * The media card touched while MG4Dash's web app plays (#36: Radio Dash opened): its page. Its window over home when
-     * it is detached, else its card brought to the front of its place as a swipe would; nothing if it is nowhere.
-     */
-    internal fun showWebPage() {
-        val fw = floatWeb
-        if (fw != null && fw.floating) { floatMap?.front(false); fw.front(true); webInFront = true; return }
-        val f = frames.values.firstOrNull { Card.WEB in it.cards }
-        if (f == null) { app.mg4dash.system.Log.i("Media", "media card touched, web app playing: no web card on home"); return }
-        if (f.shown == Card.WEB) return
-        f.current = Card.WEB
-        HomeSlots.setCurrent(prefs, slotLayout, f.slot.id, Card.WEB)
-        showFrame(f)
-    }
-
-    /** Double tap on the web app: it leaves its card for a window over home; its place shows its other cards meanwhile. */
-    private fun detachWeb() {
-        if (currentPage != Dock.Page.HOME) { pendingDetachWeb = true; return }
-        pendingDetachWeb = false
-        val fw = floatWeb ?: return
-        if (fw.floating || CardsEditor.isOpen(this)) return
-        setMapFullscreen(false)
-        setAwake(null)
-        prefs.webFloating = true
-        fw.setFloating(true)
-        // Just detached: in front of the other window, for its touches too
-        floatMap?.front(false); fw.front(true); webInFront = true
-        applySlots()
-        webCard?.let { it.visibility = View.VISIBLE; it.show() }
-    }
-
-    /** Back in its card (double tap on the window, the edit mode), shown there; its window's place is kept. */
-    private fun attachWeb() {
-        val fw = floatWeb ?: return
-        if (!fw.floating) return
-        prefs.webFloating = false
-        fw.setFloating(false)
-        HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.WEB)?.let { HomeSlots.setCurrent(prefs, slotLayout, it, Card.WEB) }
-        applySlots()
-    }
-
-    // ── Map card detached over home (#98), exactly as the web app ───────────
-
-    /** Its placeholder in a card while the map card lives over home ("Detached window" chosen for it). */
-    private val mapHole by lazy { android.widget.FrameLayout(this) }
-    private var floatMap: app.mg4dash.ui.FloatWindow? = null
-    private val mapDetached get() = floatMap?.floating == true
-    /** The web app's window was the last touched of the two (it is in front). */
-    private var webInFront = true
-
-    /** The map card (the map or the app shown in it) where the edit mode's choice wants it, as [hostWeb]. */
-    private fun hostMap() {
-        val want = prefs.mapFloat && !simpleMode
-        if (want && floatMap == null) {
-            dropMapApp()
-            floatMap = app.mg4dash.ui.FloatWindow(this, b.mapCard, mapHole, bounds = { cardsArea() }, onAttach = { attachMap() },
-                onMenu = { mapMenu { floatMap?.startMoving() } }, onMoved = { mapAppView?.let { app.mg4dash.ui.EmbeddedApp.moved(it) } },
-                keepAwake = { false },
-                cards = { frames.values.map { it.box } + listOfNotNull(dockView(), floatWeb?.takeIf { it.floating }?.frameView) },
-                savedRect = { prefs.mapFloatRect }, keepRect = { prefs.mapFloatRect = it },
-                onTouched = { floatWeb?.front(false); floatMap?.front(true); webInFront = false }).also { it.open() }
-            panels[Card.MAP] = mapHole
-        } else if (!want && floatMap != null) {
-            dropMapApp()
-            floatMap?.close(); floatMap = null
-            prefs.mapFloating = false
-            (mapHole.parent as? android.view.ViewGroup)?.removeView(mapHole)
-            panels[Card.MAP] = b.mapCard
-        }
-    }
-
-    /** Double tap on the map card: a window over home, as the web app; its place shows its other cards meanwhile. */
-    private fun detachMap() {
-        if (currentPage != Dock.Page.HOME) { pendingDetachMap = true; return }
-        pendingDetachMap = false
-        val fw = floatMap ?: return
-        if (fw.floating || CardsEditor.isOpen(this)) return
-        setMapFullscreen(false)
-        setAwake(null)
-        prefs.mapFloating = true
-        fw.setFloating(true)
-        floatWeb?.front(false); fw.front(true); webInFront = false
-        applySlots()
-        syncMapPan()
-        cardShown(Card.MAP, true)
-    }
-
-    /** Back in its card; its window's place is kept. */
-    private fun attachMap() {
-        val fw = floatMap ?: return
-        if (!fw.floating) return
-        prefs.mapFloating = false
-        fw.setFloating(false)
-        fw.front(false)
-        syncMapPan()
-        HomeSlots.load(prefs, slotLayout, unavailable()).slotOf(Card.MAP)?.let { HomeSlots.setCurrent(prefs, slotLayout, it, Card.MAP) }
-        applySlots()
-    }
-
-    /**
-     * Long press on the map card (#98), as on the web app: Back (to the app shown), Move / resize when detached
-     * ([onMove]), then what it shows: the OpenStreetMap map or one of the last 3 apps chosen, the one shown ticked
-     * (touched again: it starts again), and Other app…, the edit mode's app picker.
-     */
-    private fun mapMenu(onMove: (() -> Unit)?) {
-        val cn = prefs.mapApp?.let { android.content.ComponentName.unflattenFromString(it) }
-        fun changed() { if (mapDetached) applyMapApp(true) else refreshMap() }
-        fun use(target: android.content.ComponentName?) {
-            app.mg4dash.system.Log.i("MapApp", "menu: ${target?.packageName ?: "OpenStreetMap"}")
-            prefs.mapApp = target?.flattenToString(); changed()
-        }
-        val rows = mutableListOf<app.mg4dash.ui.CardMenu.Row>()
-        val view = mapAppView
-        if (cn != null && view != null) rows += app.mg4dash.ui.CardMenu.Row("←", getString(R.string.wc_web_back), null, false) {
-            app.mg4dash.ui.EmbeddedApp.back(view)
-        }
-        if (onMove != null) rows += app.mg4dash.ui.CardMenu.Row("✥", getString(R.string.wc_web_move), null, false) { onMove() }
-        rows += app.mg4dash.ui.CardMenu.Row(if (cn == null) "◉" else "○", getString(R.string.map_app_osm), null, cn == null, settings = { mapOptions() }) {
-            if (cn == null) mapCard.recenter(LocationRepo.location.value) else use(null)
-        }
-        prefs.mapAppsRecent.mapNotNull { android.content.ComponentName.unflattenFromString(it) }.filter { mapAppInstalled(it) }.forEach { c ->
-            val on = c == cn
-            rows += app.mg4dash.ui.CardMenu.Row(if (on) "◉" else "○", app.mg4dash.shortcuts.Shortcuts.appLabel(this, c), null, on) {
-                if (on) { app.mg4dash.system.Log.i("MapApp", "menu: ${c.packageName} again"); rebuildMapApp() } else use(c)
-            }
-        }
-        rows += app.mg4dash.ui.CardMenu.Row("＋", getString(R.string.wc_other_app), null, false) {
-            app.mg4dash.shortcuts.Shortcuts.pickApp(this, getString(R.string.map_app_pick), getString(R.string.map_app_osm)) { picked -> use(picked) }
-        }
-        app.mg4dash.ui.CardMenu.show(this, rows, getString(Card.MAP.label))
-    }
-
-    /** App embedded in the map widget (#41, trial) and its component. */
-    private var mapAppView: android.view.ViewGroup? = null
-    private var mapAppCn: android.content.ComponentName? = null
-
-    /** If the map's app came in front of the home screen (on the main screen), bring home back in front. */
-    private fun reclaimFromApp(pkg: String) {
-        try {
-            val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
-            @Suppress("DEPRECATION")
-            val top = am.getRunningTasks(1).firstOrNull() ?: return
-            if (top.topActivity?.packageName == pkg && top.id != taskId) {
-                am.moveTaskToFront(taskId, 0)
-                app.mg4dash.system.Log.i("MapApp", "$pkg came in front of home: home brought back to front")
-            }
-        } catch (e: Throwable) { app.mg4dash.system.Log.w("MapApp", "reclaim: ${e.message}") }
-    }
-
-    /** One finger in from the left or right edge: the phone's projection (MG4Link). */
-    private val edgeSwipe by lazy { app.mg4dash.ui.EdgeSwipe(this) }
-
-    /**
-     * Pinch on the home screen: edit mode of the cards (#97), except where the pinch zooms: the map,
-     * and an app or a web page, wherever they are.
-     */
-    private val pinchToEdit by lazy {
-        app.mg4dash.ui.PinchToEdit(this, excluded = { x, y ->
-            frames.values.any { f ->
-                val zooms = f.shown == Card.MAP || f.shown == Card.WEB
-                val at = IntArray(2).also { f.box.getLocationInWindow(it) }
-                zooms && x >= at[0] && x < at[0] + f.box.width && y >= at[1] && y < at[1] + f.box.height
-            }
-        }) { editCards() }
-    }
+    internal var webCard: app.mg4dash.ui.WebCard? = null
+    internal var floatWeb: app.mg4dash.ui.FloatWindow? = null
+    internal var floatMap: app.mg4dash.ui.FloatWindow? = null
+    @Suppress("unused") private fun getMapHole(): View = floatHost.mapHole
+    internal fun showWebPage() = floatHost.showWebPage()
+    fun detachWeb() = floatHost.detachWeb()
+    fun attachWeb() = floatHost.attachWeb()
+    fun detachMap() = floatHost.detachMap()
+    fun attachMap() = floatHost.attachMap()
+    fun mapMenu(onMove: (() -> Unit)?) = floatHost.mapMenu(onMove)
 
     /** Edit mode of the cards (#97): what each place of this layout shows. */
     fun editCards() {
@@ -1845,212 +928,37 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             name = { prefs.mapApp?.let { android.content.ComponentName.unflattenFromString(it) }?.let { app.mg4dash.shortcuts.Shortcuts.appLabel(this, it) } ?: getString(R.string.map_app_osm) },
             pick = { done -> app.mg4dash.shortcuts.Shortcuts.pickApp(this, getString(R.string.map_app_pick), getString(R.string.map_app_osm)) { cn ->
                 prefs.mapApp = cn?.flattenToString(); done() } })
-        // The connection bar's place, when the icons are on
         val conn = if (!prefs.connectionIcons) null else CardsEditor.Connections(
             host = { HomeSlots.connectionsChoice(prefs, slotLayout).let { ch -> if (ch == HomeSlots.CONN_NONE) null else HomeSlots.connectionsSlot(ch, HomeSlots.load(prefs, slotLayout, unavailable())) } },
             set = { HomeSlots.setConnectionsChoice(prefs, slotLayout, it ?: HomeSlots.CONN_NONE) })
         CardsEditor.show(this, slotLayout, frames.values.map { CardsEditor.Target(it.slot, it.box) }, unavailable(), dockView(), mapApp, conn) { applySlots() }
     }
 
-    /** The bar (at the bottom, or the vertical one): the edit mode puts its buttons there. */
-    private fun dockView(): View? {
+    internal fun dockView(): View? {
         if (!Dock.vertical(this)) return b.dock
         val root = b.root as android.view.ViewGroup
         fun holds(v: View): Boolean { var p: android.view.ViewParent? = columnsRow; while (p != null) { if (p === v) return true; p = p.parent }; return false }
         return (0 until root.childCount).map { root.getChildAt(it) }.firstOrNull { !holds(it) }
     }
 
-    /** A touch outside the page or app awake put it at rest: the rest of that gesture goes nowhere (#98). */
-    private var restingTouch = false
+    internal fun panelOver(): Boolean = touchCoordinator.panelOver()
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean =
+        touchCoordinator.dispatchTouchEvent(ev) { super.dispatchTouchEvent(it) }
 
-    /**
-     * A touch anywhere outside the web page or the app awake (in its card, or its window over home) puts it at rest at
-     * once (#98), instead of waiting for the time set. That touch does nothing else: what is under it is not pressed,
-     * as a first tap outside a menu closes it. Not while typing in the page (its keyboard is outside it).
-     */
-    private fun outsideRest(ev: android.view.MotionEvent): Boolean {
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-            restingTouch = false
-            if (webCard?.typing == true) return false
-            val awakeWindows = listOfNotNull(floatWeb, floatMap).filter { it.floating && it.awake && !it.moving }
-            val windows = awakeWindows.filterNot { it.holds(ev) }
-            val docked = awake?.takeIf { !inBox(it, ev) }
-            if (windows.isEmpty() && docked == null) return false
-            windows.forEach { it.rest() }
-            if (docked != null) setAwake(null)
-            app.mg4dash.system.Log.i("Rest", "touch outside: at rest")
-            // On the other page or app awake: that touch is its own, it goes on to it
-            restingTouch = awakeWindows.none { it.holds(ev) } && awake?.let { inBox(it, ev) } != true
-        }
-        if (!restingTouch) return false
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_UP || ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL) restingTouch = false
-        return true
-    }
+    // ── Power & consumption card state ───────────────────────────────────────
 
-    /** The gesture started on a window over home, or while one is moved: not for the cards under it. */
-    private var onWindow = false
-
-    /**
-     * A panel over the whole of home (Keep the climate on, an alert, the update prompt): its touches are its own (#26:
-     * home took the taps on its buttons over the map and web app cards as touches on those cards, by position, before
-     * the panel had them). The views marked [R.id.home_panel] over home's layout (not the map's and web app's windows).
-     */
-    internal fun panelOver(): Boolean {
-        val content = findViewById<android.view.ViewGroup>(android.R.id.content) ?: return false
-        // The Simple home has no card binding (25/11: every touch with a menu open crashed it)
-        val home: View? = if (simpleMode) simple?.root else b.root
-        for (i in content.childCount - 1 downTo 0) {
-            val v = content.getChildAt(i)
-            if (v === home) return false
-            if (v.visibility == View.VISIBLE && v.getTag(R.id.home_panel) == true) return true
-        }
-        return false
-    }
-
-    /** The gesture started on a panel laid on the window itself, over home's layout: that panel's until its end. */
-    private var onWindowPanel = false
-
-    /**
-     * A visible panel laid on the window itself (the call banner, the chrono's full screen) under this touch: over the
-     * map and web app cards, home took its first tap as a touch on the card. Marked [R.id.home_panel] as the others.
-     */
-    private fun windowPanelAt(ev: android.view.MotionEvent): Boolean {
-        val decor = window.decorView as? android.view.ViewGroup ?: return false
-        for (i in 0 until decor.childCount) {
-            val v = decor.getChildAt(i)
-            if (v.visibility == View.VISIBLE && v.getTag(R.id.home_panel) == true &&
-                ev.x >= v.x && ev.x < v.x + v.width && ev.y >= v.y && ev.y < v.y + v.height) return true
-        }
-        return false
-    }
-
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        app.mg4dash.system.StartPage.homeTouched()
-        if (currentPage != Dock.Page.HOME) {
-            if (edgeSwipe.onTouch(ev, window.decorView.width) { super.dispatchTouchEvent(it) }) return true
-            return super.dispatchTouchEvent(ev)
-        }
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) onWindowPanel = windowPanelAt(ev)
-        if (onWindowPanel || panelOver() || app.mg4dash.ui.ShortcutsPanel.covers(this)) {
-            // The card gestures under it end there
-            if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { pressFrame = null; handler.removeCallbacks(longPressed); restFrame = null }
-            return super.dispatchTouchEvent(ev)
-        }
-        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN)
-            onWindow = listOfNotNull(floatWeb, floatMap).any { it.floating && (it.moving || it.holds(ev)) }
-        if (!app.mg4dash.ui.CardsEditor.isOpen(this) && outsideRest(ev)) return true
-        // The windows over home (web app, map): at rest their gestures, awake straight to their page; the front one first
-        if (!app.mg4dash.ui.CardsEditor.isOpen(this)) {
-            for (fw in if (webInFront) listOfNotNull(floatWeb, floatMap) else listOfNotNull(floatMap, floatWeb)) {
-                if (fw.onTouch(ev)) return true
-                if (fw.through) return super.dispatchTouchEvent(ev)
-            }
-        }
-        if (edgeSwipe.onTouch(ev, window.decorView.width) { super.dispatchTouchEvent(it) }) return true
-        if (!simpleMode && !app.mg4dash.ui.CardsEditor.isOpen(this) && pinchToEdit.onTouch(ev) { super.dispatchTouchEvent(it) }) return true
-        // A window over home moved (its OK) or touched: the card at rest under it takes none of that gesture
-        if (onWindow) return super.dispatchTouchEvent(ev)
-        if (!app.mg4dash.ui.CardsEditor.isOpen(this) && longPress(ev)) return true
-        if (!app.mg4dash.ui.CardsEditor.isOpen(this) && restTouch(ev)) return true
-        return super.dispatchTouchEvent(ev)
-    }
-
-    /**
-     * Chosen app that does not fit in the map (Camera…): it closes at once or never
-     * starts, and the map stayed black (#66). 6 s after launch, with no task of this app, go
-     * back to the OpenStreetMap map.
-     */
-    private fun checkMapAppAlive(cn: android.content.ComponentName) {
-        b.mapCard.postDelayed({
-            if (mapAppCn != cn || mapAppView?.isAttachedToWindow != true) return@postDelayed
-            val alive = try {
-                @Suppress("DEPRECATION")
-                (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getRunningTasks(50)
-                    .any { it.baseActivity?.packageName == cn.packageName || it.topActivity?.packageName == cn.packageName }
-            } catch (_: Throwable) { true }
-            if (!alive) {
-                app.mg4dash.system.Log.i("MapApp", "${cn.packageName} not running in the map card: back to the map")
-                app.mg4dash.ui.Toasts.show(this, R.string.map_app_failed, long = true)
-                prefs.mapApp = null
-                refreshMap()
-            }
-        }, 6_000)
-    }
-
-    /** Map app still installed? (uninstalled, the map stayed black with no long press, #54) */
-    private fun mapAppInstalled(cn: android.content.ComponentName): Boolean =
-        try { packageManager.getActivityInfo(cn, 0); true } catch (_: Exception) { false }
-
-    private fun applyMapApp(show: Boolean) {
-        var cn = prefs.mapApp?.let { android.content.ComponentName.unflattenFromString(it) }
-        if (cn != null && !mapAppInstalled(cn)) {
-            app.mg4dash.system.Log.i("MapApp", "${cn.packageName} uninstalled: back to the map")
-            app.mg4dash.ui.Toasts.show(this, R.string.map_app_unavailable, long = true)
-            prefs.mapApp = null; cn = null
-        }
-        if (cn != mapAppCn) {
-            mapAppView?.let { b.mapCard.removeView(it) }
-            mapAppView = null; mapAppCn = null
-        }
-        app.mg4dash.ui.EmbeddedApp.immersive(this, cn?.packageName)
-        if (cn == null) { pendingRebuildMapApp = false; frameOf(Card.MAP)?.let { updateToggle(it) }; return }
-        if (mapAppView == null) {
-            // Brought back to the map's size only a few seconds after the actual launch
-            // (at car start, the virtual display sometimes takes more than 10 s to be ready)
-            var created: View? = null
-            val relaunches = relaunchOnResize(cn.packageName)
-            val v = app.mg4dash.ui.EmbeddedApp.create(this, cn) {
-                if (!relaunches) created?.let { av -> av.postDelayed({ if (av.isAttachedToWindow) av.layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1) }, 5000) }
-                checkMapAppAlive(cn)
-            }
-            if (v == null) {
-                app.mg4dash.ui.Toasts.show(this, R.string.map_app_unavailable, long = true)
-                prefs.mapApp = null; return
-            }
-            // Above the map and its buttons, under the switch button
-            // Created first at screen width (then brought back to the map): Android sets the size of
-            // the app's surface from its virtual display at creation; created at the size
-            // of the map, the app then stayed cut off on the right in full screen
-            val screenW = resources.displayMetrics.widthPixels
-            b.mapCard.addView(v, android.widget.FrameLayout.LayoutParams(if (relaunches) -1 else screenW, -1))
-            created = v
-            mapAppView = v; mapAppCn = cn
-            // Home rebuilt (day / night theme…): the old virtual display disappears and Android
-            // brings the app to the foreground, in full screen. Take back control: the new map
-            // can then get it back.
-            for (delay in longArrayOf(800, 1800, 3000, 4500)) v.postDelayed({ reclaimFromApp(cn.packageName) }, delay)
-        }
-        mapAppView?.visibility = if (show) View.VISIBLE else View.GONE
-        // Its SurfaceView too (30/11): on Android 9 it follows only its own visibility, so the hidden app's surface came
-        // through the card shown at the same place (the Android Auto card); the app keeps running on its virtual display
-        mapAppView?.let { app.mg4dash.ui.EmbeddedApp.surfaceShown(it, show && currentPage == Dock.Page.HOME) }
-        // At rest, the swipes over an embedded app change card (#44)
-        frameOf(Card.MAP)?.let { updateToggle(it) }
-    }
-
-    // Trip energy, live power and phone cards (a touch: the next card of their place)
     internal var powerBuilt = false
     internal var powerValue: TextView? = null
     internal var powerLabel: TextView? = null
     internal var powerAvg: TextView? = null
     internal var powerBar: app.mg4dash.ui.PowerBar? = null
     internal var powerFx: app.mg4dash.ui.PowerFx? = null
-    private var xpowerHits = 0
-
-    // Full power while the Power card is not shown: shown in its place for the time of the
-    // animation and peak, then back to the card shown before (Full and Map layouts).
     internal var fxBoost = false
     internal var boostFrame: SlotFrame? = null
     internal var fxHost: View? = null
-
-    /** Energy since start, split as on the Energy page (MG4Dash measurements). */
     internal var tripShown: String? = null
-
     internal var powerExtra: TextView? = null
 
-    // ── Consumption of the power card (#29) ──────────────────────────────────
-
-    /** Where the power card's kWh/100 comes from; the range is computed with it, except the car's own. */
     internal enum class ConsSource(val icon: Int, val label: Int) {
         CHARGE(R.drawable.ic_cons_charge, R.string.en_since_charge),
         TRIP(R.drawable.ic_cons_trip, R.string.en_trip),
@@ -2059,161 +967,28 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     }
 
     internal val consSource get() = ConsSource.entries.getOrElse(prefs.consSource) { ConsSource.TRIP }
-
-    /** The car's recent consumption (kWh/100 km), read with the power. */
     @Volatile internal var carCons: Float? = if (BuildConfig.MOCK) 15.6f else null
-
-    /** Shown values (#29): read again every 10 s, the car's (SAIC) at once; a value appearing shows at once. */
     internal val consShown = HashMap<ConsSource, Pair<Long, Float?>>()
-
-    /** When each shown value last changed (#29), for [app.mg4dash.energy.ConsHold.MAX_HOLD_MS]. */
     internal val consSince = HashMap<ConsSource, Long>()
-
     internal var sohAt = 0L
     internal var sohPercent: Float? = null
-
     internal val consIcons = HashMap<Int, android.graphics.drawable.Drawable>()
-
     internal var consPill: TextView? = null
-
-    /** Lowest voltage and highest current of the trip (#29), reset at each start. */
-    private var minVolts: Float? = if (BuildConfig.MOCK) 325f else null
-    private var maxAmps: Float? = if (BuildConfig.MOCK) 150.6f else null
-    private var minMaxTrip = -1
-    /** Highest charge current since plugging in (#29), shown instead of the highest drawn while charging. */
-    private var maxChargeAmps: Float? = null
-    private var wasCharging = false
-
-    /** The instant consumption's last seconds (#224). */
-    private val instantCons = app.mg4dash.energy.InstantCons()
-
-    /** Battery power (voltage × current): positive = drawn, negative = recovered. */
-    private suspend fun updatePower() {
-        if (simpleMode) return
-        var volts: Float? = null; var amps: Float? = null
-        val kw = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val v = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.BMS_PACK_VOL)
-            val i = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.BMS_PACK_CRNT)
-            volts = v?.takeIf { it in 100f..900f }; amps = i
-            if (cardPower) {
-                carCons = app.mg4dash.car.CarProps.getFloat(app.mg4dash.car.CarProps.ELEC_CSUMP_PERKM)?.takeIf { it in 3f..60f }
-                app.mg4dash.energy.ChargeSpeed.updateCarCons(carCons)
-            }
-            if (v != null && i != null && v in 100f..900f) v * i / 1000f else null
-        }
-        val plugged = VehicleState.isCharging(CarBridge.state.value.chargeStatus)
-        // XPower: the car does not give its version; two measurements in a row above 350 hp give it away
-        // Only while driving and not charging: an aberrant reading when stopped or charging (old
-        // firmwares, issue #28) must not make the car pass for an XPower
-        val rolling = (CarBridge.state.value.speedKmh ?: 0f) > 5f && !VehicleState.isPlugged(CarBridge.state.value.chargeStatus)
-        xpowerHits = if (rolling && !plugged && kw != null && kw >= app.mg4dash.ui.PowerBar.XPOWER_DETECT_KW && kw < 400f) xpowerHits + 1 else 0
-        if (xpowerHits >= 2 && !prefs.xpower) {
-            prefs.xpower = true
-            app.mg4dash.system.Log.i("Power", "MG4 XPower detected (${kw} kW): max 320 kW, animation at 80 %")
-            powerBar?.let { val keep = it.maxDrawKw; it.configureFor(prefs.batteryModel, true); it.maxDrawKw = maxOf(keep, it.maxDrawKw) }
-        }
-        if (!cardPower && !isShown(Card.POWER)) {
-            val peak = app.mg4dash.ui.PowerBar.peakFor(prefs.batteryModel, prefs.xpower)
-            if (prefs.powerFxSet.isEmpty() || plugged || kw == null || kw < peak * 0.8f) return
-            if (app.mg4dash.chrono.ChronoEngine.busy || app.mg4dash.chrono.ChronoScreen.showing) return
-            startBoost()
-            if (!isShown(Card.POWER)) return
-        }
-        val regen = kw != null && kw < -0.05f && !plugged
-        // Instant consumption instead of the power, when chosen (#224): above 10 km/h only, the power below
-        val cons = if (!prefs.instantCons || plugged) { instantCons.clear(); null }
-            else instantCons.add(android.os.SystemClock.elapsedRealtime(), kw, app.mg4dash.energy.InstantCons.speedNow())
-        val shown = cons?.let { app.mg4dash.energy.InstantCons.text(it, app.mg4dash.system.Units.miles(this)) }
-            ?: kw?.let { String.format(Locale.getDefault(), "%.1f kW", kotlin.math.abs(it)) }
-        powerValue?.put(shown?.let { if (cardPower) scaleUnit(it) else it } ?: "—")
-        powerValue?.setTextColor(color(if (regen) R.color.accent_energy else R.color.text_value))
-        powerLabel?.put(getString(when { plugged -> R.string.sw_charging; cons != null -> R.string.sw_instant; regen -> R.string.sw_recovering; else -> R.string.sw_drawn }))
-        powerBar?.kw = if (plugged) 0f else kw ?: 0f
-        val bar = powerBar; val under = powerExtra
-        if (bar != null && under != null) powerFx?.let { fx ->
-            // Random: new draw as long as nothing plays, kept during the animation
-            if (!fx.isActive) fx.style = app.mg4dash.ui.PowerFx.pick(prefs.powerFxSet)
-            // Across the screen: the rocket arrives from the left edge, lightning and flames cover the home screen
-            val wide = fx.style != app.mg4dash.ui.PowerFx.NONE
-            val host: View = if (wide) window.decorView else if (cardPower) b.energyCard else panels[Card.POWER] ?: b.root
-            if (fxHost !== host) {
-                fxHost?.overlay?.remove(fx)
-                host.overlay.add(fx); fxHost = host
-                fx.corner = if (wide) 0f else app.mg4dash.ui.FadeOutline.radius(this)
-                fx.attach(host, bar, under)
-                fx.shake = b.root
-            }
-            // The chrono's run: no power animation over it (0 kW: nothing starts)
-            val chrono = app.mg4dash.chrono.ChronoEngine.busy || app.mg4dash.chrono.ChronoScreen.showing
-            fx.update(if (plugged || chrono) 0f else kw ?: 0f, bar.peakKw * 0.8f, bar.peakKw)
-        }
-        val avg = app.mg4dash.energy.EnergyMonitor.sinceStart.value.per100
-        if (cardPower) putPowerCons()
-        else powerAvg?.put(avg?.let { "${app.mg4dash.system.Units.consText(this, it)} ${if (app.mg4dash.system.Units.miles(this)) "mi/kWh" else "kWh/100"}" } ?: "—")
-        if (cardPower) powerExtra?.let { tv ->
-            val trip = app.mg4dash.energy.EnergyMonitor.tripSeq
-            if (trip != minMaxTrip) { if (minMaxTrip >= 0) { minVolts = null; maxAmps = null }; minMaxTrip = trip }
-            volts?.let { v -> minVolts = minOf(minVolts ?: v, v) }
-            amps?.let { a -> if (a > 0f) maxAmps = maxOf(maxAmps ?: a, a) }
-            if (plugged && !wasCharging) maxChargeAmps = null
-            wasCharging = plugged
-            amps?.let { a -> if (plugged && a < 0f) maxChargeAmps = maxOf(maxChargeAmps ?: -a, -a) }
-            val shownMax = if (plugged) maxChargeAmps else maxAmps
-            // One line: voltage · lowest voltage | current · highest current (lowest and highest slightly dimmed, #29)
-            val dim = color(R.color.text_sub)
-            fun line(now: CharSequence?, extreme: String?): CharSequence = android.text.SpannableStringBuilder().apply {
-                append(now ?: "—")
-                extreme?.let { val st = length; append(" $it"); setSpan(android.text.style.ForegroundColorSpan(dim), st, length, 0)
-                    setSpan(android.text.style.RelativeSizeSpan(0.7f), st + it.lastIndexOf(' ') + 2, length, 0) }
-            }
-            // V and A units at half size, like kW and kWh/100 (#29)
-            fun half(t: String): android.text.SpannableString = android.text.SpannableString(t).apply {
-                setSpan(android.text.style.RelativeSizeSpan(0.7f), t.lastIndexOf(' ') + 1, t.length, 0)
-            }
-            val ampsTxt = amps?.let { a ->
-                half(String.format(Locale.getDefault(), "%.1f A", kotlin.math.abs(a))).apply {
-                    if (a < -0.5f) setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_energy)), 0, length, 0)
-                }
-            }
-            tv.put(android.text.SpannableStringBuilder()
-                .append(line(volts?.let { half(String.format(Locale.getDefault(), "%.0f V", it)) }, minVolts?.let { String.format(Locale.getDefault(), "%.0f min", it) }))
-                .append(android.text.SpannableString("   |   ").apply { setSpan(android.text.style.ForegroundColorSpan(color(R.color.text_disabled)), 0, length, 0) })
-                .append(ampsTxt ?: "—").append(shownMax?.let { m ->
-                    android.text.SpannableString(String.format(Locale.getDefault(), " %.1f max", m)).apply { setSpan(android.text.style.ForegroundColorSpan(dim), 0, length, 0); setSpan(android.text.style.RelativeSizeSpan(0.7f), length - 3, length, 0) }
-                } ?: ""))
-        } else powerExtra?.let { tv ->
-            val parts = mutableListOf<CharSequence>()
-            volts?.let { parts.add(String.format(Locale.getDefault(), "%.0f V", it)) }
-            amps?.let { a ->
-                val txt = String.format(Locale.getDefault(), "%.1f A", kotlin.math.abs(a))
-                parts.add(if (a < -0.5f) android.text.SpannableString(txt).apply {
-                    setSpan(android.text.style.ForegroundColorSpan(color(R.color.accent_energy)), 0, txt.length, 0)
-                } else txt)
-            }
-            tv.put(android.text.TextUtils.join(if (cardPower) " · " else "   ·   ", parts))
-        }
-    }
 
     // ── Watching the data sources ────────────────────────────────────────────
 
-    /** The look changed (day / night, a profile): this screen built again, unless a window is open over it. True if so. */
     private fun followLook(): Boolean {
-        if (isFinishing || app.mg4dash.ui.Themes.signature(this) == themeSig || app.mg4dash.ui.Themes.changing || app.mg4dash.ui.Themes.popupOpen(this)) return false
-        // A panel drawn in home's own window (climate hold, an alert, the tutorial, the shortcuts menu) would go with it
+        val spec = buildSpec ?: return false
+        if (isFinishing || app.mg4dash.ui.Themes.signature(this) == spec.themeSig || app.mg4dash.ui.Themes.changing || app.mg4dash.ui.Themes.popupOpen(this)) return false
         if (panelOver() || app.mg4dash.ui.ShortcutsPanel.covers(this)) return false
         app.mg4dash.ui.Themes.publish(this)
-        // A profile switch goes straight to the new layout; a theme change (day / night) keeps its fade
-        if (app.mg4dash.system.Profiles.generation(this) != builtGeneration) recreate() else app.mg4dash.ui.Themes.recreateSmooth(this)
+        if (app.mg4dash.system.Profiles.generation(this) != spec.generation) recreate() else app.mg4dash.ui.Themes.recreateSmooth(this)
         return true
     }
 
-    /** Day / night followed while home is in sight, whichever home it is (Standard or Simple). */
     private fun followTheme() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Startup (#64): home is built with the last known theme; as soon as the car answers, the lights state is
-                // read and the theme changed at once, without waiting for the 5 s loop. Never at once: coming back to home
-                // is onResume's, and each request builds the screen again
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 do delay(100) while (!app.mg4dash.car.CarProps.ready && android.os.SystemClock.elapsedRealtime() - t0 < 15_000)
                 while (!isFinishing && !followLook()) delay(5_000)
@@ -2228,32 +1003,27 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
                 launch {
                     var shown: VehicleState? = null
                     CarBridge.state.collect { s ->
-                        // Speed and odometer keep changing while driving, and these cards do not show them
                         val quiet = s.copy(speedKmh = null, odometerKm = null)
-                        if (quiet != shown) { shown = quiet; renderClimate(s); renderEnergy(s, ConsumptionEstimator.average.value); stackAuto(s) }
+                        if (quiet != shown) { shown = quiet; renderClimate(s); energyPresenter.renderEnergy(s, ConsumptionEstimator.average.value); stackAuto(s) }
                     }
                 }
-                // The temperature inside: read only while the climate card is in sight, and only if a source was chosen (#251)
                 launch {
                     climateShown.collectLatest { on ->
                         if (on) app.mg4dash.climate.CabinTemp.follow(this@MainActivity) { insideText = it; renderClimate(CarBridge.state.value) }
                     }
                 }
-                launch { ConsumptionEstimator.average.collect { renderEnergy(CarBridge.state.value, it) } }
-                launch { app.mg4dash.energy.ChargeLog.live.collect { renderCharge() } }
-                // The card contract's cards: shown while home is in sight, stopped when it goes
+                launch { ConsumptionEstimator.average.collect { energyPresenter.renderEnergy(CarBridge.state.value, it) } }
+                launch { app.mg4dash.energy.ChargeLog.live.collect { energyPresenter.renderCharge() } }
                 launch {
                     try { homeCards.forEach { (c, h) -> if (h.pausesWithHome && isShown(c)) h.shown(true) }; kotlinx.coroutines.awaitCancellation() }
                     finally { homeCards.values.forEach { if (it.pausesWithHome) it.shown(false) } }
                 }
-                // Driving choices (#38): one the car did not take is said, discreetly
                 launch { CarBridge.driveRefused.collect { app.mg4dash.ui.Toasts.show(this@MainActivity, R.string.dv_not_confirmed) } }
                 launch { MediaHub.now.collect { renderMedia(it) } }
                 launch { mediaLyrics?.follow() }
                 launch { LocationRepo.location.collect { renderLocation(it, CarBridge.state.value) } }
-                // DiAuto guidance: banner on the map (not on the shortcuts)
                 launch { app.mg4dash.map.NavRepo.nav.collect { n -> navBanner?.show(app.mg4dash.ui.NavBanner.shown(n, isShown(Card.MAP), prefs.mapGuidance)) } }
-                if (!simpleMode) launch { while (true) { updatePower(); delay(1_000) } }
+                if (!simpleMode) launch { while (true) { powerSampler.updatePower(); delay(1_000) } }
                 launch {
                     while (true) {
                         if (isFinishing) return@launch
@@ -2269,16 +1039,9 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         }
     }
 
-    // ── Startup: let the SAIC launcher register its interface ────────────────
-
-    /**
-     * The SAIC launcher's service (camera, audio sources, SystemUI commands) only receives
-     * its callback interface once its home screen is created. Once per car
-     * start, it is therefore opened briefly, then we come back here.
-     */
     private fun warmUpStockLauncherIfNeeded() {
         if (BuildConfig.MOCK) return
-        if (!HomeSwitcher.isStockEnabled(this)) return   // SAIC home disabled (replaced by MG4Dash)
+        if (!HomeSwitcher.isStockEnabled(this)) return
         val bootCount = try { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT) } catch (_: Exception) { -1 }
         val sp = prefs.raw
         if (bootCount >= 0 && sp.getInt("warmup_boot", -2) == bootCount) return
@@ -2286,7 +1049,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         Log.i("Boot", "briefly opening the SAIC launcher (boot #$bootCount)")
         try {
             startActivity(Intent(Intent.ACTION_MAIN).setComponent(HomeSwitcher.STOCK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            // Separate Handler: the activity's one is emptied in onPause, which happens right here.
             Handler(Looper.getMainLooper()).postDelayed({
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
             }, 1500)
@@ -2330,17 +1092,13 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             activity.startActivity(Intent(activity, target))
         }
 
-        /** What waits for a touch before taking the touches: the web app, an app and the map (14/11). */
         internal fun restsUntilTouched(shown: Card?, direct: Boolean = false) = !direct && (shown == Card.WEB || shown == Card.MAP)
         private const val KEY_MAP_FULL = "map_full"
         private const val KEY_PAGE = "inline_page"
         private const val ACTION_OPEN_RADIO = "app.mg4dash.ACTION_OPEN_RADIO"
-        /** Width of the consumption's logo, in text sizes: before the kWh/100, before the km (#29). */
         internal const val CONS_ICON = 0.8f
         internal const val RANGE_ICON = 0.66f
-        /** The card's kWh/100 read again every 10 s, as the owner of #29 asked: steady while driving. */
         internal const val CONS_REFRESH_MS = 10_000L
-        /** Map full screen to restore after a recreation (in addition to the saved state). */
         var mapFullOnRecreate = false
     }
 }

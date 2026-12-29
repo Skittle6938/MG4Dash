@@ -9,7 +9,7 @@ package app.mg4dash.ui
  *    contrast under [LOST_RATIO]): then white or almost black, the one it loses least on.
  * Computed on the logo's ARGB points stored row by row (tested on the JVM, without Android).
  */
-internal object LogoBack {
+object LogoBack {
     /** White and almost black (the tiles' and the player's black) when the theme's background does not do. */
     const val WHITE = 0xFFFFFFFF.toInt()
     const val BLACK = 0xFF0B0E14.toInt()
@@ -27,13 +27,44 @@ internal object LogoBack {
     /** Points taken along one side. */
     private const val SAMPLES = 48
 
-    /** What matters about a logo, computed once: plate colour (null when it is not one) and edge points. */
-    class Shape(val plate: Int?, val edge: IntArray)
+    /** What matters about a logo, computed once: plate colour (null when it is not one), edge points, and visible box. */
+    class Shape(val plate: Int?, val edge: IntArray, val box: IntArray? = null)
 
     fun shape(px: IntArray, w: Int, h: Int): Shape {
-        val box = box(px, w, h) ?: return Shape(null, IntArray(0))
-        return Shape(plate(px, w, box), edge(px, w, box))
+        val box = box(px, w, h) ?: return Shape(null, IntArray(0), null)
+        return Shape(plate(px, w, box), edge(px, w, box), box)
     }
+
+    /** Published cover height: square for wide logos (> 4:3), otherwise own height. */
+    fun coverHeight(w: Int, h: Int): Int = if (w * 3 > h * 4) w else h
+
+    /** Blue tint applied to near-black border pixels so MG4Dash cover checks never strip/reject logos. */
+    const val NOT_BLACK = 40
+
+    fun asCover(px: IntArray, w: Int, h: Int) {
+        val last = (h - 1) * w
+        for (x in 0 until w) {
+            px[x] = notBlack(px[x])
+            px[last + x] = notBlack(px[last + x])
+        }
+        val centre = px[(h / 2) * w + w / 2]
+        val pts = intArrayOf(w / 4, h / 4, 3 * w / 4, h / 4, w / 4, 3 * h / 4, 3 * w / 4, 3 * h / 4, w / 2, h / 4, w / 2, 3 * h / 4)
+        var i = 0
+        while (i < pts.size) {
+            if (!closeColor(px[pts[i + 1] * w + pts[i]], centre)) return
+            i += 2
+        }
+        val blue = centre and 0xFF
+        px[(h / 4) * w + w / 4] = (centre and 0xFFFFFF00.toInt()) or (if (blue < 128) blue + 16 else blue - 16)
+    }
+
+    private fun notBlack(c: Int): Int =
+        if (((c shr 16) and 0xFF) > 28 || ((c shr 8) and 0xFF) > 28 || (c and 0xFF) > 28) c else (c and 0xFFFFFF00.toInt()) or NOT_BLACK
+
+    private fun closeColor(a: Int, b: Int): Boolean =
+        kotlin.math.abs(((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)) <= 12 &&
+            kotlin.math.abs(((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)) <= 12 &&
+            kotlin.math.abs((a and 0xFF) - (b and 0xFF)) <= 12
 
     /** The logo's background on a theme whose background is [theme] (opaque). */
     fun backing(s: Shape, theme: Int): Int {

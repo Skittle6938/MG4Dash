@@ -115,9 +115,15 @@ object Overpass {
     const val PAUSE_MS = 30_000L
     private val noAnswer = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val skippedUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Explicit rate-limit marker (HTTP 429/406) so decaying circuit-breaker skips are never misclassified as 429 pauses. */
+    private val rateLimited = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    /** [server] answered (whatever its HTTP code): it counts again. */
-    fun answered(server: String) { noAnswer.remove(server); strikes.remove(server); if ((skippedUntil[server] ?: 0L) - System.currentTimeMillis() > PAUSE_MS) skippedUntil.remove(server) }
+    /** [server] answered (whatever its HTTP code): it counts again unless actively 429 rate-limited. */
+    fun answered(server: String) {
+        noAnswer.remove(server)
+        strikes.remove(server)
+        if (server !in rateLimited) skippedUntil.remove(server)
+    }
 
     /** [server] gave no answer (a timeout, a failed connection): left out for a while after [SKIP_AFTER] in a row. */
     fun noAnswer(server: String, now: Long = System.currentTimeMillis()) {
@@ -126,6 +132,7 @@ object Overpass {
         if (n >= SKIP_AFTER) {
             val s = strikes[server] ?: 0
             skippedUntil[server] = now + SKIP_STEPS_MS[s.coerceAtMost(SKIP_STEPS_MS.lastIndex)]
+            rateLimited.remove(server)
             strikes[server] = s + 1
             noAnswer.remove(server)
         }
@@ -138,16 +145,20 @@ object Overpass {
     fun networkChanged() {
         noAnswer.clear(); strikes.clear()
         val now = System.currentTimeMillis()
-        skippedUntil.entries.removeIf { it.value - now > PAUSE_MS }
+        skippedUntil.entries.removeIf { (server, until) -> server !in rateLimited || until <= now }
+        rateLimited.removeIf { (skippedUntil[it] ?: 0L) <= now }
     }
 
     /** [server] asked to slow down (HTTP 429 / 406): paused [PAUSE_MS]. */
-    fun pause(server: String, now: Long = System.currentTimeMillis()) { skippedUntil[server] = maxOf(skippedUntil[server] ?: 0L, now + PAUSE_MS) }
+    fun pause(server: String, now: Long = System.currentTimeMillis()) {
+        rateLimited.add(server)
+        skippedUntil[server] = maxOf(skippedUntil[server] ?: 0L, now + PAUSE_MS)
+    }
 
     /** What to do with an HTTP [code] other than 200: true = try the next server (busy), and pause it on 429 / 406. */
     fun tooMany(code: Int) = code == 429 || code == 406
 
-    internal fun resetSkips() { noAnswer.clear(); skippedUntil.clear(); preferred.clear(); strikes.clear() }
+    internal fun resetSkips() { noAnswer.clear(); skippedUntil.clear(); rateLimited.clear(); preferred.clear(); strikes.clear() }
 
     /**
      * After a round of requests, which servers that gave no answer count against themselves: none when every server

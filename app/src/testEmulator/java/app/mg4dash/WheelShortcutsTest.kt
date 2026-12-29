@@ -279,4 +279,30 @@ class WheelShortcutsTest {
             WheelShortcuts.topApp = prev
         }
     }
+
+    @Test fun profileNextCyclesWrapsAndSurvivesForgetAndSingleProfile() {
+        assertEquals(c.getString(R.string.wh_profile_next), WheelShortcuts.label(c, WheelShortcuts.PROFILE_NEXT))
+        assertTrue(WheelShortcuts.runs(WheelShortcuts.PROFILE_NEXT, popupShown = true))
+
+        // Single profile: no crash, keeps current active
+        val only = Profiles.current(c)
+        WheelShortcuts.run(c, WheelShortcuts.PROFILE_NEXT)
+        assertEquals(only.id, Profiles.current(c).id)
+
+        // Three profiles: cycles A -> B -> C -> A
+        val b = Profiles.create(c, "Driver B", false).first!!
+        val p3 = Profiles.create(c, "Driver C", false).first!!
+        assertEquals(only.id, Profiles.current(c).id)
+        WheelShortcuts.run(c, WheelShortcuts.PROFILE_NEXT)
+        assertEquals(b.id, Profiles.current(c).id)
+        WheelShortcuts.run(c, WheelShortcuts.PROFILE_NEXT)
+        assertEquals(p3.id, Profiles.current(c).id)
+        WheelShortcuts.run(c, WheelShortcuts.PROFILE_NEXT)
+        assertEquals(only.id, Profiles.current(c).id)
+
+        // forgetProfile must NOT clear a star bound to PROFILE_NEXT
+        WheelShortcuts.set(c, WheelSide.RIGHT, WheelPress.SHORT, WheelShortcuts.PROFILE_NEXT)
+        WheelShortcuts.forgetProfile(c, b.id)
+        assertEquals(WheelShortcuts.PROFILE_NEXT, WheelShortcuts.action(c, WheelSide.RIGHT, WheelPress.SHORT))
+    }
 }

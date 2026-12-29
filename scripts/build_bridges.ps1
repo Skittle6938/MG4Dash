@@ -5,10 +5,14 @@
 #  - radiodash-shortcut.apk      (com.saicmotor.hmi.radio, versionCode 1)
 param(
     [string]$Apktool = "D:\MG4\repos\tools\apktool.jar",
-    [string]$KeyDir = "D:\MG4\repos\MG4Radio\keys"
+    [string]$KeyDir = ""
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
+if (-not $KeyDir) {
+    $localKeys = Join-Path $root "keys"
+    $KeyDir = if (Test-Path (Join-Path $localKeys "platform.pk8")) { $localKeys } else { "D:\MG4\repos\MG4Radio\keys" }
+}
 $jdk = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { "C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot" }
 $java = "$jdk\bin\java.exe"
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }

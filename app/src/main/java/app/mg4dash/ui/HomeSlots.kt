@@ -21,16 +21,16 @@ object HomeSlots {
      * height) ≈ 659 × 516, BAND (two columns, half the height) ≈ 1330 × 252.
      */
     enum class Size {
-        SMALL, MEDIUM, TALL, LARGE, WIDE, PANORAMA, QUARTER, HALF, BAND;
+        SMALL, MEDIUM, TALL, LARGE, WIDE, PANORAMA, WIDE169, QUARTER, HALF, BAND;
 
         /** Columns it spans. */
-        val span: Int get() = when (this) { PANORAMA -> 3; LARGE, WIDE, BAND -> 2; else -> 1 }
+        val span: Int get() = when (this) { PANORAMA -> 3; LARGE, WIDE, WIDE169, BAND -> 2; else -> 1 }
 
         /** A place of Grand affichage's grid. */
         val big: Boolean get() = this == QUARTER || this == HALF || this == BAND
 
         /** The normal place of the closest shape, whose form the cards take until they have their own (step 3). */
-        val form: Size get() = when (this) { QUARTER -> SMALL; HALF -> TALL; BAND, PANORAMA -> WIDE; else -> this }
+        val form: Size get() = when (this) { QUARTER -> SMALL; HALF -> TALL; BAND, PANORAMA -> WIDE; WIDE169 -> LARGE; else -> this }
     }
 
     /**
@@ -123,6 +123,7 @@ object HomeSlots {
     private fun M(id: String) = Slot(id, Size.MEDIUM, 60f)
     private fun H(id: String) = Slot(id, Size.TALL)
     private fun G(id: String) = Slot(id, Size.LARGE)
+    private fun W169(id: String) = Slot(id, Size.WIDE169)
     // Grand affichage: a quarter, half the column's height; a half, the column's full height; a band, two columns wide
     private fun Q(id: String) = Slot(id, Size.QUARTER, 50f)
     private fun Hf(id: String) = Slot(id, Size.HALF)
@@ -164,6 +165,12 @@ object HomeSlots {
             Line(listOf(Slot("t", Size.PANORAMA, 3f)), 60f),
             Line(listOf(Slot("bl", Size.SMALL, 1f), Slot("bc", Size.SMALL, 1f), Slot("br", Size.SMALL, 1f)), 40f),
         ), "t=map,consumption,shortcuts;bl=energy;bc=hourly,daily;br=trip,power,phone", rows = true),
+        /** 16:9 main card on the left with a small card on top and a medium card below on the right (#273). */
+        WIDE169_LEFT("wide169_left", R.string.ly_wide169_left, listOf(col(W169("g")), col(P("tr"), M("br"))),
+            "g=map,consumption,shortcuts;tr=energy,trip,power,phone,hourly,daily;br=climate"),
+        /** Small card on top and medium card below on the left, 16:9 main card on the right (#273). */
+        WIDE169_RIGHT("wide169_right", R.string.ly_wide169_right, listOf(col(P("tl"), M("bl")), col(W169("g"))),
+            "tl=energy,trip,power,phone,hourly,daily;bl=climate;g=map,consumption,shortcuts"),
 
         // ── Grand affichage (study v4, 19/11): Four by default ──
         BIG_QUAD("big_quad", R.string.ly_big_quad, listOf(col(Q("tl"), Q("bl")), col(Q("tr"), Q("br"))),
@@ -186,6 +193,8 @@ object HomeSlots {
 
         /** A layout of Grand affichage (two columns). */
         val big: Boolean get() = columns == 2
+        /** True when this layout sizes one full-height column to a 16:9 aspect ratio (#273). */
+        val aspect169: Boolean get() = slots.any { it.size == Size.WIDE169 }
 
         val slots: List<Slot> get() = lines.flatMap { it.slots }
         fun slot(id: String): Slot? = slots.firstOrNull { it.id == id }
@@ -196,6 +205,22 @@ object HomeSlots {
          */
         fun cells(gapX: Float, gapY: Float): Map<String, android.graphics.RectF> {
             val out = LinkedHashMap<String, android.graphics.RectF>()
+            if (aspect169) {
+                val containerAspect = if (gapX > 0f && gapY > 0f) gapY / gapX else (1888f / 708f)
+                val avail = (1f - gapX).coerceAtLeast(0f)
+                val mainW = ((16f / 9f) / containerAspect).coerceIn(avail * 0.25f, avail * 0.78f)
+                val sideW = (avail - mainW).coerceAtLeast(0f)
+                var x = 0f
+                lines.forEach { line ->
+                    val w = if (line.slots.any { it.size == Size.WIDE169 }) mainW else sideW
+                    val total = line.slots.sumOf { it.weight.toDouble() }.toFloat()
+                    val room = 1f - gapY * (line.slots.size - 1)
+                    var y = 0f
+                    line.slots.forEach { s -> val h = room * s.weight / total; out[s.id] = android.graphics.RectF(x, y, x + w, y + h); y += h + gapY }
+                    x += w + gapX
+                }
+                return out
+            }
             val unit = (1f - (columns - 1) * gapX) / columns
             fun width(span: Int) = span * unit + (span - 1) * gapX
             if (!rows) {
