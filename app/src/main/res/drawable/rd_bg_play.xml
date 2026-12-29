@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Lecture / pause : pilule (même forme que celle posée par Player avant la première image) -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true"><shape android:shape="rectangle"><corners android:radius="59dp" /><solid android:color="#FF1A5CCC" /></shape></item>
-    <item><shape android:shape="rectangle"><corners android:radius="59dp" /><solid android:color="#FF2979FF" /></shape></item>
-</selector>

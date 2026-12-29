@@ -103,7 +103,7 @@ object MediaHub {
         // even while playing, so they are missing from getActiveSessions(). Like the stock launcher,
         // connect directly to their MediaBrowserService to get their controller.
         BROWSERS.filterNot { serviceMedia && it.packageName == USB }.forEach { connectBrowser(it) }
-        listenRdsText(context)
+        // Standalone RadioDash RDS broadcasts removed: integrated RadioEngine publishes directly in-memory.
         if (serviceMedia) {
             SaicMedia.connect(context)
             // No callback read on the USB side: reread the track every 2 s, like the old SDK radio.
@@ -1898,33 +1898,7 @@ object MediaHub {
 
     @Volatile private var rdsText = ""
     private var rdsStation = ""
-
-    /** RDS text of the FM station, sent by Radio Dash: only source, its media session does not contain it. */
-    private fun listenRdsText(context: Context) {
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) {
-                rdsText = i.getStringExtra("text").orEmpty()
-                main.post { publish() }
-            }
-        }
-        try { context.applicationContext.registerReceiver(receiver, android.content.IntentFilter("app.mg4dash.RDS_TEXT"), app.mg4dash.system.Senders.PERMISSION, null) }
-        catch (e: Exception) { Log.w(TAG, "RDS text: ${e.message}") }
-        // RDS name (PS) of the FM station, with its frequency (kHz), sent by MG4Radio: the radio's media session only
-        // has the name known when tuning, nearly always empty since the PS comes a few seconds later
-        val names = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) {
-                val khz = i.getIntExtra("frequency", -1)
-                val name = i.getStringExtra("name").orEmpty().trim()
-                if (khz <= 0 || name.length < 2) return
-                synchronized(rdsNames) { rdsNames.remove(khz); rdsNames[khz] = name; while (rdsNames.size > 60) rdsNames.remove(rdsNames.keys.first()) }
-                main.post { publish() }
-            }
-        }
-        try { context.applicationContext.registerReceiver(names, android.content.IntentFilter("app.mg4dash.RDS_NAME"), app.mg4dash.system.Senders.PERMISSION, null) }
-        catch (e: Exception) { Log.w(TAG, "RDS name: ${e.message}") }
-    }
-
-    /** RDS names heard, by FM frequency (kHz): the last one first shown when coming back to a station. */
+    /** RDS names heard, by FM frequency (kHz): retained for legacy SAIC radio sessions. */
     private val rdsNames = LinkedHashMap<Int, String>()
 
     private fun rdsNameFor(khz: Int): String = if (khz <= 0) "" else synchronized(rdsNames) { rdsNames[khz].orEmpty() }
@@ -1995,12 +1969,7 @@ object MediaHub {
         val artUri = md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
             ?: md?.getString(MediaMetadata.METADATA_KEY_ART_URI)
         val key = "$title|$artist"
-        // DAB radio without a picture: the radio clears the cover at each station change and only
-        // sends it when the slideshow arrives. Like Radio Dash, take the station's cached image.
-        if (bmp == null && artUri == null && c.packageName == "com.saicmotor.radio" && !analog && title.isNotBlank() && key != lastArtKey) {
-            lastArtKey = key
-            io.launch { cachedDabArt(title)?.let { (a, age) -> main.post { applyCachedDabArt(title, a, age) } } }
-        } else if (bmp == null && artUri != null && (key != lastArtKey || artUri != lastArtUri || (np.art == null && !artPending))) {
+        if (bmp == null && artUri != null && (key != lastArtKey || artUri != lastArtUri || (np.art == null && !artPending))) {
             // Bluetooth: the cover is not always readable at once (phone's image link
             // established after the title, or address changing during the track) and it was only retried at
             // the next track. Retry as long as the track lasts: every 3 s, then every 15 s.
@@ -2084,22 +2053,6 @@ object MediaHub {
         val age = (now - f.lastModified()).coerceAtLeast(0L)
         if (age >= SLIDE_MAX_MS) return null
         return android.graphics.BitmapFactory.decodeFile(f.path)?.let { it to age }
-    }
-
-    private fun cachedDabArt(title: String): Pair<Bitmap, Long>? = try {
-        val db = android.database.sqlite.SQLiteDatabase.openDatabase(
-            "/data/data/com.saicmotor.radio/databases/RadioDatabase", null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
-        val (id, name) = db.use { d ->
-            d.rawQuery("SELECT service_id, service_name FROM dab_current_station_table LIMIT 1", null).use { cur ->  // mobsf-ignore: android_kotlin_sql_raw_query (constant query, no input)
-                if (cur.moveToFirst()) cur.getLong(0) to (cur.getString(1) ?: "") else null
-            }
-        } ?: return null
-        fun norm(t: String) = t.uppercase().replace("DAB+", "").replace(Regex("[^A-Z0-9]"), "")
-        val a = norm(name); val b = norm(title)
-        if (a.isEmpty() || !(b.startsWith(a) || a.startsWith(b))) null
-        else freshCachedArt(java.io.File("/data/data/com.saicmotor.radio/files/dab_$id.jpg"))
-    } catch (e: Exception) {
-        Log.w(TAG, "cached DAB image: ${e.message}"); null
     }
 
     /** Pochette Bluetooth AVRCP : /storage/emulated/0/bluetooth/<MAC>/AVRCP_BIP_IMG_*.JPEG */

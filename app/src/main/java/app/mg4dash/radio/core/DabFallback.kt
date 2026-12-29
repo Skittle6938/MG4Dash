@@ -14,7 +14,6 @@ import java.util.TreeMap
 object DabFallback {
     private const val TAG = "DabFallback"
     const val KEY = "radiodash_dab_fallback"
-    const val PENDING_KEY = "radiodash_dab_fallback_fm"
 
     const val SETTLE_MS = 8_000L
     const val LOST_MS = 4_000L
