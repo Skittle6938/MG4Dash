@@ -2011,7 +2011,7 @@
     <string name="tsoc_now">Nyní: %1$s auto → %2$s skutečné</string>
     <string name="tsoc_col_band" formatted="false">% auta</string>
     <string name="tsoc_col_kwh" formatted="false">kWh na %</string>
-    <string name="tsoc_col_drop">Naměřený pokles</string>
+    <string name="tsoc_col_drop">Průchody</string>
     <string name="tsoc_col_source">Zdroj</string>
     <string name="tsoc_src_measured">naměřeno</string>
     <string name="tsoc_src_voltage">napětí</string>

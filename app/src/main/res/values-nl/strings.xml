@@ -2011,7 +2011,7 @@
     <string name="tsoc_now">Nu: %1$s auto → %2$s echt</string>
     <string name="tsoc_col_band" formatted="false">% auto</string>
     <string name="tsoc_col_kwh" formatted="false">kWh per %</string>
-    <string name="tsoc_col_drop">Gemeten daling</string>
+    <string name="tsoc_col_drop">Passages</string>
     <string name="tsoc_col_source">Bron</string>
     <string name="tsoc_src_measured">gemeten</string>
     <string name="tsoc_src_voltage">spanning</string>

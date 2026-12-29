@@ -2013,7 +2013,7 @@ tsoc_axis_true|True SOC|True SOC|True SOC|True SOC|True SOC|True SOC|True SOC|Tr
 tsoc_now|Now: %1$s car → %2$s true|Maintenant : %1$s voiture → %2$s réel|Jetzt: %1$s Auto → %2$s echt|Ahora: %1$s coche → %2$s real|Ora: %1$s auto → %2$s reale|Nu: %1$s auto → %2$s echt|Şimdi: %1$s araç → %2$s gerçek|Nyní: %1$s auto → %2$s skutečné|Τώρα: %1$s αυτοκινήτου → %2$s πραγματικό|Agora: carro %1$s → %2$s real
 tsoc_col_band|Car %|% voiture|% Auto|% coche|% auto|% auto|Araç %|% auta|% αυτοκινήτου|% carro
 tsoc_col_kwh|kWh per %|kWh par %|kWh pro %|kWh por %|kWh per %|kWh per %|% başına kWh|kWh na %|kWh ανά %|kWh por %
-tsoc_col_drop|Measured drop|Baisse mesurée|Gemessener Abfall|Bajada medida|Calo misurato|Gemeten daling|Ölçülen düşüş|Naměřený pokles|Μετρημένη πτώση|Queda medida
+tsoc_col_drop|Passes|Passages|Durchläufe|Pasadas|Passaggi|Passages|Geçiş|Průchody|Περάσματα|Passagens
 tsoc_col_source|Source|Source|Quelle|Fuente|Fonte|Bron|Kaynak|Zdroj|Πηγή|Fonte
 tsoc_src_measured|measured|mesurée|gemessen|medida|misurata|gemeten|ölçülen|naměřeno|μέτρηση|medido
 tsoc_src_voltage|voltage|tension|Spannung|tensión|tensione|spanning|gerilim|napětí|τάση|tensão

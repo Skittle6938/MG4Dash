@@ -2011,7 +2011,7 @@
     <string name="tsoc_now">Ahora: %1$s coche → %2$s real</string>
     <string name="tsoc_col_band" formatted="false">% coche</string>
     <string name="tsoc_col_kwh" formatted="false">kWh por %</string>
-    <string name="tsoc_col_drop">Bajada medida</string>
+    <string name="tsoc_col_drop">Pasadas</string>
     <string name="tsoc_col_source">Fuente</string>
     <string name="tsoc_src_measured">medida</string>
     <string name="tsoc_src_voltage">tensión</string>

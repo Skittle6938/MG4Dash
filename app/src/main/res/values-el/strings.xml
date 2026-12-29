@@ -2011,7 +2011,7 @@
     <string name="tsoc_now">Τώρα: %1$s αυτοκινήτου → %2$s πραγματικό</string>
     <string name="tsoc_col_band" formatted="false">% αυτοκινήτου</string>
     <string name="tsoc_col_kwh" formatted="false">kWh ανά %</string>
-    <string name="tsoc_col_drop">Μετρημένη πτώση</string>
+    <string name="tsoc_col_drop">Περάσματα</string>
     <string name="tsoc_col_source">Πηγή</string>
     <string name="tsoc_src_measured">μέτρηση</string>
     <string name="tsoc_src_voltage">τάση</string>

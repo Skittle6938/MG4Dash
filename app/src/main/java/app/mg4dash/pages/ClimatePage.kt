@@ -686,7 +686,7 @@ class ClimatePage(internal val host: PageHost) : PageContent {
         air.power = if (!on) 0f else if (autoOn || realFan == null || realFan == 0) .55f else .2f + .8f * realFan / VehicleState.FAN_MAX
         air.day = day
         air.face = parts?.get(0) == true; air.feet = parts?.get(1) == true; air.screen = scr; air.defrost = s.defrostFront == true
-        air.invalidate()
+        air.refresh()
         mirror.state(s)
         if (!simple && CarBridge.heatingShown(activity) != tall) placeCabin()
         heat.seatL = s.seatHeatL ?: 0; heat.seatR = s.seatHeatR ?: 0; heat.wheelOn = s.wheelHeat == 1; heat.invalidate()
