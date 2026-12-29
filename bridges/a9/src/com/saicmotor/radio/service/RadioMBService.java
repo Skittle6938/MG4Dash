@@ -32,6 +32,8 @@ import app.mg4dash.radio.bridge.BridgeProtocol;
  */
 public final class RadioMBService extends MediaBrowserService {
     private static final long RETRY_MS = 5_000L;
+    private static final long PENDING_CMD_TTL_MS = 30_000L;
+    private static final int STOCK_SESSION_FLAGS = 0x10003; // FLAG_HANDLES_MEDIA_BUTTONS | TRANSPORT_CONTROLS | 0x10000
     private static final long ACTIONS = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
             | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
             | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_FAST_FORWARD
@@ -41,9 +43,17 @@ public final class RadioMBService extends MediaBrowserService {
     private Handler worker;
     private MediaSession session;
     private volatile IBinder bridge;
-    private boolean bound;
+    private volatile boolean bound;
     private volatile Bundle lastStation = new Bundle();
     private volatile Bitmap lastLogo;
+    private final java.util.ArrayDeque<PendingCmd> pending = new java.util.ArrayDeque<PendingCmd>();
+
+    private static final class PendingCmd {
+        final String name;
+        final Bundle args;
+        final long atMs;
+        PendingCmd(String name, Bundle args, long atMs) { this.name = name; this.args = args; this.atMs = atMs; }
+    }
 
     private final Binder eventsBinder = new Binder() {
         @Override protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
@@ -74,6 +84,7 @@ public final class RadioMBService extends MediaBrowserService {
                 @Override public void run() {
                     bridge = service;
                     hello();
+                    flushPending();
                     fetchState();
                     fetchLogo();
                     publish();
@@ -86,6 +97,12 @@ public final class RadioMBService extends MediaBrowserService {
         }
 
         @Override public void onBindingDied(ComponentName name) {
+            bridge = null;
+            unbindSafe();
+            scheduleBind();
+        }
+
+        @Override public void onNullBinding(ComponentName name) {
             bridge = null;
             unbindSafe();
             scheduleBind();
@@ -130,7 +147,7 @@ public final class RadioMBService extends MediaBrowserService {
                 }
             }
         });
-        session.setActive(true);
+        session.setFlags(STOCK_SESSION_FLAGS);
         setSessionToken(session.getSessionToken());
         bindBridge();
     }
@@ -231,37 +248,67 @@ public final class RadioMBService extends MediaBrowserService {
         worker.post(new Runnable() {
             @Override public void run() {
                 IBinder b = bridge;
-                if (b == null) { bindBridge(); return; }
-                Parcel d = Parcel.obtain(), r = Parcel.obtain();
-                try {
-                    d.writeInterfaceToken(BridgeProtocol.DESCRIPTOR);
-                    d.writeString(name);
-                    d.writeBundle(args != null ? args : new Bundle());
-                    b.transact(BridgeProtocol.COMMAND, d, r, 0);
-                    r.readException();
-                } catch (Throwable ignored) {}
-                finally { d.recycle(); r.recycle(); }
+                if (b == null) {
+                    if (pending.size() >= 8) pending.pollFirst();
+                    pending.addLast(new PendingCmd(name, args != null ? args : new Bundle(), android.os.SystemClock.elapsedRealtime()));
+                    bindBridge();
+                    return;
+                }
+                transactCmd(b, name, args != null ? args : new Bundle());
             }
         });
+    }
+
+    private void flushPending() {
+        IBinder b = bridge;
+        if (b == null) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        PendingCmd c;
+        while ((c = pending.pollFirst()) != null) {
+            if (now - c.atMs <= PENDING_CMD_TTL_MS) transactCmd(b, c.name, c.args);
+        }
+    }
+
+    private void transactCmd(IBinder b, String name, Bundle args) {
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(BridgeProtocol.DESCRIPTOR);
+            d.writeString(name);
+            d.writeBundle(args);
+            b.transact(BridgeProtocol.COMMAND, d, r, 0);
+            r.readException();
+        } catch (Throwable ignored) {}
+        finally { d.recycle(); r.recycle(); }
     }
 
     private void publish() {
         if (session == null) return;
         Bundle s = lastStation;
         boolean playing = s.getInt(BridgeProtocol.STATE_KEY, BridgeProtocol.STATE_STOPPED) == BridgeProtocol.STATE_PLAYING;
+        boolean source = s.getBoolean(BridgeProtocol.SOURCE, false);
+        session.setActive(playing || source);
         session.setPlaybackState(new PlaybackState.Builder()
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 0L, 1f)
                 .setActions(ACTIONS)
                 .build());
         int type = s.getInt(BridgeProtocol.TYPE, BridgeProtocol.TYPE_FM);
-        String bandLabel = type == BridgeProtocol.TYPE_DAB ? "DAB" : type == BridgeProtocol.TYPE_AM ? "AM" : "FM";
-        String title = s.getString(BridgeProtocol.NAME, "");
+        int khz = s.getInt(BridgeProtocol.KHZ, 0);
+        String name = s.getString(BridgeProtocol.NAME, "");
         String rt = s.getString(BridgeProtocol.RT, "");
         MediaMetadata.Builder mb = new MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, rt)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, bandLabel)
                 .putString("radiodash.art_kind", s.getBoolean(BridgeProtocol.ART_IS_LOGO, true) ? "logo" : "slide");
+        if (type == BridgeProtocol.TYPE_DAB) {
+            mb.putString(MediaMetadata.METADATA_KEY_AUTHOR, "DAB");
+            mb.putString(MediaMetadata.METADATA_KEY_TITLE, name);
+            mb.putString(MediaMetadata.METADATA_KEY_ARTIST, rt);
+        } else {
+            String freqTitle = type == BridgeProtocol.TYPE_AM
+                    ? ("AM " + khz)
+                    : String.format(java.util.Locale.US, "FM %.2f", khz / 1000.0);
+            mb.putString(MediaMetadata.METADATA_KEY_TITLE, freqTitle);
+            mb.putString(MediaMetadata.METADATA_KEY_ARTIST, name);
+            mb.putString(MediaMetadata.METADATA_KEY_ALBUM, rt);
+        }
         Bitmap bmp = lastLogo;
         if (bmp != null && !bmp.isRecycled()) mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, bmp);
         session.setMetadata(mb.build());

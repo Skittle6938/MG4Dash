@@ -77,9 +77,19 @@ class RadioMediaBrowserService : MediaBrowserService() {
             "${Names.frequency(s.frequencyKhz, s.band == RadioBands.AM)} ${Names.unit(s.band == RadioBands.AM)}"
         } else s.channelLabel
         val md = MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, s.displayName.ifBlank { freq })
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, s.radioText.ifBlank { freq })
-            .putString(MediaMetadata.METADATA_KEY_ALBUM, bandLabel)
+            .apply {
+                if (s.band == RadioBands.DAB) {
+                    putString(MediaMetadata.METADATA_KEY_AUTHOR, "DAB")
+                    putString(MediaMetadata.METADATA_KEY_TITLE, s.displayName.ifBlank { freq })
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.radioText)
+                } else {
+                    val prefix = if (s.band == RadioBands.AM) "AM" else "FM"
+                    val freqTitle = if (s.frequencyKhz > 0) "$prefix ${Names.frequency(s.frequencyKhz, s.band == RadioBands.AM)}" else s.displayName
+                    putString(MediaMetadata.METADATA_KEY_TITLE, freqTitle)
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.stationName.ifBlank { s.radioText })
+                    putString(MediaMetadata.METADATA_KEY_ALBUM, s.radioText)
+                }
+            }
             .putString("radiodash.art_kind", if (s.artIsLogo) "logo" else "slide")
             .apply {
                 if (s.art != null && !s.art.isRecycled) putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, s.art)

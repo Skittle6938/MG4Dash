@@ -63,10 +63,12 @@ internal class RadioTileView(
     private val colSub = Themes.color(context, R.color.text_sub)
     private val colAccent = Themes.color(context, R.color.accent_action)
     private val colOnAction = Themes.color(context, R.color.on_action)
-    private val colLit = Soft.lit(context, colAccent)
-    private val colOnLit = Soft.onLit(context, colOnAction)
     private val colPanel = Themes.color(context, R.color.panel)
     private val colBorder = Themes.color(context, R.color.panel_border)
+    private val colLit = Soft.lit(context, colAccent)
+    private val colOnLit = if (soft) Soft.onLit(context, colOnAction) else RadioLogoHelper.glyphOn(colLit)
+    private val colActiveFill = if (soft) colLit else ColorUtils.blendARGB(colPanel, colLit, 0.22f)
+    private val colActiveInk = if (soft) colOnLit else colText
     private val colPressed = ColorUtils.blendARGB(colPanel, colLit, 0.25f)
 
     private val radiusDp = if (soft) Soft.TILE.toFloat() else if (big) 24f else 20f
@@ -138,8 +140,8 @@ internal class RadioTileView(
     }
 
     private fun updateBackground() {
-        val fillCol = if (playing) colLit else colPanel
-        val pressCol = if (playing) ColorUtils.blendARGB(colLit, 0xFF000000.toInt(), 0.2f) else colPressed
+        val fillCol = if (playing) colActiveFill else colPanel
+        val pressCol = if (playing) ColorUtils.blendARGB(colActiveFill, 0xFF000000.toInt(), 0.2f) else colPressed
         val strokeCol = if (playing) colLit else colBorder
         val r = radiusDp * d
         background = StateListDrawable().apply {
@@ -189,7 +191,7 @@ internal class RadioTileView(
         }
 
         val unnamed = displayName.isEmpty()
-        val ink = if (playing) colOnLit else if (unnamed) colSub else colText
+        val ink = if (playing) colActiveInk else if (unnamed) colSub else colText
         textPaint.color = ink
         val left = pad + 4f * d
         var right = w - pad - 4f * d
@@ -198,7 +200,7 @@ internal class RadioTileView(
             right -= starSz + 6f * d
             val ic = ContextCompat.getDrawable(context, if (favorite) R.drawable.ic_radio_star_filled else R.drawable.ic_radio_star_outline)?.mutate()
             if (ic != null) {
-                ic.setTint(if (favorite) (if (playing) colOnLit else colLit) else (if (playing) colOnLit else colSub))
+                ic.setTint(if (favorite) (if (playing && soft) colOnLit else colLit) else (if (playing) colActiveInk else colSub))
                 val sl = (w - pad - 2f * d - starSz).roundToInt()
                 val st = (mid - starSz / 2f).roundToInt()
                 ic.setBounds(sl, st, sl + starSz.roundToInt(), st + starSz.roundToInt())
@@ -263,7 +265,7 @@ internal class RadioTileView(
 
     private fun drawWaves(c: Canvas, x: Float, mid: Float) {
         val k = nameMaxDp * d / 26f; val bar = 5f * k; val r = 2.5f * k
-        fill.color = colOnLit
+        fill.color = colActiveInk
         for (i in 0 until 4) {
             val topOff = when (i) { 0 -> 9; 1 -> 1; 2 -> 6; else -> 13 }
             c.drawRoundRect(x + i * 7f * k, mid + (topOff - 12) * k, x + i * 7f * k + bar, mid + 12f * k, r, r, fill)

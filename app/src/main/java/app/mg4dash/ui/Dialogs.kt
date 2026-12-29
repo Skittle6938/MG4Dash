@@ -45,6 +45,33 @@ object Dialogs {
         d.show()
         hideBars(d)
         w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        // Track window focus on dialogs too so HVAC focus-loss dismissal (#264) keeps working
+        // while RadioSettingsDialog or any other settings dialog is open over a resumed screen.
+        val decor = w?.decorView ?: return
+        val act = activityOf(d.context)
+        val listener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) {
+                hideBars(d)
+                app.mg4dash.car.CarBridge.onWindowFocusChanged(d, true)
+            } else {
+                app.mg4dash.car.CarBridge.onWindowFocusChanged(d, false)
+                if (d.isShowing && act != null && !act.isFinishing && !act.isDestroyed &&
+                    (act as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) == true) {
+                    app.mg4dash.car.CarBridge.onAppFocusLost(act)
+                }
+            }
+        }
+        val vto = decor.viewTreeObserver
+        if (vto.isAlive) vto.addOnWindowFocusChangeListener(listener)
+        decor.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: android.view.View) = Unit
+            override fun onViewDetachedFromWindow(v: android.view.View) {
+                val obs = v.viewTreeObserver
+                if (obs.isAlive) obs.removeOnWindowFocusChangeListener(listener)
+                app.mg4dash.car.CarBridge.onWindowFocusChanged(d, false)
+                v.removeOnAttachStateChangeListener(this)
+            }
+        })
     }
 
     @Suppress("DEPRECATION")

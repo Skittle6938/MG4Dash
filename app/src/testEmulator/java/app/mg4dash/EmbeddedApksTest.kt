@@ -32,7 +32,10 @@ class EmbeddedApksTest {
     /** Its code too, not only its number: what the last changes added is in it. */
     @Test fun rescueKnowsTheRadioBridge() {
         val dex = java.util.zip.ZipFile(File("src/car/assets/rescue.apk")).use { z -> z.getInputStream(z.getEntry("classes.dex")).readBytes() }
-        assertTrue("rescue.apk was not rebuilt", String(dex, Charsets.ISO_8859_1).contains(app.mg4dash.system.RadioBridge.PREFIX))
+        val text = String(dex, Charsets.ISO_8859_1)
+        assertTrue("rescue.apk missing _P prefix", text.contains(app.mg4dash.system.RadioBridge.PREFIX))
+        assertTrue("rescue.apk missing A9 prefix", text.contains(app.mg4dash.system.RadioBridge.A9_PREFIX))
+        assertTrue("rescue.apk missing isDashPBridge", text.contains("isDashPBridge"))
     }
 
     @Test fun overlaysAreTheBundledVersions() {
@@ -55,12 +58,14 @@ class EmbeddedApksTest {
             val p = info(asset)
             assertEquals("com.saicmotor.service.radio", p.packageName)
             assertEquals(1L, p.longVersionCode)
-            assertTrue(p.versionName!!.startsWith(app.mg4dash.radio.bridge.BridgeInstall.P_BRIDGE_PREFIX))
+            val v = app.mg4dash.radio.bridge.BridgeInstall.number(p.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_BRIDGE_PREFIX)
+            assertTrue("expected _P bridge >= ${app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION}, got ${p.versionName}", v >= app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION)
         }
 
         val sc = info(app.mg4dash.radio.bridge.BridgeInstall.SHORTCUT_ASSET)
         assertEquals("com.saicmotor.hmi.radio", sc.packageName)
         assertEquals(1L, sc.longVersionCode)
-        assertTrue(sc.versionName!!.startsWith(app.mg4dash.radio.bridge.BridgeInstall.P_SHORTCUT_PREFIX))
+        val sv = app.mg4dash.radio.bridge.BridgeInstall.number(sc.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_SHORTCUT_PREFIX)
+        assertTrue("expected _P shortcut >= ${app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION}, got ${sc.versionName}", sv >= app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION)
     }
 }

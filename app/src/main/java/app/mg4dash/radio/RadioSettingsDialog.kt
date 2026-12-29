@@ -4,16 +4,14 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
-import android.text.InputType
 import android.text.format.Formatter
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
+import app.mg4dash.media.MediaHub
 import app.mg4dash.radio.bridge.BridgeInstall
 import app.mg4dash.radio.core.ClusterOverlay
 import app.mg4dash.radio.core.FmLogoStore
@@ -23,6 +21,7 @@ import app.mg4dash.system.Firmware
 import app.mg4dash.system.FmCountry
 import app.mg4dash.system.FmLogos
 import app.mg4dash.system.Prefs
+import app.mg4dash.ui.Ask
 import app.mg4dash.ui.Fonts
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.Rows
@@ -32,6 +31,7 @@ import app.mg4dash.ui.SwitchView
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
 import app.mg4dash.ui.corners
+import app.mg4dash.ui.windowTextSize
 
 /**
  * Integrated Radio settings dialog (4 Radio-specific tabs; appearance & Simple/Full layout
@@ -68,21 +68,24 @@ object RadioSettingsDialog {
             if (RadioEngine.hasDabModule()) add(TAB_DAB to activity.getString(R.string.rd_tab_dab))
             add(TAB_FM to activity.getString(R.string.rd_tab_fm))
             add(TAB_STOCK to activity.getString(R.string.rd_title))
-            if (hasCluster) add(TAB_CLUSTER to activity.getString(R.string.st_tab_car))
+            if (hasCluster) add(TAB_CLUSTER to activity.getString(R.string.rd_tab_cluster))
         }
         var currentTab = tabs.first().first
+        var pendingRebuild = false
 
         val root = kit.column()
         val tabBar = kit.row().apply { gravity = Gravity.CENTER_VERTICAL }
         val contentHost = FrameLayout(activity)
-        val scroll = ScrollView(activity).apply { addView(contentHost) }
         root.addView(tabBar, kit.lp(-1, -2, b = 12))
-        root.addView(scroll, kit.lp(-1, kit.dp(420)))
+        root.addView(contentHost, kit.lp(-1, -2))
 
+        val soft = Soft.on(activity)
         val lit = Soft.lit(activity, Themes.color(activity, R.color.accent_action))
-        val onLit = Soft.onLit(activity, Themes.color(activity, R.color.on_action))
+        val onLit = if (soft) Soft.onLit(activity, Themes.color(activity, R.color.on_action)) else Themes.color(activity, R.color.text_value)
+        val activeFill = if (soft) lit else ColorUtils.blendARGB(Themes.color(activity, R.color.panel), lit, 0.22f)
         val textCol = Themes.color(activity, R.color.text_value)
-        val panelCol = Themes.color(activity, R.color.panel)
+        val idleCol = Soft.idleOnPage(activity)
+        val borderCol = Themes.color(activity, R.color.panel_border)
 
         fun renderTab() {
             tabBar.removeAllViews()
@@ -92,17 +95,18 @@ object RadioSettingsDialog {
                     text = label
                     gravity = Gravity.CENTER
                     typeface = Fonts.medium
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                    windowTextSize(Rows.BUTTON_SP)
                     setTextColor(if (active) onLit else textCol)
                     background = GradientDrawable().apply {
-                        setColor(if (active) lit else panelCol)
+                        setColor(if (active) activeFill else idleCol)
                         corners(activity, kit.dp(14).toFloat(), Soft.BUTTON)
+                        if (!soft) setStroke(kit.dp(1).coerceAtLeast(1), if (active) lit else borderCol)
                     }
                     setPadding(kit.dp(18), kit.dp(10), kit.dp(18), kit.dp(10))
                     isClickable = true
                     setOnClickListener { currentTab = id; renderTab() }
                 }
-                tabBar.addView(b, kit.lp(0, kit.dp(48), 1f, r = 6))
+                tabBar.addView(b, kit.lp(0, kit.dp(52), 1f, r = 6))
             }
 
             contentHost.removeAllViews()
@@ -192,7 +196,10 @@ object RadioSettingsDialog {
                 TAB_STOCK -> {
                     val bridgeOn = BridgeInstall.isOn(activity)
                     Rows.add(group, switchRow(activity, activity.getString(R.string.rd_bridge), null, bridgeOn) {
-                        BridgeInstall.setOn(activity, it) { onChanged() }
+                        BridgeInstall.setOn(activity, it) {
+                            if (!activity.isFinishing && !activity.isDestroyed) renderTab()
+                            pendingRebuild = true
+                        }
                     })
                     val installed = BridgeInstall.installedPackages(activity).joinToString(", ").ifBlank { "—" }
                     Rows.add(group, Rows.row(activity, activity.getString(R.string.rd_bridge_active), installed, null, null))
@@ -206,6 +213,7 @@ object RadioSettingsDialog {
                         prefs.radioDashBands,
                     ) {
                         prefs.radioDashBands = it
+                        MediaHub.radioDashUpdated()
                     })
                     if (Firmware.family != Firmware.Family.A9) {
                         Rows.add(group, switchRow(
@@ -217,7 +225,7 @@ object RadioSettingsDialog {
                             prefs.radioDashAm = it
                             Themes.publish(activity)
                             RadioEngine.refreshBands()
-                            onChanged()
+                            pendingRebuild = true
                         })
                     }
                 }
@@ -241,32 +249,14 @@ object RadioSettingsDialog {
             root,
             widthDp = 920,
             buttons = listOf(Rows.ghostButton(activity, activity.getString(R.string.sc_done)) { dlg?.dismiss() }),
+            onDismiss = { if (pendingRebuild) onChanged() },
         )
     }
 
-    /** Dialog to rename an AM frequency station. */
+    /** Dialog to rename an AM frequency station using the built-in CarKeyboard dialog. */
     fun editAmName(activity: Activity, khz: Int, currentName: String) {
-        val input = EditText(activity).apply {
-            setText(currentName)
-            inputType = InputType.TYPE_CLASS_TEXT
-            setTextColor(Themes.color(activity, R.color.text_value))
-            setHintTextColor(Themes.color(activity, R.color.text_sub))
-            hint = "$khz kHz"
-            setPadding(24, 16, 24, 16)
+        Ask.show(activity, "$khz kHz", currentName, secret = false, number = false) { typed ->
+            RadioEngine.setAmName(khz, typed.trim().take(32))
         }
-        var dlg: AlertDialog? = null
-        dlg = Windows.show(
-            activity,
-            "$khz kHz",
-            input,
-            widthDp = 620,
-            buttons = listOf(
-                Rows.ghostButton(activity, activity.getString(R.string.cancel)) { dlg?.dismiss() },
-                Rows.actionButton(activity, activity.getString(R.string.sc_done)) {
-                    RadioEngine.setAmName(khz, input.text?.toString().orEmpty())
-                    dlg?.dismiss()
-                },
-            ),
-        )
     }
 }

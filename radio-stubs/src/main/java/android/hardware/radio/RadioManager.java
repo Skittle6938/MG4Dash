@@ -8,6 +8,7 @@ import java.util.List;
  * Never packaged into the APK; resolved against the head unit framework at runtime.
  */
 public final class RadioManager {
+    public static final int BAND_INVALID = -1;
     public static final int BAND_AM = 0;
     public static final int BAND_FM = 1;
     public static final int BAND_FM_HD = 2;

@@ -87,7 +87,9 @@ object Uninstaller {
         fun step(s: Step, ok: Boolean): Boolean { if (ok) done += s else Log.w(TAG, "stopped at $s"); return ok }
         if (!step(Step.HOME, ops.stockHomeBack())) return Result(done, Step.HOME)
         // Remove any installed A9 or _P radio bridge updates so the car's own radio comes back cleanly
-        for (b in bridge()) if (ops.installed(b)) ops.remove(b)
+        val bridges = bridge()
+        if (bridges.isNotEmpty()) runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
+        for (b in bridges) if (ops.installed(b) && !ops.remove(b)) Log.w(TAG, "removing bridge $b failed")
         // Its SystemUI overlays: the fog light one, and the climate popup's (its bottom line tells presses nothing handles any more)
         for (pkg in OVERLAYS) if (ops.installed(pkg) && !step(Step.OVERLAY, ops.remove(pkg))) return Result(done, Step.OVERLAY)
         if (ops.installed(WebViewer.PKG) && !step(Step.WEB, ops.remove(WebViewer.PKG))) return Result(done, Step.WEB)

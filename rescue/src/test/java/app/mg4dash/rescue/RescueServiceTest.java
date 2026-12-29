@@ -392,6 +392,15 @@ public class RescueServiceTest {
         assertEquals(java.util.Arrays.asList("com.saicmotor.service.radio", "com.saicmotor.hmi.radio"), service.removed);
     }
 
+    @Test public void legacyPBridgeV3RemovedWhenRadioGoneEvenWithDashInstalled() throws Exception {
+        home(SAIC_HOME);
+        install("app.mg4dash");
+        installVersion("com.saicmotor.service.radio", "radiodash-bridge-3");
+        installVersion("com.saicmotor.hmi.radio", "radiodash-shortcut-3");
+        service.orphanBridge(pm);
+        assertEquals(java.util.Arrays.asList("com.saicmotor.service.radio", "com.saicmotor.hmi.radio"), service.removed);
+    }
+
     @Test public void radioDashLeftAloneWithoutTheMark() throws Exception {
         // Switched off by someone else (not MG4Dash's maintenance): never touched
         home(SAIC_HOME);

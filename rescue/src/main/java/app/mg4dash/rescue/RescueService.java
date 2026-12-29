@@ -1123,7 +1123,7 @@ public class RescueService extends Service {
         boolean hasDashPBridge = isDashPBridge(pm, STOCK_RADIO_SERVICE) || isDashPBridge(pm, STOCK_RADIO);
         boolean needRecheck = (hasA9Bridge && dashGone)
                 || (hasDashPBridge && dashGone)
-                || (hasPBridge && dashGone && radioGone);
+                || (hasPBridge && !hasDashPBridge && radioGone);
         if (!needRecheck) return;
 
         pause(BRIDGE_RECHECK_MS);
@@ -1136,7 +1136,7 @@ public class RescueService extends Service {
         }
         for (String pkg : new String[]{STOCK_RADIO_SERVICE, STOCK_RADIO}) {
             if (!bridge(pm, pkg)) continue;
-            boolean remove = isDashPBridge(pm, pkg) ? dashGone : (dashGone && radioGone);
+            boolean remove = isDashPBridge(pm, pkg) ? dashGone : radioGone;
             if (remove) {
                 Log.w(TAG, "MG4Dash/Radio Dash gone, " + pkg + " is still a bridge: the car's own radio put back");
                 try { removeUpdate(pkg); } catch (Exception e) { Log.w(TAG, "removing the bridge " + pkg + ": " + e.getMessage()); }

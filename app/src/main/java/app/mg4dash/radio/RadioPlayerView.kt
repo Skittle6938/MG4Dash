@@ -78,7 +78,7 @@ internal class RadioPlayerView(
     private val colAccent = Themes.color(context, R.color.accent_action)
     private val colOnAction = Themes.color(context, R.color.on_action)
     private val colLit = Soft.lit(context, colAccent)
-    private val colOnLit = Soft.onLit(context, colOnAction)
+    private val colOnLit = if (soft) Soft.onLit(context, colOnAction) else RadioLogoHelper.glyphOn(colLit)
     private val colPanel = Themes.color(context, R.color.panel)
     private val colBorder = Themes.color(context, R.color.panel_border)
     private val colButton = Themes.color(context, R.color.button_idle)
@@ -106,6 +106,7 @@ internal class RadioPlayerView(
     private var playing = false
     private var favorite = false
     private var bars = -1
+    private var barsColor = 0
     private var vivid: Int? = null
 
     private var dirty = true
@@ -249,12 +250,14 @@ internal class RadioPlayerView(
         playing: Boolean,
         favorite: Boolean,
         bars: Int,
+        barsColor: Int = 0,
     ) {
         val cleanArt = if (kind == KIND_NONE || art?.isRecycled == true) null else art
         val cleanKind = if (cleanArt == null) KIND_NONE else kind
         val changed = cleanKind != this.kind || cleanArt !== this.art || name != this.stationName ||
             freq != this.freq || unit != this.unit || said != this.said || extra != this.extra ||
-            lost != this.lost || playing != this.playing || favorite != this.favorite || bars != this.bars
+            lost != this.lost || playing != this.playing || favorite != this.favorite ||
+            bars != this.bars || barsColor != this.barsColor
         if (!changed) return
 
         if (cleanArt !== this.art || cleanKind != this.kind) {
@@ -271,6 +274,7 @@ internal class RadioPlayerView(
         this.playing = playing
         this.favorite = favorite
         this.bars = bars
+        this.barsColor = barsColor
         dirty = true
         refreshButtons()
         invalidate()
@@ -480,7 +484,11 @@ internal class RadioPlayerView(
         if (bars >= 0) {
             val right = w - left; val mid = top + nameH / 2f
             signal.setBounds((right - 42f * d).roundToInt(), (mid - 18f * d).roundToInt(), right.roundToInt(), (mid + 18f * d).roundToInt())
-            val on = if (isCover) WHITE else colAccent
+            val on = when {
+                barsColor != 0 -> barsColor
+                isCover -> WHITE
+                else -> colLit
+            }
             signal.set(bars, on, (on and 0x00FFFFFF) or 0x47000000)
         }
         var y = top + nameH + between

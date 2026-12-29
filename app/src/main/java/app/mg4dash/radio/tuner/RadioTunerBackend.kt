@@ -20,7 +20,7 @@ interface RadioTunerBackend {
         fun onDabLogo(buffer: ByteArray) {}
         fun onDabSlideshow(bitmap: Bitmap) {}
         fun onDabAnnouncement(active: Boolean, label: String) {}
-        fun onAudioFocusChanged(focusChange: Int) {}
+        fun onAudioFocusChanged(focusChange: Int, hadFocus: Boolean = false) {}
         fun onTuneFailed(reason: Int) {}
         fun onError(code: Int) {}
     }

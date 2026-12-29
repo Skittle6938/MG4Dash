@@ -57,26 +57,27 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         override fun onError(status: Int) {
             Log.w(TAG, "RadioTuner onError=$status")
             listener?.onError(status)
+            if (status == 0 || status == 1) scheduleReopen()
         }
 
         override fun onProgramInfoChanged(info: RadioManager.ProgramInfo?) {
             if (info == null) return
-            val khz = info.channel
             val band = try {
                 if (info.selector?.programType == ProgramSelector.PROGRAM_TYPE_AM) RadioBands.AM else RadioBands.FM
             } catch (_: Throwable) { activeBand }
+            val khz = if (band == RadioBands.FM) normalizeFmKhz(info.channel) else info.channel
             val ps = try {
                 info.metadata?.getString(RadioMetadata.METADATA_KEY_RDS_PS).orEmpty().trim()
             } catch (_: Throwable) { "" }
             val pi = try {
-                info.metadata?.getString(RadioMetadata.METADATA_KEY_RDS_PI)?.toIntOrNull() ?: 0
+                info.metadata?.getInt(RadioMetadata.METADATA_KEY_RDS_PI) ?: 0
             } catch (_: Throwable) { 0 }
             listener?.onProgramChanged(band, khz, ps, pi, info.isTuned)
         }
 
         override fun onRdsMainInfoChanged(mainInfo: RadioRdsInfo.MainInfo?) {
             if (mainInfo == null) return
-            val khz = mainInfo.frequency
+            val khz = normalizeFmKhz(mainInfo.frequency)
             val ps = mainInfo.psName?.let { String(it).trim() }.orEmpty()
             val pi = try { mainInfo.piCode } catch (_: Throwable) { 0 }
             listener?.onRdsMainInfo(khz, ps, pi)
@@ -139,6 +140,10 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
             if (bitmap != null && !bitmap.isRecycled) listener?.onDabSlideshow(bitmap)
         }
 
+        override fun onDabDLSChanged(dlsText: CharArray?) {
+            if (dlsText != null) listener?.onRdsText(String(dlsText).trim())
+        }
+
         override fun onDabAnnouncementsStatusChanged(statusInfo: RadioDabInfo.AnnouncementStatusInfo?) {
             if (statusInfo == null) return
             val active = statusInfo.alarm || statusInfo.areaWeatherFlash || statusInfo.eventAnnouncement ||
@@ -196,6 +201,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         return try {
             val t = rm.openTuner(mod.id, fmConfig, true, tunerCallback, main)
             radioTuner = t
+            if (muted) try { t.setMute(true) } catch (_: Throwable) {}
             t
         } catch (t: Throwable) {
             Log.w(TAG, "openTuner failed: ${t.message}")
@@ -219,12 +225,38 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun stop() {
+        main.removeCallbacks(reopenTask)
+        reopenBackoffMs = 2_000L
         abandonAudioFocus()
         try { radioTuner?.close() } catch (_: Throwable) {}
         radioTuner = null
         try { dabTuner?.close() } catch (_: Throwable) {}
         dabTuner = null
+        radioManager = null
+        modules = emptyList()
+        audioManager = null
+        focusRequest = null
+        focusHeld = false
         listener = null
+    }
+
+    private var reopenBackoffMs = 2_000L
+    private val reopenTask = Runnable {
+        if (listener == null || radioManager == null) return@Runnable
+        Log.i(TAG, "Reopening BroadcastRadio tuner after HAL error")
+        try { radioTuner?.close() } catch (_: Throwable) {}
+        radioTuner = null
+        try { dabTuner?.close() } catch (_: Throwable) {}
+        dabTuner = null
+        ensureAnalogTuner()
+        ensureDabTuner()
+        openBand(activeBand)
+    }
+
+    private fun scheduleReopen() {
+        main.removeCallbacks(reopenTask)
+        main.postDelayed(reopenTask, reopenBackoffMs)
+        reopenBackoffMs = (reopenBackoffMs * 2L).coerceAtMost(30_000L)
     }
 
     override fun openBand(band: Int): Boolean {
@@ -252,9 +284,9 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
 
     override fun tuneAnalog(band: Int, frequencyKhz: Int) {
         val rt = ensureAnalogTuner() ?: return
-        val type = if (band == RadioBands.AM) ProgramSelector.PROGRAM_TYPE_AM else ProgramSelector.PROGRAM_TYPE_FM
+        val selectorBand = if (band == RadioBands.AM) RadioManager.BAND_AM else RadioManager.BAND_FM
         try {
-            rt.tune(ProgramSelector.createAmFmSelector(type, frequencyKhz))
+            rt.tune(ProgramSelector.createAmFmSelector(selectorBand, frequencyKhz))
         } catch (t: Throwable) {
             Log.w(TAG, "tuneAnalog($band,$frequencyKhz): ${t.message}")
         }
@@ -263,6 +295,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     override fun tuneDab(station: DabStation) {
         val dt = ensureDabTuner() ?: return
         try {
+            dt.switchSource(RadioBands.DAB)
             dt.tune(station.frequencyIndex, station.serviceId, station.ensembleId, 0)
         } catch (t: Throwable) {
             Log.w(TAG, "tuneDab(${station.serviceId}): ${t.message}")
@@ -270,18 +303,24 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun stepAnalog(forward: Boolean) {
-        try { ensureAnalogTuner()?.step(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, true) }
+        try { ensureAnalogTuner()?.step(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false) }
         catch (t: Throwable) { Log.w(TAG, "stepAnalog: ${t.message}") }
     }
 
     override fun seekAnalog(forward: Boolean) {
-        try { ensureAnalogTuner()?.seek(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, true) }
+        try { ensureAnalogTuner()?.seek(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false) }
         catch (t: Throwable) { Log.w(TAG, "seekAnalog: ${t.message}") }
     }
 
     override fun scanAnalog(forward: Boolean) {
-        try { ensureAnalogTuner()?.scan(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false) }
-        catch (t: Throwable) { Log.w(TAG, "scanAnalog: ${t.message}") }
+        val rt = ensureAnalogTuner() ?: return
+        try {
+            if (activeBand == RadioBands.AM) {
+                amConfig?.let { try { rt.setConfiguration(it) } catch (_: Throwable) {} }
+            }
+            try { rt.stop() } catch (_: Throwable) {}
+            rt.scan(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false)
+        } catch (t: Throwable) { Log.w(TAG, "scanAnalog: ${t.message}") }
     }
 
     override fun cancelAnalog() {
@@ -393,12 +432,24 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun onAudioFocusChange(focusChange: Int) {
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) focusHeld = false
-        else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) focusHeld = true
-        listener?.onAudioFocusChanged(focusChange)
+        val hadFocus = focusHeld
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            focusHeld = false
+            abandonAudioFocus()
+        } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+            focusHeld = true
+        }
+        listener?.onAudioFocusChanged(focusChange, hadFocus)
     }
 
     companion object {
         private const val TAG = "CarRadioTuner"
+
+        /** Normalizes FM frequencies reported in 10 kHz steps (SWI69: 10350 -> 103500) or Hz (>= 64e6). */
+        internal fun normalizeFmKhz(raw: Int): Int = when {
+            raw in 6_400..20_000 -> raw * 10
+            raw >= 64_000_000 -> raw / 1_000
+            else -> raw
+        }
     }
 }

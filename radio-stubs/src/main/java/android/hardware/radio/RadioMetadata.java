@@ -14,4 +14,8 @@ public final class RadioMetadata {
     public String getString(String key) {
         throw new RuntimeException("Stub!");
     }
+
+    public int getInt(String key) {
+        throw new RuntimeException("Stub!");
+    }
 }

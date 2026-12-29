@@ -9,7 +9,9 @@ import android.graphics.PixelFormat
 import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Display
@@ -20,23 +22,36 @@ import app.mg4dash.system.Log
 
 /**
  * Optional artwork/logo overlay on the instrument cluster's media page (SWI68/SWI133).
- * Dormant when the head unit has no secondary display (e.g. SWI69).
- * Respects `CLUSTER_YIELD` broadcasts from MG4Link / MG4 Control.
+ * Dormant when the head unit has no secondary physical display (e.g. SWI69).
+ * Respects `CLUSTER_YIELD` broadcasts, screen power state, cluster tab (media only),
+ * reverse gear, and audio focus via [ClusterPolicy.visible].
  */
 object ClusterOverlay {
     private const val TAG = "RadioCluster"
+    private const val TICK_MS = 500L
+
     private val main = Handler(Looper.getMainLooper())
-    private var appContext: Context? = null
-    private var clusterDisplay: Display? = null
+    private var ioThread: HandlerThread? = null
+    private var io: Handler? = null
+    @Volatile private var appContext: Context? = null
+    @Volatile private var clusterDisplay: Display? = null
     private var windowManager: WindowManager? = null
     private var card: ClusterCard? = null
-    private var lastTitle = ""
-    private var lastSubtitle = ""
-    private var lastArt: Bitmap? = null
-    private var lastIsLogo = true
-    private var lastHasFocus = false
+
+    @Volatile private var lastTitle = ""
+    @Volatile private var lastSubtitle = ""
+    @Volatile private var lastArt: Bitmap? = null
+    @Volatile private var lastIsLogo = true
+    @Volatile private var lastHasFocus = false
+    @Volatile private var lastPlaying = false
+    @Volatile private var lastScreenOn = true
+    @Volatile private var lastTab: Int? = null
+    @Volatile private var lastTabAtMs = 0L
+    @Volatile private var lastGear: Int? = null
+    @Volatile private var lastCarSource: Int? = null
     private var lastVisible = false
     private var registered = false
+    private var carMgr: Any? = null
 
     private val yieldReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -50,6 +65,15 @@ object ClusterOverlay {
         }
     }
 
+    private val pollCarTask = object : Runnable {
+        override fun run() {
+            val app = appContext ?: return
+            if (!lastHasFocus || !isOn(app)) return
+            readCarState(app)
+            io?.postDelayed(this, TICK_MS)
+        }
+    }
+
     fun hasClusterDisplay(context: Context): Boolean = findDisplay(context) != null
 
     fun isOn(context: Context): Boolean = try {
@@ -60,7 +84,10 @@ object ClusterOverlay {
         try {
             Settings.Global.putString(context.contentResolver, ClusterPolicy.PREF_KEY, if (on) "1" else "0")
         } catch (_: Throwable) {}
-        main.post { updateVisibility() }
+        main.post {
+            schedulePollIfNeeded()
+            updateVisibility()
+        }
     }
 
     fun isFadeOn(context: Context): Boolean = try {
@@ -78,6 +105,9 @@ object ClusterOverlay {
         val app = context.applicationContext ?: context
         appContext = app
         val d = findDisplay(app) ?: return
+        if (lastVisible) hide()
+        runCatching { card?.release() }
+        card = null
         clusterDisplay = d
         if (!registered) {
             val f = IntentFilter().apply {
@@ -91,6 +121,11 @@ object ClusterOverlay {
                 Log.w(TAG, "registerReceiver: ${t.message}")
             }
         }
+        if (ioThread == null) {
+            val ht = HandlerThread("mg4-cluster-io").apply { start() }
+            ioThread = ht
+            io = Handler(ht.looper)
+        }
         try {
             val ctx = app.createDisplayContext(d)
             windowManager = ctx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
@@ -98,7 +133,7 @@ object ClusterOverlay {
             @Suppress("DEPRECATION")
             d.getRealSize(pt)
             val bounds = ClusterPolicy.bounds(pt.x, pt.y)
-            card = ClusterCard(ctx, bounds[2])
+            if (bounds[2] > 0) card = ClusterCard(ctx, bounds[2])
         } catch (t: Throwable) {
             Log.w(TAG, "createDisplayContext: ${t.message}")
         }
@@ -111,24 +146,89 @@ object ClusterOverlay {
         lastArt = snap.art
         lastIsLogo = snap.artIsLogo
         lastHasFocus = snap.hasFocus
-        main.post { updateVisibility() }
+        lastPlaying = snap.playing
+        main.post {
+            schedulePollIfNeeded()
+            updateVisibility()
+        }
     }
+
+    private fun schedulePollIfNeeded() {
+        val h = io ?: return
+        val app = appContext ?: return
+        h.removeCallbacks(pollCarTask)
+        if (lastHasFocus && isOn(app)) {
+            h.post(pollCarTask)
+        }
+    }
+
+    private fun readCarState(app: Context) {
+        val pm = app.getSystemService(PowerManager::class.java)
+        val screenOn = pm == null || pm.isInteractive
+        val tab = readIntProperty(app, ClusterPolicy.TAB_PROPERTY)
+        val gear = readIntProperty(app, ClusterPolicy.GEAR_PROPERTY)
+        val carSrc = readCarSource(app)
+        val now = SystemClock.elapsedRealtime()
+        val changed = screenOn != lastScreenOn || tab != lastTab || gear != lastGear || carSrc != lastCarSource
+        lastScreenOn = screenOn
+        lastTab = tab
+        if (tab != null) lastTabAtMs = now
+        lastGear = gear
+        lastCarSource = carSrc
+        if (changed || (!lastVisible && tab == ClusterPolicy.TAB_MEDIA)) main.post { updateVisibility() }
+    }
+
+    private fun readCarSource(app: Context): Int? = try {
+        val am = app.getSystemService(Context.AUDIO_SERVICE) ?: return null
+        am.javaClass.getMethod("getLastSource").invoke(am) as? Int
+    } catch (_: Throwable) { null }
+
+    private fun readIntProperty(app: Context, propId: Int): Int? = try {
+        val mgr = carMgr ?: run {
+            val carCls = Class.forName("android.car.Car")
+            val car = carCls.getMethod("createCar", Context::class.java).invoke(null, app) ?: return null
+            carCls.getMethod("getCarManager", String::class.java).invoke(car, "property").also { carMgr = it }
+        } ?: return null
+        val pv = mgr.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(mgr, java.lang.Integer::class.java, propId, 0) ?: return null
+        pv.javaClass.getMethod("getValue").invoke(pv) as? Int
+    } catch (_: Throwable) { null }
 
     private fun updateVisibility() {
         val app = appContext ?: return
         val wm = windowManager ?: return
         val c = card ?: return
         val d = clusterDisplay ?: return
-        val yielded = ClusterPolicy.yielded(SystemClock.elapsedRealtime())
-        val shouldShow = isOn(app) && lastHasFocus && lastArt != null && !yielded
+        if (!d.isValid) { hide(); return }
+        val pt = Point()
+        @Suppress("DEPRECATION")
+        d.getRealSize(pt)
+        val bounds = ClusterPolicy.bounds(pt.x, pt.y)
+        if (bounds[2] <= 0) { hide(); return }
+
+        val now = SystemClock.elapsedRealtime()
+        val pbState = if (lastPlaying) ClusterPolicy.STATE_PLAYING else ClusterPolicy.STATE_PAUSED
+        val radioFocus = ClusterPolicy.hasRadioFocus(lastHasFocus, pbState, false, lastCarSource)
+        val hasContent = !lastTitle.isNullOrBlank() || lastArt != null
+        val tabAgeMs = if (lastTabAtMs > 0L) (now - lastTabAtMs).coerceAtLeast(0L) else Long.MAX_VALUE
+        val shouldShow = ClusterPolicy.visible(
+            isOn(app),
+            radioFocus,
+            hasContent,
+            ClusterPolicy.yielded(now),
+            lastTab,
+            tabAgeMs,
+            lastGear,
+            lastScreenOn,
+        )
+
         if (shouldShow) {
-            val pt = Point()
-            @Suppress("DEPRECATION")
-            d.getRealSize(pt)
-            val bounds = ClusterPolicy.bounds(pt.x, pt.y)
             val lp = WindowManager.LayoutParams().apply {
                 type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 format = PixelFormat.TRANSLUCENT
                 x = bounds[0]
                 y = bounds[1]
@@ -148,15 +248,27 @@ object ClusterOverlay {
                 Log.w(TAG, "overlay show: ${t.message}")
             }
         } else if (lastVisible) {
-            try {
-                wm.removeView(c.view)
-            } catch (_: Throwable) {}
-            lastVisible = false
+            hide()
         }
+    }
+
+    private fun hide() {
+        val wm = windowManager
+        val c = card
+        if (wm != null && c != null && lastVisible) {
+            try { wm.removeView(c.view) } catch (_: Throwable) {}
+        }
+        runCatching { c?.release() }
+        lastVisible = false
     }
 
     private fun findDisplay(context: Context): Display? = try {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-        dm?.displays?.firstOrNull { it.displayId != Display.DEFAULT_DISPLAY }
+        val displays = dm?.displays?.filter { d ->
+            if (!d.isValid || d.displayId == Display.DEFAULT_DISPLAY) return@filter false
+            val type = try { d.javaClass.getMethod("getType").invoke(d) as? Int ?: 0 } catch (_: Throwable) { 1 }
+            type == 1 || type == 2 // TYPE_BUILT_IN or TYPE_HDMI (ignore virtual/cast displays)
+        }.orEmpty()
+        displays.firstOrNull { it.displayId == 1 } ?: displays.firstOrNull()
     } catch (_: Throwable) { null }
 }

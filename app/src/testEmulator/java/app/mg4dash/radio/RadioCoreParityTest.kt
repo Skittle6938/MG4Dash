@@ -104,4 +104,26 @@ class RadioCoreParityTest {
         assertNotNull(simple.player)
         assertNotNull(full.dial)
     }
+
+    @Test fun fmLogoItuUrlsBrandsAnd38BlockDabTable() {
+        assertEquals("https://tef.noobish.eu/logos/F/", app.mg4dash.radio.core.FmLogoStore.fmdxDir("FR"))
+        assertEquals("https://tef.noobish.eu/logos/HOL/F220.png", app.mg4dash.radio.core.FmLogoStore.fmdxUrl("NL", 0xF220))
+        assertEquals("https://tef.noobish.eu/logos/BEL/6301.svg", app.mg4dash.radio.core.FmLogoStore.fmdxUrl("BE", 0x6301, ".svg"))
+
+        assertEquals("NRJ", app.mg4dash.radio.core.FmLogoBrands.brand("NRJ DAB+"))
+        assertEquals("CHERIE", app.mg4dash.radio.core.FmLogoBrands.brand("Chérie FM"))
+        assertEquals("", app.mg4dash.radio.core.FmLogoBrands.brand("LA"))
+        assertEquals(0xF2E2, app.mg4dash.radio.core.FmLogoBrands.knownPi("Europe 2"))
+        assertEquals(0xF21D, app.mg4dash.radio.core.FmLogoBrands.knownPi("OUI FM"))
+        assertTrue(app.mg4dash.radio.core.FmLogoBrands.fmBand(64000))
+
+        // Standard 38-block Band III table: index 21 is 10B (211648), NOT 10N (210096)
+        assertEquals(209936, app.mg4dash.radio.model.dabFrequencyKhz(20, 0))
+        assertEquals(211648, app.mg4dash.radio.model.dabFrequencyKhz(21, 0))
+        assertEquals("10B", app.mg4dash.radio.model.dabChannelLabel(211648))
+
+        // SWI69 10 kHz FM frequency normalization
+        assertEquals(103500, app.mg4dash.radio.tuner.CarRadioTunerBackend.normalizeFmKhz(10350))
+        assertEquals(99300, app.mg4dash.radio.tuner.CarRadioTunerBackend.normalizeFmKhz(99300))
+    }
 }

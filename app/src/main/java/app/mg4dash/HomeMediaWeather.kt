@@ -32,7 +32,9 @@ internal fun MainActivity.wireMedia() {
         if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
         when (val t = MediaHub.tapTarget()) {
             is MediaHub.Tap.Open -> {
-                if (t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.A9_PKG && showPage(app.mg4dash.ui.Dock.Page.RADIO)) {
+                if ((t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.A9_PKG ||
+                        t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.P_SCREEN) &&
+                    showPage(app.mg4dash.ui.Dock.Page.RADIO)) {
                     return@setOnClickListener
                 }
                 Apps.open(this, t.cn, "Media")

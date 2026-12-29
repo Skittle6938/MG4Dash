@@ -84,12 +84,12 @@ public class MainActivity extends Activity {
     static String[] texts(String language) {
         if ("fr".equals(language)) {
             return new String[] {
-                "Radio Dash n'est pas installée. Pour retrouver la radio d'origine, ouvrez les réglages de cette appli, "
+                "MG4Dash n'est pas installée. Pour retrouver la radio d'origine, ouvrez les réglages de cette appli, "
                         + "touchez « Désinstaller les mises à jour », puis redémarrez l'écran.",
                 "Réglages", "Fermer"};
         }
         return new String[] {
-            "Radio Dash is not installed. To get the stock radio back, open this app's settings, tap \"Uninstall "
+            "MG4Dash is not installed. To get the stock radio back, open this app's settings, tap \"Uninstall "
                     + "updates\", then restart the screen.",
             "Settings", "Close"};
     }

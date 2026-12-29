@@ -44,7 +44,7 @@ internal class RadioTunerView(context: Context) : View(context) {
     private val colLine = Themes.color(context, R.color.panel_border)
     private val colSub = Themes.color(context, R.color.text_sub)
     private val colAccent = Soft.lit(context, Themes.color(context, R.color.accent_action))
-    private val colOnAction = Soft.onLit(context, Themes.color(context, R.color.on_action))
+    private val colOnAction = if (Soft.on(context)) Soft.onLit(context, Themes.color(context, R.color.on_action)) else RadioLogoHelper.glyphOn(colAccent)
 
     private var am = false
     private var minF = 87_500

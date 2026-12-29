@@ -11,6 +11,7 @@
     <application
         android:allowBackup="false"
         android:directBootAware="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">
         <activity
             android:name="com.saicmotor.radio.view.RadioMainActivity"

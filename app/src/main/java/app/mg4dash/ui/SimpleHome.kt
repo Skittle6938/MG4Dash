@@ -155,7 +155,8 @@ class SimpleHome(private val a: AppCompatActivity) {
             // The simple home has no web card nor its window: nothing for the web app (#36), never the radio instead
             when (val t = MediaHub.tapTarget()) {
                 is MediaHub.Tap.Open -> {
-                    if (t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.A9_PKG &&
+                    if ((t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.A9_PKG ||
+                            t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.P_SCREEN) &&
                         (a as? app.mg4dash.MainActivity)?.showPage(Dock.Page.RADIO) == true) {
                         return@setOnClickListener
                     }

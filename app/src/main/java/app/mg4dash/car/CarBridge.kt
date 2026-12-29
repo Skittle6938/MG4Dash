@@ -1205,7 +1205,7 @@ object CarBridge {
     private const val MID_SLIDE_PULSES = 15
     private const val MID_SLIDE_STEP_MS = 100L
     @Volatile private var pageWatch: kotlinx.coroutines.Job? = null
-    private var focusedActivity: java.lang.ref.WeakReference<android.app.Activity>? = null
+    private var focusedWindow: java.lang.ref.WeakReference<Any>? = null
     private var focusCloseRunning = false
     private var hvacClosing = false
     private var closeInProgress = false
@@ -1394,19 +1394,26 @@ object CarBridge {
     internal fun isSaicHvacShown(lines: List<String>): Boolean =
         lines.any { it.contains("mCurrentFocus") && it.contains("hvac page", ignoreCase = true) } || findVisibleSaicHvac(lines) != null
 
-    /** Tracks the currently focused MG4Dash activity (used to stop mid-slide stopHVAC pulses early, #264). */
-    fun onAppFocusChanged(activity: android.app.Activity, focused: Boolean) {
+    /** Tracks the currently focused MG4Dash window (Activity or Dialog) to stop mid-slide stopHVAC pulses early (#264). */
+    fun onAppFocusChanged(activity: android.app.Activity, focused: Boolean) = onWindowFocusChanged(activity, focused)
+
+    fun onWindowFocusChanged(token: Any, focused: Boolean) {
         synchronized(pageWatchLock) {
             if (focused) {
-                focusedActivity = java.lang.ref.WeakReference(activity)
-            } else if (focusedActivity?.get() === activity) {
-                focusedActivity = null
+                focusedWindow = java.lang.ref.WeakReference(token)
+            } else if (focusedWindow?.get() === token) {
+                focusedWindow = null
             }
         }
     }
 
     internal fun appWindowFocused(): Boolean = synchronized(pageWatchLock) {
-        focusedActivity?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
+        val w = focusedWindow?.get() ?: return@synchronized false
+        when (w) {
+            is android.app.Activity -> !w.isFinishing && !w.isDestroyed
+            is android.app.Dialog -> w.isShowing
+            else -> true
+        }
     }
 
     /**
@@ -1443,7 +1450,7 @@ object CarBridge {
     @androidx.annotation.VisibleForTesting
     internal fun resetFocusWatchForTest() {
         synchronized(pageWatchLock) {
-            focusedActivity = null
+            focusedWindow = null
             focusCloseRunning = false
             hvacClosing = false
             closeInProgress = false

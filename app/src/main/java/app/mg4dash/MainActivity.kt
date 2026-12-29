@@ -288,19 +288,6 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         if (!showPage(page)) launchStandalonePage(page)
     }
 
-    private fun openStandaloneRadio() {
-        try {
-            val i = Intent(Intent.ACTION_MAIN).apply {
-                component = android.content.ComponentName("com.saicmotor.radio", "com.saicmotor.radio.activity.RadioMainActivity")
-                putExtra("rd_standalone", true)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(i)
-        } catch (_: Throwable) {
-            app.mg4dash.system.Apps.open(this, app.mg4dash.system.Apps.RADIO, "Radio")
-        }
-    }
-
     private fun launchStandalonePage(page: Dock.Page) {
         val target = standalonePageClass(page) ?: return
         startActivity(Intent(this, target))

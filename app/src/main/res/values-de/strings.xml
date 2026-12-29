@@ -367,7 +367,7 @@
     <string name="temp_cal_title">Temperaturkalibrierung</string>
     <string name="temp_cal_preview">Angezeigt: %1$s</string>
     <string name="temp_cal_reset">Zurücksetzen</string>
-    <string name="st_valet_msg">Der Original-Startbildschirm von SAIC wird wieder eingeschaltet und wieder zum Startbildschirm. MG4Dash bleibt installiert, tut aber nichts mehr; um zurückzukehren, drei Finger vom oberen Bildschirmrand nach unten ziehen. Hat das Auto neben MG4Radio ein eigenes Radio, wird MG4Radio in dieser Zeit ausgeschaltet. Fortfahren?</string>
+    <string name="st_valet_msg">Der Original-Startbildschirm von SAIC wird wieder eingeschaltet und wieder zum Startbildschirm. MG4Dash bleibt installiert, tut aber nichts mehr; um zurückzukehren, drei Finger vom oberen Bildschirmrand nach unten ziehen. Fortfahren?</string>
     <string name="activate">Aktivieren</string>
     <string name="st_boot_screen_conflict">Ein anderer Launcher (%1$s) hat ebenfalls einen Startbildschirm. Die Startanimation von MG4Dash ist aus, damit das Auto fertig starten kann.</string>
     <string name="st_home_changed">Startbildschirm geändert</string>
@@ -472,7 +472,7 @@
     <string name="st_theme_bg">Hintergrund</string>
     <string name="st_theme_accent">Tastenfarbe</string>
     <string name="st_more_colors">Mehr Farben…</string>
-    <string name="st_theme_desc">Batteriegrün, Heizungsorange, Kühlungscyan und Warnrot behalten ihre Bedeutung unabhängig vom Design. MG4Radio übernimmt das Design beim nächsten Öffnen des Radios. Stil Weich: keine Rahmen, rundere Formen, Aktives ist mit der Tastenfarbe gefüllt. Ohne Auswahl ist der Startbildschirm Schlicht weich, die anderen klassisch.</string>
+    <string name="st_theme_desc">Batteriegrün, Heizungsorange, Kühlungscyan und Warnrot behalten ihre Bedeutung unabhängig vom Design. Stil Weich: keine Rahmen, rundere Formen, Aktives ist mit der Tastenfarbe gefüllt. Ohne Auswahl ist der Startbildschirm Schlicht weich, die anderen klassisch.</string>
     <string name="st_update">AKTUALISIERUNG</string>
     <string name="st_update_installed">Installierte Version: %1$s</string>
     <string name="st_update_desc">Prüft die neueste MG4Dash-Version auf GitHub und installiert sie (Internetverbindung nötig). Der Bildschirm startet am Ende der Installation neu.</string>
@@ -535,7 +535,7 @@
     <string name="st_compat_scan">Mit dem Telefon scannen, um ein vorausgefülltes GitHub-Issue zu öffnen. Nichts wird automatisch gesendet, der Bericht enthält keine persönlichen Daten.</string>
     <string name="st_compat_open">Im Browser öffnen</string>
     <string name="st_compat_no_browser">Kein Browser auf diesem Gerät: QR-Code mit dem Telefon scannen.</string>
-    <string name="st_update_beta">Beta-Versionen einbeziehen (MG4Dash und MG4Radio): %1$s</string>
+    <string name="st_update_beta">Auch nach Betaversionen suchen</string>
     <string name="upd_title">NEUE VERSION VERFÜGBAR</string>
     <string name="upd_skip">Für diese Version nicht mehr melden</string>
     <string name="upd_later">Später</string>
@@ -555,7 +555,7 @@
     <string name="st_cap_est">Von MG4Dash beim Fahren geschätzt: %1$s kWh (%2$d Messung(en) aus den letzten Entladungen, über 30 Tage geglättet).</string>
     <string name="st_cap_est_current">Wird von MG4Dash gemessen: %1$s kWh (vorläufig).</string>
     <string name="sw_batt_temp">Batterie %1$d °C</string>
-    <string name="st_map_vdock">Senkrechte Leiste links (alle Bildschirme und MG4Radio): %1$s</string>
+    <string name="st_map_vdock">Seitlich auf allen Bildschirmen</string>
     <string name="st_wide_bar">Breite Seitenleiste</string>
     <string name="st_wide_bar_desc">Ein Drittel breiter, größere Symbole</string>
     <string name="st_map_titles">Widget-Titel ausblenden (alle Layouts): %1$s</string>
@@ -591,7 +591,7 @@
     <string name="st_upd_new">Update verfügbar - %1$s → %2$s</string>
     <string name="st_upd_none_new">nicht installiert · %1$s verfügbar</string>
     <string name="st_upd_install_ver">%1$s installieren</string>
-    <string name="st_upd_note">Das MG4Dash-Update startet den Bildschirm am Ende neu. MG4Radio ist auf %1$s getestet, wo es das Radio des Autos ersetzt; auf anderer Firmware wird es nach einer Warnung angeboten. Es wird nach einem Neustart des Zentralbildschirms wirksam (Home etwa 20 s gedrückt halten).</string>
+    <string name="st_upd_note">Das Radio ist in MG4Dash integriert und wird damit aktualisiert. Updates laden über Ihre aktuelle Internetverbindung (WLAN oder 4G).</string>
     <string name="st_update_auto">Automatisch prüfen: %1$s</string>
     <string name="st_update_auto_desc">Einmal pro Woche, mit Betas täglich</string>
     <string name="st_rd_newer_radio">das Radio dieses Autos ist neuer als MG4Radio, das es nicht ersetzen kann</string>
@@ -941,10 +941,10 @@
     <string name="st_src_auto">Automatisch</string>
     <string name="st_src_car">Wie das Auto</string>
     <string name="st_start_source_desc">Automatisch: nimmt die zuletzt gewählte, noch verfügbare Quelle und kehrt zu ihr zurück, sobald sie wieder da ist (Telefon verbunden, USB-Stick…).</string>
-    <string name="st_radio_bands">MG4Radio: DAB und FM als zwei Quellen</string>
+    <string name="st_radio_bands">DAB und FM als zwei Quellen</string>
     <string name="st_radio_bands_desc">Wischen Sie über die Musikkarte oder nutzen Sie ihr Quellenmenü, um zu wechseln.</string>
-    <string name="st_radio_am">MG4Radio: AM-Band</string>
-    <string name="st_radio_am_desc">Zeigt den AM-Tab in MG4Radio und nimmt AM in den Bandwechsel auf, wenn das Autoradio es hat. Wenig getestet, standardmäßig aus.</string>
+    <string name="st_radio_am">AM-Band</string>
+    <string name="st_radio_am_desc">Zeigt den AM-Tab im Radio und nimmt AM in den Bandwechsel auf, wenn das Autoradio es hat. Wenig getestet, standardmäßig aus.</string>
     <string name="st_start_playback">Wiedergabe beim Start</string>
     <string name="st_play_resume">Wie beim Ausschalten</string>
     <string name="st_play_pause">Immer pausiert</string>
@@ -1340,7 +1340,7 @@
     <string name="nav_stop_charging">Laden %1$s</string>
     <string name="nav_more_stop">1 weiterer Halt</string>
     <string name="nav_more_stops">%1$d weitere Halte</string>
-    <string name="un_button">MG4Dash, MG4Radio oder MG4Link deinstallieren…</string>
+    <string name="un_button">MG4Dash oder MG4Link deinstallieren…</string>
     <string name="un_title">Deinstallieren</string>
     <string name="un_do">Deinstallieren</string>
     <string name="un_radio_what">Stellt das originale Radio des Autos wieder her. Wirksam nach einem Neustart des Zentralbildschirms (Home etwa 20 s gedrückt halten).</string>
@@ -1348,7 +1348,7 @@
     <string name="un_dash_what">Stellt den SAIC-Startbildschirm wieder her und entfernt dann MG4Dash, seine Rettungs-App und alle Einstellungen. Zur Neuinstallation ist die komplette Installation nötig.</string>
     <string name="un_confirm_title">%1$s deinstallieren?</string>
     <string name="un_dash_body">Der SAIC-Startbildschirm wird wieder zum Startbildschirm, dann werden MG4Dash und seine Rettungs-App mit allen Einstellungen entfernt (Karten, Verknüpfungen, Verbrauchsverlauf).</string>
-    <string name="un_dash_note">MG4Radio und MG4Link bleiben installiert: zuerst deinstallieren, um alles zu entfernen. Der Bildschirm startet am Ende neu.</string>
+    <string name="un_dash_note">MG4Link bleibt installiert: zuerst deinstallieren, um alles zu entfernen. Der Bildschirm startet am Ende neu.</string>
     <string name="un_hold">Zum Deinstallieren halten</string>
     <string name="un_done">%1$s deinstalliert</string>
     <string name="un_failed">Deinstallation fehlgeschlagen (%1$s)</string>
@@ -1943,7 +1943,7 @@
     <string name="st_replace_anyway">Trotzdem ersetzen</string>
     <string name="st_back_no_rescue">Ohne es stellt nichts den SAIC-Startbildschirm von selbst wieder her, wenn MG4Dash hängt (keine Datei auf dem USB-Stick, keine Sterntasten am Lenkrad). Um trotzdem zurückzukehren, innerhalb von 30 s erneut tippen.</string>
     <string name="st_fm_country">Land des UKW-Radios</string>
-    <string name="st_fm_country_desc">Für die Logos der UKW-Sender in MG4Radio</string>
+    <string name="st_fm_country_desc">Für die Logos der UKW-Sender</string>
     <string name="st_fm_country_auto">Automatisch</string>
     <string name="st_fm_country_auto_found">Automatisch (%1$s)</string>
     <string name="st_media_cat_playback">Wiedergabe</string>
@@ -2165,4 +2165,7 @@
     <string name="rd_recommended">Empfohlen</string>
     <string name="rd_cluster_art">Cover im Tacho</string>
     <string name="rd_cluster_fade">Weiche Ränder</string>
+    <string name="rd_no_signal">Kein Signal</string>
+    <string name="rd_favorites">Favoriten</string>
+    <string name="rd_tab_cluster">Tacho</string>
 </resources>

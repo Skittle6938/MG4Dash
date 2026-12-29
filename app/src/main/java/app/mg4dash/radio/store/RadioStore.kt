@@ -259,9 +259,14 @@ class RadioStore(context: Context) {
     }
 
     fun addDabFavorite(st: DabStation) = safeExec { db ->
-        db.delete("dab_favorite_list_table", "service_id = ?", arrayOf(st.serviceId.toString()))
-        val cv = dabValues(st)
-        db.insert("dab_favorite_list_table", null, cv)
+        db.beginTransaction()
+        try {
+            db.delete("dab_favorite_list_table", "service_id = ?", arrayOf(st.serviceId.toString()))
+            db.insert("dab_favorite_list_table", null, dabValues(st))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun removeDabFavorite(serviceId: Long) = safeExec { db ->
@@ -307,14 +312,59 @@ class RadioStore(context: Context) {
 
     fun saveDabLogo(serviceId: Long, ensembleId: Int, buffer: ByteArray) = safeExec { db ->
         if (buffer.isEmpty()) return@safeExec
-        db.delete("dab_logo_info_list_table", "logo_service_id = ?", arrayOf(serviceId.toString()))
-        val cv = ContentValues().apply {
-            put("logo_service_id", serviceId)
-            put("logo_ensemble_id", ensembleId)
-            put("logo_buffer", buffer)
-            put("logo_len", buffer.size)
+        db.beginTransaction()
+        try {
+            db.delete("dab_logo_info_list_table", "logo_service_id = ?", arrayOf(serviceId.toString()))
+            val cv = ContentValues().apply {
+                put("logo_service_id", serviceId)
+                put("logo_ensemble_id", ensembleId)
+                put("logo_buffer", buffer)
+                put("logo_len", buffer.size)
+            }
+            db.insert("dab_logo_info_list_table", null, cv)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
-        db.insert("dab_logo_info_list_table", null, cv)
+    }
+
+    /** Atomically replaces all station and favorite tables from a backup snapshot. */
+    fun replaceAllForRestore(
+        fmFavorites: List<RadioStation>,
+        amFavorites: List<RadioStation>,
+        fmStations: List<RadioStation>,
+        amStations: List<RadioStation>,
+        dabFavorites: List<DabStation>,
+        dabStations: List<DabStation>,
+    ) = safeExec { db ->
+        db.beginTransaction()
+        try {
+            db.delete("favorite_table", null, null)
+            for (st in fmFavorites + amFavorites) {
+                db.insertWithOnConflict("favorite_table", null, ContentValues().apply {
+                    put("channel_number", st.channelNumber)
+                    put("sub_channel", st.subChannel)
+                    put("band", st.band)
+                    put("program_service", st.programService)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.delete("pre_scanned_table", null, null)
+            for (st in fmStations + amStations) {
+                db.insertWithOnConflict("pre_scanned_table", null, ContentValues().apply {
+                    put("channel_number", st.channelNumber)
+                    put("sub_channel", st.subChannel)
+                    put("band", st.band)
+                    put("program_service", st.programService)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.delete("dab_favorite_list_table", null, null)
+            for (st in dabFavorites) db.insert("dab_favorite_list_table", null, dabValues(st))
+            db.delete("dab_station_list_table", null, null)
+            for (st in dabStations) db.insert("dab_station_list_table", null, dabValues(st))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun getDabLogo(serviceId: Long): ByteArray? = safeQuery(null) { db ->

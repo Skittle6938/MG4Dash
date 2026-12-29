@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Binder
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.Parcel
 import android.os.Process
 import android.os.RemoteException
@@ -30,8 +32,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class RadioBridgeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val main = Handler(Looper.getMainLooper())
     private val events = CopyOnWriteArrayList<IBinder>()
     private var lastStationSig = ""
+    private var lastListSig = ""
     private var lastLogoRef: Bitmap? = null
 
     override fun onCreate() {
@@ -129,9 +133,9 @@ class RadioBridgeService : Service() {
                     BridgeProtocol.COMMAND -> {
                         val cmd = data.readString().orEmpty()
                         val args = data.readBundle(RadioBridgeService::class.java.classLoader) ?: Bundle()
-                        val ok = handleCommand(cmd, args)
+                        main.post { handleCommand(cmd, args) }
                         reply.writeNoException()
-                        reply.writeBundle(Bundle().apply { putBoolean(BridgeProtocol.OK, ok) })
+                        reply.writeBundle(Bundle().apply { putBoolean(BridgeProtocol.OK, true) })
                         return true
                     }
                 }
@@ -174,6 +178,17 @@ class RadioBridgeService : Service() {
         if (sig != lastStationSig) {
             lastStationSig = sig
             sendAll(BridgeProtocol.EV_STATION, b)
+        }
+        val listSig = "${s.favOnly}|${s.fmStations.size}:${s.fmFavorites.size}|" +
+            "${s.amStations.size}:${s.amFavorites.size}|${s.dabStations.size}:${s.dabFavorites.size}|" +
+            s.fmFavorites.joinToString(",") { "${it.channelNumber}:${it.programService}" } + "|" +
+            s.dabFavorites.joinToString(",") { "${it.serviceId}" } + "|" +
+            s.amFavorites.joinToString(",") { "${it.channelNumber}:${it.programService}" }
+        if (listSig != lastListSig) {
+            lastListSig = listSig
+            for (t in intArrayOf(BridgeProtocol.TYPE_FM, BridgeProtocol.TYPE_AM, BridgeProtocol.TYPE_DAB, BridgeProtocol.TYPE_COLLECTION)) {
+                sendAll(BridgeProtocol.EV_LIST, Bundle().apply { putInt(BridgeProtocol.TYPE, t) })
+            }
         }
         if (s.art !== lastLogoRef) {
             lastLogoRef = s.art
@@ -237,9 +252,11 @@ class RadioBridgeService : Service() {
     }
 
     private fun stationBundle(s: RadioSnapshot): Bundle = Bundle().apply {
-        val type = when (s.band) {
-            RadioBands.DAB -> BridgeProtocol.TYPE_DAB
-            RadioBands.AM -> BridgeProtocol.TYPE_AM
+        val noDabStation = s.band == RadioBands.DAB && s.dabServiceId <= 0L
+        val type = when {
+            noDabStation -> 0
+            s.band == RadioBands.DAB -> BridgeProtocol.TYPE_DAB
+            s.band == RadioBands.AM -> BridgeProtocol.TYPE_AM
             else -> BridgeProtocol.TYPE_FM
         }
         putInt(BridgeProtocol.TYPE, type)
@@ -265,12 +282,18 @@ class RadioBridgeService : Service() {
 
     private fun stationList(s: RadioSnapshot, type: Int): ArrayList<Bundle> {
         val out = ArrayList<Bundle>()
+        val store = runCatching { app.mg4dash.radio.store.RadioStore.get(this) }.getOrNull()
         fun addAnalog(list: List<RadioStation>, t: Int, fav: Boolean) {
             for (st in list) {
+                val resolvedName = if (t == BridgeProtocol.TYPE_AM) {
+                    store?.amName(st.channelNumber)?.ifBlank { st.programService } ?: st.programService
+                } else {
+                    store?.fmName(st.channelNumber)?.ifBlank { st.programService } ?: st.programService
+                }
                 out.add(Bundle().apply {
                     putInt(BridgeProtocol.TYPE, t)
                     putInt(BridgeProtocol.KHZ, st.channelNumber)
-                    putString(BridgeProtocol.NAME, st.programService)
+                    putString(BridgeProtocol.NAME, resolvedName)
                     putBoolean(BridgeProtocol.FAVORITE, fav)
                 })
             }

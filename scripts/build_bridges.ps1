@@ -58,7 +58,7 @@ function Build-Apk([string]$name) {
     & "$($bt.FullName)\zipalign.exe" -f -p 4 "$d\built.apk" "$d\aligned.apk"
     if ($LASTEXITCODE -ne 0) { throw "zipalign failed ($name)" }
     & "$($bt.FullName)\apksigner.bat" sign --key "$KeyDir\platform.pk8" --cert "$KeyDir\platform.x509.pem" `
-        --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --out "$out\$name.apk" "$d\aligned.apk"
+        --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false --out "$out\$name.apk" "$d\aligned.apk"
     if ($LASTEXITCODE -ne 0) { throw "apksigner failed ($name)" }
     Write-Host "Built & signed: app\src\car\assets\bridge\$name.apk"
 }
@@ -77,7 +77,7 @@ if ($m2 -eq $m) { throw "Failed to add sharedUserId to SWI133 bridge manifest" }
 [IO.File]::WriteAllText($mPath, $m2, (New-Object System.Text.UTF8Encoding($false)))
 New-Project "radiodash-shortcut" "shortcut" 1 "radiodash-shortcut-$pVer" | Out-Null
 
-# Copy launcher icon from MG4Dash drawable or MG4Radio patched APK if present for shortcut
+# Copy launcher icon from MG4Radio patched APK if present for shortcut and A9 bridge
 $radioApk = "D:\MG4\repos\MG4Radio\apk\Radio_patched_signed.apk"
 if (Test-Path $radioApk) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -85,13 +85,16 @@ if (Test-Path $radioApk) {
     try {
         foreach ($e in $zip.Entries) {
             if ($e.FullName -match '^res/mipmap-[^/]+/ic_launcher\.png$') {
-                $dest = Join-Path "$work\radiodash-shortcut\project" ($e.FullName -replace '/', '\')
-                New-Item -ItemType Directory -Force (Split-Path $dest -Parent) | Out-Null
-                [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $dest, $true)
+                foreach ($proj in "radiodash-shortcut", "mg4dash-radio-a9") {
+                    $dest = Join-Path "$work\$proj\project" ($e.FullName -replace '/', '\')
+                    New-Item -ItemType Directory -Force (Split-Path $dest -Parent) | Out-Null
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $dest, $true)
+                }
             }
         }
     } finally { $zip.Dispose() }
 }
+Get-ChildItem "$out\*.idsig" -ErrorAction SilentlyContinue | Remove-Item -Force
 
 foreach ($name in "mg4dash-radio-a9", "radiodash-bridge-swi68", "radiodash-bridge-swi133", "radiodash-shortcut") {
     Build-Apk $name

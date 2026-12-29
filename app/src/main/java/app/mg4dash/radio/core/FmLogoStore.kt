@@ -3,7 +3,9 @@ package app.mg4dash.radio.core
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.TrafficStats
+import android.graphics.Canvas
+import android.util.LruCache
+import app.mg4dash.system.DataUsage
 import app.mg4dash.system.Log
 import app.mg4dash.system.Prefs
 import java.io.ByteArrayOutputStream
@@ -16,23 +18,22 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
- * FM & DAB+ station logo fetcher and disk cache (10 MB cap, 30-day revalidation).
- * Uses community FM-DX logo collection (`https://tef.noobish.eu/logos/<cc>/<PI>.png|.svg|.webp|.jpg`)
- * with SVG rendering via [Svg]. Directly respects `Prefs.fmLogosDownload` and tags network traffic
- * for MG4Dash's DataUsage counter.
+ * Station logo downloader and persistent cache backed by the FM-DX database (ITU folders)
+ * with SVG rendering via [Svg] + [SvgRenderer]. Directly respects `Prefs.fmLogosDownload`
+ * and tags network traffic under [DataUsage.Use.MG4RADIO].
  */
-class FmLogoStore(context: Context) {
+class FmLogoStore private constructor(context: Context) {
     private val appContext = context.applicationContext ?: context
-    private val cacheDir = File(appContext.cacheDir, "fm_logos").apply { mkdirs() }
-    private val io = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "mg4-fm-logos").apply { isDaemon = true }
+    private val cacheDir = File(appContext.filesDir, "fm_logos").apply { mkdirs() }
+    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "mg4-fm-logos").apply { isDaemon = true } }
+    private val memory = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
-    private val memory = ConcurrentHashMap<String, Bitmap>()
+    private val piPrefs = appContext.getSharedPreferences("mg4dash_radio", Context.MODE_PRIVATE)
+    private val piByFreq = ConcurrentHashMap<Int, Int>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val missedAt = ConcurrentHashMap<String, Long>()
-    private val piByFreq = ConcurrentHashMap<Int, Int>()
-    private val piPrefs = appContext.getSharedPreferences("mg4dash_radio", Context.MODE_PRIVATE)
-    @Volatile var stamp: Long = System.currentTimeMillis()
+    @Volatile var stamp: Long = 0L
         private set
     @Volatile var onUpdated: (() -> Unit)? = null
 
@@ -56,9 +57,28 @@ class FmLogoStore(context: Context) {
         private const val MAX_CACHE_BYTES = 10L * 1024L * 1024L
         private const val REVALIDATE_MS = 30L * 24L * 60L * 60L * 1000L
         private const val RETRY_MISS_MS = 6L * 60L * 60L * 1000L
-        private const val MAX_DOWNLOAD_BYTES = 512 * 1024
-        private const val STATS_TAG = 0x4D47344C // "MG4L"
-        private val EXTS = arrayOf(".png", ".webp", ".jpg", ".svg")
+        private const val MAX_DOWNLOAD_BYTES = 1024 * 1024
+        private const val LOGO_TARGET_PX = 320
+        private val EXTS = arrayOf(".png", ".svg", ".jpg", ".webp")
+
+        /** ISO-2 country code -> FM-DX ITU folder code (exact parity with MG4Radio FmLogo.java). */
+        val ITU: Map<String, String> = mapOf(
+            "FR" to "F", "DE" to "D", "IT" to "I", "ES" to "E", "GB" to "G",
+            "NL" to "HOL", "BE" to "BEL", "CH" to "SUI", "AT" to "AUT", "PT" to "POR",
+            "LU" to "LUX", "TR" to "TUR", "CZ" to "CZE", "PL" to "POL", "SE" to "S",
+            "NO" to "NOR", "DK" to "DNK", "FI" to "FIN", "IE" to "IRL", "SK" to "SVK",
+            "HU" to "HNG", "SI" to "SVN", "HR" to "HRV", "GR" to "GRC", "RO" to "ROU",
+            "BG" to "BUL", "MC" to "MCO", "AD" to "AND",
+        )
+
+        fun fmdxDir(countryCode: String): String {
+            val cc = countryCode.trim().uppercase(Locale.ROOT)
+            val itu = ITU[cc] ?: cc
+            return "$BASE_URL$itu/"
+        }
+
+        fun fmdxUrl(countryCode: String, pi: Int, ext: String = ".png"): String =
+            "${fmdxDir(countryCode)}${FmLogoBrands.piHex(pi)}$ext"
 
         @Volatile private var instance: FmLogoStore? = null
         fun get(context: Context): FmLogoStore =
@@ -97,18 +117,27 @@ class FmLogoStore(context: Context) {
         return null
     }
 
+    /** Resolves the best PI candidate for a DAB+ service (serviceId low 16 bits, known brand, or local prefix). */
+    fun requestDabLogo(serviceId: Long, name: String, countryCode: String) {
+        val known = FmLogoBrands.knownPi(name)
+            ?: LocalName.prefixes(name).firstNotNullOfOrNull { FmLogoBrands.knownPi(it) }
+        val sidPi = (serviceId and 0xFFFFL).toInt()
+        if (known != null) requestLogo(known, countryCode)
+        else if (sidPi > 0) requestLogo(sidPi, countryCode)
+    }
+
     fun hasLogo(khz: Int, pi: Int): Boolean {
         val code = if (pi > 0) pi else piByFreq[khz] ?: return false
         val hex = FmLogoBrands.piHex(code)
-        return memory.containsKey(hex) || findCacheFile(hex) != null
+        return memory.get(hex) != null || findCacheFile(hex, null) != null
     }
 
     fun forPi(pi: Int): Bitmap? {
         if (pi <= 0) return null
         val hex = FmLogoBrands.piHex(pi)
-        memory[hex]?.let { if (!it.isRecycled) return it }
-        val f = findCacheFile(hex) ?: return null
-        return decodeFile(f)?.also { memory[hex] = it }
+        memory.get(hex)?.let { if (!it.isRecycled) return it }
+        val f = findCacheFile(hex, null) ?: return null
+        return decodeFile(f)?.also { memory.put(hex, it) }
     }
 
     /** Queues an asynchronous fetch for [pi] in the current reception country if enabled. */
@@ -118,114 +147,174 @@ class FmLogoStore(context: Context) {
         if (cc.length != 2) return
         if (!Prefs(appContext).fmLogosDownload) return
         val hex = FmLogoBrands.piHex(pi)
-        val existing = findCacheFile(hex)
+        val cacheKey = "${cc}_$hex"
+        val existing = findCacheFile(hex, cc)
         val now = System.currentTimeMillis()
         if (existing != null && now - existing.lastModified() < REVALIDATE_MS) return
-        val miss = missedAt[hex]
+        val miss = missedAt[cacheKey]
         if (miss != null && now - miss < RETRY_MISS_MS) return
-        if (!inFlight.add(hex)) return
+        if (!inFlight.add(cacheKey)) return
         io.execute {
             try {
-                TrafficStats.setThreadStatsTag(STATS_TAG)
-                val downloaded = fetch(cc, hex)
-                if (downloaded != null) {
-                    memory[hex] = downloaded
+                val res = DataUsage.tag(DataUsage.Use.MG4RADIO) { fetch(cc, hex) }
+                if (res.bitmap != null) {
+                    memory.put(hex, res.bitmap)
                     stamp = System.currentTimeMillis()
                     trimCache()
                     onUpdated?.invoke()
-                } else {
-                    missedAt[hex] = System.currentTimeMillis()
+                } else if (res.notFound) {
+                    missedAt[cacheKey] = System.currentTimeMillis()
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "fetch $cc/$hex: ${t.message}")
             } finally {
-                TrafficStats.clearThreadStatsTag()
-                inFlight.remove(hex)
+                inFlight.remove(cacheKey)
             }
         }
     }
 
     fun cacheStats(): Pair<Int, Long> {
-        val files = cacheDir.listFiles()?.filter { it.isFile } ?: emptyList()
+        val files = cacheDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") } ?: emptyList()
         return files.size to files.sumOf { it.length() }
     }
 
     fun clearCache() {
-        memory.clear()
+        memory.evictAll()
         missedAt.clear()
         cacheDir.listFiles()?.forEach { runCatching { it.delete() } }
         stamp = System.currentTimeMillis()
         onUpdated?.invoke()
     }
 
-    private fun findCacheFile(hex: String): File? {
-        for (ext in EXTS) {
-            val f = File(cacheDir, "$hex$ext")
-            if (f.isFile && f.length() > 0) return f
+    private fun findCacheFile(hex: String, cc: String?): File? {
+        if (cc != null && cc.length == 2) {
+            for (ext in EXTS) {
+                val f = File(cacheDir, "${cc}_$hex$ext")
+                if (f.isFile && f.length() > 0) return f
+            }
         }
-        return null
+        val files = cacheDir.listFiles() ?: return null
+        for (ext in EXTS) {
+            val plain = File(cacheDir, "$hex$ext")
+            if (plain.isFile && plain.length() > 0) return plain
+        }
+        return files.firstOrNull { f ->
+            f.isFile && f.length() > 0 && !f.name.endsWith(".tmp") &&
+                EXTS.any { f.name.endsWith("_$hex$it", ignoreCase = true) }
+        }
     }
 
-    private fun fetch(cc: String, hex: String): Bitmap? {
-        val folder = cc.lowercase(Locale.ROOT)
+    private class FetchResult(val bitmap: Bitmap?, val notFound: Boolean)
+
+    private fun fetch(cc: String, hex: String): FetchResult {
+        var allNotFound = true
         for (ext in EXTS) {
-            val url = "$BASE_URL$folder/$hex$ext"
-            val bytes = httpGet(url) ?: continue
+            val url = "${fmdxDir(cc)}$hex$ext"
+            val (bytes, status) = httpGet(url)
+            if (bytes == null) {
+                if (status != 404 && status != 410 && status != 403) allNotFound = false
+                continue
+            }
             val bmp = decodeBytes(bytes, ext) ?: continue
+            val normalized = square(bmp, LOGO_TARGET_PX)
+            if (normalized !== bmp) bmp.recycle()
             try {
-                val out = File(cacheDir, "$hex$ext")
-                FileOutputStream(out).use { it.write(bytes) }
+                // Save atomically as PNG so SVGs are never re-parsed on every launch.
+                val out = File(cacheDir, "${cc}_$hex.png")
+                val tmp = File(cacheDir, "${cc}_$hex.png.tmp")
+                FileOutputStream(tmp).use { fos ->
+                    normalized.compress(Bitmap.CompressFormat.PNG, 100, fos)
+                }
+                if (tmp.renameTo(out)) {
+                    for (oldExt in EXTS) {
+                        if (oldExt != ".png") File(cacheDir, "${cc}_$hex$oldExt").takeIf { it.exists() }?.delete()
+                    }
+                } else {
+                    tmp.delete()
+                }
             } catch (_: Exception) {}
-            return bmp
+            return FetchResult(normalized, false)
         }
-        return null
+        return FetchResult(null, allNotFound)
     }
 
-    private fun httpGet(urlStr: String): ByteArray? {
+    private fun httpGet(urlStr: String): Pair<ByteArray?, Int> {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 5_000
+                connectTimeout = 8_000
                 readTimeout = 8_000
                 instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "MG4Dash-Radio")
             }
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
+            val code = conn.responseCode
+            if (code != HttpURLConnection.HTTP_OK) return null to code
             conn.inputStream.use { input ->
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(8192)
+                var total = 0
                 while (true) {
                     val n = input.read(buf)
-                    if (n <= 0) break
-                    if (out.size() + n > MAX_DOWNLOAD_BYTES) return null
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_DOWNLOAD_BYTES) return null to code
                     out.write(buf, 0, n)
                 }
-                out.toByteArray()
+                out.toByteArray() to code
             }
         } catch (_: Throwable) {
-            null
+            null to -1
         } finally {
             conn?.disconnect()
         }
     }
 
-    private fun decodeFile(file: File): Bitmap? = try {
-        val bytes = file.readBytes()
-        val ext = if (file.name.endsWith(".svg", ignoreCase = true)) ".svg" else ".png"
+    private fun decodeFile(f: File): Bitmap? = try {
+        val bytes = f.readBytes()
+        val ext = if (f.name.endsWith(".svg", ignoreCase = true)) ".svg" else ".png"
         decodeBytes(bytes, ext)
-    } catch (_: Throwable) { null }
+    } catch (_: Throwable) {
+        null
+    }
 
     private fun decodeBytes(bytes: ByteArray, ext: String): Bitmap? = try {
-        if (ext.equals(".svg", ignoreCase = true)) {
-            SvgRenderer.render(bytes, 256)
+        if (ext == ".svg") {
+            SvgRenderer.render(bytes, LOGO_TARGET_PX)
         } else {
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > LOGO_TARGET_PX * 2 || bounds.outHeight / sample > LOGO_TARGET_PX * 2) {
+                sample *= 2
+            }
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         }
-    } catch (_: Throwable) { null }
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun square(src: Bitmap, maxSide: Int): Bitmap {
+        val w = src.width
+        val h = src.height
+        if (w <= maxSide && h <= maxSide && w == h) return src
+        val k = minOf(maxSide.toFloat() / maxOf(1, w), maxSide.toFloat() / maxOf(1, h), 1f)
+        val dw = maxOf(1, Math.round(w * k))
+        val dh = maxOf(1, Math.round(h * k))
+        val side = maxOf(dw, dh).coerceAtMost(maxSide)
+        val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val left = (side - dw) / 2f
+        val top = (side - dh) / 2f
+        c.drawBitmap(src, null, android.graphics.RectF(left, top, left + dw, top + dh), null)
+        return out
+    }
 
     private fun trimCache() {
-        val files = cacheDir.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() } ?: return
+        val files = cacheDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") } ?: return
         var total = files.sumOf { it.length() }
-        for (f in files) {
+        if (total <= MAX_CACHE_BYTES) return
+        for (f in files.sortedBy { it.lastModified() }) {
             if (total <= MAX_CACHE_BYTES) break
             val len = f.length()
             if (f.delete()) total -= len

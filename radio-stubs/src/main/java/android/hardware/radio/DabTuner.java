@@ -27,6 +27,7 @@ public abstract class DabTuner {
         public void onDabServiceLogoChanged(RadioDabInfo.ServiceLogoInfo serviceLogoInfo) {}
         public void onDabServiceInformationListChanged(RadioDabInfo.ServiceInformationList infoList) {}
         public void onDabSlideShowChanged(Bitmap bitmap) {}
+        public void onDabDLSChanged(char[] dlsText) {}
         public void onDabDLSPlusChanged(RadioDabInfo.DLPlusInfo dlPlusInfo) {}
         public void onDabAnnouncementsStatusChanged(RadioDabInfo.AnnouncementStatusInfo statusInfo) {}
         public void onDabCTChanged(RadioDabInfo.CTInfo ctInfo) {}

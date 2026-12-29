@@ -34,7 +34,7 @@ object LegacyRadioImporter {
     fun importIfNeeded(context: Context, store: RadioStore, legacyDir: File = File(LEGACY_DATA)): Report {
         if (store.legacyMigrated) return Report(false)
         val report = importFrom(context, store, legacyDir)
-        store.legacyMigrated = true
+        if (report.imported) store.legacyMigrated = true
         return report
     }
 
@@ -51,6 +51,7 @@ object LegacyRadioImporter {
         var prefsCount = 0
         var fmLogos = 0
 
+        var dbError = false
         val dbFile = File(legacyDir, "databases/RadioDatabase")
         if (dbFile.isFile && dbFile.canRead()) {
             var db: SQLiteDatabase? = null
@@ -60,8 +61,12 @@ object LegacyRadioImporter {
                 if (tableExists(db, "favorite_table")) {
                     db.rawQuery("SELECT channel_number, sub_channel, band, program_service FROM favorite_table", null).use { c ->
                         while (c.moveToNext()) {
-                            store.addFavorite(RadioStation(c.getInt(0), c.getInt(1), c.getInt(2), c.getString(3).orEmpty()))
-                            analogFavs++
+                            val khz = c.getInt(0)
+                            val band = c.getInt(2)
+                            if (khz > 0 && khz != 255 && band != 255) {
+                                store.addFavorite(RadioStation(khz, c.getInt(1), band, c.getString(3).orEmpty()))
+                                analogFavs++
+                            }
                         }
                     }
                 }
@@ -71,7 +76,10 @@ object LegacyRadioImporter {
                     val am = ArrayList<RadioStation>()
                     db.rawQuery("SELECT channel_number, sub_channel, band, program_service FROM pre_scanned_table", null).use { c ->
                         while (c.moveToNext()) {
-                            val st = RadioStation(c.getInt(0), c.getInt(1), c.getInt(2), c.getString(3).orEmpty())
+                            val khz = c.getInt(0)
+                            val band = c.getInt(2)
+                            if (khz <= 0 || khz == 255 || band == 255) continue
+                            val st = RadioStation(khz, c.getInt(1), band, c.getString(3).orEmpty())
                             if (st.band == RadioBands.AM) am.add(st) else fm.add(st)
                             preScanned++
                         }
@@ -81,7 +89,7 @@ object LegacyRadioImporter {
                 }
                 // DAB favorites
                 if (tableExists(db, "dab_favorite_list_table")) {
-                    db.rawQuery("SELECT pty, service_name, ensemble_name, ensemble_id, frequency_index, frequency_channel, type, service_id FROM dab_favorite_list_table", null).use { c ->
+                    db.rawQuery("SELECT pty, service_name, ensemble_name, ensemble_id, frequency_index, frequency_channel, type, service_id FROM dab_favorite_list_table WHERE service_id > 0 AND type != 0", null).use { c ->
                         while (c.moveToNext()) {
                             store.addDabFavorite(
                                 DabStation(c.getInt(0), c.getString(1).orEmpty(), c.getLong(7), c.getString(2).orEmpty(), c.getInt(3), c.getInt(4), c.getInt(6), c.getInt(5))
@@ -90,10 +98,10 @@ object LegacyRadioImporter {
                         }
                     }
                 }
-                // DAB station list
+                // DAB station list (filter out SAIC ensemble header rows: service_id = -1, type = 0)
                 if (tableExists(db, "dab_station_list_table")) {
                     val list = ArrayList<DabStation>()
-                    db.rawQuery("SELECT pty, service_name, ensemble_name, ensemble_id, frequency_index, frequency_channel, type, service_id FROM dab_station_list_table", null).use { c ->
+                    db.rawQuery("SELECT pty, service_name, ensemble_name, ensemble_id, frequency_index, frequency_channel, type, service_id FROM dab_station_list_table WHERE service_id > 0 AND type != 0", null).use { c ->
                         while (c.moveToNext()) {
                             list.add(DabStation(c.getInt(0), c.getString(1).orEmpty(), c.getLong(7), c.getString(2).orEmpty(), c.getInt(3), c.getInt(4), c.getInt(6), c.getInt(5)))
                         }
@@ -126,20 +134,33 @@ object LegacyRadioImporter {
                     }
                 }
             } catch (e: Exception) {
+                dbError = true
                 Log.w(TAG, "legacy DB import failed: ${e.message}")
             } finally {
                 try { db?.close() } catch (_: Exception) {}
             }
         }
 
-        // SharedPreferences: RadioStorage + radio_dash
+        // SharedPreferences: RadioStorage + RADIO_RDS_INFO + radio_dash
         val spDir = File(legacyDir, "shared_prefs")
         val storageXml = File(spDir, "com.saicmotor.radio.RadioStorage.xml")
         if (storageXml.isFile && storageXml.canRead()) {
             val map = parseSharedPrefsXml(storageXml)
-            (map["radio_band"] as? Int)?.let { store.band = it; prefsCount++ }
-            (map["radio_channel_fm"] as? Int)?.let { if (it > 0) { store.fmChannelKhz = it; prefsCount++ } }
-            (map["radio_channel_am"] as? Int)?.let { if (it > 0) { store.amChannelKhz = it; prefsCount++ } }
+            (map["radio_band"] as? Int)?.let { b ->
+                if (b in setOf(RadioBands.AM, RadioBands.FM, RadioBands.DAB)) { store.band = b; prefsCount++ }
+            }
+            (map["radio_channel_fm"] as? Int)?.let { khz ->
+                if (khz in 64_000..108_000) { store.fmChannelKhz = khz; prefsCount++ }
+            }
+            (map["radio_channel_am"] as? Int)?.let { khz ->
+                if (khz in 520..1_710) { store.amChannelKhz = khz; prefsCount++ }
+            }
+        }
+        val rdsXml = File(spDir, "RADIO_RDS_INFO.xml")
+        if (rdsXml.isFile && rdsXml.canRead()) {
+            val map = parseSharedPrefsXml(rdsXml)
+            (map["RDS_CONFIG_INFO"] as? Int)?.let { if (it >= 0) { store.rdsConfig = it; prefsCount++ } }
+            (map["DAB_ANNOUNCEMENT_INFO"] as? Int)?.let { if (it >= 0) { store.dabAnnouncements = it; prefsCount++ } }
         }
         val dashXml = File(spDir, "radio_dash.xml")
         if (dashXml.isFile && dashXml.canRead()) {
@@ -166,13 +187,35 @@ object LegacyRadioImporter {
             ed.apply()
         }
 
-        // FM logo cache files (if present)
-        val srcLogos = File(legacyDir, "cache/fm_logos")
-        val dstLogos = File(context.cacheDir, "fm_logos")
+        // FM logo files (MG4Radio stores them in files/fm_logos/<CC>_<PI>.png + index)
+        val srcLogos = File(legacyDir, "files/fm_logos").takeIf { it.isDirectory && it.canRead() }
+            ?: File(legacyDir, "cache/fm_logos")
+        val dstLogos = File(context.filesDir, "fm_logos")
         if (srcLogos.isDirectory && srcLogos.canRead()) {
             dstLogos.mkdirs()
+            val piEntries = ArrayList<String>()
+            val indexFile = File(srcLogos, "index")
+            if (indexFile.isFile && indexFile.canRead()) {
+                try {
+                    indexFile.readLines().forEach { line ->
+                        // Format: "<khz>=<CC>_<PI>" or "<khz> <CC>_<PI>"
+                        val sep = if ('=' in line) '=' else if (':' in line) ':' else ' '
+                        val parts = line.split(sep, limit = 2)
+                        if (parts.size == 2) {
+                            val khz = parts[0].trim().toIntOrNull()
+                            val piHex = parts[1].trim().substringAfterLast('_').uppercase()
+                            if (khz != null && khz > 0 && piHex.length == 4 && piHex.toIntOrNull(16) != null) {
+                                piEntries.add("$khz=$piHex")
+                            }
+                        }
+                    }
+                    if (piEntries.isNotEmpty()) {
+                        store.prefs.edit().putString("rd_fm_pi_map", piEntries.joinToString(",")).apply()
+                    }
+                } catch (_: Exception) {}
+            }
             srcLogos.listFiles()?.forEach { f ->
-                if (f.isFile && f.canRead()) {
+                if (f.isFile && f.canRead() && (f.name.endsWith(".png", true) || f.name.endsWith(".jpg", true) || f.name.endsWith(".webp", true))) {
                     try {
                         val out = File(dstLogos, f.name)
                         if (!out.exists()) {
@@ -184,7 +227,7 @@ object LegacyRadioImporter {
             }
         }
 
-        val r = Report(true, analogFavs, dabFavs, preScanned, dabStations, dabLogos, prefsCount, fmLogos)
+        val r = Report(!dbError, analogFavs, dabFavs, preScanned, dabStations, dabLogos, prefsCount, fmLogos)
         Log.i(TAG, "legacy import done: $r")
         return r
     }

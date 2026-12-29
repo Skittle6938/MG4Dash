@@ -31,8 +31,12 @@ public final class FmLogoBrands {
         KNOWN_FR_PI.put("NOSTALGIE", 0xF218);
         KNOWN_FR_PI.put("NRJ", 0xF220);
         KNOWN_FR_PI.put("SKYROCK", 0xF214);
-        KNOWN_FR_PI.put("EUROPE2", 0xF219);
+        KNOWN_FR_PI.put("EUROPE2", 0xF2E2);
+        KNOWN_FR_PI.put("CHERIE", 0xF224);
         KNOWN_FR_PI.put("CHERIEFM", 0xF224);
+        KNOWN_FR_PI.put("OUIFM", 0xF21D);
+        KNOWN_FR_PI.put("OUI", 0xF21D);
+        KNOWN_FR_PI.put("MRADIO", 0xF225);
         KNOWN_FR_PI.put("RIREETCHANSONS", 0xF226);
         KNOWN_FR_PI.put("RFM", 0xF212);
         KNOWN_FR_PI.put("RADIOCLASSIQUE", 0xF221);
@@ -47,7 +51,11 @@ public final class FmLogoBrands {
     public static String brandOf(List<String> words) {
         StringBuilder b = new StringBuilder();
         for (String w : words) b.append(w);
-        return b.toString();
+        String out = b.toString();
+        if (out.endsWith("FM") && out.length() >= 5) {
+            out = out.substring(0, out.length() - 2);
+        }
+        return out.length() >= 3 ? out : "";
     }
 
     public static List<String> words(String name) {
@@ -67,6 +75,9 @@ public final class FmLogoBrands {
             }
         }
         if (cur.length() > 0) out.add(cur.toString());
+        while (out.size() > 1 && "DAB".equals(out.get(out.size() - 1))) {
+            out.remove(out.size() - 1);
+        }
         return out;
     }
 
@@ -75,7 +86,7 @@ public final class FmLogoBrands {
     }
 
     public static boolean fmBand(int khz) {
-        return khz >= 87500 && khz <= 108000;
+        return khz >= 64000 && khz <= 108000;
     }
 
     public static Integer knownPi(String name) {
