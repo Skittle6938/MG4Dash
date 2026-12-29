@@ -90,6 +90,13 @@ class RadioStore(context: Context) {
         get() = prefs.getBoolean(KEY_LEGACY_MIGRATED, false)
         set(v) { prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, v).apply() }
 
+    /** Synchronously commits [KEY_LEGACY_MIGRATED] (and flushes any prior prefs writes to disk). */
+    fun setLegacyMigratedSync(v: Boolean): Boolean =
+        prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, v).commit()
+
+    /** Flushes all pending SharedPreferences edits to disk synchronously. */
+    fun flushPrefsSync(): Boolean = prefs.edit().commit()
+
     fun currentChannel(band: Int): Int = when (band) {
         RadioBands.AM -> amChannelKhz
         else -> fmChannelKhz

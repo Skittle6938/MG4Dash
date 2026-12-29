@@ -73,7 +73,7 @@ class FmLogoStore private constructor(context: Context) {
             "LU" to "LUX", "TR" to "TUR", "CZ" to "CZE", "PL" to "POL", "SE" to "S",
             "NO" to "NOR", "DK" to "DNK", "FI" to "FIN", "IE" to "IRL", "SK" to "SVK",
             "HU" to "HNG", "SI" to "SVN", "HR" to "HRV", "GR" to "GRC", "RO" to "ROU",
-            "BG" to "BUL", "MC" to "MCO", "AD" to "AND",
+            "BG" to "BUL", "MC" to "MCO", "AD" to "AND", "ID" to "INS",
         )
 
         fun fmdxDir(countryCode: String): String {

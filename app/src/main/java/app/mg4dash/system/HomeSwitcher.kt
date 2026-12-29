@@ -135,11 +135,12 @@ object HomeSwitcher {
 
     /** Radio Dash as outside maintenance mode: a package change only, on its own thread. */
     private fun radiosBack(context: Context) {
-        val app = context.applicationContext
+        val appCtx = context.applicationContext
         radios.execute {
             // #193 review: maintenance entered again meanwhile: its own radio steps come after this, nothing undone here
-            if (Prefs(app).valetMode) { Log.i(TAG, "radios: maintenance again, Radio Dash left off"); return@execute }
-            try { RadioDashGuard.maintenanceOff(app) } catch (e: Exception) { Log.w(TAG, "Radio Dash back: ${e.message}") }
+            if (Prefs(appCtx).valetMode) { Log.i(TAG, "radios: maintenance again, Radio Dash left off"); return@execute }
+            try { app.mg4dash.radio.bridge.BridgeInstall.resumeFromMaintenance(appCtx) } catch (e: Exception) { Log.w(TAG, "Radio bridge resume: ${e.message}") }
+            try { RadioDashGuard.maintenanceOff(appCtx) } catch (e: Exception) { Log.w(TAG, "Radio Dash back: ${e.message}") }
         }
     }
 
@@ -335,7 +336,8 @@ object HomeSwitcher {
         // A "*" on MG4Dash's climate pop-up opens the car's own again, the key filter is off (#255)
         "wheel stars" to { app.mg4dash.climate.ClimatePopup.giveBack(context) },
         "lyrics" to { Maintenance.hideLyricsOverlay() },
-        // The driver's maintenance mode: Radio Dash off where the car has its own radio (not for the crash guard's)
+        // The driver's maintenance mode: suspend our radio bridges so the car's stock SAIC radio works at the dealer,
+        // and switch legacy standalone Radio Dash off where the car has its own radio (not for the crash guard's).
         "radio dash" to { if (!auto) inRadioOrder { if (Prefs(context).valetMode) RadioDashGuard.maintenanceOn(context) } },
         // SAIC's debug log is SAIC's again while in maintenance mode (for a visit to the dealer, #111)
         "saic log" to { SaicLog.maintenanceAsync(context, true) },
@@ -355,6 +357,7 @@ object HomeSwitcher {
      */
     fun stockHomeBack(context: Context): Boolean = try {
         app.mg4dash.energy.AbrpUploader.stop()
+        runCatching { app.mg4dash.radio.bridge.BridgeInstall.suspendForMaintenance(context) }
         RadioDashGuard.maintenanceOff(context)
         RadioBridge.stockRadioBack(context, "before MG4Dash's uninstall")
         try { SaicLog.restoreForUninstall() } catch (e: Exception) { Log.w(TAG, "SAIC log: ${e.message}") }

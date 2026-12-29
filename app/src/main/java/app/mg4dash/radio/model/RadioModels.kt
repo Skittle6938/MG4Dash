@@ -14,7 +14,7 @@ object RadioBands {
     const val FM_STEP_KHZ = 100
 
     const val AM_MIN_KHZ = 522
-    const val AM_MAX_KHZ = 1620
+    const val AM_MAX_KHZ = 1710
     const val AM_STEP_KHZ = 9
 }
 

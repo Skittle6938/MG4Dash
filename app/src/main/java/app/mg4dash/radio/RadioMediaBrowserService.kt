@@ -24,6 +24,10 @@ class RadioMediaBrowserService : MediaBrowserService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (app.mg4dash.system.Maintenance.on(this)) {
+            app.mg4dash.system.Log.i("RadioMBS", "skipped in maintenance mode")
+            return
+        }
         RadioEngine.start(this)
         session = MediaSession(this, "MG4DashRadio").apply {
             setExtras(Bundle().apply { putBoolean("radiodash.set_band", true) })
@@ -98,8 +102,8 @@ class RadioMediaBrowserService : MediaBrowserService() {
         session.setMetadata(md)
     }
 
-    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot =
-        BrowserRoot("mg4dash_radio_root", null)
+    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot? =
+        if (app.mg4dash.system.Maintenance.on(this)) null else BrowserRoot("mg4dash_radio_root", null)
 
     override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
         result.sendResult(mutableListOf())
@@ -107,7 +111,7 @@ class RadioMediaBrowserService : MediaBrowserService() {
 
     override fun onDestroy() {
         scope.cancel()
-        session.release()
+        if (::session.isInitialized) session.release()
         super.onDestroy()
     }
 }

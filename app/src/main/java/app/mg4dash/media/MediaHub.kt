@@ -1212,7 +1212,9 @@ object MediaHub {
     /** Shown source, Android Auto mapped to its player, the radio to its band if DAB and FM are separate. */
     fun currentSource(): String? {
         val pkg = if (radioShown) RADIO else if (usbShown) USB else current?.packageName?.let { if (isAndroidAuto(it)) AA_MBS else it }
-        return if (pkg == RADIO && radioBandsSplit()) bandTarget ?: currentBandSource() ?: RADIO_DAB else pkg
+        return if (pkg == RADIO && radioBandsSplit()) {
+            bandTarget ?: currentBandSource() ?: if (app.mg4dash.radio.RadioEngine.hasDabModule()) RADIO_DAB else RADIO_FM
+        } else pkg
     }
 
     // ── Radio Dash: DAB and FM (and AM), home sources (swipe and menu) of one app ──
@@ -1239,9 +1241,12 @@ object MediaHub {
     @Volatile private var bandTarget: String? = null
     @Volatile private var sourceRequest = 0L
 
-    private fun radioBandsSplit() = radioDashInstalled && prefs()?.radioDashBands == true
-    /** AM asked for, on a car whose radio may have it: where its option is shown. */
-    private fun radioAmOn() = prefs()?.radioDashAm == true && app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9
+    private fun radioBandsSplit(): Boolean =
+        radioDashInstalled && prefs()?.radioDashBands == true &&
+            radioBands(radioAmOn(), dab = app.mg4dash.radio.RadioEngine.hasDabModule()).size > 1
+    /** AM asked for, on a car whose radio may have it (aligned with RadioEngine.availableBands when integrated). */
+    private fun radioAmOn() = prefs()?.radioDashAm == true &&
+        (radioDashInstalled || app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
 
     /**
      * Old firmware with Radio Dash shown: its launcher only knows its own radio and does not pass it
@@ -1253,12 +1258,14 @@ object MediaHub {
 
     /** Sources offered by swipe and menu: those available, the radio split into its bands. */
     fun menuSources(): List<String> {
-        val radio = if (radioBandsSplit()) radioBands(radioAmOn()) else listOf(RADIO)
+        val bands = radioBands(radioAmOn(), dab = !radioDashInstalled || app.mg4dash.radio.RadioEngine.hasDabModule())
+        val radio = if (radioBandsSplit()) bands else listOf(RADIO)
         return availableSources().flatMap { if (it == RADIO) radio else listOf(it) }
     }
 
-    /** DAB and FM; AM with its option on (MG4Radio #33: missing from the menu). */
-    internal fun radioBands(am: Boolean): List<String> = listOfNotNull(RADIO_DAB, RADIO_FM, RADIO_AM.takeIf { am })
+    /** DAB (when tuner supports it) and FM; AM with its option on (MG4Radio #33: missing from the menu). */
+    internal fun radioBands(am: Boolean, dab: Boolean = true): List<String> =
+        listOfNotNull(RADIO_DAB.takeIf { dab }, RADIO_FM, RADIO_AM.takeIf { am })
     /** [source]'s band as Radio Dash names it, null: not a band. */
     internal fun bandName(source: String): String? = when (source) { RADIO_DAB -> "DAB"; RADIO_FM -> "FM"; RADIO_AM -> "AM"; else -> null }
 
@@ -1270,7 +1277,14 @@ object MediaHub {
         else -> null
     }
 
-    private fun currentBandSource(): String? {
+    internal fun currentBandSource(): String? {
+        if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+            return when (app.mg4dash.radio.RadioEngine.state.value.band) {
+                app.mg4dash.radio.model.RadioBands.DAB -> RADIO_DAB
+                app.mg4dash.radio.model.RadioBands.AM -> RADIO_AM
+                else -> RADIO_FM
+            }
+        }
         val md = browserControllers[RADIO]?.metadata ?: return null
         return radioBandOf(md.getString(MediaMetadata.METADATA_KEY_AUTHOR), md.getString(MediaMetadata.METADATA_KEY_TITLE))
     }
@@ -1341,10 +1355,12 @@ object MediaHub {
                     RADIO_AM -> app.mg4dash.radio.model.RadioBands.AM
                     else -> app.mg4dash.radio.model.RadioBands.FM
                 }
-                pinnedPkg = RADIO
                 bandTarget = null
+                switchSource(RADIO, play = false, request = request, startIntegratedRadio = false)
                 app.mg4dash.radio.RadioEngine.setBand(targetBand)
-                if (play) app.mg4dash.radio.RadioEngine.play()
+                if (play && !app.mg4dash.radio.RadioEngine.state.value.playing) {
+                    app.mg4dash.radio.RadioEngine.play()
+                }
                 reevaluate()
                 return
             }
@@ -1360,7 +1376,7 @@ object MediaHub {
         switchSource(next, play, request)
     }
 
-    private fun switchSource(next: String, play: Boolean, request: Long) {
+    private fun switchSource(next: String, play: Boolean, request: Long, startIntegratedRadio: Boolean = true) {
         Log.i(TAG, "source picked: $next")
         userPick = next; userPickAt = android.os.SystemClock.uptimeMillis(); userPickRetried = false
         fixedLost(null, null)
@@ -1392,7 +1408,7 @@ object MediaHub {
         }
         if (next == "com.android.bluetooth") appContext?.let { app.mg4dash.system.BtAudio.connectMusic(it) }
         // Other app (DiAuto…): no car source command, start its player directly
-        val carSource = activateSource(next)
+        val carSource = activateSource(next, play && startIntegratedRadio)
         // The radio does not always lose the sound to the app (DiAuto does not ask for it): pause
         if (!carSource && (radioShown || sourcePkg == RADIO)) pauseRadio()
         if (play) main.postDelayed({
@@ -2874,7 +2890,7 @@ object MediaHub {
      * or radio app. Launcher types: USB = 0, Bluetooth = 2; the radio resumes its band.
      * The media app starts playback of the chosen source itself.
      */
-    private fun activateSource(pkg: String): Boolean {
+    private fun activateSource(pkg: String, playIntegratedRadio: Boolean = true): Boolean {
         val ctx = appContext ?: return false
         if (serviceMedia && pkg != USB && SaicMedia.last?.playing == true) {
             Log.i(TAG, "USB paused before switching to $pkg")
@@ -2889,7 +2905,10 @@ object MediaHub {
             aaControl(aa, AA_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE)
         }
         if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
-            if (pkg == RADIO) { app.mg4dash.radio.RadioEngine.play(); return true }
+            if (pkg == RADIO) {
+                if (playIntegratedRadio) app.mg4dash.radio.RadioEngine.play()
+                return true
+            }
             if (app.mg4dash.radio.RadioEngine.state.value.playing) {
                 Log.i(TAG, "integrated radio paused before switching to $pkg")
                 app.mg4dash.radio.RadioEngine.pause()

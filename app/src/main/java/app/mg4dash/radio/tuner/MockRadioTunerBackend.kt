@@ -17,11 +17,12 @@ class MockRadioTunerBackend : RadioTunerBackend {
     private var amKhz = 864
     private var muted = false
     private var focusHeld = true
+    private var focusTransientLost = false
 
     override val isMock: Boolean = true
     override val hasDabModule: Boolean = true
     override val isMuted: Boolean get() = muted
-    override val hasAudioFocus: Boolean get() = focusHeld
+    override val hasAudioFocus: Boolean get() = focusHeld && !focusTransientLost
 
     val mockDabStations: List<DabStation> = listOf(
         DabStation(10, "FRANCE INTER", 0xF201L, "M1", 0xF001, 12, 0, 195936),
@@ -49,18 +50,25 @@ class MockRadioTunerBackend : RadioTunerBackend {
 
     private var dabIndex = 0
     private var scanRunnable: Runnable? = null
+    private var startRunnable: Runnable? = null
 
     override fun start(listener: RadioTunerBackend.Listener) {
         this.listener = listener
-        main.post {
-            listener.onDabStationList(mockDabStations)
+        startRunnable?.let { main.removeCallbacks(it) }
+        val r = Runnable {
+            val l = this.listener ?: return@Runnable
+            l.onDabStationList(mockDabStations)
             val d = mockDabStations[dabIndex]
-            listener.onDabMainInfo(d.frequencyKhz, d.serviceId, d.ensembleId, d.pty)
-            listener.onDabDlsText("Mock DAB+ · Morning Show")
+            l.onDabMainInfo(d.frequencyKhz, d.serviceId, d.ensembleId, d.pty)
+            l.onDabDlsText("Mock DAB+ · Morning Show")
         }
+        startRunnable = r
+        main.post(r)
     }
 
     override fun stop() {
+        startRunnable?.let { main.removeCallbacks(it) }
+        startRunnable = null
         cancelAnalog()
         listener = null
     }
@@ -147,7 +155,9 @@ class MockRadioTunerBackend : RadioTunerBackend {
         tuneDab(mockDabStations[dabIndex])
     }
 
-    override fun scanDab(forward: Boolean) = queryDabStationList()
+    override fun scanDab(start: Boolean) {
+        if (start) queryDabStationList()
+    }
 
     override fun queryDabStationList() {
         listener?.onDabStationList(mockDabStations)
@@ -164,10 +174,17 @@ class MockRadioTunerBackend : RadioTunerBackend {
 
     override fun requestAudioFocus(band: Int): Boolean {
         focusHeld = true
+        focusTransientLost = false
         return true
     }
 
     override fun abandonAudioFocus() {
         focusHeld = false
+        focusTransientLost = false
+    }
+
+    override fun setFocusState(held: Boolean, transientLost: Boolean) {
+        focusHeld = held
+        focusTransientLost = transientLost
     }
 }

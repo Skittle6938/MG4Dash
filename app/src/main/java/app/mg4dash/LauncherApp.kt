@@ -83,9 +83,11 @@ open class LauncherApp : Application() {
         "gesture" -> { app.mg4dash.ui.ShortcutsPanel.init(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this) }
         // Audit A1: no sign of life here, no home is drawn (the rescue took it for a repaired home, SAIC home in front)
         "rescue" -> app.mg4dash.system.Rescue.start(this)
-        // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
+        // Radio bridges suspended & legacy Radio Dash kept off for the whole maintenance (car switched off halfway included)
         "radio dash off" -> if (app.mg4dash.system.Maintenance.on(this)) {
-            if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this)
+            if (!app.mg4dash.system.Prefs(this).valetAuto) {
+                Thread({ app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }, "maint-radio-off").start()
+            }
         }
         // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start

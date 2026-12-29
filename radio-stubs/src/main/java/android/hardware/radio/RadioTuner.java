@@ -1,5 +1,6 @@
 package android.hardware.radio;
 
+import java.util.List;
 import java.util.Map;
 
 public abstract class RadioTuner {
@@ -31,6 +32,18 @@ public abstract class RadioTuner {
     public abstract void cancelAnnouncement();
 
     public abstract boolean startBackgroundScan();
+
+    public ProgramList getDynamicProgramList(ProgramList.Filter filter) {
+        throw new RuntimeException("Stub!");
+    }
+
+    public Map<String, String> setParameters(Map<String, String> parameters) {
+        throw new RuntimeException("Stub!");
+    }
+
+    public Map<String, String> getParameters(List<String> keys) {
+        throw new RuntimeException("Stub!");
+    }
 
     public abstract static class Callback {
         public void onError(int status) {}

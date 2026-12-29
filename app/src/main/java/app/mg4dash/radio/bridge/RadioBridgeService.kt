@@ -40,13 +40,15 @@ class RadioBridgeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        if (app.mg4dash.system.Maintenance.on(this)) return
         RadioEngine.start(this)
         scope.launch {
             RadioEngine.state.collect { snap -> pushUpdates(snap) }
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder = server
+    override fun onBind(intent: Intent?): IBinder? =
+        if (app.mg4dash.system.Maintenance.on(this)) null else server
 
     override fun onDestroy() {
         scope.cancel()

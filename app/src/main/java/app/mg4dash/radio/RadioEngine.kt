@@ -103,7 +103,12 @@ object RadioEngine : RadioTunerBackend.Listener {
     private const val FM_SCAN_STALL_TIMEOUT_MS = 15_000L
     private const val FM_SCAN_MAX_TOTAL_MS = 15L * 60L * 1000L
     private const val AM_SCAN_TIMEOUT_MS = 20_000L
-    private const val DAB_SCAN_TIMEOUT_MS = 25_000L
+    private const val AM_SCAN_INITIAL_GUARD_MS = 400L
+    private const val DSP_SCAN_TIMEOUT_MS = 60_000L
+    private const val DAB_SCAN_POLL_MS = 3_000L
+    private const val DAB_SCAN_MIN_SETTLE_MS = 15_000L
+    private const val DAB_SCAN_MAX_MS = 30_000L
+    private const val DAB_SCAN_STABLE_POLLS = 3
     private const val SCAN_DONE_DISPLAY_MS = 10_000L
     private const val FM_RT_SETTLE_MS = 500L
     private const val PENDING_FREQ_GUARD_MS = 1_200L
@@ -166,9 +171,15 @@ object RadioEngine : RadioTunerBackend.Listener {
     private var scanInitialTune = false
     private var scanWaitingSeek = false
     private var scanFreshPsForCurFreq = false
+    private var amScanStartedAtMs = 0L
+    private var dabScanStartedAtMs = 0L
+    private var dabScanLastCount = -1
+    private var dabScanStablePolls = 0
+    private var dabScanListUpdates = 0
     private val scanFoundMap = LinkedHashMap<Int, RadioStation>()
     private var scanTimeout: Runnable? = null
     private var fmScanPollTask: Runnable? = null
+    private var dabScanPollTask: Runnable? = null
     private val clearScanDoneTask = Runnable {
         if (scanDoneCount >= 0) {
             scanDoneCount = -1
@@ -186,6 +197,7 @@ object RadioEngine : RadioTunerBackend.Listener {
     /** Allows unit tests to inject a custom backend (e.g. MockRadioTunerBackend). */
     fun start(context: Context, customBackend: RadioTunerBackend? = null) {
         if (started && customBackend == null) return
+        if (started && customBackend != null) stop()
         val ctx = context.applicationContext ?: context
         appContext = ctx
         store = RadioStore.get(ctx)
@@ -210,9 +222,17 @@ object RadioEngine : RadioTunerBackend.Listener {
         }
 
         band = store.band
+        if (tunerActive && !backend.hasDabModule && band == RadioBands.DAB) {
+            band = RadioBands.FM
+            store.band = RadioBands.FM
+        }
         currentFmKhz = store.fmChannelKhz
         currentAmKhz = store.amChannelKhz
-        currentPsName = ""
+        currentPsName = when (band) {
+            RadioBands.FM -> store.fmName(currentFmKhz)
+            RadioBands.AM -> store.amName(currentAmKhz)
+            else -> ""
+        }
         currentPi = if (band == RadioBands.FM) logos.piForFreq(currentFmKhz) else 0
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
@@ -237,22 +257,37 @@ object RadioEngine : RadioTunerBackend.Listener {
     private fun activateTuner(ctx: Context) {
         if (tunerActive) return
         backend.start(this)
+        if (!backend.hasDabModule && band == RadioBands.DAB) {
+            band = RadioBands.FM
+            store.band = RadioBands.FM
+            currentPsName = store.fmName(currentFmKhz)
+            currentPi = logos.piForFreq(currentFmKhz)
+            clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = currentFmKhz)
+        }
         backend.setRdsConfig(store.rdsConfig)
-        backend.setDabAnnouncements(store.dabAnnouncements)
-        backend.setDabServiceFollow((store.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0)
+        if (backend.hasDabModule) {
+            backend.setDabAnnouncements(store.dabAnnouncements)
+            backend.setDabServiceFollow((store.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0)
+        }
         backend.openBand(band)
-        backend.queryDabStationList()
+        if (backend.hasDabModule) {
+            backend.queryDabStationList()
+        }
         if (!BuildConfig.MOCK && !backend.isMock) {
-            receptionMonitor = DabReceptionMonitor(
-                onFallbackAction = { act -> main.post { handleFallbackAction(act) } },
-                onSignalChanged = { main.post { publish() } },
-                isPlaying = { playing },
-            )
+            if (backend.hasDabModule) {
+                receptionMonitor = DabReceptionMonitor(
+                    onFallbackAction = { act -> main.post { handleFallbackAction(act) } },
+                    onSignalChanged = { main.post { publish() } },
+                    isPlaying = { playing },
+                )
+            }
             ClusterOverlay.attach(ctx)
         }
         tunerActive = true
         val cc = FmCountry.current(ctx).orEmpty()
-        currentDab?.let { logos.requestDabLogo(it.serviceId, it.serviceName, cc) }
+        if (backend.hasDabModule) {
+            currentDab?.let { logos.requestDabLogo(it.serviceId, it.serviceName, cc) }
+        }
         updateReceptionMonitor()
     }
 
@@ -296,6 +331,7 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     /** Releases the hardware BroadcastRadio tuner so the stock radio can reclaim it cleanly. */
     fun releaseTuner() {
+        if (!tunerActive) return
         if (Looper.myLooper() != Looper.getMainLooper()) {
             val latch = CountDownLatch(1)
             main.post {
@@ -341,9 +377,17 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (!::store.isInitialized) return
         if (::logos.isInitialized) logos.reloadPiMap()
         band = store.band
+        if (tunerActive && !backend.hasDabModule && band == RadioBands.DAB) {
+            band = RadioBands.FM
+            store.band = RadioBands.FM
+        }
         currentFmKhz = store.fmChannelKhz
         currentAmKhz = store.amChannelKhz
-        currentPsName = ""
+        currentPsName = when (band) {
+            RadioBands.FM -> store.fmName(currentFmKhz)
+            RadioBands.AM -> store.amName(currentAmKhz)
+            else -> ""
+        }
         currentPi = if (band == RadioBands.FM) logos.piForFreq(currentFmKhz) else 0
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
@@ -354,8 +398,10 @@ object RadioEngine : RadioTunerBackend.Listener {
         currentDab = store.getCurrentDab() ?: dabFavorites.firstOrNull() ?: dabStations.firstOrNull()
         if (tunerActive) {
             backend.setRdsConfig(store.rdsConfig)
-            backend.setDabAnnouncements(store.dabAnnouncements)
-            backend.setDabServiceFollow((store.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0)
+            if (backend.hasDabModule) {
+                backend.setDabAnnouncements(store.dabAnnouncements)
+                backend.setDabServiceFollow((store.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0)
+            }
         }
         updateReceptionMonitor()
         publish()
@@ -389,10 +435,18 @@ object RadioEngine : RadioTunerBackend.Listener {
         receptionMonitor?.setActive(need && !BuildConfig.MOCK)
     }
 
-    private fun handleFallbackAction(act: Int) {
+    internal fun handleFallbackAction(act: Int) {
         val ctx = appContext ?: return
+        if (!DabFallback.isOn(ctx)) {
+            // Never switch bands automatically when Auto FM is OFF (monitor may still run for signal bars).
+            fallbackActive = false
+            fallbackSavedDab = null
+            fallbackSavedFmKhz = 0
+            return
+        }
         when (act) {
             DabFallback.TO_FM -> {
+                if (band != RadioBands.DAB || !playing) return
                 val dab = currentDab ?: return
                 val ownKey = FmLogoBrands.piHex((dab.serviceId and 0xFFFFL).toInt())
                 val brand = LocalName.core(dab.serviceName, dab.ensembleName).ifEmpty { FmLogoBrands.brand(dab.serviceName) }
@@ -416,30 +470,36 @@ object RadioEngine : RadioTunerBackend.Listener {
                 currentPi = logos.piForFreq(khz)
                 clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = khz)
                 backend.openBand(RadioBands.FM)
+                backend.requestAudioFocus(RadioBands.FM)
                 backend.tuneAnalog(RadioBands.FM, khz)
                 receptionMonitor?.onFellBackToFm()
                 publish()
             }
             DabFallback.TRY_DAB -> {
+                if (!fallbackActive || band != RadioBands.FM) return
                 val dab = fallbackSavedDab ?: return
                 Log.i(TAG, "Auto FM: probing DAB+ ${dab.serviceName}")
                 band = RadioBands.DAB
                 clearSubtitlesForTransition(RadioBands.DAB)
                 backend.openBand(RadioBands.DAB)
+                backend.requestAudioFocus(RadioBands.DAB)
                 backend.tuneDab(dab)
                 publish()
             }
             DabFallback.BACK_TO_FM -> {
+                if (!fallbackActive || band != RadioBands.DAB) return
                 val khz = currentFmKhz
                 band = RadioBands.FM
                 currentPsName = store.fmName(khz)
                 currentPi = logos.piForFreq(khz)
                 clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = khz)
                 backend.openBand(RadioBands.FM)
+                backend.requestAudioFocus(RadioBands.FM)
                 backend.tuneAnalog(RadioBands.FM, khz)
                 publish()
             }
             DabFallback.BACK_ON_DAB -> {
+                if (!fallbackActive) return
                 Log.i(TAG, "Auto FM: back on DAB+")
                 if (fallbackSavedFmKhz > 0) currentFmKhz = fallbackSavedFmKhz
                 fallbackActive = false
@@ -596,7 +656,7 @@ object RadioEngine : RadioTunerBackend.Listener {
     }
 
     fun tuneDab(station: DabStation) {
-        if (!started || !tunerActive) return
+        if (!started || !tunerActive || !backend.hasDabModule) return
         stopScan(restore = false)
         stoppedByUser = false
         pausedByTransientFocus = false
@@ -755,39 +815,54 @@ object RadioEngine : RadioTunerBackend.Listener {
         clearSubtitlesForTransition(band)
         when (band) {
             RadioBands.DAB -> {
+                if (!backend.hasDabModule) return
+                val now = SystemClock.elapsedRealtime()
                 scanning = true
+                dabScanStartedAtMs = now
+                dabScanLastCount = -1
+                dabScanStablePolls = 0
+                dabScanListUpdates = 0
                 scanFoundMap.clear()
                 backend.scanDab(true)
-                scheduleScanTimeout(DAB_SCAN_TIMEOUT_MS) { finishDabScan() }
-                publish()
+                if (scanning) {
+                    scheduleDabScanPoll()
+                    publish()
+                }
             }
             RadioBands.AM -> {
                 scanning = true
                 scanBeforeKhz = currentAmKhz
+                amScanStartedAtMs = SystemClock.elapsedRealtime()
                 scanFoundMap.clear()
                 backend.scanAnalog(true)
-                scheduleScanTimeout(AM_SCAN_TIMEOUT_MS) { finishAmScan() }
+                scheduleScanTimeout(if (backend.isDsp) DSP_SCAN_TIMEOUT_MS else AM_SCAN_TIMEOUT_MS) { finishAmScan() }
                 publish()
             }
             else -> {
                 val now = SystemClock.elapsedRealtime()
                 scanning = true
                 scanBeforeKhz = currentFmKhz
-                scanHighestKhz = RadioBands.FM_MIN_KHZ
-                scanStartedAtMs = now
-                scanStationAtMs = now
-                scanLastMoveAtMs = now
-                scanSeekIssuedAtMs = now
-                scanLastSeenKhz = RadioBands.FM_MIN_KHZ
-                scanInitialTune = true
-                scanWaitingSeek = false
-                scanFreshPsForCurFreq = false
-                currentFmKhz = RadioBands.FM_MIN_KHZ
-                currentPsName = ""
-                currentPi = 0
                 scanFoundMap.clear()
-                backend.tuneAnalog(RadioBands.FM, RadioBands.FM_MIN_KHZ)
-                scheduleFmScanPoll()
+                if (backend.isDsp) {
+                    scanHighestKhz = RadioBands.FM_MIN_KHZ
+                    backend.scanAnalog(true)
+                    scheduleScanTimeout(DSP_SCAN_TIMEOUT_MS) { finishFmScan() }
+                } else {
+                    scanHighestKhz = RadioBands.FM_MIN_KHZ
+                    scanStartedAtMs = now
+                    scanStationAtMs = now
+                    scanLastMoveAtMs = now
+                    scanSeekIssuedAtMs = now
+                    scanLastSeenKhz = RadioBands.FM_MIN_KHZ
+                    scanInitialTune = true
+                    scanWaitingSeek = false
+                    scanFreshPsForCurFreq = false
+                    currentFmKhz = RadioBands.FM_MIN_KHZ
+                    currentPsName = ""
+                    currentPi = 0
+                    backend.tuneAnalog(RadioBands.FM, RadioBands.FM_MIN_KHZ)
+                    scheduleFmScanPoll()
+                }
                 publish()
             }
         }
@@ -797,9 +872,14 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (!scanning) return
         scanning = false
         stopFmScanPoll()
+        stopDabScanPoll()
         scanTimeout?.let { main.removeCallbacks(it) }
         scanTimeout = null
-        if (band != RadioBands.DAB) backend.cancelAnalog()
+        if (band == RadioBands.DAB) {
+            backend.scanDab(false)
+        } else {
+            backend.cancelAnalog()
+        }
         if (restore && scanBeforeKhz > 0 && band != RadioBands.DAB) {
             if (band == RadioBands.AM) {
                 currentAmKhz = scanBeforeKhz
@@ -816,6 +896,43 @@ object RadioEngine : RadioTunerBackend.Listener {
             backend.tuneAnalog(band, scanBeforeKhz)
         }
         publish()
+    }
+
+    private fun stopDabScanPoll() {
+        dabScanPollTask?.let { main.removeCallbacks(it) }
+        dabScanPollTask = null
+    }
+
+    private fun scheduleDabScanPoll() {
+        stopDabScanPoll()
+        val r = object : Runnable {
+            override fun run() {
+                if (!scanning || band != RadioBands.DAB) return
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = now - dabScanStartedAtMs
+                if (elapsed >= DAB_SCAN_MAX_MS) {
+                    finishDabScan()
+                    return
+                }
+                backend.queryDabStationList()
+                val count = dabStations.size
+                if (dabScanListUpdates > 0 && count > 0 && count == dabScanLastCount) {
+                    dabScanStablePolls++
+                } else {
+                    dabScanLastCount = if (dabScanListUpdates > 0) count else -1
+                    dabScanStablePolls = 0
+                }
+                if (elapsed >= DAB_SCAN_MIN_SETTLE_MS && dabScanListUpdates > 0 && count > 0 && dabScanStablePolls >= DAB_SCAN_STABLE_POLLS) {
+                    finishDabScan()
+                    return
+                }
+                if (scanning && band == RadioBands.DAB) {
+                    main.postDelayed(this, DAB_SCAN_POLL_MS)
+                }
+            }
+        }
+        dabScanPollTask = r
+        main.postDelayed(r, DAB_SCAN_POLL_MS)
     }
 
     private fun showScanDone(count: Int) {
@@ -950,8 +1067,10 @@ object RadioEngine : RadioTunerBackend.Listener {
     private fun finishDabScan() {
         if (!scanning) return
         scanning = false
+        stopDabScanPoll()
         scanTimeout?.let { main.removeCallbacks(it) }
         scanTimeout = null
+        backend.scanDab(false)
         showScanDone(dabStations.size)
     }
 
@@ -964,7 +1083,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         store.rdsConfig = next
         if (tunerActive) {
             backend.setRdsConfig(next)
-            if (flag == RdsFlags.SERVICE_FOLLOW) backend.setDabServiceFollow(enabled)
+            if (flag == RdsFlags.SERVICE_FOLLOW && backend.hasDabModule) backend.setDabServiceFollow(enabled)
         }
         publish()
     }
@@ -972,6 +1091,12 @@ object RadioEngine : RadioTunerBackend.Listener {
     fun setDabFallbackOn(on: Boolean) {
         val ctx = appContext ?: return
         DabFallback.setOn(ctx, on)
+        if (!on) {
+            receptionMonitor?.onUserTook()
+            fallbackActive = false
+            fallbackSavedDab = null
+            fallbackSavedFmKhz = 0
+        }
         updateReceptionMonitor()
         publish()
     }
@@ -981,7 +1106,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         val cur = store.dabAnnouncements
         val next = if (enabled) cur or flag else cur and flag.inv()
         store.dabAnnouncements = next
-        if (tunerActive) backend.setDabAnnouncements(next)
+        if (tunerActive && backend.hasDabModule) backend.setDabAnnouncements(next)
         publish()
     }
 
@@ -1021,20 +1146,50 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (frequencyKhz <= 0) return
         if (band != this.band) return // Ignore callbacks from inactive bands (e.g. FM RDS leaks on DAB+/AM)
         if (band == RadioBands.AM) {
+            if (frequencyKhz !in RadioBands.AM_MIN_KHZ..RadioBands.AM_MAX_KHZ) return
             if (frequencyKhz != currentAmKhz) {
                 currentAmKhz = frequencyKhz
                 currentPsName = store.amName(frequencyKhz)
                 currentPi = 0
             }
-            store.amChannelKhz = frequencyKhz
-            if (scanning && isTuned) {
-                scanFoundMap[frequencyKhz] = RadioStation(frequencyKhz, 0, RadioBands.AM, store.amName(frequencyKhz))
-                store.upsertPreScanned(scanFoundMap[frequencyKhz]!!)
-                reloadLists()
+            if (!scanning) {
+                if (isTuned) store.amChannelKhz = frequencyKhz
+            } else if (isTuned) {
+                val pastInitial = backend.isMock || frequencyKhz != scanBeforeKhz ||
+                    (SystemClock.elapsedRealtime() - amScanStartedAtMs >= AM_SCAN_INITIAL_GUARD_MS)
+                if (pastInitial) {
+                    val st = RadioStation(frequencyKhz, 0, RadioBands.AM, store.amName(frequencyKhz))
+                    scanFoundMap[frequencyKhz] = st
+                    store.upsertPreScanned(st)
+                    reloadLists()
+                }
             }
         } else {
             val khz = CarRadioTunerBackend.normalizeFmKhz(frequencyKhz)
             if (scanning) {
+                if (backend.isDsp) {
+                    if (khz in 64_000..RadioBands.FM_MAX_KHZ) {
+                        currentFmKhz = khz
+                        if (khz > scanHighestKhz) scanHighestKhz = khz
+                        val decoded = Rds.decode(psName).orEmpty().trim()
+                        if (decoded.isNotEmpty()) {
+                            currentPsName = decoded
+                            store.setFmName(khz, decoded)
+                        }
+                        if (piCode > 0) {
+                            currentPi = piCode
+                            logos.rememberPi(khz, piCode)
+                        }
+                        if (isTuned) {
+                            val prev = scanFoundMap[khz]
+                            val mergedPs = decoded.ifBlank { prev?.programService.orEmpty().ifBlank { store.fmName(khz) } }
+                            val mergedPi = if (piCode > 0) piCode else (prev?.piCode ?: 0)
+                            scanFoundMap[khz] = RadioStation(khz, 0, RadioBands.FM, mergedPs, piCode = mergedPi)
+                        }
+                        publish()
+                    }
+                    return
+                }
                 val now = SystemClock.elapsedRealtime()
                 if (scanHighestKhz > 88_500 && khz < scanHighestKhz - 1_000) {
                     finishFmScan()
@@ -1260,14 +1415,34 @@ object RadioEngine : RadioTunerBackend.Listener {
         publish()
     }
 
+    override fun onAnalogScanList(scanBand: Int, stations: List<RadioStation>) {
+        if (!scanning || scanBand != band || scanBand == RadioBands.DAB) return
+        scanFoundMap.clear()
+        for (st in stations) {
+            val decoded = Rds.decode(st.programService).orEmpty().trim()
+            val name = decoded.ifBlank {
+                if (scanBand == RadioBands.AM) store.amName(st.channelNumber) else store.fmName(st.channelNumber)
+            }
+            if (scanBand == RadioBands.FM && decoded.isNotEmpty()) store.setFmName(st.channelNumber, decoded)
+            if (scanBand == RadioBands.FM && st.piCode > 0) {
+                logos.rememberPi(st.channelNumber, st.piCode)
+                appContext?.let { logos.requestLogo(st.piCode, FmCountry.current(it).orEmpty()) }
+            }
+            scanFoundMap[st.channelNumber] = st.copy(programService = name)
+        }
+        if (scanBand == RadioBands.AM) finishAmScan() else finishFmScan()
+    }
+
     override fun onTunerReopened() {
         if (!started || !tunerActive) return
         clearSubtitlesForTransition(band, targetFmKhz = if (band == RadioBands.FM) currentFmKhz else 0)
         backend.setRdsConfig(store.rdsConfig)
-        backend.setDabAnnouncements(store.dabAnnouncements)
-        backend.setDabServiceFollow((store.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0)
+        if (backend.hasDabModule) {
+            backend.setDabAnnouncements(store.dabAnnouncements)
+            backend.setDabServiceFollow((store.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0)
+        }
         backend.openBand(band)
-        backend.queryDabStationList()
+        if (backend.hasDabModule) backend.queryDabStationList()
         if (playing) {
             backend.setMute(false)
             when (band) {
@@ -1309,8 +1484,11 @@ object RadioEngine : RadioTunerBackend.Listener {
             }
         }
         if (scanning && band == RadioBands.DAB) {
-            finishDabScan()
-            return
+            dabScanListUpdates++
+            if (backend.isMock) {
+                finishDabScan()
+                return
+            }
         }
         publish()
     }
@@ -1344,6 +1522,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (Focus.skip(ctx, focusChange, hadFocus, stoppedByUser)) return
         when (focusChange) {
             android.media.AudioManager.AUDIOFOCUS_LOSS -> {
+                backend.setFocusState(held = false, transientLost = false)
                 playing = false
                 pausedByTransientFocus = false
                 // Stock SWI69 RadioStationManager.closeRadio() unmutes shared DSP channel 0
@@ -1352,16 +1531,21 @@ object RadioEngine : RadioTunerBackend.Listener {
                 backend.abandonAudioFocus()
             }
             android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                backend.setFocusState(held = hadFocus, transientLost = true)
                 if (playing) {
                     pausedByTransientFocus = true
                     playing = false
-                    backend.setMute(false)
                 }
+                // Unconditionally unmute shared DSP channel 0 on transient focus loss (stock
+                // RadioService / SWI68 AudioController parity) so voice assistants/calls on bus 0
+                // are never silenced even if radio was previously paused.
+                backend.setMute(false)
             }
             android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 // Voice guidance mixes on a separate DSP bus; keep current radio play/mute state.
             }
             android.media.AudioManager.AUDIOFOCUS_GAIN -> {
+                backend.setFocusState(held = true, transientLost = false)
                 if (!stoppedByUser && pausedByTransientFocus) {
                     pausedByTransientFocus = false
                     playing = true

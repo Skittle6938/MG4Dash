@@ -93,4 +93,212 @@ class LegacyRadioImporterTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test fun corruptedXmlPreventsLegacyMigratedAndBlocksStandaloneUninstall() {
+        val ctx = RuntimeEnvironment.getApplication()
+        RadioStore.resetForTest()
+        ctx.getSharedPreferences(RadioStore.PREFS_NAME, 0).edit().clear().commit()
+        val store = RadioStore.get(ctx)
+
+        val dir = java.nio.file.Files.createTempDirectory("legacy_radio_corrupt").toFile()
+        try {
+            val spDir = File(dir, "shared_prefs").apply { mkdirs() }
+            File(spDir, "radio_dash.xml").writeText("<map><unclosed>")
+
+            val rep = LegacyRadioImporter.importIfNeeded(ctx, store, dir)
+            org.junit.Assert.assertFalse("Corrupted XML must not report successful import", rep.imported)
+            assertTrue("Corrupted XML must flag hadError", rep.hadError)
+            org.junit.Assert.assertFalse("legacyMigrated must stay false on error", store.legacyMigrated)
+
+            // Verify BridgeInstall.removeStandaloneRadioOnP refuses to uninstall standalone MG4Radio on import failure
+            val fakePm = ctx.packageManager
+            val shadowPm = org.robolectric.Shadows.shadowOf(fakePm)
+            val pi = android.content.pm.PackageInfo().apply {
+                packageName = app.mg4dash.radio.bridge.BridgeInstall.A9_PKG
+                applicationInfo = android.content.pm.ApplicationInfo().apply {
+                    packageName = app.mg4dash.radio.bridge.BridgeInstall.A9_PKG
+                    flags = 0 // non-system standalone MG4Radio on _P
+                }
+            }
+            shadowPm.installPackage(pi)
+            var uninstalled = false
+            val err = app.mg4dash.radio.bridge.BridgeInstall.removeStandaloneRadioOnP(
+                c = ctx,
+                pm = fakePm,
+                store = store,
+                importer = { rep },
+                uninstaller = { uninstalled = true; null },
+            )
+            org.junit.Assert.assertNotNull("Failed import must abort standalone removal", err)
+            org.junit.Assert.assertFalse("Standalone MG4Radio must NEVER be uninstalled when import fails", uninstalled)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun importsFavoritesAndStationsFromStockPServiceBinder() {
+        val ctx = RuntimeEnvironment.getApplication()
+        RadioStore.resetForTest()
+        ctx.getSharedPreferences(RadioStore.PREFS_NAME, 0).edit().clear().commit()
+        ctx.deleteDatabase("mg4dash_radio.db")
+        val store = RadioStore.get(ctx)
+
+        fun writeBean(p: android.os.Parcel, type: Int, khz: Int, name: String, fav: Boolean, sid: Long = 0L, eid: Int = 0, idx: Int = 0, ens: String = "") {
+            p.writeByte(1) // mRadioEnable
+            p.writeString(name) // mRadioName
+            p.writeByte(0) // mIsRds
+            p.writeString(null) // mRadioCover
+            p.writeInt(khz) // mFrequencyKhz
+            p.writeInt(type) // mRadioType (1=AM, 2=FM, 4=DAB)
+            p.writeInt(1) // mRadioState
+            p.writeByte(if (fav) 1 else 0) // mIsCollection
+            p.writeString(null) // mSubStationName
+            p.writeInt(0) // mRssi
+            p.writeInt(eid) // mEnsembleId
+            p.writeLong(sid) // mServiceId
+            p.writeInt(10) // mPty
+            p.writeInt(0) // mSecondaryServiceId
+            p.writeInt(idx) // mFrequencyIndex
+            p.writeCharArray(if (type == 4) name.toCharArray() else CharArray(0)) // mServiceName
+            p.writeCharArray(if (type == 4) ens.toCharArray() else CharArray(0)) // mEnsembleName
+            p.writeCharArray(CharArray(0)) // mDlPlus
+            p.writeCharArray(CharArray(0)) // mDlsText
+            p.writeByte(0) // mIsTitle
+            p.writeInt(0) // mDabSlideShow
+            p.writeInt(0) // mSubRadios
+            p.writeString(null) // mRadioMetadata
+        }
+
+        val fakeBinder = object : android.os.Binder() {
+            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                data.enforceInterface("com.saicmotor.sdk.radio.IRadioAppService")
+                reply!!.writeNoException()
+                when (code) {
+                    7 -> { // getCollectionList(type)
+                        val t = data.readInt()
+                        if (t == 3) {
+                            reply.writeInt(3)
+                            reply.writeInt(1); writeBean(reply, 2, 99300, "NRJ", true)
+                            reply.writeInt(1); writeBean(reply, 4, 195936, "FRANCE INTER", true, sid = 0xF201L, eid = 0xF001, idx = 12, ens = "M1")
+                            reply.writeInt(1); writeBean(reply, 1, 864, "AM 864", true)
+                        } else reply.writeInt(0)
+                    }
+                    22 -> { // getRadioList(type)
+                        when (data.readInt()) {
+                            2 -> {
+                                reply.writeInt(2)
+                                reply.writeInt(1); writeBean(reply, 2, 99300, "NRJ", true)
+                                reply.writeInt(1); writeBean(reply, 2, 102700, "RTL", false)
+                            }
+                            4 -> {
+                                reply.writeInt(1)
+                                reply.writeInt(1); writeBean(reply, 4, 195936, "FRANCE INTER", true, sid = 0xF201L, eid = 0xF001, idx = 12, ens = "M1")
+                            }
+                            else -> reply.writeInt(0)
+                        }
+                    }
+                    19 -> { // getCurrentRadioInfo()
+                        reply.writeInt(1)
+                        writeBean(reply, 2, 102700, "RTL", false)
+                    }
+                    else -> reply.writeInt(0)
+                }
+                return true
+            }
+        }
+
+        val rep = LegacyRadioImporter.importFromStockPBinder(ctx, fakeBinder, store)
+        assertTrue(rep.imported)
+        org.junit.Assert.assertFalse(rep.hadError)
+        assertEquals(2, rep.analogFavorites)
+        assertEquals(1, rep.dabFavorites)
+        assertEquals(2, rep.preScanned)
+        assertEquals(1, rep.dabStations)
+        assertEquals(app.mg4dash.radio.model.RadioBands.FM, store.band)
+        assertEquals(102700, store.fmChannelKhz)
+        assertEquals("NRJ", store.getFavorites(app.mg4dash.radio.model.RadioBands.FM).first().programService)
+        assertEquals(0xF201L, store.getDabFavorites().first().serviceId)
+        assertEquals("AM 864", store.getFavorites(app.mg4dash.radio.model.RadioBands.AM).first().programService)
+    }
+
+    @Test fun stockPDbFallbackParsesSwi133RoomSchemaAndRejectsUnknownSchema() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        val root = File(ctx.cacheDir, "stock_p_swi133_${System.nanoTime()}").apply { mkdirs() }
+        val dbDir = File(root, "databases").apply { mkdirs() }
+        val dbFile = File(dbDir, "radio_database.db")
+        val db = SQLiteDatabase.openOrCreateDatabase(dbFile, null)
+        db.execSQL("CREATE TABLE RadioFavorite (selector BLOB, programInfo BLOB, type INTEGER, primaryId_type INTEGER, primaryId_value INTEGER)")
+        db.execSQL("INSERT INTO RadioFavorite VALUES (NULL, NULL, 2, 1, 99900)")
+        db.execSQL("INSERT INTO RadioFavorite VALUES (NULL, NULL, 1, 1, 864)")
+        db.execSQL("CREATE TABLE DabRadioFavorite (dabRadioInfo BLOB, primaryId_serviceId INTEGER, primaryId_ensembleId INTEGER)")
+        db.execSQL("INSERT INTO DabRadioFavorite VALUES (NULL, ${0xF201}, ${0xF001})")
+        db.close()
+
+        val rep = LegacyRadioImporter.importFromStockPDbFallback(ctx, store, root)
+        assertTrue(rep.imported)
+        org.junit.Assert.assertFalse(rep.hadError)
+        assertEquals(2, rep.analogFavorites)
+        assertEquals(1, rep.dabFavorites)
+        assertTrue(store.getFavorites(app.mg4dash.radio.model.RadioBands.FM).any { it.channelNumber == 99900 })
+        assertTrue(store.getFavorites(app.mg4dash.radio.model.RadioBands.AM).any { it.channelNumber == 864 })
+        assertTrue(store.getDabFavorites().any { it.serviceId == 0xF201L && it.ensembleId == 0xF001 })
+
+        // Unrecognized DB schema must fail (hadError=true, imported=false) so legacyMigrated is NEVER set falsely
+        val badRoot = File(ctx.cacheDir, "stock_p_unknown_${System.nanoTime()}").apply { mkdirs() }
+        val badDbFile = File(File(badRoot, "databases").apply { mkdirs() }, "radio_room.db")
+        val badDb = SQLiteDatabase.openOrCreateDatabase(badDbFile, null)
+        badDb.execSQL("CREATE TABLE room_master_table (id INTEGER, identity_hash TEXT)")
+        badDb.close()
+        val badRep = LegacyRadioImporter.importFromStockPDbFallback(ctx, store, badRoot)
+        org.junit.Assert.assertFalse("Unrecognized DB must not report imported=true", badRep.imported)
+        assertTrue("Unrecognized DB must report hadError=true", badRep.hadError)
+    }
+
+    @Test fun zeroByteXmlFlagsErrorAndDoesNotMarkMigrated() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        val root = File(ctx.cacheDir, "legacy_zero_xml_${System.nanoTime()}").apply { mkdirs() }
+        val sp = File(root, "shared_prefs").apply { mkdirs() }
+        File(sp, "radio_dash.xml").writeBytes(ByteArray(0))
+
+        val rep = LegacyRadioImporter.importIfNeeded(ctx, store, root)
+        org.junit.Assert.assertFalse(rep.imported)
+        assertTrue(rep.hadError)
+        org.junit.Assert.assertFalse(store.legacyMigrated)
+    }
+
+    @Test fun stockPBinderSucceedsWhenCollection3FailsButPerBandFallbackWorks() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        fun writeBean(p: android.os.Parcel, type: Int, khz: Int, name: String) {
+            p.writeByte(1); p.writeString(name); p.writeByte(1); p.writeString(""); p.writeInt(khz)
+            p.writeInt(type); p.writeInt(1); p.writeByte(1); p.writeString(""); p.writeInt(0)
+            p.writeInt(0); p.writeLong(0L); p.writeInt(0); p.writeInt(0); p.writeInt(0)
+            p.writeCharArray(name.toCharArray()); p.writeCharArray(CharArray(0))
+            p.writeCharArray(CharArray(0)); p.writeCharArray(CharArray(0))
+            p.writeByte(0); p.writeInt(0); p.writeInt(0); p.writeParcelable(null, 0)
+        }
+        val binder = object : android.os.Binder() {
+            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                data.enforceInterface("com.saicmotor.sdk.radio.IRadioAppService")
+                if (code == 7) {
+                    val t = data.readInt()
+                    if (t == 3) return false // combined collection fails on some builds
+                    reply!!.writeNoException()
+                    if (t == 2) {
+                        reply.writeInt(1); reply.writeInt(1); writeBean(reply, 2, 101500, "NOVA")
+                    } else reply.writeInt(0)
+                    return true
+                }
+                reply!!.writeNoException()
+                reply.writeInt(0)
+                return true
+            }
+        }
+        val rep = LegacyRadioImporter.importFromStockPBinder(ctx, binder, store)
+        assertTrue(rep.imported)
+        org.junit.Assert.assertFalse("Per-band fallback succeeded so anyError must stay false", rep.hadError)
+        assertEquals(1, rep.analogFavorites)
+    }
 }

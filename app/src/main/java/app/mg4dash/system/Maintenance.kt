@@ -157,20 +157,29 @@ object Maintenance {
         } catch (e: Exception) { Log.w(TAG, "restart as an app: ${e.message}") }
     }
 
+    @Volatile private var pendingBeforeKill: (() -> Unit)? = null
+
     /**
      * Into maintenance mode while MG4Dash runs in full: it restarts in its light form (the gesture only), a moment
      * later, woken by its own WakeReceiver; nothing of it is opened.
+     * Releases the radio tuner before awaiting bridge suspension, and schedules the WakeReceiver alarm AFTER
+     * [HomeSwitcher.awaitRadios] right before [kill] so it never fires inside the still-dying process.
      */
     fun restartLight(context: Context) {
         hideLyricsOverlay()
+        runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
         val app = context.applicationContext
-        try {
-            val wake = Intent(WakeReceiver.ACTION).setClass(app, WakeReceiver::class.java)
-            val pi = PendingIntent.getBroadcast(app, 8, wake, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, System.currentTimeMillis() + 1500, pi)
-            Log.i(TAG, "maintenance mode: restarting with the gesture only")
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ stopProcess() }, 600)
-        } catch (e: Exception) { Log.w(TAG, "restart: ${e.message}") }
+        Log.i(TAG, "maintenance mode: restarting with the gesture only")
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            pendingBeforeKill = {
+                try {
+                    val wake = Intent(WakeReceiver.ACTION).setClass(app, WakeReceiver::class.java)
+                    val pi = PendingIntent.getBroadcast(app, 8, wake, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, System.currentTimeMillis() + 1500, pi)
+                } catch (e: Exception) { Log.w(TAG, "restart: ${e.message}") }
+            }
+            stopProcess()
+        }, 600)
     }
 
     /** Stops MG4Dash's process; replaced in the tests. */
@@ -178,11 +187,12 @@ object Maintenance {
 
     /**
      * #193 review: the process stopped on purpose (restarted in full or light), the radios' package changes asked just
-     * before done first (5 s at most), or Radio Dash could stay off out of maintenance mode. The stars given back too (#255).
+     * before done first (10 s at most), or Radio Dash could stay off out of maintenance mode. The stars given back too (#255).
      */
     internal fun stopProcess() {
-        HomeSwitcher.awaitRadios(5_000)
+        HomeSwitcher.awaitRadios(10_000)
         WheelNative.awaitWrites(1_500)
+        pendingBeforeKill?.also { pendingBeforeKill = null }?.invoke()
         // 08/12: a stop on purpose, never a death for the rescue to check (nor a second relaunch)
         RescueLink.beforeStop()
         kill()

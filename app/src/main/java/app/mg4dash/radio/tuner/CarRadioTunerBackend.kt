@@ -1,8 +1,12 @@
 package app.mg4dash.radio.tuner
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.hardware.radio.DabTuner
+import android.hardware.radio.ProgramList
 import android.hardware.radio.ProgramSelector
 import android.hardware.radio.RadioDabInfo
 import android.hardware.radio.RadioManager
@@ -17,11 +21,15 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import app.mg4dash.radio.bridge.BridgeInstall
 import app.mg4dash.radio.model.DabAnnouncementFlags
 import app.mg4dash.radio.model.DabStation
 import app.mg4dash.radio.model.RadioBands
+import app.mg4dash.radio.model.RadioStation
 import app.mg4dash.radio.model.RdsFlags
 import app.mg4dash.system.Log
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Hardware BroadcastRadio backend for MG4 head units (both A9 and _P families).
@@ -45,20 +53,25 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     @Volatile private var dabLeftAtMs: Long = 0L
     @Volatile private var muted: Boolean = false
     @Volatile private var focusHeld: Boolean = false
+    @Volatile private var focusTransientLost: Boolean = false
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
+    @Volatile private var dspTuner: Boolean = false
     @Volatile private var dabAvailable: Boolean = true
     @Volatile private var dabExpected: Boolean = false
     @Volatile private var fmUses10Khz: Boolean = false
+    private var dspProgramList: ProgramList? = null
+    private var dspScanGen = 0
     private var dabOpenRetries = 0
     private var dabReopenBackoffMs = 500L
     private var dabRetryScheduled = false
 
     override val isMock: Boolean = false
-    override val hasDabModule: Boolean get() = dabAvailable
+    override val isDsp: Boolean get() = dspTuner
+    override val hasDabModule: Boolean get() = !dspTuner && dabAvailable
     override val isMuted: Boolean
         get() = try { radioTuner?.mute ?: muted } catch (_: Throwable) { muted }
-    override val hasAudioFocus: Boolean get() = focusHeld
+    override val hasAudioFocus: Boolean get() = focusHeld && !focusTransientLost
 
     private val tunerCallback = object : RadioTuner.Callback() {
         override fun onError(status: Int) {
@@ -69,22 +82,17 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
 
         override fun onProgramInfoChanged(info: RadioManager.ProgramInfo?) {
             if (info == null || activeBand == RadioBands.DAB) return
-            val rawChannel = info.channel
-            val band = when {
-                rawChannel in 6_400..20_000 -> RadioBands.FM
-                activeBand == RadioBands.FM && rawChannel > 2_000 -> RadioBands.FM
-                else -> try {
-                    if (info.selector?.programType == ProgramSelector.PROGRAM_TYPE_AM) RadioBands.AM else RadioBands.FM
-                } catch (_: Throwable) { activeBand }
-            }
+            val rawChannel = try {
+                val ch = info.channel
+                if (ch > 0) ch else info.selector?.primaryId?.value?.toInt() ?: 0
+            } catch (_: Throwable) { info.channel }
+            val band = classifyAnalogBand(rawChannel, activeBand, try { info.selector?.programType } catch (_: Throwable) { null })
             if (band != activeBand) return
             val khz = if (band == RadioBands.FM) normalizeFmKhz(rawChannel) else rawChannel
             val ps = try {
                 info.metadata?.getString(RadioMetadata.METADATA_KEY_RDS_PS)?.substringBefore('\u0000').orEmpty().trim()
             } catch (_: Throwable) { "" }
-            val pi = try {
-                info.metadata?.getInt(RadioMetadata.METADATA_KEY_RDS_PI) ?: 0
-            } catch (_: Throwable) { 0 }
+            val pi = extractPiCode(info)
             listener?.onProgramChanged(band, khz, ps, pi, info.isTuned)
         }
 
@@ -174,7 +182,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
 
     override fun start(listener: RadioTunerBackend.Listener) {
         this.listener = listener
-        audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        audioManager = resolveAudioManager()
         try {
             @Suppress("WrongConstant")
             val rm = appContext.getSystemService("broadcastradio") as? RadioManager
@@ -205,20 +213,61 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
             }
             val fmLower = try { fmDesc?.lowerLimit ?: 0 } catch (_: Throwable) { 0 }
             val tunerType = readCarConfigTunerType()
-            // On SAIC A9 dual/DAB tuners (SWI69: mDabConfig != 1), FM HAL takes 10 kHz units (10350 = 103.5 MHz).
+            // On SAIC A9: tunerType == 1 is the single-chip HAL 2.0 "DSP" FM/AM-only tuner (e.g. SWI173).
+            // Never open DAB+ on tunerType == 1. Dual/DAB tuners (SWI69: tunerType != 1) take 10 kHz FM steps.
+            dspTuner = (tunerType == 1)
             dabExpected = tunerType != null && tunerType != 1
             fmUses10Khz = (fmLower in 6_400..20_000) || dabExpected
-            dabAvailable = true
+            dabAvailable = !dspTuner
             dabOpenRetries = 0
             dabReopenBackoffMs = 500L
             dabRetryScheduled = false
             val rt = ensureAnalogTuner()
-            val dt = ensureDabTuner(allowRetry = true)
+            val dt = if (dspTuner) null else ensureDabTuner(allowRetry = true)
             if (rt == null) scheduleReopen()
-            Log.i(TAG, "CarRadioTunerBackend initialized (modules=${modules.size}, analog=${rt != null}, dab=${dt != null}, tunerType=$tunerType, fmLower=$fmLower, fm10k=$fmUses10Khz)")
+            Log.i(TAG, "CarRadioTunerBackend initialized (modules=${modules.size}, analog=${rt != null}, dab=${dt != null}, dsp=$dspTuner, tunerType=$tunerType, fmLower=$fmLower, fm10k=$fmUses10Khz)")
         } catch (t: Throwable) {
             Log.w(TAG, "start failed: ${t.message}")
         }
+    }
+
+    /**
+     * On SAIC A9, ModeManager / SystemUI / LastModeManager strictly compare the AudioFocus caller's
+     * package name against `"com.saicmotor.radio"`. Because MG4Dash shares `android.uid.system` with
+     * `com.saicmotor.radio` on A9, construct an `AudioManager` bound to a `com.saicmotor.radio` context
+     * so steering wheel keys, SystemUI media indicator, and source switching behave identically to stock.
+     */
+    private fun resolveAudioManager(): AudioManager? {
+        try {
+            val pm = appContext.packageManager
+            val a9 = pm.getApplicationInfo(BridgeInstall.A9_PKG, 0)
+            val isSystemA9 = (a9.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
+                pm.checkSignatures(appContext.packageName, BridgeInstall.A9_PKG) == PackageManager.SIGNATURE_MATCH
+            if (isSystemA9) {
+                val pkgCtx = appContext.createPackageContext(BridgeInstall.A9_PKG, Context.CONTEXT_IGNORE_SECURITY)
+                val radioCtx = RadioAudioContext(pkgCtx)
+                val am = try {
+                    AudioManager::class.java.getDeclaredConstructor(Context::class.java)
+                        .apply { isAccessible = true }
+                        .newInstance(radioCtx)
+                } catch (_: Throwable) {
+                    pkgCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                }
+                if (am != null) {
+                    Log.i(TAG, "AudioManager bound with A9 radio package identity (${BridgeInstall.A9_PKG})")
+                    return am
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "A9 AudioManager package identity fallback: ${t.message}")
+        }
+        return appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    }
+
+    private class RadioAudioContext(base: Context) : ContextWrapper(base) {
+        override fun getApplicationContext(): Context = this
+        override fun getPackageName(): String = BridgeInstall.A9_PKG
+        override fun getOpPackageName(): String = BridgeInstall.A9_PKG
     }
 
     private fun readCarConfigTunerType(): Int? = try {
@@ -242,6 +291,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     private fun ensureDabTuner(allowRetry: Boolean = false): DabTuner? {
+        if (dspTuner) return null
         dabTuner?.let { return it }
         val rm = radioManager ?: return null
         return try {
@@ -295,6 +345,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     override fun stop() {
         main.removeCallbacks(reopenTask)
         main.removeCallbacks(dabReopenTask)
+        closeDspProgramList()
         reopenBackoffMs = 2_000L
         dabOpenRetries = 0
         dabReopenBackoffMs = 500L
@@ -313,6 +364,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         audioManager = null
         focusRequest = null
         focusHeld = false
+        focusTransientLost = false
         listener = null
     }
 
@@ -327,7 +379,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         dabOpenRetries = 0
         dabReopenBackoffMs = 500L
         val rt = ensureAnalogTuner()
-        val dt = ensureDabTuner(allowRetry = true)
+        val dt = if (dspTuner) null else ensureDabTuner(allowRetry = true)
         if (rt == null && dt == null) {
             scheduleReopen()
             return@Runnable
@@ -344,6 +396,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun openBand(band: Int): Boolean {
+        if (band == RadioBands.DAB && dspTuner) return false
         if (activeBand == RadioBands.DAB && band != RadioBands.DAB) {
             dabLeftAtMs = SystemClock.elapsedRealtime()
         }
@@ -391,6 +444,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun tuneDab(station: DabStation) {
+        if (dspTuner) return
         activeBand = RadioBands.DAB
         ensureAnalogTuner()
         val dt = ensureDabTuner(allowRetry = true) ?: return
@@ -409,46 +463,111 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun seekAnalog(forward: Boolean) {
-        try { ensureAnalogTuner()?.seek(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false) }
-        catch (t: Throwable) { Log.w(TAG, "seekAnalog: ${t.message}") }
+        val rt = ensureAnalogTuner() ?: return
+        try {
+            if (dspTuner) {
+                // HAL 2.0 DSP (SWI173, tunerType == 1): RadioTuner.seek() is a NO-OP; use vendor parameters.
+                rt.setParameters(mapOf("function" to "seek", "direction" to if (forward) "0" else "1"))
+            } else {
+                rt.seek(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false)
+            }
+        } catch (t: Throwable) { Log.w(TAG, "seekAnalog: ${t.message}") }
     }
 
     override fun scanAnalog(forward: Boolean) {
         val rt = ensureAnalogTuner() ?: return
+        if (dspTuner) {
+            startDspAutoStore(rt)
+            return
+        }
         try {
             if (activeBand == RadioBands.AM) {
                 amConfig?.let { try { rt.setConfiguration(it) } catch (_: Throwable) {} }
             }
-            try { rt.stop() } catch (_: Throwable) {}
+            try { rt.cancel() } catch (_: Throwable) {}
             rt.scan(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false)
         } catch (t: Throwable) { Log.w(TAG, "scanAnalog: ${t.message}") }
     }
 
     override fun cancelAnalog() {
-        try { radioTuner?.stop() } catch (_: Throwable) {}
+        closeDspProgramList()
+        try { radioTuner?.cancel() } catch (_: Throwable) {}
+    }
+
+    private fun closeDspProgramList() {
+        dspScanGen++
+        try { dspProgramList?.close() } catch (_: Throwable) {}
+        dspProgramList = null
+    }
+
+    private fun startDspAutoStore(rt: RadioTuner) {
+        val scanBand = if (activeBand == RadioBands.AM) RadioBands.AM else RadioBands.FM
+        closeDspProgramList()
+        val gen = dspScanGen
+        val autoStoreIssued = AtomicBoolean(false)
+        val autoStoreStartedAt = AtomicLong(0L)
+        try {
+            val pl = rt.getDynamicProgramList(null)
+            dspProgramList = pl
+            pl?.addOnCompleteListener {
+                main.post {
+                    if (gen != dspScanGen) return@post
+                    if (!autoStoreIssued.get()) return@post
+                    val raw = try { pl.toList() } catch (_: Throwable) { emptyList() }
+                    val stations = extractDspScanStations(scanBand, raw)
+                    val elapsed = SystemClock.elapsedRealtime() - autoStoreStartedAt.get()
+                    if (stations.isEmpty() && elapsed < 500L) {
+                        Log.i(TAG, "Ignoring initial empty DSP ProgramList onComplete (${elapsed}ms after auto_store)")
+                        return@post
+                    }
+                    closeDspProgramList()
+                    Log.i(TAG, "DSP HAL 2.0 auto_store complete (band=$scanBand, count=${stations.size})")
+                    listener?.onAnalogScanList(scanBand, stations)
+                }
+            }
+            autoStoreStartedAt.set(SystemClock.elapsedRealtime())
+            autoStoreIssued.set(true)
+            rt.setParameters(mapOf("function" to "auto_store"))
+            Log.i(TAG, "DSP HAL 2.0 auto_store started (band=$scanBand, programList=${pl != null})")
+        } catch (t: Throwable) {
+            Log.w(TAG, "startDspAutoStore($scanBand): ${t.message}")
+            closeDspProgramList()
+        }
     }
 
     override fun stepDab(forward: Boolean) {
+        if (dspTuner) return
         try { ensureDabTuner()?.step(if (forward) 0 else 1) }
         catch (t: Throwable) { Log.w(TAG, "stepDab: ${t.message}") }
     }
 
-    override fun scanDab(forward: Boolean) {
-        try { ensureDabTuner()?.scan(if (forward) 0 else 1) }
-        catch (t: Throwable) { Log.w(TAG, "scanDab: ${t.message}") }
+    override fun scanDab(start: Boolean) {
+        if (dspTuner) return
+        try {
+            if (start) {
+                val dt = ensureDabTuner(allowRetry = true) ?: return
+                dt.switchSource(RadioBands.DAB)
+                dt.scan(1)
+            } else {
+                dabTuner?.scan(0)
+            }
+        } catch (t: Throwable) { Log.w(TAG, "scanDab($start): ${t.message}") }
     }
 
     override fun queryDabStationList() {
+        if (dspTuner) return
         try { ensureDabTuner()?.queryDabStationList() }
         catch (t: Throwable) { Log.w(TAG, "queryDabStationList: ${t.message}") }
     }
 
     override fun setDabServiceFollow(enabled: Boolean) {
+        if (dspTuner) return
         try { ensureDabTuner()?.serviceFollow(enabled) }
         catch (t: Throwable) { Log.w(TAG, "setDabServiceFollow: ${t.message}") }
     }
 
     override fun setDabAnnouncements(flags: Int) {
+        if (dspTuner) return
         val dt = ensureDabTuner() ?: return
         try {
             val info = RadioDabInfo.AnnouncementInfo(
@@ -469,6 +588,7 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
     }
 
     override fun stopDabAnnouncement() {
+        if (dspTuner) return
         try { dabTuner?.stopAnnouncement() } catch (_: Throwable) {}
     }
 
@@ -517,9 +637,15 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
                 .build()
             focusRequest = req
             val res = am.requestAudioFocus(req)
-            focusHeld = res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            if (res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                focusHeld = true
+                focusTransientLost = false
+            } else {
+                focusHeld = false
+                focusTransientLost = false
+            }
             Log.i(TAG, "requestAudioFocus(band=$band, src=$carSourceType) -> $res (held=$focusHeld)")
-            return focusHeld
+            return hasAudioFocus
         } catch (t: Throwable) {
             Log.w(TAG, "requestAudioFocus: ${t.message}")
             return false
@@ -531,22 +657,22 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
         val req = focusRequest
         focusRequest = null
         focusHeld = false
+        focusTransientLost = false
         if (am != null && req != null) {
             try { am.abandonAudioFocusRequest(req) } catch (_: Throwable) {}
         }
     }
 
+    override fun setFocusState(held: Boolean, transientLost: Boolean) {
+        focusHeld = held
+        focusTransientLost = transientLost
+    }
+
     override fun onAudioFocusChange(focusChange: Int) {
+        // Pass pre-change focusHeld to RadioEngine so Focus.skip() runs BEFORE focusHeld/transientLost
+        // are updated (prevents stray _P AUDIOFOCUS_GAIN from corrupting focusHeld to true).
         val hadFocus = focusHeld
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-            focusHeld = false
-        } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
-            focusHeld = true
-        }
         listener?.onAudioFocusChanged(focusChange, hadFocus)
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-            abandonAudioFocus()
-        }
     }
 
     companion object {
@@ -561,6 +687,47 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
             raw in 6_400..20_000 -> raw * 10
             raw >= 64_000_000 -> raw / 1_000
             else -> raw
+        }
+
+        /** Classifies an analog callback into AM vs FM even when `selector == null` (SAIC AM callbacks). */
+        internal fun classifyAnalogBand(rawChannel: Int, activeBand: Int, selectorProgramType: Int?): Int = when {
+            rawChannel in 6_400..20_000 -> RadioBands.FM
+            rawChannel in 500..2_000 -> RadioBands.AM
+            activeBand == RadioBands.FM && rawChannel > 2_000 -> RadioBands.FM
+            activeBand == RadioBands.AM && selectorProgramType == null -> RadioBands.AM
+            selectorProgramType == ProgramSelector.PROGRAM_TYPE_AM -> RadioBands.AM
+            selectorProgramType == ProgramSelector.PROGRAM_TYPE_FM -> RadioBands.FM
+            else -> activeBand
+        }
+
+        /** Extracts RDS PI from metadata or HAL 2.0 ProgramSelector fallback (`IDENTIFIER_TYPE_RDS_PI = 2`). */
+        internal fun extractPiCode(info: RadioManager.ProgramInfo): Int {
+            val fromMeta = try { info.metadata?.getInt(RadioMetadata.METADATA_KEY_RDS_PI) ?: 0 } catch (_: Throwable) { 0 }
+            if (fromMeta > 0) return fromMeta
+            return try {
+                info.selector?.getFirstId(ProgramSelector.IDENTIFIER_TYPE_RDS_PI)?.toInt()?.takeIf { it > 0 } ?: 0
+            } catch (_: Throwable) { 0 }
+        }
+
+        /** Converts a HAL 2.0 DSP `ProgramList.toList()` snapshot into sorted stations for [band]. */
+        internal fun extractDspScanStations(band: Int, infos: List<RadioManager.ProgramInfo>?): List<RadioStation> {
+            if (infos.isNullOrEmpty()) return emptyList()
+            val byKhz = LinkedHashMap<Int, RadioStation>()
+            for (info in infos) {
+                val raw = try {
+                    info.selector?.primaryId?.value?.toInt()?.takeIf { it > 0 } ?: info.channel
+                } catch (_: Throwable) { info.channel }
+                val khz = if (band == RadioBands.FM) normalizeFmKhz(raw) else raw
+                val inRange = if (band == RadioBands.AM) khz in RadioBands.AM_MIN_KHZ..RadioBands.AM_MAX_KHZ
+                else khz in 64_000..RadioBands.FM_MAX_KHZ
+                if (!inRange) continue
+                val ps = try {
+                    info.metadata?.getString(RadioMetadata.METADATA_KEY_RDS_PS)?.substringBefore('\u0000').orEmpty().trim()
+                } catch (_: Throwable) { "" }
+                val pi = if (band == RadioBands.FM) extractPiCode(info) else 0
+                byKhz[khz] = RadioStation(khz, 0, band, ps, piCode = pi)
+            }
+            return byKhz.values.sortedBy { it.channelNumber }
         }
     }
 }

@@ -2,6 +2,7 @@ package app.mg4dash.radio.tuner
 
 import android.graphics.Bitmap
 import app.mg4dash.radio.model.DabStation
+import app.mg4dash.radio.model.RadioStation
 
 /**
  * Hardware/mock tuner abstraction for the integrated MG4Dash radio engine.
@@ -18,6 +19,7 @@ interface RadioTunerBackend {
         fun onSignalInfo(signalLogLine: String) {}
         fun onDabMainInfo(frequencyKhz: Int, serviceId: Long, ensembleId: Int, pty: Int) {}
         fun onDabStationList(stations: List<DabStation>) {}
+        fun onAnalogScanList(band: Int, stations: List<RadioStation>) {}
         fun onDabLogo(buffer: ByteArray) {}
         fun onDabSlideshow(bitmap: Bitmap) {}
         fun onDabAnnouncement(active: Boolean, label: String) {}
@@ -29,6 +31,7 @@ interface RadioTunerBackend {
     }
 
     val isMock: Boolean
+    val isDsp: Boolean get() = false
     val hasDabModule: Boolean
     val isMuted: Boolean
     val hasAudioFocus: Boolean
@@ -49,7 +52,8 @@ interface RadioTunerBackend {
     fun cancelAnalog()
 
     fun stepDab(forward: Boolean)
-    fun scanDab(forward: Boolean)
+    /** Starts (`start = true`) or stops (`start = false`) a hardware DAB+ band scan. */
+    fun scanDab(start: Boolean)
     fun queryDabStationList()
     fun setDabServiceFollow(enabled: Boolean)
     fun setDabAnnouncements(flags: Int)
@@ -59,4 +63,6 @@ interface RadioTunerBackend {
     fun setMute(muted: Boolean)
     fun requestAudioFocus(band: Int): Boolean
     fun abandonAudioFocus()
+    /** Synchronizes focus ownership after `Focus.skip()` accepts a focus change. */
+    fun setFocusState(held: Boolean, transientLost: Boolean) {}
 }

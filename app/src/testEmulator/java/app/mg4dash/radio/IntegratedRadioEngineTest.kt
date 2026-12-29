@@ -262,18 +262,21 @@ class IntegratedRadioEngineTest {
         assertTrue(RadioEngine.state.value.playing)
         assertFalse(mock.isMuted)
 
-        // Transient loss while playing -> pauses radio and unmutes shared DSP channel 0
+        // Transient loss while playing -> pauses radio, unmutes shared DSP channel 0, and drops hasAudioFocus
         RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, hadFocus = true)
         assertFalse(RadioEngine.state.value.playing)
         assertFalse(mock.isMuted)
+        assertFalse("hasAudioFocus must be false during LOSS_TRANSIENT", mock.hasAudioFocus)
 
-        // Calling pause() while transient focus is lost must NOT mute DSP channel 0
+        // Calling pause() TWICE while transient focus is lost must NEVER mute DSP channel 0
         RadioEngine.pause()
-        assertFalse("pause() during transient loss must not mute active transient audio", mock.isMuted)
+        RadioEngine.pause()
+        assertFalse("Repeated pause() during transient loss must not mute active transient audio", mock.isMuted)
 
         // Focus returns -> because user paused manually during transient loss, stays paused & re-mutes
         RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_GAIN, hadFocus = true)
         assertFalse(RadioEngine.state.value.playing)
+        assertTrue(mock.hasAudioFocus)
         assertTrue("Re-mute on gain when user manually paused radio", mock.isMuted)
 
         // Resume playing, then transient loss + gain without manual pause -> resumes automatically
@@ -287,7 +290,9 @@ class IntegratedRadioEngineTest {
         assertTrue(RadioEngine.state.value.playing)
         assertFalse(mock.isMuted)
 
-        // CAN_DUCK while playing keeps playing; CAN_DUCK while manually paused never unmutes!
+        // CAN_DUCK while playing keeps playing; CAN_DUCK while manually paused never unmutes;
+        // LOSS_TRANSIENT (-2) when not skipped by Focus.skip unmutes DSP bus 0 unconditionally (Siri/assistant parity)
+        // and re-mutes on subsequent GAIN (+1) because stoppedByUser == true.
         RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK, hadFocus = true)
         assertTrue("CAN_DUCK must keep radio playing", RadioEngine.state.value.playing)
         RadioEngine.pause()
@@ -295,7 +300,10 @@ class IntegratedRadioEngineTest {
         RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK, hadFocus = true)
         assertTrue("CAN_DUCK must never unmute a manually paused radio", mock.isMuted)
         RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, hadFocus = true)
-        assertTrue("LOSS_TRANSIENT must never unmute a manually paused radio", mock.isMuted)
+        assertFalse("LOSS_TRANSIENT must unmute shared DSP bus 0 on A9 so voice/call audio is never silenced", mock.isMuted)
+        assertFalse(mock.hasAudioFocus)
+        RadioEngine.onAudioFocusChanged(AudioManager.AUDIOFOCUS_GAIN, hadFocus = true)
+        assertTrue("GAIN after LOSS_TRANSIENT must re-mute a manually paused radio", mock.isMuted)
     }
 
     @Test fun fullFmScanCollectsStationsStopsAtWraparoundRestoresFreqAndShowsDoneBanner() {
@@ -356,7 +364,7 @@ class IntegratedRadioEngineTest {
             override fun scanAnalog(forward: Boolean) {}
             override fun cancelAnalog() {}
             override fun stepDab(forward: Boolean) {}
-            override fun scanDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
             override fun queryDabStationList() {}
             override fun setDabServiceFollow(enabled: Boolean) {}
             override fun setDabAnnouncements(flags: Int) {}
@@ -442,7 +450,7 @@ class IntegratedRadioEngineTest {
             override fun scanAnalog(forward: Boolean) {}
             override fun cancelAnalog() {}
             override fun stepDab(forward: Boolean) {}
-            override fun scanDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
             override fun queryDabStationList() {}
             override fun setDabServiceFollow(enabled: Boolean) {}
             override fun setDabAnnouncements(flags: Int) {}
@@ -481,5 +489,223 @@ class IntegratedRadioEngineTest {
         assertFalse("1-station FM scan must finish promptly on wraparound", RadioEngine.state.value.scanning)
         assertEquals(1, RadioEngine.state.value.scanDoneCount)
         assertEquals(101500, RadioEngine.state.value.frequencyKhz)
+    }
+
+    @Test fun autoFmOffBlocksFallbackAndOnSwitchesWithFocus() {
+        val ctx = RuntimeEnvironment.getApplication()
+        // Populate FM frequency -> PI mapping matching FRANCE INTER (0xF201)
+        val logos = app.mg4dash.radio.core.FmLogoStore.get(ctx)
+        logos.rememberPi(87800, 0xF201)
+        RadioEngine.setBand(RadioBands.DAB)
+        RadioEngine.tuneDab(mock.mockDabStations[0]) // FRANCE INTER, sid 0xF201
+        assertTrue(RadioEngine.state.value.playing)
+
+        // With Auto FM OFF, handleFallbackAction(TO_FM) must NEVER switch band
+        app.mg4dash.radio.core.DabFallback.setOn(ctx, false)
+        RadioEngine.handleFallbackAction(app.mg4dash.radio.core.DabFallback.TO_FM)
+        assertEquals("Auto FM OFF must stay on DAB+", RadioBands.DAB, RadioEngine.state.value.band)
+
+        // With Auto FM ON, handleFallbackAction(TO_FM) switches to FM 87800 and TRY_DAB probes back
+        app.mg4dash.radio.core.DabFallback.setOn(ctx, true)
+        RadioEngine.handleFallbackAction(app.mg4dash.radio.core.DabFallback.TO_FM)
+        assertEquals(RadioBands.FM, RadioEngine.state.value.band)
+        assertEquals(87800, RadioEngine.state.value.frequencyKhz)
+        RadioEngine.handleFallbackAction(app.mg4dash.radio.core.DabFallback.TRY_DAB)
+        assertEquals(RadioBands.DAB, RadioEngine.state.value.band)
+        app.mg4dash.radio.core.DabFallback.setOn(ctx, false)
+    }
+
+    @Test fun hardwareDabScanPollsUntilStableAndStopsWithScanFalse() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        val scanDabCalls = ArrayList<Boolean>()
+        var queries = 0
+        var listenerRef: RadioTunerBackend.Listener? = null
+        val hwBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val hasDabModule: Boolean = true
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) { listenerRef = listener }
+            override fun stop() { listenerRef = null }
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) { scanDabCalls.add(start) }
+            override fun queryDabStationList() {
+                queries++
+                if (queries == 1) {
+                    // Partial first multiplex arrives at 3 s — scan must NOT finish yet!
+                    listenerRef?.onDabStationList(listOf(mock.mockDabStations[0]))
+                } else {
+                    // Full list settles at 6 s+
+                    listenerRef?.onDabStationList(mock.mockDabStations)
+                }
+            }
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, hwBackend)
+        RadioEngine.setBand(RadioBands.DAB)
+        queries = 0
+        scanDabCalls.clear()
+
+        RadioEngine.startScan()
+        assertTrue(RadioEngine.state.value.scanning)
+        assertEquals(listOf(true), scanDabCalls)
+
+        // After 3 s (first partial multiplex), scan must still be running
+        ShadowLooper.idleMainLooper(3L, TimeUnit.SECONDS)
+        assertTrue("Hardware DAB scan must not stop on first partial multiplex", RadioEngine.state.value.scanning)
+
+        // Advance to 18 s (past 15 s min settle with >= 3 stable polls) -> scan completes cleanly and calls scanDab(false)
+        repeat(5) { ShadowLooper.idleMainLooper(3L, TimeUnit.SECONDS) }
+        assertFalse("Hardware DAB scan should settle after >=15s and 3 stable polls", RadioEngine.state.value.scanning)
+        assertEquals(listOf(true, false), scanDabCalls)
+        assertEquals(mock.mockDabStations.size, RadioEngine.state.value.scanDoneCount)
+    }
+
+    @Test fun dspHal20BlocksDabAndUsesAutoStoreScanList() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        RadioStore.get(ctx).band = RadioBands.DAB
+        var dabCalled = false
+        var scanAnalogCalled = false
+        var tuneAnalogCalls = 0
+        val dspBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val isDsp: Boolean = true
+            override val hasDabModule: Boolean = false
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean { if (band == RadioBands.DAB) dabCalled = true; return true }
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) { tuneAnalogCalls++ }
+            override fun tuneDab(station: DabStation) { dabCalled = true }
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) { scanAnalogCalled = true }
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) { dabCalled = true }
+            override fun scanDab(start: Boolean) { dabCalled = true }
+            override fun queryDabStationList() { dabCalled = true }
+            override fun setDabServiceFollow(enabled: Boolean) { dabCalled = true }
+            override fun setDabAnnouncements(flags: Int) { dabCalled = true }
+            override fun stopDabAnnouncement() { dabCalled = true }
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, dspBackend)
+        assertEquals("DSP without DAB must fall back to FM on activation", RadioBands.FM, RadioEngine.state.value.band)
+        assertFalse("DSP tuner must never call any DAB method", dabCalled)
+        assertEquals(listOf(RadioBands.FM), RadioEngine.state.value.availableBands)
+
+        // Start FM scan on DSP -> delegates to scanAnalog (auto_store) instead of tune(87500) FmAmScan loop
+        RadioEngine.tuneAnalog(RadioBands.FM, 99300)
+        tuneAnalogCalls = 0
+        RadioEngine.startScan()
+        assertTrue(RadioEngine.state.value.scanning)
+        assertTrue("DSP scan must invoke scanAnalog(auto_store)", scanAnalogCalled)
+        assertEquals("DSP scan must not run manual tune(87500) loop", 0, tuneAnalogCalls)
+
+        // Simulate ProgramList.OnCompleteListener delivering auto_store results
+        val discovered = listOf(
+            app.mg4dash.radio.model.RadioStation(88200, 0, RadioBands.FM, "CULTURE", piCode = 0xF202),
+            app.mg4dash.radio.model.RadioStation(103500, 0, RadioBands.FM, "EUROPE 2", piCode = 0xF219),
+        )
+        RadioEngine.onAnalogScanList(RadioBands.FM, discovered)
+        assertFalse(RadioEngine.state.value.scanning)
+        assertEquals(2, RadioEngine.state.value.scanDoneCount)
+        assertEquals(99300, RadioEngine.state.value.frequencyKhz)
+        assertTrue(RadioEngine.state.value.fmStations.any { it.channelNumber == 103500 })
+
+        // Verify tuneDab() and reloadFromStore() strictly refuse DAB on non-DAB DSP tuner
+        RadioEngine.tuneDab(mock.mockDabStations.first())
+        assertEquals("tuneDab on non-DAB DSP must keep FM", RadioBands.FM, RadioEngine.state.value.band)
+        assertFalse("tuneDab on non-DAB DSP must never call DAB methods", dabCalled)
+        RadioStore.get(ctx).band = RadioBands.DAB
+        RadioEngine.reloadFromStore()
+        assertEquals("reloadFromStore on non-DAB DSP must force FM", RadioBands.FM, RadioEngine.state.value.band)
+
+        // Verify AM band classification & Indonesia ITU folder code
+        assertEquals(RadioBands.AM, app.mg4dash.radio.tuner.CarRadioTunerBackend.classifyAnalogBand(864, RadioBands.AM, null))
+        assertEquals(RadioBands.AM, app.mg4dash.radio.tuner.CarRadioTunerBackend.classifyAnalogBand(1701, RadioBands.AM, null))
+        assertTrue(app.mg4dash.radio.core.FmLogoStore.fmdxDir("ID").endsWith("/INS/"))
+
+        // Verify MediaHub reflects active integrated RadioEngine band directly (including on _P without browserControllers)
+        assertEquals(app.mg4dash.media.MediaHub.RADIO_FM, app.mg4dash.media.MediaHub.currentBandSource())
+        assertEquals(listOf(app.mg4dash.media.MediaHub.RADIO_FM), app.mg4dash.media.MediaHub.radioBands(am = false, dab = false))
+    }
+
+    @Test fun dabRescanWithPreExistingListDoesNotStopEarlyBeforeCallbacks() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        RadioStore.get(ctx).replaceDabStations(mock.mockDabStations)
+        val scanDabCalls = ArrayList<Boolean>()
+        val hwBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val hasDabModule: Boolean = true
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) { scanDabCalls.add(start) }
+            override fun queryDabStationList() { /* silent until hardware finishes */ }
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, hwBackend)
+        RadioEngine.setBand(RadioBands.DAB)
+        RadioEngine.startScan()
+        assertTrue(RadioEngine.state.value.scanning)
+
+        // Advance 21 s without any fresh onDabStationList callback -> must NOT cut short at 15 s on stale pre-existing list!
+        repeat(7) { ShadowLooper.idleMainLooper(3L, TimeUnit.SECONDS) }
+        assertTrue("DAB rescan must not settle early on stale pre-existing station list", RadioEngine.state.value.scanning)
+
+        // Advance to 30 s max -> finishes cleanly
+        repeat(3) { ShadowLooper.idleMainLooper(3L, TimeUnit.SECONDS) }
+        assertFalse(RadioEngine.state.value.scanning)
+        assertEquals(listOf(true, false), scanDabCalls)
+    }
+
+    @Test fun radioMediaBrowserServiceSkipsEngineInMaintenance() {
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        app.mg4dash.system.Prefs(ctx).valetMode = true
+        try {
+            val ctrl = org.robolectric.Robolectric.buildService(RadioMediaBrowserService::class.java).create()
+            assertFalse("RadioMediaBrowserService must not start RadioEngine in maintenance mode", RadioEngine.isStarted())
+            org.junit.Assert.assertNull(ctrl.get().onGetRoot("com.android.systemui", 1000, null))
+            ctrl.destroy()
+        } finally {
+            app.mg4dash.system.Prefs(ctx).valetMode = false
+        }
     }
 }

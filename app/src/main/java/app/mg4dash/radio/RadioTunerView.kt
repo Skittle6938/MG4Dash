@@ -88,7 +88,7 @@ internal class RadioTunerView(context: Context) : View(context) {
         if (on == am) return
         am = on
         minF = if (am) 522 else 87_500
-        maxF = if (am) 1620 else 108_000
+        maxF = if (am) 1710 else 108_000
         stepF = if (am) 9 else 100
         at = -1f; aim = -1; heldUntil = 0L
         scroller.forceFinished(true)
@@ -194,7 +194,7 @@ internal class RadioTunerView(context: Context) : View(context) {
         val first = (floor((at - mid / k) / small) * small).toInt()
         val last = (ceil((at + mid / k) / small) * small).toInt()
         val lo = maxOf(first, if (am) 520 else 87_500)
-        val hi = minOf(last, if (am) 1620 else 108_000)
+        val hi = minOf(last, if (am) 1710 else 108_000)
         var f = lo
         while (f <= hi) {
             val x = mid + (f - at) * k
