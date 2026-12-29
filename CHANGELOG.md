@@ -2,6 +2,36 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 1.9.3 (2026-12-29)
+
+**MG4Dash 1.9.3**: everything significant since 1.9.2 (betas 1 to 15, plus the latest refinements). Install over 1.9.2 or any beta.
+
+**New**
+- **European Portuguese (pt-PT)** (#271): full translation across MG4Dash and MG4Dash Rescue, contributed by @sspt, with Portugal date and number formats.
+- **MG4Dash call banner on all firmwares**: replaces SAIC's call pop-ups via platform-signed overlays on all SWIs (A9 and `_P`), matching your theme and auto-hiding under the 360° camera and Android Auto / CarPlay.
+- **Embedded ABRP telemetry uploader** (#268): send live MG4 telemetry directly to A Better Routeplanner from *Settings › Advanced › ABRP*.
+- **Steering wheel climate pop-up, rebuilt** (#255): MG4Dash's own pop-up from start to finish on every firmware, with touch buttons, instant visual feedback without flickering, and no accidental pop-up on star long/double press.
+- **Inside temperature, optional** (#251): shown on the home screen and Climate page from your MG iSMART account, a Home Assistant sensor or a Bluetooth thermometer (Shelly BLU H&T / BTHome, Xiaomi ATC/pvvx, Govee H5072/H5075, SwitchBot Meter, RuuviTag).
+- **Charge limit on every firmware** (#250): available from 40% (except 51 kWh), slidable along the battery gauge, plus a shortcut tile.
+- **Charging speed in km/min (or mi/min)**: shown while charging across the home charge card, Energy widget, Energy page and live Charge page, with a compact 2-line AC status layout.
+- **Empty swipeable widget & Full top band layout** (#267): frameless *Empty* card for carousels, and a new full-width top band + 3 small bottom widgets layout.
+- **Update all apps in one tap**: downloads all APKs first, then installs offline in strict order (**MG4Radio → MG4Link → MG4Dash**) with per-app progress bars.
+- **Radar-only mode on the Android Auto map**: *Speed and zone on the map* now offers **Off / Full / Radar only** and switches automatically to radar-only during Google Maps guidance.
+- **Direct touches for App & Web cards** (#259), **open any app from steering wheel star buttons** (#262), **optional Vehicle gauges** (#263), and **Radio page layout** setting (MG4Radio #36).
+
+**Improvements**
+- **Silky 60 fps Climate airflow animation** (#272): smoother organic air ribbons with pre-faded cabin edges (zero per-frame GPU offscreen pass), natural non-synchronized stream rhythm, and long-press on fan **+** / **−** to jump directly to max / min on the Climate page.
+- **Responsiveness, CPU & flash-wear optimisations**: inline Vehicle, Energy, Climate and Phone pages for instant switching, faster cold start, and reduced polling/drawing overhead.
+- **True SOC details** (#223): curve and table header stay fixed so all 20 bands fit cleanly on screen, with sample passes shown per band.
+- **Bottom bar aligned** with the vertical bar and MG4Radio, plus **AM** option in the media source menu (MG4Radio #33).
+- **Air direction batching** (#251): first touch sent immediately, rapid taps send only the final choice.
+
+**Fixes**
+- **Hide SAIC's climate drawer without flashing on legacy `_P` firmwares** (#264): SystemUI overlays for SWI68, SWI133 (including R30), SWI165 and DBI68 TR, plus faster focus-loss dismissal across all MG4Dash screens (takes effect after a screen restart).
+- **Android Auto wheel play button relay** (MG4Radio #38) and **Radio Dash startup reliability** (MG4Radio #37), plus steering wheel key recovery after MG4Radio updates on A9 firmwares.
+- **Stop charging button on older A9 firmwares** (#260) and **speed camera alerter on phone hotspots** (IPv4-first DNS on selected Wi-Fi).
+- **Sequential all-windows open/close** (#253), **PBAP phone book reconnection**, **tyre pressure unit on Car card** (#252), and **no call screen jump over the map**.
+
 ## 1.9.3-beta15 (2026-12-28)
 
 ## What's new
