@@ -10,10 +10,13 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.view.View
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sin
 
 /**
  * The air over the cabin picture (redesign, 26/11, port of the mock-up's air.js). Each stream is a ribbon on a
@@ -42,22 +45,40 @@ class AirFlow(context: Context) : View(context) {
     @Volatile var feet = false
     @Volatile var screen = false
 
-    private class Line(val path: Path, val core: Path, val ax: Float, val ay: Float, val bx: Float, val by: Float, val v: Float, var ph: Float)
+    private class Line(val path: Path, val core: Path, val ax: Float, val ay: Float, val bx: Float, val by: Float, val v: Float, var ph: Float, val ph2Off: Float)
 
     private val lines = mapOf("face" to ArrayList<Line>(), "screen" to ArrayList(), "feet" to ArrayList())
+    private val streamRng = java.util.Random(0x4D473441L)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = addXfer }
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND; xfermode = addXfer }
-    // Reused each frame on the worker thread (26/11: fewer allocations per frame)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.6f; strokeCap = Paint.Cap.ROUND; xfermode = addXfer }
+    private val edgeMask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    // Reused each frame on the worker thread (26/11: fewer allocations per frame; Style A smooth ribbons #272)
     private val colsBuf = IntArray(N + 1)
     private val whitesBuf = IntArray(N + 1)
     private val posBuf = FloatArray(N + 1) { it / N.toFloat() }
+    private val envBuf = FloatArray(N + 1) { i ->
+        val u = i / N.toFloat()
+        sin(min(1f, u / .18f) * (PI.toFloat() * .5f)) * (1f - u).pow(1.35f)
+    }
     private var lastFrameMs = 0L
+    private var clockSec = 0f
     private var drawNs = 0L; private var frames = 0; private var since = 0L
     // Cached static glow shaders (only depend on tone/day/subtle/power/defrost, not on animation phase)
     private var glowKey = 0
     private val glowShaders = HashMap<String, List<RadialGradient>>()
+    // Optional normalized vertical edge fade so AirFlow can sit outside FadeStage without hard clipping at cabin edges
+    @Volatile private var fadeZone = floatArrayOf(0f, 0f, 1f, 1f)
+    private var edgeFadeH = -1
+    private var edgeFadeZone: FloatArray? = null
+    private var topFadeShader: LinearGradient? = null
+    private var botFadeShader: LinearGradient? = null
 
-    private fun bez(p: FloatArray, n: Int = 20): List<FloatArray> = (0..n).map { i ->
+    /** Sets normalized [0..1] vertical fade zones matching [app.mg4dash.pages.ClimatePage]'s cabin edge fade. */
+    fun setVerticalFade(top0: Float, top1: Float, bot1: Float, bot0: Float) {
+        fadeZone = floatArrayOf(top0, top1, bot1, bot0)
+    }
+
+    private fun bez(p: FloatArray, n: Int = 28): List<FloatArray> = (0..n).map { i ->
         val t = i / n.toFloat(); val u = 1 - t; val a = u * u * u; val b = 3 * u * u * t; val c = 3 * u * t * t; val d = t * t * t
         floatArrayOf((a * p[0] + b * p[2] + c * p[4] + d * p[6]) * K, (a * p[1] + b * p[3] + c * p[5] + d * p[7]) * K + OY)
     }
@@ -75,7 +96,15 @@ class AirFlow(context: Context) : View(context) {
         for (i in n downTo 0) path.lineTo(r[i][0], r[i][1]); path.close()
         val core = Path(); pts.forEachIndexed { i, q -> if (i == 0) core.moveTo(q[0], q[1]) else core.lineTo(q[0], q[1]) }
         val list = lines.getValue(k)
-        list.add(Line(path, core, pts[0][0], pts[0][1], pts[n][0], pts[n][1], v, (list.size * .37f) % 1f))
+        // Organic non-synchronized rhythm: distinct float speed, de-correlated phase from neighbor, and varied 2nd wave gap
+        var ph = streamRng.nextFloat()
+        list.lastOrNull()?.let { prev ->
+            val diff = min(abs(ph - prev.ph), 1f - abs(ph - prev.ph))
+            if (diff < .22f) ph = (prev.ph + .35f + streamRng.nextFloat() * .30f) % 1f
+        }
+        val speed = v * (.78f + streamRng.nextFloat() * .44f)
+        val ph2Off = .36f + streamRng.nextFloat() * .28f
+        list.add(Line(path, core, pts[0][0], pts[0][1], pts[n][0], pts[n][1], speed, ph, ph2Off))
     }
 
     init {
@@ -100,8 +129,6 @@ class AirFlow(context: Context) : View(context) {
         }
     }
 
-    private fun comet(d: Float) = if (d < .42f) (1 - d / .42f) * (1 - d / .42f) else 0f
-
     // ── Drawn off the main thread (26/11; smoothed & triple-buffered #272): 3-bitmap ring + draw backpressure so the
     // worker never overwrites a bitmap RenderThread is still compositing, and pauses completely when hidden in PageDeck ──
     private var worker: android.os.HandlerThread? = null
@@ -116,7 +143,7 @@ class AirFlow(context: Context) : View(context) {
     private val canvases = arrayOfNulls<Canvas>(RING_SIZE)
     private var writeIdx = 0
     @Volatile private var front: android.graphics.Bitmap? = null
-    private val awaitingDraw = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val pendingDraws = java.util.concurrent.atomic.AtomicInteger(0)
     private val waitingOnDraw = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var awaitingSince = 0L
     @Volatile private var attached = false
@@ -158,7 +185,7 @@ class AirFlow(context: Context) : View(context) {
                 val w = (vw * RES).toInt(); val ht = (vh * RES).toInt()
                 if (!shouldRun(vw, vh) || w <= 0 || ht <= 0) {
                     lastFrameMs = 0L
-                    awaitingDraw.set(false)
+                    pendingDraws.set(0)
                     waitingOnDraw.set(false)
                     if (power <= 0f && front != null) {
                         front = null
@@ -180,11 +207,12 @@ class AirFlow(context: Context) : View(context) {
                         if (!active) return
                         running = true
                     }
-                    // Backpressure: wait for onDraw to consume the previous frame (with Dekker re-check so onDraw never misses a wakeup)
+                    // Pipelined backpressure: allow 1 frame in flight while rendering the next into our ring,
+                    // only pausing when 2+ frames are still unconsumed (with Dekker re-check so onDraw never misses a wakeup).
                     var waitForDraw = false
-                    if (awaitingDraw.get() && t0 - awaitingSince < DRAW_WAIT_CAP_MS) {
+                    if (pendingDraws.get() >= MAX_PENDING_DRAWS && t0 - awaitingSince < DRAW_WAIT_CAP_MS) {
                         waitingOnDraw.set(true)
-                        if (awaitingDraw.get() && t0 - awaitingSince < DRAW_WAIT_CAP_MS) {
+                        if (pendingDraws.get() >= MAX_PENDING_DRAWS && t0 - awaitingSince < DRAW_WAIT_CAP_MS) {
                             waitForDraw = true
                             nextDelay = (DRAW_WAIT_CAP_MS - (t0 - awaitingSince)).coerceIn(16L, DRAW_WAIT_CAP_MS)
                         } else {
@@ -207,9 +235,9 @@ class AirFlow(context: Context) : View(context) {
                         render(c, w, ht, t0)
                         front = b
                         awaitingSince = android.os.SystemClock.uptimeMillis()
-                        awaitingDraw.set(true)
+                        pendingDraws.incrementAndGet()
                         postInvalidate()
-                        nextDelay = (FRAME_MS - (android.os.SystemClock.uptimeMillis() - t0)).coerceAtLeast(8L)
+                        nextDelay = (FRAME_MS - (android.os.SystemClock.uptimeMillis() - t0)).coerceAtLeast(1L)
                     }
                 }
             }
@@ -261,12 +289,16 @@ class AirFlow(context: Context) : View(context) {
         synchronized(renderLock) {
             front = null
             lastFrameMs = 0L
-            awaitingDraw.set(false)
+            pendingDraws.set(0)
             waitingOnDraw.set(false)
             buffers.fill(null)
             canvases.fill(null)
             glowShaders.clear()
             glowKey = 0
+            topFadeShader = null
+            botFadeShader = null
+            edgeFadeH = -1
+            edgeFadeZone = null
         }
     }
 
@@ -299,7 +331,7 @@ class AirFlow(context: Context) : View(context) {
             dst.set(0, 0, width, height)
             canvas.drawBitmap(b, null, dst, layPaint)
         }
-        awaitingDraw.set(false)
+        pendingDraws.set(0)
         if (waitingOnDraw.getAndSet(false)) kick(immediate = true)
     }
 
@@ -310,6 +342,8 @@ class AirFlow(context: Context) : View(context) {
         val n0 = System.nanoTime()
         val dtMs = if (lastFrameMs == 0L) 0L else nowMs - lastFrameMs
         lastFrameMs = nowMs
+        val dtSec = dtMs.coerceIn(0L, MAX_DT_MS) / 1000f
+        clockSec = (clockSec + dtSec) % TWO_PI_BREATH
 
         val isDay = day
         val isRhd = rhd
@@ -333,6 +367,9 @@ class AirFlow(context: Context) : View(context) {
             else -> colour(curTone, isDay)
         } else colour(curTone, isDay)
         val r = android.graphics.Color.red(c); val g = android.graphics.Color.green(c); val b = android.graphics.Color.blue(c)
+        val hr = r + ((255 - r) * .55f).toInt()
+        val hg = g + ((255 - g) * .55f).toInt()
+        val hb = b + ((255 - b) * .55f).toInt()
         val step = phaseStep(dtMs, pwr)
 
         // Rebuild static glow shaders only when visual parameters change (saves up to 11 JNI allocations/frame)
@@ -344,7 +381,7 @@ class AirFlow(context: Context) : View(context) {
                 val boost = if (zone == "screen") (if (isDefrost) 1.5f else 1.15f) else 1f
                 val a0 = (.3f + .7f * pwr) * boost
                 val edge = argb(0f, r, g, b)
-                val center = argb(min(1f, .42f * a0), r, g, b)
+                val center = argb(min(1f, .40f * a0), r, g, b)
                 glowShaders[zone] = list.map { gl ->
                     val cx = gl[0] * K; val cy = gl[1] * K + OY; val rr = gl[2] * K * (1 + .25f * pwr)
                     RadialGradient(cx, cy, rr, center, edge, Shader.TileMode.CLAMP)
@@ -352,28 +389,33 @@ class AirFlow(context: Context) : View(context) {
             }
         }
 
+        val cols = colsBuf; val whites = whitesBuf; val pos = posBuf; val envs = envBuf
         for (zi in 0 until 3) {
             val k = when (zi) { 0 -> if (showScreen) "screen" else continue; 1 -> if (showFace) "face" else continue; else -> if (showFeet) "feet" else continue }
             val boost = if (k == "screen") (if (isDefrost) 1.5f else 1.15f) else 1f
             val a0 = (.3f + .7f * pwr) * boost
+            val breath = .90f + .10f * sin(clockSec * BREATH_RAD_S + if (k == "face") 1f else 0f)
+            fill.alpha = (breath * 255f).toInt().coerceIn(0, 255)
             val glows = GLOW.getValue(k)
             val shaders = glowShaders[k]
             for (gi in glows.indices) {
                 val gl = glows[gi]
                 val cx = gl[0] * K; val cy = gl[1] * K + OY; val rr = gl[2] * K * (1 + .25f * pwr)
-                fill.shader = shaders?.getOrNull(gi) ?: RadialGradient(cx, cy, rr, argb(min(1f, .42f * a0), r, g, b), argb(0f, r, g, b), Shader.TileMode.CLAMP)
+                fill.shader = shaders?.getOrNull(gi) ?: RadialGradient(cx, cy, rr, argb(min(1f, .40f * a0), r, g, b), argb(0f, r, g, b), Shader.TileMode.CLAMP)
                 canvas.drawRect(cx - rr, cy - rr, cx + rr, cy + rr, fill)
             }
+            fill.alpha = 255
             for (l in lines.getValue(k)) {
                 val head = advancePhase(l.ph, step, l.v)
                 l.ph = head
-                val cols = colsBuf; val whites = whitesBuf; val pos = posBuf
                 for (i in 0..N) {
-                    val u = pos[i]; val e = min(1f, u / .1f) * (1 - u).pow(1.15f)
-                    val d1 = (((head - u) % 1f) + 1f) % 1f; val d2 = (((head + .5f - u) % 1f) + 1f) % 1f
-                    val cm = comet(d1) + comet(d2)
-                    cols[i] = argb(min(1f, e * a0 * (if (isSubtle) .30f + .60f * cm else .10f + .5f * cm)), r, g, b)
-                    whites[i] = argb(min(1f, e * a0 * (.05f + .5f * cm)), 255, 255, 255)
+                    val u = pos[i]; val e = envs[i]
+                    val d1 = (((head - u) % 1f) + 1f) % 1f
+                    val d2Raw = d1 + l.ph2Off
+                    val d2 = if (d2Raw >= 1f) d2Raw - 1f else d2Raw
+                    val wv = sampleWave(d1) + .75f * sampleWave(d2)
+                    cols[i] = argb(min(1f, e * a0 * (if (isSubtle) .28f + .56f * wv else .08f + .42f * wv)), r, g, b)
+                    whites[i] = argb(min(1f, e * a0 * (.03f + .34f * wv)), hr, hg, hb)
                 }
                 fill.shader = LinearGradient(l.ax, l.ay, l.bx, l.by, cols, pos, Shader.TileMode.CLAMP)
                 canvas.drawPath(l.path, fill)
@@ -382,6 +424,25 @@ class AirFlow(context: Context) : View(context) {
             }
         }
         canvas.restore()
+
+        // Apply cabin vertical edge fade directly on the worker bitmap so AirFlow needs no FadeStage saveLayer per frame
+        val fz = fadeZone
+        val t0 = fz[0]; val t1 = fz[1]; val b1 = fz[2]; val b0 = fz[3]
+        if (edgeFadeH != h || edgeFadeZone !== fz) {
+            edgeFadeH = h; edgeFadeZone = fz
+            val fh = h.toFloat()
+            topFadeShader = if (t1 > t0 && t1 > 0f) LinearGradient(0f, t0 * fh, 0f, t1 * fh, 0, 0xFF000000.toInt(), Shader.TileMode.CLAMP) else null
+            botFadeShader = if (b0 > b1 && b1 < 1f) LinearGradient(0f, b1 * fh, 0f, b0 * fh, 0xFF000000.toInt(), 0, Shader.TileMode.CLAMP) else null
+        }
+        topFadeShader?.let { s ->
+            edgeMask.shader = s
+            canvas.drawRect(0f, 0f, w.toFloat(), (t1 * h).coerceAtMost(h.toFloat()), edgeMask)
+        }
+        botFadeShader?.let { s ->
+            edgeMask.shader = s
+            canvas.drawRect(0f, (b1 * h).coerceAtLeast(0f), w.toFloat(), h.toFloat(), edgeMask)
+        }
+        edgeMask.shader = null
         // Timing in the log every 30 s (to follow the page's cost on the car)
         drawNs += System.nanoTime() - n0; frames++
         val now = android.os.SystemClock.uptimeMillis()
@@ -409,11 +470,40 @@ class AirFlow(context: Context) : View(context) {
         const val CH = 644f
         const val K = 1808f / 2400f
         const val OY = -20f
-        private const val N = 12
-        private const val RING_SIZE = 3
-        private const val FRAME_MS = 33L
+        private const val N = 20
+        private const val WAVE_LUT_SIZE = 512
+        private const val BREATH_RAD_S = 2.4f
+        private const val TWO_PI_BREATH = (2.0 * PI / BREATH_RAD_S).toFloat()
+        private const val RING_SIZE = 4
+        private const val MAX_PENDING_DRAWS = 2
+        private const val FRAME_MS = 16L
         private const val MAX_DT_MS = 80L
         private const val DRAW_WAIT_CAP_MS = 250L
+
+        /** Smooth C1-continuous wave (soft leading bell over 0.14 + long trailing fade over 0.36; zero cliff #272). */
+        internal fun smoothWave(d: Float): Float {
+            val wrapped = ((d % 1f) + 1f) % 1f
+            val dist = if (wrapped > .5f) wrapped - 1f else wrapped
+            return if (dist < 0f) {
+                val x = -dist / .14f
+                if (x < 1f) { val c = cos(x * (PI.toFloat() * .5f)); c * c } else 0f
+            } else {
+                val x = dist / .36f
+                if (x < 1f) { val c = cos(x * (PI.toFloat() * .5f)); c * c } else 0f
+            }
+        }
+
+        private val WAVE_LUT = FloatArray(WAVE_LUT_SIZE + 1) { i ->
+            smoothWave(i.toFloat() / WAVE_LUT_SIZE)
+        }
+
+        /** Linearly interpolated lookup into [WAVE_LUT] for d in [0, 1). */
+        internal fun sampleWave(d: Float): Float {
+            val f = d.coerceIn(0f, 1f) * WAVE_LUT_SIZE
+            val i = f.toInt().coerceAtMost(WAVE_LUT_SIZE - 1)
+            val frac = f - i
+            return WAVE_LUT[i] + (WAVE_LUT[i + 1] - WAVE_LUT[i]) * frac
+        }
 
         /** Base phase advance for one frame, clamped so hiccups never teleport waves (#272). */
         internal fun phaseStep(dtMs: Long, power: Float): Float {
@@ -425,8 +515,8 @@ class AirFlow(context: Context) : View(context) {
         /** Advances one stream's phase smoothly within [0, 1) without jumps on speed changes (#272). */
         internal fun advancePhase(phase: Float, step: Float, lineSpeed: Float): Float =
             (((phase + step * lineSpeed) % 1f) + 1f) % 1f
-        /** The streams' picture against the view's size (three quarters: the thin bright cores stay as sharp as at full size, checked 26/11). */
-        @JvmField var RES = .75f
+        /** The streams' picture against the view's size (half-res silky Style A with bilinear filter: 2.25× faster CPU+GPU for 60 fps #272). */
+        @JvmField var RES = .5f
         private val GLOW = mapOf(
             "face" to listOf(floatArrayOf(452f, 612f, 64f), floatArrayOf(1135f, 622f, 54f), floatArrayOf(1300f, 622f, 54f), floatArrayOf(1930f, 632f, 64f)),
             "screen" to listOf(floatArrayOf(760f, 392f, 100f), floatArrayOf(1000f, 388f, 100f), floatArrayOf(1240f, 386f, 100f), floatArrayOf(1480f, 388f, 100f), floatArrayOf(1720f, 392f, 100f)),

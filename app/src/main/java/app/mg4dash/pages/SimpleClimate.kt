@@ -143,6 +143,11 @@ internal class SimpleClimate(private val page: ClimatePage, private val power: I
                     }
                 }
                 if (temperature) page.repeatOnHold(key) { CarBridge.stepTemp(by) }
+                else key.setOnLongClickListener {
+                    if (by > 0) CarBridge.setFanLevel(VehicleState.FAN_MAX)
+                    else if (CarBridge.state.value.hvacOn == true) CarBridge.setFanLevel(VehicleState.FAN_MIN)
+                    true
+                }
                 key.contentDescription = a.getString(if (temperature) R.string.dm_temp else R.string.dm_fan) + if (by > 0) " +" else " −"
                 controls.add(key)
                 return key

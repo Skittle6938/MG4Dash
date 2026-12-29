@@ -39,6 +39,23 @@ class AirFlowTest {
         assertEquals(0f, AirFlow.phaseStep(-100L, 1.0f), 1e-6f)
     }
 
+    @Test fun smoothWaveIsContinuousAtCrestAndMatchesLut() {
+        // Peak at crest (0 and 1 wrap seamlessly with zero cliff)
+        assertEquals(1f, AirFlow.smoothWave(0f), 1e-5f)
+        assertEquals(1f, AirFlow.smoothWave(1f), 1e-5f)
+        val justBefore = AirFlow.smoothWave(0.995f)
+        val justAfter = AirFlow.smoothWave(0.005f)
+        assertTrue("smooth approach before crest: $justBefore", justBefore > 0.98f)
+        assertTrue("smooth decay after crest: $justAfter", justAfter > 0.99f)
+        // Zero well outside the wave support
+        assertEquals(0f, AirFlow.smoothWave(0.5f), 1e-6f)
+        // LUT interpolation tracks analytic smoothWave closely across [0, 1)
+        for (i in 0 until 200) {
+            val d = i / 200f
+            assertEquals("LUT mismatch at d=$d", AirFlow.smoothWave(d), AirFlow.sampleWave(d), 2e-3f)
+        }
+    }
+
     @Test fun pausesWhenHiddenOrOffAndResumesWhenVisible() {
         val controller = Robolectric.buildActivity(app.mg4dash.pages.ClimateActivity::class.java).setup().visible()
         val a = controller.get()

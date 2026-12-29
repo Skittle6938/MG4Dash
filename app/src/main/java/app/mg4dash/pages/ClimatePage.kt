@@ -119,18 +119,18 @@ class ClimatePage(internal val host: PageHost) : PageContent {
         cabin = cab
         cabImage = android.widget.ImageView(activity).apply { scaleType = android.widget.ImageView.ScaleType.FIT_XY }
         cab.background = null
-        val stage = FadeStage(activity).also { cab.addView(it, android.widget.FrameLayout.LayoutParams(-1, -1)) }
-        fadeStage = stage
+        // Cabin edges are pre-faded once into cabImage's bitmap on IO so 60 fps airflow needs zero saveLayer on GPU (#272)
+        val stage = android.widget.FrameLayout(activity).also { cab.addView(it, android.widget.FrameLayout.LayoutParams(-1, -1)) }
         stage.addView(cabImage, android.widget.FrameLayout.LayoutParams(0, 0))
         // Heated seats and wheel added in the heat colour on the picture (29/11), on cars that have them
         heat = app.mg4dash.showroom.CabinHeat(activity).apply { visibility = View.GONE; onWheel = { CarBridge.toggleWheelHeat() } }
         stage.addView(heat, android.widget.FrameLayout.LayoutParams(0, 0))
-        tint = View(activity)
+        tint = CabinTint(activity)
         stage.addView(tint, android.widget.FrameLayout.LayoutParams(-1, -1))
         mirror = ScreenMirror(activity)
         stage.addView(mirror, android.widget.FrameLayout.LayoutParams(-1, -1))
         air = app.mg4dash.showroom.AirFlow(activity).apply { subtle = simple }
-        stage.addView(air, android.widget.FrameLayout.LayoutParams(0, 0))
+        cab.addView(air, android.widget.FrameLayout.LayoutParams(0, 0))
         // Touch zones on the picture: windscreen, face, feet
         zones = listOf(2, 0, 1).map { k -> View(activity).apply { setOnClickListener { toggleFlow(k) } }.also { cab.addView(it, android.widget.FrameLayout.LayoutParams(0, 0)) } }
         // The wheel: no button, a touch anywhere on it (its hub included) turns its heat on or off (29/11)
@@ -214,6 +214,9 @@ class ClimatePage(internal val host: PageHost) : PageContent {
             }
         }
         val fUp = kit.roundButton(R.drawable.ic_plus, 78) { CarBridge.stepFan(1) }
+        // Long press − = minimum, long press + = maximum (same as the home climate widget)
+        fDown.setOnLongClickListener { if (CarBridge.state.value.hvacOn == true) CarBridge.setFanLevel(VehicleState.FAN_MIN); true }
+        fUp.setOnLongClickListener { CarBridge.setFanLevel(VehicleState.FAN_MAX); true }
         fRow.addView(fDown); fRow.addView(fanValue, kit.lp(0, -2, 1f)); fRow.addView(fUp)
         tPanel.addView(fRow, kit.lp(-1, -2, t = 8))
         tPanel.addView(fanGauge, kit.lp(-1, kit.dp(BAR_DP + 2 * BAR_TOUCH), t = 10 - BAR_TOUCH))
@@ -281,7 +284,7 @@ class ClimatePage(internal val host: PageHost) : PageContent {
     private var rhd = false
     private lateinit var cabin: android.widget.FrameLayout
     private lateinit var cabImage: android.widget.ImageView
-    private lateinit var tint: View
+    private lateinit var tint: CabinTint
     private lateinit var heat: app.mg4dash.showroom.CabinHeat
     private lateinit var wheelTouch: View
     private lateinit var wheelPill: app.mg4dash.showroom.WheelPill
@@ -289,53 +292,39 @@ class ClimatePage(internal val host: PageHost) : PageContent {
     private lateinit var pills: List<app.mg4dash.showroom.SeatPill>
     /** The tall picture, its seats in sight: only on a car with heated seats and wheel. */
     private var tall = false
-    private lateinit var fadeStage: FadeStage
+    private var cabImgTop = 0f
+    private var cabImgH = 0f
 
-    /**
-     * The picture and its airflow, faded into the page background at the picture's edges, drawn through an offscreen
-     * layer so the page's own background shows through.
-     */
-    private class FadeStage(ctx: android.content.Context) : android.widget.FrameLayout(ctx) {
+    /** Soft elliptical cabin colour wash without any offscreen saveLayer (replaces flat tint inside FadeStage #272). */
+    private class CabinTint(ctx: android.content.Context) : View(ctx) {
         val rect = android.graphics.RectF()
-        /** The tall picture (29/11): a short fade at the top and at the bottom. */
-        var tall = false
-        private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-        }
-        private var cachedRect = android.graphics.RectF()
-        private var cachedW = -1
-        private var cachedH = -1
-        private var cachedTall = false
-        private var leftShader: android.graphics.LinearGradient? = null
-        private var rightShader: android.graphics.LinearGradient? = null
-        private var topShader: android.graphics.LinearGradient? = null
-        private var bottomShader: android.graphics.LinearGradient? = null
+        var color = 0
+            set(v) { if (field != v) { field = v; cachedColor = -1; invalidate() } }
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val shaderMatrix = android.graphics.Matrix()
+        private val cachedRect = android.graphics.RectF()
+        private var cachedColor = -1
 
-        private fun ensureShaders() {
-            if (cachedW == width && cachedH == height && cachedTall == tall && cachedRect == rect && leftShader != null) return
-            cachedRect.set(rect); cachedW = width; cachedH = height; cachedTall = tall
-            val f = FADE * rect.width()
-            val fv = minOf(f, rect.height() * .3f)
-            val edgeV = if (tall) fv * .45f else fv
-            val clear = 0; val full = 0xFF000000.toInt()
-            leftShader = android.graphics.LinearGradient(rect.left, 0f, rect.left + f, 0f, clear, full, android.graphics.Shader.TileMode.CLAMP)
-            rightShader = android.graphics.LinearGradient(rect.right, 0f, rect.right - f, 0f, clear, full, android.graphics.Shader.TileMode.CLAMP)
-            topShader = android.graphics.LinearGradient(0f, rect.top, 0f, rect.top + edgeV, clear, full, android.graphics.Shader.TileMode.CLAMP)
-            bottomShader = android.graphics.LinearGradient(0f, rect.bottom, 0f, rect.bottom - edgeV, clear, full, android.graphics.Shader.TileMode.CLAMP)
-        }
-
-        override fun dispatchDraw(canvas: android.graphics.Canvas) {
-            if (rect.isEmpty) { super.dispatchDraw(canvas); return }
-            ensureShaders()
-            val n = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-            super.dispatchDraw(canvas)
-            val fw = width.toFloat(); val fh = height.toFloat()
-            mask.shader = leftShader; canvas.drawRect(0f, 0f, fw, fh, mask)
-            mask.shader = rightShader; canvas.drawRect(0f, 0f, fw, fh, mask)
-            mask.shader = topShader; canvas.drawRect(0f, 0f, fw, fh, mask)
-            mask.shader = bottomShader; canvas.drawRect(0f, 0f, fw, fh, mask)
-            mask.shader = null
-            canvas.restoreToCount(n)
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            if (color == 0 || rect.isEmpty) return
+            if (cachedColor != color || cachedRect != rect) {
+                cachedColor = color; cachedRect.set(rect)
+                val rx = rect.width() * .52f
+                val ry = rect.height() * .55f
+                if (rx <= 0f || ry <= 0f) { paint.shader = null; return }
+                val g = android.graphics.RadialGradient(
+                    0f, 0f, 1f,
+                    intArrayOf(color, color, 0),
+                    floatArrayOf(0f, .55f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP,
+                )
+                shaderMatrix.reset()
+                shaderMatrix.setScale(rx, ry)
+                shaderMatrix.postTranslate(rect.centerX(), rect.centerY())
+                g.setLocalMatrix(shaderMatrix)
+                paint.shader = g
+            }
+            if (paint.shader != null) canvas.drawRect(rect, paint)
         }
     }
 
@@ -505,8 +494,10 @@ class ClimatePage(internal val host: PageHost) : PageContent {
         val imgTop = oy - 20f * s
         val imgH = (if (tall) 1400f else 900f) * K * s
         fun size(v: View, x: Float, y: Float, vw: Float, vh: Float) { v.layoutParams = (v.layoutParams as android.widget.FrameLayout.LayoutParams).apply { width = vw.toInt(); height = vh.toInt() }; v.translationX = x; v.translationY = y }
+        cabImgTop = imgTop; cabImgH = imgH
         size(cabImage, ox, imgTop, iw, imgH)
-        fadeStage.let { it.tall = tall; it.rect.set(ox, maxOf(0f, imgTop), ox + iw, minOf(h, imgTop + imgH)); it.invalidate() }
+        tint.rect.set(ox, maxOf(0f, imgTop), ox + iw, minOf(h, imgTop + imgH))
+        tint.invalidate()
         size(heat, ox, imgTop, iw, imgH); size(wheelTouch, ox, imgTop, iw, imgH)
         heat.visibility = if (tall) View.VISIBLE else View.GONE
         wheelTouch.visibility = if (tall && CarBridge.wheelShown(activity)) View.VISIBLE else View.GONE
@@ -524,7 +515,21 @@ class ClimatePage(internal val host: PageHost) : PageContent {
                 pill.translationY = minOf(imgTop + py * K * s, h - kit.dp(PILL_H) / 2f - kit.dp(8)) - kit.dp(PILL_H) / 2f
             }
         }
-        size(air, ox, oy, iw, 644f * s)
+        val airH = 644f * s
+        size(air, ox, oy, iw, airH)
+        val rectTop = maxOf(0f, imgTop)
+        val rectBottom = minOf(h, imgTop + imgH)
+        val fadeH = FADE * iw
+        val fadeV = minOf(fadeH, (rectBottom - rectTop) * .3f)
+        val edgeV = if (tall) fadeV * .45f else fadeV
+        if (airH > 0f) {
+            air.setVerticalFade(
+                top0 = (rectTop - oy) / airH,
+                top1 = (rectTop + edgeV - oy) / airH,
+                bot1 = (rectBottom - edgeV - oy) / airH,
+                bot0 = (rectBottom - oy) / airH,
+            )
+        }
         size(zones[0], ox + 340f * s, oy, iw - 680f * s, 300f * s)
         size(zones[1], ox + 340f * s, oy + 380f * s, iw - 680f * s, 106f * s)
         size(zones[2], ox + 340f * s, oy + 500f * s, iw - 680f * s, 144f * s)
@@ -551,9 +556,19 @@ class ClimatePage(internal val host: PageHost) : PageContent {
         val colour = 0xFF000000.toInt() or app.mg4dash.showroom.CarLook(activity).paint.hex
         val tw = cabImage.layoutParams.width.takeIf { it > 0 } ?: (cabin.width * PICTURE_SCALE).toInt()
         val th = ((if (tall) 1400f else 900f) / 2400f * tw).toInt()
-        if (tw <= 0) return
+        if (tw <= 0 || th <= 0) return
         loadHeat()
-        val key = "$rhd|$colour|$day|$tw|$tall"
+        val ch = cabin.height.toFloat().coerceAtLeast(1f)
+        val imgTop = cabImgTop
+        val imgH = cabImgH.takeIf { it > 0f } ?: th.toFloat()
+        val rectTop = maxOf(0f, imgTop)
+        val rectBottom = minOf(ch, imgTop + imgH)
+        val fPx = FADE * tw
+        val fvPx = minOf(fPx, (rectBottom - rectTop) / imgH * th * .3f)
+        val edgeVPx = if (tall) fvPx * .45f else fvPx
+        val topPx = ((rectTop - imgTop) / imgH * th).coerceIn(0f, th.toFloat())
+        val botPx = ((rectBottom - imgTop) / imgH * th).coerceIn(0f, th.toFloat())
+        val key = "$rhd|$colour|$day|$tw|$tall|${topPx.toInt()}|${botPx.toInt()}|${edgeVPx.toInt()}"
         wantedCabKey = key
         cabinJob?.cancel()
         if (cabKey == key) return
@@ -563,12 +578,40 @@ class ClimatePage(internal val host: PageHost) : PageContent {
             val t0 = android.os.SystemClock.uptimeMillis()
             val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val full = paintedCabin(side, colour, high)
-                android.graphics.Bitmap.createScaledBitmap(full, tw, th, true).also { if (it !== full) full.recycle(); it.setHasAlpha(false); it.prepareToDraw() }
+                val scaled = android.graphics.Bitmap.createScaledBitmap(full, tw, th, true).also { if (it !== full) full.recycle() }
+                val out = if (scaled.isMutable) scaled else scaled.copy(android.graphics.Bitmap.Config.ARGB_8888, true).also { scaled.recycle() }
+                out.setHasAlpha(true)
+                fadeCabinEdges(out, fPx, topPx, botPx, edgeVPx)
+                out.prepareToDraw()
+                out
             }
             app.mg4dash.system.Log.i("Perf", "climate cabin painted in ${android.os.SystemClock.uptimeMillis() - t0} ms")
             cached = key to b
             if (wantedCabKey == key) { cabKey = key; cabImage.setImageBitmap(b); mirror.changed() }
         }
+    }
+
+    /** Pre-fades the cabin bitmap's 4 edges once on IO so the GPU never runs a per-frame saveLayer during airflow (#272). */
+    private fun fadeCabinEdges(bmp: android.graphics.Bitmap, fPx: Float, topPx: Float, botPx: Float, edgeVPx: Float) {
+        val c = android.graphics.Canvas(bmp)
+        val fw = bmp.width.toFloat(); val fh = bmp.height.toFloat()
+        val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+        }
+        val clear = 0; val full = 0xFF000000.toInt()
+        if (fPx > 1f) {
+            mask.shader = android.graphics.LinearGradient(0f, 0f, fPx, 0f, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, fPx, fh, mask)
+            mask.shader = android.graphics.LinearGradient(fw, 0f, fw - fPx, 0f, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(fw - fPx, 0f, fw, fh, mask)
+        }
+        if (edgeVPx > 1f) {
+            mask.shader = android.graphics.LinearGradient(0f, topPx, 0f, topPx + edgeVPx, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, fw, (topPx + edgeVPx).coerceAtMost(fh), mask)
+            mask.shader = android.graphics.LinearGradient(0f, botPx, 0f, botPx - edgeVPx, clear, full, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, (botPx - edgeVPx).coerceAtLeast(0f), fw, fh, mask)
+        }
+        mask.shader = null
     }
 
     private fun paintedCabin(side: Boolean, colour: Int, high: Boolean = false): android.graphics.Bitmap {
@@ -694,7 +737,7 @@ class ClimatePage(internal val host: PageHost) : PageContent {
             wheelPill.on = s.wheelHeat == 1
             pills[0].level = s.seatHeatL ?: 0; pills[1].level = s.seatHeatR ?: 0
         }
-        tint.setBackgroundColor(if (on && !simple) (k and 0x00FFFFFF) or 0x14000000 else 0)
+        tint.color = if (on && !simple) (k and 0x00FFFFFF) or 0x16000000 else 0
         cabImage.colorFilter = if (on) null else android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
             val dim = if (day) .88f else .72f
             setSaturation(.55f); postConcat(android.graphics.ColorMatrix().apply { setScale(dim, dim, dim, 1f) })
