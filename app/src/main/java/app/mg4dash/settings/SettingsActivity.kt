@@ -674,7 +674,7 @@ class SettingsActivity : AppCompatActivity() {
         val entries = listOfNotNull(dashEntry, linkEntry)
         val engineShown = webEngine(upd)
         if (engineShown) tab.advancedLast(upd)
-        explain(upd, R.string.st_update, getString(R.string.st_upd_note, "SWI69, SWI68, SWI133, SWI165 R11") +
+        explain(upd, R.string.st_update, getString(R.string.st_upd_note) +
             (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
         val allState = text(upd, "", R.color.text_title).apply { visibility = View.GONE }
         val checkBtn = button(getString(R.string.st_check_updates)) { entries.forEach { it.check() } }.apply {

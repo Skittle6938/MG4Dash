@@ -31,6 +31,14 @@ android.permission.MEDIA_CONTENT_CONTROL
 android.permission.MODIFY_AUDIO_SETTINGS
 android.permission.RECORD_AUDIO
 
+# --- Integrated radio (FM/AM/DAB+ tuner, audio routing and SWI68/SWI133 bridge) ---
+android.permission.ACCESS_BROADCAST_RADIO
+android.car.permission.CAR_RADIO
+android.car.permission.CAR_CONTROL_AUDIO_SETTINGS
+android.car.permission.CAR_CONTROL_AUDIO_VOLUME
+# Radio bridge service (bridges/service): matches stock radio service to check if call or 360 camera is in front.
+android.permission.MANAGE_ACTIVITY_STACKS
+
 # --- USB stick: log export, settings backup, voice memos ---
 android.permission.READ_EXTERNAL_STORAGE
 android.permission.WRITE_MEDIA_STORAGE
