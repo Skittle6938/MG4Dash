@@ -38,7 +38,7 @@ import app.mg4dash.ui.ShortcutTiles.Tile
 import app.mg4dash.ui.shortcuts.GlobalTopStripOverlay
 import app.mg4dash.ui.shortcuts.ShortcutTileView
 import app.mg4dash.ui.shortcuts.ShortcutsBrightness
-import app.mg4dash.ui.shortcuts.ShortcutsBrightnessBar
+import app.mg4dash.ui.shortcuts.BrightnessBar
 import app.mg4dash.ui.shortcuts.ShortcutsModalDialogs
 
 /**
@@ -380,7 +380,7 @@ object ShortcutsPanel : Application.ActivityLifecycleCallbacks {
             }
             if (prefs.shortcutsBrightness && !editing) {
                 grid.addView(
-                    ShortcutsBrightnessBar(ctx, main, TAG, ::c, accent, accentText, accentBorder, accentTint) { edit(true) },
+                    BrightnessBar(ctx, main, TAG, ::c, accent, accentText, accentBorder, accentTint) { edit(true) },
                     LinearLayout.LayoutParams(-1, kit.dp(84)).apply { bottomMargin = kit.dp(16) },
                 )
             }

@@ -265,6 +265,7 @@ public final class ClusterCard {
                 fadeMask = sharedFadeMask;
                 maskW = w;
                 maskH = h;
+                vignetteColor = cardBgColor;
                 return fadeMask;
             }
             recycleMask();

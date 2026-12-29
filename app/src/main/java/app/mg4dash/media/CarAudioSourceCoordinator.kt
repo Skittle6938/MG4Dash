@@ -15,7 +15,8 @@ object CarAudioSourceCoordinator {
         val activePackage: String = "",
         val otherSessionPlaying: Boolean = false,
         val projecting: Boolean = false,
-        val updatedAtMs: Long = 0L,
+        val carSourceUpdatedAtMs: Long = 0L,
+        val sessionUpdatedAtMs: Long = 0L,
     )
 
     private val _state = MutableStateFlow(ActiveSourceState())
@@ -23,8 +24,8 @@ object CarAudioSourceCoordinator {
 
     fun updateCarSource(code: Int?, nowMs: Long = android.os.SystemClock.elapsedRealtime()) {
         val cur = _state.value
-        if (cur.carSourceCode == code) return
-        _state.value = cur.copy(carSourceCode = code, updatedAtMs = nowMs)
+        if (cur.carSourceCode == code && cur.carSourceUpdatedAtMs > 0L) return
+        _state.value = cur.copy(carSourceCode = code, carSourceUpdatedAtMs = nowMs)
     }
 
     fun updateSession(
@@ -34,7 +35,8 @@ object CarAudioSourceCoordinator {
         nowMs: Long = android.os.SystemClock.elapsedRealtime(),
     ) {
         val cur = _state.value
-        if (cur.activePackage == activePackage &&
+        if (cur.sessionUpdatedAtMs > 0L &&
+            cur.activePackage == activePackage &&
             cur.otherSessionPlaying == otherSessionPlaying &&
             cur.projecting == projecting
         ) return
@@ -42,7 +44,7 @@ object CarAudioSourceCoordinator {
             activePackage = activePackage,
             otherSessionPlaying = otherSessionPlaying,
             projecting = projecting,
-            updatedAtMs = nowMs,
+            sessionUpdatedAtMs = nowMs,
         )
     }
 

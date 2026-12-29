@@ -374,6 +374,16 @@ class EnergyPage(internal val host: PageHost) : PageContent {
         power.text = bms.joinSpans(lines, "\n")
         val t = EnergyMonitor.totals(consumptionSection.period)
         consumptionSection.renderConsumption(if (t.outKwh > 0f) floatArrayOf(t.outKwh, t.climKwh, t.accKwh, t.regenKwh, t.heatKwh) else p.cons)
+        legend = consumptionSection.legend
+    }
+
+    @Suppress("unused")
+    private lateinit var legend: LinearLayout
+
+    @Suppress("unused")
+    fun renderConsumption(c: FloatArray) {
+        consumptionSection.renderConsumption(c)
+        legend = consumptionSection.legend
     }
 
     private fun renderLimit(carLimit: Int? = null) {

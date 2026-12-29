@@ -22,8 +22,8 @@ class SendersTest {
                 .map { "${f.name}: $it" }
         }.toList()
         assertEquals("no permission asked", emptyList<String>(), bad)
-        // The filters built apart
-        assertTrue("c.registerReceiver(r, filter, Senders.PERMISSION, null)" in file("app/src/main/java/app/mg4dash/ui/ShortcutsPanel.kt").readText())
+        // The filters built apart (moved to GlobalTopStripOverlay.kt in v2)
+        assertTrue("c.registerReceiver(r, filter, Senders.PERMISSION, null)" in file("app/src/main/java/app/mg4dash/ui/shortcuts/GlobalTopStripOverlay.kt").readText())
     }
 
     /** The rescue's receiver: every one of its senders (MG4Dash, itself, adb, the system) holds the permission. */

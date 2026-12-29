@@ -293,7 +293,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal val weathers get() = homeCards.values.filterIsInstance<app.mg4dash.ui.WeatherCard>().associate { it.card to it.weather }
 
     /** A place on screen: its frame (swipes, and the outline of a web page or an app awake) and what it shows. */
-    internal inner class SlotFrame(val slot: HomeSlots.Slot) {
+    inner class SlotFrame(val slot: HomeSlots.Slot) {
         val box = app.mg4dash.ui.SwipeBox(this@MainActivity) { dir -> swipeSlot(this, dir) }
         var fill: HomeSlots.Fill = HomeSlots.Fill.Cards(emptyList())
         var cards: List<Card> = emptyList()
@@ -448,7 +448,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal fun unavailable(): Set<Card> = (if (cardPower) setOf(Card.POWER) else emptySet()) + HomeSlots.switchedOff(prefs)
 
     /** What each place shows: at start, and at once after each change in the edit mode. */
-    internal fun applySlots() {
+    fun applySlots() {
         setMapFullscreen(false)
         val out = unavailable()
         val config = HomeSlots.load(prefs, slotLayout, out)
@@ -518,7 +518,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
         h.shown(on && (!h.pausesWithHome || lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))
     }
 
-    internal fun swipeSlot(f: SlotFrame, dir: Int) {
+    fun swipeSlot(f: SlotFrame, dir: Int) {
         if (f.cards.size < 2) return
         cancelBoost(f)
         val next = HomeSlots.next(f.cards, f.shown, dir) { offlineInstead(f, it) != null } ?: return
@@ -572,7 +572,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal var climateFx: app.mg4dash.ui.ClimateFx.Effect? = null
     internal var homeAirTone: app.mg4dash.climate.AirTone? = null
 
-    internal fun mapOptions() {
+    fun mapOptions() {
         val zoom = prefs.mapZoom; val theme = prefs.mapTheme
         app.mg4dash.ui.OptionsPopup(this, getString(R.string.st_style_map), R.drawable.ic_map)
             .stepper(getString(R.string.st_map_zoom), null, app.mg4dash.ui.Stepper(this, prefs.MAP_ZOOMS.first, prefs.MAP_ZOOMS.last,

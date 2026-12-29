@@ -62,7 +62,6 @@ class PowerFx(private val context: Context) : Drawable() {
     }
 
     var style = FLAMES
-    private var fadeAlpha = 1f
     private val frameTick = Runnable { invalidateSelf() }
     /** Called when the peak badge appears (true) or disappears (false): the host hides its text underneath. */
     var onBadge: ((Boolean) -> Unit)? = null
@@ -209,14 +208,13 @@ class PowerFx(private val context: Context) : Drawable() {
             clip.reset(); r.set(b); clip.addRoundRect(r, corner, corner, Path.Direction.CW)
             canvas.clipPath(clip)
         }
-        val prevFade = fadeAlpha
-        fadeAlpha = alpha
+        val layer = if (alpha < 1f) canvas.saveLayerAlpha(null, (alpha * 255).toInt()) else -1
         when (style) {
             LIGHTNING -> drawLightningScene(canvas, now, dt)
             FLAMES -> drawFlameScene(canvas, now, dt)
             HYPERSPACE -> drawHyperScene(canvas, now, dt)
         }
-        fadeAlpha = prevFade
+        if (layer >= 0) canvas.restoreToCount(layer)
         canvas.restore()
         scheduleSelf(frameTick, now + 16L)   // next frame without synchronous invalidateSelf() inside draw()
     }

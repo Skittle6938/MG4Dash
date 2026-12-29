@@ -42,7 +42,7 @@ internal class EnergyConsumptionSection(
     var period = 0 // 0 = since the charge, 1 = current trip, 2 = last 1,000 km
     lateinit var setPeriod: (Int?) -> Unit
     private lateinit var consTotal: TextView
-    private lateinit var legend: LinearLayout
+    internal lateinit var legend: LinearLayout
     private val bottomDock by lazy { !Dock.vertical(activity) }
     private var legendNames: List<String>? = null
     private val legendValues = ArrayList<TextView>()

@@ -291,6 +291,12 @@ class CarMotion(context: Context) : View(context) {
         return tmpRect
     }
 
+    private val mirrorMask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private var mirrorScratch: Bitmap? = null
+    private var mirrorScratchCanvas: Canvas? = null
+    private var mirrorScratchMask: LinearGradient? = null
+    private var mirrorScratchH = -1
+
     private fun drawMirrored(c: Canvas, list: List<Disc>?) {
         val car = mirror ?: return
         val ground = car.mirrorLine
@@ -300,26 +306,48 @@ class CarMotion(context: Context) : View(context) {
         val reach = box.height() * CarImage.MIRROR_REACH
         if (reach <= 0f) return
         val k = scale()
-        val prevAlpha = frameAlpha
         for (d in list) {
             val at = mirrored(d, ground)
-            at.inset(-1f, -1f)
-            val top = maxOf(at.top, ground)
-            val bottom = minOf(at.bottom, ground + reach)
-            if (bottom <= top) continue
-            // Approximate vertical floor fade via paint alpha (zero per-frame saveLayer FBO on MT2712).
-            val midY = (top + bottom) * 0.5f
-            val yFade = (1f - ((midY - ground) / reach)).coerceIn(0f, 1f)
-            frameAlpha = prevAlpha * CarImage.MIRROR_ALPHA * yFade
-            c.save()
-            c.clipRect(at.left, top, at.right, bottom)
-            c.scale(1f, -1f, 0f, ground)
-            c.translate(box.left, box.top)
-            c.scale(k, k)
-            drawWheel(c, d)
-            c.restore()
+            val l = Math.floor((at.left - 1f).toDouble()).toFloat()
+            val t = Math.floor(maxOf(at.top - 1f, ground).toDouble()).toFloat()
+            val r = Math.ceil((at.right + 1f).toDouble()).toFloat()
+            val b = Math.ceil(minOf(at.bottom + 1f, ground + reach).toDouble()).toFloat()
+            val bw = Math.ceil((r - l).toDouble()).toInt()
+            val bh = Math.ceil((b - t).toDouble()).toInt()
+            if (bw <= 0 || bh <= 0) continue
+            // Single reused tiny scratch bitmap (zero per-frame GPU FBO saveLayer on MT2712, pixel-exact DST_IN fade).
+            var scratch = mirrorScratch
+            if (scratch == null || scratch.width < bw || scratch.height < bh) {
+                scratch = Bitmap.createBitmap(maxOf(bw, scratch?.width ?: 0), maxOf(bh, scratch?.height ?: 0), Bitmap.Config.ARGB_8888)
+                mirrorScratch = scratch
+                mirrorScratchCanvas = Canvas(scratch)
+            } else {
+                scratch.eraseColor(0)
+            }
+            val sc = mirrorScratchCanvas ?: continue
+            val tx = l; val ty = t
+            sc.save()
+            sc.clipRect(0f, 0f, r - l, b - t)
+            sc.translate(-tx, -ty)
+            sc.scale(1f, -1f, 0f, ground)
+            sc.translate(box.left, box.top)
+            sc.scale(k, k)
+            drawWheel(sc, d)
+            sc.restore()
+            val gradTop = ground - ty
+            val gradBot = gradTop + reach
+            if (mirrorScratchMask == null || mirrorScratchH != bh) {
+                mirrorScratchH = bh
+            }
+            mirrorMask.shader = LinearGradient(
+                0f, gradTop, 0f, gradBot,
+                (CarImage.MIRROR_ALPHA * 255).toInt() shl 24, 0, Shader.TileMode.CLAMP,
+            )
+            sc.drawRect(0f, 0f, r - l, b - t, mirrorMask)
+            val src = android.graphics.Rect(0, 0, bw, bh)
+            tmpRect.set(l, t, l + bw, t + bh)
+            c.drawBitmap(scratch, src, tmpRect, d.paint)
         }
-        frameAlpha = prevAlpha
     }
 
     private fun drawDisc(c: Canvas, d: Disc, blurAlpha: Int) {
@@ -351,8 +379,9 @@ class CarMotion(context: Context) : View(context) {
         c.restore()
     }
 
-    /** The five identical alloy spokes pass through the same lighting every 72°. Blend the two neighbouring
-     * orientations directly with paint alpha so reflections stay on their side with zero saveLayerAlpha FBOs. */
+    /** The five identical alloy spokes pass through the same lighting every 72°. Draw the base orientation
+     * opaque (255) and blend the second on top at alpha=weight for exact linear interpolation with zero dark-brake
+     * bleed-through and zero saveLayerAlpha FBOs. */
     private fun drawAlloy(c: Canvas, d: Disc) {
         val gap = 360f / 5
         val phase = (angle % gap + gap) % gap
@@ -361,7 +390,7 @@ class CarMotion(context: Context) : View(context) {
             d.paint.alpha = (255f * frameAlpha).roundToInt()
             c.drawBitmap(it, -d.r, -d.r, d.paint)
         }
-        if (weight < 255) drawSpokesOnly(c, d, phase, 255 - weight)
+        if (weight < 255) drawSpokesOnly(c, d, phase, 255)
         if (weight > 0) drawSpokesOnly(c, d, phase - gap, weight)
         d.paint.alpha = 255
     }

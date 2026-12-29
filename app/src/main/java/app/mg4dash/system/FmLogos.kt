@@ -28,17 +28,18 @@ object FmLogos {
             ?: parseCache(try { Settings.Global.getString(c.contentResolver, KEY_CACHE) } catch (_: Exception) { null })
 
     /** The owner's choice; written locally to Prefs (Settings.Global IPC no longer needed with integrated radio). */
-    fun setDownload(c: Context, on: Boolean, @Suppress("UNUSED_PARAMETER") put: (String, String) -> Unit = { _, _ -> }) {
+    fun setDownload(c: Context, on: Boolean, put: (String, String) -> Unit = { _, _ -> }) {
         val p = Prefs(c)
         if (p.fmLogosDownload == on) return
         p.fmLogosDownload = on
-        Log.i(TAG, "download ${if (on) "on" else "off"}")
+        if (Maintenance.blocks(c, TAG)) return
+        try { put(KEY_DOWNLOAD, if (on) "1" else "0"); Log.i(TAG, "download ${if (on) "on" else "off"}") } catch (t: Throwable) { Log.w(TAG, "not written: $t") }
     }
 
     /** Clears the integrated FM logo cache. */
-    fun clear(c: Context, @Suppress("UNUSED_PARAMETER") now: Long = System.currentTimeMillis(), @Suppress("UNUSED_PARAMETER") put: (String, String) -> Unit = { _, _ -> }) {
+    fun clear(c: Context, now: Long = System.currentTimeMillis(), put: (String, String) -> Unit = { _, _ -> }) {
         if (Maintenance.blocks(c, TAG)) return
         runCatching { app.mg4dash.radio.core.FmLogoStore.get(c).clearCache() }
-        Log.i(TAG, "cache cleared")
+        try { put(KEY_CLEAR, now.toString()); Log.i(TAG, "clear asked") } catch (t: Throwable) { Log.w(TAG, "clear not written: $t") }
     }
 }

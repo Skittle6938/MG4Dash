@@ -208,7 +208,7 @@ object ClusterOverlay {
 
     private fun readCarSource(app: Context): Int? {
         val coord = CarAudioSourceCoordinator.state.value
-        if (coord.updatedAtMs > 0L && coord.carSourceCode != null) return coord.carSourceCode
+        if (coord.carSourceUpdatedAtMs > 0L && coord.carSourceCode != null) return coord.carSourceCode
         return try {
             val am = app.getSystemService(Context.AUDIO_SERVICE) ?: return null
             val cur = extractCarSourceCode(runCatching { am.javaClass.getMethod("getCurrentSource").invoke(am) }.getOrNull())
@@ -238,7 +238,7 @@ object ClusterOverlay {
 
     private fun isOtherMediaSessionPlaying(app: Context): Boolean {
         val coord = CarAudioSourceCoordinator.state.value
-        if (coord.updatedAtMs > 0L) return coord.otherSessionPlaying
+        if (coord.sessionUpdatedAtMs > 0L) return coord.otherSessionPlaying
         val fromSessions = runCatching {
             val msm = app.getSystemService(Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
                 ?: return@runCatching null

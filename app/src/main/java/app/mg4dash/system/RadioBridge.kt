@@ -28,8 +28,11 @@ object RadioBridge {
     const val A9_PKG = "com.saicmotor.radio"
     const val A9_PREFIX = "mg4dash-radio-bridge-"
 
-    /** The packages MG4Dash has replaced with radio bridges on this car (none without a bridge). */
-    fun installed(c: Context): List<String> = app.mg4dash.radio.bridge.BridgeInstall.installedPackages(c)
+    /** The packages MG4Dash (or a legacy standalone v3 Radio Dash) has replaced with radio bridges on this car. */
+    fun installed(c: Context): List<String> = listOf(A9_PKG, SERVICE, SCREEN).filter { ours(versionName(c.packageManager, it)) }
+
+    private fun versionName(pm: PackageManager, pkg: String): String? =
+        try { pm.getPackageInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS).versionName } catch (_: Exception) { null }
 
     private fun there(pm: PackageManager, pkg: String): Boolean =
         try { pm.getPackageInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS); true } catch (_: Exception) { false }

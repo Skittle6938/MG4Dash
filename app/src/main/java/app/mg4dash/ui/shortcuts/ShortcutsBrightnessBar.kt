@@ -72,7 +72,7 @@ object ShortcutsBrightness {
  * automatic brightness on, they shift its curve (darker / brighter, still automatic); by hand, 5 % a touch.
  */
 @SuppressLint("ViewConstructor")
-internal class ShortcutsBrightnessBar(
+internal class BrightnessBar(
     private val ctx: Context,
     private val main: Handler,
     private val tag: String,

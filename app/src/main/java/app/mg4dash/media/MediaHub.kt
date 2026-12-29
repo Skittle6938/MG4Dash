@@ -137,9 +137,18 @@ object MediaHub {
     /** Single emitter so [CarAudioSourceCoordinator] never keeps stale `otherSessionPlaying` state across source switches. */
     private fun emitNow(np: NowPlaying) {
         _now.value = np
+        val pkg = np.packageName.orEmpty()
+        val otherPlaying = pkg.isNotBlank() &&
+            pkg != appContext?.packageName &&
+            pkg != RADIO &&
+            app.mg4dash.radio.core.ClusterPolicy.isOtherPlayingSession(
+                pkg,
+                np.playing,
+                app.mg4dash.radio.bridge.BridgeInstall.A9_PKG,
+            )
         CarAudioSourceCoordinator.updateSession(
-            activePackage = np.packageName.orEmpty(),
-            otherSessionPlaying = np.playing && np.packageName != appContext?.packageName && np.packageName != RADIO,
+            activePackage = pkg,
+            otherSessionPlaying = otherPlaying,
             projecting = phoneProjecting,
         )
     }

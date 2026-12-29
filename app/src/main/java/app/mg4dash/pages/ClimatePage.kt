@@ -396,57 +396,62 @@ class ClimatePage(internal val host: PageHost) : PageContent {
         private var lastPolyH = -1f
         private var lastQuadSig = 0
 
+        private var inFlight = false
+
+        private fun downscale(captured: android.graphics.Bitmap, tw: Int, th: Int): android.graphics.Bitmap {
+            var r = captured
+            while (r.width / 2 >= tw * 2) {
+                val next = android.graphics.Bitmap.createScaledBitmap(r, r.width / 2, r.height / 2, true)
+                if (r !== captured) r.recycle()
+                r = next
+            }
+            val scaled = android.graphics.Bitmap.createScaledBitmap(r, tw * 2, th * 2, true)
+            if (r !== captured && r !== scaled) r.recycle()
+            val out = android.graphics.Bitmap.createBitmap(scaled.width + 2, scaled.height + 2, android.graphics.Bitmap.Config.ARGB_8888).also {
+                android.graphics.Canvas(it).drawBitmap(scaled, 1f, 1f, null)
+                it.setHasMipMap(true)
+                it.prepareToDraw()
+            }
+            if (scaled !== captured) scaled.recycle()
+            return out
+        }
+
         fun take() {
-            if (!isShown || quad[2] <= quad[0] || quad[5] <= quad[3]) return
+            if (inFlight || !isShown || quad[2] <= quad[0] || quad[5] <= quad[3]) return
             val root = activity.window?.decorView ?: return
             if (root.width <= 0 || root.height <= 0 || (!hasWindowFocus() && !forceShot)) return
             val t0 = android.os.SystemClock.uptimeMillis()
             val w = 480; val h = w * root.height / root.width
             val tw = (quad[2] - quad[0]).toInt().coerceAtLeast(8); val th = (quad[5] - quad[3]).toInt().coerceAtLeast(4)
             val b = spare?.takeIf { it.width == w && it.height == h } ?: android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            inFlight = true
             val finish: (android.graphics.Bitmap) -> Unit = { captured ->
                 if (forceShot) {
-                    var r = captured
-                    while (r.width / 2 >= tw * 2) {
-                        val next = android.graphics.Bitmap.createScaledBitmap(r, r.width / 2, r.height / 2, true)
-                        if (r !== captured) r.recycle()
-                        r = next
+                    try {
+                        small = downscale(captured, tw, th)
+                        spare = shot; shot = captured
+                        dirty = false
+                        app.mg4dash.system.Log.i("Perf", "climate screen snapshot ${android.os.SystemClock.uptimeMillis() - t0} ms")
+                        invalidate()
+                    } finally {
+                        capturing = false
+                        inFlight = false
                     }
-                    val scaled = android.graphics.Bitmap.createScaledBitmap(r, tw * 2, th * 2, true)
-                    if (r !== captured && r !== scaled) r.recycle()
-                    val out = android.graphics.Bitmap.createBitmap(scaled.width + 2, scaled.height + 2, android.graphics.Bitmap.Config.ARGB_8888).also {
-                        android.graphics.Canvas(it).drawBitmap(scaled, 1f, 1f, null)
-                        it.setHasMipMap(true)
-                        it.prepareToDraw()
-                    }
-                    if (scaled !== captured) scaled.recycle()
-                    small = out
-                    spare = shot; shot = captured
-                    dirty = false
-                    app.mg4dash.system.Log.i("Perf", "climate screen snapshot ${android.os.SystemClock.uptimeMillis() - t0} ms")
-                    invalidate()
                 } else {
+                    capturing = false
                     (activity as androidx.lifecycle.LifecycleOwner).lifecycleScope.launch(Dispatchers.Default) {
-                        var r = captured
-                        while (r.width / 2 >= tw * 2) {
-                            val next = android.graphics.Bitmap.createScaledBitmap(r, r.width / 2, r.height / 2, true)
-                            if (r !== captured) r.recycle()
-                            r = next
-                        }
-                        val scaled = android.graphics.Bitmap.createScaledBitmap(r, tw * 2, th * 2, true)
-                        if (r !== captured && r !== scaled) r.recycle()
-                        val out = android.graphics.Bitmap.createBitmap(scaled.width + 2, scaled.height + 2, android.graphics.Bitmap.Config.ARGB_8888).also {
-                            android.graphics.Canvas(it).drawBitmap(scaled, 1f, 1f, null)
-                            it.setHasMipMap(true)
-                            it.prepareToDraw()
-                        }
-                        if (scaled !== captured) scaled.recycle()
-                        withContext(Dispatchers.Main) {
-                            small = out
-                            spare = shot; shot = captured
-                            dirty = false
-                            app.mg4dash.system.Log.i("Perf", "climate screen snapshot ${android.os.SystemClock.uptimeMillis() - t0} ms")
-                            invalidate()
+                        try {
+                            val out = downscale(captured, tw, th)
+                            withContext(Dispatchers.Main) {
+                                if (!isAttachedToWindow) { out.recycle(); return@withContext }
+                                small = out
+                                spare = shot; shot = captured
+                                dirty = false
+                                app.mg4dash.system.Log.i("Perf", "climate screen snapshot ${android.os.SystemClock.uptimeMillis() - t0} ms")
+                                invalidate()
+                            }
+                        } finally {
+                            withContext(Dispatchers.Main) { inFlight = false }
                         }
                     }
                 }
@@ -454,12 +459,14 @@ class ClimatePage(internal val host: PageHost) : PageContent {
             val win = activity.window
             if (!forceShot && win != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && root.isHardwareAccelerated && root.windowToken != null) {
                 try {
+                    capturing = true
                     android.view.PixelCopy.request(win, b, { result ->
+                        if (!isAttachedToWindow) { capturing = false; inFlight = false; return@request }
                         if (result == android.view.PixelCopy.SUCCESS) finish(b)
                         else fallbackCapture(root, b, w, h, finish)
                     }, handler ?: android.os.Handler(android.os.Looper.getMainLooper()))
                     return
-                } catch (_: Throwable) { /* fall through to software draw */ }
+                } catch (_: Throwable) { capturing = false }
             }
             fallbackCapture(root, b, w, h, finish)
         }
@@ -468,7 +475,7 @@ class ClimatePage(internal val host: PageHost) : PageContent {
             val c = android.graphics.Canvas(b)
             c.scale(w / root.width.toFloat(), h / root.height.toFloat())
             capturing = true
-            try { root.draw(c) } catch (_: Exception) { return } finally { capturing = false }
+            try { root.draw(c) } catch (_: Exception) { capturing = false; inFlight = false; return } finally { capturing = false }
             finish(b)
         }
 
