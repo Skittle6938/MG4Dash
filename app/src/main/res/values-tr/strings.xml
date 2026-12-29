@@ -2159,18 +2159,10 @@
     <string name="rd_rds_ta">TA (Trafik duyurusu)</string>
     <string name="rd_rds_reg">REG (Bölgesel)</string>
     <string name="rd_rds_distant">Uzak / Yerel</string>
-    <string name="rd_fm_logos">FM logoları</string>
-    <string name="rd_cache">Önbellek</string>
-    <string name="rd_clear">Temizle</string>
-    <string name="rd_fm_country">FM ülkesi</string>
-    <string name="rd_country_auto">Otomatik</string>
     <string name="rd_bridge">Radyo köprüsü</string>
     <string name="rd_bridge_active">Etkin köprü</string>
     <string name="rd_soft_reset">Ekranı yeniden başlat</string>
     <string name="rd_recommended">Önerilen</string>
-    <string name="rd_dab_fm_sources">DAB / FM kaynakları</string>
     <string name="rd_cluster_art">Gösterge panelinde kapak</string>
     <string name="rd_cluster_fade">Yumuşak kenarlar</string>
-    <string name="rd_layout_simple">Basit düzen</string>
-    <string name="rd_style_soft">Yumuşak stil</string>
 </resources>

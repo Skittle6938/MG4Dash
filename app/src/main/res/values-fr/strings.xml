@@ -2159,18 +2159,10 @@
     <string name="rd_rds_ta">TA (Info trafic)</string>
     <string name="rd_rds_reg">REG (Régional)</string>
     <string name="rd_rds_distant">Distant / Local</string>
-    <string name="rd_fm_logos">Logos FM</string>
-    <string name="rd_cache">Cache</string>
-    <string name="rd_clear">Vider</string>
-    <string name="rd_fm_country">Pays FM</string>
-    <string name="rd_country_auto">Automatique</string>
     <string name="rd_bridge">Pont radio</string>
     <string name="rd_bridge_active">Pont actif</string>
     <string name="rd_soft_reset">Redémarrage écran</string>
     <string name="rd_recommended">Recommandé</string>
-    <string name="rd_dab_fm_sources">Sources DAB / FM</string>
     <string name="rd_cluster_art">Pochette sur le compteur</string>
     <string name="rd_cluster_fade">Bords fondus</string>
-    <string name="rd_layout_simple">Disposition simple</string>
-    <string name="rd_style_soft">Style doux</string>
 </resources>

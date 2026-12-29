@@ -238,6 +238,11 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     fun hasDabModule(): Boolean = if (tunerActive) backend.hasDabModule else true
 
+    /** Re-publishes snapshot after band visibility preferences change (e.g. AM toggle). */
+    fun refreshBands() {
+        if (started) publish()
+    }
+
     fun availableBands(): List<Int> {
         val ctx = appContext
         val amAllowed = ctx != null && Prefs(ctx).radioDashAm

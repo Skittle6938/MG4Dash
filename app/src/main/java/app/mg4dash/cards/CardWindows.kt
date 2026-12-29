@@ -103,7 +103,7 @@ object CardWindows {
     fun media(a: Activity, changed: () -> Unit = {}, lyrics: () -> Unit = {}, closed: () -> Unit = {}) {
         val prefs = Prefs(a)
         val popup = OptionsPopup(a, a.getString(R.string.st_media), R.drawable.ic_music)
-        // By category (12/12): playback, display, then Radio Dash's radio and FM station logos
+        // Media-only settings (Radio and FM logo download/country/cache moved to Radio's own settings dialog)
         popup.section(a.getString(R.string.st_media_cat_playback))
         popup.choice(a.getString(R.string.st_start_source), a.getString(R.string.st_start_source_desc), sourceLabels(a), { prefs.startSource }) { prefs.startSource = it }
         popup.choice(a.getString(R.string.st_start_playback), null, playbackLabels(a), { prefs.startPlayback }) { prefs.startPlayback = it }
@@ -111,41 +111,9 @@ object CardWindows {
         popup.section(a.getString(R.string.st_media_cat_display))
         popup.toggle(a.getString(R.string.st_media_hide_art), null, { prefs.mediaHideArt }) { prefs.mediaHideArt = it; changed() }
         popup.toggle(a.getString(R.string.st_media_lyrics), a.getString(R.string.st_media_lyrics_desc), { prefs.mediaLyricsButton }) { prefs.mediaLyricsButton = it; lyrics() }
-        // Only for those with Radio Dash: DAB and FM as two home sources; AM where the radio has it (not the SWI69 family)
-        var watch: android.database.ContentObserver? = null
-        if (true) {
-            // Too tall for the screen in one column: Radio Dash's two categories in columns of their own
-            popup.column()
-            popup.section(a.getString(R.string.st_media_cat_radio))
-            popup.toggle(a.getString(R.string.st_radio_bands), a.getString(R.string.st_radio_bands_desc), { prefs.radioDashBands }) { prefs.radioDashBands = it }
-            // FM reception country for the station logos (#210): automatic (with the country found) or any country
-            val fm = app.mg4dash.system.FmCountry
-            val countries = fm.countries()
-            fun auto() = fm.name(fm.current(a) ?: fm.detected(a))?.let { a.getString(R.string.st_fm_country_auto_found, it) } ?: a.getString(R.string.st_fm_country_auto)
-            popup.choice(a.getString(R.string.st_fm_country), { a.getString(R.string.st_fm_country_desc) }, { listOf(auto()) + countries.map { it.second } },
-                { fm.manual(a).let { m -> if (m.isEmpty()) 0 else countries.indexOfFirst { it.first == m } + 1 } }) { i ->
-                fm.setManual(a, if (i == 0) "" else countries[i - 1].first)
-            }
-            if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9)
-                popup.toggle(a.getString(R.string.st_radio_am), a.getString(R.string.st_radio_am_desc), { prefs.radioDashAm }) { prefs.radioDashAm = it; app.mg4dash.ui.Themes.publish(a) }
-            // FM station logos (#210, 12/12): layout, download, what Radio Dash keeps
-            val logos = app.mg4dash.system.FmLogos
-            popup.column()
-            popup.section(a.getString(R.string.st_media_cat_logos))
-            popup.choice(a.getString(R.string.st_fm_logo_layout), null, listOf(a.getString(R.string.st_fm_logo_right), a.getString(R.string.st_fm_logo_watermark)),
-                { prefs.fmLogoStyle }) { prefs.fmLogoStyle = it; changed() }
-            popup.toggle(a.getString(R.string.st_fm_logos_download), a.getString(R.string.st_fm_logos_download_desc), { prefs.fmLogosDownload }) { logos.setDownload(a, it) }
-            popup.liveAction({ logos.cache(a)?.let { (n, b) -> a.getString(R.string.st_fm_logos_kept, n, android.text.format.Formatter.formatShortFileSize(a, b)) } },
-                a.getString(R.string.st_fm_logos_clear)) { logos.clear(a) }
-            // The kept logos' line follows Radio Dash while the window is open
-            watch = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) { override fun onChange(self: Boolean) = popup.refresh() }.also {
-                try { a.contentResolver.registerContentObserver(android.provider.Settings.Global.getUriFor(logos.KEY_CACHE), false, it) } catch (_: Exception) {}
-            }
-        }
-        popup.show {
-            watch?.let { try { a.contentResolver.unregisterContentObserver(it) } catch (_: Exception) {} }
-            closed()
-        }
+        popup.choice(a.getString(R.string.st_fm_logo_layout), null, listOf(a.getString(R.string.st_fm_logo_right), a.getString(R.string.st_fm_logo_watermark)),
+            { prefs.fmLogoStyle }) { prefs.fmLogoStyle = it; changed() }
+        popup.show { closed() }
     }
 
     /**

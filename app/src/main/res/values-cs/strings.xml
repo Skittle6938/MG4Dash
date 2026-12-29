@@ -2159,18 +2159,10 @@
     <string name="rd_rds_ta">TA (Dopravní hlášení)</string>
     <string name="rd_rds_reg">REG (Regionální)</string>
     <string name="rd_rds_distant">Vzdálený / Místní</string>
-    <string name="rd_fm_logos">Loga FM</string>
-    <string name="rd_cache">Mezipaměť</string>
-    <string name="rd_clear">Vymazat</string>
-    <string name="rd_fm_country">Země FM</string>
-    <string name="rd_country_auto">Automaticky</string>
     <string name="rd_bridge">Most rádia</string>
     <string name="rd_bridge_active">Aktivní most</string>
     <string name="rd_soft_reset">Restart obrazovky</string>
     <string name="rd_recommended">Doporučeno</string>
-    <string name="rd_dab_fm_sources">Zdroje DAB / FM</string>
     <string name="rd_cluster_art">Obrázek na přístrojovce</string>
     <string name="rd_cluster_fade">Ztracené okraje</string>
-    <string name="rd_layout_simple">Jednoduché rozložení</string>
-    <string name="rd_style_soft">Jemný styl</string>
 </resources>

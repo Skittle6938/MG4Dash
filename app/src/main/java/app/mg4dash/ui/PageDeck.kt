@@ -125,13 +125,13 @@ internal class PageDeck(
             Dock.Page.ENERGY -> prefs.energyLayout
             Dock.Page.CLIMATE -> prefs.climateLayout
             Dock.Page.PHONE -> prefs.phoneLayout
+            Dock.Page.RADIO -> prefs.radioLayout
             else -> 0
         }
 
         private fun wantsSimple(prefs: Prefs, page: Dock.Page): Boolean = when (page) {
-            Dock.Page.VEHICLE, Dock.Page.ENERGY, Dock.Page.CLIMATE, Dock.Page.PHONE ->
+            Dock.Page.VEHICLE, Dock.Page.ENERGY, Dock.Page.CLIMATE, Dock.Page.PHONE, Dock.Page.RADIO ->
                 prefs.simpleLayout(layoutChoice(prefs, page))
-            Dock.Page.RADIO -> true
             else -> false
         }
 
@@ -229,15 +229,16 @@ internal class PageDeck(
                 else -> R.string.dock_home
             }
         )
-        // Match PageActivity header layout (fog light safe corner + 20sp title)
+        // Match PageActivity header layout (fog light safe corner + 20sp title); Radio uses the full height in both modes
         header.addView(View(activity), kit.lp(if (Dock.vertical(activity)) kit.dp(4) else kit.dp(Kit.fogSafeDp(activity)), 1))
         val title = kit.title(pageTitle).apply { textSize = 20f; gravity = Gravity.CENTER_VERTICAL }
         header.addView(title, kit.lp(0, kit.dp(52), 1f, l = 8))
-        if (!simple) col.addView(header, kit.lp(-1, -2))
+        val showHeader = !simple && page != Dock.Page.RADIO
+        if (showHeader) col.addView(header, kit.lp(-1, -2))
 
         val body = kit.row().apply { isBaselineAligned = false }
         val scrollsWhenBig = page != Dock.Page.PHONE
-        if (simple) {
+        if (!showHeader) {
             col.addView(body, kit.lp(-1, 0, 1f))
         } else if (BigDisplay.factor(activity) > 1f && scrollsWhenBig) {
             col.addView(ScrollView(activity).apply {

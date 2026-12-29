@@ -2159,18 +2159,10 @@
     <string name="rd_rds_ta">TA (Ανακοίνωση κυκλοφορίας)</string>
     <string name="rd_rds_reg">REG (Περιφερειακό)</string>
     <string name="rd_rds_distant">Μακρινό / Τοπικό</string>
-    <string name="rd_fm_logos">Λογότυπα FM</string>
-    <string name="rd_cache">Προσωρινή μνήμη</string>
-    <string name="rd_clear">Εκκαθάριση</string>
-    <string name="rd_fm_country">Χώρα FM</string>
-    <string name="rd_country_auto">Αυτόματο</string>
     <string name="rd_bridge">Γέφυρα ραδιοφώνου</string>
     <string name="rd_bridge_active">Ενεργή γέφυρα</string>
     <string name="rd_soft_reset">Επανεκκίνηση οθόνης</string>
     <string name="rd_recommended">Συνιστάται</string>
-    <string name="rd_dab_fm_sources">Πηγές DAB / FM</string>
     <string name="rd_cluster_art">Εξώφυλλο στον πίνακα</string>
     <string name="rd_cluster_fade">Ομαλές άκρες</string>
-    <string name="rd_layout_simple">Απλή διάταξη</string>
-    <string name="rd_style_soft">Απαλό στυλ</string>
 </resources>

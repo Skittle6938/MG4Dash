@@ -2159,18 +2159,10 @@
     <string name="rd_rds_ta">TA (Verkehrsmeldung)</string>
     <string name="rd_rds_reg">REG (Regional)</string>
     <string name="rd_rds_distant">Fern / Nah</string>
-    <string name="rd_fm_logos">UKW-Logos</string>
-    <string name="rd_cache">Cache</string>
-    <string name="rd_clear">Leeren</string>
-    <string name="rd_fm_country">UKW-Land</string>
-    <string name="rd_country_auto">Automatisch</string>
     <string name="rd_bridge">Radio-Brücke</string>
     <string name="rd_bridge_active">Aktive Brücke</string>
     <string name="rd_soft_reset">Neustart Bildschirm</string>
     <string name="rd_recommended">Empfohlen</string>
-    <string name="rd_dab_fm_sources">DAB-/UKW-Quellen</string>
     <string name="rd_cluster_art">Cover im Tacho</string>
     <string name="rd_cluster_fade">Weiche Ränder</string>
-    <string name="rd_layout_simple">Einfaches Layout</string>
-    <string name="rd_style_soft">Weicher Stil</string>
 </resources>

@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -18,28 +19,31 @@ import app.mg4dash.radio.core.ClusterOverlay
 import app.mg4dash.radio.core.FmLogoStore
 import app.mg4dash.radio.model.DabAnnouncementFlags
 import app.mg4dash.radio.model.RdsFlags
+import app.mg4dash.system.Firmware
 import app.mg4dash.system.FmCountry
+import app.mg4dash.system.FmLogos
 import app.mg4dash.system.Prefs
 import app.mg4dash.ui.Fonts
 import app.mg4dash.ui.Kit
 import app.mg4dash.ui.Rows
 import app.mg4dash.ui.Soft
+import app.mg4dash.ui.SourceMenu
 import app.mg4dash.ui.SwitchView
 import app.mg4dash.ui.Themes
 import app.mg4dash.ui.Windows
 import app.mg4dash.ui.corners
 
 /**
- * Integrated Radio settings dialog (MG4Radio RdsPage parity, 5 tabs):
- * DAB+ (Auto FM, Service Following, Announcements), FM (RDS AF/TA/REG/Distant-Local),
- * Stock radio bridge (A9 / SWI68 / SWI133), Cluster artwork (SWI68/SWI133), and Appearance.
+ * Integrated Radio settings dialog (4 Radio-specific tabs; appearance & Simple/Full layout
+ * live solely in MG4Dash Settings › Appearance):
+ * DAB+ (Auto FM, Service Following, Announcements), FM / RDS (RDS flags + FM logos + country),
+ * Radio (bridge + DAB/FM sources + AM band on non-A9), and Cluster artwork (when available).
  */
 object RadioSettingsDialog {
-    private const val TAB_DAB = 0
-    private const val TAB_FM = 1
-    private const val TAB_STOCK = 2
-    private const val TAB_CLUSTER = 3
-    private const val TAB_APPEARANCE = 4
+    internal const val TAB_DAB = 0
+    internal const val TAB_FM = 1
+    internal const val TAB_STOCK = 2
+    internal const val TAB_CLUSTER = 3
 
     private fun switchRow(
         context: Context,
@@ -65,7 +69,6 @@ object RadioSettingsDialog {
             add(TAB_FM to activity.getString(R.string.rd_tab_fm))
             add(TAB_STOCK to activity.getString(R.string.rd_title))
             if (hasCluster) add(TAB_CLUSTER to activity.getString(R.string.st_tab_car))
-            add(TAB_APPEARANCE to activity.getString(R.string.st_tab_look))
         }
         var currentTab = tabs.first().first
 
@@ -76,10 +79,9 @@ object RadioSettingsDialog {
         root.addView(tabBar, kit.lp(-1, -2, b = 12))
         root.addView(scroll, kit.lp(-1, kit.dp(420)))
 
-        val accent = Themes.color(activity, R.color.accent_action)
-        val onAccent = Themes.color(activity, R.color.on_action)
+        val lit = Soft.lit(activity, Themes.color(activity, R.color.accent_action))
+        val onLit = Soft.onLit(activity, Themes.color(activity, R.color.on_action))
         val textCol = Themes.color(activity, R.color.text_value)
-        val subCol = Themes.color(activity, R.color.text_sub)
         val panelCol = Themes.color(activity, R.color.panel)
 
         fun renderTab() {
@@ -91,10 +93,10 @@ object RadioSettingsDialog {
                     gravity = Gravity.CENTER
                     typeface = Fonts.medium
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                    setTextColor(if (active) onAccent else textCol)
+                    setTextColor(if (active) onLit else textCol)
                     background = GradientDrawable().apply {
-                        setColor(if (active) accent else panelCol)
-                        corners(activity, kit.dp(14).toFloat())
+                        setColor(if (active) lit else panelCol)
+                        corners(activity, kit.dp(14).toFloat(), Soft.BUTTON)
                     }
                     setPadding(kit.dp(18), kit.dp(10), kit.dp(18), kit.dp(10))
                     isClickable = true
@@ -145,17 +147,47 @@ object RadioSettingsDialog {
                     Rows.add(group, switchRow(activity, activity.getString(R.string.rd_rds_distant), null, (rds and RdsFlags.DISTANT) != 0) {
                         RadioEngine.setRdsFlag(RdsFlags.DISTANT, it)
                     })
-                    Rows.add(group, switchRow(activity, activity.getString(R.string.rd_fm_logos), null, prefs.fmLogosDownload) {
-                        prefs.fmLogosDownload = it
+                    Rows.add(group, switchRow(
+                        activity,
+                        activity.getString(R.string.st_fm_logos_download),
+                        activity.getString(R.string.st_fm_logos_download_desc),
+                        prefs.fmLogosDownload,
+                    ) {
+                        FmLogos.setDownload(activity, it)
+                    })
+                    val countries = FmCountry.countries()
+                    val autoLabel = FmCountry.name(FmCountry.current(activity) ?: FmCountry.detected(activity))
+                        ?.let { activity.getString(R.string.st_fm_country_auto_found, it) }
+                        ?: activity.getString(R.string.st_fm_country_auto)
+                    val labels = listOf(autoLabel) + countries.map { it.second }
+                    val curIdx = FmCountry.manual(activity).let { m ->
+                        if (m.isEmpty()) 0 else (countries.indexOfFirst { it.first == m } + 1).coerceAtLeast(0)
+                    }
+                    val countryVal = Rows.value(activity, labels[curIdx])
+                    Rows.add(group, Rows.row(
+                        activity,
+                        activity.getString(R.string.st_fm_country),
+                        activity.getString(R.string.st_fm_country_desc),
+                        countryVal,
+                    ) {
+                        SourceMenu.choose(activity, countryVal, labels, curIdx) { i ->
+                            FmCountry.setManual(activity, if (i == 0) "" else countries[i - 1].first)
+                            renderTab()
+                        }
                     })
                     val (count, bytes) = FmLogoStore.get(activity).cacheStats()
-                    val clearBtn = Rows.actionButton(activity, activity.getString(R.string.rd_clear)) {
-                        FmLogoStore.get(activity).clearCache()
+                    val sizeText = Formatter.formatShortFileSize(activity, bytes)
+                    val clearBtn = Rows.actionButton(activity, activity.getString(R.string.st_fm_logos_clear)) {
+                        FmLogos.clear(activity)
                         renderTab()
                     }
-                    Rows.add(group, Rows.row(activity, activity.getString(R.string.rd_cache), "$count (${bytes / 1024} KB)", clearBtn, null))
-                    val cc = FmCountry.current(activity).orEmpty().ifBlank { activity.getString(R.string.rd_country_auto) }
-                    Rows.add(group, Rows.row(activity, activity.getString(R.string.rd_fm_country), cc, TextView(activity).apply { setTextColor(subCol); text = cc }, null))
+                    Rows.add(group, Rows.row(
+                        activity,
+                        activity.getString(R.string.st_fm_logos_kept, count, sizeText),
+                        null,
+                        clearBtn,
+                        null,
+                    ))
                 }
                 TAB_STOCK -> {
                     val bridgeOn = BridgeInstall.isOn(activity)
@@ -167,14 +199,27 @@ object RadioSettingsDialog {
                     if (BridgeInstall.rebootPending(activity)) {
                         Rows.add(group, Rows.row(activity, activity.getString(R.string.rd_soft_reset), activity.getString(R.string.rd_recommended), null, null))
                     }
-                    Rows.add(group, switchRow(activity, activity.getString(R.string.rd_tab_fm).replace(" / RDS", "").replace("FM", "AM").replace("UKW", "AM"), null, prefs.radioDashAm) {
-                        prefs.radioDashAm = it
-                        onChanged()
-                    })
-                    Rows.add(group, switchRow(activity, activity.getString(R.string.rd_dab_fm_sources), null, prefs.radioDashBands) {
+                    Rows.add(group, switchRow(
+                        activity,
+                        activity.getString(R.string.st_radio_bands),
+                        activity.getString(R.string.st_radio_bands_desc),
+                        prefs.radioDashBands,
+                    ) {
                         prefs.radioDashBands = it
-                        onChanged()
                     })
+                    if (Firmware.family != Firmware.Family.A9) {
+                        Rows.add(group, switchRow(
+                            activity,
+                            activity.getString(R.string.st_radio_am),
+                            activity.getString(R.string.st_radio_am_desc),
+                            prefs.radioDashAm,
+                        ) {
+                            prefs.radioDashAm = it
+                            Themes.publish(activity)
+                            RadioEngine.refreshBands()
+                            onChanged()
+                        })
+                    }
                 }
                 TAB_CLUSTER -> {
                     Rows.add(group, switchRow(activity, activity.getString(R.string.rd_cluster_art), null, ClusterOverlay.isOn(activity)) {
@@ -182,18 +227,6 @@ object RadioSettingsDialog {
                     })
                     Rows.add(group, switchRow(activity, activity.getString(R.string.rd_cluster_fade), null, ClusterOverlay.isFadeOn(activity)) {
                         ClusterOverlay.setFadeOn(activity, it)
-                    })
-                }
-                TAB_APPEARANCE -> {
-                    val isSimple = prefs.radioLayout == 0
-                    Rows.add(group, switchRow(activity, activity.getString(R.string.rd_layout_simple), null, isSimple) {
-                        prefs.radioLayout = if (it) 0 else 1
-                        onChanged()
-                    })
-                    val softOn = Soft.on(activity)
-                    Rows.add(group, switchRow(activity, activity.getString(R.string.rd_style_soft), null, softOn) {
-                        prefs.themeStyle = if (it) 2 else 1
-                        onChanged()
                     })
                 }
             }

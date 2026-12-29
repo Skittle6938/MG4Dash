@@ -121,7 +121,7 @@ class SettingsAdvancedTest {
         for ((name, inside) in listOf(
             R.string.wc_kind_climate to R.string.temp_cal_title, R.string.st_tab_windows to R.string.wc_enable, R.string.wh_title to R.string.wh_climate_long,
             R.string.du_radars to R.string.rp_thresholds, R.string.st_energy_charging to R.string.chg_record, R.string.vh_battery to R.string.en_battery_model,
-            R.string.st_media_radio to R.string.st_start_source, R.string.st_weather to R.string.st_wx_city)) {
+            R.string.st_media to R.string.st_start_source, R.string.st_weather to R.string.st_wx_city)) {
             row(text(root, a.getString(name))).performClick(); idle()
             val shown = dialogTexts()
             assertTrue("« ${a.getString(name)} » opens: $shown", shown.any { it.equals(a.getString(inside), ignoreCase = true) })

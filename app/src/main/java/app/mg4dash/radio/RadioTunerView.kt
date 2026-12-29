@@ -18,6 +18,7 @@ import android.view.ViewGroup
 import android.widget.Scroller
 import app.mg4dash.R
 import app.mg4dash.ui.Fonts
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -42,8 +43,8 @@ internal class RadioTunerView(context: Context) : View(context) {
     private val colIcon = Themes.color(context, R.color.text_value)
     private val colLine = Themes.color(context, R.color.panel_border)
     private val colSub = Themes.color(context, R.color.text_sub)
-    private val colAccent = Themes.color(context, R.color.accent_action)
-    private val colOnAction = Themes.color(context, R.color.on_action)
+    private val colAccent = Soft.lit(context, Themes.color(context, R.color.accent_action))
+    private val colOnAction = Soft.onLit(context, Themes.color(context, R.color.on_action))
 
     private var am = false
     private var minF = 87_500

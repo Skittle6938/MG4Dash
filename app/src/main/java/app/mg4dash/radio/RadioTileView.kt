@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
 import app.mg4dash.ui.Fonts
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import kotlin.math.max
 import kotlin.math.min
@@ -57,15 +58,18 @@ internal class RadioTileView(
 
     private val d = resources.displayMetrics.density
     private val light = Themes.isLight(context)
+    private val soft = Soft.on(context)
     private val colText = Themes.color(context, R.color.text_value)
     private val colSub = Themes.color(context, R.color.text_sub)
     private val colAccent = Themes.color(context, R.color.accent_action)
     private val colOnAction = Themes.color(context, R.color.on_action)
+    private val colLit = Soft.lit(context, colAccent)
+    private val colOnLit = Soft.onLit(context, colOnAction)
     private val colPanel = Themes.color(context, R.color.panel)
     private val colBorder = Themes.color(context, R.color.panel_border)
-    private val colPressed = ColorUtils.blendARGB(colPanel, colAccent, 0.25f)
+    private val colPressed = ColorUtils.blendARGB(colPanel, colLit, 0.25f)
 
-    private val radiusDp = if (big) 24f else 20f
+    private val radiusDp = if (soft) Soft.TILE.toFloat() else if (big) 24f else 20f
     private val padDp = if (big) 10f else 8f
     private val imgRadiusDp = if (big) 16f else 14f
     private val rowDp = if (big) 48f else 40f
@@ -134,16 +138,18 @@ internal class RadioTileView(
     }
 
     private fun updateBackground() {
-        val fillCol = if (playing) colAccent else colPanel
-        val pressCol = if (playing) ColorUtils.blendARGB(colAccent, 0xFF000000.toInt(), 0.2f) else colPressed
-        val strokeCol = if (playing) colAccent else colBorder
+        val fillCol = if (playing) colLit else colPanel
+        val pressCol = if (playing) ColorUtils.blendARGB(colLit, 0xFF000000.toInt(), 0.2f) else colPressed
+        val strokeCol = if (playing) colLit else colBorder
         val r = radiusDp * d
         background = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), GradientDrawable().apply {
-                setColor(pressCol); cornerRadius = r; setStroke((1.5f * d).roundToInt().coerceAtLeast(1), strokeCol)
+                setColor(pressCol); cornerRadius = r
+                if (!soft) setStroke((1.5f * d).roundToInt().coerceAtLeast(1), strokeCol)
             })
             addState(intArrayOf(), GradientDrawable().apply {
-                setColor(fillCol); cornerRadius = r; setStroke((1.5f * d).roundToInt().coerceAtLeast(1), strokeCol)
+                setColor(fillCol); cornerRadius = r
+                if (!soft) setStroke((1.5f * d).roundToInt().coerceAtLeast(1), strokeCol)
             })
         }
     }
@@ -183,7 +189,7 @@ internal class RadioTileView(
         }
 
         val unnamed = displayName.isEmpty()
-        val ink = if (playing) colOnAction else if (unnamed) colSub else colText
+        val ink = if (playing) colOnLit else if (unnamed) colSub else colText
         textPaint.color = ink
         val left = pad + 4f * d
         var right = w - pad - 4f * d
@@ -192,7 +198,7 @@ internal class RadioTileView(
             right -= starSz + 6f * d
             val ic = ContextCompat.getDrawable(context, if (favorite) R.drawable.ic_radio_star_filled else R.drawable.ic_radio_star_outline)?.mutate()
             if (ic != null) {
-                ic.setTint(if (favorite) (if (playing) colOnAction else colAccent) else (if (playing) colOnAction else colSub))
+                ic.setTint(if (favorite) (if (playing) colOnLit else colLit) else (if (playing) colOnLit else colSub))
                 val sl = (w - pad - 2f * d - starSz).roundToInt()
                 val st = (mid - starSz / 2f).roundToInt()
                 ic.setBounds(sl, st, sl + starSz.roundToInt(), st + starSz.roundToInt())
@@ -219,7 +225,7 @@ internal class RadioTileView(
         if (bmp == null) {
             val s = if (unnamed) freqText else RadioLogoHelper.initials(displayName)
             bigPaint.typeface = if (unnamed) Fonts.regular else Fonts.medium
-            bigPaint.color = if (unnamed) colText else colOnAction
+            bigPaint.color = if (unnamed) colText else colOnLit
             bigPaint.fontFeatureSettings = if (unnamed) "tnum" else null
             val maxSz = if (unnamed) min(46f * d, frame.height() * 0.56f) else circleDp * d * 0.38f
             val bigRoom = if (unnamed) (frame.width() - 14f * d).coerceAtLeast(24f) else circleDp * d * 0.84f
@@ -245,7 +251,7 @@ internal class RadioTileView(
             else c.drawRoundRect(frame, r, r, coverPaint)
         } else if (bigLine.isNotEmpty()) {
             if (displayName.isNotEmpty()) {
-                fill.color = colAccent
+                fill.color = colLit
                 c.drawCircle(frame.centerX(), frame.centerY(), min(circleDp * d, frame.height() * 0.84f) / 2f, fill)
             }
             c.drawText(bigLine, frame.centerX(), frame.centerY() - (bigPaint.ascent() + bigPaint.descent()) / 2f, bigPaint)
@@ -257,7 +263,7 @@ internal class RadioTileView(
 
     private fun drawWaves(c: Canvas, x: Float, mid: Float) {
         val k = nameMaxDp * d / 26f; val bar = 5f * k; val r = 2.5f * k
-        fill.color = colOnAction
+        fill.color = colOnLit
         for (i in 0 until 4) {
             val topOff = when (i) { 0 -> 9; 1 -> 1; 2 -> 6; else -> 13 }
             c.drawRoundRect(x + i * 7f * k, mid + (topOff - 12) * k, x + i * 7f * k + bar, mid + 12f * k, r, r, fill)

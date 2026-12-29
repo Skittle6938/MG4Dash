@@ -2161,17 +2161,9 @@ rd_rds_af|AF (Alternative frequency)|AF (Fréquence alternative)|AF (Alternativf
 rd_rds_ta|TA (Traffic announcement)|TA (Info trafic)|TA (Verkehrsmeldung)|TA (Anuncio de tráfico)|TA (Annuncio traffico)|TA (Verkeersmelding)|TA (Trafik duyurusu)|TA (Dopravní hlášení)|TA (Ανακοίνωση κυκλοφορίας)|TA (Aviso de trânsito)
 rd_rds_reg|REG (Regional)|REG (Régional)|REG (Regional)|REG (Regional)|REG (Regionale)|REG (Regionaal)|REG (Bölgesel)|REG (Regionální)|REG (Περιφερειακό)|REG (Regional)
 rd_rds_distant|Distant / Local|Distant / Local|Fern / Nah|Distante / Local|Distante / Locale|Ver / Lokaal|Uzak / Yerel|Vzdálený / Místní|Μακρινό / Τοπικό|Distante / Local
-rd_fm_logos|FM logos|Logos FM|UKW-Logos|Logotipos FM|Loghi FM|FM-logo's|FM logoları|Loga FM|Λογότυπα FM|Logótipos FM
-rd_cache|Cache|Cache|Cache|Caché|Cache|Cache|Önbellek|Mezipaměť|Προσωρινή μνήμη|Cache
-rd_clear|Clear|Vider|Leeren|Borrar|Svuota|Wissen|Temizle|Vymazat|Εκκαθάριση|Limpar
-rd_fm_country|FM country|Pays FM|UKW-Land|País FM|Paese FM|FM-land|FM ülkesi|Země FM|Χώρα FM|País FM
-rd_country_auto|Automatic|Automatique|Automatisch|Automático|Automatico|Automatisch|Otomatik|Automaticky|Αυτόματο|Automático
 rd_bridge|Radio bridge|Pont radio|Radio-Brücke|Puente de radio|Ponte radio|Radiobrug|Radyo köprüsü|Most rádia|Γέφυρα ραδιοφώνου|Ponte de rádio
 rd_bridge_active|Active bridge|Pont actif|Aktive Brücke|Puente activo|Ponte attivo|Actieve brug|Etkin köprü|Aktivní most|Ενεργή γέφυρα|Ponte ativa
 rd_soft_reset|Soft reset|Redémarrage écran|Neustart Bildschirm|Reinicio pantalla|Riavvio schermo|Scherm herstarten|Ekranı yeniden başlat|Restart obrazovky|Επανεκκίνηση οθόνης|Reiniciar ecrã
 rd_recommended|Recommended|Recommandé|Empfohlen|Recomendado|Consigliato|Aanbevolen|Önerilen|Doporučeno|Συνιστάται|Recomendado
-rd_dab_fm_sources|DAB / FM sources|Sources DAB / FM|DAB-/UKW-Quellen|Fuentes DAB / FM|Sorgenti DAB / FM|DAB-/FM-bronnen|DAB / FM kaynakları|Zdroje DAB / FM|Πηγές DAB / FM|Fontes DAB / FM
 rd_cluster_art|Artwork on cluster|Pochette sur le compteur|Cover im Tacho|Carátula en el cuadro|Copertina sul cruscotto|Hoes op het dashboard|Gösterge panelinde kapak|Obrázek na přístrojovce|Εξώφυλλο στον πίνακα|Capa no painel
 rd_cluster_fade|Faded edges|Bords fondus|Weiche Ränder|Bordes difuminados|Bordi sfumati|Vervagende randen|Yumuşak kenarlar|Ztracené okraje|Ομαλές άκρες|Bordas suaves
-rd_layout_simple|Simple layout|Disposition simple|Einfaches Layout|Diseño simple|Layout semplice|Eenvoudige indeling|Basit düzen|Jednoduché rozložení|Απλή διάταξη|Esquema simples
-rd_style_soft|Soft style|Style doux|Weicher Stil|Estilo suave|Stile morbido|Zachte stijl|Yumuşak stil|Jemný styl|Απαλό στυλ|Estilo suave

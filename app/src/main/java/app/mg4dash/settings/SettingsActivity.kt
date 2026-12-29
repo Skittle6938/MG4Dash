@@ -567,7 +567,7 @@ class SettingsActivity : AppCompatActivity() {
             val models = app.mg4dash.energy.BatteryCapacity.MODELS.map { it.first }
             getString(R.string.sm_battery, (prefs.batteryModel.takeIf { it in models } ?: models.first()).toString(), onOff(app.mg4dash.system.TrueSocStore.on))
         }) { cards.battery(this) { refreshSummaries() } }
-        door(services, R.drawable.ic_music, getString(R.string.st_media_radio), {
+        door(services, R.drawable.ic_music, getString(R.string.st_media), {
             getString(R.string.sm_media, small(cards.sourceLabels(this).let { it[prefs.startSource.coerceIn(it.indices)] }),
                 small(cards.playbackLabels(this).let { it[prefs.startPlayback.coerceIn(it.indices)] }))
         }) { cards.media(this, closed = closed) }

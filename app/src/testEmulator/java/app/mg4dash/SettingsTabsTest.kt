@@ -223,7 +223,7 @@ class SettingsTabsTest {
         fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
         val rows = listOf("climate" to a.getString(R.string.wc_kind_climate), "windows" to a.getString(R.string.st_tab_windows), "cabin_temp" to a.getString(R.string.cabin_title), "wheel" to a.getString(R.string.wh_title),
             "radar" to a.getString(R.string.du_radars), "energy" to a.getString(R.string.st_energy_charging), "battery" to a.getString(R.string.vh_battery),
-            "media" to a.getString(R.string.st_media_radio), "weather" to a.getString(R.string.st_weather), "ha" to "Home Assistant",
+            "media" to a.getString(R.string.st_media), "weather" to a.getString(R.string.st_weather), "ha" to "Home Assistant",
             "formats" to a.getString(R.string.st_lang_formats), "data" to a.getString(R.string.du_tab), "sound" to a.getString(R.string.st_sound_boot_trigger))
         for ((name, label) in rows) {
             var row: View = all(a.window.decorView).first { (it as? TextView)?.text?.toString() == label }

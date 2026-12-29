@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import app.mg4dash.R
 import app.mg4dash.ui.Fonts
+import app.mg4dash.ui.Soft
 import app.mg4dash.ui.Themes
 import java.util.concurrent.Executors
 import kotlin.math.max
@@ -71,14 +72,18 @@ internal class RadioPlayerView(
 
     private val d = resources.displayMetrics.density
     private val light = Themes.isLight(context)
+    private val soft = Soft.on(context)
     private val colText = Themes.color(context, R.color.text_value)
     private val colSub = Themes.color(context, R.color.text_sub)
     private val colAccent = Themes.color(context, R.color.accent_action)
     private val colOnAction = Themes.color(context, R.color.on_action)
+    private val colLit = Soft.lit(context, colAccent)
+    private val colOnLit = Soft.onLit(context, colOnAction)
     private val colPanel = Themes.color(context, R.color.panel)
     private val colBorder = Themes.color(context, R.color.panel_border)
     private val colButton = Themes.color(context, R.color.button_idle)
-    private val colPressed = ColorUtils.blendARGB(colButton, colAccent, 0.28f)
+    private val colPressed = ColorUtils.blendARGB(colButton, colLit, 0.28f)
+    private val panelR = (if (soft) Soft.PANEL.toFloat() else 28f) * d
     private val colLost = Themes.color(context, R.color.accent_danger)
     private val colCardDark = RadioLogoHelper.CARD_DARK
     private val colCardLight = RadioLogoHelper.CARD_LIGHT
@@ -143,7 +148,7 @@ internal class RadioPlayerView(
 
     init {
         setWillNotDraw(false)
-        background = roundedRect(colPanel, 28f * d, colBorder, 1.5f * d)
+        background = roundedRect(colPanel, panelR, colBorder, if (soft) 0f else 1.5f * d)
 
         starBtn = ImageView(context).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -279,25 +284,26 @@ internal class RadioPlayerView(
         val pill = when {
             isCover -> 0x45FFFFFF
             vivid != null -> vivid!!
-            else -> colAccent
+            else -> colLit
         }
         val pillGlyph = when {
             isCover -> WHITE
             vivid != null -> RadioLogoHelper.glyphOn(pill)
-            else -> colOnAction
+            else -> colOnLit
         }
         val pillDown = if (isCover) 0x66FFFFFF else ColorUtils.blendARGB(pill, 0xFF000000.toInt(), 0.22f)
         val starBg = if (isCover) STAR_BACK else colButton
-        val starTint = if (favorite) colAccent else ink
+        val starTint = if (favorite) colLit else ink
+        val borderCol = if (isCover || soft) 0 else colBorder
 
-        val key = listOf(disc, ink, pill, pillGlyph, starBg, starTint, playing, favorite, isCover, (btnScale * 1000f).roundToInt()).hashCode()
+        val key = listOf(disc, ink, pill, pillGlyph, starBg, starTint, borderCol, playing, favorite, isCover, (btnScale * 1000f).roundToInt()).hashCode()
         if (key == lastBtnKey) return
         lastBtnKey = key
 
         val radius = 59f * d * btnScale
-        prevBtn.background = stateButton(disc, discDown, radius, if (isCover) 0 else colBorder)
+        prevBtn.background = stateButton(disc, discDown, radius, borderCol)
         prevBtn.imageTintList = ColorStateList.valueOf(ink)
-        nextBtn.background = stateButton(disc, discDown, radius, if (isCover) 0 else colBorder)
+        nextBtn.background = stateButton(disc, discDown, radius, borderCol)
         nextBtn.imageTintList = ColorStateList.valueOf(ink)
 
         playBtn.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -306,7 +312,7 @@ internal class RadioPlayerView(
 
         starBtn.setImageResource(if (favorite) R.drawable.ic_radio_star_filled else R.drawable.ic_radio_star_outline)
         val starDisc = (84f * d * btnScale).roundToInt()
-        val starLayer = LayerDrawable(arrayOf(stateButton(starBg, discDown, 42f * d * btnScale, if (isCover) 0 else colBorder))).apply {
+        val starLayer = LayerDrawable(arrayOf(stateButton(starBg, discDown, 42f * d * btnScale, borderCol))).apply {
             setLayerSize(0, starDisc, starDisc)
             setLayerGravity(0, Gravity.CENTER)
         }
@@ -321,7 +327,7 @@ internal class RadioPlayerView(
         if (w <= 0 || h <= 0) return
         if (dirty || laidW != w || laidH != h) layOut(w, h)
 
-        val cornerR = 28f * d
+        val cornerR = panelR
         if (kind == KIND_COVER && coverPaint != null) {
             pane.set(0f, 0f, w.toFloat(), h.toFloat())
             canvas.drawRoundRect(pane, cornerR, cornerR, coverPaint!!)
@@ -351,12 +357,12 @@ internal class RadioPlayerView(
     private fun drawInitials(c: Canvas) {
         val r = min(64f * d, card.height() * 0.36f)
         val cx = card.centerX(); val cy = card.centerY()
-        fill.color = colAccent
+        fill.color = colLit
         c.drawCircle(cx, cy, r, fill)
         val init = RadioLogoHelper.initials(stationName)
         if (init.isEmpty()) {
             fallbackIcon?.let { ic ->
-                ic.setTint(colOnAction)
+                ic.setTint(colOnLit)
                 val half = (r * 0.54f).roundToInt()
                 ic.setBounds(cx.roundToInt() - half, cy.roundToInt() - half, cx.roundToInt() + half, cy.roundToInt() + half)
                 ic.draw(c)
@@ -364,7 +370,7 @@ internal class RadioPlayerView(
             return
         }
         initialsPaint.textSize = r * 0.72f
-        initialsPaint.color = colOnAction
+        initialsPaint.color = colOnLit
         c.drawText(init, cx, cy - (initialsPaint.ascent() + initialsPaint.descent()) / 2f, initialsPaint)
     }
 

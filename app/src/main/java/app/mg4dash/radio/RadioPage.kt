@@ -92,7 +92,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         val body = host.body
         body.removeAllViews()
         body.orientation = LinearLayout.VERTICAL
-        val isSimple = prefs.radioLayout == 0
+        val isSimple = prefs.simpleLayout(prefs.radioLayout)
 
         val mainRow = kit.row().apply { isBaselineAligned = false }
         playerView = RadioPlayerView(
@@ -282,13 +282,13 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             text = activity.getString(R.string.rd_scan)
             typeface = Fonts.medium
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(Themes.color(activity, R.color.on_action))
+            setTextColor(Soft.onLit(activity, Themes.color(activity, R.color.on_action)))
         }
         scanButton = kit.row().apply {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                setColor(Themes.color(activity, R.color.accent_action))
-                corners(activity, dp(16).toFloat())
+                setColor(Soft.lit(activity, Themes.color(activity, R.color.accent_action)))
+                corners(activity, dp(16).toFloat(), Soft.BUTTON)
             }
             setPadding(dp(16), dp(8), dp(16), dp(8))
             addView(scanIcon, kit.lp(dp(22), dp(22), r = 6))
@@ -322,8 +322,8 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         imageTintList = ColorStateList.valueOf(Themes.color(activity, R.color.text_value))
         setPadding(dp(14), dp(14), dp(14), dp(14))
         background = GradientDrawable().apply {
-            setColor(Themes.color(activity, R.color.button_idle))
-            corners(activity, dp(16).toFloat())
+            setColor(Soft.idleOnPage(activity))
+            corners(activity, dp(16).toFloat(), Soft.BUTTON)
         }
         setOnTouchListener { _, ev ->
             when (ev.actionMasked) {
@@ -376,14 +376,14 @@ internal class RadioPage(private val host: PageHost) : PageContent {
 
     private fun paneBg(): GradientDrawable = GradientDrawable().apply {
         setColor(Themes.color(activity, R.color.panel))
-        corners(activity, dp(if (Soft.on(activity)) 28 else 18).toFloat())
+        corners(activity, dp(18).toFloat(), Soft.PANEL)
         if (!Soft.on(activity)) setStroke(dp(1), Themes.color(activity, R.color.panel_border))
     }
 
     private fun renderState(s: RadioSnapshot) {
         latestState = s
-        val accent = Themes.color(activity, R.color.accent_action)
-        val onAccent = Themes.color(activity, R.color.on_action)
+        val lit = Soft.lit(activity, Themes.color(activity, R.color.accent_action))
+        val onLit = Soft.onLit(activity, Themes.color(activity, R.color.on_action))
         val textCol = Themes.color(activity, R.color.text_value)
         val subCol = Themes.color(activity, R.color.text_sub)
 
@@ -416,21 +416,21 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         btnAm.visibility = if (RadioBands.AM in s.availableBands) View.VISIBLE else View.GONE
         listOf(btnDab to RadioBands.DAB, btnFm to RadioBands.FM, btnAm to RadioBands.AM).forEach { (b, id) ->
             val on = s.band == id
-            b.setTextColor(if (on) onAccent else textCol)
+            b.setTextColor(if (on) onLit else textCol)
             b.background = GradientDrawable().apply {
-                setColor(if (on) accent else Color.TRANSPARENT)
-                corners(activity, dp(18).toFloat())
+                setColor(if (on) lit else Color.TRANSPARENT)
+                corners(activity, dp(16).toFloat(), Soft.BUTTON)
             }
         }
 
         // Update Favourites / All toggle
         listOf(btnFavs to s.favOnly, btnAll to !s.favOnly).forEach { (v, on) ->
             v.background = GradientDrawable().apply {
-                setColor(if (on) accent else Color.TRANSPARENT)
-                corners(activity, dp(18).toFloat())
+                setColor(if (on) lit else Color.TRANSPARENT)
+                corners(activity, dp(16).toFloat(), Soft.BUTTON)
             }
-            (v.findViewWithTag<ImageView>("ic"))?.imageTintList = ColorStateList.valueOf(if (on) onAccent else textCol)
-            (v.findViewWithTag<TextView>("tx"))?.setTextColor(if (on) onAccent else textCol)
+            (v.findViewWithTag<ImageView>("ic"))?.imageTintList = ColorStateList.valueOf(if (on) onLit else textCol)
+            (v.findViewWithTag<TextView>("tx"))?.setTextColor(if (on) onLit else textCol)
         }
 
         // Centre card: FM/AM dial in Favorites mode vs Clock + Scan/Signal
@@ -454,7 +454,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
                 scanButton.visibility = if (!s.favOnly) View.VISIBLE else View.GONE
                 if (s.band == RadioBands.DAB && s.signalState >= 0) {
                     signalIcon.visibility = View.VISIBLE
-                    signalBars.set(s.signalBars, if (s.signalState == 1) app.mg4dash.radio.core.Signal.WEAK_COLOR else accent, ColorUtils.setAlphaComponent(subCol, 80))
+                    signalBars.set(s.signalBars, if (s.signalState == 1) app.mg4dash.radio.core.Signal.WEAK_COLOR else lit, ColorUtils.setAlphaComponent(subCol, 80))
                 } else {
                     signalIcon.visibility = View.GONE
                 }

@@ -2159,18 +2159,10 @@
     <string name="rd_rds_ta">TA (Verkeersmelding)</string>
     <string name="rd_rds_reg">REG (Regionaal)</string>
     <string name="rd_rds_distant">Ver / Lokaal</string>
-    <string name="rd_fm_logos">FM-logo\'s</string>
-    <string name="rd_cache">Cache</string>
-    <string name="rd_clear">Wissen</string>
-    <string name="rd_fm_country">FM-land</string>
-    <string name="rd_country_auto">Automatisch</string>
     <string name="rd_bridge">Radiobrug</string>
     <string name="rd_bridge_active">Actieve brug</string>
     <string name="rd_soft_reset">Scherm herstarten</string>
     <string name="rd_recommended">Aanbevolen</string>
-    <string name="rd_dab_fm_sources">DAB-/FM-bronnen</string>
     <string name="rd_cluster_art">Hoes op het dashboard</string>
     <string name="rd_cluster_fade">Vervagende randen</string>
-    <string name="rd_layout_simple">Eenvoudige indeling</string>
-    <string name="rd_style_soft">Zachte stijl</string>
 </resources>
