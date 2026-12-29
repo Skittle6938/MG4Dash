@@ -2,6 +2,16 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta1 (2026-12-29)
+
+## What's new
+
+- **Built-in DAB+/FM Radio**: Radio Dash is now integrated directly inside MG4Dash (no separate MG4Radio app needed), with automatic import of your existing MG4Radio settings, favourites, station logos and presets, cluster sync, steering wheel controls, and full A9 / `_P` support.
+- **MG4Dash v2 architecture & performance overhaul**: full modular rewrite across the car, home, media, radio, energy, dock and settings layers, 60 fps MT2712 rendering and startup optimisations, formalised state machines fixing 7 latent edge-case bugs, and a fix for an Activity/dock memory leak.
+- **Strict 16:9 Home layouts (#273)**: added **16:9 on the left** and **16:9 on the right** layouts keeping the main card locked to an exact 16:9 aspect ratio (with vertical or bottom dock, swipeable carousel, and fullscreen map expand/restore), plus two stacked cards in the remaining space (small on top, medium below).
+- **Cycle profiles from the steering wheel (#274)**: added a **Next profile** action under *Settings › Car › Steering wheel stars* to cycle through your saved profiles with one press.
+- **Restore USB-C host mode when turning ADB off (#275)**: turning **ADB at start** (or the **ADB** shortcut tile) off now clears the persistent OTG gadget mode and restores USB-C host mode without needing a factory reset, with a clearer setting description.
+
 ## 1.9.3 (2026-12-29)
 
 **MG4Dash 1.9.3**: everything significant since 1.9.2 (betas 1 to 15, plus the latest refinements). Install over 1.9.2 or any beta.
