@@ -13,7 +13,7 @@ import android.content.pm.PackageManager
  */
 object RadioDashGuard {
     private const val TAG = "RadioGuard"
-    const val RADIO_DASH = RadioDashUpdater.PKG
+    const val RADIO_DASH = "com.saicmotor.radio"
     const val STOCK_RADIO = RadioBridge.SCREEN
     /** Global setting read by MG4Dash Rescue: "1" while MG4Dash keeps Radio Dash switched off. */
     const val KEY = "mg4dash_radio_off"
@@ -30,9 +30,12 @@ object RadioDashGuard {
         s == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT || s == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
     } catch (_: Exception) { false }
 
-    /** Into maintenance mode, and at each start in it: Radio Dash switched off where the car has its own radio. */
+    /** Into maintenance mode, and at each start in it: suspend MG4Dash's radio bridge(s) and switch legacy Radio Dash off. */
     fun maintenanceOn(context: Context) {
-        if (!app.mg4dash.BuildConfig.MOCK) switchOff(context)
+        if (!app.mg4dash.BuildConfig.MOCK) {
+            app.mg4dash.radio.bridge.BridgeInstall.suspendForMaintenance(context)
+            switchOff(context)
+        }
     }
 
     internal fun switchOff(context: Context) {

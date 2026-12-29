@@ -375,11 +375,10 @@ class SettingsActivity : AppCompatActivity() {
             R.string.dock_energy to prefs::energyLayout, R.string.dock_vehicle to prefs::vehicleLayout).forEach { (name, choice) ->
             dropdown(pages, getString(name), layouts, { choice.get() }) { choice.set(it) }
         }
-        if (app.mg4dash.system.RadioDashUpdater.installed(this))
-            dropdown(pages, getString(R.string.st_layout_radio), layouts, { prefs.radioLayout }) {
-                prefs.radioLayout = it
-                app.mg4dash.ui.Themes.publish(this)
-            }
+        dropdown(pages, getString(R.string.st_layout_radio), layouts, { prefs.radioLayout }) {
+            prefs.radioLayout = it
+            app.mg4dash.ui.Themes.publish(this)
+        }
 
         // Menu bar: at the bottom, or vertical on the driver's side (read from the car), left or right (#75)
         val barP = panel(tab.right, getString(R.string.st_bar_section))
@@ -568,7 +567,7 @@ class SettingsActivity : AppCompatActivity() {
             val models = app.mg4dash.energy.BatteryCapacity.MODELS.map { it.first }
             getString(R.string.sm_battery, (prefs.batteryModel.takeIf { it in models } ?: models.first()).toString(), onOff(app.mg4dash.system.TrueSocStore.on))
         }) { cards.battery(this) { refreshSummaries() } }
-        door(services, R.drawable.ic_music, getString(R.string.st_media_radio), {
+        door(services, R.drawable.ic_music, getString(R.string.st_media), {
             getString(R.string.sm_media, small(cards.sourceLabels(this).let { it[prefs.startSource.coerceIn(it.indices)] }),
                 small(cards.playbackLabels(this).let { it[prefs.startPlayback.coerceIn(it.indices)] }))
         }) { cards.media(this, closed = closed) }
@@ -671,12 +670,11 @@ class SettingsActivity : AppCompatActivity() {
         val upd = panel(tab.right, getString(R.string.st_update))
         var refreshUpdateAll: () -> Unit = {}
         val dashEntry = dashUpdate(upd) { refreshUpdateAll() }
-        val radioEntry = radioDashUpdate(upd) { refreshUpdateAll() }
         val linkEntry = airlinkUpdate(upd) { refreshUpdateAll() }
-        val entries = listOfNotNull(dashEntry, radioEntry, linkEntry)
+        val entries = listOfNotNull(dashEntry, linkEntry)
         val engineShown = webEngine(upd)
         if (engineShown) tab.advancedLast(upd)
-        explain(upd, R.string.st_update, getString(R.string.st_upd_note, app.mg4dash.system.RadioDashUpdater.TESTED_ON) +
+        explain(upd, R.string.st_update, getString(R.string.st_upd_note, "SWI69, SWI68, SWI133, SWI165 R11") +
             (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
         val allState = text(upd, "", R.color.text_title).apply { visibility = View.GONE }
         val checkBtn = button(getString(R.string.st_check_updates)) { entries.forEach { it.check() } }.apply {
@@ -717,7 +715,6 @@ class SettingsActivity : AppCompatActivity() {
                     try {
                         for (c in list) {
                             val rel = c.release ?: when (c.target) {
-                                app.mg4dash.system.UpdateAll.Target.RADIO -> app.mg4dash.system.RadioDashUpdater.latest(prefs.updateBeta, U.CACHE_MS)
                                 app.mg4dash.system.UpdateAll.Target.LINK -> A.latest(prefs.updateBeta, U.CACHE_MS)
                                 app.mg4dash.system.UpdateAll.Target.DASH -> U.latest(prefs.updateBeta, maxAgeMs = U.CACHE_MS)
                             } ?: throw IllegalStateException("missing release for ${c.name}")
@@ -903,8 +900,6 @@ class SettingsActivity : AppCompatActivity() {
         dataListener?.let { DataUsage.unlisten(it) }
         airlinkListener?.let { if (app.mg4dash.system.AirlinkUpdater.listener === it) app.mg4dash.system.AirlinkUpdater.listener = null }
         airlinkListener = null
-        radioDashListener?.let { if (app.mg4dash.system.RadioDashUpdater.listener === it) app.mg4dash.system.RadioDashUpdater.listener = null }
-        radioDashListener = null
         super.onDestroy()
     }
 
@@ -919,7 +914,6 @@ class SettingsActivity : AppCompatActivity() {
     private var builtDockLongPress = true
     private var builtConnections = false
     @Volatile internal var airlinkListener: ((Boolean) -> Unit)? = null
-    @Volatile internal var radioDashListener: ((Boolean) -> Unit)? = null
     private val themeHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val themeWatch = object : Runnable {
         override fun run() {

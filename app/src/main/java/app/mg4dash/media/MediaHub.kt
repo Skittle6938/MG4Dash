@@ -136,6 +136,14 @@ object MediaHub {
         startSequence()
         watchProjection(context.applicationContext)
         watchAudioSource(context)
+        // Observe integrated RadioEngine state in real time (RDS, DLS, artwork, play/pause)
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+            app.mg4dash.radio.RadioEngine.state.collect {
+                if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                    if (radioShown) publishRadio() else reevaluate()
+                }
+            }
+        }
         reevaluate()
         // Safety net: regular reread of the player (title, cover, state), in case a
         // radio callback gets lost (radio service restarted, session replaced).
@@ -782,7 +790,7 @@ object MediaHub {
     /** The source shown really plays (its player's state, not the one shown for a moment after a command). */
     private fun realPlaying(): Boolean = when {
         usbShown -> SaicMedia.last?.playing == true
-        radioShown -> SaicRadio.last?.playing == true
+        radioShown -> if (app.mg4dash.radio.RadioEngine.isTunerActive()) app.mg4dash.radio.RadioEngine.state.value.playing else SaicRadio.last?.playing == true
         else -> current?.let { isPlaying(it) } == true
     }
 
@@ -888,8 +896,12 @@ object MediaHub {
                 return
             }
             PlayRoute.SAIC_RADIO -> {
-                Log.i(TAG, "$why: ${if (want) "play" else "pause"} on ${pkg ?: _now.value.packageName} (SAIC radio)")
-                radioCommand { if (want) SaicRadio.play() else SaicRadio.pause() }
+                Log.i(TAG, "$why: ${if (want) "play" else "pause"} on ${pkg ?: _now.value.packageName} (SAIC/integrated radio)")
+                if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                    if (want) app.mg4dash.radio.RadioEngine.play() else app.mg4dash.radio.RadioEngine.pause()
+                } else {
+                    radioCommand { if (want) SaicRadio.play() else SaicRadio.pause() }
+                }
                 return
             }
             PlayRoute.SAIC_USB -> {
@@ -1200,7 +1212,9 @@ object MediaHub {
     /** Shown source, Android Auto mapped to its player, the radio to its band if DAB and FM are separate. */
     fun currentSource(): String? {
         val pkg = if (radioShown) RADIO else if (usbShown) USB else current?.packageName?.let { if (isAndroidAuto(it)) AA_MBS else it }
-        return if (pkg == RADIO && radioBandsSplit()) bandTarget ?: currentBandSource() ?: RADIO_DAB else pkg
+        return if (pkg == RADIO && radioBandsSplit()) {
+            bandTarget ?: currentBandSource() ?: if (app.mg4dash.radio.RadioEngine.hasDabModule()) RADIO_DAB else RADIO_FM
+        } else pkg
     }
 
     // ── Radio Dash: DAB and FM (and AM), home sources (swipe and menu) of one app ──
@@ -1214,40 +1228,50 @@ object MediaHub {
     private const val BAND_RETRY_MS = 800L
     /** Radio Dash's requests, every [BAND_RETRY_MS]: about 6 s, the radio starting after another source can take that long. */
     private const val DIRECT_BAND_TRIES = 8
-    /** Radio Dash is the radio: read once, and again after an install from MG4Dash ([radioDashUpdated]). */
+    /** Integrated radio is active when a radio bridge is installed and RadioEngine owns the tuner. */
     private val radioDashInstalled: Boolean
-        get() = radioDashSeen ?: appContext?.let { app.mg4dash.system.RadioDashUpdater.installed(it).also { v -> radioDashSeen = v } } ?: false
-    @Volatile private var radioDashSeen: Boolean? = null
+        get() = app.mg4dash.radio.RadioEngine.isTunerActive()
 
-    /** Radio Dash just installed or updated from MG4Dash: looked for again, and its session linked as at start-up. */
+    /** Legacy hook kept as a no-op refresh for integrated radio. */
     fun radioDashUpdated() {
         if (appContext == null) return
-        radioDashSeen = null; radioDashCheckedAt = 0L
-        main.post { reconnectBrowser(RADIO, "Radio Dash installed"); reevaluate() }
+        main.post { reevaluate() }
     }
     /** Wanted band, until the radio gets there. */
     @Volatile private var bandTarget: String? = null
     @Volatile private var sourceRequest = 0L
 
-    private fun radioBandsSplit() = radioDashInstalled && prefs()?.radioDashBands == true
-    /** AM asked for, on a car whose radio may have it: where its option is shown. */
-    private fun radioAmOn() = prefs()?.radioDashAm == true && app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9
+    private fun radioBandsSplit(): Boolean =
+        radioDashInstalled && prefs()?.radioDashBands == true &&
+            radioBands(radioAmOn(), dab = app.mg4dash.radio.RadioEngine.hasDabModule()).size > 1
+    /** AM asked for, on a car whose radio may have it (aligned with RadioEngine.availableBands). */
+    private fun radioAmOn() = prefs()?.radioDashAm == true &&
+        (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.A9 ||
+            (radioDashInstalled && !app.mg4dash.radio.RadioEngine.hasDabModule()))
 
     /**
      * Old firmware with Radio Dash shown: its launcher only knows its own radio and does not pass it
      * the wheel buttons, MG4Dash does it. On SWI69, the stock launcher already does.
      */
-    fun radioDashNeedsWheelKeys(): Boolean =
-        app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY && radioDashInstalled && current?.packageName == RADIO
+    fun radioDashNeedsWheelKeys(): Boolean {
+        if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.LEGACY) return false
+        if (!radioDashInstalled || !(current?.packageName == RADIO || radioShown)) return false
+        val radioPlaying = app.mg4dash.radio.RadioEngine.isTunerActive() && app.mg4dash.radio.RadioEngine.state.value.playing
+        // Let JOY_OK reach wheelPlayPressed() on first boot when Android Auto is in front while radio is paused.
+        if (!radioPlaying && (sourcePkg == AA_MBS || aaTopScreen(appContext))) return false
+        return true
+    }
 
     /** Sources offered by swipe and menu: those available, the radio split into its bands. */
     fun menuSources(): List<String> {
-        val radio = if (radioBandsSplit()) radioBands(radioAmOn()) else listOf(RADIO)
+        val bands = radioBands(radioAmOn(), dab = !radioDashInstalled || app.mg4dash.radio.RadioEngine.hasDabModule())
+        val radio = if (radioBandsSplit()) bands else listOf(RADIO)
         return availableSources().flatMap { if (it == RADIO) radio else listOf(it) }
     }
 
-    /** DAB and FM; AM with its option on (MG4Radio #33: missing from the menu). */
-    internal fun radioBands(am: Boolean): List<String> = listOfNotNull(RADIO_DAB, RADIO_FM, RADIO_AM.takeIf { am })
+    /** DAB (when tuner supports it) and FM; AM with its option on (MG4Radio #33: missing from the menu). */
+    internal fun radioBands(am: Boolean, dab: Boolean = true): List<String> =
+        listOfNotNull(RADIO_DAB.takeIf { dab }, RADIO_FM, RADIO_AM.takeIf { am })
     /** [source]'s band as Radio Dash names it, null: not a band. */
     internal fun bandName(source: String): String? = when (source) { RADIO_DAB -> "DAB"; RADIO_FM -> "FM"; RADIO_AM -> "AM"; else -> null }
 
@@ -1259,7 +1283,14 @@ object MediaHub {
         else -> null
     }
 
-    private fun currentBandSource(): String? {
+    internal fun currentBandSource(): String? {
+        if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+            return when (app.mg4dash.radio.RadioEngine.state.value.band) {
+                app.mg4dash.radio.model.RadioBands.DAB -> RADIO_DAB
+                app.mg4dash.radio.model.RadioBands.AM -> RADIO_AM
+                else -> RADIO_FM
+            }
+        }
         val md = browserControllers[RADIO]?.metadata ?: return null
         return radioBandOf(md.getString(MediaMetadata.METADATA_KEY_AUTHOR), md.getString(MediaMetadata.METADATA_KEY_TITLE))
     }
@@ -1324,6 +1355,21 @@ object MediaHub {
         val request = ++sourceRequest
         userAction("source $next")
         if (bandName(next) != null) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                val targetBand = when (next) {
+                    RADIO_DAB -> app.mg4dash.radio.model.RadioBands.DAB
+                    RADIO_AM -> app.mg4dash.radio.model.RadioBands.AM
+                    else -> app.mg4dash.radio.model.RadioBands.FM
+                }
+                bandTarget = null
+                switchSource(RADIO, play = false, request = request, startIntegratedRadio = false)
+                app.mg4dash.radio.RadioEngine.setBand(targetBand)
+                if (play && !app.mg4dash.radio.RadioEngine.state.value.playing) {
+                    app.mg4dash.radio.RadioEngine.play()
+                }
+                reevaluate()
+                return
+            }
             bandTarget = next
             // Indicator right away, without waiting for the radio to confirm the band
             publish()
@@ -1336,7 +1382,7 @@ object MediaHub {
         switchSource(next, play, request)
     }
 
-    private fun switchSource(next: String, play: Boolean, request: Long) {
+    private fun switchSource(next: String, play: Boolean, request: Long, startIntegratedRadio: Boolean = true) {
         Log.i(TAG, "source picked: $next")
         userPick = next; userPickAt = android.os.SystemClock.uptimeMillis(); userPickRetried = false
         fixedLost(null, null)
@@ -1368,7 +1414,7 @@ object MediaHub {
         }
         if (next == "com.android.bluetooth") appContext?.let { app.mg4dash.system.BtAudio.connectMusic(it) }
         // Other app (DiAuto…): no car source command, start its player directly
-        val carSource = activateSource(next)
+        val carSource = activateSource(next, play && startIntegratedRadio)
         // The radio does not always lose the sound to the app (DiAuto does not ask for it): pause
         if (!carSource && (radioShown || sourcePkg == RADIO)) pauseRadio()
         if (play) main.postDelayed({
@@ -1455,6 +1501,7 @@ object MediaHub {
                             pkg == "com.saicmotor.service.media" && type == 6 -> USB
                             pkg == "com.allgo.app.androidauto" -> AA_MBS.also { carPlay = false }
                             pkg == "com.allgo.carplay.service" -> AA_MBS.also { carPlay = true }
+                            pkg == appContext?.packageName && type in 1..3 -> RADIO
                             pkg == SaicRadio.HMI_PKG || pkg == "com.saicmotor.service.radio" -> RADIO
                             else -> pkg
                         }
@@ -1694,7 +1741,9 @@ object MediaHub {
         if (seq?.done == false) main.post { prefs()?.let { recordPlayback(it) }; seqStep() }
         val active = try { manager?.getActiveSessions(null).orEmpty() } catch (_: SecurityException) { emptyList() }
         // No more phone projecting: the CarPlay / Android Auto player is no longer offered (#36)
-        val candidates = (active + browserControllers.values).filter { !gone(it.packageName) }
+        // Also ignore our own RadioMediaBrowserService session (handled directly via RadioEngine).
+        val selfPkg = appContext?.packageName
+        val candidates = (active + browserControllers.values).filter { it.packageName != selfPkg && !gone(it.packageName) }
         lastCandidates = candidates
         candidates.forEach { c ->
             if (watched.add(c.sessionToken)) c.registerCallback(callback, main)
@@ -1707,14 +1756,16 @@ object MediaHub {
         val nowUp = android.os.SystemClock.uptimeMillis()
         val held = (wheel.recent(nowUp, 1_000) ?: wheelBack?.takeIf { nowUp - wheelBackAt < 1_000 })
             ?.takeIf { pkg -> candidates.any { it.packageName == pkg } || browserControllers[pkg] != null }
-        // Old SDK radio: no controller, it is shown from the car's source, the
-        // choice on the card, or because it plays while no other player does.
-        val showRadio = held == null && legacyRadio && SaicRadio.ready && when (pinnedPkg) {
+        // Integrated RadioEngine (both A9 and _P) or legacy old-SDK radio
+        val integratedRadio = app.mg4dash.radio.RadioEngine.isTunerActive()
+        val radioAvailable = integratedRadio || (legacyRadio && SaicRadio.ready)
+        val radioPlayingNow = if (integratedRadio) app.mg4dash.radio.RadioEngine.state.value.playing else SaicRadio.last?.playing == true
+        val showRadio = held == null && radioAvailable && when (pinnedPkg) {
             RADIO -> true
-            null -> source == RADIO || (source == null && playing == null && SaicRadio.last?.playing == true)
+            null -> source == RADIO || (source == null && playing == null && radioPlayingNow)
             else -> false
         }
-        if (showRadio != radioShown) Log.i(TAG, "player shown: ${if (showRadio) "radio (SAIC service)" else "media session"}")
+        if (showRadio != radioShown) Log.i(TAG, "player shown: ${if (showRadio) (if (integratedRadio) "radio (integrated)" else "radio (SAIC service)") else "media session"}")
         radioShown = showRadio
         // Old SDK USB (#80): no controller either, shown from the same signals as the radio
         val showUsb = held == null && !showRadio && serviceMedia && SaicMedia.ready && USB in availableSources() && when (pinnedPkg) {
@@ -2121,19 +2172,8 @@ object MediaHub {
      * another app, with a standard playback service: it then goes through the SWI69 path.
      */
     private val legacyRadio: Boolean
-        get() {
-            if (app.mg4dash.system.Firmware.family != app.mg4dash.system.Firmware.Family.LEGACY) return false
-            val ctx = appContext ?: return false
-            // Read again every minute: Radio Dash may be installed while MG4Dash runs (#99)
-            val now = android.os.SystemClock.uptimeMillis()
-            if (now - radioDashCheckedAt > 60_000L || radioDashCheckedAt == 0L) {
-                radioDashCheckedAt = now
-                radioDash = app.mg4dash.system.RadioDashUpdater.installed(ctx)
-            }
-            return !radioDash
-        }
-    @Volatile private var radioDash = false
-    @Volatile private var radioDashCheckedAt = 0L
+        get() = app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.LEGACY &&
+            !app.mg4dash.radio.RadioEngine.isTunerActive()
     @Volatile private var radioShown = false
     @Volatile private var usbShown = false
     private const val USB = "com.saicmotor.media"
@@ -2163,6 +2203,32 @@ object MediaHub {
     }
 
     private fun publishRadio() {
+        if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+            val s = app.mg4dash.radio.RadioEngine.state.value
+            val freq = if (s.isAnalog && s.frequencyKhz > 0) "${app.mg4dash.radio.core.Names.frequency(s.frequencyKhz, s.band == app.mg4dash.radio.model.RadioBands.AM)} ${app.mg4dash.radio.core.Names.unit(s.band == app.mg4dash.radio.model.RadioBands.AM)}" else s.channelLabel
+            val src = when (s.band) {
+                app.mg4dash.radio.model.RadioBands.DAB -> "RADIO DAB"
+                app.mg4dash.radio.model.RadioBands.AM -> "RADIO AM"
+                else -> "RADIO FM"
+            }
+            val hasName = s.stationName.isNotBlank()
+            _now.value = NowPlaying(
+                available = true,
+                packageName = RADIO,
+                source = src,
+                title = if (hasName) s.displayName else freq,
+                artist = if (hasName) freq else "",
+                album = if (s.band == app.mg4dash.radio.model.RadioBands.DAB) s.ensembleName else "",
+                art = s.art,
+                playing = s.playing,
+                analog = s.isAnalog,
+                radioText = s.radioText,
+                androidAuto = androidAutoAvailable(),
+                androidAutoSpeaking = androidAutoSpeaking,
+                artLogo = s.artIsLogo,
+            )
+            return
+        }
         val st = SaicRadio.last
         val freq = st?.let { SaicRadio.frequencyLabel(it) }.orEmpty()
         val name = st?.name?.takeIf { it.isNotBlank() } ?: st?.takeIf { it.band == SaicRadio.BAND_FM }?.let { rdsNameFor(it.frequencyKhz) }.orEmpty()
@@ -2281,8 +2347,13 @@ object MediaHub {
         appContext?.let { app.mg4dash.car.CarMediaMute.unmute(it, why) }
     }
 
-    /** Pauses the radio: through its session, otherwise through its service. */
+    /** Pauses the radio: through RadioEngine when active, otherwise session or legacy service. */
     private fun pauseRadio() {
+        if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+            Log.i(TAG, "pausing integrated radio")
+            app.mg4dash.radio.RadioEngine.pause()
+            return
+        }
         val rc = browserControllers[RADIO] ?: lastCandidates.firstOrNull { it.packageName == RADIO }
         Log.i(TAG, "pausing the radio")
         if (rc != null) rc.transportControls.pause() else radioCommand { SaicRadio.pause() }
@@ -2347,7 +2418,16 @@ object MediaHub {
 
     private fun playPauseRaw() {
         if (usbShown) { val playing = SaicMedia.last?.playing == true; usbCommand { if (playing) SaicMedia.usbPause() else SaicMedia.usbPlay() }; return }
-        if (radioShown) { val playing = SaicRadio.last?.playing == true; radioCommand { if (playing) SaicRadio.pause() else SaicRadio.play() }; return }
+        if (radioShown) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                app.mg4dash.radio.RadioEngine.togglePlayPause()
+                publishRadio()
+            } else {
+                val playing = SaicRadio.last?.playing == true
+                radioCommand { if (playing) SaicRadio.pause() else SaicRadio.play() }
+            }
+            return
+        }
         val c = current ?: return
         val playing = isPlaying(c)
         // The car is on another source (e.g. FM): a "play" sent to Bluetooth or
@@ -2404,20 +2484,38 @@ object MediaHub {
     ): Boolean = !carPlay && !radioShown && !usbShown && isAndroidAuto(pkg) && !playing &&
         (sourcePkg != AA_MBS || !aaEverPlayed)
 
+    private fun aaTopScreen(context: Context?): Boolean = try {
+        @Suppress("DEPRECATION")
+        val top = (context?.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+            ?.getRunningTasks(1)?.firstOrNull()?.topActivity?.packageName
+        top != null && isAndroidAuto(top)
+    } catch (_: Throwable) { false }
+
     fun wheelPlayPressed() {
         if (BuildConfig.MOCK) return
         userAction("wheel play")
-        val c = current ?: return
-        if (c.packageName == RADIO) return
-        if (shouldRelayWheelPlayToAa(c.packageName, carPlay, radioShown, usbShown, isPlaying(c), sourcePkg, aaMediaAt != null)) {
-            Log.i(TAG, "wheel play: relaying play to Android Auto (${c.packageName})")
+        val c = current
+        val aaCtrl = c?.takeIf { isAndroidAuto(it.packageName) }
+            ?: (browserControllers[AA_MBS] ?: lastCandidates.firstOrNull { isAndroidAuto(it.packageName) })
+        val radioPlaying = app.mg4dash.radio.RadioEngine.isTunerActive() && app.mg4dash.radio.RadioEngine.state.value.playing
+        val aaInFront = !radioPlaying && aaCtrl != null && (sourcePkg == AA_MBS || aaTopScreen(appContext))
+        val target = if (c == null || c.packageName == RADIO) {
+            if (aaInFront) aaCtrl else return
+        } else c
+        val effectiveRadioShown = radioShown && !aaInFront
+        if (shouldRelayWheelPlayToAa(target.packageName, carPlay, effectiveRadioShown, usbShown, isPlaying(target), sourcePkg, aaMediaAt != null)) {
+            Log.i(TAG, "wheel play: relaying play to Android Auto (${target.packageName})")
             val hadService = aaService != null
-            aaControl(c, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
+            aaControl(target, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
             if (!hadService) {
                 main.postDelayed({
-                    val cur = current ?: return@postDelayed
+                    val cur = current?.takeIf { isAndroidAuto(it.packageName) }
+                        ?: (browserControllers[AA_MBS] ?: lastCandidates.firstOrNull { isAndroidAuto(it.packageName) })
+                        ?: return@postDelayed
+                    val stillRadioPlaying = app.mg4dash.radio.RadioEngine.isTunerActive() && app.mg4dash.radio.RadioEngine.state.value.playing
+                    val stillAaInFront = !stillRadioPlaying && (sourcePkg == AA_MBS || aaTopScreen(appContext))
                     if (aaService != null &&
-                        shouldRelayWheelPlayToAa(cur.packageName, carPlay, radioShown, usbShown, isPlaying(cur), sourcePkg, aaMediaAt != null)
+                        shouldRelayWheelPlayToAa(cur.packageName, carPlay, radioShown && !stillAaInFront, usbShown, isPlaying(cur), sourcePkg, aaMediaAt != null)
                     ) {
                         Log.i(TAG, "wheel play: retrying play to Android Auto after service bind (${cur.packageName})")
                         aaControl(cur, AA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY)
@@ -2426,6 +2524,7 @@ object MediaHub {
             }
             return
         }
+        if (c == null || c.packageName == RADIO) return
         if (c.packageName !in CAR_SOURCES) return
         if (playingAt.containsKey(c.packageName) || isPlaying(c)) return
         retryPlayIfSilent(c.packageName)
@@ -2433,7 +2532,11 @@ object MediaHub {
 
     fun next() {
         userAction("next")
-        if (radioShown) { radioCommand { SaicRadio.next() }; return }
+        if (radioShown) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) { app.mg4dash.radio.RadioEngine.nextStation(); publishRadio() }
+            else radioCommand { SaicRadio.next() }
+            return
+        }
         if (usbShown) { usbCommand { SaicMedia.usbNext() }; return }
         val c = current ?: return
         if (isAndroidAuto(c.packageName)) { aaControl(c, AA_NEXT, KeyEvent.KEYCODE_MEDIA_NEXT); watchCarPlaySkip("next") } else c.transportControls.skipToNext()
@@ -2441,7 +2544,11 @@ object MediaHub {
 
     fun previous() {
         userAction("previous")
-        if (radioShown) { radioCommand { SaicRadio.previous() }; return }
+        if (radioShown) {
+            if (app.mg4dash.radio.RadioEngine.isTunerActive()) { app.mg4dash.radio.RadioEngine.previousStation(); publishRadio() }
+            else radioCommand { SaicRadio.previous() }
+            return
+        }
         if (usbShown) { usbCommand { SaicMedia.usbPrevious() }; return }
         val c = current ?: return
         if (isAndroidAuto(c.packageName)) { aaControl(c, AA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_PREVIOUS); watchCarPlaySkip("previous") } else c.transportControls.skipToPrevious()
@@ -2686,9 +2793,11 @@ object MediaHub {
         playing == true && wasPlaying != true && carPlay && pinned != USB && source != USB && (pinned == AA_MBS || source == AA_MBS)
 
     /** The radio really plays (its player's state); false when unknown. */
-    private fun radioPlaying(): Boolean =
-        if (legacyRadio) SaicRadio.last?.playing == true
-        else (browserControllers[RADIO] ?: lastCandidates.firstOrNull { it.packageName == RADIO })?.let { isPlaying(it) } == true
+    private fun radioPlaying(): Boolean = when {
+        app.mg4dash.radio.RadioEngine.isTunerActive() -> app.mg4dash.radio.RadioEngine.state.value.playing
+        legacyRadio -> SaicRadio.last?.playing == true
+        else -> (browserControllers[RADIO] ?: lastCandidates.firstOrNull { it.packageName == RADIO })?.let { isPlaying(it) } == true
+    }
 
     /** The #99 rescue, once: CarPlay has not the sound, it came from the radio and the radio really still plays. */
     internal fun handoverRetry(taken: Boolean, fromRadio: Boolean, radioPlaying: Boolean, attempt: Int) = !taken && fromRadio && radioPlaying && attempt == 0
@@ -2772,7 +2881,9 @@ object MediaHub {
         object Nothing : Tap()
     }
 
-    fun tapTarget(): Tap = tapTarget(radioShown, usbShown, current?.packageName, ownerComponent())
+    fun tapTarget(): Tap =
+        if (app.mg4dash.radio.RadioEngine.isTunerActive() && radioShown) Tap.Radio
+        else tapTarget(radioShown, usbShown, current?.packageName, ownerComponent())
 
     internal fun tapTarget(radio: Boolean, usb: Boolean, pkg: String?, owner: ComponentName?): Tap = when {
         radio -> owner?.let { Tap.Open(it) } ?: Tap.Radio
@@ -2805,7 +2916,7 @@ object MediaHub {
      * or radio app. Launcher types: USB = 0, Bluetooth = 2; the radio resumes its band.
      * The media app starts playback of the chosen source itself.
      */
-    private fun activateSource(pkg: String): Boolean {
+    private fun activateSource(pkg: String, playIntegratedRadio: Boolean = true): Boolean {
         val ctx = appContext ?: return false
         if (serviceMedia && pkg != USB && SaicMedia.last?.playing == true) {
             Log.i(TAG, "USB paused before switching to $pkg")
@@ -2818,6 +2929,16 @@ object MediaHub {
         if (aa != null && pauseAaBeforeSwitch(pkg, aaPlaying = true, carPlay)) {
             Log.i(TAG, "Android Auto paused before switching to $pkg")
             aaControl(aa, AA_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE)
+        }
+        if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+            if (pkg == RADIO) {
+                if (playIntegratedRadio) app.mg4dash.radio.RadioEngine.play()
+                return true
+            }
+            if (app.mg4dash.radio.RadioEngine.state.value.playing) {
+                Log.i(TAG, "integrated radio paused before switching to $pkg")
+                app.mg4dash.radio.RadioEngine.pause()
+            }
         }
         if (pkg == RADIO && legacyRadio) { radioCommand { SaicRadio.play() }; return true }
         // SWI68 (issue #19): command 0x8001 does not change the source and the radio continued

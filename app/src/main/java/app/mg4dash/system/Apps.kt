@@ -49,6 +49,23 @@ object Apps {
         }
     }
 
+    /** Opens the factory SAIC radio app: `_P` (`com.saicmotor.hmi.radio`) when installed, else A9 (`com.saicmotor.radio`). */
+    fun openStockRadio(context: Context): Boolean {
+        val hmi = context.packageManager.getLaunchIntentForPackage("com.saicmotor.hmi.radio")
+        if (hmi != null) {
+            openedAt = android.os.SystemClock.elapsedRealtime()
+            CallScreenGuard.openedOnPurpose("com.saicmotor.hmi.radio")
+            return try {
+                context.startActivity(hmi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+                Log.i(TAG, "opening stock _P radio (com.saicmotor.hmi.radio)")
+                true
+            } catch (_: Throwable) {
+                open(context, RADIO, "Radio")
+            }
+        }
+        return open(context, RADIO, "Radio")
+    }
+
     /** The app exists on this firmware (known activity, package launcher or similar name): otherwise its button is hidden. */
     /** The first of [components] installed on this car (A9 or old SDK names, #116), else the first one. */
     fun stock(context: Context, vararg components: ComponentName): ComponentName =
@@ -68,6 +85,7 @@ object Apps {
         // Old firmwares (SWI68/165/133): stock climate in com.saicmotor.hmi.hvac (issue #30)
         "com.saicmotor.hvac" to listOf("hmi.hvac", "hvac", "climate", "aircondition"),
         "com.saicmotor.settings" to listOf("hmi.settings", "systemsetting", "settings"),
+        "com.saicmotor.radio" to listOf("com.saicmotor.hmi.radio", "hmi.radio"),
     )
 
     private fun searchLauncher(context: Context, pkg: String): Intent? {

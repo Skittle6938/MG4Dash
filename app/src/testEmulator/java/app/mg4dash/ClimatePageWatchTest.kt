@@ -208,4 +208,17 @@ class ClimatePageWatchTest {
         }
         assertEquals(0, dumps.get())
     }
+
+    @Test fun dialogFocusTrackingDoesNotClobberActiveDialog() {
+        val main = Robolectric.buildActivity(MainActivity::class.java).create().get()
+        val dlg = android.app.AlertDialog.Builder(main).setMessage("Radio").create()
+        app.mg4dash.ui.Dialogs.show(dlg)
+        CarBridge.onAppFocusChanged(main, true)
+        CarBridge.onWindowFocusChanged(dlg, true)
+        CarBridge.onAppFocusChanged(main, false)
+        assertTrue("late activity focus loss must not clear focused dialog", CarBridge.appWindowFocused())
+        CarBridge.onWindowFocusChanged(dlg, false)
+        assertFalse(CarBridge.appWindowFocused())
+        dlg.dismiss()
+    }
 }

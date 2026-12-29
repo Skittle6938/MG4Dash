@@ -1100,28 +1100,75 @@ public class RescueService extends Service {
 
     /** Radio Dash's bridge and its shortcut, under the names of the car's radio: their versionName (MG4Radio, bridge/). */
     static final String BRIDGE_PREFIX = "radiodash-";
+    /** Integrated MG4Dash A9 radio bridge versionName prefix (com.saicmotor.radio). */
+    static final String A9_BRIDGE_PREFIX = "mg4dash-radio-bridge-";
     /** Radio Dash absent for a moment while it is updated: looked for again after this before anything is removed. */
     static final long BRIDGE_RECHECK_MS = 20_000;
 
+    /** Integrated MG4Dash _P bridge versions start here (v1..v3 belonged to standalone MG4Radio). */
+    static final int P_DASH_BRIDGE_MIN_VER = 4;
+
     /**
-     * Radio Dash gone while its bridge still stands in for the car's radio: both updates removed, the car's own radio comes
-     * back. Never with Radio Dash there, switched off included, whatever becomes of MG4Dash.
+     * MG4Dash / Radio Dash gone while a bridge still stands in for the car's radio: remove the bridge updates so
+     * the car's own radio comes back.
+     * - A9 bridge (`mg4dash-radio-bridge-*`): removed when `app.mg4dash` is gone.
+     * - _P bridge v4+ (`radiodash-bridge-4+`, `radiodash-shortcut-4+`): removed when `app.mg4dash` is gone.
+     * - Legacy _P bridge v1..v3: removed only when both `app.mg4dash` AND `com.saicmotor.radio` are gone.
      */
     void orphanBridge(PackageManager pm) throws InterruptedException {
-        if (installed(pm, RADIO_DASH) || (!bridge(pm, STOCK_RADIO_SERVICE) && !bridge(pm, STOCK_RADIO))) return;
+        boolean dashGone = !installed(pm, "app.mg4dash");
+        boolean radioGone = !installed(pm, RADIO_DASH);
+        boolean hasA9Bridge = bridgeWith(pm, RADIO_DASH, A9_BRIDGE_PREFIX);
+        boolean hasPBridge = bridge(pm, STOCK_RADIO_SERVICE) || bridge(pm, STOCK_RADIO);
+        boolean hasDashPBridge = isDashPBridge(pm, STOCK_RADIO_SERVICE) || isDashPBridge(pm, STOCK_RADIO);
+        boolean needRecheck = (hasA9Bridge && dashGone)
+                || (hasDashPBridge && dashGone)
+                || (hasPBridge && !hasDashPBridge && radioGone);
+        if (!needRecheck) return;
+
         pause(BRIDGE_RECHECK_MS);
-        if (installed(pm, RADIO_DASH)) return;
-        for (String pkg : new String[]{STOCK_RADIO_SERVICE, STOCK_RADIO}) if (bridge(pm, pkg)) {
-            Log.w(TAG, "Radio Dash gone, " + pkg + " is still its bridge: the car's own radio put back");
-            try { removeUpdate(pkg); } catch (Exception e) { Log.w(TAG, "removing the bridge " + pkg + ": " + e.getMessage()); }
+        dashGone = !installed(pm, "app.mg4dash");
+        radioGone = !installed(pm, RADIO_DASH);
+
+        if (dashGone && bridgeWith(pm, RADIO_DASH, A9_BRIDGE_PREFIX)) {
+            Log.w(TAG, "MG4Dash gone, " + RADIO_DASH + " is still its A9 bridge: the car's own radio put back");
+            try { removeUpdate(RADIO_DASH); } catch (Exception e) { Log.w(TAG, "removing A9 bridge: " + e.getMessage()); }
+        }
+        for (String pkg : new String[]{STOCK_RADIO_SERVICE, STOCK_RADIO}) {
+            if (!bridge(pm, pkg)) continue;
+            boolean remove = isDashPBridge(pm, pkg) ? dashGone : radioGone;
+            if (remove) {
+                Log.w(TAG, "MG4Dash/Radio Dash gone, " + pkg + " is still a bridge: the car's own radio put back");
+                try { removeUpdate(pkg); } catch (Exception e) { Log.w(TAG, "removing the bridge " + pkg + ": " + e.getMessage()); }
+            }
         }
     }
 
-    private static boolean bridge(PackageManager pm, String pkg) {
+    private static boolean isDashPBridge(PackageManager pm, String pkg) {
+        String v = versionNameOf(pm, pkg);
+        if (v == null || !v.startsWith(BRIDGE_PREFIX)) return false;
+        int dash = v.lastIndexOf('-');
+        if (dash < 0 || dash + 1 >= v.length()) return false;
         try {
-            String v = pm.getPackageInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS).versionName;
-            return v != null && v.startsWith(BRIDGE_PREFIX);
-        } catch (PackageManager.NameNotFoundException e) { return false; }
+            return Integer.parseInt(v.substring(dash + 1).trim()) >= P_DASH_BRIDGE_MIN_VER;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static String versionNameOf(PackageManager pm, String pkg) {
+        try {
+            return pm.getPackageInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS).versionName;
+        } catch (PackageManager.NameNotFoundException e) { return null; }
+    }
+
+    private static boolean bridge(PackageManager pm, String pkg) {
+        return bridgeWith(pm, pkg, BRIDGE_PREFIX);
+    }
+
+    private static boolean bridgeWith(PackageManager pm, String pkg, String prefix) {
+        String v = versionNameOf(pm, pkg);
+        return v != null && v.startsWith(prefix);
     }
 
     /** Nothing waits for the answer: what is left is looked for again at the next check. [pkg]'s update removed, the car's own version back; package-private for the tests. */

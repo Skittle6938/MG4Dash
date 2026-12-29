@@ -24,7 +24,7 @@ import android.content.Context
  * says what answers.
  */
 object Firmware {
-    enum class Gen { SWI69, SWI131, SWI132, SWI173, SWI68, SWI165, SWI133, UNKNOWN }
+    enum class Gen { SWI69, SWI131, SWI132, SWI173, SWI86, SWI68, SWI165, SWI133, DBI68, UNKNOWN }
     enum class Family { A9, LEGACY, UNKNOWN }
 
     @Volatile private var cached: Gen? = null
@@ -50,16 +50,18 @@ object Firmware {
         v.startsWith("SWI133") -> Gen.SWI133
         v.startsWith("SWI132") -> Gen.SWI132   // avant SWI131 / SWI13x
         v.startsWith("SWI131") -> Gen.SWI131
+        v.startsWith("SWI86") -> Gen.SWI86
         v.startsWith("SWI68") -> Gen.SWI68
         v.startsWith("SWI69") -> Gen.SWI69
+        v.startsWith("DBI68") -> Gen.DBI68
         else -> Gen.UNKNOWN
     }
 
     val family: Family get() = familyOf(gen)
 
     internal fun familyOf(gen: Gen): Family = when (gen) {
-        Gen.SWI69, Gen.SWI131, Gen.SWI132, Gen.SWI173 -> Family.A9
-        Gen.SWI68, Gen.SWI165, Gen.SWI133 -> Family.LEGACY
+        Gen.SWI69, Gen.SWI131, Gen.SWI132, Gen.SWI173, Gen.SWI86 -> Family.A9
+        Gen.SWI68, Gen.SWI165, Gen.SWI133, Gen.DBI68 -> Family.LEGACY
         Gen.UNKNOWN -> Family.UNKNOWN
     }
 

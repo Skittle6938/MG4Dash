@@ -60,11 +60,8 @@ object UpdatePrompt {
         owner.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 val mine = try { Updater.latest(prefs.updateBeta) } catch (e: Exception) { Log.w(TAG, "periodic check: ${e.message}"); return@withContext }
-                // Radio Dash where this version is validated (#111), or already installed anyway (#110): its updates
-                val rd = offered(app.mg4dash.system.RadioDashUpdater.firmwareTested, app.mg4dash.system.RadioDashUpdater.installed(activity),
-                    { app.mg4dash.system.RadioDashUpdater.validated(it, prefs.updateBeta) }) {
-                    try { app.mg4dash.system.RadioDashUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
-                }
+                // Radio is now integrated into MG4Dash (no separate MG4Radio release check)
+                val rd: Updater.Release? = null
                 val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
                     try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
                 else null

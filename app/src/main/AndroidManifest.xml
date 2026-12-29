@@ -57,6 +57,11 @@
     <!-- Maintenance mode: a one finger touch at the very top handed back to the car's pull-down (ValetGesture) -->
     <uses-permission android:name="android.permission.INJECT_EVENTS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Integrated radio engine (car flavor, platform-signed system UID) -->
+    <uses-permission android:name="android.permission.ACCESS_BROADCAST_RADIO" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.car.permission.CAR_RADIO" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.car.permission.CAR_CONTROL_AUDIO_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.car.permission.CAR_CONTROL_AUDIO_VOLUME" tools:ignore="ProtectedPermissions" />
     <!-- Talk with MG4Dash Web, the Web app card's page (keyboard, card shown or hidden, #98) -->
     <uses-permission android:name="app.mg4dash.web.permission.TALK" />
     <!-- The system-UID car app addresses the Web companion in the current Android user. -->
@@ -274,7 +279,6 @@
         <activity android:name=".ui.ScreenOffActivity" android:exported="false"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:excludeFromRecents="true" />
         <receiver android:name=".system.Updater$Result" android:exported="false" />
-        <receiver android:name=".system.RadioDashUpdater$Result" android:exported="false" />
         <receiver android:name=".system.AirlinkUpdater$Result" android:exported="false" />
         <receiver android:name=".system.Rescue$Result" android:exported="false" />
         <receiver android:name=".system.FogOverlay$Result" android:exported="false" />
@@ -297,5 +301,24 @@
         </service>
 
         <service android:name=".memo.MemoService" android:exported="false" />
+        <service
+            android:name=".radio.RadioMediaBrowserService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".radio.bridge.RadioBridgeService"
+            android:enabled="true"
+            android:exported="true" />
+        <receiver
+            android:name=".radio.bridge.BridgeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

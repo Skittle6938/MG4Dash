@@ -153,9 +153,23 @@ class SimpleHome(private val a: AppCompatActivity) {
         info.setOnClickListener {
             if (MediaHub.openCarPlayNowPlaying() || MediaHub.openServiceMediaApp()) return@setOnClickListener
             // The simple home has no web card nor its window: nothing for the web app (#36), never the radio instead
+            val integratedRadio = app.mg4dash.radio.bridge.BridgeInstall.isIntegratedActive(a)
             when (val t = MediaHub.tapTarget()) {
-                is MediaHub.Tap.Open -> Apps.open(a, t.cn, "Media")
-                MediaHub.Tap.Radio -> Apps.open(a, Apps.RADIO, "Radio")
+                is MediaHub.Tap.Open -> {
+                    if (integratedRadio &&
+                        (t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.A9_PKG ||
+                            t.cn.packageName == app.mg4dash.radio.bridge.BridgeInstall.P_SCREEN) &&
+                        (a as? app.mg4dash.MainActivity)?.showPage(Dock.Page.RADIO) == true) {
+                        return@setOnClickListener
+                    }
+                    Apps.open(a, t.cn, "Media")
+                }
+                MediaHub.Tap.Radio -> {
+                    if (integratedRadio && (a as? app.mg4dash.MainActivity)?.showPage(Dock.Page.RADIO) == true) {
+                        return@setOnClickListener
+                    }
+                    Apps.openStockRadio(a)
+                }
                 MediaHub.Tap.Web, MediaHub.Tap.Nothing -> app.mg4dash.system.Log.i("Media", "media card touched: nothing to open for this source")
             }
         }
@@ -191,7 +205,13 @@ class SimpleHome(private val a: AppCompatActivity) {
         } else {
             mediaSource.put(m.source.ifEmpty { a.getString(R.string.title_media) } + "  ▾")
             mediaTitle.put(m.title.ifEmpty { m.source })
-            mediaArtist.put(listOf(m.artist, m.album, m.radioText).filter { it.isNotBlank() }.joinToString(" · "))
+            val isDabRadio = m.packageName == "com.saicmotor.radio" && !m.analog
+            val sub = if (isDabRadio && m.radioText.isNotBlank()) {
+                m.radioText
+            } else {
+                listOf(m.artist, m.album, m.radioText).filter { it.isNotBlank() }.joinToString(" · ")
+            }
+            mediaArtist.put(sub)
         }
         val art = m.art.takeUnless { prefs.mediaHideArt }   // the media card's option (#36)
         val isRadio = m.packageName == "com.saicmotor.radio"

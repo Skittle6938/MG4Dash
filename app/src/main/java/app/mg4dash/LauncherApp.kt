@@ -72,18 +72,6 @@ open class LauncherApp : Application() {
      * car link, the media and radio, the guidance, the location, the speed cameras, the weather, the Wi-Fi first, the
      * star key, the V2L, the brightness, the SAIC launcher link nor the boot's adb.
      */
-    /** Clears the legacy flag so Radio Dash always opens standalone after removing the integrated Radio page. */
-    private fun clearLegacyIntegratedRadioFlag() {
-        if (BuildConfig.MOCK) return
-        Thread({
-            try {
-                android.provider.Settings.Global.putString(contentResolver, "mg4dash_radio_integrated", "0")
-            } catch (e: Throwable) {
-                Log.w("App", "clearLegacyIntegratedRadioFlag: ${e.message}")
-            }
-        }, "clear-radio-flag").apply { isDaemon = true }.start()
-    }
-
     internal fun startMaintenance() {
         Log.i("App", "start ${BuildConfig.VERSION_NAME} in maintenance mode: the three-finger gesture only")
         for (step in MAINTENANCE_START) try { maintenanceStep(step) } catch (e: Throwable) { Log.e("App", "maintenance start, $step", e) }
@@ -95,10 +83,11 @@ open class LauncherApp : Application() {
         "gesture" -> { app.mg4dash.ui.ShortcutsPanel.init(this); app.mg4dash.ui.ShortcutsPanel.GlobalStrip.update(this) }
         // Audit A1: no sign of life here, no home is drawn (the rescue took it for a repaired home, SAIC home in front)
         "rescue" -> app.mg4dash.system.Rescue.start(this)
-        // Radio Dash kept off for the whole maintenance (the car switched off halfway included)
+        // Radio bridges suspended & legacy Radio Dash kept off for the whole maintenance (car switched off halfway included)
         "radio dash off" -> if (app.mg4dash.system.Maintenance.on(this)) {
-            clearLegacyIntegratedRadioFlag()
-            if (!app.mg4dash.system.Prefs(this).valetAuto) app.mg4dash.system.RadioDashGuard.maintenanceOn(this)
+            if (!app.mg4dash.system.Prefs(this).valetAuto) {
+                Thread({ app.mg4dash.system.RadioDashGuard.maintenanceOn(this) }, "maint-radio-off").start()
+            }
         }
         // What MG4Dash changed stays undone (06/12): these only take back MG4Dash's own changes, if any are left.
         // The brightness is given back once, on entering (HomeSwitcher.afterStockHome), not at each start
@@ -163,9 +152,6 @@ open class LauncherApp : Application() {
         registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, i: android.content.Intent) {
                 val pkg = i.data?.schemeSpecificPart
-                if (pkg == app.mg4dash.system.RadioDashUpdater.PKG) {
-                    app.mg4dash.system.RadioDashUpdater.invalidateCache()
-                }
                 if (pkg == app.mg4dash.system.WebEngine.PKG) app.mg4dash.system.WebEngine.invalidateCache()
                 if (!BuildConfig.MOCK && pkg != c.packageName)
                     Thread({ app.mg4dash.system.BootScreenGuard.apply(c, "$pkg ${i.action?.substringAfterLast('.')}") }, "boot-screen").start()
@@ -287,7 +273,11 @@ open class LauncherApp : Application() {
             app.mg4dash.energy.PlugActions.start(this)
         }
         WeatherRepo.start(this)
-        clearLegacyIntegratedRadioFlag()
+        app.mg4dash.radio.bridge.BridgeInstall.clearLegacyIntegratedSetting(this)
+        app.mg4dash.radio.RadioEngine.start(this)
+        app.mg4dash.radio.bridge.BridgeInstall.check(this, "app_start") {
+            app.mg4dash.radio.RadioEngine.syncBridgeState(this)
+        }
         app.mg4dash.energy.AbrpUploader.start(this)
         app.mg4dash.system.DataUsage.start(this)
         app.mg4dash.system.DataUsage.publishWifiOnly(this)

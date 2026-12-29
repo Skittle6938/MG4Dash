@@ -16,6 +16,8 @@ class FirmwareTest {
         assertEquals(Gen.SWI133, Firmware.parse("SWI133_R42"))
         assertEquals(Gen.SWI165, Firmware.parse("SWI165-R10"))
         assertEquals(Gen.SWI173, Firmware.parse("SWI173-R02"))
+        assertEquals(Gen.SWI86, Firmware.parse("SWI86-R12"))
+        assertEquals(Gen.DBI68, Firmware.parse("DBI68-R46"))
     }
 
     @Test fun unknownOrMissing() {
@@ -26,11 +28,11 @@ class FirmwareTest {
     }
 
     @Test fun a9Family() {
-        for (g in listOf(Gen.SWI69, Gen.SWI131, Gen.SWI132, Gen.SWI173)) assertEquals("$g", Family.A9, Firmware.familyOf(g))
+        for (g in listOf(Gen.SWI69, Gen.SWI131, Gen.SWI132, Gen.SWI173, Gen.SWI86)) assertEquals("$g", Family.A9, Firmware.familyOf(g))
     }
 
     @Test fun legacyFamily() {
-        for (g in listOf(Gen.SWI68, Gen.SWI165, Gen.SWI133)) assertEquals("$g", Family.LEGACY, Firmware.familyOf(g))
+        for (g in listOf(Gen.SWI68, Gen.SWI165, Gen.SWI133, Gen.DBI68)) assertEquals("$g", Family.LEGACY, Firmware.familyOf(g))
     }
 
     @Test fun everyGenerationHasAFamily() {

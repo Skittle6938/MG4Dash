@@ -24,6 +24,10 @@
 }
 # The SAIC classes we rebuild: sent to the car's services over binders, by their class name
 -keep class com.saicmotor.** { *; }
+# Compile-only SAIC/MTK BroadcastRadio framework APIs
+-dontwarn android.hardware.radio.**
+-keep class app.mg4dash.radio.tuner.CarRadioTunerBackend { *; }
+-keep class app.mg4dash.radio.tuner.CarRadioTunerBackend$* { *; }
 # Read by name
 -keep class app.mg4dash.BuildConfig { *; }
 -keepclassmembers class app.mg4dash.** { @android.webkit.JavascriptInterface <methods>; }

@@ -311,7 +311,7 @@ internal fun SettingsActivity.dataTab(left: LinearLayout, right: LinearLayout): 
     total.addView(netRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
     val shareLines = HashMap<DataUsage.Use, View>()
     val legendItems = HashMap<DataUsage.Use, List<View>>()
-    val radioInstalled = app.mg4dash.system.RadioDashUpdater.installed(this)
+    val radioInstalled = true
     val shares = DataUsage.Use.values().map { u ->
         val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         line.addView(TextView(pageContext).apply {

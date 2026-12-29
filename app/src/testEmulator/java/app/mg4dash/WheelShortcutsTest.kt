@@ -134,8 +134,8 @@ class WheelShortcutsTest {
     @Test fun noFunctionByFirmware() {
         for (gen in Firmware.Gen.values()) {
             val none = when (gen) {
-                Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173 -> -1
-                Firmware.Gen.SWI68, Firmware.Gen.SWI133, Firmware.Gen.SWI165 -> 1
+                Firmware.Gen.SWI69, Firmware.Gen.SWI131, Firmware.Gen.SWI132, Firmware.Gen.SWI173, Firmware.Gen.SWI86 -> -1
+                Firmware.Gen.SWI68, Firmware.Gen.SWI133, Firmware.Gen.SWI165, Firmware.Gen.DBI68 -> 1
                 else -> null
             }
             assertEquals("$gen", none, WheelNative.carValue(WheelNative.NONE, gen))

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!--
+  Lightweight A9 radio bridge (SWI69, SWI131, SWI132, SWI86, SWI173).
+  Installs as an update over com.saicmotor.radio (versionCode MUST stay 2 so removing
+  the update preserves factory radio data). Never opens the hardware tuner.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.saicmotor.radio"
+    android:sharedUserId="android.uid.system">
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application
+        android:allowBackup="false"
+        android:directBootAware="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name">
+        <activity
+            android:name="com.saicmotor.radio.view.RadioMainActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name="com.saicmotor.radio.service.RadioMBService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="com.saicmotor.radio.service.RadioService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.saicmotor.IRadioService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name="com.saicmotor.radio.service.ClusterYieldReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.allgo.app.androidauto.CLUSTER_YIELD" />
+                <action android:name="com.saicmotor.radio.CLUSTER_YIELD" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

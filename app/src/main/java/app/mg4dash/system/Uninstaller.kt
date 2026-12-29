@@ -29,7 +29,7 @@ object Uninstaller {
         fun clearSettings()
     }
 
-    enum class Step { HOME, OVERLAY, WEB, SETTINGS, RESCUE, DASH }
+    enum class Step { HOME, BRIDGE, OVERLAY, WEB, SETTINGS, RESCUE, DASH }
 
     /**
      * What removing a package does: an update of a system app (MG4Radio on SWI69, MG4Link) is removed and the car's own
@@ -63,7 +63,7 @@ object Uninstaller {
 
     /** What MG4Dash remembers of a removed app, forgotten (MG4Radio: the version it installed, shown in Settings). */
     fun forget(context: Context, pkg: String) {
-        if (pkg == RadioDashUpdater.PKG) Prefs(context).raw.edit().remove("radio_dash_version").remove("radio_dash_pending").apply()
+        if (pkg == "com.saicmotor.radio") Prefs(context).raw.edit().remove("radio_dash_version").remove("radio_dash_pending").apply()
     }
 
     /** How MG4Dash's own uninstall went: the steps done, and the one that failed (null: all done). */
@@ -82,10 +82,15 @@ object Uninstaller {
     val OVERLAYS = listOf(FogOverlay.PKG, HvacPopupOverlay.PKG) + VolumeOverlay.PKGS + CallOverlay.PKGS + HvacDrawerOverlay.PKGS
 
     /** MG4Dash's own uninstall, in its safe order. */
-    fun uninstallDash(ops: Ops, self: String): Result {
+    fun uninstallDash(ops: Ops, self: String, bridge: () -> List<String> = { emptyList() }): Result {
         val done = ArrayList<Step>()
         fun step(s: Step, ok: Boolean): Boolean { if (ok) done += s else Log.w(TAG, "stopped at $s"); return ok }
         if (!step(Step.HOME, ops.stockHomeBack())) return Result(done, Step.HOME)
+        // Remove any installed A9 or _P radio bridge updates so the car's own radio comes back cleanly.
+        // Stop immediately on failure so MG4Dash + Rescue stay intact and never leave an orphan bridge behind.
+        val bridges = bridge()
+        if (bridges.isNotEmpty()) runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
+        for (b in bridges) if (ops.installed(b) && !step(Step.BRIDGE, ops.remove(b))) return Result(done, Step.BRIDGE)
         // Its SystemUI overlays: the fog light one, and the climate popup's (its bottom line tells presses nothing handles any more)
         for (pkg in OVERLAYS) if (ops.installed(pkg) && !step(Step.OVERLAY, ops.remove(pkg))) return Result(done, Step.OVERLAY)
         if (ops.installed(WebViewer.PKG) && !step(Step.WEB, ops.remove(WebViewer.PKG))) return Result(done, Step.WEB)
@@ -154,7 +159,7 @@ object Uninstaller {
      * behind them. One of them refused: Radio Dash stays, so the car keeps a radio.
      */
     internal fun removeApp(ops: Ops, pkg: String, bridge: () -> List<String>): Boolean {
-        if (pkg == RadioDashUpdater.PKG) for (b in bridge()) if (!ops.remove(b) && b in bridge()) { Log.w(TAG, "$b not removed: $pkg kept"); return false }
+        if (pkg == "com.saicmotor.radio") for (b in bridge()) if (!ops.remove(b) && b in bridge()) { Log.w(TAG, "$b not removed: $pkg kept"); return false }
         return ops.remove(pkg)
     }
 }

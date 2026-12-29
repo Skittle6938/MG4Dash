@@ -94,6 +94,7 @@ object SettingsBackup {
             .put("app", "MG4Dash").put("format", FORMAT).put("version", version).put("created", now)
             .put("history", o.history).put("ha_token", o.haToken).put("profiles_count", maxOf(1, profileCount))
             .put("settings", settings).put("profiles", profiles).put("sound", sound).put("sound_files", files).put("picture_files", pictures)
+            .put("radio", buildRadioBackup(c))
             .toString(1)
     }
 
@@ -162,8 +163,76 @@ object SettingsBackup {
         Backgrounds.tidy(c)
         // A restored battery choice is taken over again into the key shared with MG4Link
         prefs(c, SETTINGS).edit().remove(BatteryStore.TAKEN_OVER).commit()
+        j.optJSONObject("radio")?.let { restoreRadioBackup(c, it) }
         Log.i(TAG, "restored: from ${j.optString("version")}, ${skipped} unknown or bad values skipped")
         return true
+    }
+
+    private fun buildRadioBackup(c: Context): JSONObject {
+        val store = app.mg4dash.radio.store.RadioStore.get(c)
+        val rPrefs = typed(store.prefs) { it != "legacy_migrated" }
+        fun analogArr(list: List<app.mg4dash.radio.model.RadioStation>) = JSONArray().apply {
+            for (st in list) put(JSONObject().put("khz", st.channelNumber).put("sub", st.subChannel).put("band", st.band).put("ps", st.programService))
+        }
+        fun dabArr(list: List<app.mg4dash.radio.model.DabStation>) = JSONArray().apply {
+            for (st in list) put(JSONObject()
+                .put("pty", st.pty).put("name", st.serviceName).put("sid", st.serviceId)
+                .put("ens", st.ensembleName).put("eid", st.ensembleId).put("idx", st.frequencyIndex)
+                .put("type", st.type).put("ch", st.frequencyChannel))
+        }
+        return JSONObject()
+            .put("prefs", rPrefs)
+            .put("fm_favorites", analogArr(store.getFavorites(app.mg4dash.radio.model.RadioBands.FM)))
+            .put("am_favorites", analogArr(store.getFavorites(app.mg4dash.radio.model.RadioBands.AM)))
+            .put("fm_stations", analogArr(store.getPreScanned(app.mg4dash.radio.model.RadioBands.FM)))
+            .put("am_stations", analogArr(store.getPreScanned(app.mg4dash.radio.model.RadioBands.AM)))
+            .put("dab_favorites", dabArr(store.getDabFavorites()))
+            .put("dab_stations", dabArr(store.getDabStations()))
+            .put("dab_fallback", app.mg4dash.radio.core.DabFallback.isOn(c))
+            .put("cluster_art", app.mg4dash.radio.core.ClusterOverlay.isOn(c))
+            .put("cluster_fade", app.mg4dash.radio.core.ClusterOverlay.isFadeOn(c))
+            .put("bridge_on", app.mg4dash.radio.bridge.BridgeInstall.isOn(c))
+    }
+
+    private fun restoreRadioBackup(c: Context, r: JSONObject) {
+        val store = app.mg4dash.radio.store.RadioStore.get(c)
+        r.optJSONObject("prefs")?.let { pJson ->
+            replace(store.prefs, pJson) { it != "legacy_migrated" }
+        }
+        store.legacyMigrated = true
+        fun parseAnalog(arr: JSONArray?): List<app.mg4dash.radio.model.RadioStation> {
+            if (arr == null) return emptyList()
+            val out = ArrayList<app.mg4dash.radio.model.RadioStation>(arr.length())
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val khz = o.optInt("khz", 0)
+                if (khz > 0) out.add(app.mg4dash.radio.model.RadioStation(khz, o.optInt("sub", 0), o.optInt("band", app.mg4dash.radio.model.RadioBands.FM), o.optString("ps", "")))
+            }
+            return out
+        }
+        fun parseDab(arr: JSONArray?): List<app.mg4dash.radio.model.DabStation> {
+            if (arr == null) return emptyList()
+            val out = ArrayList<app.mg4dash.radio.model.DabStation>(arr.length())
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val sid = o.optLong("sid", 0L)
+                if (sid > 0L) out.add(app.mg4dash.radio.model.DabStation(o.optInt("pty", 0), o.optString("name", ""), sid, o.optString("ens", ""), o.optInt("eid", 0), o.optInt("idx", 0), o.optInt("type", 0), o.optInt("ch", 0)))
+            }
+            return out
+        }
+        store.replaceAllForRestore(
+            fmFavorites = parseAnalog(r.optJSONArray("fm_favorites")),
+            amFavorites = parseAnalog(r.optJSONArray("am_favorites")),
+            fmStations = parseAnalog(r.optJSONArray("fm_stations")),
+            amStations = parseAnalog(r.optJSONArray("am_stations")),
+            dabFavorites = parseDab(r.optJSONArray("dab_favorites")),
+            dabStations = parseDab(r.optJSONArray("dab_stations")),
+        )
+        if (r.has("dab_fallback")) app.mg4dash.radio.core.DabFallback.setOn(c, r.optBoolean("dab_fallback", false))
+        app.mg4dash.radio.core.ClusterOverlay.setOn(c, r.optBoolean("cluster_art", false))
+        if (r.has("cluster_fade")) app.mg4dash.radio.core.ClusterOverlay.setFadeOn(c, r.optBoolean("cluster_fade", false))
+        if (r.has("bridge_on")) app.mg4dash.radio.bridge.BridgeInstall.restoreOnPref(c, r.optBoolean("bridge_on", true))
+        runCatching { app.mg4dash.radio.RadioEngine.reloadFromStore() }
     }
 
     /** Restarts MG4Dash on its home screen, with the restored settings. */

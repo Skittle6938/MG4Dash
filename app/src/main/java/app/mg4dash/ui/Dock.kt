@@ -40,7 +40,7 @@ import java.util.Date
  * ([stockScreens]); Home: long press = list of apps; Android Auto: long press = choose its app. No double tap.
  */
 object Dock {
-    enum class Page { HOME, VEHICLE, CLIMATE, ENERGY, PHONE, SETTINGS, APPS }
+    enum class Page { HOME, VEHICLE, CLIMATE, ENERGY, PHONE, RADIO, SETTINGS, APPS }
 
     private data class Item(val icon: Int, val label: Int, val page: Page?, val accent: Boolean = false)
 
@@ -49,7 +49,7 @@ object Dock {
 
     private val dockStates = java.util.WeakHashMap<Activity, DockState>()
 
-    internal val INLINE_PAGES: Set<Page> = setOf(Page.VEHICLE, Page.ENERGY, Page.CLIMATE, Page.PHONE)
+    internal val INLINE_PAGES: Set<Page> = setOf(Page.VEHICLE, Page.ENERGY, Page.CLIMATE, Page.PHONE, Page.RADIO)
 
     /** Updates the selected dock item in place without rebuilding the bar. */
     fun select(activity: Activity, page: Page) {
@@ -882,7 +882,7 @@ object Dock {
             Page.ENERGY -> EnergyActivity::class.java
             Page.PHONE -> app.mg4dash.pages.PhoneActivity::class.java
             Page.SETTINGS -> SettingsActivity::class.java
-            Page.APPS -> return
+            Page.RADIO, Page.APPS -> return
         }
         // A screen under a page (the charge pages under Energy): its button goes back to the page itself (01/12/2026)
         val under = page == activePage && !target.isInstance(activity)

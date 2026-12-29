@@ -368,6 +368,39 @@ public class RescueServiceTest {
         assertTrue(service.removed.isEmpty());
     }
 
+    @Test public void a9BridgeRemovedWhenDashIsGone() throws Exception {
+        home(SAIC_HOME);
+        installVersion("com.saicmotor.radio", "mg4dash-radio-bridge-1");
+        service.orphanBridge(pm);
+        assertEquals(java.util.Collections.singletonList("com.saicmotor.radio"), service.removed);
+    }
+
+    @Test public void a9BridgeKeptWhileDashIsInstalled() throws Exception {
+        home(SAIC_HOME);
+        install("app.mg4dash");
+        installVersion("com.saicmotor.radio", "mg4dash-radio-bridge-1");
+        service.orphanBridge(pm);
+        assertTrue(service.removed.isEmpty());
+    }
+
+    @Test public void pBridgeV4RemovedWhenDashIsGoneEvenWithRadioPkg() throws Exception {
+        home(SAIC_HOME);
+        install("com.saicmotor.radio");
+        installVersion("com.saicmotor.service.radio", "radiodash-bridge-4");
+        installVersion("com.saicmotor.hmi.radio", "radiodash-shortcut-4");
+        service.orphanBridge(pm);
+        assertEquals(java.util.Arrays.asList("com.saicmotor.service.radio", "com.saicmotor.hmi.radio"), service.removed);
+    }
+
+    @Test public void legacyPBridgeV3RemovedWhenRadioGoneEvenWithDashInstalled() throws Exception {
+        home(SAIC_HOME);
+        install("app.mg4dash");
+        installVersion("com.saicmotor.service.radio", "radiodash-bridge-3");
+        installVersion("com.saicmotor.hmi.radio", "radiodash-shortcut-3");
+        service.orphanBridge(pm);
+        assertEquals(java.util.Arrays.asList("com.saicmotor.service.radio", "com.saicmotor.hmi.radio"), service.removed);
+    }
+
     @Test public void radioDashLeftAloneWithoutTheMark() throws Exception {
         // Switched off by someone else (not MG4Dash's maintenance): never touched
         home(SAIC_HOME);

@@ -67,7 +67,7 @@ internal object OldProcess {
      * Off the main thread.
      */
     fun restartRadio(context: Context, killRadio: Boolean, onRadioReady: () -> Unit = {}) {
-        if (killRadio) waitGone(context, end(context, RadioDashUpdater.PKG))
+        if (killRadio) waitGone(context, end(context, "com.saicmotor.radio"))
         onRadioReady()
         if (Firmware.family != Firmware.Family.A9) return
         pause(LAUNCHER_AFTER_MS)
