@@ -133,8 +133,9 @@ object Tutorial {
         private val d = resources.displayMetrics.density
         private fun dp(v: Int) = (v * d).toInt()
         private val accent = Themes.color(context, R.color.accent_action)
-        private val veil = Paint().apply { color = 0xD9000000.toInt() }
-        private val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
+        private val veil = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xD9000000.toInt() }
+        private val veilPath = Path().apply { fillType = Path.FillType.EVEN_ODD }
+        private val arrowPath = Path()
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4 * d; color = accent }
         private val arrow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = 5 * d; color = accent; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
@@ -144,7 +145,6 @@ object Tutorial {
 
         init {
             setWillNotDraw(false)
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             isClickable = true   // home underneath receives nothing during the tutorial
             addView(bubble, LayoutParams(-2, -2))
             render()
@@ -328,10 +328,15 @@ object Tutorial {
         }
 
         override fun dispatchDraw(canvas: Canvas) {
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), veil)
-            if (!hole.isEmpty) {
+            if (hole.isEmpty) {
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), veil)
+            } else {
                 val r = resources.getDimension(R.dimen.radius_panel) + dp(6)
-                canvas.drawRoundRect(hole, r, r, clear)
+                // Single hardware-accelerated EVEN_ODD path (zero LAYER_TYPE_SOFTWARE / PorterDuff.CLEAR)
+                veilPath.reset()
+                veilPath.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW)
+                veilPath.addRoundRect(hole, r, r, Path.Direction.CW)
+                canvas.drawPath(veilPath, veil)
                 canvas.drawRoundRect(hole, r, r, ring)
                 drawArrow(canvas)
                 drawSwipes(canvas)
@@ -370,8 +375,10 @@ object Tutorial {
             val ang = Math.atan2((ey - sy).toDouble(), (ex - sx).toDouble())
             val head = 34 * d
             swipePaint.strokeWidth = 12 * d; swipePaint.alpha = (150 * alpha).toInt()
-            for (sgn in listOf(-1, 1)) canvas.drawLine(px, py,
-                px - (head * Math.cos(ang + sgn * 0.6)).toFloat(), py - (head * Math.sin(ang + sgn * 0.6)).toFloat(), swipePaint)
+            canvas.drawLine(px, py,
+                px - (head * Math.cos(ang - 0.6)).toFloat(), py - (head * Math.sin(ang - 0.6)).toFloat(), swipePaint)
+            canvas.drawLine(px, py,
+                px - (head * Math.cos(ang + 0.6)).toFloat(), py - (head * Math.sin(ang + 0.6)).toFloat(), swipePaint)
             // Doigt
             dotPaint.alpha = (90 * alpha).toInt(); canvas.drawCircle(px, py, 30 * d, dotPaint)
             dotPaint.alpha = (170 * alpha).toInt(); canvas.drawCircle(px, py, 16 * d, dotPaint)
@@ -390,16 +397,15 @@ object Tutorial {
             }
             val ex = sx.coerceIn(hole.left + dp(30), hole.right - dp(30)).let { if (bl >= hole.right) hole.right + dp(8) else if (br <= hole.left) hole.left - dp(8) else it }
             val ey = if (bt >= hole.bottom) hole.bottom + dp(8) else if (bb <= hole.top) hole.top - dp(8) else sy.coerceIn(hole.top + dp(30), hole.bottom - dp(30))
-            val path = Path().apply {
-                moveTo(sx, sy)
-                quadTo((sx + ex) / 2, (sy + ey) / 2 - dp(30), ex, ey)
-            }
-            canvas.drawPath(path, arrow)
+            arrowPath.reset()
+            arrowPath.moveTo(sx, sy)
+            arrowPath.quadTo((sx + ex) / 2, (sy + ey) / 2 - dp(30), ex, ey)
+            canvas.drawPath(arrowPath, arrow)
             // Pointe
             val ang = Math.atan2((ey - ((sy + ey) / 2 - dp(30))).toDouble(), (ex - (sx + ex) / 2).toDouble())
             val len = dp(18).toFloat()
-            for (s in listOf(-0.5, 0.5)) canvas.drawLine(ex, ey,
-                ex - (len * Math.cos(ang + s)).toFloat(), ey - (len * Math.sin(ang + s)).toFloat(), arrow)
+            canvas.drawLine(ex, ey, ex - (len * Math.cos(ang - 0.5)).toFloat(), ey - (len * Math.sin(ang - 0.5)).toFloat(), arrow)
+            canvas.drawLine(ex, ey, ex - (len * Math.cos(ang + 0.5)).toFloat(), ey - (len * Math.sin(ang + 0.5)).toFloat(), arrow)
         }
     }
 }

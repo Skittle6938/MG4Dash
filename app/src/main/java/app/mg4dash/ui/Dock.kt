@@ -245,12 +245,29 @@ object Dock {
         if (sp.getBoolean("force_rhd", false)) return true
         when (Prefs(context).barSide) { 1 -> return false; 2 -> return true }   // side forced in the settings (#75)
         if (!RHD_ENABLED) return false
-        // At startup, the car does not answer yet: the bar went left on a right-hand drive
-        // (#75). The last side read is kept and used as long as reading is not possible.
+        // In cold start on the main thread, return cached side immediately (avoids up to 300 ms CarService stall)
+        // and refresh asynchronously in the background.
+        if (!app.mg4dash.BuildConfig.MOCK && android.os.Looper.myLooper() == android.os.Looper.getMainLooper() && sp.contains("rhd_cached")) {
+            val cached = sp.getBoolean("rhd_cached", false)
+            if (rhdRefreshRunning.compareAndSet(false, true)) {
+                rhdExecutor.execute {
+                    try {
+                        val rhd = app.mg4dash.car.CarProps.rightHandDrive()
+                        if (rhd != null && rhd != cached) sp.edit().putBoolean("rhd_cached", rhd).apply()
+                    } finally {
+                        rhdRefreshRunning.set(false)
+                    }
+                }
+            }
+            return cached
+        }
         val rhd = app.mg4dash.car.CarProps.rightHandDrive()
         if (rhd != null) { if (sp.getBoolean("rhd_cached", false) != rhd || !sp.contains("rhd_cached")) sp.edit().putBoolean("rhd_cached", rhd).apply(); return rhd }
         return sp.getBoolean("rhd_cached", false)
     }
+
+    private val rhdRefreshRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val rhdExecutor by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "dock-rhd").apply { isDaemon = true } } }
 
     /**
      * Places a screen's dock: at the bottom (horizontal dock) or, if the option is chosen, as a vertical

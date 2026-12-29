@@ -240,7 +240,7 @@ object PopupLeds {
     private val check = object : Runnable {
         override fun run() {
             val c = app ?: return
-            Thread {
+            closeReader.execute {
                 // Unknown (a failed read): the window list alone tells
                 val fn = CarProps.getInt(CarProps.SWC_FUNCTION)
                 val on = fn == null || shownFor(fn)
@@ -281,7 +281,7 @@ object PopupLeds {
                     }
                     main.removeCallbacks(this); main.postDelayed(this, WATCH_MS)
                 }
-            }.start()
+            }
         }
     }
 

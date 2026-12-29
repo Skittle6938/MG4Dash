@@ -34,13 +34,15 @@ class BeamOverlay(context: Context, private val lights: HeadLights, private val 
         lights.getLocationInWindow(at); getLocationInWindow(mine)
         // With the car, appearing with it (07/12)
         val a = lights.shown()
-        if (a < 1f) c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (a * 255).toInt()) else c.save()
+        c.save()
         // Behind the frames (27/11): their text is never washed out by the light
         under().forEach { v -> if (v.isShown) { v.getLocationInWindow(childAt); c.clipOutRect((childAt[0] - mine[0]).toFloat(), (childAt[1] - mine[1]).toFloat(), (childAt[0] - mine[0] + v.width).toFloat(), (childAt[1] - mine[1] + v.height).toFloat()) } }
         c.translate((at[0] - mine[0]) + b[0], (at[1] - mine[1]) + b[1]); c.rotate(b[4]); c.scale(b[2], b[3])
         // Its brightest part a little towards the car (on the right), fading to nothing at the edge
         p.shader = beamShader
+        p.alpha = (a * 255).toInt()
         c.drawCircle(.25f, 0f, 1.25f, p)
+        p.alpha = 255
         p.shader = null
         c.restore()
     }

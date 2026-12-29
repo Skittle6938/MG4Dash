@@ -62,6 +62,8 @@ class PowerFx(private val context: Context) : Drawable() {
     }
 
     var style = FLAMES
+    private var fadeAlpha = 1f
+    private val frameTick = Runnable { invalidateSelf() }
     /** Called when the peak badge appears (true) or disappears (false): the host hides its text underneath. */
     var onBadge: ((Boolean) -> Unit)? = null
     /** Edge rounding: that of the cards, 0 when the animation covers the whole screen. */
@@ -202,17 +204,20 @@ class PowerFx(private val context: Context) : Drawable() {
 
         val b = bounds
         canvas.save()
-        clip.reset(); r.set(b); clip.addRoundRect(r, corner, corner, Path.Direction.CW)
-        canvas.clipPath(clip)
-        val layer = if (alpha < 1f) canvas.saveLayerAlpha(r, (alpha * 255).toInt()) else -1
+        if (corner > 0f) {
+            clip.reset(); r.set(b); clip.addRoundRect(r, corner, corner, Path.Direction.CW)
+            canvas.clipPath(clip)
+        }
+        val prevFade = fadeAlpha
+        fadeAlpha = alpha
         when (style) {
             LIGHTNING -> drawLightningScene(canvas, now, dt)
             FLAMES -> drawFlameScene(canvas, now, dt)
             HYPERSPACE -> drawHyperScene(canvas, now, dt)
         }
-        if (layer >= 0) canvas.restoreToCount(layer)
+        fadeAlpha = prevFade
         canvas.restore()
-        invalidateSelf()   // image suivante
+        scheduleSelf(frameTick, now + 16L)   // next frame without synchronous invalidateSelf() inside draw()
     }
 
     // ── Peak badge ────────────────────────────────────────────────────────

@@ -66,9 +66,12 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 20f * sp * k }
-    private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(dp(14f), BlurMaskFilter.Blur.NORMAL) }
+    private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private var haloShader: android.graphics.RadialGradient? = null
+    private var haloColor = 0
     private val path = Path()
     private val r = RectF()
+    private val arcRect = RectF()
 
     private val lockSize = dp(BUTTON_DP)
     private val toggleW = dp(BUTTON_DP)
@@ -79,8 +82,6 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private val toggleTop get() = if (compact != null) lockTop + lockSize + dp(16f) else lockWordY + dp(16f) + dp(4f)
     private val toggleBottom get() = toggleTop + chevronH * 2 + tilesH + cH
     private val windowsWordY get() = toggleBottom + dp(8f) + text.textSize
-
-    init { setLayerType(LAYER_TYPE_SOFTWARE, null) }   // the halo's blur
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // The home card gives its column's exact height (the bar reaches the bottom)
@@ -137,7 +138,8 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
         val sx = cx - sz(5f) + swing; val ex = cx + sz(5f) + swing; val base = cy - sz(2f); val topY = cy - sz(10f) - lift
         if (open) { path.moveTo(cx - sz(5f), base); path.lineTo(sx, topY + sz(5f)) }
         else { path.moveTo(sx, base); path.lineTo(sx, topY + sz(5f)) }
-        path.arcTo(RectF(sx, topY, ex, topY + sz(10f)), 180f, 180f)
+        arcRect.set(sx, topY, ex, topY + sz(10f))
+        path.arcTo(arcRect, 180f, 180f)
         path.lineTo(ex, if (open) topY + sz(6f) else base)
         c.drawPath(path, line)
         fill.color = color; c.drawCircle(cx, cy + sz(4f), sz(1.4f), fill)
@@ -158,10 +160,24 @@ class OpeningsColumn(context: Context, private val onLock: () -> Unit, private v
     private fun slot(i: Int) = barTop + (barBottom - barTop) * (i + .5f) / 4f
     private val cText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = app.mg4dash.ui.Fonts.mediumBold }
 
-    /** The padlock's round button: a halo when unlocked, the fill, its ring and the padlock. */
+    /** The padlock's round button: a hardware-accelerated radial halo when unlocked, the fill, its ring and the padlock. */
     private fun lockButton(canvas: Canvas, cx: Float, unlocked: Boolean, bg: Int, border: Int, icon: Int) {
         val lcy = lockTop + lockSize / 2
-        if (unlocked) { halo.color = withAlpha(accent, .32f); canvas.drawCircle(cx, lcy, lockSize / 2, halo) }
+        if (unlocked) {
+            val outer = lockSize / 2f + dp(14f)
+            if (haloShader == null || haloColor != accent) {
+                haloColor = accent
+                haloShader = android.graphics.RadialGradient(0f, 0f, 1f,
+                    intArrayOf(withAlpha(accent, .40f), withAlpha(accent, .14f), withAlpha(accent, 0f)),
+                    floatArrayOf(0f, 0.55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+                halo.shader = haloShader
+            }
+            canvas.save()
+            canvas.translate(cx, lcy)
+            canvas.scale(outer, outer)
+            canvas.drawCircle(0f, 0f, 1f, halo)
+            canvas.restore()
+        }
         fill.color = bg; canvas.drawCircle(cx, lcy, lockSize / 2, fill)
         line.strokeWidth = dp(1.5f); line.color = if (unlocked) accent else border
         canvas.drawCircle(cx, lcy, lockSize / 2 - line.strokeWidth / 2, line)

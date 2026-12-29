@@ -159,19 +159,40 @@ object Backgrounds {
     /** A picture filling whatever it is drawn on, centred, never stretched (home's background). */
     class Cover(private val bmp: Bitmap) : Drawable() {
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val srcRect = Rect()
         override fun draw(c: Canvas) {
             val b = bounds
             if (b.isEmpty) return
-            c.drawBitmap(bmp, crop(bmp.width, bmp.height, b.width(), b.height()), b, paint)
+            val sw = bmp.width; val sh = bmp.height; val w = b.width(); val h = b.height()
+            if (sw.toLong() * h > sh.toLong() * w) {
+                val cw = (sh.toLong() * w / h).toInt(); val x = (sw - cw) / 2
+                srcRect.set(x, 0, x + cw, sh)
+            } else {
+                val ch = (sw.toLong() * h / w).toInt(); val y = (sh - ch) / 2
+                srcRect.set(0, y, sw, y + ch)
+            }
+            c.drawBitmap(bmp, srcRect, b, paint)
         }
         override fun setAlpha(a: Int) { paint.alpha = a }
         override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
         @Suppress("OVERRIDE_DEPRECATION") override fun getOpacity() = PixelFormat.OPAQUE
     }
 
-    /** Home's background for the look shown, or null (the theme's colours). */
+    private var cachedHomePath: String? = null
+    private var cachedHomeMtime = -1L
+    private var cachedHomeBmp: Bitmap? = null
+
+    /** Home's background for the look shown, or null (the theme's colours). Cached in memory across Activity recreates. */
     fun homeDrawable(c: Context, light: Boolean): Drawable? = home(c, light)?.let { f ->
-        BitmapFactory.decodeFile(f.absolutePath)?.let { Cover(it) }
+        val path = f.absolutePath
+        val mtime = f.lastModified()
+        val cached = synchronized(this) {
+            if (cachedHomePath == path && cachedHomeMtime == mtime && cachedHomeBmp?.isRecycled == false) cachedHomeBmp else null
+        }
+        val bmp = cached ?: BitmapFactory.decodeFile(path)?.also {
+            synchronized(this) { cachedHomePath = path; cachedHomeMtime = mtime; cachedHomeBmp = it }
+        }
+        bmp?.let { Cover(it) }
     }
 
     // ── The settings backup ──

@@ -28,9 +28,12 @@ internal class LiveOrb(v: SimpleGaugeView) : LiveGauge(v) {
         surface = (surface + motion.top.hz * 0.55f * dt) % 1f; rise = (rise + (0.10f + 0.09f * motion.top.hz) * dt) % 1f
     }
 
-    private var glassOf: List<Any>? = null
+    private var glassTheme: Any? = null
+    private var glassR = -1f
     private lateinit var empty: Shader
-    private var liquidOf: List<Any>? = null
+    private var liquidTheme: Any? = null
+    private var liquidR = -1f
+    private var liquidColor = 0
     private lateinit var front: Shader
     private lateinit var back: Shader
 
@@ -41,17 +44,16 @@ internal class LiveOrb(v: SimpleGaugeView) : LiveGauge(v) {
 
     private fun ball(c: Canvas, radius: Float, kw: Float?, colour: Int) {
         val ball = radius * 0.93f; val inside = ball * 0.955f; val behind = t.wellTop or OPAQUE; val light = ColorUtils.calculateLuminance(behind) > 0.35
-        listOf(t, radius).let { of -> if (glassOf != of) {
-            glassOf = of; glass.rewind(); glass.addCircle(0f, 0f, inside, Path.Direction.CW)
+        if (glassTheme !== t || glassR != radius) {
+            glassTheme = t; glassR = radius; glass.rewind(); glass.addCircle(0f, 0f, inside, Path.Direction.CW)
             empty = RadialGradient(0f, -radius * 0.25f, radius * 1.25f, intArrayOf(ColorUtils.blendARGB(behind, Color.WHITE, if (light) 0.5f else 0.07f), behind, ColorUtils.blendARGB(behind, Color.BLACK, if (light) 0.06f else 0.55f)), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-        } }
-        listOf(t, radius, colour).let { of -> if (liquidOf != of) {
-            liquidOf = of
-            // Deep enough for what is written on it, whatever its colour
+        }
+        if (liquidTheme !== t || liquidR != radius || liquidColor != colour) {
+            liquidTheme = t; liquidR = radius; liquidColor = colour
             val top = ColorUtils.blendARGB(colour, behind, if (light) 0.60f else 0.26f); val low = ColorUtils.blendARGB(top, t.wellBottom or OPAQUE, if (light) 0.35f else 0.72f)
             front = LinearGradient(0f, -ball, 0f, ball, ColorUtils.setAlphaComponent(top, 245), ColorUtils.setAlphaComponent(low, 245), Shader.TileMode.CLAMP)
             back = LinearGradient(0f, -ball, 0f, ball, ColorUtils.setAlphaComponent(top, 120), ColorUtils.setAlphaComponent(low, 120), Shader.TileMode.CLAMP)
-        } }
+        }
         val load = load(kw)
         val rough = rough()
         // Quickly off the bottom, then slower: a gentle drive is seen too
@@ -65,7 +67,8 @@ internal class LiveOrb(v: SimpleGaugeView) : LiveGauge(v) {
             v.fill.shader = back; c.drawPath(surface(ball, at - ball * 0.03f, high * 1.15f, 3.4f, 0.35f - surface), v.fill)
             v.fill.shader = front; val body = surface(ball, at, high, 4.4f, surface); c.drawPath(body, v.fill); v.fill.shader = null
             v.line.strokeWidth = radius * 0.012f; v.line.color = ColorUtils.setAlphaComponent(ColorUtils.blendARGB(colour, Color.WHITE, 0.45f), 210); c.drawPath(body, v.line)
-            c.clipPath(body); bubbles(c, ball, at)
+            // Bubbles stay below wave base without nested concave clipPath stencil on Mali HWUI
+            bubbles(c, ball, at + high)
         }
         // The bubbles are faint: what is drawn next is not
         c.restore(); v.fill.shader = null; v.fill.color = OPAQUE
