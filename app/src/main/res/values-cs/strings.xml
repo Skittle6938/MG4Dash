@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Příprava rádia…</string>
     <string name="rd_bridge_inactive">Most rádia vypnut — zapněte v Nastavení</string>
     <string name="rd_scan_done">Hledání hotovo: %d stanic</string>
+    <string name="rd_info_auto_fm">Stejná stanice v FM po 4 s bez zvuku, zpět na DAB+, jakmile se vrátí.</string>
+    <string name="rd_info_service_follow">Když příjem slábne, tuner přepne na stejnou stanici z jiného vysílače DAB+, nebo na FM, pokud to stanice umožňuje. Je to funkce původního rádia a nikdy jsme ji neviděli fungovat: stanice musí ohlašovat své další frekvence a většina to nejspíš nedělá.</string>
+    <string name="rd_info_announcements">Rádio přepne na tato hlášení, když je stanice vysílá.</string>
+    <string name="rd_info_rds_af">Rádio samo přepne na jinou frekvenci stejné stanice, když je lépe přijímána.</string>
+    <string name="rd_info_rds_ta">Když stanice FM vysílá dopravní hlášení, rádio ho přehraje i přes jiný zvuk a pak vše pokračuje.</string>
+    <string name="rd_info_rds_reg">S AF rádio drží poslouchaný regionální program místo přepnutí na program jiného regionu.</string>
+    <string name="rd_info_rds_distant">Blízké: vyhledávání ponechá jen dobře přijímané stanice bez šumu. I vzdálené: ponechá i slabé stanice, je jich více, ale někdy praskají.</string>
+    <string name="rd_info_cluster_art">Zobrazí logo nebo obrázek stanice na stránce médií přístrojového štítu, dokud má rádio zvukový fokus. Uvolní místo jiným aplikacím (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Jemně prolne okraje karty do pozadí přístrojového štítu.</string>
+    <string name="rd_info_bridge">Nahradí původní rádio, aby domovská obrazovka, horní lišta a přístrojový štít přímo otevíraly a ovládaly integrované rádio. Vypnuto: vrátí se původní rádio.</string>
 </resources>

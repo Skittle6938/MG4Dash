@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Preparazione radio…</string>
     <string name="rd_bridge_inactive">Ponte radio disattivato — attiva in Impostazioni</string>
     <string name="rd_scan_done">Ricerca completata: %d stazioni</string>
+    <string name="rd_info_auto_fm">Stessa stazione in FM dopo 4 s senza audio, ritorno al DAB+ appena torna.</string>
+    <string name="rd_info_service_follow">Quando la ricezione si indebolisce, il sintonizzatore passa alla stessa stazione su un altro trasmettitore DAB+, o in FM se la stazione lo consente. È la funzione della radio originale e non l\'abbiamo mai vista funzionare: la stazione deve annunciare le sue altre frequenze, e la maggior parte probabilmente non lo fa.</string>
+    <string name="rd_info_announcements">La radio passa a questi annunci quando la stazione li trasmette.</string>
+    <string name="rd_info_rds_af">La radio passa da sola a un\'altra frequenza della stessa stazione quando è ricevuta meglio.</string>
+    <string name="rd_info_rds_ta">Quando la stazione FM trasmette un notiziario sul traffico, la radio lo riproduce, anche sopra un altro suono, poi tutto riprende.</string>
+    <string name="rd_info_rds_reg">Con AF, la radio mantiene il programma regionale ascoltato invece di passare a quello di un\'altra regione.</string>
+    <string name="rd_info_rds_distant">Vicine: la ricerca tiene solo le stazioni ricevute bene, senza fruscio. Anche lontane: tiene anche le stazioni deboli, più numerose ma a volte disturbate.</string>
+    <string name="rd_info_cluster_art">Mostra il logo o la copertina della stazione nella pagina media del quadro mentre la radio ha il focus audio. Lascia spazio ad altre app (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Sfuma delicatamente i bordi della scheda sullo sfondo del quadro.</string>
+    <string name="rd_info_bridge">Sostituisce la radio originale così che la schermata iniziale, la barra in alto e il quadro aprano e controllino direttamente la radio integrata. Disattivato: torna la radio originale.</string>
 </resources>

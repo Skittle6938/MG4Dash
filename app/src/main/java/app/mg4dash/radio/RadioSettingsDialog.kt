@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -55,6 +56,7 @@ object RadioSettingsDialog {
     internal const val TAB_FM = 1
     internal const val TAB_STOCK = 2
     internal const val TAB_CLUSTER = 3
+    internal const val INFO_BTN_TAG = "rd_info_btn"
 
     fun show(context: Context, onChanged: () -> Unit = {}) {
         val activity = context as? Activity ?: return
@@ -84,6 +86,132 @@ object RadioSettingsDialog {
         val lit = Soft.lit(activity, Themes.color(activity, R.color.accent_action))
 
         lateinit var dlg: Dialog
+        var openInfoDialog: Dialog? = null
+
+        val dm = activity.resources.displayMetrics
+        val screenW = activity.window?.decorView?.width?.takeIf { it > 0 } ?: dm.widthPixels
+        val screenH = activity.window?.decorView?.height?.takeIf { it > 0 } ?: dm.heightPixels
+
+        val infoPanelCol = panelCol or 0xFF000000.toInt()
+        fun showInfo(title: CharSequence, message: CharSequence) {
+            if (dismissed || activity.isFinishing || activity.isDestroyed) return
+            try { openInfoDialog?.dismiss() } catch (_: Throwable) {}
+            val infoDlg = Dialog(activity)
+            infoDlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            infoDlg.setCancelable(true)
+            infoDlg.setCanceledOnTouchOutside(true)
+
+            val box = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(infoPanelCol)
+                    cornerRadius = dp(if (soft) 24 else 14).toFloat()
+                    if (!soft) setStroke(dp(2).coerceAtLeast(1), borderCol)
+                }
+                setPadding(dp(32), dp(28), dp(32), dp(24))
+            }
+            box.addView(TextView(activity).apply {
+                text = title
+                typeface = Fonts.mediumBold
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+                setTextColor(textCol)
+            }, LinearLayout.LayoutParams(-1, -2))
+            val msgScroll = ScrollView(activity).apply {
+                isVerticalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                addView(TextView(activity).apply {
+                    text = message
+                    typeface = Fonts.regular
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                    setTextColor(subCol)
+                    setLineSpacing(0f, 1.15f)
+                }, FrameLayout.LayoutParams(-1, -2))
+            }
+            box.addView(msgScroll, LinearLayout.LayoutParams(-1, -2, 1f).apply { topMargin = dp(12) })
+
+            val okRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END
+            }
+            val okBtn = TextView(activity).apply {
+                text = activity.getString(android.R.string.ok)
+                gravity = Gravity.CENTER
+                setSingleLine(true)
+                minWidth = dp(150)
+                setPadding(dp(24), 0, dp(24), 0)
+                typeface = Fonts.mediumBold
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                if (soft) {
+                    setTextColor(Soft.onLit(activity, infoPanelCol))
+                    background = GradientDrawable().apply {
+                        setColor(lit)
+                        cornerRadius = dp(28).toFloat()
+                    }
+                } else {
+                    setTextColor(lit)
+                    background = GradientDrawable().apply {
+                        setColor((lit and 0x00FFFFFF) or 0x24000000)
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(dp(2).coerceAtLeast(1), lit)
+                    }
+                }
+                isClickable = true
+                setOnClickListener { try { infoDlg.dismiss() } catch (_: Throwable) {} }
+            }
+            okRow.addView(okBtn, LinearLayout.LayoutParams(-2, dp(56)))
+            box.addView(okRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
+
+            infoDlg.setContentView(box)
+            infoDlg.setOnDismissListener {
+                if (openInfoDialog === infoDlg) openInfoDialog = null
+            }
+            openInfoDialog = infoDlg
+            Dialogs.show(infoDlg)
+            val popupW = dp(620).coerceAtMost((screenW - dp(48)).coerceAtLeast(dp(360)))
+            infoDlg.window?.let { w ->
+                w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                w.setLayout(popupW, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        }
+
+        fun withInfo(label: TextView, title: CharSequence, info: CharSequence?, compactMargins: Boolean): View {
+            if (info.isNullOrBlank()) return label
+            val row = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                clipChildren = false
+                clipToPadding = false
+            }
+            row.addView(label, LinearLayout.LayoutParams(-2, -2, 1f))
+            val hit = FrameLayout(activity).apply {
+                isClickable = true
+                tag = INFO_BTN_TAG
+                contentDescription = title
+                setOnClickListener { showInfo(title, info) }
+            }
+            val dot = TextView(activity).apply {
+                text = "i"
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+                setTextColor(subCol)
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(2).coerceAtLeast(1), subCol)
+                }
+            }
+            hit.addView(dot, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
+            row.addView(hit, LinearLayout.LayoutParams(dp(64), dp(64)).apply {
+                marginStart = dp(2)
+                if (compactMargins) {
+                    topMargin = -dp(8)
+                    bottomMargin = -dp(8)
+                }
+            })
+            return row
+        }
 
         val vertical = Dock.vertical(activity)
         val rightDock = vertical && Dock.rightSide(activity)
@@ -96,10 +224,10 @@ object RadioSettingsDialog {
                 cornerRadius = dp(if (soft) 28 else 20).toFloat()
                 if (!soft) setStroke(dp(1).coerceAtLeast(1), borderCol)
             }
-            setPadding(dp(24), dp(10), dp(24), dp(14))
+            setPadding(dp(24), dp(8), dp(24), dp(10))
         }
 
-        // ── Header (72 dp): Title 32 sp bold (fog-safe when bottom/right dock) + tabs 26 sp + Close 56×56 dp ──
+        // ── Header (64 dp): Title 32 sp bold (fog-safe when bottom/right dock) + tabs 26 sp + Close 56×56 dp ──
         val header = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -135,47 +263,56 @@ object RadioSettingsDialog {
         })
         header.addView(tabBar, LinearLayout.LayoutParams(0, -1, 1f))
         header.addView(closeBtn, LinearLayout.LayoutParams(dp(56), dp(56)))
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(72)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(64)))
 
         val divider = View(activity).apply { setBackgroundColor(borderCol) }
-        root.addView(divider, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply { bottomMargin = dp(12) })
+        root.addView(divider, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply { bottomMargin = dp(8) })
 
         val contentHost = FrameLayout(activity)
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
-            isVerticalScrollBarEnabled = false
+            isVerticalScrollBarEnabled = true
+            isScrollbarFadingEnabled = true
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(contentHost, FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        fun makePanel(sectionTitle: String, compact: Boolean = false): LinearLayout {
+        fun makePanel(sectionTitle: String, info: CharSequence? = null, tightSpacing: Boolean = false): LinearLayout {
             val box = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
                 background = GradientDrawable().apply {
                     setColor(panelCol)
                     cornerRadius = dp(if (soft) 24 else 16).toFloat()
                     if (!soft) setStroke(dp(1).coerceAtLeast(1), borderCol)
                 }
-                setPadding(dp(20), dp(if (compact) 12 else 16), dp(20), dp(if (compact) 12 else 16))
+                setPadding(dp(20), dp(if (tightSpacing) 10 else 16), dp(20), dp(if (tightSpacing) 10 else 16))
             }
-            box.addView(TextView(activity).apply {
+            val titleTv = TextView(activity).apply {
                 text = sectionTitle.caps(activity)
                 typeface = Fonts.mediumBold
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 20f else 22f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
                 setTextColor(subCol)
                 titleSpacing = 0.05f
-            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (compact) 8 else 12) })
+            }
+            box.addView(
+                withInfo(titleTv, sectionTitle, info, compactMargins = true),
+                LinearLayout.LayoutParams(if (info != null) -2 else -1, -2).apply {
+                    bottomMargin = dp(if (tightSpacing) 4 else 12)
+                },
+            )
             return box
         }
 
-        fun addSep(parent: LinearLayout, compact: Boolean = false) {
+        fun addSep(parent: LinearLayout, tightSpacing: Boolean = false) {
             parent.addView(View(activity).apply {
                 setBackgroundColor(borderCol)
                 alpha = 0.45f
             }, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply {
-                topMargin = dp(if (compact) 2 else 4)
-                bottomMargin = dp(if (compact) 2 else 4)
+                topMargin = dp(if (tightSpacing) 1 else 4)
+                bottomMargin = dp(if (tightSpacing) 1 else 4)
             })
         }
 
@@ -183,14 +320,17 @@ object RadioSettingsDialog {
             title: CharSequence,
             sub: CharSequence?,
             initial: Boolean,
-            compact: Boolean = false,
+            info: CharSequence? = null,
+            tightSpacing: Boolean = false,
             onToggle: (Boolean) -> Unit,
         ): LinearLayout {
             val sw = SwitchView(activity).apply { on = initial }
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(if (compact) 48 else 64)
+                clipChildren = false
+                clipToPadding = false
+                minimumHeight = dp(if (tightSpacing) 52 else 64)
                 isClickable = true
                 setOnClickListener {
                     sw.on = !sw.on
@@ -200,15 +340,21 @@ object RadioSettingsDialog {
             val textColBox = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
+                clipChildren = false
+                clipToPadding = false
             }
-            textColBox.addView(TextView(activity).apply {
+            val labelTv = TextView(activity).apply {
                 text = title
                 typeface = Fonts.medium
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 21f else 25f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
                 setTextColor(textCol)
-                maxLines = if (compact) 1 else 2
+                maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
-            })
+            }
+            textColBox.addView(
+                withInfo(labelTv, title, info, compactMargins = false),
+                LinearLayout.LayoutParams(if (info != null) -2 else -1, -2),
+            )
             if (!sub.isNullOrBlank()) {
                 textColBox.addView(TextView(activity).apply {
                     text = sub
@@ -220,7 +366,7 @@ object RadioSettingsDialog {
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             }
             row.addView(textColBox, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(12) })
-            row.addView(sw, LinearLayout.LayoutParams(dp(if (compact) 76 else 84), dp(if (compact) 42 else 48)))
+            row.addView(sw, LinearLayout.LayoutParams(dp(84), dp(48)))
             return row
         }
 
@@ -233,7 +379,7 @@ object RadioSettingsDialog {
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(68)
+                minimumHeight = dp(64)
                 if (onClick != null) {
                     isClickable = true
                     setOnClickListener { onClick() }
@@ -246,14 +392,14 @@ object RadioSettingsDialog {
             textColBox.addView(TextView(activity).apply {
                 text = title
                 typeface = Fonts.medium
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 25f)
                 setTextColor(textCol)
             })
             if (!sub.isNullOrBlank()) {
                 textColBox.addView(TextView(activity).apply {
                     text = sub
                     typeface = Fonts.regular
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                     setTextColor(subCol)
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
             }
@@ -270,6 +416,8 @@ object RadioSettingsDialog {
         }
 
         fun renderTab() {
+            try { openInfoDialog?.dismiss() } catch (_: Throwable) {}
+            openInfoDialog = null
             tabBar.removeAllViews()
             for ((id, label) in tabs) {
                 val active = id == currentTab
@@ -304,7 +452,12 @@ object RadioSettingsDialog {
             when (currentTab) {
                 TAB_DAB -> {
                     val leftPanel = makePanel(activity.getString(R.string.rd_sec_reception))
-                    leftPanel.addView(switchItem(activity.getString(R.string.rd_auto_fm), null, snap.dabFallbackOn) {
+                    leftPanel.addView(switchItem(
+                        activity.getString(R.string.rd_auto_fm),
+                        null,
+                        snap.dabFallbackOn,
+                        info = activity.getString(R.string.rd_info_auto_fm),
+                    ) {
                         RadioEngine.setDabFallbackOn(it)
                     })
                     addSep(leftPanel)
@@ -312,11 +465,16 @@ object RadioSettingsDialog {
                         activity.getString(R.string.rd_service_follow),
                         null,
                         (snap.rdsConfig and RdsFlags.SERVICE_FOLLOW) != 0,
+                        info = activity.getString(R.string.rd_info_service_follow),
                     ) {
                         RadioEngine.setRdsFlag(RdsFlags.SERVICE_FOLLOW, it)
                     })
 
-                    val rightPanel = makePanel(activity.getString(R.string.rd_sec_announcements), compact = true)
+                    val rightPanel = makePanel(
+                        activity.getString(R.string.rd_sec_announcements),
+                        info = activity.getString(R.string.rd_info_announcements),
+                        tightSpacing = true,
+                    )
                     val ann = snap.dabAnnouncements
                     val allAnn = listOf(
                         DabAnnouncementFlags.ALARM to R.string.rd_ann_alarm,
@@ -340,12 +498,12 @@ object RadioSettingsDialog {
                     val colB = kit.column()
                     allAnn.forEachIndexed { idx, (flag, labelRes) ->
                         val target = if (idx < half) colA else colB
-                        if (target.childCount > 0) addSep(target, compact = true)
+                        if (target.childCount > 0) addSep(target, tightSpacing = true)
                         target.addView(switchItem(
                             activity.getString(labelRes),
                             null,
                             (ann and flag) != 0,
-                            compact = true,
+                            tightSpacing = true,
                         ) {
                             RadioEngine.setDabAnnouncementFlag(flag, it)
                         })
@@ -354,7 +512,7 @@ object RadioSettingsDialog {
                     subGrid.addView(colB, LinearLayout.LayoutParams(0, -2, 1f))
                     rightPanel.addView(subGrid, LinearLayout.LayoutParams(-1, -2))
 
-                    // Give announcements panel slightly more horizontal room (40% / 60%) so 2-col labels breathe
+                    // Give announcements panel slightly more horizontal room (38% / 62%) so 2-col labels breathe
                     val row = LinearLayout(activity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         isBaselineAligned = false
@@ -367,14 +525,19 @@ object RadioSettingsDialog {
                     val leftPanel = makePanel(activity.getString(R.string.rd_sec_rds))
                     val rds = snap.rdsConfig
                     val rdsItems = listOf(
-                        RdsFlags.AF to R.string.rd_rds_af,
-                        RdsFlags.TA to R.string.rd_rds_ta,
-                        RdsFlags.REGION to R.string.rd_rds_reg,
-                        RdsFlags.DISTANT to R.string.rd_rds_distant,
+                        Triple(RdsFlags.AF, R.string.rd_rds_af, R.string.rd_info_rds_af),
+                        Triple(RdsFlags.TA, R.string.rd_rds_ta, R.string.rd_info_rds_ta),
+                        Triple(RdsFlags.REGION, R.string.rd_rds_reg, R.string.rd_info_rds_reg),
+                        Triple(RdsFlags.DISTANT, R.string.rd_rds_distant, R.string.rd_info_rds_distant),
                     )
-                    rdsItems.forEachIndexed { idx, (flag, labelRes) ->
+                    rdsItems.forEachIndexed { idx, (flag, labelRes, infoRes) ->
                         if (idx > 0) addSep(leftPanel)
-                        leftPanel.addView(switchItem(activity.getString(labelRes), null, (rds and flag) != 0) {
+                        leftPanel.addView(switchItem(
+                            activity.getString(labelRes),
+                            null,
+                            (rds and flag) != 0,
+                            info = activity.getString(infoRes),
+                        ) {
                             RadioEngine.setRdsFlag(flag, it)
                         })
                     }
@@ -444,7 +607,12 @@ object RadioSettingsDialog {
                 TAB_STOCK -> {
                     val leftPanel = makePanel(activity.getString(R.string.rd_sec_bridge))
                     val bridgeOn = BridgeInstall.isOn(activity)
-                    leftPanel.addView(switchItem(activity.getString(R.string.rd_bridge), null, bridgeOn) {
+                    leftPanel.addView(switchItem(
+                        activity.getString(R.string.rd_bridge),
+                        null,
+                        bridgeOn,
+                        info = activity.getString(R.string.rd_info_bridge),
+                    ) {
                         BridgeInstall.setOn(activity, it) {
                             if (dismissed) {
                                 onChanged()
@@ -493,11 +661,21 @@ object RadioSettingsDialog {
                 }
                 TAB_CLUSTER -> {
                     val leftPanel = makePanel(activity.getString(R.string.rd_tab_cluster))
-                    leftPanel.addView(switchItem(activity.getString(R.string.rd_cluster_art), null, ClusterOverlay.isOn(activity)) {
+                    leftPanel.addView(switchItem(
+                        activity.getString(R.string.rd_cluster_art),
+                        null,
+                        ClusterOverlay.isOn(activity),
+                        info = activity.getString(R.string.rd_info_cluster_art),
+                    ) {
                         ClusterOverlay.setOn(activity, it)
                     })
                     val rightPanel = makePanel(activity.getString(R.string.rd_cluster_fade))
-                    rightPanel.addView(switchItem(activity.getString(R.string.rd_cluster_fade), null, ClusterOverlay.isFadeOn(activity)) {
+                    rightPanel.addView(switchItem(
+                        activity.getString(R.string.rd_cluster_fade),
+                        null,
+                        ClusterOverlay.isFadeOn(activity),
+                        info = activity.getString(R.string.rd_info_cluster_fade),
+                    ) {
                         ClusterOverlay.setFadeOn(activity, it)
                     })
                     contentHost.addView(twoColumns(leftPanel, rightPanel), FrameLayout.LayoutParams(-1, -2))
@@ -514,14 +692,13 @@ object RadioSettingsDialog {
             setCanceledOnTouchOutside(true)
             setOnDismissListener {
                 dismissed = true
+                try { openInfoDialog?.dismiss() } catch (_: Throwable) {}
+                openInfoDialog = null
                 if (pendingRebuild) onChanged()
             }
         }
 
         // Compute exact radio content area leaving MG4Dash's dock visible and clickable
-        val dm = activity.resources.displayMetrics
-        val screenW = activity.window?.decorView?.width?.takeIf { it > 0 } ?: dm.widthPixels
-        val screenH = activity.window?.decorView?.height?.takeIf { it > 0 } ?: dm.heightPixels
         val dockPx = dp(Dock.barDp(activity))
         val margin = dp(12)
         val popX: Int
@@ -534,7 +711,7 @@ object RadioSettingsDialog {
             popW = (screenW - dockPx - 2 * margin).coerceAtLeast(dp(640))
             popH = (screenH - 2 * margin).coerceAtLeast(dp(400))
         } else {
-            val bottomDockPx = dp(Dock.barDp(activity))
+            val bottomDockPx = dp(96)
             popX = margin
             popY = margin
             popW = (screenW - 2 * margin).coerceAtLeast(dp(640))

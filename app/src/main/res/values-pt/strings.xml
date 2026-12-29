@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">A preparar rádio…</string>
     <string name="rd_bridge_inactive">Ponte de rádio desativada — ative nas Definições</string>
     <string name="rd_scan_done">Busca concluída: %d estações</string>
+    <string name="rd_info_auto_fm">A mesma estação em FM após 4 s sem som, regresso ao DAB+ assim que voltar.</string>
+    <string name="rd_info_service_follow">Quando a receção enfraquece, o sintonizador muda para a mesma estação noutro emissor DAB+, ou para FM se a estação o permitir. É a função do rádio original e nunca a vimos funcionar: a estação tem de anunciar as outras frequências, e a maioria provavelmente não o faz.</string>
+    <string name="rd_info_announcements">O rádio muda para estes anúncios quando a estação os transmite.</string>
+    <string name="rd_info_rds_af">O rádio muda sozinho para outra frequência da mesma estação quando esta é melhor recebida.</string>
+    <string name="rd_info_rds_ta">Quando a estação FM transmite um aviso de trânsito, o rádio reprodu-lo, mesmo por cima de outro som, e depois tudo retoma.</string>
+    <string name="rd_info_rds_reg">Com AF, o rádio mantém o programa regional que está a ouvir em vez de mudar para o de outra região.</string>
+    <string name="rd_info_rds_distant">Próximas: a busca mantém apenas estações bem recebidas, sem ruído. Também distantes: mantém também estações fracas, mais numerosas mas por vezes com interferências.</string>
+    <string name="rd_info_cluster_art">Mostra o logótipo ou a capa da estação na página multimédia do painel de instrumentos enquanto o rádio tem o foco de áudio. Cede lugar a outras aplicações (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Funde suavemente as bordas do cartão no fundo do painel de instrumentos.</string>
+    <string name="rd_info_bridge">Substitui o rádio original para que o ecrã inicial, a barra superior e o painel abram e controlem diretamente o rádio integrado. Desativado: o rádio original regressa.</string>
 </resources>

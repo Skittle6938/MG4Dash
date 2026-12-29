@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Preparando radio…</string>
     <string name="rd_bridge_inactive">Puente de radio desactivado — activar en Ajustes</string>
     <string name="rd_scan_done">Búsqueda finalizada: %d emisoras</string>
+    <string name="rd_info_auto_fm">Misma emisora en FM tras 4 s sin sonido, vuelta al DAB+ en cuanto regresa.</string>
+    <string name="rd_info_service_follow">Cuando la recepción se debilita, el sintonizador pasa a la misma emisora en otro transmisor DAB+, o a FM si la emisora lo permite. Es la función de la radio original y nunca la hemos visto funcionar: la emisora debe anunciar sus otras frecuencias, y la mayoría probablemente no lo hace.</string>
+    <string name="rd_info_announcements">La radio cambia a estos anuncios cuando la emisora los emite.</string>
+    <string name="rd_info_rds_af">La radio cambia sola a otra frecuencia de la misma emisora cuando se recibe mejor.</string>
+    <string name="rd_info_rds_ta">Cuando la emisora FM emite un aviso de tráfico, la radio lo reproduce, incluso sobre otro sonido, y luego todo continúa.</string>
+    <string name="rd_info_rds_reg">Con AF, la radio mantiene el programa regional que escuchas en lugar de pasar al de otra región.</string>
+    <string name="rd_info_rds_distant">Cercanas: la búsqueda solo guarda las emisoras bien recibidas, sin ruido. También lejanas: guarda también las emisoras débiles, más numerosas pero a veces con chasquidos.</string>
+    <string name="rd_info_cluster_art">Muestra el logotipo o la carátula de la emisora en la página multimedia del cuadro mientras la radio tenga el foco de audio. Cede el sitio a otras apps (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Difumina suavemente los bordes de la tarjeta sobre el fondo del cuadro.</string>
+    <string name="rd_info_bridge">Sustituye la radio original para que la pantalla de inicio, la barra superior y el cuadro abran y controlen directamente la radio integrada. Desactivado: vuelve la radio original.</string>
 </resources>

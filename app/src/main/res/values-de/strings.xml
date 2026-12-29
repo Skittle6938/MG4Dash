@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Radio wird vorbereitet…</string>
     <string name="rd_bridge_inactive">Radio-Brücke aus — in Einstellungen aktivieren</string>
     <string name="rd_scan_done">Suchlauf fertig: %d Sender</string>
+    <string name="rd_info_auto_fm">Gleicher Sender auf UKW nach 4 s ohne Ton, zurück zu DAB+, sobald es wieder da ist.</string>
+    <string name="rd_info_service_follow">Bei schwachem Empfang wechselt der Tuner zum selben Sender auf einem anderen DAB+-Sender oder auf UKW, wenn der Sender das erlaubt. Das ist die Funktion des Original-Radios, und wir haben sie nie funktionieren sehen: Der Sender muss seine anderen Frequenzen ankündigen, und die meisten tun das wohl nicht.</string>
+    <string name="rd_info_announcements">Das Radio schaltet auf diese Durchsagen um, wenn der Sender sie ausstrahlt.</string>
+    <string name="rd_info_rds_af">Das Radio wechselt selbst auf eine andere Frequenz desselben Senders, wenn diese besser empfangen wird.</string>
+    <string name="rd_info_rds_ta">Sendet der UKW-Sender eine Verkehrsdurchsage, spielt das Radio sie ab, auch über einen anderen Ton, danach geht alles weiter.</string>
+    <string name="rd_info_rds_reg">Mit AF behält das Radio das gehörte Regionalprogramm, statt zu dem einer anderen Region zu wechseln.</string>
+    <string name="rd_info_rds_distant">Nah: Die Suche behält nur gut empfangene Sender ohne Rauschen. Auch ferne: Sie behält auch schwache Sender, mehr, aber manchmal mit Knistern.</string>
+    <string name="rd_info_cluster_art">Zeigt das Senderlogo oder Cover auf der Medienseite des Kombiinstruments, solange das Radio den Audiofokus hat. Gibt anderen Apps (MG4Link, MG4 Control) Vorrang.</string>
+    <string name="rd_info_cluster_fade">Blendet die Ränder der Karte sanft in den Hintergrund des Kombiinstruments über.</string>
+    <string name="rd_info_bridge">Ersetzt das Original-Radio, damit Startbildschirm, obere Leiste und Kombiinstrument das integrierte Radio direkt öffnen und steuern. Aus: Das Original-Radio kommt zurück.</string>
 </resources>

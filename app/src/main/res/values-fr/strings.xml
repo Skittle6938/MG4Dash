@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Préparation de la radio…</string>
     <string name="rd_bridge_inactive">Pont radio désactivé — activer dans Réglages</string>
     <string name="rd_scan_done">Scan terminé : %d stations</string>
+    <string name="rd_info_auto_fm">Même station en FM après 4 s sans son, retour en DAB+ dès qu\'il repasse.</string>
+    <string name="rd_info_service_follow">Quand la réception faiblit, le tuner passe sur la même station diffusée par un autre émetteur DAB+, ou en FM si la station le permet. C\'est la fonction de la radio d\'origine, et on ne l\'a jamais vue marcher : la station doit annoncer ses autres fréquences, et la plupart ne le font sans doute pas.</string>
+    <string name="rd_info_announcements">La radio passe sur ces annonces quand la station en diffuse.</string>
+    <string name="rd_info_rds_af">La radio passe toute seule sur une autre fréquence de la même station quand celle-ci est mieux reçue.</string>
+    <string name="rd_info_rds_ta">Quand la station FM diffuse un flash trafic, la radio le fait passer, même par-dessus un autre son, puis tout reprend.</string>
+    <string name="rd_info_rds_reg">Avec AF, la radio garde le programme régional écouté au lieu de passer sur celui d\'une autre région.</string>
+    <string name="rd_info_rds_distant">Proches : la recherche ne garde que les stations bien reçues, sans souffle. Lointaines aussi : elle garde aussi les stations faibles, plus nombreuses mais qui grésillent parfois.</string>
+    <string name="rd_info_cluster_art">Affiche le logo ou la pochette de la station sur la page média du combiné quand la radio a le focus audio. Laisse la place aux autres applis (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Fond doucement les bords de la carte dans l\'arrière-plan du combiné.</string>
+    <string name="rd_info_bridge">Remplace la radio d\'origine pour que l\'accueil, la barre du haut et le combiné ouvrent et commandent directement la radio intégrée. Éteint : la radio d\'origine revient.</string>
 </resources>

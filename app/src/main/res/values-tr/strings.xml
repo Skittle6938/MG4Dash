@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Radyo hazırlanıyor…</string>
     <string name="rd_bridge_inactive">Radyo köprüsü kapalı — Ayarlardan etkinleştirin</string>
     <string name="rd_scan_done">Tarama bitti: %d istasyon</string>
+    <string name="rd_info_auto_fm">4 sn ses gelmezse FM\'de aynı istasyon, DAB+ geri gelince ona dönüş.</string>
+    <string name="rd_info_service_follow">Alım zayıfladığında tuner aynı istasyona başka bir DAB+ vericisinden ya da istasyon izin veriyorsa FM\'den geçer. Bu, orijinal radyonun işlevidir ve çalıştığını hiç görmedik: istasyonun diğer frekanslarını bildirmesi gerekir ve çoğu muhtemelen bunu yapmıyor.</string>
+    <string name="rd_info_announcements">İstasyon yayınladığında radyo bu duyurulara geçer.</string>
+    <string name="rd_info_rds_af">Radyo, daha iyi alındığında aynı istasyonun başka bir frekansına kendiliğinden geçer.</string>
+    <string name="rd_info_rds_ta">FM istasyonu bir trafik anonsu yayınladığında radyo onu başka bir sesin üstünde bile çalar, ardından her şey devam eder.</string>
+    <string name="rd_info_rds_reg">AF ile radyo, başka bir bölgeninkine geçmek yerine dinlediğiniz bölgesel programı korur.</string>
+    <string name="rd_info_rds_distant">Yakındakiler: arama yalnızca iyi alınan, cızırtısız istasyonları tutar. Uzaktakiler de: zayıf istasyonları da tutar; daha çoktur ama bazen cızırdar.</string>
+    <string name="rd_info_cluster_art">Radyo ses odağına sahipken gösterge panelinin medya sayfasında istasyon logosunu veya kapağını gösterir. Diğer uygulamalara (MG4Link, MG4 Control) yer verir.</string>
+    <string name="rd_info_cluster_fade">Kartın kenarlarını gösterge panelinin arka planına yumuşakça karıştırır.</string>
+    <string name="rd_info_bridge">Ana ekranın, üst çubuğun ve gösterge panelinin tümleşik radyoyu doğrudan açıp kontrol etmesi için orijinal radyoyu değiştirir. Kapalı: orijinal radyo geri gelir.</string>
 </resources>

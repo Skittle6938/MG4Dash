@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Radio voorbereiden…</string>
     <string name="rd_bridge_inactive">Radiobrug uit — schakel in via Instellingen</string>
     <string name="rd_scan_done">Scannen klaar: %d zenders</string>
+    <string name="rd_info_auto_fm">Dezelfde zender op FM na 4 s zonder geluid, terug naar DAB+ zodra het terug is.</string>
+    <string name="rd_info_service_follow">Bij zwakke ontvangst schakelt de tuner naar dezelfde zender op een andere DAB+-zendmast, of naar FM als de zender dat toelaat. Dit is de functie van de originele radio en we hebben hem nooit zien werken: de zender moet zijn andere frequenties aankondigen, en de meeste doen dat waarschijnlijk niet.</string>
+    <string name="rd_info_announcements">De radio schakelt naar deze meldingen als de zender ze uitzendt.</string>
+    <string name="rd_info_rds_af">De radio schakelt zelf naar een andere frequentie van dezelfde zender als die beter ontvangen wordt.</string>
+    <string name="rd_info_rds_ta">Als de FM-zender een verkeersbericht uitzendt, speelt de radio het af, ook over ander geluid, daarna gaat alles verder.</string>
+    <string name="rd_info_rds_reg">Met AF houdt de radio het regionale programma waarnaar je luistert, in plaats van naar dat van een andere regio te gaan.</string>
+    <string name="rd_info_rds_distant">Dichtbij: het zoeken houdt alleen goed ontvangen zenders zonder ruis. Ook veraf: het houdt ook zwakke zenders, meer maar soms krakend.</string>
+    <string name="rd_info_cluster_art">Toont het zenderlogo of de hoes op de mediapagina van het instrumentenpaneel zolang de radio de audiofocus heeft. Wijkt voor andere apps (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Laat de randen van de kaart zacht overlopen in de achtergrond van het paneel.</string>
+    <string name="rd_info_bridge">Vervangt de originele radio zodat het startscherm, de bovenste balk en het instrumentenpaneel de geïntegreerde radio direct openen en bedienen. Uit: de originele radio komt terug.</string>
 </resources>

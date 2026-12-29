@@ -2180,4 +2180,14 @@
     <string name="rd_bridge_installing">Preparing radio…</string>
     <string name="rd_bridge_inactive">Radio bridge off — enable in Settings</string>
     <string name="rd_scan_done">Scan done: %d stations</string>
+    <string name="rd_info_auto_fm">Same station on FM after 4 s without sound, back to DAB+ as soon as it returns.</string>
+    <string name="rd_info_service_follow">When reception gets weak, the tuner moves to the same station on another DAB+ transmitter, or to FM when the station allows it. This is the stock radio\'s function, and we have never seen it work: the station has to announce its other frequencies, and most probably don\'t.</string>
+    <string name="rd_info_announcements">The radio switches to these announcements when the station broadcasts them.</string>
+    <string name="rd_info_rds_af">The radio switches by itself to another frequency of the same station when that one is received better.</string>
+    <string name="rd_info_rds_ta">When the FM station broadcasts a traffic flash, the radio plays it, even over another sound, then everything resumes.</string>
+    <string name="rd_info_rds_reg">With AF, the radio keeps the regional programme you are listening to instead of switching to another region\'s.</string>
+    <string name="rd_info_rds_distant">Nearby: the search keeps only well-received stations, without hiss. Distant too: it also keeps weak stations, more of them but sometimes crackly.</string>
+    <string name="rd_info_cluster_art">Shows the station logo or artwork on the instrument cluster\'s media page while the radio has audio focus. Yields to other apps (MG4Link, MG4 Control).</string>
+    <string name="rd_info_cluster_fade">Softly blends the edges of the cluster card into the instrument cluster background.</string>
+    <string name="rd_info_bridge">Replaces the stock radio so the home screen, top bar and cluster open and control the integrated radio directly. Off: the stock radio comes back.</string>
 </resources>
