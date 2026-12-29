@@ -64,6 +64,14 @@ class LegacyRadioImporterTest {
             File(spDir, "RADIO_RDS_INFO.xml").writeText(
                 "<map><int name=\"RDS_CONFIG_INFO\" value=\"12\"/><int name=\"DAB_ANNOUNCEMENT_INFO\" value=\"3\"/></map>"
             )
+            File(spDir, "radio_dash.xml").writeText(
+                "<map><boolean name=\"rd_fav_only\" value=\"false\"/><boolean name=\"radiodash_cluster_art\" value=\"true\"/></map>"
+            )
+
+            // Even if legacy MG4Radio previously enabled cluster art in Settings.Global,
+            // migration must keep cluster display disabled by default.
+            app.mg4dash.radio.core.ClusterOverlay.setOn(ctx, true)
+            assertTrue(app.mg4dash.radio.core.ClusterOverlay.isOn(ctx))
 
             val logosDir = File(dir, "files/fm_logos").apply { mkdirs() }
             File(logosDir, "FR_F220.png").writeBytes(byteArrayOf(1, 2, 3, 4))
@@ -77,6 +85,8 @@ class LegacyRadioImporterTest {
             assertEquals(99300, store.fmChannelKhz)
             assertEquals(12, store.rdsConfig)
             assertEquals(3, store.dabAnnouncements)
+            org.junit.Assert.assertFalse("Cluster overlay must stay disabled after legacy migration", app.mg4dash.radio.core.ClusterOverlay.isOn(ctx))
+            org.junit.Assert.assertFalse(store.prefs.contains("radiodash_cluster_art"))
             assertTrue(store.prefs.getString("rd_fm_pi_map", "").orEmpty().contains("99300=F220"))
             assertTrue(File(ctx.filesDir, "fm_logos/FR_F220.png").isFile)
         } finally {

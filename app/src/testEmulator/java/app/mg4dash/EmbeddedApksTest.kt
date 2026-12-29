@@ -52,20 +52,41 @@ class EmbeddedApksTest {
         val a9 = info(app.mg4dash.radio.bridge.BridgeInstall.A9_ASSET)
         assertEquals("com.saicmotor.radio", a9.packageName)
         assertEquals(2L, a9.longVersionCode)
-        assertTrue(a9.versionName!!.startsWith(app.mg4dash.radio.bridge.BridgeInstall.A9_PREFIX))
-
-        for (asset in listOf(app.mg4dash.radio.bridge.BridgeInstall.SWI68_ASSET, app.mg4dash.radio.bridge.BridgeInstall.SWI133_ASSET)) {
-            val p = info(asset)
-            assertEquals("com.saicmotor.service.radio", p.packageName)
-            assertEquals(1L, p.longVersionCode)
-            val v = app.mg4dash.radio.bridge.BridgeInstall.number(p.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_BRIDGE_PREFIX)
-            assertTrue("expected _P bridge >= ${app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION}, got ${p.versionName}", v >= app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION)
+        assertEquals("android.uid.system", a9.sharedUserId)
+        val a9v = app.mg4dash.radio.bridge.BridgeInstall.number(a9.versionName, app.mg4dash.radio.bridge.BridgeInstall.A9_PREFIX)
+        assertEquals(app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_A9_VERSION, a9v)
+        val a9Dex = java.util.zip.ZipFile(File("src/car/assets/${app.mg4dash.radio.bridge.BridgeInstall.A9_ASSET}")).use { z ->
+            z.getInputStream(z.getEntry("classes.dex")).readBytes()
         }
+        val a9DexText = String(a9Dex, Charsets.ISO_8859_1)
+        assertTrue("A9 bridge missing ClusterYieldReceiver", a9DexText.contains("ClusterYieldReceiver"))
+        assertTrue("A9 bridge missing CommandParcelable filter", a9DexText.contains("CommandParcelable"))
+        assertTrue("A9 bridge missing RadioService IRadioManager relay", a9DexText.contains("MG4RadioServiceBridge"))
+
+        val p68 = info(app.mg4dash.radio.bridge.BridgeInstall.SWI68_ASSET)
+        assertEquals("com.saicmotor.service.radio", p68.packageName)
+        assertEquals(1L, p68.longVersionCode)
+        assertEquals(null, p68.sharedUserId)
+        assertEquals(
+            app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION,
+            app.mg4dash.radio.bridge.BridgeInstall.number(p68.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_BRIDGE_PREFIX),
+        )
+
+        val p133 = info(app.mg4dash.radio.bridge.BridgeInstall.SWI133_ASSET)
+        assertEquals("com.saicmotor.service.radio", p133.packageName)
+        assertEquals(1L, p133.longVersionCode)
+        assertEquals("android.uid.system", p133.sharedUserId)
+        assertEquals(
+            app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION,
+            app.mg4dash.radio.bridge.BridgeInstall.number(p133.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_BRIDGE_PREFIX),
+        )
 
         val sc = info(app.mg4dash.radio.bridge.BridgeInstall.SHORTCUT_ASSET)
         assertEquals("com.saicmotor.hmi.radio", sc.packageName)
         assertEquals(1L, sc.longVersionCode)
-        val sv = app.mg4dash.radio.bridge.BridgeInstall.number(sc.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_SHORTCUT_PREFIX)
-        assertTrue("expected _P shortcut >= ${app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION}, got ${sc.versionName}", sv >= app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION)
+        assertEquals(
+            app.mg4dash.radio.bridge.BridgeInstall.BUNDLED_P_VERSION,
+            app.mg4dash.radio.bridge.BridgeInstall.number(sc.versionName, app.mg4dash.radio.bridge.BridgeInstall.P_SHORTCUT_PREFIX),
+        )
     }
 }

@@ -83,7 +83,8 @@ internal class RadioPlayerView(
     private val colBorder = Themes.color(context, R.color.panel_border)
     private val colButton = Themes.color(context, R.color.button_idle)
     private val colPressed = ColorUtils.blendARGB(colButton, colLit, 0.28f)
-    private val panelR = (if (soft) Soft.PANEL.toFloat() else 28f) * d
+    private val panelR = (if (soft) 36f else 20f) * d
+    private val logoCardR = (if (soft) 28f else 14f) * d
     private val colLost = Themes.color(context, R.color.accent_danger)
     private val colCardDark = RadioLogoHelper.CARD_DARK
     private val colCardLight = RadioLogoHelper.CARD_LIGHT
@@ -337,7 +338,7 @@ internal class RadioPlayerView(
             canvas.drawRoundRect(pane, cornerR, cornerR, coverPaint!!)
         } else {
             fill.color = cardColor
-            canvas.drawRoundRect(card, 22f * d, 22f * d, fill)
+            canvas.drawRoundRect(card, logoCardR, logoCardR, fill)
             val a = art
             if (kind == KIND_LOGO && a != null && !a.isRecycled) {
                 canvas.drawBitmap(a, logoFrom, logoAt, pic)
@@ -352,7 +353,7 @@ internal class RadioPlayerView(
         if (bars >= 0) signal.draw(canvas)
         for (p in paras) {
             canvas.save()
-            canvas.translate(24f * d, p.y)
+            canvas.translate(28f * d, p.y)
             p.layout.draw(canvas)
             canvas.restore()
         }
@@ -415,22 +416,22 @@ internal class RadioPlayerView(
         val isCover = kind == KIND_COVER
         val mainCol = if (isCover) WHITE else colText
         val softCol = if (isCover) WHITE_SOFT else colSub
-        val left = 24f * d; val full = (w - 2f * left).coerceAtLeast(40f); val gap = 14f * d
+        val left = 28f * d; val full = (w - 2f * left).coerceAtLeast(40f); val gap = 14f * d
         val pretty = RadioLogoHelper.pretty(stationName)
         val alone = pretty.isEmpty() && freq.isNotEmpty()
         val beside = pretty.isNotEmpty() && freq.isNotEmpty()
         val title = if (alone) freq else pretty
         var under = ""
 
-        val np = makePaint(44f * d, mainCol, Fonts.medium, isCover)
+        val np = makePaint(68f * d, mainCol, Fonts.light, isCover)
         if (alone) np.fontFeatureSettings = "tnum"
-        val up = if (freq.isEmpty()) null else makePaint(22f * d, softCol, Fonts.regular, isCover)
+        val up = if (freq.isEmpty()) null else makePaint(30f * d, softCol, Fonts.regular, isCover)
         val unitW = up?.measureText(unit) ?: 0f
         var taken = 0f
         if (beside) {
-            val fp = makePaint(38f * d, mainCol, Fonts.regular, isCover).apply { fontFeatureSettings = "tnum" }
-            val need = fp.measureText(freq) + 7f * d + unitW + gap
-            if (fitSize(np, title, 44f * d, 26f * d, full - need) < 32f * d) {
+            val fp = makePaint(60f * d, mainCol, Fonts.light, isCover).apply { fontFeatureSettings = "tnum" }
+            val need = fp.measureText(freq) + 8f * d + unitW + gap
+            if (fitSize(np, title, 68f * d, 34f * d, full - need) < 48f * d) {
                 under = "$freq $unit"
             } else {
                 freqPaint = fp; unitPaint = up; taken = need
@@ -438,29 +439,42 @@ internal class RadioPlayerView(
         } else if (alone) {
             unitPaint = up; taken = 8f * d + unitW
         } else if (bars >= 0) {
-            taken = 44f * d + gap
+            taken = 49f * d + gap
         }
 
         val lines = ArrayList<StaticLayout>()
-        var biggest = 44f * d
+        var biggest = 68f * d
         if (under.isNotEmpty()) {
-            lines.add(makeBlock(makePaint(24f * d, softCol, Fonts.regular, isCover).apply { fontFeatureSettings = "tnum" }, under, full, 1))
+            lines.add(makeBlock(makePaint(30f * d, softCol, Fonts.regular, isCover).apply { fontFeatureSettings = "tnum" }, under, full, 1))
         } else if (extra.isNotEmpty()) {
-            lines.add(makeBlock(makePaint(20f * d, softCol, Fonts.regular, isCover), extra, full, 1))
+            lines.add(makeBlock(makePaint(24f * d, softCol, Fonts.regular, isCover), extra, full, 1))
         }
         val cut = if (isCover && !lost) said.indexOf(" - ") else -1
         if (cut > 0 && said.substring(cut + 3).trim().isNotEmpty()) {
-            lines.add(makeBlock(makePaint(26f * d, mainCol, Fonts.medium, isCover), said.substring(0, cut).trim(), full, 1))
-            lines.add(makeBlock(makePaint(22f * d, softCol, Fonts.regular, isCover), said.substring(cut + 3).trim(), full, 2))
+            val p1 = makePaint(36f * d, mainCol, Fonts.medium, isCover)
+            val l1Text = said.substring(0, cut).trim()
+            fitSize(p1, l1Text, 36f * d, 30f * d, full)
+            lines.add(makeBlock(p1, l1Text, full, 1))
+            val l2Text = said.substring(cut + 3).trim()
+            val p2 = makePaint(28f * d, softCol, Fonts.regular, isCover)
+            val b2Try = makeBlock(p2, l2Text, full, 2)
+            val b2 = if (b2Try.lineCount > 1) makeBlock(makePaint(26f * d, softCol, Fonts.regular, isCover), l2Text, full, 2) else b2Try
+            lines.add(b2)
         } else if (said.isNotEmpty()) {
             val col = if (!lost) softCol else if (isCover) 0xFFFF6B6B.toInt() else colLost
             val maxL = if (under.isEmpty() && extra.isEmpty()) 3 else 2
-            val block = makeBlock(makePaint(22f * d, col, Fonts.regular, isCover), said, full, maxL)
-            if (block.lineCount > 2) biggest = 36f * d
+            var block = makeBlock(makePaint(30f * d, col, Fonts.regular, isCover), said, full, maxL)
+            if (block.lineCount > 1) {
+                block = makeBlock(makePaint(28f * d, col, Fonts.regular, isCover), said, full, maxL)
+                if (block.lineCount > 2) {
+                    block = makeBlock(makePaint(24f * d, col, Fonts.regular, isCover), said, full, maxL)
+                    biggest = 56f * d
+                }
+            }
             lines.add(block)
         }
 
-        shownName = if (title.isEmpty()) "" else fitLine(np, title, biggest, 24f * d, (full - taken).coerceAtLeast(40f))
+        shownName = if (title.isEmpty()) "" else fitLine(np, title, biggest, 34f * d, (full - taken).coerceAtLeast(40f))
         namePaint = np
         val unnamed = title.isEmpty() && bars < 0
         val fm = np.fontMetrics
@@ -479,11 +493,11 @@ internal class RadioPlayerView(
             unitX = left + np.measureText(shownName) + 8f * d
         } else if (freqPaint != null) {
             unitX = w - left - unitW
-            freqX = unitX - 7f * d - freqPaint!!.measureText(freq)
+            freqX = unitX - 8f * d - freqPaint!!.measureText(freq)
         }
         if (bars >= 0) {
             val right = w - left; val mid = top + nameH / 2f
-            signal.setBounds((right - 42f * d).roundToInt(), (mid - 18f * d).roundToInt(), right.roundToInt(), (mid + 18f * d).roundToInt())
+            signal.setBounds((right - 49f * d).roundToInt(), (mid - 21f * d).roundToInt(), right.roundToInt(), (mid + 21f * d).roundToInt())
             val on = when {
                 barsColor != 0 -> barsColor
                 isCover -> WHITE

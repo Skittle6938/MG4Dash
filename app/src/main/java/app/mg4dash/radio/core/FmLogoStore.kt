@@ -38,6 +38,11 @@ class FmLogoStore private constructor(context: Context) {
     @Volatile var onUpdated: (() -> Unit)? = null
 
     init {
+        reloadPiMap()
+    }
+
+    /** Re-reads persisted frequency->PI mappings (e.g. right after legacy radio import or backup restore). */
+    fun reloadPiMap() {
         val raw = piPrefs.getString("rd_fm_pi_map", "").orEmpty()
         if (raw.isNotEmpty()) {
             for (entry in raw.split(',')) {

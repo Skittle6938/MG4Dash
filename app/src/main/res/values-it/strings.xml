@@ -2168,4 +2168,16 @@
     <string name="rd_no_signal">Nessun segnale</string>
     <string name="rd_favorites">Preferiti</string>
     <string name="rd_tab_cluster">Cruscotto</string>
+    <string name="rd_ann_special">Evento speciale</string>
+    <string name="rd_ann_programme">Info programma</string>
+    <string name="rd_ann_financial">Finanza</string>
+    <string name="rd_sec_reception">Ricezione</string>
+    <string name="rd_sec_announcements">Annunci</string>
+    <string name="rd_sec_rds">RDS</string>
+    <string name="rd_sec_fm_logos">Loghi delle stazioni</string>
+    <string name="rd_sec_bridge">Integrazione</string>
+    <string name="rd_sec_sources">Sorgenti e bande</string>
+    <string name="rd_bridge_installing">Preparazione radio…</string>
+    <string name="rd_bridge_inactive">Ponte radio disattivato — attiva in Impostazioni</string>
+    <string name="rd_scan_done">Ricerca completata: %d stazioni</string>
 </resources>

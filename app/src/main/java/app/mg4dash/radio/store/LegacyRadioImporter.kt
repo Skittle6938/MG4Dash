@@ -3,6 +3,7 @@ package app.mg4dash.radio.store
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.util.Xml
+import app.mg4dash.radio.core.ClusterOverlay
 import app.mg4dash.radio.model.DabStation
 import app.mg4dash.radio.model.RadioBands
 import app.mg4dash.radio.model.RadioStation
@@ -31,6 +32,7 @@ object LegacyRadioImporter {
         val fmLogosCopied: Int = 0,
     )
 
+    @Synchronized
     fun importIfNeeded(context: Context, store: RadioStore, legacyDir: File = File(LEGACY_DATA)): Report {
         if (store.legacyMigrated) return Report(false)
         val report = importFrom(context, store, legacyDir)
@@ -167,6 +169,7 @@ object LegacyRadioImporter {
             val map = parseSharedPrefsXml(dashXml)
             val ed = store.prefs.edit()
             for ((k, v) in map) {
+                if (k.contains("cluster", ignoreCase = true)) continue
                 when (v) {
                     is Boolean -> {
                         if (k == "rd_fav_only") store.favOnly = v else ed.putBoolean(k, v)
@@ -225,6 +228,12 @@ object LegacyRadioImporter {
                     } catch (_: Exception) {}
                 }
             }
+        }
+
+        if (!dbError) {
+            // Keep cluster artwork disabled by default when migrating from MG4Radio
+            // (until MG4Control is updated); users can still re-enable it manually in Settings -> Cluster.
+            runCatching { ClusterOverlay.setOn(context, false) }
         }
 
         val r = Report(!dbError, analogFavs, dabFavs, preScanned, dabStations, dabLogos, prefsCount, fmLogos)

@@ -2168,4 +2168,16 @@
     <string name="rd_no_signal">Bez signálu</string>
     <string name="rd_favorites">Oblíbené</string>
     <string name="rd_tab_cluster">Přístrojovka</string>
+    <string name="rd_ann_special">Zvláštní událost</string>
+    <string name="rd_ann_programme">Info o programu</string>
+    <string name="rd_ann_financial">Finance</string>
+    <string name="rd_sec_reception">Příjem</string>
+    <string name="rd_sec_announcements">Hlášení</string>
+    <string name="rd_sec_rds">RDS</string>
+    <string name="rd_sec_fm_logos">Loga stanic</string>
+    <string name="rd_sec_bridge">Integrace</string>
+    <string name="rd_sec_sources">Zdroje a pásma</string>
+    <string name="rd_bridge_installing">Příprava rádia…</string>
+    <string name="rd_bridge_inactive">Most rádia vypnut — zapněte v Nastavení</string>
+    <string name="rd_scan_done">Hledání hotovo: %d stanic</string>
 </resources>

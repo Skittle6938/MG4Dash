@@ -58,6 +58,7 @@ class RadioMediaBrowserService : MediaBrowserService() {
     }
 
     private fun publishState(s: RadioSnapshot) {
+        session.isActive = s.playing || s.hasFocus
         val pb = PlaybackState.Builder()
             .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, 0L, 1f)
             .setActions(
@@ -68,11 +69,6 @@ class RadioMediaBrowserService : MediaBrowserService() {
             )
             .build()
         session.setPlaybackState(pb)
-        val bandLabel = when (s.band) {
-            RadioBands.DAB -> "DAB"
-            RadioBands.AM -> "AM"
-            else -> "FM"
-        }
         val freq = if (s.isAnalog && s.frequencyKhz > 0) {
             "${Names.frequency(s.frequencyKhz, s.band == RadioBands.AM)} ${Names.unit(s.band == RadioBands.AM)}"
         } else s.channelLabel
@@ -81,13 +77,17 @@ class RadioMediaBrowserService : MediaBrowserService() {
                 if (s.band == RadioBands.DAB) {
                     putString(MediaMetadata.METADATA_KEY_AUTHOR, "DAB")
                     putString(MediaMetadata.METADATA_KEY_TITLE, s.displayName.ifBlank { freq })
-                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.radioText)
-                } else {
-                    val prefix = if (s.band == RadioBands.AM) "AM" else "FM"
-                    val freqTitle = if (s.frequencyKhz > 0) "$prefix ${Names.frequency(s.frequencyKhz, s.band == RadioBands.AM)}" else s.displayName
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.dabDls)
+                } else if (s.band == RadioBands.FM) {
+                    val freqTitle = if (s.frequencyKhz > 0) "FM ${Names.frequency(s.frequencyKhz, false)}" else s.displayName
                     putString(MediaMetadata.METADATA_KEY_TITLE, freqTitle)
-                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.stationName.ifBlank { s.radioText })
-                    putString(MediaMetadata.METADATA_KEY_ALBUM, s.radioText)
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.stationName.ifBlank { s.fmRadioText })
+                    putString(MediaMetadata.METADATA_KEY_ALBUM, s.fmRadioText)
+                } else {
+                    val freqTitle = if (s.frequencyKhz > 0) "AM ${Names.frequency(s.frequencyKhz, true)}" else s.displayName
+                    putString(MediaMetadata.METADATA_KEY_TITLE, freqTitle)
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.stationName)
+                    putString(MediaMetadata.METADATA_KEY_ALBUM, "")
                 }
             }
             .putString("radiodash.art_kind", if (s.artIsLogo) "logo" else "slide")

@@ -56,7 +56,7 @@ class MockRadioTunerBackend : RadioTunerBackend {
             listener.onDabStationList(mockDabStations)
             val d = mockDabStations[dabIndex]
             listener.onDabMainInfo(d.frequencyKhz, d.serviceId, d.ensembleId, d.pty)
-            listener.onRdsText("Mock DAB+ · Morning Show")
+            listener.onDabDlsText("Mock DAB+ · Morning Show")
         }
     }
 
@@ -94,7 +94,7 @@ class MockRadioTunerBackend : RadioTunerBackend {
         val idx = mockDabStations.indexOfFirst { it.serviceId == station.serviceId }
         if (idx >= 0) dabIndex = idx
         listener?.onDabMainInfo(station.frequencyKhz, station.serviceId, station.ensembleId, station.pty)
-        listener?.onRdsText("DAB+ · ${station.serviceName}")
+        listener?.onDabDlsText("DAB+ · ${station.serviceName}")
     }
 
     override fun stepAnalog(forward: Boolean) {

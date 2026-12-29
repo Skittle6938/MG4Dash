@@ -1719,7 +1719,9 @@ object MediaHub {
         if (seq?.done == false) main.post { prefs()?.let { recordPlayback(it) }; seqStep() }
         val active = try { manager?.getActiveSessions(null).orEmpty() } catch (_: SecurityException) { emptyList() }
         // No more phone projecting: the CarPlay / Android Auto player is no longer offered (#36)
-        val candidates = (active + browserControllers.values).filter { !gone(it.packageName) }
+        // Also ignore our own RadioMediaBrowserService session (handled directly via RadioEngine).
+        val selfPkg = appContext?.packageName
+        val candidates = (active + browserControllers.values).filter { it.packageName != selfPkg && !gone(it.packageName) }
         lastCandidates = candidates
         candidates.forEach { c ->
             if (watched.add(c.sessionToken)) c.registerCallback(callback, main)

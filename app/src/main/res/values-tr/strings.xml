@@ -2168,4 +2168,16 @@
     <string name="rd_no_signal">Sinyal yok</string>
     <string name="rd_favorites">Favoriler</string>
     <string name="rd_tab_cluster">Gösterge</string>
+    <string name="rd_ann_special">Özel etkinlik</string>
+    <string name="rd_ann_programme">Program bilgisi</string>
+    <string name="rd_ann_financial">Finans</string>
+    <string name="rd_sec_reception">Alım</string>
+    <string name="rd_sec_announcements">Duyurular</string>
+    <string name="rd_sec_rds">RDS</string>
+    <string name="rd_sec_fm_logos">İstasyon logoları</string>
+    <string name="rd_sec_bridge">Entegrasyon</string>
+    <string name="rd_sec_sources">Kaynaklar ve bantlar</string>
+    <string name="rd_bridge_installing">Radyo hazırlanıyor…</string>
+    <string name="rd_bridge_inactive">Radyo köprüsü kapalı — Ayarlardan etkinleştirin</string>
+    <string name="rd_scan_done">Tarama bitti: %d istasyon</string>
 </resources>

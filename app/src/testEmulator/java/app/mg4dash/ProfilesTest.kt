@@ -173,8 +173,8 @@ class ProfilesTest {
             "pending_open",
             // BridgeService RDS Bundle keys (RadioBridgeClient), not SharedPreferences settings
             "af", "ta", "reg", "dabFollow", "dabFallback", "fmLogos",
-            // Integrated radio engine store/media keys (not mg4launcher prefs)
-            "radiodash", "rd_fm_pi_map")
+            // Integrated radio engine store/media keys & legacy importer substring filter (not mg4launcher prefs)
+            "radiodash", "rd_fm_pi_map", "cluster")
         val call = Regex("""(?:getString|getInt|getBoolean|getFloat|getLong|getStringSet|putString|putInt|putBoolean|putFloat|putLong|putStringSet|remove|contains)\(\s*"([A-Za-z0-9_]+)""")
         val dyn = Regex(""""([a-z][a-z0-9_]*_)(?:"\s*\+|\$)""")
         val missing = sortedSetOf<String>()

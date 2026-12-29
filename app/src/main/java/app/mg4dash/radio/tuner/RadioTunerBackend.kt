@@ -13,6 +13,7 @@ interface RadioTunerBackend {
         fun onProgramChanged(band: Int, frequencyKhz: Int, psName: String, piCode: Int, isTuned: Boolean) {}
         fun onRdsMainInfo(frequencyKhz: Int, psName: String, piCode: Int) {}
         fun onRdsText(text: String) {}
+        fun onDabDlsText(text: String) {}
         fun onRdsTaInfo(frequencyKhz: Int, psName: String, active: Boolean) {}
         fun onSignalInfo(signalLogLine: String) {}
         fun onDabMainInfo(frequencyKhz: Int, serviceId: Long, ensembleId: Int, pty: Int) {}
@@ -23,6 +24,8 @@ interface RadioTunerBackend {
         fun onAudioFocusChanged(focusChange: Int, hadFocus: Boolean = false) {}
         fun onTuneFailed(reason: Int) {}
         fun onError(code: Int) {}
+        fun onTunerReopened() {}
+        fun onDabAvailabilityChanged() {}
     }
 
     val isMock: Boolean

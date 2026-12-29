@@ -59,7 +59,14 @@ class BridgeInstallUnifiedTest {
 
     @Test fun parsesVersionNumbers() {
         assertEquals(1, BridgeInstall.number("mg4dash-radio-bridge-1", BridgeInstall.A9_PREFIX))
+        assertEquals(2, BridgeInstall.number("mg4dash-radio-bridge-2", BridgeInstall.A9_PREFIX))
+        assertEquals(3, BridgeInstall.number("mg4dash-radio-bridge-3", BridgeInstall.A9_PREFIX))
         assertEquals(3, BridgeInstall.number("radiodash-bridge-3", BridgeInstall.P_BRIDGE_PREFIX))
         assertEquals(-1, BridgeInstall.number("A9_Radio_V1.0.0.115", BridgeInstall.A9_PREFIX))
+    }
+
+    @Test fun cleanCharsCutsAtEmbeddedNul() {
+        val raw = charArrayOf('F', 'I', 'P', '\u0000', 'X', 'Y', 'Z')
+        assertEquals("FIP", app.mg4dash.radio.tuner.CarRadioTunerBackend.cleanChars(raw))
     }
 }

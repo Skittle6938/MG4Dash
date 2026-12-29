@@ -2168,4 +2168,16 @@
     <string name="rd_no_signal">Χωρίς σήμα</string>
     <string name="rd_favorites">Αγαπημένα</string>
     <string name="rd_tab_cluster">Πίνακας</string>
+    <string name="rd_ann_special">Ειδική εκδήλωση</string>
+    <string name="rd_ann_programme">Πληροφορίες προγράμματος</string>
+    <string name="rd_ann_financial">Οικονομικά</string>
+    <string name="rd_sec_reception">Λήψη</string>
+    <string name="rd_sec_announcements">Ανακοινώσεις</string>
+    <string name="rd_sec_rds">RDS</string>
+    <string name="rd_sec_fm_logos">Λογότυπα σταθμών</string>
+    <string name="rd_sec_bridge">Ενσωμάτωση</string>
+    <string name="rd_sec_sources">Πηγές και μπάντες</string>
+    <string name="rd_bridge_installing">Προετοιμασία ραδιοφώνου…</string>
+    <string name="rd_bridge_inactive">Η γέφυρα ραδιοφώνου είναι ανενεργή — ενεργοποιήστε στις Ρυθμίσεις</string>
+    <string name="rd_scan_done">Η σάρωση ολοκληρώθηκε: %d σταθμοί</string>
 </resources>

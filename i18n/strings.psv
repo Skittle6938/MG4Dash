@@ -2170,3 +2170,15 @@ rd_cluster_fade|Faded edges|Bords fondus|Weiche Ränder|Bordes difuminados|Bordi
 rd_no_signal|No signal|Non reçue|Kein Signal|Sin señal|Nessun segnale|Geen signaal|Sinyal yok|Bez signálu|Χωρίς σήμα|Sem sinal
 rd_favorites|Favourites|Favoris|Favoriten|Favoritos|Preferiti|Favorieten|Favoriler|Oblíbené|Αγαπημένα|Favoritos
 rd_tab_cluster|Cluster|Combiné|Tacho|Cuadro|Cruscotto|Dashboard|Gösterge|Přístrojovka|Πίνακας|Painel
+rd_ann_special|Special event|Événement spécial|Sonderereignis|Evento especial|Evento speciale|Speciale gebeurtenis|Özel etkinlik|Zvláštní událost|Ειδική εκδήλωση|Evento especial
+rd_ann_programme|Programme info|Info programme|Programminfo|Info de programa|Info programma|Programma-info|Program bilgisi|Info o programu|Πληροφορίες προγράμματος|Info de programa
+rd_ann_financial|Financial|Finance|Finanzen|Finanzas|Finanza|Financieel|Finans|Finance|Οικονομικά|Finanças
+rd_sec_reception|Reception|Réception|Empfang|Recepción|Ricezione|Ontvangst|Alım|Příjem|Λήψη|Receção
+rd_sec_announcements|Announcements|Annonces|Durchsagen|Anuncios|Annunci|Meldingen|Duyurular|Hlášení|Ανακοινώσεις|Anúncios
+rd_sec_rds|RDS|RDS|RDS|RDS|RDS|RDS|RDS|RDS|RDS|RDS
+rd_sec_fm_logos|Station logos|Logos des stations|Senderlogos|Logotipos de emisoras|Loghi delle stazioni|Zenderlogo's|İstasyon logoları|Loga stanic|Λογότυπα σταθμών|Logótipos das estações
+rd_sec_bridge|Integration|Intégration|Integration|Integración|Integrazione|Integratie|Entegrasyon|Integrace|Ενσωμάτωση|Integração
+rd_sec_sources|Sources and bands|Sources et bandes|Quellen und Bänder|Fuentes y bandas|Sorgenti e bande|Bronnen en banden|Kaynaklar ve bantlar|Zdroje a pásma|Πηγές και μπάντες|Fontes e bandas
+rd_bridge_installing|Preparing radio…|Préparation de la radio…|Radio wird vorbereitet…|Preparando radio…|Preparazione radio…|Radio voorbereiden…|Radyo hazırlanıyor…|Příprava rádia…|Προετοιμασία ραδιοφώνου…|A preparar rádio…
+rd_bridge_inactive|Radio bridge off — enable in Settings|Pont radio désactivé — activer dans Réglages|Radio-Brücke aus — in Einstellungen aktivieren|Puente de radio desactivado — activar en Ajustes|Ponte radio disattivato — attiva in Impostazioni|Radiobrug uit — schakel in via Instellingen|Radyo köprüsü kapalı — Ayarlardan etkinleştirin|Most rádia vypnut — zapněte v Nastavení|Η γέφυρα ραδιοφώνου είναι ανενεργή — ενεργοποιήστε στις Ρυθμίσεις|Ponte de rádio desativada — ative nas Definições
+rd_scan_done|Scan done: %d stations|Scan terminé : %d stations|Suchlauf fertig: %d Sender|Búsqueda finalizada: %d emisoras|Ricerca completata: %d stazioni|Scannen klaar: %d zenders|Tarama bitti: %d istasyon|Hledání hotovo: %d stanic|Η σάρωση ολοκληρώθηκε: %d σταθμοί|Busca concluída: %d estações

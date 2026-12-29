@@ -229,7 +229,7 @@ object SettingsBackup {
             dabStations = parseDab(r.optJSONArray("dab_stations")),
         )
         if (r.has("dab_fallback")) app.mg4dash.radio.core.DabFallback.setOn(c, r.optBoolean("dab_fallback", false))
-        if (r.has("cluster_art")) app.mg4dash.radio.core.ClusterOverlay.setOn(c, r.optBoolean("cluster_art", true))
+        app.mg4dash.radio.core.ClusterOverlay.setOn(c, r.optBoolean("cluster_art", false))
         if (r.has("cluster_fade")) app.mg4dash.radio.core.ClusterOverlay.setFadeOn(c, r.optBoolean("cluster_fade", false))
         if (r.has("bridge_on")) app.mg4dash.radio.bridge.BridgeInstall.restoreOnPref(c, r.optBoolean("bridge_on", true))
         runCatching { app.mg4dash.radio.RadioEngine.reloadFromStore() }

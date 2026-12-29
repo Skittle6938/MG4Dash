@@ -71,14 +71,14 @@ internal class RadioTileView(
     private val colActiveInk = if (soft) colOnLit else colText
     private val colPressed = ColorUtils.blendARGB(colPanel, colLit, 0.25f)
 
-    private val radiusDp = if (soft) Soft.TILE.toFloat() else if (big) 24f else 20f
-    private val padDp = if (big) 10f else 8f
-    private val imgRadiusDp = if (big) 16f else 14f
-    private val rowDp = if (big) 48f else 40f
-    private val nameMaxDp = if (big) 22f else 19f
-    private val nameMinDp = 16f
-    private val circleDp = if (big) 76f else 62f
-    private val starDp = if (big) 26f else 22f
+    private val radiusDp = if (soft) (if (big) 30f else 26f) else (if (big) 20f else 16f)
+    private val padDp = if (big) 12f else 10f
+    private val imgRadiusDp = if (soft) (if (big) 20f else 17f) else (if (big) 14f else 12f)
+    private val rowDp = if (big) 58f else 46f
+    private val nameMaxDp = if (big) 26f else 23f
+    private val nameMinDp = 21f
+    private val circleDp = if (big) 92f else 76f
+    private val starDp = if (big) 32f else 28f
 
     private var image: Bitmap? = null
     private var isLogo = true
@@ -229,7 +229,7 @@ internal class RadioTileView(
             bigPaint.typeface = if (unnamed) Fonts.regular else Fonts.medium
             bigPaint.color = if (unnamed) colText else colOnLit
             bigPaint.fontFeatureSettings = if (unnamed) "tnum" else null
-            val maxSz = if (unnamed) min(46f * d, frame.height() * 0.56f) else circleDp * d * 0.38f
+            val maxSz = if (unnamed) min(64f * d, frame.height() * 0.56f) else circleDp * d * 0.38f
             val bigRoom = if (unnamed) (frame.width() - 14f * d).coerceAtLeast(24f) else circleDp * d * 0.84f
             fitPaint(bigPaint, s, maxSz, 18f * d, bigRoom)
             bigLine = TextUtils.ellipsize(s, bigPaint, bigRoom, TextUtils.TruncateAt.END).toString()
@@ -282,8 +282,8 @@ internal class RadioTileView(
             val d = context.resources.displayMetrics.density
             val box = FrameLayout(context)
             box.addView(tile, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            val starW = ((if (big) 68f else 56f) * d).roundToInt()
-            val starH = ((if (big) 60f else 50f) * d).roundToInt()
+            val starW = ((if (big) 72f else 60f) * d).roundToInt()
+            val starH = ((if (big) 64f else 52f) * d).roundToInt()
             val zone = View(context).apply {
                 isClickable = true
                 setOnClickListener { onStarClick() }

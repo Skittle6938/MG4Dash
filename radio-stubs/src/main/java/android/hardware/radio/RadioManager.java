@@ -49,6 +49,14 @@ public final class RadioManager {
         public int getType() {
             throw new RuntimeException("Stub!");
         }
+
+        public int getLowerLimit() {
+            throw new RuntimeException("Stub!");
+        }
+
+        public int getUpperLimit() {
+            throw new RuntimeException("Stub!");
+        }
     }
 
     public static class FmBandDescriptor extends BandDescriptor {

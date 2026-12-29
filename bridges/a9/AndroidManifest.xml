@@ -41,5 +41,14 @@
                 <action android:name="com.saicmotor.IRadioService" />
             </intent-filter>
         </service>
+        <receiver
+            android:name="com.saicmotor.radio.service.ClusterYieldReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.allgo.app.androidauto.CLUSTER_YIELD" />
+                <action android:name="com.saicmotor.radio.CLUSTER_YIELD" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -13,6 +13,8 @@ public final class ClusterPolicy {
     public static final String ACTION_YIELD_LINK = "com.allgo.app.androidauto.CLUSTER_YIELD";
     /** Broadcast d'arbitrage propre à Radio Dash. */
     public static final String ACTION_YIELD_RADIO = "app.mg4dash.radiodash.CLUSTER_YIELD";
+    /** Broadcast d'arbitrage ciblé sur le paquet radio SAIC (relayé par le bridge A9). */
+    public static final String ACTION_YIELD_SAIC_RADIO = "com.saicmotor.radio.CLUSTER_YIELD";
 
     public static final String EXTRA_HIDDEN = "hidden";
     public static final String EXTRA_PAGE = "page";
@@ -28,7 +30,7 @@ public final class ClusterPolicy {
     public static final int RAW_REVERSE = 2;
     public static final int MAX_SIDE = 260;
 
-    /** Réglage Settings.Global (activé par défaut tant qu'il n'est pas à "0"). */
+    /** Réglage Settings.Global (désactivé par défaut, activé uniquement à "1"). */
     public static final String PREF_KEY = "radiodash_cluster_art";
     /** Réglage Settings.Global pour les bords fondus (désactivé par défaut, activé à "1"). */
     public static final String FADE_KEY = "radiodash_cluster_fade";
@@ -57,7 +59,7 @@ public final class ClusterPolicy {
     private static final AtomicLong mediaYieldUntilMs = new AtomicLong(0L);
 
     public static boolean enabled(String value) {
-        return value == null || !"0".equals(value.trim());
+        return value != null && "1".equals(value.trim());
     }
 
     public static boolean fadeEnabled(String value) {

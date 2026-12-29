@@ -271,6 +271,7 @@ open class LauncherApp : Application() {
             app.mg4dash.energy.PlugActions.start(this)
         }
         WeatherRepo.start(this)
+        app.mg4dash.radio.bridge.BridgeInstall.clearLegacyIntegratedSetting(this)
         app.mg4dash.radio.RadioEngine.start(this)
         app.mg4dash.radio.bridge.BridgeInstall.check(this, "app_start") {
             app.mg4dash.radio.RadioEngine.syncBridgeState(this)

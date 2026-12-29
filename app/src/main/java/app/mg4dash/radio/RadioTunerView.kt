@@ -38,6 +38,12 @@ internal class RadioTunerView(context: Context) : View(context) {
     }
 
     var onTune: ((Int) -> Unit)? = null
+    var interactive: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) cancel()
+        }
 
     private val d = resources.displayMetrics.density
     private val colIcon = Themes.color(context, R.color.text_value)
@@ -102,7 +108,7 @@ internal class RadioTunerView(context: Context) : View(context) {
         if (khz <= 0 || am != (khz < 30_000) || isBusy()) return
         val clamped = khz.coerceIn(minF, maxF)
         if (clamped == at.roundToInt() && scroller.isFinished) return
-        if (SystemClock.uptimeMillis() < heldUntil) return
+        if (interactive && SystemClock.uptimeMillis() < heldUntil) return
         if (at >= 0f && isShown && abs(clamped - at) * px() < 3f * width) {
             if (!scroller.isFinished && scroller.finalX == xOf(clamped.toFloat())) return
             scroller.startScroll(xOf(at), 0, xOf(clamped.toFloat()) - xOf(at), 0, 300)
@@ -226,7 +232,7 @@ internal class RadioTunerView(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (at < 0f) return false
+        if (!interactive || at < 0f) return false
         if (speed == null) speed = VelocityTracker.obtain()
         speed!!.addMovement(e)
         when (e.actionMasked) {

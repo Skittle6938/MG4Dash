@@ -42,8 +42,10 @@ object BridgeInstall {
     const val P_BRIDGE_PREFIX = "radiodash-bridge-"
     const val P_SHORTCUT_PREFIX = "radiodash-shortcut-"
 
-    const val BUNDLED_A9_VERSION = 1
+    const val BUNDLED_A9_VERSION = 3
     const val BUNDLED_P_VERSION = 4
+
+    private const val LEGACY_INTEGRATED_KEY = "mg4dash_radio_integrated"
 
     private const val MATCH_FACTORY_ONLY = 0x00200000
     private const val STATUS_ACTION = "app.mg4dash.radio.BRIDGE_STATUS"
@@ -69,6 +71,24 @@ object BridgeInstall {
 
     private val random = SecureRandom()
     private var worker: Handler? = null
+    @Volatile private var installing = false
+
+    fun isInstalling(): Boolean = installing
+
+    /** Clears the obsolete `mg4dash_radio_integrated` Global setting left by older builds. */
+    fun clearLegacyIntegratedSetting(c: Context) {
+        if (BuildConfig.MOCK) return
+        try {
+            val cr = c.contentResolver
+            val cur = android.provider.Settings.Global.getString(cr, LEGACY_INTEGRATED_KEY)
+            if (cur != null) {
+                android.provider.Settings.Global.putString(cr, LEGACY_INTEGRATED_KEY, null)
+                Log.i(TAG, "cleared legacy $LEGACY_INTEGRATED_KEY (was $cur)")
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "clear $LEGACY_INTEGRATED_KEY: ${t.message}")
+        }
+    }
 
     private fun prefs(c: Context): SharedPreferences =
         c.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -121,8 +141,8 @@ object BridgeInstall {
         val supported = car == CAR_A9 || car == CAR_SWI68 || car == CAR_SWI133
         if (!supported || !enabled || neutral) return if (hasBridge) DO_REMOVE else DO_NOTHING
         if (bundledVer <= 0) return DO_NOTHING
-        val upToDate = if (car == CAR_A9) installedBridgeVer == bundledVer
-        else installedBridgeVer == bundledVer && installedShortcutVer == bundledVer
+        val upToDate = if (car == CAR_A9) installedBridgeVer >= bundledVer
+        else installedBridgeVer >= bundledVer && installedShortcutVer >= bundledVer
         if (upToDate) return DO_NOTHING
         if (failures >= MAX_FAILURES) return DO_NOTHING
         return DO_INSTALL
@@ -212,6 +232,7 @@ object BridgeInstall {
     }
 
     private fun apply(c: Context, why: String) {
+        clearLegacyIntegratedSetting(c)
         if (app.mg4dash.system.Maintenance.on(c)) return
         val pm = c.packageManager
         val p = prefs(c)
@@ -242,30 +263,44 @@ object BridgeInstall {
         Log.i(TAG, "check($why): car=$car on=$on neutral=$neutral b=$bridgeVer s=$shortcutVer target=$bundledVer -> $action")
         when (action) {
             DO_INSTALL -> {
-                // On _P migration from standalone MG4Radio: import its data and remove the standalone user app
-                // before installing v4 so v3<->v4 ping-pong and dual tuner contention cannot happen.
-                if (car == CAR_SWI68 || car == CAR_SWI133) {
-                    removeStandaloneRadioOnP(c, pm)
-                }
-                val err = when (car) {
-                    CAR_A9 -> installAsset(c, A9_ASSET, A9_PKG)
-                    CAR_SWI68 -> {
-                        val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI68_ASSET, P_SERVICE) else null
-                        e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                installing = true
+                runCatching { app.mg4dash.radio.RadioEngine.publishBridgeProgress() }
+                val err = try {
+                    // Import legacy standalone MG4Radio data synchronously BEFORE replacing/removing
+                    // com.saicmotor.radio so favorites, last station, RDS flags and logos migrate cleanly.
+                    if (car == CAR_A9) {
+                        val rep = runCatching {
+                            app.mg4dash.radio.store.LegacyRadioImporter.importIfNeeded(c, app.mg4dash.radio.store.RadioStore.get(c))
+                        }.getOrNull()
+                        if (rep?.imported == true) {
+                            runCatching { app.mg4dash.radio.RadioEngine.reloadFromStore() }
+                        }
+                    } else if (car == CAR_SWI68 || car == CAR_SWI133) {
+                        removeStandaloneRadioOnP(c, pm)
                     }
-                    CAR_SWI133 -> {
-                        val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI133_ASSET, P_SERVICE) else null
-                        e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                    when (car) {
+                        CAR_A9 -> installAsset(c, A9_ASSET, A9_PKG)
+                        CAR_SWI68 -> {
+                            val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI68_ASSET, P_SERVICE) else null
+                            e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                        }
+                        CAR_SWI133 -> {
+                            val e1 = if (bridgeVer != bundledVer) installAsset(c, SWI133_ASSET, P_SERVICE) else null
+                            e1 ?: if (shortcutVer != bundledVer) installAsset(c, SHORTCUT_ASSET, P_SCREEN) else null
+                        }
+                        else -> "unsupported"
                     }
-                    else -> "unsupported"
+                } finally {
+                    installing = false
                 }
                 if (err == null) {
                     p.edit().putInt(KEY_INSTALLED, bundledVer).remove(KEY_FAILURES).putBoolean(KEY_REBOOT, true).apply()
-                    Log.i(TAG, "bridge installed (car=$car, ver=$bundledVer); soft reset recommended")
+                    Log.i(TAG, "bridge installed (car=$car, ver=$bundledVer); activating integrated tuner")
                     runCatching { app.mg4dash.radio.RadioEngine.syncBridgeState(c) }
                 } else {
                     p.edit().putString(KEY_FAILURES, "$bundledVer|${failures + 1}").apply()
                     Log.w(TAG, "bridge install failed ($err)")
+                    runCatching { app.mg4dash.radio.RadioEngine.publishBridgeProgress() }
                 }
             }
             DO_REMOVE -> {
@@ -282,8 +317,11 @@ object BridgeInstall {
         val ai = try { pm.getApplicationInfo(A9_PKG, 0) } catch (_: Throwable) { return }
         if ((ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) return
         Log.i(TAG, "Standalone MG4Radio detected on _P: importing data and uninstalling before v4 bridge")
-        runCatching {
+        val rep = runCatching {
             app.mg4dash.radio.store.LegacyRadioImporter.importIfNeeded(c, app.mg4dash.radio.store.RadioStore.get(c))
+        }.getOrNull()
+        if (rep?.imported == true) {
+            runCatching { app.mg4dash.radio.RadioEngine.reloadFromStore() }
         }
         val err = uninstall(c, A9_PKG)
         if (err != null) Log.w(TAG, "Could not uninstall standalone MG4Radio: $err")
@@ -291,11 +329,13 @@ object BridgeInstall {
 
     @Suppress("DEPRECATION")
     fun detectCar(c: Context, pm: PackageManager = c.packageManager): Int {
-        val a9 = try { pm.getPackageInfo(A9_PKG, MATCH_FACTORY_ONLY or PackageManager.GET_SIGNATURES) } catch (_: Throwable) { null }
+        // Query MATCH_FACTORY_ONLY for presence + factory versionCode only.
+        // On Android 9, MATCH_FACTORY_ONLY on an UPDATED_SYSTEM_APP reads mDisabledSysPackages whose
+        // PackageSignatures is empty ([]), so signature parity MUST be verified against the active package
+        // (which Android guarantees shares the factory app's signing certificate).
+        val a9 = try { pm.getPackageInfo(A9_PKG, MATCH_FACTORY_ONLY) } catch (_: Throwable) { null }
         if (a9 != null) {
-            val own = try { pm.getPackageInfo(c.packageName, PackageManager.GET_SIGNATURES).signatures } catch (_: Throwable) { null }
-            val sameKey = !own.isNullOrEmpty() && !a9.signatures.isNullOrEmpty() &&
-                own.map { it.toCharsString() }.toSet() == a9.signatures.map { it.toCharsString() }.toSet()
+            val sameKey = hasSameKey(pm, c.packageName, A9_PKG)
             return carOf(true, a9.longVersionCode, sameKey, false, 0, null, null)
         }
         val pSvc = try { pm.getPackageInfo(P_SERVICE, MATCH_FACTORY_ONLY) } catch (_: Throwable) { null }
@@ -304,6 +344,16 @@ object BridgeInstall {
         val apk = pSvc.applicationInfo?.sourceDir ?: return CAR_UNREADABLE
         val tbl = if (hasScreen) BridgeTable.read(apk) else null
         return carOf(false, 0L, false, hasScreen, tbl?.functions ?: 0, tbl?.diff, pSvc.sharedUserId)
+    }
+
+    @Suppress("DEPRECATION")
+    internal fun hasSameKey(pm: PackageManager, ownPkg: String, otherPkg: String): Boolean {
+        val sigMatch = try { pm.checkSignatures(ownPkg, otherPkg) } catch (_: Throwable) { PackageManager.SIGNATURE_UNKNOWN_PACKAGE }
+        if (sigMatch == PackageManager.SIGNATURE_MATCH) return true
+        val own = try { pm.getPackageInfo(ownPkg, PackageManager.GET_SIGNATURES).signatures } catch (_: Throwable) { null }
+        val other = try { pm.getPackageInfo(otherPkg, PackageManager.GET_SIGNATURES).signatures } catch (_: Throwable) { null }
+        return !own.isNullOrEmpty() && !other.isNullOrEmpty() &&
+            own.map { it.toCharsString() }.toSet() == other.map { it.toCharsString() }.toSet()
     }
 
     private fun versionName(pm: PackageManager, pkg: String): String? =
@@ -315,11 +365,19 @@ object BridgeInstall {
         return try {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
                 setAppPackageName(pkg)
+                // Mandatory on SAIC mt2712_saic_eh32 (equivalent to `pm install -f` / InstallSession.INTERNAL)
+                setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY)
+                try {
+                    val f = javaClass.getField("installFlags")
+                    f.setInt(this, f.getInt(this) or app.mg4dash.system.InstallSession.INTERNAL)
+                } catch (e: Throwable) {
+                    Log.w(TAG, "installFlags: ${e.message}")
+                }
             }
             val id = pi.createSession(params)
             s = pi.openSession(id)
             c.assets.open(asset).use { input ->
-                s.openWrite(asset.substringAfterLast('/'), 0, -1).use { out ->
+                s.openWrite("base.apk", 0, -1).use { out ->
                     input.copyTo(out)
                     s.fsync(out)
                 }

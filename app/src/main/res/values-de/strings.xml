@@ -2168,4 +2168,16 @@
     <string name="rd_no_signal">Kein Signal</string>
     <string name="rd_favorites">Favoriten</string>
     <string name="rd_tab_cluster">Tacho</string>
+    <string name="rd_ann_special">Sonderereignis</string>
+    <string name="rd_ann_programme">Programminfo</string>
+    <string name="rd_ann_financial">Finanzen</string>
+    <string name="rd_sec_reception">Empfang</string>
+    <string name="rd_sec_announcements">Durchsagen</string>
+    <string name="rd_sec_rds">RDS</string>
+    <string name="rd_sec_fm_logos">Senderlogos</string>
+    <string name="rd_sec_bridge">Integration</string>
+    <string name="rd_sec_sources">Quellen und Bänder</string>
+    <string name="rd_bridge_installing">Radio wird vorbereitet…</string>
+    <string name="rd_bridge_inactive">Radio-Brücke aus — in Einstellungen aktivieren</string>
+    <string name="rd_scan_done">Suchlauf fertig: %d Sender</string>
 </resources>

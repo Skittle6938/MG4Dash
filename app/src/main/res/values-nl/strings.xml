@@ -2168,4 +2168,16 @@
     <string name="rd_no_signal">Geen signaal</string>
     <string name="rd_favorites">Favorieten</string>
     <string name="rd_tab_cluster">Dashboard</string>
+    <string name="rd_ann_special">Speciale gebeurtenis</string>
+    <string name="rd_ann_programme">Programma-info</string>
+    <string name="rd_ann_financial">Financieel</string>
+    <string name="rd_sec_reception">Ontvangst</string>
+    <string name="rd_sec_announcements">Meldingen</string>
+    <string name="rd_sec_rds">RDS</string>
+    <string name="rd_sec_fm_logos">Zenderlogo\'s</string>
+    <string name="rd_sec_bridge">Integratie</string>
+    <string name="rd_sec_sources">Bronnen en banden</string>
+    <string name="rd_bridge_installing">Radio voorbereiden…</string>
+    <string name="rd_bridge_inactive">Radiobrug uit — schakel in via Instellingen</string>
+    <string name="rd_scan_done">Scannen klaar: %d zenders</string>
 </resources>

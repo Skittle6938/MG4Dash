@@ -83,6 +83,15 @@ class RadioCoreParityTest {
     }
 
     @Test fun clusterPolicyYieldAndBounds() {
+        // Cluster display is disabled by default (until MG4Control update)
+        assertFalse(ClusterPolicy.enabled(null))
+        assertFalse(ClusterPolicy.enabled(""))
+        assertFalse(ClusterPolicy.enabled("0"))
+        assertTrue(ClusterPolicy.enabled("1"))
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        android.provider.Settings.Global.putString(ctx.contentResolver, ClusterPolicy.PREF_KEY, null)
+        assertFalse(app.mg4dash.radio.core.ClusterOverlay.isOn(ctx))
+
         ClusterPolicy.resetYield()
         assertFalse(ClusterPolicy.yielded(1_000L))
         assertTrue(ClusterPolicy.requestYield(true, "media", 1_000L))

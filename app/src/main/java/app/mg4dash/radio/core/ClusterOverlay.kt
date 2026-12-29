@@ -17,7 +17,10 @@ import android.provider.Settings
 import android.view.Display
 import android.view.Gravity
 import android.view.WindowManager
+import app.mg4dash.car.CarProps
+import app.mg4dash.media.MediaHub
 import app.mg4dash.radio.RadioSnapshot
+import app.mg4dash.radio.bridge.BridgeInstall
 import app.mg4dash.system.Log
 
 /**
@@ -51,17 +54,48 @@ object ClusterOverlay {
     @Volatile private var lastCarSource: Int? = null
     private var lastVisible = false
     private var registered = false
-    private var carMgr: Any? = null
+
+    private val yieldExpireTask = Runnable {
+        Log.i(TAG, "CLUSTER_YIELD 60s watchdog expired -> re-evaluating cluster overlay")
+        updateVisibility()
+    }
 
     private val yieldReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent == null) return
             val hidden = intent.getBooleanExtra(ClusterPolicy.EXTRA_HIDDEN, true)
             val page = intent.getStringExtra(ClusterPolicy.EXTRA_PAGE)
-            if (ClusterPolicy.requestYield(hidden, page, SystemClock.elapsedRealtime())) {
-                Log.i(TAG, "CLUSTER_YIELD hidden=$hidden page=$page")
-                main.post { updateVisibility() }
+            val now = SystemClock.elapsedRealtime()
+            val affects = ClusterPolicy.affectsMedia(page)
+            val changed = ClusterPolicy.requestYield(hidden, page, now)
+            Log.i(TAG, "CLUSTER_YIELD hidden=$hidden page=$page affects=$affects changed=$changed yielded=${ClusterPolicy.yielded(now)}")
+            if (affects) {
+                main.removeCallbacks(yieldExpireTask)
+                if (hidden) {
+                    main.postDelayed(yieldExpireTask, ClusterPolicy.YIELD_HOLD_MS + 100L)
+                }
+                if (changed) main.post { updateVisibility() }
             }
+        }
+    }
+
+    fun isYieldedNow(): Boolean = ClusterPolicy.yielded(SystemClock.elapsedRealtime())
+
+    /** Registers CLUSTER_YIELD receiver process-wide (including on cars without secondary display). */
+    fun registerYieldReceiver(context: Context) {
+        val app = context.applicationContext ?: context
+        if (appContext == null) appContext = app
+        if (registered) return
+        val f = IntentFilter().apply {
+            addAction(ClusterPolicy.ACTION_YIELD_LINK)
+            addAction(ClusterPolicy.ACTION_YIELD_RADIO)
+            addAction(ClusterPolicy.ACTION_YIELD_SAIC_RADIO)
+        }
+        try {
+            app.registerReceiver(yieldReceiver, f)
+            registered = true
+        } catch (t: Throwable) {
+            Log.w(TAG, "registerReceiver: ${t.message}")
         }
     }
 
@@ -78,7 +112,7 @@ object ClusterOverlay {
 
     fun isOn(context: Context): Boolean = try {
         ClusterPolicy.enabled(Settings.Global.getString(context.contentResolver, ClusterPolicy.PREF_KEY))
-    } catch (_: Throwable) { true }
+    } catch (_: Throwable) { false }
 
     fun setOn(context: Context, on: Boolean) {
         try {
@@ -104,23 +138,12 @@ object ClusterOverlay {
     fun attach(context: Context) {
         val app = context.applicationContext ?: context
         appContext = app
+        registerYieldReceiver(app)
         val d = findDisplay(app) ?: return
         if (lastVisible) hide()
         runCatching { card?.release() }
         card = null
         clusterDisplay = d
-        if (!registered) {
-            val f = IntentFilter().apply {
-                addAction(ClusterPolicy.ACTION_YIELD_LINK)
-                addAction(ClusterPolicy.ACTION_YIELD_RADIO)
-            }
-            try {
-                app.registerReceiver(yieldReceiver, f)
-                registered = true
-            } catch (t: Throwable) {
-                Log.w(TAG, "registerReceiver: ${t.message}")
-            }
-        }
         if (ioThread == null) {
             val ht = HandlerThread("mg4-cluster-io").apply { start() }
             ioThread = ht
@@ -141,13 +164,13 @@ object ClusterOverlay {
 
     fun onSnapshot(snap: RadioSnapshot) {
         if (clusterDisplay == null) return
-        lastTitle = snap.displayName
-        lastSubtitle = snap.radioText
-        lastArt = snap.art
-        lastIsLogo = snap.artIsLogo
-        lastHasFocus = snap.hasFocus
-        lastPlaying = snap.playing
         main.post {
+            lastTitle = snap.displayName
+            lastSubtitle = snap.radioText
+            lastArt = snap.art
+            lastIsLogo = snap.artIsLogo
+            lastHasFocus = snap.hasFocus
+            lastPlaying = snap.playing
             schedulePollIfNeeded()
             updateVisibility()
         }
@@ -184,14 +207,7 @@ object ClusterOverlay {
     } catch (_: Throwable) { null }
 
     private fun readIntProperty(app: Context, propId: Int): Int? = try {
-        val mgr = carMgr ?: run {
-            val carCls = Class.forName("android.car.Car")
-            val car = carCls.getMethod("createCar", Context::class.java).invoke(null, app) ?: return null
-            carCls.getMethod("getCarManager", String::class.java).invoke(car, "property").also { carMgr = it }
-        } ?: return null
-        val pv = mgr.javaClass.getMethod("getProperty", Class::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-            .invoke(mgr, java.lang.Integer::class.java, propId, 0) ?: return null
-        pv.javaClass.getMethod("getValue").invoke(pv) as? Int
+        CarProps.readIntArea(propId, 0)
     } catch (_: Throwable) { null }
 
     private fun updateVisibility() {
@@ -208,7 +224,11 @@ object ClusterOverlay {
 
         val now = SystemClock.elapsedRealtime()
         val pbState = if (lastPlaying) ClusterPolicy.STATE_PLAYING else ClusterPolicy.STATE_PAUSED
-        val radioFocus = ClusterPolicy.hasRadioFocus(lastHasFocus, pbState, false, lastCarSource)
+        val mediaNow = runCatching { MediaHub.now.value }.getOrNull()
+        val otherSessionPlaying = mediaNow != null &&
+            mediaNow.packageName != app.packageName &&
+            ClusterPolicy.isOtherPlayingSession(mediaNow.packageName, mediaNow.playing, BridgeInstall.A9_PKG)
+        val radioFocus = ClusterPolicy.hasRadioFocus(lastHasFocus, pbState, otherSessionPlaying, lastCarSource)
         val hasContent = !lastTitle.isNullOrBlank() || lastArt != null
         val tabAgeMs = if (lastTabAtMs > 0L) (now - lastTabAtMs).coerceAtLeast(0L) else Long.MAX_VALUE
         val shouldShow = ClusterPolicy.visible(
