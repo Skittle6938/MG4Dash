@@ -165,12 +165,12 @@ object HomeSlots {
             Line(listOf(Slot("t", Size.PANORAMA, 3f)), 60f),
             Line(listOf(Slot("bl", Size.SMALL, 1f), Slot("bc", Size.SMALL, 1f), Slot("br", Size.SMALL, 1f)), 40f),
         ), "t=map,consumption,shortcuts;bl=energy;bc=hourly,daily;br=trip,power,phone", rows = true),
-        /** 16:9 main card on the left with a small card on top and a medium card below on the right (#273). */
-        WIDE169_LEFT("wide169_left", R.string.ly_wide169_left, listOf(col(W169("g")), col(P("tr"), M("br"))),
-            "g=map,consumption,shortcuts;tr=energy,trip,power,phone,hourly,daily;br=climate"),
-        /** Small card on top and medium card below on the left, 16:9 main card on the right (#273). */
-        WIDE169_RIGHT("wide169_right", R.string.ly_wide169_right, listOf(col(P("tl"), M("bl")), col(W169("g"))),
-            "tl=energy,trip,power,phone,hourly,daily;bl=climate;g=map,consumption,shortcuts"),
+        /** 16:9 main card on the left with a medium card on top and a small card below on the right (#273). */
+        WIDE169_LEFT("wide169_left", R.string.ly_wide169_left, listOf(col(W169("g")), col(M("tr"), P("br"))),
+            "g=map,consumption,shortcuts;tr=climate;br=energy,trip,power,phone,hourly,daily"),
+        /** Medium card on top and small card below on the left, 16:9 main card on the right (#273). */
+        WIDE169_RIGHT("wide169_right", R.string.ly_wide169_right, listOf(col(M("tl"), P("bl")), col(W169("g"))),
+            "tl=climate;bl=energy,trip,power,phone,hourly,daily;g=map,consumption,shortcuts"),
 
         // ── Grand affichage (study v4, 19/11): Four by default ──
         BIG_QUAD("big_quad", R.string.ly_big_quad, listOf(col(Q("tl"), Q("bl")), col(Q("tr"), Q("br"))),
@@ -311,6 +311,46 @@ object HomeSlots {
         if (layout.big) { prefs.homeLayoutBig = layout.key; prefs.homeStyle = Prefs.STYLE_BIG; return }
         prefs.homeLayout = layout.key
         prefs.homeStyle = 0
+    }
+
+    /** Mirror mapping of slot IDs between [Layout.WIDE169_LEFT] and [Layout.WIDE169_RIGHT] (#273). */
+    fun mirrorWide169Slot(id: String): String = when (id) {
+        "tr" -> "tl"; "tl" -> "tr"
+        "br" -> "bl"; "bl" -> "br"
+        else -> id
+    }
+
+    /**
+     * Flips between [Layout.WIDE169_LEFT] and [Layout.WIDE169_RIGHT] (#273), carrying over the current cards,
+     * active carousel selections, and connection-bar slot so the user's setup stays identical on the other side.
+     * Returns the new layout, or null if the current layout is not a 16:9 layout.
+     */
+    fun flipWide169(prefs: Prefs, unavailable: Set<Card> = emptySet()): Layout? {
+        val cur = layoutOf(prefs)
+        val next = when (cur) {
+            Layout.WIDE169_LEFT -> Layout.WIDE169_RIGHT
+            Layout.WIDE169_RIGHT -> Layout.WIDE169_LEFT
+            else -> return null
+        }
+        val curCfg = load(prefs, cur, unavailable)
+        val mirroredFills = LinkedHashMap<String, Fill>()
+        cur.slots.forEach { s -> mirroredFills[mirrorWide169Slot(s.id)] = curCfg.fill(s.id) }
+        save(prefs, Config(next, mirroredFills))
+        val ed = prefs.raw.edit()
+        cur.slots.forEach { s ->
+            val shown = prefs.raw.getString(nowKey(cur, s.id), null)
+            val destKey = nowKey(next, mirrorWide169Slot(s.id))
+            if (shown != null) ed.putString(destKey, shown) else ed.remove(destKey)
+        }
+        ed.apply()
+        val conn = connectionsChoice(prefs, cur)
+        setConnectionsChoice(prefs, next, when (conn) {
+            null -> null
+            CONN_NONE -> CONN_NONE
+            else -> mirrorWide169Slot(conn)
+        })
+        choose(prefs, next)
+        return next
     }
 
     private fun key(layout: Layout) = "slots_" + layout.key

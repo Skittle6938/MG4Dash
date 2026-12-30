@@ -274,8 +274,6 @@ object AbrpUploader {
         val speedKmh = s.speedKmh?.takeIf { it.isFinite() }?.let { kotlin.math.abs(it).toDouble() }
             ?: fix?.takeIf { it.hasSpeed() }?.speed?.takeIf { it.isFinite() }?.let { kotlin.math.abs(it.toDouble()) * 3.6 }
         val plugged = s.chargeCableConnected ?: s.chargeStatus?.let { VehicleState.isPlugged(it) }
-        val battTempC = readGlobalFloat(CarProps.EV_BATTERY_AVG_TEMP)
-            ?.takeIf { it.isFinite() && it in -50f..120f }?.toDouble()
         val soh = runCatching { BatteryCapacity.health(context)?.percent }
             .getOrNull()?.takeIf { it.isFinite() && it in 1f..100f }?.toDouble()
         val capacityKwh = Prefs(context).batteryKwh.takeIf { it.isFinite() && it in 20f..120f }?.toDouble()
@@ -292,7 +290,8 @@ object AbrpUploader {
             isCharging = AbrpTelemetry.isCharging(plugged, powerKw, s.chargeStatus, s.chargeCtrl),
             isParked = runCatching { ReadyState.inPark() }.getOrNull(),
             extTempC = s.outsideTemp?.takeIf { it.isFinite() && it in -60f..80f }?.toDouble(),
-            battTempC = battTempC,
+            // The MG4 infotainment does not expose a real pack temperature (#286); leave out rather than sending 0 °C.
+            battTempC = null,
             estBatteryRangeKm = s.rangeKm?.takeIf { it >= 0 }?.toDouble(),
             odometerKm = s.odometerKm?.takeIf { it >= 0 }?.toDouble(),
             soh = soh,

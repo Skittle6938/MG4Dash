@@ -14,6 +14,7 @@ import app.mg4dash.ui.CardsEditor
 import app.mg4dash.ui.Dock
 import app.mg4dash.ui.EdgeSwipe
 import app.mg4dash.ui.FadeOutline
+import app.mg4dash.ui.FiveFingerFlip
 import app.mg4dash.ui.HomeSlots.Card
 import app.mg4dash.ui.PinchToEdit
 import app.mg4dash.ui.ShortcutsPanel
@@ -86,6 +87,11 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
 
     /** Clears all in-flight touch state and pending gesture timers (called on pause / leaving home). */
     fun resetGestures() {
+        cancelCardGestures()
+        fiveFingerFlip.reset()
+    }
+
+    private fun cancelCardGestures() {
         host.handler.removeCallbacks(longPressed)
         host.handler.removeCallbacks(wakeTapped)
         phase = TouchPhase.Idle
@@ -95,6 +101,14 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
 
     /** One finger in from the left or right edge: the phone's projection (MG4Link). */
     private val edgeSwipe by lazy { EdgeSwipe(host) }
+
+    /** Five fingers on a 16:9 home layout (#273): swaps the 16:9 card between left and right sides. */
+    private val fiveFingerFlip by lazy {
+        FiveFingerFlip(
+            enabled = { !host.simpleMode && !CardsEditor.isOpen(host) && !host.floatHost.isFullscreen && host.slotLayout.aspect169 },
+            onFlip = { cancelCardGestures(); host.flipWide169() },
+        )
+    }
 
     /**
      * Pinch on the home screen: edit mode of the cards (#97), except where the pinch zooms: the map,
@@ -388,6 +402,7 @@ internal class HomeTouchCoordinator(private val host: MainActivity) {
             }
         }
         if (edgeSwipe.onTouch(ev, host.window.decorView.width) { superDispatch(it) }) return true
+        if (fiveFingerFlip.onTouch(ev) { superDispatch(it) }) return true
         if (!host.simpleMode && !CardsEditor.isOpen(host) && pinchToEdit.onTouch(ev) { superDispatch(it) }) return true
         // A window over home moved (its OK) or touched: the card at rest under it takes none of that gesture
         if (phase == TouchPhase.WindowTouch(onPanel = false)) {

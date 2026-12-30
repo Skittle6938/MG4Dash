@@ -283,15 +283,15 @@ class HomeLayoutsTest {
             all.forEachIndexed { i, a -> all.drop(i + 1).forEach { b -> assertTrue("$name: no overlap", !android.graphics.RectF.intersects(a, b)) } }
         }
         assertTrue("mirrored main width", Math.abs(leftCells.getValue("g").width() - rightCells.getValue("g").width()) < 1e-4f)
-        assertTrue("small on top", leftCells.getValue("tr").height() < leftCells.getValue("br").height())
-        assertTrue("small on top right", rightCells.getValue("tl").height() < rightCells.getValue("bl").height())
+        assertTrue("medium on top", leftCells.getValue("tr").height() > leftCells.getValue("br").height())
+        assertTrue("medium on top right", rightCells.getValue("tl").height() > rightCells.getValue("bl").height())
 
         fun assertExact169(tag: String, g: View, top: View, bottom: View) {
             val err = Math.abs(g.width * 9 - g.height * 16)
             println("16:9 [$tag] g=${g.width}x${g.height} err=$err sideTop=${top.width}x${top.height} sideBot=${bottom.width}x${bottom.height}")
             assertTrue("$tag g non-empty (${g.width}x${g.height})", g.width > 0 && g.height > 0)
             assertTrue("$tag g strict 16:9 (${g.width}x${g.height}, err=$err)", err <= 9)
-            assertTrue("$tag small on top (${top.height} vs ${bottom.height})", top.height < bottom.height)
+            assertTrue("$tag medium on top (${top.height} vs ${bottom.height})", top.height > bottom.height)
         }
 
         fun extractFrames(act: MainActivity): Map<String, View> {
@@ -354,5 +354,123 @@ class HomeLayoutsTest {
         act.floatHost.setMapFullscreen(false)
         repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
         assertTrue("exit restores strict 16:9 (${gBox.width}x${gBox.height})", Math.abs(gBox.width * 9 - gBox.height * 16) <= 9)
+    }
+
+    @Test fun wide169FiveFingerFlipMirrorsCardsInPlaceAndPreservesStrictRatio() {
+        prefs.raw.edit().clear()
+            .putBoolean("vertical_dock", true)
+            .putString("home_layout", Layout.WIDE169_LEFT.key)
+            .commit()
+        val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+
+        val mainColBefore = act.columnsRow.getChildAt(0)
+        val gBoxBefore = act.frames.getValue("g").box
+        assertEquals(Layout.WIDE169_LEFT, act.slotLayout)
+        assertTrue("g on left initially", act.columnsRow.getChildAt(0).left < act.columnsRow.getChildAt(1).left)
+
+        // Flip LEFT -> RIGHT in place
+        act.flipWide169()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+
+        assertEquals(Layout.WIDE169_RIGHT, act.slotLayout)
+        assertEquals(Layout.WIDE169_RIGHT.key, prefs.homeLayout)
+        assertTrue("mainCol kept without detaching", act.columnsRow.getChildAt(1) === mainColBefore)
+        assertTrue("g box instance preserved", act.frames.getValue("g").box === gBoxBefore)
+        assertTrue("tl/bl mirrored", "tl" in act.frames && "bl" in act.frames)
+        assertTrue("g now on right", act.columnsRow.getChildAt(1).left > act.columnsRow.getChildAt(0).left)
+        val gErr = Math.abs(gBoxBefore.width * 9 - gBoxBefore.height * 16)
+        assertTrue("strict 16:9 kept after flip (${gBoxBefore.width}x${gBoxBefore.height}, err=$gErr)", gErr <= 9)
+
+        // Flip back RIGHT -> LEFT
+        act.flipWide169()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+        assertEquals(Layout.WIDE169_LEFT, act.slotLayout)
+        assertTrue("mainCol back on left", act.columnsRow.getChildAt(0) === mainColBefore)
+        assertTrue("tr/br mirrored back", "tr" in act.frames && "br" in act.frames)
+    }
+
+    @Test fun fiveFingerFlipDetectorTriggersOnceWithCooldownAndCancelsTouch() {
+        var now = 1_000L
+        var flips = 0
+        var cancelled = 0
+        var allow = true
+        val detector = app.mg4dash.ui.FiveFingerFlip(enabled = { allow }, onFlip = { flips++ }, clock = { now })
+
+        fun multiEvent(action: Int, count: Int): android.view.MotionEvent {
+            val props = Array(count) { i -> android.view.MotionEvent.PointerProperties().apply { id = i; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+            val coords = Array(count) { i -> android.view.MotionEvent.PointerCoords().apply { x = 100f + i * 50f; y = 200f } }
+            return android.view.MotionEvent.obtain(0L, now, action, count, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
+        }
+
+        // 4 fingers -> does not trigger
+        val down = multiEvent(android.view.MotionEvent.ACTION_DOWN, 1)
+        assertTrue(!detector.onTouch(down) { cancelled++ })
+        down.recycle()
+        val four = multiEvent(android.view.MotionEvent.ACTION_POINTER_DOWN or (3 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), 4)
+        assertTrue(!detector.onTouch(four) { cancelled++ })
+        four.recycle()
+        assertEquals(0, flips)
+
+        // 5th finger -> triggers once and cancels underlying touch
+        val five = multiEvent(android.view.MotionEvent.ACTION_POINTER_DOWN or (4 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), 5)
+        assertTrue(detector.onTouch(five) { cancelled++ })
+        five.recycle()
+        assertEquals(1, flips)
+        assertEquals(1, cancelled)
+
+        // Lift & immediate second 5-finger gesture within cooldown -> swallowed without flipping again
+        val up = multiEvent(android.view.MotionEvent.ACTION_UP, 1)
+        assertTrue(detector.onTouch(up) { cancelled++ })
+        up.recycle()
+        now += 200L
+        val down2 = multiEvent(android.view.MotionEvent.ACTION_DOWN, 1)
+        detector.onTouch(down2) { cancelled++ }; down2.recycle()
+        val five2 = multiEvent(android.view.MotionEvent.ACTION_POINTER_DOWN or (4 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), 5)
+        assertTrue("cooldown still swallows 5-finger touch", detector.onTouch(five2) { cancelled++ }); five2.recycle()
+        assertEquals(1, flips)
+        val up2 = multiEvent(android.view.MotionEvent.ACTION_UP, 1)
+        assertTrue(detector.onTouch(up2) { cancelled++ }); up2.recycle()
+
+        // Past cooldown -> triggers again
+        now += app.mg4dash.ui.FiveFingerFlip.COOLDOWN_MS
+        val down3 = multiEvent(android.view.MotionEvent.ACTION_DOWN, 1)
+        detector.onTouch(down3) { cancelled++ }; down3.recycle()
+        val five3 = multiEvent(android.view.MotionEvent.ACTION_POINTER_DOWN or (4 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), 5)
+        assertTrue(detector.onTouch(five3) { cancelled++ }); five3.recycle()
+        assertEquals(2, flips)
+        val up3 = multiEvent(android.view.MotionEvent.ACTION_UP, 1)
+        assertTrue(detector.onTouch(up3) { cancelled++ }); up3.recycle()
+
+        // Disabled -> ignored
+        allow = false
+        now += app.mg4dash.ui.FiveFingerFlip.COOLDOWN_MS
+        val down4 = multiEvent(android.view.MotionEvent.ACTION_DOWN, 1)
+        detector.onTouch(down4) { cancelled++ }; down4.recycle()
+        val five4 = multiEvent(android.view.MotionEvent.ACTION_POINTER_DOWN or (4 shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), 5)
+        assertTrue(!detector.onTouch(five4) { cancelled++ }); five4.recycle()
+        assertEquals(2, flips)
+    }
+
+    @Test fun flipWide169MirrorsConnectionsChoiceAndClearsStaleDefault() {
+        prefs.raw.edit().clear().putString("home_layout", Layout.WIDE169_LEFT.key).commit()
+        // Stale conn_slot on RIGHT must be cleared when LEFT uses default (null)
+        HomeSlots.setConnectionsChoice(prefs, Layout.WIDE169_RIGHT, HomeSlots.CONN_NONE)
+        assertEquals(Layout.WIDE169_RIGHT, HomeSlots.flipWide169(prefs))
+        assertEquals(null, HomeSlots.connectionsChoice(prefs, Layout.WIDE169_RIGHT))
+
+        // Explicit slot "tl" mirrors to "tr"
+        HomeSlots.setConnectionsChoice(prefs, Layout.WIDE169_RIGHT, "tl")
+        assertEquals(Layout.WIDE169_LEFT, HomeSlots.flipWide169(prefs))
+        assertEquals("tr", HomeSlots.connectionsChoice(prefs, Layout.WIDE169_LEFT))
+
+        // CONN_NONE stays CONN_NONE
+        HomeSlots.setConnectionsChoice(prefs, Layout.WIDE169_LEFT, HomeSlots.CONN_NONE)
+        assertEquals(Layout.WIDE169_RIGHT, HomeSlots.flipWide169(prefs))
+        assertEquals(HomeSlots.CONN_NONE, HomeSlots.connectionsChoice(prefs, Layout.WIDE169_RIGHT))
+
+        // Non-16:9 layout returns null
+        HomeSlots.choose(prefs, Layout.FULL)
+        assertEquals(null, HomeSlots.flipWide169(prefs))
     }
 }

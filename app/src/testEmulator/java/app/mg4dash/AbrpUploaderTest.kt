@@ -368,6 +368,8 @@ class AbrpUploaderTest {
         assertEquals(352.4 * 35.2 / 1000.0, sample.powerKw!!, 0.01)
         assertEquals(36.0, sample.speedKmh!!, 0.01)
         assertEquals(12.5, sample.extTempC!!, 0.01)
+        assertNull("pack temp is not exposed by the MG4 infotainment (#286)", sample.battTempC)
+        assertFalse("batt_temp must be omitted from ABRP payload (#286)", JSONObject(AbrpTelemetry.json(sample)).has("batt_temp"))
         assertEquals(210.0, sample.estBatteryRangeKm!!, 0.01)
         assertEquals(8000.0, sample.odometerKm!!, 0.01)
         assertEquals(58.5, sample.capacityKwh!!, 0.01)

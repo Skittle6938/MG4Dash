@@ -286,6 +286,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     private lateinit var mediaPanel: View
     internal lateinit var columnsRow: LinearLayout
     private var aspect169Listener: View.OnLayoutChangeListener? = null
+    private var wide169PreDraw: Pair<android.view.ViewTreeObserver, android.view.ViewTreeObserver.OnPreDrawListener>? = null
     private val homeCards = LinkedHashMap<Card, app.mg4dash.cards.HomeCard>()
     internal lateinit var shortcutsHolder: LinearLayout
 
@@ -295,7 +296,7 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
     internal val weathers get() = homeCards.values.filterIsInstance<app.mg4dash.ui.WeatherCard>().associate { it.card to it.weather }
 
     /** A place on screen: its frame (swipes, and the outline of a web page or an app awake) and what it shows. */
-    inner class SlotFrame(val slot: HomeSlots.Slot) {
+    inner class SlotFrame(var slot: HomeSlots.Slot) {
         val box = app.mg4dash.ui.SwipeBox(this@MainActivity) { dir -> swipeSlot(this, dir) }
         var fill: HomeSlots.Fill = HomeSlots.Fill.Cards(emptyList())
         var cards: List<Card> = emptyList()
@@ -426,11 +427,136 @@ class MainActivity : AppCompatActivity(), app.mg4dash.ui.Tutorial.Places {
             }
         }
         if (aspect169) {
-            val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyAspect169(lines, gap) }
+            val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> syncAspect169() }
             aspect169Listener = listener
             columnsRow.addOnLayoutChangeListener(listener)
             applyAspect169(lines, gap)
         }
+    }
+
+    /**
+     * Flips between [HomeSlots.Layout.WIDE169_LEFT] and [HomeSlots.Layout.WIDE169_RIGHT] in place (#273):
+     * moves the column without an embedded app around the 16:9 column so an embedded app (e.g. LibreTube) is never
+     * detached or restarted, then both columns slide smoothly into their new positions.
+     */
+    internal fun flipWide169() {
+        if (simpleMode || !::columnsRow.isInitialized || !::slotLayout.isInitialized || !slotLayout.aspect169 || floatHost.isFullscreen) return
+        val cur = slotLayout
+        val next = HomeSlots.flipWide169(prefs, unavailable()) ?: return
+        if (next == cur) return
+        val curMainIdx = cur.lines.indexOfFirst { line -> line.slots.any { it.size == HomeSlots.Size.WIDE169 } }
+        val curSideIdx = cur.lines.indexOfFirst { line -> line.slots.none { it.size == HomeSlots.Size.WIDE169 } }
+        val targetMainIdx = next.lines.indexOfFirst { line -> line.slots.any { it.size == HomeSlots.Size.WIDE169 } }
+        val targetSideIdx = next.lines.indexOfFirst { line -> line.slots.none { it.size == HomeSlots.Size.WIDE169 } }
+        if (curMainIdx < 0 || curSideIdx < 0 || targetMainIdx < 0 || targetSideIdx < 0) return
+        val mainCol = columnsRow.getChildAt(curMainIdx) as? LinearLayout ?: return
+        val sideCol = columnsRow.getChildAt(curSideIdx) as? LinearLayout ?: return
+        val oldMainLeft = mainCol.left + mainCol.translationX
+        val oldSideLeft = sideCol.left + sideCol.translationX
+
+        slotLayout = next
+        buildSpec = HomeBuildSpec.capture(this, simpleMode = false, slotLayout = slotLayout, cardPower = cardPower)
+        val mirrored = LinkedHashMap<String, SlotFrame>()
+        frames.forEach { (oldId, frame) ->
+            val newId = HomeSlots.mirrorWide169Slot(oldId)
+            val newSlot = next.slot(newId)
+            if (newSlot != null) {
+                frame.slot = newSlot
+                mirrored[newId] = frame
+            } else {
+                mirrored[oldId] = frame
+            }
+        }
+        frames.clear()
+        frames.putAll(mirrored)
+
+        fun containsView(parent: android.view.ViewGroup, child: View?): Boolean {
+            var p = child?.parent
+            while (p is View) {
+                if (p === parent) return true
+                p = p.parent
+            }
+            return false
+        }
+        val embeddedMap = mapAppController.view?.takeIf { floatMap == null }
+        val embeddedWeb = panels[Card.WEB]?.takeIf { floatWeb == null && webCard != null }
+        val mainHasEmbedded = containsView(mainCol, embeddedMap) || containsView(mainCol, embeddedWeb)
+        val sideHasEmbedded = containsView(sideCol, embeddedMap) || containsView(sideCol, embeddedWeb)
+        // Prefer moving sideCol so the 16:9 column (and any embedded ActivityView) never detaches; if only sideCol holds one, move mainCol.
+        val detachedCol = if (sideHasEmbedded && !mainHasEmbedded) {
+            columnsRow.removeView(mainCol)
+            columnsRow.addView(mainCol, targetMainIdx)
+            mainCol
+        } else {
+            columnsRow.removeView(sideCol)
+            columnsRow.addView(sideCol, targetSideIdx)
+            sideCol
+        }
+        val rebuildMap = embeddedMap != null && containsView(detachedCol, embeddedMap)
+        val rebuildWeb = embeddedWeb != null && containsView(detachedCol, embeddedWeb)
+
+        val gap = resources.getDimensionPixelSize(R.dimen.gap)
+        for (i in 0..1) {
+            val lp = columnsRow.getChildAt(i).layoutParams as LinearLayout.LayoutParams
+            lp.leftMargin = if (i > 0) gap / 2 else 0
+            lp.rightMargin = if (i == 0) gap - gap / 2 else 0
+            columnsRow.getChildAt(i).layoutParams = lp
+        }
+        connectionsHost.applyFog()
+        connectionsHost.placeMapInfo()
+        connectionsHost.placeConnections()
+        syncAspect169()
+        columnsRow.requestLayout()
+
+        fun finishMove() {
+            if (isFinishing || isDestroyed) return
+            if (rebuildMap) mapAppController.rebuildMapApp()
+            else if (!floatHost.mapDetached && floatMap == null && isShown(Card.MAP)) {
+                mapAppController.view?.let { app.mg4dash.ui.EmbeddedApp.moved(it) }
+            }
+            if (rebuildWeb) { webCard?.reset(); webCard?.show() }
+            else if (!floatHost.webDetached && floatWeb == null && isShown(Card.WEB)) {
+                webCard?.moved()
+            }
+            floatMap?.sync()
+            floatWeb?.sync()
+        }
+
+        wide169PreDraw?.let { (obs, l) ->
+            val target = if (obs.isAlive) obs else columnsRow.viewTreeObserver
+            if (target.isAlive) target.removeOnPreDrawListener(l)
+        }
+        wide169PreDraw = null
+
+        if (columnsRow.width > 0) {
+            val vto = columnsRow.viewTreeObserver
+            val preDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val target = if (vto.isAlive) vto else columnsRow.viewTreeObserver
+                    if (target.isAlive) target.removeOnPreDrawListener(this)
+                    wide169PreDraw = null
+                    val dxMain = oldMainLeft - mainCol.left
+                    val dxSide = oldSideLeft - sideCol.left
+                    if (dxMain != 0f || dxSide != 0f) {
+                        mainCol.animate().cancel(); sideCol.animate().cancel()
+                        mainCol.translationX = dxMain
+                        sideCol.translationX = dxSide
+                        val interp = android.view.animation.DecelerateInterpolator()
+                        sideCol.animate().translationX(0f).setDuration(260L).setInterpolator(interp).start()
+                        mainCol.animate().translationX(0f).setDuration(260L).setInterpolator(interp)
+                            .withEndAction { finishMove() }.start()
+                    } else {
+                        finishMove()
+                    }
+                    return true
+                }
+            }
+            wide169PreDraw = vto to preDraw
+            vto.addOnPreDrawListener(preDraw)
+        } else {
+            finishMove()
+        }
+        Log.i("Slots", "16:9 flipped in place: ${cur.key} → ${next.key}")
     }
 
     private fun buildPanels() {
