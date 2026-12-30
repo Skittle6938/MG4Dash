@@ -83,4 +83,140 @@ class Issue107Test {
         // Started on 1 Jan 2019 (the clock not set yet), ended in 2026: not shown as years
         assertEquals(0L, TripLog.Trip(1_546_300_800_000L, 1_546_300_800_000L + 2_800 * day, 0, 10, 10f, 2f).minutes)
     }
+
+    /** #279: A9 probe skips ambiguous half-degrees (14.5, 16.5, 31.5, 33.5) and checks only real stock limits. */
+    @Test fun a9ProbeCandidatesExcludeAmbiguousHalfDegrees() {
+        val cb = app.mg4dash.car.CarBridge
+        assertEquals(listOf(15.5f, 17.5f), cb.probeCandidates(legacy = false, low = true))
+        assertEquals(listOf(32.5f, 30.5f), cb.probeCandidates(legacy = false, low = false))
+    }
+
+    /** #279: SAIC sentinel values (<= 0) are treated as unknown so early boot retries instead of locking 18..32. */
+    @Test fun a9SentinelModelAndNationReturnNull() {
+        val cb = app.mg4dash.car.CarBridge
+        assertEquals(null, cb.tempRange16to30(0, 5))
+        assertEquals(null, cb.tempRange16to30(-1, 5))
+        assertEquals(null, cb.tempRange16to30(69, 0))
+        assertEquals(null, cb.tempRange16to30(69, -1))
+    }
+
+    /** #279: probedLimits rejects invalid A9 pairs; detectTempRange retries with throttle without clobbering probed limits. */
+    @Test fun hvacProberValidationRetryAndBackoff() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = ctx.getSharedPreferences("mg4launcher", android.content.Context.MODE_PRIVATE)
+        val loBefore = app.mg4dash.car.VehicleState.tempLo
+        val hiBefore = app.mg4dash.car.VehicleState.tempHi
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)
+        var mono = 10_000L
+        var wall = 1_000_000_000L
+        var modelNation: Pair<Int?, Int?> = -1 to -1
+        fun prober() = app.mg4dash.car.HvacLimitsProber(
+            scope = scope,
+            appContext = { ctx },
+            adapter = { null },
+            hvac = { null },
+            state = { app.mg4dash.car.VehicleState() },
+            clock = { mono },
+            ownCommandAt = { 0L },
+            ownTempAt = { 0L },
+            writeHeldState = {},
+            refreshHvac = {},
+            mock = false,
+            wallClock = { wall },
+            modelAndNation = { modelNation },
+        )
+        try {
+            // 1. probedLimits accepts only exact valid A9 pairs
+            val p = prober()
+            for ((lo, hi, ok) in listOf(
+                Triple(15.5f, 30.5f, true),
+                Triple(17.5f, 32.5f, true),
+                Triple(15.5f, 31.5f, false),
+                Triple(16.5f, 30.5f, false),
+                Triple(14.5f, 30.5f, false),
+                Triple(15.5f, 32.5f, false),
+            )) {
+                prefs.edit().clear().putString("temp_probe_path", "a9").putFloat("temp_probe_lo", lo).putFloat("temp_probe_hi", hi).commit()
+                assertEquals("A9 ($lo, $hi)", if (ok) lo to hi else null, p.probedLimits(legacy = false))
+            }
+
+            // 2. detectTempRange retries with 5s throttle when sentinel (-1, -1) is returned, then locks (69, 5) -> 15.5/30.5
+            prefs.edit().clear().commit()
+            val pRetry = prober()
+            pRetry.detectTempRange()
+            assertEquals("fallback wide range before learning", 15.5f to 32.5f, app.mg4dash.car.VehicleState.tempLo to app.mg4dash.car.VehicleState.tempHi)
+            // Throttled inside 5s: even if service became ready, waits for retry window
+            modelNation = 69 to 5
+            mono += 1_000L
+            pRetry.detectTempRange()
+            assertEquals(15.5f to 32.5f, app.mg4dash.car.VehicleState.tempLo to app.mg4dash.car.VehicleState.tempHi)
+            // After 5s: resolves to SWI69 EU 16..30 (LO 15.5, HI 30.5)
+            mono += 5_000L
+            pRetry.detectTempRange()
+            assertEquals(15.5f to 30.5f, app.mg4dash.car.VehicleState.tempLo to app.mg4dash.car.VehicleState.tempHi)
+
+            // 3. detectTempRange does NOT clobber valid probedLimits when PREF_TEMP_RANGE == 0
+            prefs.edit().clear().putString("temp_probe_path", "a9").putFloat("temp_probe_lo", 15.5f).putFloat("temp_probe_hi", 30.5f).commit()
+            modelNation = -1 to -1
+            app.mg4dash.car.VehicleState.tempLo = 17.5f; app.mg4dash.car.VehicleState.tempHi = 32.5f
+            val pProbed = prober()
+            pProbed.detectTempRange()
+            assertEquals(15.5f to 30.5f, app.mg4dash.car.VehicleState.tempLo to app.mg4dash.car.VehicleState.tempHi)
+            pProbed.detectTempRange()
+            assertEquals(15.5f to 30.5f, app.mg4dash.car.VehicleState.tempLo to app.mg4dash.car.VehicleState.tempHi)
+
+            // 4. probeAllowedByBackoff: retries on failures 1..4, backs off after 5 within 24h, resets after 24h
+            val ver = BuildConfig.VERSION_CODE
+            prefs.edit().clear().putInt("temp_probe_fail_ver", ver).putInt("temp_probe_fails", 4).putLong("temp_probe_fail_at", wall).commit()
+            org.junit.Assert.assertTrue(pProbed.probeAllowedByBackoff())
+            prefs.edit().putInt("temp_probe_fails", 5).putLong("temp_probe_fail_at", wall).commit()
+            org.junit.Assert.assertFalse(pProbed.probeAllowedByBackoff())
+            wall += 24 * 3_600_000L + 1L
+            org.junit.Assert.assertTrue(pProbed.probeAllowedByBackoff())
+            // Old temp_probe_tries2 = 3 does not block probing
+            prefs.edit().clear().putInt("temp_probe_tries2", 3).commit()
+            org.junit.Assert.assertTrue(pProbed.probeAllowedByBackoff())
+        } finally {
+            prefs.edit().clear().commit()
+            app.mg4dash.car.VehicleState.tempLo = loBefore
+            app.mg4dash.car.VehicleState.tempHi = hiBefore
+        }
+    }
+
+    /** #279: with SWI69 EU range (15.5..30.5), stepTemp(+1) from 30° sends 30.5 (HI), never 31.0. */
+    @Test fun stepTempAt30SendsHi305Not31() {
+        val loBefore = app.mg4dash.car.VehicleState.tempLo
+        val hiBefore = app.mg4dash.car.VehicleState.tempHi
+        try {
+            app.mg4dash.car.VehicleState.tempLo = 15.5f
+            app.mg4dash.car.VehicleState.tempHi = 30.5f
+            val sent = mutableListOf<Float>()
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)
+            val cell = app.mg4dash.car.StateCell(app.mg4dash.car.VehicleState(driverTemp = 30f))
+            val cmds = app.mg4dash.car.CarHvacCommands(
+                scope = scope,
+                stateCell = cell,
+                appContext = { null },
+                hvac = { null },
+                useLegacy = { false },
+                clock = { 0L },
+                profileJob = { null },
+                driveRequest = { null },
+                ownCommand = {},
+                onTempSent = {},
+                onA9TempTarget = { sent += it },
+                refreshHvac = {},
+                hvacGuard = app.mg4dash.car.SaicHvacWindowGuard(scope, { null }, cell.flow, { 0L }),
+                cycleSink = { null },
+                legacy = { _, _ -> },
+                command = { _, _ -> },
+            )
+            cmds.stepTemp(1)
+            assertEquals(listOf(30.5f), sent)
+            assertEquals("HI", app.mg4dash.car.VehicleState.tempLabel(cell.value.driverTemp))
+        } finally {
+            app.mg4dash.car.VehicleState.tempLo = loBefore
+            app.mg4dash.car.VehicleState.tempHi = hiBefore
+        }
+    }
 }

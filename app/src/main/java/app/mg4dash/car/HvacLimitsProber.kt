@@ -23,8 +23,20 @@ internal class HvacLimitsProber(
     private val ownTempAt: () -> Long,
     private val writeHeldState: () -> Unit,
     private val refreshHvac: () -> Unit,
+    private val mock: Boolean = BuildConfig.MOCK,
+    private val wallClock: () -> Long = { System.currentTimeMillis() },
+    private val modelAndNation: () -> Pair<Int?, Int?> = {
+        val model = try { adapter()?.queryClient(2)?.let { ConfigService(it).carModelConfig } } catch (_: Exception) { null }
+        val nation = try {
+            appContext()?.getSystemService("CarConfigService")?.let { m -> m.javaClass.getMethod("getNationalCode").invoke(m) as? Int }
+        } catch (_: Throwable) { null }
+        model to nation
+    },
 ) {
+    private val detectLock = Any()
+    private var lastDetectAt = Long.MIN_VALUE
     @Volatile private var tempRangeChecked = false
+    @Volatile private var detectTries = 0
     @Volatile private var rangeLearned = false
     /** Last set point sent at a limit and when (to read the car's answer to it). */
     @Volatile private var edgeSent: Pair<Float, Long>? = null
@@ -50,20 +62,37 @@ internal class HvacLimitsProber(
      * (LO 15.5, HI 30.5) on the car models 132 (EU/UK MY24), 198 (Israel MY24), 200 (Turkey MY24) and on the model 69
      * sold in the EU / UK (nation 5, 8), Australia (24) or Israel (7); 18 to 32 (LO 17.5, HI 32.5) otherwise.
      */
-    fun detectTempRange() {
-        if (tempRangeChecked || BuildConfig.MOCK) return
-        tempRangeChecked = true
-        val model = try { adapter()?.queryClient(2)?.let { ConfigService(it).carModelConfig } } catch (_: Exception) { null }
-        val nation = try {
-            appContext()?.getSystemService("CarConfigService")?.let { m -> m.javaClass.getMethod("getNationalCode").invoke(m) as? Int }
-        } catch (_: Throwable) { null }
+    fun detectTempRange(): Unit = synchronized(detectLock) {
+        if (tempRangeChecked || mock || probing) return
+        probedLimits(legacy = false)?.let { (lo, hi) ->
+            VehicleState.tempLo = lo; VehicleState.tempHi = hi
+            rangeLearned = true; tempRangeChecked = true
+            return
+        }
+        if (rangeLearned) { tempRangeChecked = true; return }
+        val now = clock()
+        if (detectTries > 0 && now - lastDetectAt < DETECT_RETRY_INTERVAL_MS) return
+        lastDetectAt = now
+        val (model, nation) = modelAndNation()
         // Learned from the car before (it always wins); otherwise the model and nation as the stock app, as a start;
         // otherwise 16 to 32 shown until the car's answers at a limit tell (owner's design)
         val learned = rangePrefs()?.getInt(PREF_TEMP_RANGE, 0) ?: 0
-        rangeLearned = learned != 0
-        val low = when (learned) { 1 -> true; 2 -> false; else -> if (START_FROM_MODEL) tempRange16to30(model, nation) else null }
-        applyTempRange(low)
-        Log.i(TAG, "set point range: model $model, nation $nation, learned $learned → ${rangeName(low)}")
+        if (learned != 0) rangeLearned = true
+        val low = when (learned) {
+            1 -> true
+            2 -> false
+            else -> if (START_FROM_MODEL) tempRange16to30(model, nation) else null
+        }
+        if (learned != 0 || low != null || detectTries == 0) applyTempRange(low)
+        detectTries++
+        // Only lock in once the range is known (learned or model+nation resolved), or after bounded retries
+        // if CarConfigService genuinely isn't available yet at early boot (#279).
+        if (learned != 0 || low != null || detectTries >= DETECT_MAX_TRIES) {
+            tempRangeChecked = true
+            Log.i(TAG, "set point range: model $model, nation $nation, learned $learned → ${rangeName(low)}")
+        } else if (detectTries == 1) {
+            Log.i(TAG, "set point range pending (model $model, nation $nation) → retrying")
+        }
     }
 
     /**
@@ -84,7 +113,7 @@ internal class HvacLimitsProber(
     }
 
     fun learnFrom(reported: Float?) {
-        if (rangeLearned || BuildConfig.MOCK) return
+        if (probing || rangeLearned || mock) return
         val e = edgeSent
         val low = learnRange(reported, e?.first, e?.let { clock() - it.second } ?: -1) ?: return
         rangeLearned = true; edgeSent = null
@@ -101,22 +130,26 @@ internal class HvacLimitsProber(
 
     /** The A9 car model and nation code: true for the 16-to-30 range, false for 18 to 32, null if unknown. */
     fun tempRange16to30(model: Int?, nation: Int?): Boolean? = when {
-        model == null -> null
+        model == null || model <= 0 -> null
         model in listOf(132, 198, 200) -> true
-        model == 69 -> nation?.let { it in listOf(5, 8, 24, 7) }
+        model == 69 -> nation?.takeIf { it > 0 }?.let { it in listOf(5, 8, 24, 7) }
         else -> false
     }
 
-    /** The limits tested before on this path, or null. */
-    private fun probedLimits(legacy: Boolean): Pair<Float, Float>? {
+    /** The limits tested before on this path, or null. On A9, accepts only exact valid pairs (#279). */
+    internal fun probedLimits(legacy: Boolean): Pair<Float, Float>? {
         val p = rangePrefs() ?: return null
         if (p.getString(PREF_PROBE_PATH, null) != if (legacy) "legacy" else "a9") return null
         val lo = p.getFloat(PREF_PROBE_LO, 0f); val hi = p.getFloat(PREF_PROBE_HI, 0f)
+        if (!legacy) {
+            val valid = (lo == 15.5f && hi == 30.5f) || (lo == 17.5f && hi == 32.5f)
+            return if (valid) lo to hi else null
+        }
         return if (lo > 0f && hi > lo) lo to hi else null
     }
 
     fun afterHvacRead(legacy: Boolean) {
-        if (BuildConfig.MOCK || probing) return
+        if (mock || probing) return
         probedLimits(legacy)?.let { (lo, hi) ->
             VehicleState.tempLo = lo; VehicleState.tempHi = hi; rangeLearned = true
             return
@@ -124,12 +157,16 @@ internal class HvacLimitsProber(
         maybeProbe(legacy)
     }
 
-    /** Candidates from outside inwards: the first one the car keeps (within half a degree) is the limit. */
+    /**
+     * Candidates from outside inwards: the first one the car keeps (within half a degree) is the limit.
+     * On A9, only the real stock limits (15.5 / 17.5 and 32.5 / 30.5) are probed: cars read HI 30.5 back as 31.0
+     * (and clamping ECUs would falsely match 14.5 / 33.5 within 0.5°), risking wrapping to LO (#279).
+     */
     fun probeCandidates(legacy: Boolean, low: Boolean): List<Float> = when {
         legacy && low -> listOf(13f, 14f, 15f, 16f, 17f)
         legacy -> listOf(35f, 34f, 33f, 32f, 31f)
-        low -> listOf(14.5f, 15.5f, 16.5f, 17.5f)
-        else -> listOf(33.5f, 32.5f, 31.5f, 30.5f)
+        low -> listOf(15.5f, 17.5f)
+        else -> listOf(32.5f, 30.5f)
     }
 
     /** Plausible limits: a dozen to twenty degrees apart, LO under 20 and HI over 28. */
@@ -141,17 +178,25 @@ internal class HvacLimitsProber(
     /** At the end of the test, the climate switched off again ([on]: as read; [driverSince]: a command of the driver's since the start, kept). */
     fun probeSwitchesOff(on: Boolean?, driverSince: Boolean): Boolean = on == true && !driverSince
 
+    /** Retries on next startup after failures, backing off to once a day after [PROBE_BACKOFF_AFTER] completed failures. */
+    internal fun probeAllowedByBackoff(): Boolean {
+        val p = rangePrefs() ?: return true
+        if (p.getInt(PREF_PROBE_FAIL_VER, 0) != BuildConfig.VERSION_CODE) return true
+        val fails = p.getInt(PREF_PROBE_FAILS, 0)
+        if (fails < PROBE_BACKOFF_AFTER) return true
+        val failAt = p.getLong(PREF_PROBE_FAIL_AT, 0L)
+        return wallClock() - failAt >= PROBE_BACKOFF_MS
+    }
+
     private fun maybeProbe(legacy: Boolean) {
         if (probeTried) return
         val s = state()
         val orig = s.driverTemp ?: return
-        // Only with the climate off and the car standing: the set point really changes for a few seconds
+        // Only with the climate off and the car standing: the set point really changes for a few seconds.
+        // Retries once per startup if a previous probe failed, with daily backoff after repeated failures (#279).
         if (!probeMayStart(s.hvacOn, s.speedKmh)) return
+        if (!probeAllowedByBackoff()) return
         probeTried = true
-        val prefs = rangePrefs() ?: return
-        val tries = prefs.getInt(PREF_PROBE_TRIES, 0)
-        if (tries >= PROBE_MAX_TRIES) return
-        prefs.edit().putInt(PREF_PROBE_TRIES, tries + 1).apply()
         probing = true; probeShown = orig; probeStartedAt = SystemClock.elapsedRealtime()
         writeHeldState()
         scope.launch {
@@ -222,7 +267,7 @@ internal class HvacLimitsProber(
             return null
         }
         val lo = limit(true)
-        val hi = limit(false)
+        val hi = if (lo != null) limit(false) else null
         if (!driverSinceProbe()) write(orig)
         delay(PROBE_WAIT_MS)
         // A set point sent turns the climate on: off again, as before the test
@@ -234,11 +279,26 @@ internal class HvacLimitsProber(
         }
         Log.i(TAG, "set point limits test: back to $orig (read ${read()})")
         if (lo == null || hi == null || !plausibleLimits(lo, hi)) {
+            rangePrefs()?.let { p ->
+                val sameVer = p.getInt(PREF_PROBE_FAIL_VER, 0) == BuildConfig.VERSION_CODE
+                val fails = if (sameVer) p.getInt(PREF_PROBE_FAILS, 0) + 1 else 1
+                p.edit()
+                    .putInt(PREF_PROBE_FAILS, fails)
+                    .putLong(PREF_PROBE_FAIL_AT, wallClock())
+                    .putInt(PREF_PROBE_FAIL_VER, BuildConfig.VERSION_CODE)
+                    .apply()
+            }
             Log.i(TAG, "set point limits test: no result (LO $lo, HI $hi), range kept as it was")
             return
         }
-        rangePrefs()?.edit()?.putFloat(PREF_PROBE_LO, lo)?.putFloat(PREF_PROBE_HI, hi)
-            ?.putString(PREF_PROBE_PATH, if (legacy) "legacy" else "a9")?.apply()
+        val edit = rangePrefs()?.edit()
+            ?.putFloat(PREF_PROBE_LO, lo)
+            ?.putFloat(PREF_PROBE_HI, hi)
+            ?.putString(PREF_PROBE_PATH, if (legacy) "legacy" else "a9")
+            ?.remove(PREF_PROBE_FAILS)
+            ?.remove(PREF_PROBE_FAIL_AT)
+        if (!legacy) edit?.putInt(PREF_TEMP_RANGE, if (hi <= 31f) 1 else 2)
+        edit?.apply()
         VehicleState.tempLo = lo; VehicleState.tempHi = hi; rangeLearned = true
         Log.i(TAG, "set point limits tested: LO $lo, HI $hi → ${VehicleState.tempFirst.toInt()} to ${VehicleState.tempLast.toInt()}, kept")
         refreshHvac()
@@ -252,9 +312,13 @@ internal class HvacLimitsProber(
         private const val PREF_PROBE_LO = "temp_probe_lo"
         private const val PREF_PROBE_HI = "temp_probe_hi"
         private const val PREF_PROBE_PATH = "temp_probe_path"   // "legacy" or "a9": the values are in that path's units
+        private const val PREF_PROBE_FAILS = "temp_probe_fails"
+        private const val PREF_PROBE_FAIL_AT = "temp_probe_fail_at"
+        private const val PREF_PROBE_FAIL_VER = "temp_probe_fail_ver"
         private const val PROBE_WAIT_MS = 1_500L
-        private const val PREF_PROBE_TRIES = "temp_probe_tries2"   // 2: tries counted again with the half-degree rule
-        /** A car that never gives a result is not tested at every start: three times at most. */
-        private const val PROBE_MAX_TRIES = 3
+        private const val PROBE_BACKOFF_AFTER = 5
+        private const val PROBE_BACKOFF_MS = 24 * 3_600_000L
+        private const val DETECT_RETRY_INTERVAL_MS = 5_000L
+        private const val DETECT_MAX_TRIES = 12
     }
 }
