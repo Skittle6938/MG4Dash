@@ -2,6 +2,15 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta2 (2026-12-30)
+
+## What's new
+
+- **Simple Home central swipe carousel (#280)**: swipe horizontally or vertically on the middle panel between **Weather**, the full **Car** card (side or three-quarter view with tyre pressures, temperatures, door padlock and windows — no charger button since it's already on the left while plugged in), and **Android Auto / guidance** when available. Navigation still comes forward automatically when guidance starts, lets you swipe away during a trip without being pulled back, and returns to your manual choice (saved per profile) once guidance ends. Tapping the Car card opens the Vehicle page inline.
+- **Re-detect USB phone at start (#277)**: new opt-in setting under *Settings › System › Advanced* (off by default, hidden when MG4Link is installed, ignored while ADB over USB is active). Resets and re-announces an already-plugged CarPlay or Android Auto phone after startup without touching an already active session.
+- **HVAC temperature range & limits probe fixes (#279)**: retries model/region detection at startup when `CarConfigService` isn't ready yet (including sentinel `<= 0` values), tightens A9 limits probing to valid stock values (`15.5/30.5`, `17.5/32.5`) without clobbering probed limits, and retries failed probes on the next startup with a daily backoff after 5 completed failures.
+- **Energy page charge limit fix**: ignores stale out-of-order `refreshProps()` reads so the displayed charge limit no longer snaps back to its previous value right after dragging.
+
 ## 2.0.0-beta1 (2026-12-29)
 
 ## What's new
