@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta3 (2026-12-30)
+
+- Auto high beams (IHC) added to Driver assistances in the shortcuts menu, the Vehicle page (Full & Simple), and driver profiles — hidden automatically if the car doesn't support it (#283)
+- Media card (Simple & Full): align wide DAB+ slideshow covers to the top above the text and controls with a bottom edge fade
+- Simple Home: full-height weather by default with swipe to Android Auto / guidance when available; optional sober car and tyre pressures view under the weather forecast (off by default, long press the weather or Settings > Home) (#280)
+
 ## 2.0.0-beta2 (2026-12-30)
 
 ## What's new
