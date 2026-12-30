@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">Avec Épuré, la barre est côté conducteur, large : en bas, elle prendrait trop de place aux colonnes.</string>
     <string name="sh_pane">Volet de gauche</string>
     <string name="sh_pane_right">Volet de droite</string>
+    <string name="sh_car_under_weather">Voiture sous la météo</string>
+    <string name="sh_car_under_weather_desc">Afficher la voiture et les pressions des pneus sous la météo</string>
     <string name="sh_pages">Ses pages, côté conducteur</string>
     <string name="sh_climate_sub">Température, ventilation, sièges et volant</string>
     <string name="sh_driving_sub">Mode de conduite, régénération, maintien de voie</string>

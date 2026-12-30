@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">Στην Απλή η γραμμή είναι στην πλευρά του οδηγού, φαρδιά: στο κάτω μέρος θα έπαιρνε πολύ χώρο από τις στήλες.</string>
     <string name="sh_pane">Αριστερό πλαίσιο</string>
     <string name="sh_pane_right">Δεξί πλαίσιο</string>
+    <string name="sh_car_under_weather">Αυτοκίνητο κάτω από καιρό</string>
+    <string name="sh_car_under_weather_desc">Εμφάνιση αυτοκινήτου και πιέσεων ελαστικών κάτω από τον καιρό</string>
     <string name="sh_pages">Οι σελίδες του, δίπλα στον οδηγό</string>
     <string name="sh_climate_sub">Θερμοκρασία, ανεμιστήρας, καθίσματα και τιμόνι</string>
     <string name="sh_driving_sub">Λειτουργία οδήγησης, ανάκτηση, διατήρηση λωρίδας</string>

@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">Bij Eenvoudig staat de balk breed aan de bestuurderskant: onderaan zou hij te veel ruimte van de kolommen nemen.</string>
     <string name="sh_pane">Linkervlak</string>
     <string name="sh_pane_right">Rechtervlak</string>
+    <string name="sh_car_under_weather">Auto onder weer</string>
+    <string name="sh_car_under_weather_desc">Toon de auto en bandenspanning onder de weersverwachting</string>
     <string name="sh_pages">De pagina\'s ervan, aan de bestuurderskant</string>
     <string name="sh_climate_sub">Temperatuur, ventilatie, stoelen en stuur</string>
     <string name="sh_driving_sub">Rijmodus, regeneratie, rijstrook</string>

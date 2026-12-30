@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">Bei Schlicht liegt die Leiste breit auf der Fahrerseite: unten würde sie den Spalten zu viel Platz nehmen.</string>
     <string name="sh_pane">Linkes Feld</string>
     <string name="sh_pane_right">Rechtes Feld</string>
+    <string name="sh_car_under_weather">Auto unter Wetter</string>
+    <string name="sh_car_under_weather_desc">Auto und Reifendruck unter der Wettervorhersage anzeigen</string>
     <string name="sh_pages">Seine Seiten, auf der Fahrerseite</string>
     <string name="sh_climate_sub">Temperatur, Gebläse, Sitze und Lenkrad</string>
     <string name="sh_driving_sub">Fahrmodus, Rekuperation, Spurhalten</string>

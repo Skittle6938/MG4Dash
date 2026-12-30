@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">No Épuré, a barra é larga do lado do condutor: na parte inferior ocuparia muito espaço nas colunas.</string>
     <string name="sh_pane">Painel esquerdo</string>
     <string name="sh_pane_right">Painel direito</string>
+    <string name="sh_car_under_weather">Carro sob a meteorologia</string>
+    <string name="sh_car_under_weather_desc">Mostrar o carro e a pressão dos pneus abaixo da meteorologia</string>
     <string name="sh_pages">As suas páginas, lado do condutor</string>
     <string name="sh_climate_sub">Temperatura, ventilação, bancos e volante</string>
     <string name="sh_driving_sub">Modo de condução, regeneração, manutenção de faixa</string>

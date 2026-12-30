@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">Con Sencillo la barra está en el lado del conductor, ancha: abajo quitaría demasiado espacio a las columnas.</string>
     <string name="sh_pane">Panel izquierdo</string>
     <string name="sh_pane_right">Panel derecho</string>
+    <string name="sh_car_under_weather">Coche bajo el tiempo</string>
+    <string name="sh_car_under_weather_desc">Mostrar el coche y la presión de los neumáticos bajo el tiempo</string>
     <string name="sh_pages">Sus páginas, junto al conductor</string>
     <string name="sh_climate_sub">Temperatura, ventilación, asientos y volante</string>
     <string name="sh_driving_sub">Modo de conducción, regeneración, mantener carril</string>

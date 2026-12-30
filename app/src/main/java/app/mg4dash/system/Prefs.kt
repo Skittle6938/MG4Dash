@@ -600,8 +600,8 @@ class Prefs(context: Context) {
     /** Simple home: the pages of its pane on the driver's side (ui.SimplePages' bits) and the one shown at the start. */
     var simplePages by int("simple_pages", 7)
     var simpleStart by int("simple_start", 0)
-    /** Manual choice for the Simple home's middle carousel (#280): "weather" (default) or "car". */
-    var simpleCenterFace by string("simple_center_face", "weather")
+    /** Simple home: show the sober car + tyres view under the weather forecast (off by default). */
+    var simpleShowCar by bool("simple_show_car", false)
     /** Simple home: show heated seats and steering wheel row on the climate card when equipped (default on). */
     var simpleHeating by bool("simple_heating", true)
 

@@ -77,16 +77,15 @@ class SimpleHeader(private val a: Activity) {
 }
 
 /**
- * The middle of the Simple home (18/12, carousel #280): plugged in, the charge or V2L takes over; otherwise a
- * horizontal or vertical swipe cycles between Weather, the full-style Car card (view, tyres, door padlock) and, when
- * available (active guidance or live MG4Link picture), Android Auto / next turn. Starting navigation focuses it
- * automatically while still letting the user swipe away; ending navigation returns to the manual Weather / Car choice.
- * The Android Auto card stays laid out under the others, always at the same size (its size asks the phone for a
- * picture: no reconnection).
+ * The middle of the Simple home (18/12, #280): plugged in, the charge or V2L takes over; otherwise Weather (full height
+ * by default, or stacked above a sober Car + tyres view when [Prefs.simpleShowCar] is enabled). When navigation (active
+ * guidance or live MG4Link picture) is available, a horizontal or vertical swipe switches between Weather and Navigation.
+ * Starting navigation focuses it automatically while still letting the user swipe away; ending navigation returns to
+ * Weather. The Android Auto card stays laid out under the others, always at the same size.
  */
 class SimpleSlot(private val a: Activity) {
-    enum class Show { CHARGE, AA, GUIDANCE, WEATHER, CAR }
-    private enum class Page { WEATHER, CAR, NAV }
+    enum class Show { CHARGE, AA, GUIDANCE, WEATHER }
+    private enum class Page { HOME, NAV }
 
     private val kit = Kit(a)
     private val prefs = Prefs(a)
@@ -97,16 +96,9 @@ class SimpleSlot(private val a: Activity) {
         addView(tile, FrameLayout.LayoutParams(-1, -1))
     }
     internal val carCard = app.mg4dash.cards.CarCard(a).apply {
+        simple = true
         setOnClickListener { app.mg4dash.MainActivity.openPage(a, Dock.Page.VEHICLE) }
-        setOnLongClickListener {
-            options(OptionsPopup(a, a.getString(HomeSlots.Card.CAR.label), HomeSlots.Card.CAR.icon)).show { optionsClosed() }
-            true
-        }
-    }
-    private val carBox = FrameLayout(a).apply {
-        setBackgroundResource(R.drawable.bg_panel); elevation = kit.dp(6).toFloat()
-        tag = FadeOutline.FRONT
-        addView(carCard, FrameLayout.LayoutParams(-1, -1))
+        setOnLongClickListener { openWeatherOptions(includeCar = true); true }
     }
     private val charge = ChargeFace()
     private val guidance = GuidanceFace()
@@ -122,31 +114,40 @@ class SimpleSlot(private val a: Activity) {
     private var car = VehicleState()
     private var nav: NavRepo.Nav? = null
     private var wasNavActive = false
-    private var manualPage: Page = readManualPage()
-    private var currentPage: Page = manualPage
+    private var currentPage: Page = Page.HOME
 
     init {
-        for (v in listOf(aa, weather.view, carBox, guidance.view, charge.view)) view.addView(v, FrameLayout.LayoutParams(-1, -1))
+        for (v in listOf(aa, weather.view, guidance.view, charge.view)) view.addView(v, FrameLayout.LayoutParams(-1, -1))
         choose()
     }
 
-    private fun readManualPage(): Page = if (prefs.simpleCenterFace == "car") Page.CAR else Page.WEATHER
+    private fun openWeatherOptions(includeCar: Boolean) {
+        val title = a.getString(if (includeCar) HomeSlots.Card.CAR.label else R.string.title_weather)
+        val icon = if (includeCar) HomeSlots.Card.CAR.icon else R.drawable.ic_cloud
+        val popup = OptionsPopup(a, title, icon).toggle(
+            a.getString(R.string.sh_car_under_weather),
+            a.getString(R.string.sh_car_under_weather_desc),
+            { prefs.simpleShowCar },
+        ) { on ->
+            prefs.simpleShowCar = on
+            weather.applyLayout()
+            syncCarCard()
+        }
+        if (includeCar) carCard.options(popup)
+        popup.show { if (includeCar) carCard.optionsClosed() }
+    }
+
     private fun navAvailable(): Boolean = nav != null || tile.look != ProjectionTileCard.Look.FACE
     private fun carouselPages(): List<Page> =
-        if (navAvailable()) listOf(Page.WEATHER, Page.CAR, Page.NAV) else listOf(Page.WEATHER, Page.CAR)
+        if (navAvailable()) listOf(Page.HOME, Page.NAV) else listOf(Page.HOME)
 
-    /** Home in sight: only then MG4Link (and the Car card while shown) draws. */
+    /** Home in sight: only then MG4Link (and the optional Car view while shown) draws. */
     fun shown(on: Boolean) { visible = on; follow(); syncCarCard() }
 
-    /** Re-reads the saved manual face after returning from Settings or a profile switch. */
+    /** Refreshes the Weather/Car layout after returning from Settings or a profile switch. */
     fun refresh() {
-        val saved = readManualPage()
-        if (saved != manualPage) {
-            val wasManual = currentPage == manualPage
-            manualPage = saved
-            if (!wasNavActive && wasManual) currentPage = saved
-            choose()
-        }
+        weather.applyLayout()
+        syncCarCard()
         if (carCardActive) carCard.shown(true)
     }
 
@@ -158,12 +159,7 @@ class SimpleSlot(private val a: Activity) {
         val pages = carouselPages()
         if (pages.size < 2) return
         val idx = pages.indexOf(currentPage).takeIf { it >= 0 } ?: 0
-        val next = pages[(idx + dir + pages.size) % pages.size]
-        currentPage = next
-        if (nav == null && (next == Page.WEATHER || next == Page.CAR)) {
-            manualPage = next
-            prefs.simpleCenterFace = if (next == Page.CAR) "car" else "weather"
-        }
+        currentPage = pages[(idx + dir + pages.size) % pages.size]
         choose()
     }
 
@@ -180,17 +176,16 @@ class SimpleSlot(private val a: Activity) {
         wasNavActive = navNow
         nav = n
         if (started) currentPage = Page.NAV
-        else if (ended) currentPage = manualPage
+        else if (ended) currentPage = Page.HOME
         choose()
         n?.let { guidance.render(it) }
     }
     fun render(w: WeatherRepo.Weather?, s: VehicleState) = weather.render(w, s)
 
     private fun choose() {
-        if (!plugged() && currentPage !in carouselPages()) currentPage = manualPage
+        if (!plugged() && currentPage !in carouselPages()) currentPage = Page.HOME
         val want = when {
             plugged() -> Show.CHARGE
-            currentPage == Page.CAR -> Show.CAR
             currentPage == Page.NAV -> if (tile.look != ProjectionTileCard.Look.FACE) Show.AA else Show.GUIDANCE
             else -> Show.WEATHER
         }
@@ -201,13 +196,12 @@ class SimpleSlot(private val a: Activity) {
             charge.view.visibility = if (want == Show.CHARGE) View.VISIBLE else View.INVISIBLE
             guidance.view.visibility = if (want == Show.GUIDANCE) View.VISIBLE else View.INVISIBLE
             weather.view.visibility = if (want == Show.WEATHER) View.VISIBLE else View.INVISIBLE
-            carBox.visibility = if (want == Show.CAR) View.VISIBLE else View.INVISIBLE
         }
         syncCarCard()
     }
 
     private fun syncCarCard() {
-        val active = visible && now == Show.CAR
+        val active = visible && now == Show.WEATHER && prefs.simpleShowCar
         if (active != carCardActive) {
             carCardActive = active
             carCard.shown(active)
@@ -359,7 +353,7 @@ class SimpleSlot(private val a: Activity) {
         }
     }
 
-    // ── The day and the forecast ──
+    // ── The day and forecast, with optional sober car + tyres below ──
 
     private inner class WeatherFace {
         private val date = one(32f, R.color.text_title)
@@ -368,24 +362,93 @@ class SimpleSlot(private val a: Activity) {
         private val label = kit.text("", 32f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
         private val place = one(28f, R.color.text_sub)
         private val hours = kit.row()
-        val view = face().apply {
+        private val gapTop = View(a)
+        private val gapBottom = View(a)
+        private val nowRow = kit.row().apply {
+            addView(icon, LinearLayout.LayoutParams(kit.dp(112), kit.dp(112)))
+            addView(temp, kit.lp(-2, -2, l = 16))
+            addView(kit.column().apply { addView(label); addView(place, kit.lp(-1, -2, t = 2)) }, kit.lp(0, -2, 1f, l = 20))
+        }
+        private val weatherTop = kit.column().apply {
+            isClickable = true
             setOnClickListener { WeatherRepo.refreshNow(a) }
+            setOnLongClickListener { openWeatherOptions(includeCar = false); true }
             addView(date, kit.lp(-1, -2))
-            gap()
-            addView(kit.row().apply {
-                addView(icon, LinearLayout.LayoutParams(kit.dp(112), kit.dp(112)))
-                addView(temp, kit.lp(-2, -2, l = 16))
-                addView(kit.column().apply { addView(label); addView(place, kit.lp(-1, -2, t = 2)) }, kit.lp(0, -2, 1f, l = 20))
-            }, kit.lp(-1, -2))
-            gap()
+            addView(gapTop, LinearLayout.LayoutParams(1, 0, 1f))
+            addView(nowRow, kit.lp(-1, -2))
+            addView(gapBottom, LinearLayout.LayoutParams(1, 0, 1f))
             addView(hours, kit.lp(-1, -2))
         }
+        private val divider = View(a).apply { setBackgroundColor(kit.color(R.color.panel_border)) }
+        val view = kit.panel().apply {
+            addView(weatherTop, kit.lp(-1, 0, 1f))
+            addView(divider, kit.lp(-1, 1, t = 6, b = 4))
+            addView(carCard, kit.lp(-1, 0, 1f))
+        }
+        private var showingCar: Boolean? = null
         private var shownHours: List<WeatherRepo.Hour>? = null
         private var dateFmt: SimpleDateFormat? = null
         private var dateLocale: Locale? = null
         private var dateTimeZone: java.util.TimeZone? = null
         private var dateMinute = -1L
         private var dateText = ""
+
+        init { applyLayout() }
+
+        fun applyLayout() {
+            val withCar = prefs.simpleShowCar
+            if (showingCar == withCar) return
+            showingCar = withCar
+            if (withCar) {
+                view.setPadding(kit.dp(20), kit.dp(12), kit.dp(20), kit.dp(8))
+                weatherTop.layoutParams = kit.lp(-1, -2)
+                gapTop.visibility = View.GONE
+                gapBottom.visibility = View.GONE
+                date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+                icon.layoutParams = LinearLayout.LayoutParams(kit.dp(76), kit.dp(76))
+                temp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 88f)
+                (temp.layoutParams as LinearLayout.LayoutParams).leftMargin = kit.dp(12)
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f); label.maxLines = 1
+                (nowRow.layoutParams as LinearLayout.LayoutParams).topMargin = kit.dp(2)
+                (hours.layoutParams as LinearLayout.LayoutParams).topMargin = kit.dp(4)
+                divider.visibility = View.VISIBLE
+                carCard.visibility = View.VISIBLE
+            } else {
+                view.setPadding(kit.dp(26), kit.dp(18), kit.dp(26), kit.dp(20))
+                weatherTop.layoutParams = kit.lp(-1, 0, 1f)
+                gapTop.visibility = View.VISIBLE
+                gapBottom.visibility = View.VISIBLE
+                date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f)
+                icon.layoutParams = LinearLayout.LayoutParams(kit.dp(112), kit.dp(112))
+                temp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 120f)
+                (temp.layoutParams as LinearLayout.LayoutParams).leftMargin = kit.dp(16)
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f); label.maxLines = 2
+                (nowRow.layoutParams as LinearLayout.LayoutParams).topMargin = 0
+                (hours.layoutParams as LinearLayout.LayoutParams).topMargin = 0
+                divider.visibility = View.GONE
+                carCard.visibility = View.GONE
+            }
+            // Rebuild hourly cells at the right icon/font size
+            val prev = shownHours
+            shownHours = null
+            if (prev != null) populateHours(prev)
+        }
+
+        private fun populateHours(next: List<WeatherRepo.Hour>) {
+            shownHours = next
+            val withCar = prefs.simpleShowCar
+            val iconDp = if (withCar) 36 else 60
+            val tempSp = if (withCar) 32f else 38f
+            val iconTop = if (withCar) 2 else 8
+            val tempTop = if (withCar) 2 else 4
+            hours.removeAllViews()
+            for (h in next) hours.addView(kit.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(kit.text(Clock.hourLabel(a, h.label), 28f, R.color.text_sub).apply { gravity = Gravity.CENTER })
+                addView(ImageView(a).apply { setImageResource(WeatherRepo.icon(h.code)); setColorFilter(kit.color(WeatherRepo.iconColor(h.code))) }, kit.lp(kit.dp(iconDp), kit.dp(iconDp), t = iconTop))
+                addView(kit.text("${h.tempC}°", tempSp).apply { gravity = Gravity.CENTER }, kit.lp(-2, -2, t = tempTop))
+            }, kit.lp(0, -2, 1f))
+        }
 
         fun render(w: WeatherRepo.Weather?, s: VehicleState) {
             val locale = a.resources.configuration.locales[0]
@@ -409,14 +472,7 @@ class SimpleSlot(private val a: Activity) {
             place.put(listOfNotNull(w?.place?.takeIf { it.isNotBlank() }, w?.todayMin?.let { lo -> w.todayMax?.let { hi -> "$lo° / $hi°" } }).joinToString(" · "))
             val next = w?.hours?.take(5).orEmpty()
             if (next == shownHours) return
-            shownHours = next
-            hours.removeAllViews()
-            for (h in next) hours.addView(kit.column().apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                addView(kit.text(Clock.hourLabel(a, h.label), 28f, R.color.text_sub).apply { gravity = Gravity.CENTER })
-                addView(ImageView(a).apply { setImageResource(WeatherRepo.icon(h.code)); setColorFilter(kit.color(WeatherRepo.iconColor(h.code))) }, kit.lp(kit.dp(60), kit.dp(60), t = 8))
-                addView(kit.text("${h.tempC}°", 38f).apply { gravity = Gravity.CENTER }, kit.lp(-2, -2, t = 4))
-            }, kit.lp(0, -2, 1f))
+            populateHours(next)
         }
     }
 

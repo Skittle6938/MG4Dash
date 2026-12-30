@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">With Simple the bar is on the driver\'s side, wide: at the bottom it would take too much room from the columns.</string>
     <string name="sh_pane">Left pane</string>
     <string name="sh_pane_right">Right pane</string>
+    <string name="sh_car_under_weather">Car under weather</string>
+    <string name="sh_car_under_weather_desc">Show the car and tyre pressures below the weather forecast</string>
     <string name="sh_pages">Its pages, next to the driver</string>
     <string name="sh_climate_sub">Temperature, fan, seats and wheel</string>
     <string name="sh_driving_sub">Drive mode, regeneration, lane keeping</string>

@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">Con Semplice la barra sta dal lato guida, larga: in basso toglierebbe troppo spazio alle colonne.</string>
     <string name="sh_pane">Riquadro sinistro</string>
     <string name="sh_pane_right">Riquadro destro</string>
+    <string name="sh_car_under_weather">Auto sotto il meteo</string>
+    <string name="sh_car_under_weather_desc">Mostra l\'auto e la pressione degli pneumatici sotto il meteo</string>
     <string name="sh_pages">Le sue pagine, dal lato guida</string>
     <string name="sh_climate_sub">Temperatura, ventilazione, sedili e volante</string>
     <string name="sh_driving_sub">Modalità di guida, rigenerazione, assistenza corsia</string>

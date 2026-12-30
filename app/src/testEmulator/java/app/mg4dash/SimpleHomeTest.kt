@@ -460,60 +460,38 @@ class SimpleHomeTest {
         bench.idle(); bench.layout(a)
     }
 
-    @Test fun middleCarouselSwipesHorizontallyAndVerticallyAndPersists() {
-        var a = bench.open(); var s = home(a).slot
-        assertEquals(SimpleSlot.Show.WEATHER, s.now)
-        assertEquals("weather", prefs.simpleCenterFace)
-        assertEquals("carBox honours wallpaper translucency", null, (s.carCard.parent as View).getTag(R.id.card_opaque))
-        assertEquals("carBox uses FadeOutline.FRONT", app.mg4dash.ui.FadeOutline.FRONT, (s.carCard.parent as View).tag)
-
-        // Horizontal swipe left -> CAR (persisted)
-        swipe(a, 1080, 300, -250)
-        assertEquals(SimpleSlot.Show.CAR, s.now)
-        assertEquals("car", prefs.simpleCenterFace)
-        assertTrue("carCard active while shown", SimpleSlot::class.java.getDeclaredField("carCardActive").apply { isAccessible = true }.getBoolean(s))
-
-        // Rebuild home without clearing prefs -> remembers CAR
-        a = org.robolectric.Robolectric.buildActivity(MainActivity::class.java).setup().also { bench.last = it }.get()
-        bench.idle(); bench.layout(a); s = home(a).slot
-        assertEquals(SimpleSlot.Show.CAR, s.now)
-
-        // Vertical swipe up -> WEATHER, vertical swipe down -> CAR, horizontal right -> WEATHER
-        swipeVertical(a, 1000, 420, -250)
-        assertEquals(SimpleSlot.Show.WEATHER, s.now)
-        assertEquals("weather", prefs.simpleCenterFace)
-        assertFalse("carCard stopped when hidden", SimpleSlot::class.java.getDeclaredField("carCardActive").apply { isAccessible = true }.getBoolean(s))
-
-        swipeVertical(a, 1000, 200, 250)
-        assertEquals(SimpleSlot.Show.CAR, s.now)
-        swipe(a, 900, 300, 250)
-        assertEquals(SimpleSlot.Show.WEATHER, s.now)
-        assertEquals("weather", prefs.simpleCenterFace)
-    }
-
-    @Test fun middleCarouselIncludesAndroidAutoWhenAvailableAndReturnsToManualChoice() {
+    @Test fun middleShowsWeatherByDefaultAndOptionalCarAndSwipesToNavWhenAvailable() {
         val a = bench.open(); val s = home(a).slot
         assertEquals(SimpleSlot.Show.WEATHER, s.now)
+        assertFalse("car under weather off by default", prefs.simpleShowCar)
+        assertEquals("carCard hidden by default", View.GONE, s.carCard.visibility)
+        assertFalse("carCard inactive when option is off", SimpleSlot::class.java.getDeclaredField("carCardActive").apply { isAccessible = true }.getBoolean(s))
+        assertFalse("no swipe when navigation is unavailable", s.view.active())
 
-        // With AA picture live and no guidance: WEATHER -> CAR -> AA -> WEATHER
+        // Enabling optional Car under weather shows and activates carCard
+        prefs.simpleShowCar = true
+        s.refresh(); bench.idle(); bench.layout(a)
+        assertEquals(View.VISIBLE, s.carCard.visibility)
+        assertTrue("carCard active while WEATHER+CAR is shown", SimpleSlot::class.java.getDeclaredField("carCardActive").apply { isAccessible = true }.getBoolean(s))
+
+        // With AA picture live and no guidance: WEATHER <-> AA (horizontal and vertical swipe)
         bench.look(home(a), ProjectionTileCard.Look.PICTURE); bench.idle()
         assertEquals("AA does not steal focus without nav", SimpleSlot.Show.WEATHER, s.now)
-        swipe(a, 1080, 300, -250); assertEquals(SimpleSlot.Show.CAR, s.now)
+        assertTrue("swipe enabled when AA is available", s.view.active())
         swipe(a, 1080, 300, -250); assertEquals(SimpleSlot.Show.AA, s.now)
-        swipe(a, 1080, 300, -250); assertEquals(SimpleSlot.Show.WEATHER, s.now)
+        assertFalse("carCard stopped when hidden behind AA", SimpleSlot::class.java.getDeclaredField("carCardActive").apply { isAccessible = true }.getBoolean(s))
+        swipeVertical(a, 1000, 420, -250); assertEquals(SimpleSlot.Show.WEATHER, s.now)
+        assertTrue("carCard active again", SimpleSlot::class.java.getDeclaredField("carCardActive").apply { isAccessible = true }.getBoolean(s))
 
-        // Return to AA, then drop AA picture -> falls back to manual choice (WEATHER)
+        // Return to AA, then drop AA picture -> falls back to WEATHER
         swipe(a, 900, 300, 250); assertEquals(SimpleSlot.Show.AA, s.now)
         bench.look(home(a), ProjectionTileCard.Look.FACE); bench.idle()
         assertEquals(SimpleSlot.Show.WEATHER, s.now)
     }
 
-    @Test fun middleCarouselAutoFocusesNavigationAllowsSwipeAwayAndRestoresManualChoice() {
+    @Test fun middleAutoFocusesNavigationAllowsSwipeAwayAndRestoresWeatherCar() {
         val a = bench.open(); val s = home(a).slot
-        // Manual choice: CAR
-        swipe(a, 1080, 300, -250)
-        assertEquals(SimpleSlot.Show.CAR, s.now)
-        assertEquals("car", prefs.simpleCenterFace)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
 
         // Navigation starts -> auto-switches to GUIDANCE (or AA when picture is live)
         bench.nav.value = bench.turn; bench.idle()
@@ -521,27 +499,26 @@ class SimpleHomeTest {
         bench.look(home(a), ProjectionTileCard.Look.PICTURE); bench.idle()
         assertEquals(SimpleSlot.Show.AA, s.now)
 
-        // User swipes away during navigation -> stays on chosen face across nav updates
+        // User swipes away during navigation -> stays on Weather across nav updates
         swipe(a, 1080, 300, -250)
         assertEquals(SimpleSlot.Show.WEATHER, s.now)
-        assertEquals("manual choice preserved during nav", "car", prefs.simpleCenterFace)
         bench.nav.value = bench.turn.copy(road = "Rue de la République"); bench.idle()
         assertEquals("nav update does not steal focus back", SimpleSlot.Show.WEATHER, s.now)
 
-        // Navigation ends -> returns automatically to manual choice (CAR)
+        // Navigation ends -> stays on Weather
         bench.nav.value = null; bench.idle()
-        assertEquals(SimpleSlot.Show.CAR, s.now)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
 
-        // While charging, CHARGE overrides carousel and swipes are inactive
+        // While charging, CHARGE overrides and swipes are inactive
         bench.charging(); bench.idle()
         assertEquals(SimpleSlot.Show.CHARGE, s.now)
         assertFalse("swipe inactive while plugged in", s.view.active())
     }
 
-    @Test fun middleCarouselCarTapOpensVehicleInlineAndLongPressOpensOptions() {
-        val a = bench.open(); val s = home(a).slot
-        swipe(a, 1080, 300, -250)
-        assertEquals(SimpleSlot.Show.CAR, s.now)
+    @Test fun middleCarTapOpensVehicleInlineAndLongPressOpensOptions() {
+        val a = bench.open { putBoolean("simple_show_car", true) }; val s = home(a).slot
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
+        assertEquals(View.VISIBLE, s.carCard.visibility)
 
         org.robolectric.shadows.ShadowDialog.reset()
         assertTrue(s.carCard.performLongClick()); bench.idle()
@@ -552,10 +529,9 @@ class SimpleHomeTest {
         assertEquals("tap switches inline to Vehicle page", Dock.Page.VEHICLE, a.currentPage)
     }
 
-    @Test fun middleCarouselHandlesNavWhilePluggedInLookFlipsAndProfileRefresh() {
+    @Test fun middleHandlesNavWhilePluggedInAndLookFlips() {
         val a = bench.open(); val s = home(a).slot
-        swipe(a, 1080, 300, -250)
-        assertEquals(SimpleSlot.Show.CAR, s.now)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
 
         // Nav starts while plugged in -> unplugging shows guidance
         bench.charging(); bench.idle()
@@ -565,29 +541,36 @@ class SimpleHomeTest {
         bench.car.value = bench.car.value.copy(chargeStatus = 0); bench.idle()
         assertEquals(SimpleSlot.Show.GUIDANCE, s.now)
 
-        // Swiping away during nav -> flipping tile.look stays on CAR
+        // Swiping away during nav -> flipping tile.look stays on WEATHER
         swipe(a, 1080, 300, 250)
-        assertEquals(SimpleSlot.Show.CAR, s.now)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
         bench.look(home(a), ProjectionTileCard.Look.PICTURE); bench.idle()
-        assertEquals(SimpleSlot.Show.CAR, s.now)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
         bench.look(home(a), ProjectionTileCard.Look.FACE); bench.idle()
-        assertEquals(SimpleSlot.Show.CAR, s.now)
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
 
-        // Nav ends while plugged in -> unplugging returns to manualPage (CAR)
+        // Nav ends while plugged in -> unplugging returns to WEATHER
         bench.charging(); bench.idle()
         bench.nav.value = null; bench.idle()
         bench.car.value = bench.car.value.copy(chargeStatus = 0); bench.idle()
-        assertEquals(SimpleSlot.Show.CAR, s.now)
-
-        // Manually swiping to AA (no nav), then nav starts and ends -> returns to manualPage (CAR)
-        bench.look(home(a), ProjectionTileCard.Look.PICTURE); bench.idle()
-        swipe(a, 1080, 300, -250); assertEquals(SimpleSlot.Show.AA, s.now)
-        bench.nav.value = bench.turn; bench.idle(); assertEquals(SimpleSlot.Show.AA, s.now)
-        bench.nav.value = null; bench.idle(); assertEquals(SimpleSlot.Show.CAR, s.now)
-
-        // Profile switch / Settings return picked up by refresh()
-        prefs.simpleCenterFace = "weather"
-        s.refresh()
         assertEquals(SimpleSlot.Show.WEATHER, s.now)
+    }
+
+    @Test fun simpleCarCardIsSoberCarAndTyresOnly() {
+        val a = bench.open { putBoolean("simple_show_car", true) }; val s = home(a).slot
+        assertEquals(SimpleSlot.Show.WEATHER, s.now)
+        bench.idle()
+
+        val card = s.carCard
+        val gear = app.mg4dash.cards.CarCard::class.java.getDeclaredField("gear").apply { isAccessible = true }.get(card) as View
+        val battery = app.mg4dash.cards.CarCard::class.java.getDeclaredField("battery").apply { isAccessible = true }.get(card) as View
+        val col = app.mg4dash.cards.CarCard::class.java.getDeclaredField("col").apply { isAccessible = true }.get(card) as? View
+        @Suppress("UNCHECKED_CAST")
+        val tyres = app.mg4dash.cards.CarCard::class.java.getDeclaredField("tyres").apply { isAccessible = true }.get(card) as List<TextView>
+
+        assertEquals("gear indicator hidden in Simple Home", View.GONE, gear.visibility)
+        assertEquals("battery/range hidden in Simple Home", View.GONE, battery.visibility)
+        assertTrue("padlock/windows hidden in Simple Home", col == null || col.visibility == View.GONE)
+        assertTrue("larger tyre pressure text", tyres.first().textSize >= 30f)
     }
 }

@@ -43,7 +43,12 @@ internal fun SettingsActivity.homeTab(tab: SettingsActivity.Tab) {
         )
         finish()
     }
-    if (builtSimple) simplePane(style)
+    if (builtSimple) {
+        simplePane(style)
+        toggle(style, R.string.sh_car_under_weather, R.string.sh_car_under_weather_desc, { prefs.simpleShowCar }) {
+            prefs.simpleShowCar = it
+        }
+    }
     val editBtn = button(getString(R.string.ly_edit)) { toHome(app.mg4dash.ui.CardsEditor.EXTRA_EDIT) }
     row(style, editBtn)
     val cardsBtn = button(getString(R.string.st_cards_offered)) { cardsOfferedUi() }

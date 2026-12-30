@@ -1837,6 +1837,8 @@
     <string name="st_bar_simple">V Jednoduchém je lišta široká na straně řidiče: dole by zabírala sloupcům příliš místa.</string>
     <string name="sh_pane">Levý panel</string>
     <string name="sh_pane_right">Pravý panel</string>
+    <string name="sh_car_under_weather">Auto pod počasím</string>
+    <string name="sh_car_under_weather_desc">Zobrazit auto a tlaky pneumatik pod předpovědí počasí</string>
     <string name="sh_pages">Jeho stránky na straně řidiče</string>
     <string name="sh_climate_sub">Teplota, ventilátor, sedadla a volant</string>
     <string name="sh_driving_sub">Jízdní režim, rekuperace, udržení v pruhu</string>

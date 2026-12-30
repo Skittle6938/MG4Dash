@@ -47,6 +47,19 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     override val card = HomeSlots.Card.CAR
     override val view: View get() = this
 
+    /** Simple Home mode: sober car + tyre pressures/temps only (no battery, range, gear, padlock/windows, or power bar). */
+    var simple: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            unit = 0f
+            battery.visibility = if (v) View.GONE else View.VISIBLE
+            col?.visibility = if (v || hideOpenings) View.GONE else View.VISIBLE
+            if (v) showLivePower(false, null)
+            showGear(gearNow)
+            requestLayout()
+        }
+
     private val look = CarLook(context)
     private val light = Themes.isLight(context)
     // A faded outline in both themes so the car does not look stuck on the card; in the dark theme a light on the floor
@@ -127,34 +140,38 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     internal val motionSignal get() = motion.shownSignal
     internal val motionBrake get() = motion.shownBrake
 
-    override fun options(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup = popup
-        .toggle(context.getString(R.string.cc_opt_hide), context.getString(R.string.cc_opt_hide_desc), { hideOpenings }) {
-            opts.setBool(HIDE_OPENINGS, it); readOptions()
+    override fun options(popup: app.mg4dash.ui.OptionsPopup): app.mg4dash.ui.OptionsPopup = popup.apply {
+        if (!simple) {
+            toggle(context.getString(R.string.cc_opt_hide), context.getString(R.string.cc_opt_hide_desc), { hideOpenings }) {
+                opts.setBool(HIDE_OPENINGS, it); readOptions()
+            }
+            toggle(context.getString(R.string.cc_opt_power), context.getString(R.string.cc_opt_power_desc), { livePower }) {
+                opts.setBool(LIVE_POWER, it); readOptions(); if (it) readLiveSoon()
+            }
+            // #224: the same setting as the Power card's, here too for who uses only this card
+            toggle(context.getString(R.string.st_instant_cons), context.getString(R.string.st_instant_cons_desc), { app.mg4dash.system.Prefs(context).instantCons }) {
+                app.mg4dash.system.Prefs(context).instantCons = it; readLiveSoon()
+            }
         }
-        .toggle(context.getString(R.string.cc_opt_power), context.getString(R.string.cc_opt_power_desc), { livePower }) {
-            opts.setBool(LIVE_POWER, it); readOptions(); if (it) readLiveSoon()
-        }
-        // #224: the same setting as the Power card's, here too for who uses only this card
-        .toggle(context.getString(R.string.st_instant_cons), context.getString(R.string.st_instant_cons_desc), { app.mg4dash.system.Prefs(context).instantCons }) {
-            app.mg4dash.system.Prefs(context).instantCons = it; readLiveSoon()
-        }
-        .toggle(context.getString(R.string.cc_opt_temps), context.getString(R.string.cc_opt_temps_desc), { tyreTemps }) {
+        toggle(context.getString(R.string.cc_opt_temps), context.getString(R.string.cc_opt_temps_desc), { tyreTemps }) {
             opts.setBool(TYRE_TEMPS, it); readOptions(); if (it) readTyresSoon()
         }
-        .toggle(context.getString(R.string.cc_opt_motion), context.getString(R.string.cc_opt_motion_desc), { animations }) {
+        toggle(context.getString(R.string.cc_opt_motion), context.getString(R.string.cc_opt_motion_desc), { animations }) {
             opts.setBool(ANIMATIONS, it); readOptions()
         }
+    }
 
     /** The options as stored for the current profile (read again when the card is shown: a profile may have changed). */
     private fun readOptions() {
-        hideOpenings = opts.bool(HIDE_OPENINGS, false)
-        livePower = opts.bool(LIVE_POWER, false)
+        hideOpenings = simple || opts.bool(HIDE_OPENINGS, false)
+        livePower = !simple && opts.bool(LIVE_POWER, false)
         animations = opts.bool(ANIMATIONS, true)
         val tempsWere = tyreTemps
         tyreTemps = opts.bool(TYRE_TEMPS, true)
         if (!tyreTemps) showTemps(listOf(null, null, null, null)) else if (!tempsWere) showTemps(tempsNow)
         if (!animations) motion.stop()
-        col?.visibility = if (hideOpenings) View.GONE else View.VISIBLE
+        battery.visibility = if (simple) View.GONE else View.VISIBLE
+        col?.visibility = if (simple || hideOpenings) View.GONE else View.VISIBLE
         if (!livePower) showLivePower(false, null)
         requestLayout()
     }
@@ -254,7 +271,7 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
     private fun showGear(raw: Int?) {
         gearNow = raw?.takeIf { it in 1..4 }
         gear.gear = gearNow
-        gear.visibility = if (gearNow != null && mode == null) View.VISIBLE else View.GONE
+        gear.visibility = if (!simple && gearNow != null && mode == null) View.VISIBLE else View.GONE
     }
 
     /** C: a long press stores the four windows' positions, a short touch puts them back there. */
@@ -290,9 +307,10 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
             unit = u
             column(u)
             fun px(v: TextView, size: Float) = v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u)
-            tyres.forEach { px(it, 24f) }   // #246: larger bare figures, legible at driving distance
-            temps.forEach { px(it, 20f) }
-            cells[1].setPadding((14 * u).toInt(), 0, 0, 0); cells[3].setPadding((14 * u).toInt(), 0, 0, 0)
+            tyres.forEach { px(it, if (simple) 32f else 24f) }   // #246: larger bare figures, legible at driving distance
+            temps.forEach { px(it, if (simple) 28f else 20f) }
+            val cellGap = ((if (simple) 16 else 14) * u).toInt()
+            cells[1].setPadding(cellGap, 0, 0, 0); cells[3].setPadding(cellGap, 0, 0, 0)
             px(percent, 46f); px(plugText, 20f); px(range, 20f); px(barKw, 26f)
             plugText.setPadding((14 * u).toInt(), 0, 0, 0)
             (range.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (4 * u).toInt()
@@ -310,8 +328,13 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f || u <= 0f) return
         // The padlock and windows' column against the right edge, its bar down to the bottom margin (v9); the column
-        // keeps room above the padlock for its halo. Hidden (#178): the room goes to the car, the gear to the edge
-        val colLeft = if (hideOpenings) w - PAD_R * u else w - (PAD_R + 76f) * u
+        // keeps room above the padlock for its halo. Hidden (#178, or Simple Home): the room goes to the car
+        val noOpenings = simple || hideOpenings
+        val padL = if (simple) 8f * u else PAD_L * u
+        val padR = if (simple) 8f * u else PAD_R * u
+        val padT = if (simple) 4f * u else PAD_T * u
+        val padB = if (simple) 4f * u else PAD_B * u
+        val colLeft = if (noOpenings) w - padR else w - (PAD_R + 76f) * u
         col?.let { c ->
             val top = (PAD_T * u - 68f * u * 14f / OpeningsColumn.BUTTON_DP).toInt()
             val bottom = (h - PAD_B * u).toInt()
@@ -322,15 +345,15 @@ class CarCard(context: Context) : FrameLayout(context), HomeCard {
         val gs = GEAR_W * u / gear.measuredWidth.coerceAtLeast(1)
         gear.pivotX = gear.measuredWidth.toFloat(); gear.pivotY = gear.measuredHeight.toFloat()
         gear.scaleX = gs; gear.scaleY = gs
-        val gr = (colLeft - (if (hideOpenings) 0f else 12f) * u).toInt(); val gb = (h - PAD_B * u).toInt()
+        val gr = (colLeft - (if (noOpenings) 0f else 12f) * u).toInt(); val gb = (h - PAD_B * u).toInt()
         gear.layout(gr - gear.measuredWidth, gb - gear.measuredHeight, gr, gb)
         // The battery block, bottom left
         val bh = battery.measuredHeight
         val bTop = h - PAD_B * u - bh
         battery.layout((PAD_L * u).toInt(), bTop.toInt(), (PAD_L * u).toInt() + battery.measuredWidth, bTop.toInt() + bh)
         // The free room: from the inner left edge to the column, from the top margin to the bottom line
-        val lineTop = minOf(bTop, gb - gear.measuredHeight * gs)
-        val freeL = PAD_L * u; val freeR = colLeft; val freeT = PAD_T * u; var freeB = lineTop - 6f * u
+        val lineTop = if (simple) h - padB else minOf(bTop, gb - gear.measuredHeight * gs)
+        val freeL = padL; val freeR = colLeft; val freeT = padT; var freeB = if (simple) lineTop else lineTop - 6f * u
         // #178: the live power above the bottom line, the whole free width, its value on the right; the car above it
         if (powerShown) {
             val rowH = BAR_H * u
