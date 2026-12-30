@@ -285,6 +285,7 @@
     <string name="vh_aeb">Frein d\'urgence</string>
     <string name="vh_tsr">Panneaux</string>
     <string name="vh_udw">Somnolence</string>
+    <string name="vh_auto_high_beam">Feux de route auto</string>
     <string name="vh_battery">Batterie</string>
     <string name="vh_range">Autonomie</string>
     <string name="vh_avg_cons">Conso moyenne</string>
@@ -1036,6 +1037,7 @@
     <string name="sc_lane">Maintien dans la voie</string>
     <string name="sc_fcw">Alerte de collision</string>
     <string name="sc_udw">Alerte de somnolence</string>
+    <string name="sc_auto_high_beam">Feux de route automatiques</string>
     <string name="sc_all_off">Tout couper</string>
     <string name="sc_close">Fermer</string>
     <string name="tu_cards_3">Fenêtre détachée : un double appui la remet en place ; appui long › Déplacer / redimensionner, puis OK.</string>

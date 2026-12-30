@@ -40,6 +40,8 @@ object CarProps {
     const val EV_BATTERY_AVG_TEMP = 0x1160030E          // battery pack average temperature (°C, AAOS / VHAL v3)
     const val ENERGY_FLOW = 0x2140a15a          // AAD_ELECVEHSYSMD, global INT32 (stock Energy screen)
     const val TRANSFER_CASE = 0x21704235        // CAL_TRANSFERCASE, first byte describes the fitted drivetrain
+    /** Auto high beam / IHC (LAMP_AUTO_MAIN_BEAM, global area 0): 0 = off, 1 = on, 3 = unavailable on _P. */
+    const val AUTO_MAIN_BEAM = 0x2140932b
     /** Steering wheel button function (0x21407b14): 0 = central screen, 1 = driver's display, 2 = climate (quick climate window open). */
     const val SWC_FUNCTION = 557873940
     const val ELEC_CSUMP_PERKM = 560002077       // recent consumption (kWh/100 km, float)
@@ -531,6 +533,7 @@ object CarProps {
         mock[CHRG_TRGT_SOC] = 7; mock[RESER_CTRL] = 2; mock[RESER_ST_HOUR] = 22; mock[RESER_ST_MIN] = 30
         mock[RESER_SP_HOUR] = 6; mock[RESER_SP_MIN] = 0; mock[ALTNG_CHRG_CRNT] = 4; mock[V2X_SP_SOC] = 3; mock[V2X] = 0; mock[DRVNG_PTC_HEAT] = 0
         mock[557880115] = 0   // MASTER_LIGHT_REAR_FOG: off (shortcuts menu screenshots)
+        mock[AUTO_MAIN_BEAM] = 1
         mock[BMS_PACK_VOL] = 352.4f; mock[BMS_PACK_CRNT] = 35.2f; mock[ELEC_CSUMP_PERKM] = 15.6f
         mock[CONS_TOTAL_AFT_CHRG] = 18.4f; mock[CONS_ATC_AFT_CHRG] = 2.1f; mock[CONS_ACCRY_AFT_CHRG] = 0.9f; mock[CONS_RGEN_AFT_CHRG] = 3.2f
         mock[REGEN_RNG_AFT_CHRG] = 50.9f; mock[BMS_CHRG_SP_RSN] = 0

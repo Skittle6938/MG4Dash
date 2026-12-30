@@ -285,6 +285,7 @@
     <string name="vh_aeb">Travagem de emergência</string>
     <string name="vh_tsr">Reconhecimento de sinais de trânsito</string>
     <string name="vh_udw">Alerta de fadiga</string>
+    <string name="vh_auto_high_beam">Máximos auto</string>
     <string name="vh_battery">Bateria</string>
     <string name="vh_range">Autonomia</string>
     <string name="vh_avg_cons">Consumo médio</string>
@@ -1036,6 +1037,7 @@
     <string name="sc_lane">Mantendo-se na pista</string>
     <string name="sc_fcw">Alerta de colisão</string>
     <string name="sc_udw">Alerta de sonolência</string>
+    <string name="sc_auto_high_beam">Máximos automáticos</string>
     <string name="sc_all_off">Corte tudo</string>
     <string name="sc_close">Fechar</string>
     <string name="tu_cards_3">Janela destacada: um duplo toque coloca-a de volta no lugar; mantenha premido › Mover/redimensionar e depois OK.</string>

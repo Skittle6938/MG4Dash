@@ -72,6 +72,7 @@ class VehiclePage(internal val host: PageHost) : PageContent {
     private lateinit var lane: ShowroomKit.Tile
     private lateinit var tsr: ShowroomKit.Tile
     private lateinit var udw: ShowroomKit.Tile
+    private lateinit var autoHighBeam: ShowroomKit.Tile
     private lateinit var aeb: ShowroomKit.Tile
     private lateinit var range: TextView
     private lateinit var soc: TextView
@@ -324,17 +325,21 @@ class VehiclePage(internal val host: PageHost) : PageContent {
         grid.addView(lane.view, kit.lp(0, -1, 1f, r = 4))
         grid.addView(aeb.view, kit.lp(0, -1, 1f, l = 4))
         col.addView(grid, kit.lp(-1, 0, 1f, t = if (tight) 6 else 8))
-        // Sign recognition and drowsiness warning, under them (27/11)
+        // Sign recognition, drowsiness warning and auto high beams (when fitted), under them
         val grid2 = kit.row().apply { isBaselineAligned = false }
         tsr = leftTile(R.string.vh_tsr) { last.tsr?.let { CarBridge.setTsr(it != 1) } }
         udw = leftTile(R.string.vh_udw) { last.udw?.let { CarBridge.setUdw(it != 1) } }
-        grid2.addView(tsr.view, kit.lp(0, -1, 1f, r = 5))
-        grid2.addView(udw.view, kit.lp(0, -1, 1f, l = 5))
+        autoHighBeam = leftTile(R.string.vh_auto_high_beam) { last.autoHighBeam?.let { CarBridge.setAutoHighBeam(it != 1) } }
+        autoHighBeam.view.visibility = View.GONE // until the car gives it
+        grid2.addView(tsr.view, kit.lp(0, -1, 1f, r = 4))
+        grid2.addView(udw.view, kit.lp(0, -1, 1f, l = 4))
+        grid2.addView(autoHighBeam.view, kit.lp(0, -1, 1f, l = 8))
         col.addView(grid2, kit.lp(-1, 0, 1f, t = if (tight) 6 else 10))
         return col
     }
 
     private var threeAids = false
+    private var threeAids2 = false
 
     /**
      * The first row of driving aids with the cruise control (#231): three tiles in the width of two, so short names,
@@ -351,6 +356,25 @@ class VehiclePage(internal val host: PageHost) : PageContent {
             Triple(lane, if (three) R.string.vh_lane_s else R.string.vh_lane, listOf(off, alert, activity.getString(R.string.assist), activity.getString(R.string.emergency))),
             Triple(aeb, R.string.vh_aeb, listOf(off, alert, activity.getString(R.string.aeb_alert_brake))),
         )
+        sizeAidTiles(rows, three, pad)
+    }
+
+    /** Second row of driving aids with auto high beams (#283): matches [aidRow] when 3 tiles are shown. */
+    private fun aidRow2(three: Boolean) {
+        autoHighBeam.view.visibility = if (three) View.VISIBLE else View.GONE
+        if (three == threeAids2) return
+        threeAids2 = three
+        val pad = kit.dp(if (three) 8 else 12)
+        val values = listOf(activity.getString(R.string.st_off), activity.getString(R.string.st_on))
+        val rows = listOf(
+            Triple(tsr, R.string.vh_tsr, values),
+            Triple(udw, R.string.vh_udw, values),
+            Triple(autoHighBeam, R.string.vh_auto_high_beam, values),
+        )
+        sizeAidTiles(rows, three, pad)
+    }
+
+    private fun sizeAidTiles(rows: List<Triple<ShowroomKit.Tile, Int, List<String>>>, three: Boolean, pad: Int) {
         for ((t, name, values) in rows) {
             t.title.text = activity.getString(name)
             t.view.setPadding(pad, t.view.paddingTop, pad, t.view.paddingBottom)
@@ -526,6 +550,8 @@ class VehiclePage(internal val host: PageHost) : PageContent {
         aeb.value.put(VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode)); aeb.dot(s.fcwState?.let { it == 2 })
         tsr.value.put(VehicleState.onOff(s.tsr)); tsr.dot(s.tsr?.let { it == 1 })
         udw.value.put(VehicleState.onOff(s.udw)); udw.dot(s.udw?.let { it == 1 })
+        aidRow2(s.autoHighBeam != null)
+        autoHighBeam.value.put(VehicleState.onOff(s.autoHighBeam)); autoHighBeam.dot(s.autoHighBeam?.let { it == 1 })
         range.put(s.rangeKm?.let { Units.distText(activity, it.toFloat()) } ?: "—")
         soc.put(VehicleState.socLabel(s) ?: "")
         socGauge.soc = app.mg4dash.system.TrueSocStore.shown(s) ?: 0f

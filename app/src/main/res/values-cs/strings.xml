@@ -285,6 +285,7 @@
     <string name="vh_aeb">Nouzové brzdění</string>
     <string name="vh_tsr">Dopravní značky</string>
     <string name="vh_udw">Únava řidiče</string>
+    <string name="vh_auto_high_beam">Auto dálková</string>
     <string name="vh_battery">Baterie</string>
     <string name="vh_range">Dojezd</string>
     <string name="vh_avg_cons">Průměrná spotřeba</string>
@@ -1036,6 +1037,7 @@
     <string name="sc_lane">Udržování v pruhu</string>
     <string name="sc_fcw">Varování před srážkou</string>
     <string name="sc_udw">Varování před únavou</string>
+    <string name="sc_auto_high_beam">Automatická dálková světla</string>
     <string name="sc_all_off">Vypnout vše</string>
     <string name="sc_close">Zavřít</string>
     <string name="tu_cards_3">Odpojené okno: dvojitým klepnutím ho vrátíte; dlouhé podržení › Přesunout / změnit velikost, pak OK.</string>

@@ -36,6 +36,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
     OVERSPEED_SOUND(ProfileCategory.AIDS, R.string.pf_overspeed_sound, 0, 1),
     DROWSINESS(ProfileCategory.AIDS, R.string.vh_udw, 0, 1),
     DROWSINESS_SENSITIVITY(DriveSettings.Assist.DROWSINESS_SENSITIVITY, R.string.pf_drowsiness_sensitivity),
+    AUTO_HIGH_BEAM(ProfileCategory.AIDS, R.string.vh_auto_high_beam, 0, 1),
     HVAC(ProfileCategory.COMFORT, R.string.sc_clim, 0, 1),
     AUTO(ProfileCategory.COMFORT, R.string.pf_climate_auto, 0, 1),
     TEMPERATURE(ProfileCategory.COMFORT, R.string.cl_driver_temp),
@@ -61,7 +62,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
     }
 
     // A lane warning the car reports as unknown (#209) is offered: the profile writes it as the stock settings app does
-    fun availableIn(s: VehicleState) = supported() && (this != CRUISE || s.cruiseMode != null) && (assist?.isLaneWarning != true || assist in s.assist || assist in s.assistUnknown)
+    fun availableIn(s: VehicleState) = supported() && (this != CRUISE || s.cruiseMode != null) && (this != AUTO_HIGH_BEAM || s.autoHighBeam != null) && (assist?.isLaneWarning != true || assist in s.assist || assist in s.assistUnknown)
 
     fun options(): List<Int> = if (this == TEMPERATURE) (0 until CarBridge.tempSlots).map {
         (CarBridge.tempForSlot(it, CarBridge.tempSlots) * 2).roundToInt()
@@ -108,6 +109,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
             SIGNS -> s.tsr
             OVERSPEED_SOUND -> s.overSpeedSound
             DROWSINESS -> s.udw
+            AUTO_HIGH_BEAM -> s.autoHighBeam
             LANE_SENSITIVITY, FCW_SENSITIVITY, DROWSINESS_SENSITIVITY, LANE_SOUND, LANE_VIBRATION -> s.assist[assist]
             HVAC -> s.hvacOn.number()
             AUTO -> s.autoOn.number()
@@ -177,6 +179,7 @@ enum class PresetField(val category: ProfileCategory, val title: Int, val assist
             SIGNS -> CarBridge.setTsr(v == 1)
             OVERSPEED_SOUND -> CarBridge.setOverSpeedSound(v == 1)
             DROWSINESS -> CarBridge.setUdw(v == 1)
+            AUTO_HIGH_BEAM -> CarBridge.setAutoHighBeam(v == 1)
             LANE_SENSITIVITY, FCW_SENSITIVITY, DROWSINESS_SENSITIVITY, LANE_SOUND, LANE_VIBRATION ->
                 CarBridge.setAssist(requireNotNull(assist), v)
             HVAC -> CarBridge.setHvac(v == 1)
@@ -499,8 +502,8 @@ object ProfileVehicle {
             // (MG4Control), so the beep is always written after them, whatever it read before
             val afterSigns = f == PresetField.OVERSPEED_SOUND && PresetField.SIGNS in sentAt && targets[PresetField.SIGNS] == 1
             if (actual == v && !afterSigns) return true
-            // An unreadable aid is never sent blind (#209), nor the cruise mode on a car that does not give it
-            if (actual == null && (f.assist != null || f == PresetField.CRUISE)) return false
+            // An unreadable aid is never sent blind (#209), nor cruise / auto high beam on a car that does not give them
+            if (actual == null && (f.assist != null || f == PresetField.CRUISE || f == PresetField.AUTO_HIGH_BEAM)) return false
             // Not read yet (an aid asleep at wake-up): wait a little for it; a toggle never goes blind
             if (actual == null && (f in toggles || SystemClock.uptimeMillis() - started < WAIT_KNOWN_MS)) return false
             // One-pedal (29/11): strong regeneration first, so that if the car refuses one-pedal (battery too
@@ -602,6 +605,7 @@ object ProfileVehicle {
                     if (now > until) {
                         // A car without it never tells it: nothing to send again at each READY
                         if (late.remove(PresetField.CRUISE)) Log.i("Profiles", "CRUISE: not given by this car, left alone")
+                        if (late.remove(PresetField.AUTO_HIGH_BEAM)) Log.i("Profiles", "AUTO_HIGH_BEAM: not given by this car, left alone")
                         if (late.isNotEmpty())
                             Log.i("Profiles", "profile $id: ${late.joinToString { it.name }} not told by the car in ${LATE_MS / 1000} s, sent again at the next READY")
                         endBlind(); if (late.isNotEmpty()) resendAtReady = id
@@ -685,7 +689,7 @@ object ProfileVehicle {
                 val written = write(next)
                 if (written || now - started > WAIT_KNOWN_MS) {
                     queue.remove(next)
-                    if (!written && (next.assist != null || next == PresetField.CRUISE)) {
+                    if (!written && (next.assist != null || next == PresetField.CRUISE || next == PresetField.AUTO_HIGH_BEAM)) {
                         late += next
                         Log.i("Profiles", "${next.name}: not told by the car yet, waiting for it")
                     }

@@ -74,6 +74,8 @@ data class VehicleState(
     val chargeCableConnected: Boolean? = null,
     /** Cruise control ([CruiseMode]): 1 ACC, 2 TJA (or ICA), 4 off, 5 the speed limiter (SWI133). */
     val cruiseMode: Int? = null,
+    /** Auto high beams (IHC): 1 on, 0 off. */
+    val autoHighBeam: Int? = null,
 ) {
     companion object {
         /**

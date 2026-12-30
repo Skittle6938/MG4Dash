@@ -145,9 +145,10 @@ internal object ShortcutsModalDialogs {
             Row(R.string.sc_lane, { it.lane }, { a, v -> a.copy(lane = v) }) { ShortcutTiles.setLane(ctx, it) },
             Row(R.string.sc_fcw, { it.fcw }, { a, v -> a.copy(fcw = v) }) { ShortcutTiles.setFcw(ctx, it) },
             Row(R.string.sc_udw, { it.udw }, { a, v -> a.copy(udw = v) }) { ShortcutTiles.setUdw(it) },
+            Row(R.string.sc_auto_high_beam, { it.autoHighBeam }, { a, v -> a.copy(autoHighBeam = v) }) { ShortcutTiles.setAutoHighBeam(it) },
         )
-        val switches = ArrayList<Pair<Row, Switch>>()
-        var aids = ShortcutTiles.Aids(null, null, null)
+        val switches = ArrayList<Triple<Row, Switch, View>>()
+        var aids = ShortcutTiles.Aids(null, null, null, null)
         rows.forEach { r ->
             val line = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             line.addView(
@@ -159,12 +160,13 @@ internal object ShortcutsModalDialogs {
             // Shown at once; a quick second touch starts from the state shown
             line.setOnClickListener { r.read(aids)?.let { on -> r.set(!on); sw.set(!on); aids = r.with(aids, !on); host.onAidsChanged(aids) } }
             box.addView(line, LinearLayout.LayoutParams(-1, kit.dp(64)))
-            box.addView(View(ctx).apply { setBackgroundColor(host.c(R.color.panel_border)) }, LinearLayout.LayoutParams(-1, 1))
-            switches += r to sw
+            val divider = View(ctx).apply { setBackgroundColor(host.c(R.color.panel_border)) }
+            box.addView(divider, LinearLayout.LayoutParams(-1, 1))
+            switches += Triple(r, sw, divider)
         }
         box.addView(
             buttons(host, boxButton(host, R.string.sc_all_off) {
-                switches.forEach { (r, sw) -> if (r.read(aids) == true) { r.set(false); sw.set(false); aids = r.with(aids, false) } }
+                switches.forEach { (r, sw, _) -> if (r.read(aids) == true) { r.set(false); sw.set(false); aids = r.with(aids, false) } }
                 host.onAidsChanged(aids)
             }, boxButton(host, R.string.sc_close) { host.closeBox() }),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = kit.dp(24) },
@@ -178,9 +180,11 @@ internal object ShortcutsModalDialogs {
                 host.main.post {
                     aids = a
                     // An aid the car does not answer for is left out
-                    switches.forEach { (r, sw) ->
+                    switches.forEach { (r, sw, divider) ->
                         val v = r.read(a)
-                        (sw.parent as View).visibility = if (v == null) View.GONE else View.VISIBLE
+                        val vis = if (v == null) View.GONE else View.VISIBLE
+                        (sw.parent as View).visibility = vis
+                        divider.visibility = vis
                         if (v != null) sw.set(v)
                     }
                 }

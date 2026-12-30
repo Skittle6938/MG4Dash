@@ -285,6 +285,7 @@
     <string name="vh_aeb">Φρένο ανάγκης</string>
     <string name="vh_tsr">Σήματα</string>
     <string name="vh_udw">Κόπωση</string>
+    <string name="vh_auto_high_beam">Αυτόμ. μεγάλα</string>
     <string name="vh_battery">Μπαταρία</string>
     <string name="vh_range">Αυτονομία</string>
     <string name="vh_avg_cons">Μέση κατανάλωση</string>
@@ -1036,6 +1037,7 @@
     <string name="sc_lane">Διατήρηση λωρίδας</string>
     <string name="sc_fcw">Προειδοποίηση σύγκρουσης</string>
     <string name="sc_udw">Προειδοποίηση υπνηλίας</string>
+    <string name="sc_auto_high_beam">Αυτόματα μεγάλα φώτα</string>
     <string name="sc_all_off">Απενεργοποίηση όλων</string>
     <string name="sc_close">Κλείσιμο</string>
     <string name="tu_cards_3">Αποσπασμένο παράθυρο: ένα διπλό πάτημα το επαναφέρει· παρατεταμένο πάτημα › Μετακίνηση / αλλαγή μεγέθους, έπειτα OK.</string>

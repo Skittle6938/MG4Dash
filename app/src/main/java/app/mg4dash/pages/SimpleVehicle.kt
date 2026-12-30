@@ -184,6 +184,7 @@ internal class SimpleVehicle(
     }
     private val tsr = b.Line(R.string.vh_tsr, toggle = true) { car.tsr?.let { CarBridge.setTsr(it != 1) } }
     private val udw = b.Line(R.string.vh_udw, toggle = true) { car.udw?.let { CarBridge.setUdw(it != 1) } }
+    private val autoHighBeam = b.Line(R.string.vh_auto_high_beam, toggle = true) { car.autoHighBeam?.let { CarBridge.setAutoHighBeam(it != 1) } }
 
     private fun chooseAid(aid: AidSwitch.Aid) {
         val current = aid.read(car) ?: return
@@ -195,7 +196,7 @@ internal class SimpleVehicle(
     }
 
     private fun aids() = b.panel(R.string.vh_adas, R.drawable.ic_sc_adas).apply {
-        listOf(cruise, lane, aeb, tsr, udw).forEach { addView(it.view, k.lp(-1, 0, 1f, t = 9)) }
+        listOf(cruise, lane, aeb, tsr, udw, autoHighBeam).forEach { addView(it.view, k.lp(-1, 0, 1f, t = 9)) }
     }
 
     private val door = b.Line(R.string.vh_doors, R.drawable.ic_sc_doors, true) { page.toggleDoors(locked) }
@@ -342,6 +343,8 @@ internal class SimpleVehicle(
         aeb.enabled(s.fcwState != null); aeb.value.put(VehicleState.aebLabel(s.fcwState, s.fcwBrakeMode))
         tsr.enabled(s.tsr != null); tsr.switch?.on = s.tsr == 1
         udw.enabled(s.udw != null); udw.switch?.on = s.udw == 1
+        autoHighBeam.view.visibility = if (s.autoHighBeam != null) View.VISIBLE else View.GONE
+        autoHighBeam.enabled(s.autoHighBeam != null); autoHighBeam.switch?.on = s.autoHighBeam == 1
         soc.put(VehicleState.socLabel(s) ?: "—")
         range.put(s.rangeKm?.let { Units.distText(a, it.toFloat()) } ?: "—")
         speed.put(s.speedKmh?.let { Units.speedText(a, it) } ?: "—")

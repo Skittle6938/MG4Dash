@@ -755,7 +755,7 @@ object CarBridge {
 
     private fun VehicleState.drive(field: String): Int? = when (field) {
         "driveMode" -> driveMode; "regenLevel" -> regenLevel; "onePedal" -> onePedal; "steeringMode" -> steeringMode
-        "brakePedalMode" -> brakePedalMode; "cruiseMode" -> cruiseMode; "lasMode" -> lasMode; "fcwState" -> fcwState; "fcwBrakeMode" -> fcwBrakeMode; "enduranceMode" -> enduranceMode; "tsr" -> tsr; "udw" -> udw; "overSpeedSound" -> overSpeedSound
+        "brakePedalMode" -> brakePedalMode; "cruiseMode" -> cruiseMode; "lasMode" -> lasMode; "fcwState" -> fcwState; "fcwBrakeMode" -> fcwBrakeMode; "enduranceMode" -> enduranceMode; "tsr" -> tsr; "udw" -> udw; "autoHighBeam" -> autoHighBeam; "overSpeedSound" -> overSpeedSound
         else -> assist[DriveSettings.Assist.byName[field]]
     }
 
@@ -764,13 +764,13 @@ object CarBridge {
         "steeringMode" -> copy(steeringMode = v); "brakePedalMode" -> copy(brakePedalMode = v); "lasMode" -> copy(lasMode = v)
         "cruiseMode" -> copy(cruiseMode = v)
         "fcwState" -> copy(fcwState = v); "fcwBrakeMode" -> copy(fcwBrakeMode = v); "enduranceMode" -> copy(enduranceMode = v)
-        "tsr" -> copy(tsr = v); "udw" -> copy(udw = v); "overSpeedSound" -> copy(overSpeedSound = v)
+        "tsr" -> copy(tsr = v); "udw" -> copy(udw = v); "autoHighBeam" -> copy(autoHighBeam = v); "overSpeedSound" -> copy(overSpeedSound = v)
         else -> DriveSettings.Assist.byName[field]?.let { option ->
             if (v != null && assist[option] != v) copy(assist = assist + (option to v)) else this
         } ?: this
     }
 
-    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "cruiseMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "overSpeedSound", "enduranceMode") + DriveSettings.Assist.byName.keys
+    private val driveFields = listOf("driveMode", "regenLevel", "onePedal", "steeringMode", "brakePedalMode", "cruiseMode", "lasMode", "fcwState", "fcwBrakeMode", "tsr", "udw", "autoHighBeam", "overSpeedSound", "enduranceMode") + DriveSettings.Assist.byName.keys
 
     internal fun quietlyRefused(key: String) = key == "onePedal"
 
@@ -876,6 +876,7 @@ object CarBridge {
     fun setTsr(on: Boolean) = drive("sign recognition $on", mapOf("tsr" to if (on) 1 else 0)) { DriveSettings.setTsr(on) }
     fun setOverSpeedSound(on: Boolean) = drive("overspeed beep $on", mapOf("overSpeedSound" to if (on) 1 else 0)) { DriveSettings.setOverSpeedSound(on) }
     fun setUdw(on: Boolean) = drive("drowsiness warning $on", mapOf("udw" to if (on) 1 else 0)) { DriveSettings.setUdw(on) }
+    fun setAutoHighBeam(on: Boolean) = drive("auto high beam $on", mapOf("autoHighBeam" to if (on) 1 else 0)) { DriveSettings.setAutoHighBeam(on) }
 
     fun startCharge() = evCommand("startCharge") { it.chargeCtrl(1) }
     fun stopCharge() = evCommand("stopCharge") { it.chargeCtrl(2) }

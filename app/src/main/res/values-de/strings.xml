@@ -285,6 +285,7 @@
     <string name="vh_aeb">Notbremsung</string>
     <string name="vh_tsr">Verkehrszeichen</string>
     <string name="vh_udw">Müdigkeit</string>
+    <string name="vh_auto_high_beam">Fernlichtassistent</string>
     <string name="vh_battery">Batterie</string>
     <string name="vh_range">Reichweite</string>
     <string name="vh_avg_cons">Durchschnittsverbrauch</string>
@@ -1036,6 +1037,7 @@
     <string name="sc_lane">Spurhalteassistent</string>
     <string name="sc_fcw">Kollisionswarnung</string>
     <string name="sc_udw">Müdigkeitswarnung</string>
+    <string name="sc_auto_high_beam">Fernlichtassistent</string>
     <string name="sc_all_off">Alle aus</string>
     <string name="sc_close">Schließen</string>
     <string name="tu_cards_3">Losgelöstes Fenster: doppelt tippen setzt es zurück; lang drücken › Verschieben / Größe ändern, dann OK.</string>

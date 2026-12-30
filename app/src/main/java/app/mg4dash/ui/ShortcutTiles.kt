@@ -108,9 +108,9 @@ object ShortcutTiles {
     private const val DIPPED_BEAM = 555782944        // 0x21209320 DIPD_BEAM_LGHT (boolean)
     private const val REAR_FOG = 557880115   // 0x21409333 MASTER_LIGHT_REAR_FOG: read 0 off / 1 on; write 1 = press (stock SystemUI, CarLampController)
 
-    /** Driving aids readable on this car: lane keeping, collision warning, drowsiness warning; true = on. */
-    data class Aids(val lane: Boolean?, val fcw: Boolean?, val udw: Boolean?) {
-        val known get() = listOfNotNull(lane, fcw, udw)
+    /** Driving aids readable on this car: lane keeping, collision warning, drowsiness warning, auto high beams; true = on. */
+    data class Aids(val lane: Boolean?, val fcw: Boolean?, val udw: Boolean?, val autoHighBeam: Boolean? = null) {
+        val known get() = listOfNotNull(lane, fcw, udw, autoHighBeam)
     }
 
     fun aids(s: VehicleState): Aids = Aids(
@@ -119,6 +119,7 @@ object ShortcutTiles {
         udw = (try { DriveSettings.udwOn() } catch (_: Exception) { null }).let { read ->
             udwHold?.let { (v, until) -> if (read == v || System.currentTimeMillis() >= until) { udwHold = null; read } else v } ?: read
         },
+        autoHighBeam = s.autoHighBeam?.let { it == 1 },
     )
 
     /** Drowsiness warning switched: shown at once until the car reads it (not among the driving settings CarBridge holds). */
@@ -561,6 +562,8 @@ object ShortcutTiles {
     }
 
     fun setUdw(on: Boolean) { udwHold = on to System.currentTimeMillis() + HOLD_MS; background { DriveSettings.setUdw(on) } }
+
+    fun setAutoHighBeam(on: Boolean) { CarBridge.setAutoHighBeam(on) }
 
     private fun background(block: () -> Unit) = Thread {
         try { block() } catch (e: Exception) { Log.w(TAG, "command: ${e.message}") }

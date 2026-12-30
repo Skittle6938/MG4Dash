@@ -415,6 +415,17 @@ object DriveSettings {
     private const val PROP_UDW_MAIN_SWITCH = 0x3010005
 
     /**
+     * Auto high beams / IHC (0x2140932b, LAMP_AUTO_MAIN_BEAM, global area 0 on both A9 and _P):
+     * 0 = off, 1 = on; 3 (on _P) or unreadable = not fitted / unavailable (null).
+     */
+    fun autoHighBeamOn(): Boolean? = CarProps.getInt(CarProps.AUTO_MAIN_BEAM)?.let {
+        when (it) { 1 -> true; 0 -> false; else -> null }
+    }
+
+    fun setAutoHighBeam(on: Boolean): Boolean =
+        CarProps.setInt(CarProps.AUTO_MAIN_BEAM, if (on) 1 else 0, "auto high beam")
+
+    /**
      * Traffic sign recognition (speed limit signs, SLIF warning), MG4Control's isTsrOn / setTsrMode: SWI69/131/132
      * get/setSLIFWarningState (0 = on, 1 = off), SWI68/165 get/setSpeedAsstSlifWarning (1 = on), SWI133 VPM
      * 0x5030049 (ID_AAD_SLIF_WARNING, > 0 = on). null if unreadable.
@@ -540,6 +551,7 @@ object DriveSettings {
             tsr = tsrOn()?.let { if (it) 1 else 0 }, udw = udwOn()?.let { if (it) 1 else 0 },
             // Unreadable stays null: the shown choice must never confirm itself
             overSpeedSound = overSpeedSoundOn()?.let { if (it) 1 else 0 },
+            autoHighBeam = autoHighBeamOn()?.let { if (it) 1 else 0 },
         )
     }
 
