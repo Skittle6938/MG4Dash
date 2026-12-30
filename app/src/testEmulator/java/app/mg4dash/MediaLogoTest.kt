@@ -441,7 +441,7 @@ class MediaLogoTest {
             val slide = look(theme, dab.copy(art = plainPicture(), artLogo = false), style)
             assertEquals("slideshow darkened ($tag)", View.VISIBLE, slide.shade)
             assertEquals("slideshow opaque ($tag)", 255, slide.alpha)
-            assertEquals("slideshow as a picture ($tag)", android.widget.ImageView.ScaleType.FIT_END, slide.scale)
+            assertEquals("slideshow as a picture ($tag)", android.widget.ImageView.ScaleType.MATRIX, slide.scale)
             assertEquals("slideshow white title ($tag)", Color.WHITE, slide.titleColour)
         }
     }

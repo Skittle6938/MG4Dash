@@ -212,12 +212,15 @@ class MediaStyle private constructor(
             shownFor = w * 10000 + h
             val img = if (logoPicture) art else cropBars(art, w, h)
             picture.setImageBitmap(img)
-            val edge = logoEdge ?: edgeColor(img)
+            val wider = !logoPicture && img.width.toLong() * h > img.height.toLong() * w
+            val edge = logoEdge ?: if (wider) bottomEdgeColor(img) else edgeColor(img)
             frame.setBackgroundColor(edge)
-            fade.background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(edge, edge and 0x00FFFFFF))
+            val orientation = if (wider) GradientDrawable.Orientation.BOTTOM_TOP else GradientDrawable.Orientation.LEFT_RIGHT
+            fade.background = GradientDrawable(orientation, intArrayOf(edge, edge and 0x00FFFFFF))
         }
         val d = picture.drawable ?: return
         val imgW: Int
+        val imgH: Int
         // On the theme's panel the watermark stays inside the card's outline
         val m = if (logoPicture && logoEdge == Color.TRANSPARENT) dp(OUTLINE_INSET_DP) else 0
         val pw = w - 2 * m; val ph = h - 2 * m
@@ -226,11 +229,21 @@ class MediaStyle private constructor(
             // no longer sits at the bottom behind the buttons)
             val k = minOf(pw.toFloat() / d.intrinsicWidth, ph.toFloat() / d.intrinsicHeight)
             imgW = minOf(pw, Math.round(d.intrinsicWidth * k))
+            imgH = minOf(ph, Math.round(d.intrinsicHeight * k))
             if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
             picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(pw - d.intrinsicWidth * k, (ph - d.intrinsicHeight * k) / 2) }
+        } else if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) {
+            // Cover / DAB+ slideshow: aligned TOP-RIGHT so wide images sit at the top above the text and buttons
+            // (FIT_END pushed them to the bottom behind the controls), while narrow images stay right-aligned.
+            val k = minOf(w.toFloat() / d.intrinsicWidth, h.toFloat() / d.intrinsicHeight)
+            imgW = minOf(w, Math.round(d.intrinsicWidth * k))
+            imgH = minOf(h, Math.round(d.intrinsicHeight * k))
+            if (picture.scaleType != ImageView.ScaleType.MATRIX) picture.scaleType = ImageView.ScaleType.MATRIX
+            picture.imageMatrix = android.graphics.Matrix().apply { setScale(k, k); postTranslate(w - d.intrinsicWidth * k, 0f) }
         } else {
-            if (picture.scaleType != ImageView.ScaleType.FIT_END) picture.scaleType = ImageView.ScaleType.FIT_END
-            imgW = minOf(w, (h.toLong() * d.intrinsicWidth / d.intrinsicHeight.coerceAtLeast(1)).toInt())
+            if (picture.scaleType != ImageView.ScaleType.FIT_START) picture.scaleType = ImageView.ScaleType.FIT_START
+            imgW = w
+            imgH = h
         }
         val lp = fade.layoutParams as FrameLayout.LayoutParams
         if (watermarkShown) {
@@ -238,15 +251,27 @@ class MediaStyle private constructor(
             // as the bottom one and wider, so the texts stay readable where the logo runs behind them
             if (fade.background !== veil) fade.background = veil
             val vw = Math.round(pw * WATERMARK_VEIL)
-            if (lp.leftMargin != m || lp.topMargin != m || lp.width != vw) {
-                lp.leftMargin = m; lp.topMargin = m; lp.bottomMargin = m; lp.width = vw; frame.post { fade.layoutParams = lp }
+            if (lp.gravity != Gravity.START || lp.leftMargin != m || lp.topMargin != m || lp.bottomMargin != m || lp.width != vw || lp.height != FrameLayout.LayoutParams.MATCH_PARENT) {
+                lp.gravity = Gravity.START; lp.leftMargin = m; lp.topMargin = m; lp.bottomMargin = m; lp.width = vw; lp.height = FrameLayout.LayoutParams.MATCH_PARENT
+                frame.post { fade.layoutParams = lp }
+            }
+            fade.visibility = View.VISIBLE
+            return
+        }
+        if (imgH < h) {
+            val fh = imgH * 2 / 5
+            if (lp.gravity != Gravity.TOP || lp.leftMargin != 0 || lp.topMargin != imgH - fh || lp.bottomMargin != 0 || lp.width != FrameLayout.LayoutParams.MATCH_PARENT || lp.height != fh) {
+                lp.gravity = Gravity.TOP; lp.leftMargin = 0; lp.topMargin = imgH - fh; lp.bottomMargin = 0
+                lp.width = FrameLayout.LayoutParams.MATCH_PARENT; lp.height = fh
+                frame.post { fade.layoutParams = lp }
             }
             fade.visibility = View.VISIBLE
             return
         }
         val fw = imgW * 2 / 5
-        if (lp.leftMargin != w - imgW || lp.width != fw || lp.topMargin != 0) {
-            lp.leftMargin = w - imgW; lp.width = fw; lp.topMargin = 0; lp.bottomMargin = 0
+        if (lp.gravity != Gravity.START || lp.leftMargin != w - imgW || lp.width != fw || lp.topMargin != 0 || lp.bottomMargin != 0 || lp.height != FrameLayout.LayoutParams.MATCH_PARENT) {
+            lp.gravity = Gravity.START; lp.leftMargin = w - imgW; lp.width = fw; lp.topMargin = 0; lp.bottomMargin = 0
+            lp.height = FrameLayout.LayoutParams.MATCH_PARENT
             frame.post { fade.layoutParams = lp }
         }
         fade.visibility = if (imgW < w) View.VISIBLE else View.GONE
@@ -754,6 +779,17 @@ class MediaStyle private constructor(
             var r = 0L; var g = 0L; var bl = 0L; var n = 0L
             val w = maxOf(1, b.width / 12)
             for (x in 0 until w step 2) for (y in 0 until b.height step 3) {
+                val c = b.getPixel(x, y); r += Color.red(c); g += Color.green(c); bl += Color.blue(c); n++
+            }
+            if (n == 0L) return 0xFF2A3140.toInt()
+            return Color.rgb((r / n).toInt(), (g / n).toInt(), (bl / n).toInt())
+        }
+
+        /** Average colour of the image's bottom band (extension when a wide cover sits at the top of a square/tall card). */
+        fun bottomEdgeColor(b: Bitmap): Int {
+            var r = 0L; var g = 0L; var bl = 0L; var n = 0L
+            val band = maxOf(1, b.height / 12)
+            for (y in (b.height - band) until b.height step 2) for (x in 0 until b.width step 3) {
                 val c = b.getPixel(x, y); r += Color.red(c); g += Color.green(c); bl += Color.blue(c); n++
             }
             if (n == 0L) return 0xFF2A3140.toInt()
