@@ -2,6 +2,11 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta4 (2026-12-30)
+
+- ABRP telemetry: stop sending \att_temp\ since the MG4 infotainment does not expose a real pack temperature (#286)
+- 16:9 home layouts: place the medium side card on top and the small card at the bottom, and add a 5-finger tap to flip the 16:9 card between left and right in place with a slide animation without reloading the embedded app (#273)
+
 ## 2.0.0-beta3 (2026-12-30)
 
 - Auto high beams (IHC) added to Driver assistances in the shortcuts menu, the Vehicle page (Full & Simple), and driver profiles — hidden automatically if the car doesn't support it (#283)
