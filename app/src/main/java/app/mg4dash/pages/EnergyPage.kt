@@ -289,9 +289,14 @@ class EnergyPage(internal val host: PageHost) : PageContent {
         body.addView(cols.third, kit.lp(kit.dp(470), -1))
     }
 
+    private var propsGen = 0L
+
     private fun refreshProps() {
+        val gen = ++propsGen
         host.pageLifecycle.lifecycleScope.launch {
-            renderProps(bms.readProps(consumptionSection.period))
+            val p = bms.readProps(consumptionSection.period)
+            if (gen != propsGen) return@launch
+            renderProps(p)
         }
     }
 
