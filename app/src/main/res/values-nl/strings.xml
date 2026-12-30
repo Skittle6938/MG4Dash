@@ -1029,6 +1029,8 @@
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB bij het starten</string>
     <string name="st_adb_start_desc">Zet ADB via USB aan bij elke start (zet de USB-C-poort in apparaatmodus, waardoor USB-C-accessoires tijdelijk uitvallen). Uitschakelen herstelt de USB-C-hostmodus.</string>
+    <string name="st_usb_kick">USB-telefoon opnieuw detecteren bij start</string>
+    <string name="st_usb_kick_desc">Reset een al aangesloten CarPlay- of Android Auto-telefoon bij het starten als er geen sessie actief is, zodat u de kabel niet opnieuw hoeft in te pluggen. Genegeerd wanneer USB-ADB actief is.</string>
     <string name="sc_lights_off">Lichten uit</string>
     <string name="sc_lights_needed">Zet de lichten aan (Auto of dimlicht)</string>
     <string name="sc_lane">Rijstrookassistent</string>

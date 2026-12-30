@@ -1029,6 +1029,8 @@
     <string name="sc_adb">BAD</string>
     <string name="st_adb_start">Ativar ADB na arranque</string>
     <string name="st_adb_start_desc">Ativa o ADB por USB em cada arranque (muda a porta USB-C para modo de dispositivo, desativando acessórios USB-C enquanto estiver ativo). Desativar esta opção repõe o modo anfitrião USB-C.</string>
+    <string name="st_usb_kick">Detetar novamente telefone USB no arranque</string>
+    <string name="st_usb_kick_desc">Reinicia um telefone CarPlay ou Android Auto já ligado no arranque quando não existe sessão ativa, evitando voltar a ligar o cabo. Ignorado enquanto o ADB por USB estiver ativo.</string>
     <string name="sc_lights_off">Luzes apagadas</string>
     <string name="sc_lights_needed">Acenda as luzes (automático ou de médios)</string>
     <string name="sc_lane">Mantendo-se na pista</string>

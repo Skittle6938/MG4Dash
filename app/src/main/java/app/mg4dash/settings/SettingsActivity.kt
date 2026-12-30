@@ -416,6 +416,10 @@ class SettingsActivity : AppCompatActivity() {
             if (it) app.mg4dash.system.AdbSwitch.enable(this, "setting turned on")
             else app.mg4dash.system.AdbSwitch.disable(this, "setting turned off")
         }
+        if (!app.mg4dash.ui.Dock.isMg4Link(this))
+            toggle(diag, R.string.st_usb_kick, R.string.st_usb_kick_desc, { prefs.usbPhoneKick }) {
+                prefs.usbPhoneKick = it
+            }
         if (prefs.raw.getBoolean("diag_mode", false) || prefs.energyLog)
             toggle(diag, R.string.st_energy_log, R.string.st_energy_log_desc, { prefs.energyLog }) { prefs.energyLog = it }
         tab.advanced += diag to (0 until diag.childCount).count { diag.getChildAt(it).tag == Rows.TAG_ROW }

@@ -686,6 +686,9 @@ class Prefs(context: Context) {
     /** ADB turned on at each start (once unlocked), as the adbutil app does; off by default. */
     var adbAtStart by bool("adb_at_start", false)
 
+    /** Re-detect a USB phone (CarPlay / Android Auto) plugged in before boot; hidden when MG4Link is installed. */
+    var usbPhoneKick by bool("usb_phone_kick", false)
+
     /** SAIC's offline debug log kept off (SaicLog, #111); on by default, a choice made stays. */
     var saicLogOff: Boolean
         get() = sp.getBoolean(SaicLog.KEY, true)

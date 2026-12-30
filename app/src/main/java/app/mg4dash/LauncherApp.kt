@@ -256,6 +256,7 @@ open class LauncherApp : Application() {
         app.mg4dash.climate.ClimateHold.publish(this)
         if (!BuildConfig.MOCK) app.mg4dash.brightness.SmartBrightness.start(this)
         if (!BuildConfig.MOCK && app.mg4dash.system.Prefs(this).adbAtStart) app.mg4dash.system.AdbSwitch.enable(this, "setting at start")
+        if (!BuildConfig.MOCK) app.mg4dash.system.UsbPhoneKick.startAtBoot(this)
         app.mg4dash.system.SaicLog.start(this)
         Log.i("App", "start ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})")
         Thread {

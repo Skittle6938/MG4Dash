@@ -1029,6 +1029,8 @@
     <string name="sc_adb">ADB</string>
     <string name="st_adb_start">ADB al arrancar</string>
     <string name="st_adb_start_desc">Activa ADB por USB en cada arranque (pone el puerto USB-C en modo dispositivo y desactiva los accesorios USB-C mientras esté activo). Al desactivarlo se restablece el modo host USB-C.</string>
+    <string name="st_usb_kick">Redetectar teléfono USB al arrancar</string>
+    <string name="st_usb_kick_desc">Reinicia un teléfono CarPlay o Android Auto ya conectado al arrancar si no hay sesión activa, sin tener que volver a enchufar el cable. Se ignora con ADB por USB activo.</string>
     <string name="sc_lights_off">Luces apagadas</string>
     <string name="sc_lights_needed">Enciende las luces (Auto o cruce)</string>
     <string name="sc_lane">Mantenimiento de carril</string>
