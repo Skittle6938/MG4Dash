@@ -125,7 +125,7 @@ class SimpleHome(private val a: AppCompatActivity) {
         header.render(w, s); slot.render(w, s)
     }
 
-    fun onResume() { shortcuts.render(); pane.refresh() }
+    fun onResume() { shortcuts.render(); pane.refresh(); slot.refresh() }
 
     // ── Media ──
 

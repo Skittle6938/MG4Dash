@@ -77,12 +77,16 @@ class SimpleHeader(private val a: Activity) {
 }
 
 /**
- * The middle of the Simple home (18/12), one thing at a time, by itself: the cable plugged in, the charge or V2L; else,
- * only while a guidance runs (#238), MG4Link's Android Auto picture or the next turn; else the day and the forecast. The Android Auto card stays laid
- * out under the others, always at the same size (its size asks the phone for a picture: no reconnection).
+ * The middle of the Simple home (18/12, carousel #280): plugged in, the charge or V2L takes over; otherwise a
+ * horizontal or vertical swipe cycles between Weather, the full-style Car card (view, tyres, door padlock) and, when
+ * available (active guidance or live MG4Link picture), Android Auto / next turn. Starting navigation focuses it
+ * automatically while still letting the user swipe away; ending navigation returns to the manual Weather / Car choice.
+ * The Android Auto card stays laid out under the others, always at the same size (its size asks the phone for a
+ * picture: no reconnection).
  */
 class SimpleSlot(private val a: Activity) {
-    enum class Show { CHARGE, AA, GUIDANCE, WEATHER }
+    enum class Show { CHARGE, AA, GUIDANCE, WEATHER, CAR }
+    private enum class Page { WEATHER, CAR, NAV }
 
     private val kit = Kit(a)
     private val prefs = Prefs(a)
@@ -92,27 +96,76 @@ class SimpleSlot(private val a: Activity) {
         tag = FadeOutline.FRONT; setTag(R.id.card_opaque, true)
         addView(tile, FrameLayout.LayoutParams(-1, -1))
     }
+    internal val carCard = app.mg4dash.cards.CarCard(a).apply {
+        setOnClickListener { app.mg4dash.MainActivity.openPage(a, Dock.Page.VEHICLE) }
+        setOnLongClickListener {
+            options(OptionsPopup(a, a.getString(HomeSlots.Card.CAR.label), HomeSlots.Card.CAR.icon)).show { optionsClosed() }
+            true
+        }
+    }
+    private val carBox = FrameLayout(a).apply {
+        setBackgroundResource(R.drawable.bg_panel); elevation = kit.dp(6).toFloat()
+        tag = FadeOutline.FRONT
+        addView(carCard, FrameLayout.LayoutParams(-1, -1))
+    }
     private val charge = ChargeFace()
     private val guidance = GuidanceFace()
     private val weather = WeatherFace()
-    val view = FrameLayout(a)
+    val view: SwipeBox = SwipeBox(a, vertical = true, horizontal = true) { dir -> swipe(dir) }.apply {
+        active = { !plugged() && carouselPages().size > 1 }
+    }
 
     internal var now: Show? = null
         private set
     private var visible = false
+    private var carCardActive = false
     private var car = VehicleState()
     private var nav: NavRepo.Nav? = null
+    private var wasNavActive = false
+    private var manualPage: Page = readManualPage()
+    private var currentPage: Page = manualPage
 
     init {
-        for (v in listOf(aa, weather.view, guidance.view, charge.view)) view.addView(v, FrameLayout.LayoutParams(-1, -1))
+        for (v in listOf(aa, weather.view, carBox, guidance.view, charge.view)) view.addView(v, FrameLayout.LayoutParams(-1, -1))
         choose()
     }
 
-    /** Home in sight: only then MG4Link draws. */
-    fun shown(on: Boolean) { visible = on; follow() }
+    private fun readManualPage(): Page = if (prefs.simpleCenterFace == "car") Page.CAR else Page.WEATHER
+    private fun navAvailable(): Boolean = nav != null || tile.look != ProjectionTileCard.Look.FACE
+    private fun carouselPages(): List<Page> =
+        if (navAvailable()) listOf(Page.WEATHER, Page.CAR, Page.NAV) else listOf(Page.WEATHER, Page.CAR)
+
+    /** Home in sight: only then MG4Link (and the Car card while shown) draws. */
+    fun shown(on: Boolean) { visible = on; follow(); syncCarCard() }
+
+    /** Re-reads the saved manual face after returning from Settings or a profile switch. */
+    fun refresh() {
+        val saved = readManualPage()
+        if (saved != manualPage) {
+            val wasManual = currentPage == manualPage
+            manualPage = saved
+            if (!wasNavActive && wasManual) currentPage = saved
+            choose()
+        }
+        if (carCardActive) carCard.shown(true)
+    }
 
     private fun plugged() = VehicleState.isPlugged(car.chargeStatus)
     private fun follow() = tile.shown(visible && !plugged())
+
+    internal fun swipe(dir: Int) {
+        if (plugged()) return
+        val pages = carouselPages()
+        if (pages.size < 2) return
+        val idx = pages.indexOf(currentPage).takeIf { it >= 0 } ?: 0
+        val next = pages[(idx + dir + pages.size) % pages.size]
+        currentPage = next
+        if (nav == null && (next == Page.WEATHER || next == Page.CAR)) {
+            manualPage = next
+            prefs.simpleCenterFace = if (next == Page.CAR) "car" else "weather"
+        }
+        choose()
+    }
 
     fun render(s: VehicleState, session: ChargeSession?) {
         val before = plugged(); car = s
@@ -120,23 +173,45 @@ class SimpleSlot(private val a: Activity) {
         choose()
         if (now == Show.CHARGE) charge.render(s, session)
     }
-    fun render(n: NavRepo.Nav?) { nav = n; choose(); n?.let { guidance.render(it) } }
+    fun render(n: NavRepo.Nav?) {
+        val navNow = n != null
+        val started = !wasNavActive && navNow
+        val ended = wasNavActive && !navNow
+        wasNavActive = navNow
+        nav = n
+        if (started) currentPage = Page.NAV
+        else if (ended) currentPage = manualPage
+        choose()
+        n?.let { guidance.render(it) }
+    }
     fun render(w: WeatherRepo.Weather?, s: VehicleState) = weather.render(w, s)
 
     private fun choose() {
+        if (!plugged() && currentPage !in carouselPages()) currentPage = manualPage
         val want = when {
             plugged() -> Show.CHARGE
-            nav == null -> Show.WEATHER
-            tile.look != ProjectionTileCard.Look.FACE -> Show.AA
-            else -> Show.GUIDANCE
+            currentPage == Page.CAR -> Show.CAR
+            currentPage == Page.NAV -> if (tile.look != ProjectionTileCard.Look.FACE) Show.AA else Show.GUIDANCE
+            else -> Show.WEATHER
         }
-        if (want == now) return
-        now = want
-        // Laid out all the time (its surface keeps its size), only not drawn; the others have their opaque place over it
-        aa.alpha = if (want == Show.AA) 1f else 0f
-        charge.view.visibility = if (want == Show.CHARGE) View.VISIBLE else View.INVISIBLE
-        guidance.view.visibility = if (want == Show.GUIDANCE) View.VISIBLE else View.INVISIBLE
-        weather.view.visibility = if (want == Show.WEATHER) View.VISIBLE else View.INVISIBLE
+        if (want != now) {
+            now = want
+            // Laid out all the time (its surface keeps its size), only not drawn; the others have their opaque place over it
+            aa.alpha = if (want == Show.AA) 1f else 0f
+            charge.view.visibility = if (want == Show.CHARGE) View.VISIBLE else View.INVISIBLE
+            guidance.view.visibility = if (want == Show.GUIDANCE) View.VISIBLE else View.INVISIBLE
+            weather.view.visibility = if (want == Show.WEATHER) View.VISIBLE else View.INVISIBLE
+            carBox.visibility = if (want == Show.CAR) View.VISIBLE else View.INVISIBLE
+        }
+        syncCarCard()
+    }
+
+    private fun syncCarCard() {
+        val active = visible && now == Show.CAR
+        if (active != carCardActive) {
+            carCardActive = active
+            carCard.shown(active)
+        }
     }
 
     private fun face() = kit.panel().apply { setPadding(kit.dp(26), kit.dp(18), kit.dp(26), kit.dp(20)); isClickable = true }
