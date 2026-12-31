@@ -2,6 +2,10 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta6 (2026-12-31)
+
+- **Built-in Radio (UI freeze / ANR on large DAB+ lists, #290)**: pre-compiled regexes, added an ASCII fast path and caching for DAB+ logo lookups, coalesced artwork publish bursts, and skipped redundant tile image updates when artwork hasn't changed.
+
 ## 2.0.0-beta5 (2026-12-31)
 
 - **Built-in Radio (FM DSP scan, #282)**: ignore repeated placeholder RDS names (e.g. `rockband` on SWI173) when no real RDS name is decoded and show the FM frequency instead; previously saved placeholder names are cleaned up automatically.
