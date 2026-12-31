@@ -1145,4 +1145,124 @@ class IntegratedRadioEngineTest {
         assertEquals(2, RadioEngine.state.value.fmStations.size)
         assertEquals(102700, RadioEngine.state.value.frequencyKhz)
     }
+
+    @Test fun staleFmRtFromPreviousStationBlockedEvenAfter15SecondsOnDifferentStation() {
+        // #294: RNE 1 (88.2 MHz) has RT; switching to Vida FM (94.2 MHz, no RT) must block
+        // RNE 1's buffered HAL RT echo even 15+ seconds after RDS lock on Vida FM.
+        RadioEngine.setBand(RadioBands.FM)
+        RadioEngine.tuneAnalog(RadioBands.FM, 88200)
+        RadioEngine.onRdsMainInfo(88200, "RNE 1", 0xE211)
+        RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
+        assertEquals("Las Tardes En Rne (David Cantero, Marta Solano)", RadioEngine.state.value.radioText)
+
+        // Switch to Vida FM (94.2 MHz) and confirm its RDS PS/PI
+        RadioEngine.tuneAnalog(RadioBands.FM, 94200)
+        assertEquals("", RadioEngine.state.value.radioText)
+        RadioEngine.onRdsMainInfo(94200, "Vida FM", 0xE599)
+
+        // 15 seconds later, SAIC HAL re-emits RNE 1's cached RT buffer -> must STILL be dropped on Vida FM
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
+        RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
+        assertEquals("Stale RT from RNE 1 must never leak onto Vida FM", "", RadioEngine.state.value.radioText)
+
+        // Multi-hop switch to a 3rd station with no RT still blocks RNE 1's buffered RT
+        RadioEngine.tuneAnalog(RadioBands.FM, 98100)
+        RadioEngine.onRdsMainInfo(98100, "Local FM", 0xE777)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
+        RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
+        assertEquals("Stale RT from RNE 1 must stay blocked across multi-hop switches", "", RadioEngine.state.value.radioText)
+
+        // Returning to RNE 1 (88.2 MHz) past the grace window accepts RNE 1's RT again
+        RadioEngine.tuneAnalog(RadioBands.FM, 88200)
+        RadioEngine.onRdsMainInfo(88200, "RNE 1", 0xE211)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
+        assertEquals("Las Tardes En Rne (David Cantero, Marta Solano)", RadioEngine.state.value.radioText)
+
+        // Switching to another RNE 1 simulcast frequency (same PI 0xE211) also accepts the same RT past grace
+        RadioEngine.tuneAnalog(RadioBands.FM, 91600)
+        RadioEngine.onRdsMainInfo(91600, "RNE 1", 0xE211)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
+        assertEquals("Las Tardes En Rne (David Cantero, Marta Solano)", RadioEngine.state.value.radioText)
+
+        // Switching to Vida FM again and receiving Vida FM's own genuine RT is accepted
+        RadioEngine.tuneAnalog(RadioBands.FM, 94200)
+        RadioEngine.onRdsMainInfo(94200, "Vida FM", 0xE599)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        RadioEngine.onRdsText("Musica sin pausas en Vida FM")
+        assertEquals("Musica sin pausas en Vida FM", RadioEngine.state.value.radioText)
+    }
+
+    @Test fun staleDabDlsFromPreviousServiceBlockedEvenAfter15SecondsOnDifferentService() {
+        // Use a silent non-mock backend (like the real car HAL where new DAB services may send no DLS)
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        val silentBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val isDsp: Boolean = false
+            override val hasDabModule: Boolean = true
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, silentBackend)
+        RadioEngine.onDabStationList(mock.mockDabStations)
+        RadioEngine.setBand(RadioBands.DAB)
+        val stA = mock.mockDabStations[0]
+        val stB = mock.mockDabStations[1]
+        val stC = mock.mockDabStations[2]
+        RadioEngine.tuneDab(stA)
+        RadioEngine.onDabMainInfo(stA.frequencyKhz, stA.serviceId, stA.ensembleId, stA.pty)
+        RadioEngine.onDabDlsText("Show on Station A")
+        assertEquals("Show on Station A", RadioEngine.state.value.dabDls)
+
+        // Switch stA -> stB (no DLS)
+        RadioEngine.tuneDab(stB)
+        RadioEngine.onDabMainInfo(stB.frequencyKhz, stB.serviceId, stB.ensembleId, stB.pty)
+        assertEquals("", RadioEngine.state.value.dabDls)
+
+        // 15 seconds later, stale DLS from stA arrives while tuned to stB -> must be dropped
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
+        RadioEngine.onDabDlsText("Show on Station A")
+        assertEquals("Stale DLS from stA must not leak onto stB", "", RadioEngine.state.value.dabDls)
+
+        // Multi-hop stB -> stC (no DLS) -> stale DLS from stA still blocked
+        RadioEngine.tuneDab(stC)
+        RadioEngine.onDabMainInfo(stC.frequencyKhz, stC.serviceId, stC.ensembleId, stC.pty)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
+        RadioEngine.onDabDlsText("Show on Station A")
+        assertEquals("Stale DLS from stA must stay blocked on stC", "", RadioEngine.state.value.dabDls)
+
+        // Returning to stA past grace accepts stA's DLS again
+        RadioEngine.tuneDab(stA)
+        RadioEngine.onDabMainInfo(stA.frequencyKhz, stA.serviceId, stA.ensembleId, stA.pty)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        RadioEngine.onDabDlsText("Show on Station A")
+        assertEquals("Show on Station A", RadioEngine.state.value.dabDls)
+
+        // Switching to stB and receiving genuine DLS for stB is accepted
+        RadioEngine.tuneDab(stB)
+        RadioEngine.onDabMainInfo(stB.frequencyKhz, stB.serviceId, stB.ensembleId, stB.pty)
+        RadioEngine.onDabDlsText("Show on Station B")
+        assertEquals("Show on Station B", RadioEngine.state.value.dabDls)
+    }
 }

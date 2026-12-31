@@ -149,13 +149,25 @@ object RadioEngine : RadioTunerBackend.Listener {
     @Volatile private var lastNonEmptyDabDlsNorm: String = ""
     @Volatile private var lastDabServiceId: Long = 0L
     @Volatile private var lastDabBrand: String = ""
+    @Volatile private var currentFmRtKhz: Int = 0
+    @Volatile private var currentFmRtPi: Int = 0
+    @Volatile private var currentFmRtBrand: String = ""
     @Volatile private var prevFmRtNorm: String = ""
+    @Volatile private var prevFmRtKhz: Int = 0
+    @Volatile private var prevFmRtPi: Int = 0
+    @Volatile private var prevFmRtBrand: String = ""
+    @Volatile private var currentDabDlsSid: Long = 0L
+    @Volatile private var currentDabDlsBrand: String = ""
     @Volatile private var prevDabDlsNorm: String = ""
+    @Volatile private var prevDabDlsSid: Long = 0L
+    @Volatile private var prevDabDlsBrand: String = ""
     @Volatile private var fmTuneAtMs: Long = 0L
     @Volatile private var fmRdsConfirmedForFreq: Boolean = false
     @Volatile private var pendingFmFreqKhz: Int = 0
+    @Volatile private var awaitingFmSeekTarget: Boolean = false
     @Volatile private var dabTuneAtMs: Long = 0L
     @Volatile private var dabConfirmedForSid: Boolean = false
+    @Volatile private var awaitingDabStepTarget: Boolean = false
     @Volatile private var currentDab: DabStation? = null
     @Volatile private var dabAnnouncementActive = false
     @Volatile private var dabAnnouncementLabel = ""
@@ -250,6 +262,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
         lastDabBrand = ""
+        clearPrevSubtitleMemory()
         clearScanDone()
         clearAnnouncements()
         clearSubtitlesForTransition(band)
@@ -365,6 +378,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
         lastDabBrand = ""
+        clearPrevSubtitleMemory()
         clearAnnouncements()
         clearSubtitlesForTransition(band)
         publish()
@@ -415,6 +429,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
         lastDabBrand = ""
+        clearPrevSubtitleMemory()
         clearScanDone()
         clearAnnouncements()
         clearSubtitlesForTransition(band)
@@ -828,6 +843,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         when (band) {
             RadioBands.DAB -> {
                 clearSubtitlesForTransition(RadioBands.DAB, rememberPrevDabDls = true)
+                awaitingDabStepTarget = true
                 backend.stepDab(forward)
                 publish()
             }
@@ -848,9 +864,11 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (!started || !tunerActive) return
         if (band == RadioBands.DAB) {
             clearSubtitlesForTransition(RadioBands.DAB, rememberPrevDabDls = true)
+            awaitingDabStepTarget = true
             backend.stepDab(forward)
         } else {
             clearSubtitlesForTransition(band, targetFmKhz = 0, rememberPrevFmRt = (band == RadioBands.FM))
+            if (band == RadioBands.FM) awaitingFmSeekTarget = true
             backend.seekAnalog(forward)
         }
         publish()
@@ -1045,15 +1063,25 @@ object RadioEngine : RadioTunerBackend.Listener {
                 currentPsName = store.fmName(khz)
                 currentPi = logos.piForFreq(khz)
             }
+            if (isTuned || khz != currentFmKhz) awaitingFmSeekTarget = false
             currentFmKhz = khz
             store.fmChannelKhz = khz
             val decoded = Rds.decode(psName).orEmpty().trim()
+            if (isTuned && (decoded.isNotEmpty() || piCode > 0)) {
+                fmRdsConfirmedForFreq = true
+            }
             if (decoded.isNotEmpty() && !isIgnoredPlaceholderPs(decoded, piCode)) {
                 currentPsName = decoded
                 store.setFmName(khz, decoded)
+                if (currentFmRadioText.isNotEmpty() && currentFmRtKhz == khz && currentFmRtBrand.isEmpty()) {
+                    currentFmRtBrand = FmLogoBrands.brand(decoded)
+                }
             }
             if (piCode > 0) {
                 currentPi = piCode
+                if (currentFmRadioText.isNotEmpty() && currentFmRtKhz == khz && currentFmRtPi == 0) {
+                    currentFmRtPi = piCode
+                }
                 logos.rememberPi(khz, piCode)
                 appContext?.let { logos.requestLogo(piCode, FmCountry.resolved(it)) }
             }
@@ -1078,12 +1106,20 @@ object RadioEngine : RadioTunerBackend.Listener {
             currentPsName = decoded
             if (khz > 0) {
                 store.setFmName(khz, decoded)
+                if (currentFmRadioText.isNotEmpty() && currentFmRtKhz == khz && currentFmRtBrand.isEmpty()) {
+                    currentFmRtBrand = FmLogoBrands.brand(decoded)
+                }
                 reloadLists()
             }
         }
         if (piCode > 0) {
             currentPi = piCode
-            if (khz > 0) logos.rememberPi(khz, piCode)
+            if (khz > 0) {
+                if (currentFmRadioText.isNotEmpty() && currentFmRtKhz == khz && currentFmRtPi == 0) {
+                    currentFmRtPi = piCode
+                }
+                logos.rememberPi(khz, piCode)
+            }
             appContext?.let { logos.requestLogo(piCode, FmCountry.resolved(it)) }
         }
         publish()
@@ -1096,6 +1132,10 @@ object RadioEngine : RadioTunerBackend.Listener {
         val now = SystemClock.elapsedRealtime()
         if (!backend.isMock) {
             val sinceTune = now - fmTuneAtMs
+            if (awaitingFmSeekTarget && sinceTune < PENDING_FREQ_GUARD_MS) {
+                Log.i(TAG, "Dropping pre-lock FM RT while seeking next station")
+                return
+            }
             if (pendingFmFreqKhz > 0 && pendingFmFreqKhz == currentFmKhz && sinceTune < PENDING_FREQ_GUARD_MS) {
                 Log.i(TAG, "Dropping pre-lock FM RT while tuning to $pendingFmFreqKhz kHz")
                 return
@@ -1125,16 +1165,36 @@ object RadioEngine : RadioTunerBackend.Listener {
                 return
             }
         }
-        // Filter stale RT from the previously tuned FM station immediately after changing frequency
-        if (RadioSubtitleFilter.isEchoOfPreviousDabText(norm, prevFmRtNorm) &&
-            (!fmRdsConfirmedForFreq || now - fmTuneAtMs < STALE_RT_GRACE_MS)
-        ) {
-            Log.i(TAG, "Dropping stale previous-station FM RT")
-            return
+        // Filter stale RT from a previously tuned FM station (#294): on SAIC tuners (e.g. SWI133),
+        // the HAL keeps the previous station's RT in its buffer and may re-emit it many seconds later
+        // when the new station broadcasts no RT. Drop it indefinitely unless the tuned station is
+        // the same frequency or shares the same PI / brand (simulcast relay) past the grace window.
+        if (RadioSubtitleFilter.isEchoOfPreviousDabText(norm, prevFmRtNorm)) {
+            val sameFreq = prevFmRtKhz > 0 && currentFmKhz == prevFmRtKhz
+            val samePi = currentPi > 0 && prevFmRtPi > 0 &&
+                (currentPi and 0xFFFF) == (prevFmRtPi and 0xFFFF)
+            val curBrand = FmLogoBrands.brand(currentPsName.ifBlank { store.fmName(currentFmKhz) })
+            val sameBrand = prevFmRtBrand.isNotEmpty() && curBrand.isNotEmpty() && curBrand == prevFmRtBrand
+            val pastGrace = now - fmTuneAtMs >= STALE_RT_GRACE_MS
+            val allowed = pastGrace && (sameFreq || ((samePi || sameBrand) && fmRdsConfirmedForFreq))
+            if (!allowed) {
+                Log.i(TAG, "Dropping stale previous-station FM RT")
+                return
+            }
         }
         if (norm.isNotEmpty()) {
             lastNonEmptyDabDlsNorm = ""
             prevFmRtNorm = ""
+            prevFmRtKhz = 0
+            prevFmRtPi = 0
+            prevFmRtBrand = ""
+            currentFmRtKhz = currentFmKhz
+            currentFmRtPi = currentPi
+            currentFmRtBrand = FmLogoBrands.brand(currentPsName.ifBlank { store.fmName(currentFmKhz) })
+        } else {
+            currentFmRtKhz = 0
+            currentFmRtPi = 0
+            currentFmRtBrand = ""
         }
         if (decoded == currentFmRadioText) return
         currentFmRadioText = decoded
@@ -1144,24 +1204,51 @@ object RadioEngine : RadioTunerBackend.Listener {
     override fun onDabDlsText(text: String) {
         val decoded = Rds.decode(text).orEmpty().trim()
         val norm = normalizeSubtitle(decoded)
-        // Always remember last non-empty DAB+ DLS (even if callback arrives late on FM) to filter HAL echoes
-        if (norm.isNotEmpty()) {
-            lastNonEmptyDabDlsNorm = norm
-            currentDab?.let { d ->
-                if (d.serviceId > 0L) lastDabServiceId = d.serviceId
-                val b = FmLogoBrands.brand(d.serviceName)
-                if (b.isNotEmpty()) lastDabBrand = b
+        if (band != RadioBands.DAB || scan.scanning) {
+            // Remember late non-empty DAB+ DLS arriving while on FM/AM to filter cross-band HAL echoes
+            if (norm.isNotEmpty()) {
+                lastNonEmptyDabDlsNorm = norm
+                currentDab?.let { d ->
+                    if (d.serviceId > 0L) lastDabServiceId = d.serviceId
+                    val b = FmLogoBrands.brand(d.serviceName)
+                    if (b.isNotEmpty()) lastDabBrand = b
+                }
             }
-        }
-        if (band != RadioBands.DAB || scan.scanning) return
-        val now = SystemClock.elapsedRealtime()
-        if (RadioSubtitleFilter.isEchoOfPreviousDabText(norm, prevDabDlsNorm) &&
-            (!dabConfirmedForSid || now - dabTuneAtMs < STALE_RT_GRACE_MS)
-        ) {
-            Log.i(TAG, "Dropping stale previous-station DAB+ DLS")
             return
         }
-        if (norm.isNotEmpty()) prevDabDlsNorm = ""
+        val now = SystemClock.elapsedRealtime()
+        if (!backend.isMock && awaitingDabStepTarget && now - dabTuneAtMs < PENDING_FREQ_GUARD_MS) {
+            Log.i(TAG, "Dropping pre-lock DAB+ DLS while stepping to next service")
+            return
+        }
+        if (RadioSubtitleFilter.isEchoOfPreviousDabText(norm, prevDabDlsNorm)) {
+            val curSid = currentDab?.serviceId ?: 0L
+            val sameSid = curSid > 0L && prevDabDlsSid > 0L && curSid == prevDabDlsSid
+            val curBrand = FmLogoBrands.brand(currentDab?.serviceName.orEmpty())
+            val sameBrand = prevDabDlsBrand.isNotEmpty() && curBrand.isNotEmpty() && curBrand == prevDabDlsBrand
+            val allowed = dabConfirmedForSid && now - dabTuneAtMs >= STALE_RT_GRACE_MS && (sameSid || sameBrand)
+            if (!allowed) {
+                Log.i(TAG, "Dropping stale previous-station DAB+ DLS")
+                return
+            }
+        }
+        if (norm.isNotEmpty()) {
+            prevDabDlsNorm = ""
+            prevDabDlsSid = 0L
+            prevDabDlsBrand = ""
+            lastNonEmptyDabDlsNorm = norm
+            val curSid = currentDab?.serviceId ?: 0L
+            val curBrand = FmLogoBrands.brand(currentDab?.serviceName.orEmpty())
+            currentDabDlsSid = curSid
+            currentDabDlsBrand = curBrand
+            if (curSid > 0L) {
+                lastDabServiceId = curSid
+                lastDabBrand = curBrand
+            }
+        } else {
+            currentDabDlsSid = 0L
+            currentDabDlsBrand = ""
+        }
         if (decoded == currentDabDls) return
         currentDabDls = decoded
         publish()
@@ -1178,6 +1265,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             clearSubtitlesForTransition(RadioBands.DAB, rememberPrevDabDls = true)
         }
         dabConfirmedForSid = true
+        awaitingDabStepTarget = false
         val match = dabStations.firstOrNull { it.serviceId == serviceId && (ensembleId == 0 || it.ensembleId == ensembleId) }
             ?: dabFavorites.firstOrNull { it.serviceId == serviceId && (ensembleId == 0 || it.ensembleId == ensembleId) }
             ?: currentDab?.takeIf { it.serviceId == serviceId && (ensembleId == 0 || it.ensembleId == ensembleId) }
@@ -1186,6 +1274,12 @@ object RadioEngine : RadioTunerBackend.Listener {
             ?: currentDab?.takeIf { it.serviceId == serviceId }
             ?: DabStation(pty = pty, serviceId = serviceId, ensembleId = ensembleId, frequencyChannel = frequencyKhz)
         currentDab = match
+        if (currentDabDls.isNotEmpty()) {
+            if (currentDabDlsSid == 0L && match.serviceId > 0L) currentDabDlsSid = match.serviceId
+            if (currentDabDlsBrand.isEmpty() && currentDabDlsSid == match.serviceId) {
+                currentDabDlsBrand = FmLogoBrands.brand(match.serviceName)
+            }
+        }
         store.setCurrentDab(match)
         receptionMonitor?.onTuned()
         appContext?.let {
@@ -1254,6 +1348,9 @@ object RadioEngine : RadioTunerBackend.Listener {
                 if (enriched.serviceName.isNotBlank() && (cur.serviceName.isBlank() || cur.ensembleName.isBlank())) {
                     currentDab = enriched
                     store.setCurrentDab(enriched)
+                    if (currentDabDls.isNotEmpty() && currentDabDlsSid == enriched.serviceId && currentDabDlsBrand.isEmpty()) {
+                        currentDabDlsBrand = FmLogoBrands.brand(enriched.serviceName)
+                    }
                 }
             }
         }
@@ -1351,6 +1448,16 @@ object RadioEngine : RadioTunerBackend.Listener {
     private fun normalizeSubtitle(s: String): String =
         s.trim().replace(WHITESPACE_REGEX, " ").lowercase(Locale.ROOT)
 
+    private fun clearPrevSubtitleMemory() {
+        prevFmRtNorm = ""
+        prevFmRtKhz = 0
+        prevFmRtPi = 0
+        prevFmRtBrand = ""
+        prevDabDlsNorm = ""
+        prevDabDlsSid = 0L
+        prevDabDlsBrand = ""
+    }
+
     private fun clearSubtitlesForTransition(
         enteringBand: Int,
         targetFmKhz: Int = 0,
@@ -1359,30 +1466,49 @@ object RadioEngine : RadioTunerBackend.Listener {
     ) {
         if (rememberPrevFmRt && currentFmRadioText.isNotBlank()) {
             prevFmRtNorm = normalizeSubtitle(currentFmRadioText)
+            prevFmRtKhz = currentFmRtKhz
+            prevFmRtPi = currentFmRtPi
+            prevFmRtBrand = currentFmRtBrand
         } else if (enteringBand != RadioBands.FM) {
             prevFmRtNorm = ""
+            prevFmRtKhz = 0
+            prevFmRtPi = 0
+            prevFmRtBrand = ""
         }
         if (rememberPrevDabDls && currentDabDls.isNotBlank()) {
             prevDabDlsNorm = normalizeSubtitle(currentDabDls)
+            prevDabDlsSid = currentDabDlsSid
+            prevDabDlsBrand = currentDabDlsBrand
         } else if (enteringBand != RadioBands.DAB) {
             prevDabDlsNorm = ""
+            prevDabDlsSid = 0L
+            prevDabDlsBrand = ""
         }
         currentDabDls = ""
+        currentDabDlsSid = 0L
+        currentDabDlsBrand = ""
         currentFmRadioText = ""
+        currentFmRtKhz = 0
+        currentFmRtPi = 0
+        currentFmRtBrand = ""
         val now = SystemClock.elapsedRealtime()
         if (enteringBand == RadioBands.FM) {
             fmTuneAtMs = now
             fmRdsConfirmedForFreq = false
             pendingFmFreqKhz = targetFmKhz
+            awaitingFmSeekTarget = false
         } else {
             pendingFmFreqKhz = 0
             fmRdsConfirmedForFreq = false
+            awaitingFmSeekTarget = false
         }
         if (enteringBand == RadioBands.DAB) {
             dabTuneAtMs = now
             dabConfirmedForSid = false
+            awaitingDabStepTarget = false
         } else {
             dabConfirmedForSid = false
+            awaitingDabStepTarget = false
         }
     }
 
