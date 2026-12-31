@@ -2,6 +2,10 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta10 (2026-12-31)
+
+- **Radio (#294)**: possible fix for stale FM RadioText (and DAB+ DLS) from the previous station reappearing on a different station after a few seconds — the previous text is now tied to its source station (frequency, PI code and brand) so late HAL echoes stay blocked on other stations.
+
 ## 2.0.0-beta9 (2026-12-31)
 
 - **Radio (#292)**: the integrated radio bridge is now always enabled on supported firmwares (the disable toggle has been removed and legacy `bridge_on = false` backups are ignored so a restore can no longer lock you back into the stock radio). Maintenance mode and unsupported firmwares are unchanged.
