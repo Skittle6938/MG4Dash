@@ -2,6 +2,10 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta8 (2026-12-31)
+
+- **Home (CarPlay secondary map tile):** the projection map card (and Simple Home navigation carousel) now automatically switches between **MG4Link** (Android Auto) and **MG4Play** (CarPlay) when a CarPlay session is active, displaying Apple Maps directly inside MG4Dash's home tile (including on single-screen `SWI69` head units). Includes dedicated CarPlay status labels across all 10 languages with zero impact on existing MG4Link tile behaviour.
+
 ## 2.0.0-beta7 (2026-12-31)
 
 - **Updates**: added **MG4Play (experimental)** row in Settings › Updates & Uninstall with an info badge explaining it is a pre-release seeking tester feedback. **Update all** now only updates apps that are already installed and never installs missing ones.
