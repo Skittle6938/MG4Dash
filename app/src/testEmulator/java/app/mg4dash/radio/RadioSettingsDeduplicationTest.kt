@@ -168,7 +168,7 @@ class RadioSettingsDeduplicationTest {
         assertTrue("FM info popup open", fmInfoDlg !== mainDlg && fmInfoDlg.isShowing)
         assertTrue("FM info shows explanation", texts(fmInfoDlg.window!!.decorView).contains(act.getString(R.string.rd_info_rds_distant)))
 
-        // 3. Radio tab: switching tab closes open info popup; Pont radio has 1 info button and uniform switches
+        // 3. Radio tab: switching tab closes open info popup; Bridge toggle was removed (always enabled)
         val stockTab = mutableListOf<View>().apply {
             fun collect(x: View) {
                 if (x is TextView && x.isClickable && x.text.toString() == act.getString(R.string.rd_title)) add(x)
@@ -183,17 +183,19 @@ class RadioSettingsDeduplicationTest {
             assertEquals("Radio tab switch width 84 dp", expectedW, sw.layoutParams.width)
             assertEquals("Radio tab switch height 48 dp", expectedH, sw.layoutParams.height)
         }
-        assertEquals("Radio tab has 1 info button (Bridge)", 1, collectInfoButtons(dv).size)
+        assertEquals("Radio tab has no info button after removing Bridge toggle", 0, collectInfoButtons(dv).size)
 
-        // Open bridge info popup and dismiss main dialog -> info popup closes too
+        // Open FM info popup again and dismiss main dialog -> info popup closes too
+        findByText(dv, act.getString(R.string.rd_tab_fm))!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         collectInfoButtons(dv).first().performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        val bridgeInfoDlg = ShadowDialog.getLatestDialog()
-        assertTrue("Bridge info popup open", bridgeInfoDlg !== mainDlg && bridgeInfoDlg.isShowing)
+        val reopenedInfoDlg = ShadowDialog.getLatestDialog()
+        assertTrue("Info popup open", reopenedInfoDlg !== mainDlg && reopenedInfoDlg.isShowing)
 
         mainDlg.dismiss()
         shadowOf(Looper.getMainLooper()).idle()
-        assertFalse("Dismissing settings dialog closes open info popup", bridgeInfoDlg.isShowing)
+        assertFalse("Dismissing settings dialog closes open info popup", reopenedInfoDlg.isShowing)
         act.finish()
     }
 
