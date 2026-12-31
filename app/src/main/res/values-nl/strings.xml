@@ -2005,4 +2005,12 @@
     <string name="rd_info_cluster_art">Toont het zenderlogo of de hoes op de mediapagina van het instrumentenpaneel zolang de radio de audiofocus heeft. Wijkt voor andere apps (MG4Link, MG4 Control).</string>
     <string name="rd_info_cluster_fade">Laat de randen van de kaart zacht overlopen in de achtergrond van het paneel.</string>
     <string name="rd_info_bridge">Vervangt de originele radio zodat het startscherm, de bovenste balk en het instrumentenpaneel de geïntegreerde radio direct openen en bedienen. Uit: de originele radio komt terug.</string>
+    <string name="st_play_title">MG4Play (experimenteel)</string>
+    <string name="st_play_info">Experimentele CarPlay-vervanging voor de MG4, momenteel in pre-release. Feedback van testers is zeer welkom omdat de ontwikkelaar geen iPhone heeft om alles te testen.</string>
+    <string name="st_play_available">MG4Play %1$s beschikbaar</string>
+    <string name="st_play_installing">MG4Play installeren…</string>
+    <string name="st_play_done">MG4Play is geïnstalleerd. CarPlay verbindt vanzelf opnieuw.</string>
+    <string name="st_play_session_warning">CarPlay stopt ongeveer een minuut tijdens de installatie.</string>
+    <string name="st_play_no_release">nog geen pre-release beschikbaar</string>
+    <string name="un_play_what">Verwijdert MG4Play: de originele CarPlay van de auto keert terug na een herstart van het scherm (Home ongeveer 20 s ingedrukt houden).</string>
 </resources>

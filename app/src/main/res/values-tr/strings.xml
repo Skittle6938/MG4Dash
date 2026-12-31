@@ -2005,4 +2005,12 @@
     <string name="rd_info_cluster_art">Radyo ses odağına sahipken gösterge panelinin medya sayfasında istasyon logosunu veya kapağını gösterir. Diğer uygulamalara (MG4Link, MG4 Control) yer verir.</string>
     <string name="rd_info_cluster_fade">Kartın kenarlarını gösterge panelinin arka planına yumuşakça karıştırır.</string>
     <string name="rd_info_bridge">Ana ekranın, üst çubuğun ve gösterge panelinin tümleşik radyoyu doğrudan açıp kontrol etmesi için orijinal radyoyu değiştirir. Kapalı: orijinal radyo geri gelir.</string>
+    <string name="st_play_title">MG4Play (deneysel)</string>
+    <string name="st_play_info">MG4 için şu anda ön sürüm (pre-release) aşamasında olan deneysel CarPlay alternatifi. Geliştiricinin her şeyi doğrulamak için iPhone\'u olmadığından test kullanıcılarının geri bildirimleri çok değerlidir.</string>
+    <string name="st_play_available">MG4Play %1$s mevcut</string>
+    <string name="st_play_installing">MG4Play yükleniyor…</string>
+    <string name="st_play_done">MG4Play yüklendi. CarPlay kendiliğinden yeniden bağlanır.</string>
+    <string name="st_play_session_warning">Yükleme sırasında CarPlay yaklaşık bir dakika durur.</string>
+    <string name="st_play_no_release">henüz ön sürüm mevcut değil</string>
+    <string name="un_play_what">MG4Play\'i kaldırır: orta ekran yeniden başlatıldıktan sonra aracın kendi CarPlay\'i geri gelir (Ana ekran tuşuna yaklaşık 20 sn basılı tutun).</string>
 </resources>

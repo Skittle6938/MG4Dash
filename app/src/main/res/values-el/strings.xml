@@ -2005,4 +2005,12 @@
     <string name="rd_info_cluster_art">Εμφανίζει το λογότυπο ή το εξώφυλλο του σταθμού στη σελίδα πολυμέσων του πίνακα οργάνων όσο το ραδιόφωνο έχει την εστίαση ήχου. Παραχωρεί τη θέση σε άλλες εφαρμογές (MG4Link, MG4 Control).</string>
     <string name="rd_info_cluster_fade">Σβήνει απαλά τις άκρες της κάρτας στο φόντο του πίνακα οργάνων.</string>
     <string name="rd_info_bridge">Αντικαθιστά το αρχικό ραδιόφωνο ώστε η αρχική οθόνη, η επάνω γραμμή και ο πίνακας οργάνων να ανοίγουν και να ελέγχουν άμεσα το ενσωματωμένο ραδιόφωνο. Απενεργοποιημένο: επιστρέφει το αρχικό ραδιόφωνο.</string>
+    <string name="st_play_title">MG4Play (πειραματικό)</string>
+    <string name="st_play_info">Πειραματική αντικατάσταση του CarPlay για το MG4, αυτή τη στιγμή σε προέκδοση (pre-release). Τα σχόλια των δοκιμαστών είναι πολύ χρήσιμα, καθώς ο προγραμματιστής δεν διαθέτει iPhone για να τα ελέγξει όλα.</string>
+    <string name="st_play_available">Διαθέσιμο το MG4Play %1$s</string>
+    <string name="st_play_installing">Εγκατάσταση MG4Play…</string>
+    <string name="st_play_done">Το MG4Play εγκαταστάθηκε. Το CarPlay θα συνδεθεί ξανά μόνο του.</string>
+    <string name="st_play_session_warning">Το CarPlay διακόπτεται για περίπου ένα λεπτό κατά την εγκατάσταση.</string>
+    <string name="st_play_no_release">δεν υπάρχει ακόμη διαθέσιμη προέκδοση</string>
+    <string name="un_play_what">Αφαιρεί το MG4Play: το εργοστασιακό CarPlay του αυτοκινήτου επανέρχεται μετά από επανεκκίνηση της κεντρικής οθόνης (παρατεταμένο πάτημα στο Home για περίπου 20 δευτ.).</string>
 </resources>

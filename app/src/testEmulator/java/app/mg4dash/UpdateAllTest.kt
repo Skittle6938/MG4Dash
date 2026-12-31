@@ -26,18 +26,24 @@ class UpdateAllTest {
     private val ctx get() = RuntimeEnvironment.getApplication()
     private val log = mutableListOf<String>()
     private var linkListener: ((Boolean) -> Unit)? = null
+    private var playListener: ((Boolean) -> Unit)? = null
     private var dashFlow = MutableStateFlow<Updater.State>(Updater.State.Idle)
     private var linkBusy = false
+    private var playBusy = false
     private lateinit var linkApk: File
+    private lateinit var playApk: File
     private lateinit var dashApk: File
 
     private val linkItem = Item(Target.LINK, "MG4Link", Updater.Release("2.3.2", "https://example.com/l.apk", 2_000_000L, ""))
+    private val playItem = Item(Target.PLAY, "MG4Play", Updater.Release("0.1.0-beta1", "https://example.com/p.apk", 2_500_000L, ""))
     private val dashItem = Item(Target.DASH, "MG4Dash", Updater.Release("1.9.4", "https://example.com/d.apk", 3_000_000L, ""))
 
     @Before fun setUp() {
         log.clear()
         linkListener = null
+        playListener = null
         linkBusy = false
+        playBusy = false
         dashFlow = MutableStateFlow(Updater.State.Idle)
         UpdateAll.resetIfFinished()
         UpdateAll.installTimeoutMs = 2_000L
@@ -50,10 +56,17 @@ class UpdateAllTest {
         UpdateAll.setLinkListener = { linkListener = it }
         UpdateAll.beginLink = { if (linkBusy) false else { linkBusy = true; log += "link:begin"; true } }
         UpdateAll.endLink = { linkBusy = false; log += "link:end" }
+        UpdateAll.getPlayListener = { playListener }
+        UpdateAll.setPlayListener = { playListener = it }
+        UpdateAll.beginPlay = { if (playBusy) false else { playBusy = true; log += "play:begin"; true } }
+        UpdateAll.endPlay = { playBusy = false; log += "play:end" }
         linkApk = File(ctx.cacheDir, "fake_link.apk").apply { writeText("link") }
+        playApk = File(ctx.cacheDir, "fake_play.apk").apply { writeText("play") }
         dashApk = File(ctx.cacheDir, "fake_dash.apk").apply { writeText("dash") }
         UpdateAll.downloadLink = { _, r, p -> log += "link:dl:${r.version}"; p(50); linkApk }
         UpdateAll.installLink = { _, _, v -> log += "link:install:$v"; linkBusy = false; linkListener?.invoke(true) }
+        UpdateAll.downloadPlay = { _, r, p -> log += "play:dl:${r.version}"; p(50); playApk }
+        UpdateAll.installPlay = { _, _, v -> log += "play:install:$v"; playBusy = false; playListener?.invoke(true) }
         UpdateAll.downloadDash = { _, r, p -> log += "dash:dl:${r.version}"; p(50); dashApk }
         UpdateAll.startDash = { _, r, _ ->
             log += "dash:start:${r.version}"
@@ -81,6 +94,12 @@ class UpdateAllTest {
         UpdateAll.endLink = { app.mg4dash.system.AirlinkUpdater.end() }
         UpdateAll.downloadLink = { c, r, p -> app.mg4dash.system.AirlinkUpdater.download(c, r, p) }
         UpdateAll.installLink = { c, f, v -> app.mg4dash.system.AirlinkUpdater.install(c, f, v) }
+        UpdateAll.getPlayListener = { app.mg4dash.system.Mg4PlayUpdater.listener }
+        UpdateAll.setPlayListener = { app.mg4dash.system.Mg4PlayUpdater.listener = it }
+        UpdateAll.beginPlay = { app.mg4dash.system.Mg4PlayUpdater.begin() }
+        UpdateAll.endPlay = { app.mg4dash.system.Mg4PlayUpdater.end() }
+        UpdateAll.downloadPlay = { c, r, p -> app.mg4dash.system.Mg4PlayUpdater.download(c, r, p) }
+        UpdateAll.installPlay = { c, f, v -> app.mg4dash.system.Mg4PlayUpdater.install(c, f, v) }
         UpdateAll.downloadDash = { c, r, p -> Updater.download(c, r, progress = p) }
         UpdateAll.startDash = { c, r, f -> Updater.startLocal(c, r, f) }
         UpdateAll.dashState = { Updater.state }
@@ -136,6 +155,30 @@ class UpdateAllTest {
     @Test fun updNewAaIsRegisteredInProfilesAndBackup() {
         assertTrue("upd_new_aa in Profiles.SHARED", "upd_new_aa" in Profiles.SHARED)
         assertTrue("upd_new_aa in SettingsBackup.LOCAL", "upd_new_aa" in SettingsBackup.LOCAL)
+        assertTrue("upd_new_play in Profiles.SHARED", "upd_new_play" in Profiles.SHARED)
+        assertTrue("upd_new_play in SettingsBackup.LOCAL", "upd_new_play" in SettingsBackup.LOCAL)
+    }
+
+    @Test fun strictOrderLinkPlayDashAndThreeAppFlow() {
+        val ordered = UpdateAll.order(listOf(dashItem, playItem, linkItem, playItem))
+        assertEquals(listOf(Target.LINK, Target.PLAY, Target.DASH), ordered.map { it.target })
+
+        assertTrue(UpdateAll.start(ctx, listOf(dashItem, playItem, linkItem)))
+        assertEquals(
+            listOf(
+                "link:begin",
+                "link:dl:2.3.2",
+                "play:begin",
+                "play:dl:0.1.0-beta1",
+                "dash:dl:1.9.4",
+                "link:install:2.3.2",
+                "play:install:0.1.0-beta1",
+                "dash:start:1.9.4",
+            ),
+            log,
+        )
+        assertEquals(Status.Done, UpdateAll.status.value)
+        assertFalse("playApk deleted after install", playApk.exists())
     }
 
     @Test fun runningAndFailedStatusesTrackPerItemStates() {

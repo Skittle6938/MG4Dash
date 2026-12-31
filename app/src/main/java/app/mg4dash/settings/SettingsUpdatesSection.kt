@@ -274,17 +274,24 @@ internal fun SettingsActivity.dashUpdate(upd: LinearLayout, onUpdateChanged: () 
  * Name and state on the left; on the right, a short Install button shown only when a newer version is known
  * (the check itself is one button for all the lines) or when its caller shows it; inline progress bar below.
  */
-internal fun SettingsActivity.updateLine(parent: LinearLayout, name: String, state: CharSequence, @Suppress("UNUSED_PARAMETER") newVersion: String?): UpdateRow {
+internal fun SettingsActivity.updateLine(
+    parent: LinearLayout,
+    name: String,
+    state: CharSequence,
+    @Suppress("UNUSED_PARAMETER") newVersion: String?,
+    help: Rows.Help? = null,
+): UpdateRow {
     val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    texts.addView(TextView(pageContext).apply {
+    val nameView = TextView(pageContext).apply {
         text = name
         setTextColor(color(R.color.text_value))
         windowTextSize(Rows.SUB_SP)
         setPadding(0, 0, 0, 0)
         includeFontPadding = false
-    })
+    }
+    texts.addView(help?.heading(nameView) ?: nameView)
     val stateView = TextView(pageContext).apply {
         setTextColor(color(R.color.text_title))
         windowTextSize(Rows.SUB_SP)
@@ -492,7 +499,7 @@ internal fun SettingsActivity.airlinkUpdate(parent: LinearLayout, onUpdateChange
     return UpdateEntry(
         check = { check(offerIt = false) },
         candidate = {
-            val c = A.installedVersion(this) ?: cur ?: return@UpdateEntry null
+            val c = A.installedVersion(this) ?: return@UpdateEntry null
             val rel = found?.takeIf { app.mg4dash.system.Updater.isNewer(it.version, c) }
             val ver = rel?.version ?: prefs.raw.getString("upd_new_aa", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it, c) }
             ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.LINK, A.NAME, c, it, rel) }
@@ -515,6 +522,246 @@ internal fun SettingsActivity.airlinkUpdate(parent: LinearLayout, onUpdateChange
                     row,
                     st.versions[app.mg4dash.system.UpdateAll.Target.LINK],
                     st.items[app.mg4dash.system.UpdateAll.Target.LINK],
+                    onDone = refreshCur,
+                    onRestore = { showState() },
+                )
+                is app.mg4dash.system.UpdateAll.Status.Done -> { bar.visibility = View.GONE; refreshCur() }
+                is app.mg4dash.system.UpdateAll.Status.Idle -> {}
+            }
+        },
+    )
+}
+
+/**
+ * MG4Play (experimental Apple CarPlay replacement built in the MG4Link repository):
+ * always offers an Install button when not yet installed, plus an always-visible info badge
+ * explaining its pre-release status. Only participates in "Update all" once already installed.
+ */
+internal fun SettingsActivity.mg4playUpdate(parent: LinearLayout, onUpdateChanged: () -> Unit = {}): UpdateEntry {
+    val P = app.mg4dash.system.Mg4PlayUpdater
+    var cur = P.installedVersion(this)
+    val playNew = cur?.let { c -> prefs.raw.getString("upd_new_play", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it, c) } }
+    var found: app.mg4dash.system.Updater.Release? = null
+    val title = getString(R.string.st_play_title)
+    val help = Rows.Help(this, title, getString(R.string.st_play_info), pageContext).showAlways()
+    fun stateText(): CharSequence = when {
+        P.running -> getString(R.string.st_aa_busy)
+        cur == null -> getString(R.string.st_aa_none)
+        found != null && app.mg4dash.system.Updater.isNewer(found!!.version, cur!!) -> updateAvailableText(cur!!, found!!.version)
+        found != null -> getString(R.string.st_upd_current, cur)
+        playNew != null && app.mg4dash.system.Updater.isNewer(playNew, cur!!) -> updateAvailableText(cur!!, playNew)
+        else -> cur!!
+    }
+    val row = updateLine(parent, title, stateText(), playNew, help = help)
+    val state = row.state
+    val button = row.button
+    val bar = row.bar
+    var externalEnabled = true
+    fun syncButtonEnabled() {
+        button.isEnabled = externalEnabled && !P.running
+    }
+    fun syncInstallButton() {
+        val notInstalled = cur == null
+        button.tag = if (notInstalled) SettingsActivity.ALWAYS else null
+        if (notInstalled) {
+            button.text = getString(R.string.st_update_install)
+            button.visibility = View.VISIBLE
+        }
+        syncButtonEnabled()
+    }
+    fun showState() {
+        syncInstallButton()
+        state.text = stateText()
+    }
+    syncInstallButton()
+
+    class Lease : DefaultLifecycleObserver {
+        var started = false
+        init { lifecycle.addObserver(this) }
+        override fun onDestroy(owner: LifecycleOwner) { if (!started) P.end() }
+        fun release() { lifecycle.removeObserver(this); P.end(); syncButtonEnabled() }
+    }
+    fun lease(): Lease? = if (P.begin()) {
+        syncButtonEnabled()
+        Lease()
+    } else null.also { state.text = getString(R.string.st_aa_busy) }
+
+    fun offer(r: app.mg4dash.system.Updater.Release) {
+        val lease = lease() ?: return
+        fun release() = lease.release()
+        val noteHeader = app.mg4dash.system.Updater.dataWarning(this@mg4playUpdate, r) + "\n" +
+            getString(R.string.st_play_session_warning)
+        run {
+            var dialogRef: AlertDialog? = null
+            dialogRef = app.mg4dash.ui.Windows.show(
+                this@mg4playUpdate,
+                getString(R.string.st_play_available, r.version),
+                app.mg4dash.ui.Windows.message(
+                    this@mg4playUpdate,
+                    SpannableStringBuilder(noteHeader).apply {
+                        setSpan(ForegroundColorSpan(color(R.color.accent_heat)), 0, length, 0)
+                        append("\n\n").append(getString(R.string.st_play_info))
+                        val notes = app.mg4dash.system.Updater.plainNotes(r.notes)
+                        if (notes.isNotEmpty()) append("\n\n").append(notes)
+                    },
+                ),
+                widthDp = 1100,
+                onDismiss = { if (!lease.started) { release(); showState() } },
+                buttons = listOf(
+                    app.mg4dash.ui.Rows.actionButton(this@mg4playUpdate, getString(R.string.st_update_install)) {
+                        dialogRef?.dismiss()
+                        lease.started = true
+                        lifecycle.removeObserver(lease)
+                        lifecycleScope.launch {
+                            val installStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+                            var l: ((Boolean) -> Unit)? = null
+                            try {
+                                val apk = withContext(Dispatchers.IO) {
+                                    P.download(this@mg4playUpdate, r) { pct ->
+                                        runOnUiThread {
+                                            state.text = withVersion(r.version, getString(R.string.st_update_downloading, pct))
+                                            bar.visibility = View.VISIBLE
+                                            bar.isIndeterminate = false
+                                            bar.progress = pct
+                                        }
+                                    }
+                                }
+                                if (!app.mg4dash.system.InstallGate.allowed(this@mg4playUpdate)) {
+                                    release()
+                                    bar.visibility = View.GONE
+                                    state.text = getString(R.string.valet_banner_title)
+                                    return@launch
+                                }
+                                state.text = withVersion(r.version, getString(R.string.st_play_installing))
+                                bar.visibility = View.VISIBLE
+                                bar.isIndeterminate = true
+                                l = { ok ->
+                                    if (P.listener === l) P.listener = null
+                                    if (playListener === l) playListener = null
+                                    runOnUiThread {
+                                        if (isFinishing || isDestroyed) return@runOnUiThread
+                                        bar.visibility = View.GONE
+                                        cur = P.installedVersion(this@mg4playUpdate) ?: cur
+                                        showState()
+                                        onUpdateChanged()
+                                        app.mg4dash.ui.Windows.show(
+                                            this@mg4playUpdate,
+                                            getString(R.string.st_update),
+                                            app.mg4dash.ui.Windows.message(
+                                                this@mg4playUpdate,
+                                                getString(if (ok) R.string.st_play_done else R.string.st_update_error),
+                                            ),
+                                            widthDp = 760,
+                                        )
+                                    }
+                                }
+                                playListener = l
+                                P.listener = l
+                                withContext(Dispatchers.IO) {
+                                    P.install(this@mg4playUpdate, apk, r.version)
+                                    installStarted.set(true)
+                                }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                if (!installStarted.get()) {
+                                    if (l != null) {
+                                        if (P.listener === l) P.listener = null
+                                        if (playListener === l) playListener = null
+                                    }
+                                    release()
+                                }
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("Update", "${P.NAME}: ${e.message}")
+                                if (!installStarted.get()) {
+                                    if (l != null) {
+                                        if (P.listener === l) P.listener = null
+                                        if (playListener === l) playListener = null
+                                    }
+                                    release()
+                                }
+                                bar.visibility = View.GONE
+                                state.text = getString(R.string.st_update_error)
+                            }
+                        }
+                    },
+                ),
+            )
+        }
+    }
+
+    fun check(offerIt: Boolean) {
+        val installedNow = P.installedVersion(this)
+        cur = installedNow
+        // Do not hit GitHub during a global "Check for updates" when MG4Play is not installed.
+        if (!offerIt && installedNow == null) {
+            showState()
+            return
+        }
+        if (app.mg4dash.system.DataUsage.updatesBlocked(this)) { state.text = getString(R.string.du_updates_wait); return }
+        val lease = lease() ?: return
+        state.text = getString(R.string.st_update_checking)
+        lifecycleScope.launch {
+            var error: Exception? = null
+            val r = withContext(Dispatchers.IO) {
+                try {
+                    P.latest(prefs.updateBeta, maxAgeMs = app.mg4dash.system.Updater.MANUAL_CACHE_MS)
+                } catch (e: Exception) {
+                    Log.w("Update", "${P.NAME}: ${e.message}")
+                    error = e
+                    null
+                }
+            }
+            lease.release()
+            if (r == null) {
+                state.text = if (error != null) app.mg4dash.system.Updater.errorText(this@mg4playUpdate, error)
+                else getString(R.string.st_play_no_release)
+                return@launch
+            }
+            found = r
+            cur = P.installedVersion(this@mg4playUpdate) ?: cur
+            if (cur != null) app.mg4dash.ui.UpdatePrompt.remember(this@mg4playUpdate, play = r.version)
+            button.text = getString(R.string.st_update_install)
+            showState()
+            onUpdateChanged()
+            val canOffer = cur == null || app.mg4dash.system.Updater.isNewer(r.version, cur!!)
+            if (offerIt && canOffer && !isFinishing) offer(r)
+        }
+    }
+
+    button.setOnClickListener {
+        val c = P.installedVersion(this)
+        cur = c
+        val cached = found?.takeIf { c == null || app.mg4dash.system.Updater.isNewer(it.version, c) }
+        cached?.let { offer(it) } ?: check(offerIt = true)
+    }
+
+    return UpdateEntry(
+        check = { check(offerIt = false) },
+        // Never include MG4Play in "Update all" when it is not already installed.
+        candidate = {
+            val c = P.installedVersion(this) ?: return@UpdateEntry null
+            val rel = found?.takeIf { app.mg4dash.system.Updater.isNewer(it.version, c) }
+            val ver = rel?.version ?: prefs.raw.getString("upd_new_play", null)?.takeIf { app.mg4dash.system.Updater.isNewer(it, c) }
+            ver?.let { UpdateCandidate(app.mg4dash.system.UpdateAll.Target.PLAY, P.NAME, c, it, rel) }
+        },
+        setEnabled = { en -> externalEnabled = en; syncButtonEnabled() },
+        renderBatch = { st ->
+            val refreshCur = {
+                cur = P.installedVersion(this@mg4playUpdate) ?: cur
+                showState()
+            }
+            when (st) {
+                is app.mg4dash.system.UpdateAll.Status.Running -> applyBatchItem(
+                    row,
+                    st.versions[app.mg4dash.system.UpdateAll.Target.PLAY],
+                    st.items[app.mg4dash.system.UpdateAll.Target.PLAY],
+                    R.string.st_play_installing,
+                    refreshCur,
+                )
+                is app.mg4dash.system.UpdateAll.Status.Failed -> applyBatchFailedItem(
+                    row,
+                    st.versions[app.mg4dash.system.UpdateAll.Target.PLAY],
+                    st.items[app.mg4dash.system.UpdateAll.Target.PLAY],
                     onDone = refreshCur,
                     onRestore = { showState() },
                 )

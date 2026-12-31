@@ -61,9 +61,13 @@ object Uninstaller {
         keepsData(removalOf(p.applicationInfo.flags), factory, p.longVersionCode)
     } catch (_: Exception) { false }
 
-    /** What MG4Dash remembers of a removed app, forgotten (MG4Radio: the version it installed, shown in Settings). */
+    /** What MG4Dash remembers of a removed app, forgotten. */
     fun forget(context: Context, pkg: String) {
-        if (pkg == "com.saicmotor.radio") Prefs(context).raw.edit().remove("radio_dash_version").remove("radio_dash_pending").apply()
+        when (pkg) {
+            "com.saicmotor.radio" -> Prefs(context).raw.edit().remove("radio_dash_version").remove("radio_dash_pending").apply()
+            AirlinkUpdater.PKG -> Prefs(context).raw.edit().remove("upd_new_aa").apply()
+            Mg4PlayUpdater.PKG -> Prefs(context).raw.edit().remove("upd_new_play").apply()
+        }
     }
 
     /** How MG4Dash's own uninstall went: the steps done, and the one that failed (null: all done). */

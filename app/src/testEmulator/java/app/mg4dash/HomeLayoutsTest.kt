@@ -473,4 +473,27 @@ class HomeLayoutsTest {
         HomeSlots.choose(prefs, Layout.FULL)
         assertEquals(null, HomeSlots.flipWide169(prefs))
     }
+
+    @Test fun embeddedMapAppHidesBuiltinMapViewsAndRestoresWhenCleared() {
+        prefs.raw.edit().clear()
+            .putBoolean("vertical_dock", true)
+            .putString("home_layout", Layout.WIDE169_LEFT.key)
+            .commit()
+        val act = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        repeat(5) { shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS) }
+
+        assertEquals(View.VISIBLE, act.b.mapHolder.visibility)
+        assertEquals(View.VISIBLE, act.b.mapButtons.visibility)
+
+        act.mapAppController.setBuiltinMapVisible(false)
+        assertEquals(View.INVISIBLE, act.b.mapHolder.visibility)
+        assertEquals(View.INVISIBLE, act.b.mapButtons.visibility)
+        assertEquals(View.GONE, act.b.mapEmpty.visibility)
+
+        act.mapAppController.setBuiltinMapVisible(true)
+        assertEquals(View.VISIBLE, act.b.mapHolder.visibility)
+        assertEquals(View.VISIBLE, act.b.mapButtons.visibility)
+        val expectEmpty = if (act.isShown(Card.MAP) && (app.mg4dash.map.LocationRepo.location.value == null || !act.mapCard.available)) View.VISIBLE else View.GONE
+        assertEquals(expectEmpty, act.b.mapEmpty.visibility)
+    }
 }

@@ -96,6 +96,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
     private var latestState = RadioSnapshot()
     private var lastGridKey = ""
     private var lastArtRev: Long = -1L
+    private var lastLogoResetSeq: Long = -1L
     private var isSimpleLayout = true
     private var draggedKey: Long = -1L
 
@@ -748,18 +749,25 @@ internal class RadioPage(private val host: PageHost) : PageContent {
         val items = buildItems(s)
         val gridKey = "${s.band}|${s.favOnly}|" +
             items.joinToString(",") { "${it.stableKey}:${if (it.favorite) 1 else 0}:${it.name}" }
+        val logoResetSeq = app.mg4dash.radio.core.FmLogoStore.get(activity).resetSeq
         if (gridKey != lastGridKey) {
             lastGridKey = gridKey
+            lastLogoResetSeq = logoResetSeq
             layoutTiles(s, items)
         } else {
-            val artChanged = s.artRev != lastArtRev
+            val logoReset = logoResetSeq != lastLogoResetSeq
+            if (logoReset) lastLogoResetSeq = logoResetSeq
+            val artChanged = s.artRev != lastArtRev || logoReset
             if (artChanged) lastArtRev = s.artRev
             for ((item, tv) in tileViews) {
                 val isCurrent = isTileCurrent(item, s)
                 tv.setPlaying(isCurrent)
                 if (artChanged) {
+                    if (!logoReset && item.band == RadioBands.DAB && tv.hasStaticLogo()) continue
                     val art = RadioEngine.tileLogo(item.band, item.khz, item.sid, item.name)
-                    tv.setTileImage(art?.first, art?.second ?: true)
+                    if (art != null || logoReset || item.band != RadioBands.DAB) {
+                        tv.setTileImage(art?.first, art?.second ?: true)
+                    }
                 }
             }
         }

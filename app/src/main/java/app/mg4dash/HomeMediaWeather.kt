@@ -147,7 +147,7 @@ internal fun MainActivity.renderPhoneFavs() {
 }
 
 internal fun MainActivity.renderLocation(loc: Location?, s: VehicleState) {
-    b.mapEmpty.visibility = if (isShown(Card.MAP) && (loc == null || !mapCard.available)) View.VISIBLE else View.GONE
+    b.mapEmpty.visibility = if ((isShown(Card.MAP) || floatHost.mapDetached) && mapAppController.view == null && (loc == null || !mapCard.available)) View.VISIBLE else View.GONE
     if (!mapCard.available) b.mapEmpty.text = getString(R.string.map_unavailable)
     val speed = s.speedKmh?.takeIf { it >= 0f } ?: loc?.takeIf { it.hasSpeed() }?.speed?.times(3.6f)
     b.mapSpeed.put(speed?.let { app.mg4dash.system.Units.speedText(this, it) } ?: "— ${app.mg4dash.system.Units.speedUnit(this)}")

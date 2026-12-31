@@ -153,6 +153,9 @@ object Rows {
             })
         }
 
+        /** Keeps the info badge visible next to the heading even without an inline caption. */
+        fun showAlways(): Help = apply { info.visibility = View.VISIBLE }
+
         /** The badge follows the width of the label and shares its baseline and font size. */
         fun heading(label: TextView): View {
             val diameter = label.textSize.toInt() + dp(a, 4)

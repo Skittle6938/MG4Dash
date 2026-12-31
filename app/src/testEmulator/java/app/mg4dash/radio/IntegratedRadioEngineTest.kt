@@ -1071,4 +1071,78 @@ class IntegratedRadioEngineTest {
         val sq = android.graphics.Bitmap.createBitmap(200, 200, android.graphics.Bitmap.Config.ARGB_8888)
         assertSame(sq, RadioLogoHelper.cropUniformSideBars(sq))
     }
+
+    @Test fun fmStepDwellHandlesUntunedBeforeTunedAndEarlyRdsWithoutDeadlock() {
+        // #290: SWI69 FM scan sends onProgramChanged(isTuned=false) then onRdsMainInfo then isTuned=true
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        RadioStore.get(ctx).band = RadioBands.FM
+        val seeks = mutableListOf<Boolean>()
+        val backend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val isDsp: Boolean = false
+            override val hasDabModule: Boolean = true
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) { seeks.add(forward) }
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, backend)
+        RadioEngine.tuneAnalog(RadioBands.FM, 102700)
+        RadioEngine.startScan()
+        assertTrue(RadioEngine.state.value.scanning)
+
+        // Advance past initial 87.5 MHz settle -> first seekAnalog(true) issued
+        ShadowLooper.idleMainLooper(500L, TimeUnit.MILLISECONDS)
+        assertEquals(1, seeks.size)
+
+        // Station 1 (87.9 MHz): untuned callback first, then empty RDS noise (ignored), then real RDS, then isTuned=true
+        RadioEngine.onProgramChanged(RadioBands.FM, 87900, "", 0, isTuned = false)
+        RadioEngine.onRdsMainInfo(87900, "", 0)
+        assertTrue("Empty RDS while untuned must not record bogus station", RadioEngine.state.value.fmStations.none { it.channelNumber == 87900 })
+        ShadowLooper.idleMainLooper(350L, TimeUnit.MILLISECONDS)
+        RadioEngine.onRdsMainInfo(87900, "RADIO 1", 0x5201)
+        RadioEngine.onProgramChanged(RadioBands.FM, 87900, "RADIO 1", 0x5201, isTuned = true)
+        assertTrue("Scan must NOT falsely terminate on first station", RadioEngine.state.value.scanning)
+
+        // Dwell finishes (>= FM_SCAN_MIN_DWELL_MS = 1000 ms with fresh PS) and issues 2nd seek
+        ShadowLooper.idleMainLooper(1_200L, TimeUnit.MILLISECONDS)
+        assertEquals("Scan must advance to 2nd seek after settling 87.9 MHz", 2, seeks.size)
+
+        // Station 2 (88.5 MHz, < 1 MHz above 87.9 to also test narrow-band wraparound):
+        // untuned callback then isTuned=true with no RDS in between (Case C)
+        RadioEngine.onProgramChanged(RadioBands.FM, 88500, "", 0, isTuned = false)
+        ShadowLooper.idleMainLooper(200L, TimeUnit.MILLISECONDS)
+        RadioEngine.onProgramChanged(RadioBands.FM, 88500, "", 0, isTuned = true)
+        assertTrue(RadioEngine.state.value.scanning)
+
+        // Dwell without RDS waits FM_SCAN_MAX_DWELL_MS (5000 ms) + next 500 ms poll -> advances to 3rd seek
+        ShadowLooper.idleMainLooper(5_500L, TimeUnit.MILLISECONDS)
+        assertEquals("Scan must advance to 3rd seek after 88.5 MHz dwell", 3, seeks.size)
+
+        // Narrow-band wraparound back to settled 87.9 MHz where early onRdsMainInfo arrives BEFORE isTuned=true
+        ShadowLooper.idleMainLooper(400L, TimeUnit.MILLISECONDS)
+        RadioEngine.onProgramChanged(RadioBands.FM, 87900, "", 0, isTuned = false)
+        RadioEngine.onRdsMainInfo(87900, "RADIO 1", 0x5201)
+        assertFalse("Scan must finish cleanly on narrow-band wraparound via early RDS", RadioEngine.state.value.scanning)
+        assertEquals(2, RadioEngine.state.value.fmStations.size)
+        assertEquals(102700, RadioEngine.state.value.frequencyKhz)
+    }
 }

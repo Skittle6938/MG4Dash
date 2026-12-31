@@ -130,6 +130,8 @@ internal class RadioTileView(
         }
     }
 
+    fun hasStaticLogo(): Boolean = image?.let { !it.isRecycled && isLogo } == true
+
     fun setTileImage(bmp: Bitmap?, logo: Boolean) {
         if (image === bmp && isLogo == logo) return
         image = bmp; isLogo = logo

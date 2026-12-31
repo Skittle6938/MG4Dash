@@ -2005,4 +2005,12 @@
     <string name="rd_info_cluster_art">Shows the station logo or artwork on the instrument cluster\'s media page while the radio has audio focus. Yields to other apps (MG4Link, MG4 Control).</string>
     <string name="rd_info_cluster_fade">Softly blends the edges of the cluster card into the instrument cluster background.</string>
     <string name="rd_info_bridge">Replaces the stock radio so the home screen, top bar and cluster open and control the integrated radio directly. Off: the stock radio comes back.</string>
+    <string name="st_play_title">MG4Play (experimental)</string>
+    <string name="st_play_info">Experimental CarPlay replacement for the MG4, currently in pre-release. Tester feedback is very welcome as the developer does not have an iPhone to validate everything.</string>
+    <string name="st_play_available">MG4Play %1$s available</string>
+    <string name="st_play_installing">Installing MG4Play…</string>
+    <string name="st_play_done">MG4Play is installed. CarPlay connects again by itself.</string>
+    <string name="st_play_session_warning">CarPlay stops for about a minute while it installs.</string>
+    <string name="st_play_no_release">no pre-release available yet</string>
+    <string name="un_play_what">Removes MG4Play: the car\'s own CarPlay comes back after a restart of the central screen (long press on Home for about 20 s).</string>
 </resources>

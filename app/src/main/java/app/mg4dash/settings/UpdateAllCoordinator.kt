@@ -15,6 +15,7 @@ import app.mg4dash.system.AirlinkUpdater
 import app.mg4dash.system.DataUsage
 import app.mg4dash.system.InstallGate
 import app.mg4dash.system.Log
+import app.mg4dash.system.Mg4PlayUpdater
 import app.mg4dash.system.UpdateAll
 import app.mg4dash.system.Updater
 import app.mg4dash.ui.Rows
@@ -49,7 +50,9 @@ internal class UpdateAllCoordinator(
     }
 
     private fun readyCandidates(): List<UpdateCandidate> =
-        entries.mapNotNull { it.candidate() }.sortedBy { it.target.ordinal }
+        entries.mapNotNull { it.candidate() }
+            .filter { it.current.isNotBlank() }
+            .sortedBy { it.target.ordinal }
 
     fun refresh() {
         val running = UpdateAll.status.value.running
@@ -93,7 +96,7 @@ internal class UpdateAllCoordinator(
     }
 
     private fun onUpdateAllClicked() {
-        if (UpdateAll.running || Updater.state.value.busy || AirlinkUpdater.running) return
+        if (UpdateAll.running || Updater.state.value.busy || AirlinkUpdater.running || Mg4PlayUpdater.running) return
         if (DataUsage.updatesBlocked(activity)) {
             allState.text = activity.getString(R.string.du_updates_wait)
             allState.visibility = View.VISIBLE
@@ -111,6 +114,7 @@ internal class UpdateAllCoordinator(
                     for (c in list) {
                         val rel = c.release ?: when (c.target) {
                             UpdateAll.Target.LINK -> AirlinkUpdater.latest(prefs.updateBeta, Updater.CACHE_MS)
+                            UpdateAll.Target.PLAY -> Mg4PlayUpdater.latest(prefs.updateBeta, Updater.CACHE_MS)
                             UpdateAll.Target.DASH -> Updater.latest(prefs.updateBeta, maxAgeMs = Updater.CACHE_MS)
                         } ?: throw IllegalStateException("missing release for ${c.name}")
                         resolved += UpdateAll.Item(c.target, c.name, rel)

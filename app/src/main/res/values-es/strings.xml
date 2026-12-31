@@ -2005,4 +2005,12 @@
     <string name="rd_info_cluster_art">Muestra el logotipo o la carátula de la emisora en la página multimedia del cuadro mientras la radio tenga el foco de audio. Cede el sitio a otras apps (MG4Link, MG4 Control).</string>
     <string name="rd_info_cluster_fade">Difumina suavemente los bordes de la tarjeta sobre el fondo del cuadro.</string>
     <string name="rd_info_bridge">Sustituye la radio original para que la pantalla de inicio, la barra superior y el cuadro abran y controlen directamente la radio integrada. Desactivado: vuelve la radio original.</string>
+    <string name="st_play_title">MG4Play (experimental)</string>
+    <string name="st_play_info">Sustituto experimental de CarPlay para el MG4, actualmente en versión preliminar (pre-release). Los comentarios de los probadores son muy bienvenidos, ya que el desarrollador no dispone de iPhone para validarlo todo.</string>
+    <string name="st_play_available">MG4Play %1$s disponible</string>
+    <string name="st_play_installing">Instalando MG4Play…</string>
+    <string name="st_play_done">MG4Play está instalado. CarPlay se vuelve a conectar solo.</string>
+    <string name="st_play_session_warning">CarPlay se detiene aproximadamente un minuto durante la instalación.</string>
+    <string name="st_play_no_release">aún no hay versión preliminar disponible</string>
+    <string name="un_play_what">Elimina MG4Play: el CarPlay original del coche vuelve tras reiniciar la pantalla central (pulsación larga en Inicio unos 20 s).</string>
 </resources>

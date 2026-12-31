@@ -23,7 +23,9 @@ internal class RadioArtworkCache(
     private val onArtUpdated: () -> Unit,
 ) {
     private val dabSlides = LruCache<Long, Pair<Bitmap, Long>>(12)
-    private val dabLogosMem = LruCache<Long, Bitmap>(64)
+    private val dabLogosMem = object : LruCache<Long, Bitmap>(12 * 1024 * 1024) {
+        override fun sizeOf(key: Long, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
     private val dabLogosNegative = ConcurrentHashMap.newKeySet<Long>()
     private val dabLogosLoading = ConcurrentHashMap.newKeySet<Long>()
     private val logoIo = Executors.newSingleThreadExecutor { r ->
@@ -45,7 +47,7 @@ internal class RadioArtworkCache(
     fun onDabLogo(serviceId: Long, ensembleId: Int, buffer: ByteArray) {
         storeProvider().saveDabLogo(serviceId, ensembleId, buffer)
         dabLogosNegative.remove(serviceId)
-        BitmapFactory.decodeByteArray(buffer, 0, buffer.size)?.let {
+        decodeBounded(buffer)?.let {
             dabLogosMem.put(serviceId, it)
             artRev++
         }
@@ -65,9 +67,7 @@ internal class RadioArtworkCache(
             logoIo.execute {
                 try {
                     val bytes = storeProvider().getDabLogo(serviceId)
-                    val bmp = bytes?.takeIf { it.isNotEmpty() }?.let {
-                        BitmapFactory.decodeByteArray(it, 0, it.size)
-                    }
+                    val bmp = bytes?.takeIf { it.isNotEmpty() }?.let { decodeBounded(it) }
                     if (bmp != null) {
                         dabLogosMem.put(serviceId, bmp)
                         main.post {
@@ -120,7 +120,21 @@ internal class RadioArtworkCache(
         } else null
     }
 
+    private fun decodeBounded(bytes: ByteArray): Bitmap? = try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > SPI_LOGO_MAX_PX * 2 || bounds.outHeight / sample > SPI_LOGO_MAX_PX * 2) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    } catch (_: Throwable) {
+        null
+    }
+
     companion object {
         const val SLIDESHOW_MAX_AGE_MS = 5L * 60L * 1000L
+        private const val SPI_LOGO_MAX_PX = 192
     }
 }

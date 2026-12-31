@@ -376,7 +376,8 @@ class SettingsActivity : AppCompatActivity() {
         var coordinator: UpdateAllCoordinator? = null
         val dashEntry = dashUpdate(upd) { coordinator?.refresh() }
         val linkEntry = airlinkUpdate(upd) { coordinator?.refresh() }
-        val entries = listOfNotNull(dashEntry, linkEntry)
+        val playEntry = mg4playUpdate(upd) { coordinator?.refresh() }
+        val entries = listOfNotNull(dashEntry, linkEntry, playEntry)
         val engineShown = webEngine(upd)
         if (engineShown) tab.advancedLast(upd)
         explain(upd, R.string.st_update, getString(R.string.st_upd_note) + (if (engineShown) "\n\n" + getString(R.string.st_web_engine_note) else ""))
@@ -467,6 +468,7 @@ class SettingsActivity : AppCompatActivity() {
     internal var logDialog: AlertDialog? = null
     internal var builtSimple = false
     @Volatile internal var airlinkListener: ((Boolean) -> Unit)? = null
+    @Volatile internal var playListener: ((Boolean) -> Unit)? = null
 
     override fun onDestroy() {
         if (closedForMaintenance) { super.onDestroy(); return }
@@ -478,6 +480,8 @@ class SettingsActivity : AppCompatActivity() {
         dataListener?.let { DataUsage.unlisten(it) }
         airlinkListener?.let { if (app.mg4dash.system.AirlinkUpdater.listener === it) app.mg4dash.system.AirlinkUpdater.listener = null }
         airlinkListener = null
+        playListener?.let { if (app.mg4dash.system.Mg4PlayUpdater.listener === it) app.mg4dash.system.Mg4PlayUpdater.listener = null }
+        playListener = null
         super.onDestroy()
     }
 

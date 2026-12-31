@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import app.mg4dash.R
 import app.mg4dash.system.AirlinkUpdater
 import app.mg4dash.system.Log
+import app.mg4dash.system.Mg4PlayUpdater
 import app.mg4dash.system.Uninstaller
 
 /**
@@ -28,6 +29,8 @@ object UninstallWindow {
         App("MG4Dash", a.packageName, true, app.mg4dash.BuildConfig.VERSION_NAME, R.string.un_dash_what),
         App("MG4Link", AirlinkUpdater.PKG, AirlinkUpdater.installedVersion(a) != null, AirlinkUpdater.installedVersion(a), R.string.un_link_what,
             Uninstaller.keepsData(a, AirlinkUpdater.PKG)),
+        App("MG4Play", Mg4PlayUpdater.PKG, Mg4PlayUpdater.installedVersion(a) != null, Mg4PlayUpdater.installedVersion(a), R.string.un_play_what,
+            Uninstaller.keepsData(a, Mg4PlayUpdater.PKG)),
     )
 
     /** [removed]: called on the main thread once an app is gone (the settings refresh their update lines). */

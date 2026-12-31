@@ -65,4 +65,28 @@ class UpdaterTagsTest {
         assertNull(Updater.fromTags(api, true, "1.8.1-beta5", github(mapOf("$base/tags?per_page=30" to tags,
             "$base/releases/tags/v1.8.1-beta7" to release("v1.8.1-beta7", apk = false)))))
     }
+
+    @Test fun carplayTagPrefixIsolatesMg4PlayFromMg4Link() {
+        val mixedList = "[" +
+            release("v2.3.3-beta5", pre = true) + "," +
+            release("carplay-v0.1.0-beta1", pre = true) + "," +
+            release("carplay-v0.1.0-beta2", pre = true) + "]"
+        val mixedTags = """[{"name":"v2.3.3-beta5"},{"name":"carplay-v0.1.0-beta2"},{"name":"carplay-v0.1.0-beta1"}]"""
+        val gh = github(mapOf(
+            api to mixedList,
+            "$base/tags?per_page=30" to mixedTags,
+            "$base/releases/tags/v2.3.3-beta5" to release("v2.3.3-beta5"),
+            "$base/releases/tags/carplay-v0.1.0-beta2" to release("carplay-v0.1.0-beta2"),
+        ))
+
+        val link = Updater.latest(true, api, true, tagPrefix = "", fetch = gh)
+        val play = Updater.latest(true, api, true, tagPrefix = "carplay-v", fetch = gh)
+        assertEquals("2.3.3-beta5", link?.version)
+        assertEquals("0.1.0-beta2", play?.version)
+
+        // Stable-only query returns null while MG4Play only has pre-releases,
+        // whereas fallbackToPre = true returns the pre-release in a single pass.
+        assertNull(Updater.latest(false, api, true, tagPrefix = "carplay-v", fallbackToPre = false, fetch = gh))
+        assertEquals("0.1.0-beta2", Updater.latest(false, api, true, tagPrefix = "carplay-v", fallbackToPre = true, fetch = gh)?.version)
+    }
 }

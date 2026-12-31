@@ -65,8 +65,11 @@ object UpdatePrompt {
                     val aa = if (app.mg4dash.system.AirlinkUpdater.installedVersion(activity) != null)
                         try { app.mg4dash.system.AirlinkUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
                     else null
-                    remember(activity, mine?.version, null, aa?.version)
-                    Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, MG4Link ${aa?.version}")
+                    val play = if (app.mg4dash.system.Mg4PlayUpdater.installedVersion(activity) != null)
+                        try { app.mg4dash.system.Mg4PlayUpdater.latest(prefs.updateBeta) } catch (e: Exception) { null }
+                    else null
+                    remember(activity, mine?.version, null, aa?.version, play?.version)
+                    Log.i(TAG, "periodic check: MG4Dash ${mine?.version}, MG4Link ${aa?.version}, MG4Play ${play?.version}")
                     true
                 }
             } finally {
@@ -88,10 +91,17 @@ object UpdatePrompt {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
 
     /** Latest versions found (null: not looked up this time), shown on the lines of Settings › System. */
-    fun remember(context: android.content.Context, app: String? = null, @Suppress("UNUSED_PARAMETER") rd: String? = null, aa: String? = null) {
+    fun remember(
+        context: android.content.Context,
+        app: String? = null,
+        @Suppress("UNUSED_PARAMETER") rd: String? = null,
+        aa: String? = null,
+        play: String? = null,
+    ) {
         val e = Prefs(context).raw.edit().putLong(CHECKED_AT, System.currentTimeMillis())
         app?.let { e.putString("upd_new_app", it) }
         aa?.let { e.putString("upd_new_aa", it) }
+        play?.let { e.putString("upd_new_play", it) }
         e.apply()
     }
 

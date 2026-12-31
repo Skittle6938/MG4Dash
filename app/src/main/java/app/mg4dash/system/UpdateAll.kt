@@ -14,13 +14,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Updates several installed apps sequentially in strict order:
- * MG4Link → MG4Dash (always last, since MG4Dash restarts the screen).
- * Stops before MG4Dash if MG4Link fails.
+ * MG4Link → MG4Play → MG4Dash (always last, since MG4Dash restarts the screen).
+ * Stops before MG4Dash if an earlier app fails.
  */
 object UpdateAll {
     private const val TAG = "UpdateAll"
 
-    enum class Target { LINK, DASH }
+    enum class Target { LINK, PLAY, DASH }
     data class Item(val target: Target, val name: String, val release: Updater.Release)
     enum class Step { DOWNLOADING, INSTALLING }
 
@@ -72,12 +72,18 @@ object UpdateAll {
     internal var setLinkListener: (((Boolean) -> Unit)?) -> Unit = { AirlinkUpdater.listener = it }
     internal var beginLink: () -> Boolean = { AirlinkUpdater.begin() }
     internal var endLink: () -> Unit = { AirlinkUpdater.end() }
+    internal var downloadPlay: (Context, Updater.Release, (Int) -> Unit) -> File = { ctx, r, p -> Mg4PlayUpdater.download(ctx, r, p) }
+    internal var installPlay: (Context, File, String) -> Unit = { ctx, apk, v -> Mg4PlayUpdater.install(ctx, apk, v) }
+    internal var getPlayListener: () -> ((Boolean) -> Unit)? = { Mg4PlayUpdater.listener }
+    internal var setPlayListener: (((Boolean) -> Unit)?) -> Unit = { Mg4PlayUpdater.listener = it }
+    internal var beginPlay: () -> Boolean = { Mg4PlayUpdater.begin() }
+    internal var endPlay: () -> Unit = { Mg4PlayUpdater.end() }
     internal var downloadDash: (Context, Updater.Release, (Int) -> Unit) -> File = { ctx, r, p -> Updater.download(ctx, r, progress = p) }
     internal var startDash: (Context, Updater.Release, File) -> Boolean = { ctx, r, apk -> Updater.startLocal(ctx, r, apk) }
     internal var dashState: () -> StateFlow<Updater.State> = { Updater.state }
     internal var background: (() -> Unit) -> Unit = { Thread(it, "update-all").start() }
 
-    /** Strict update order: LINK → DASH, deduplicated by target. */
+    /** Strict update order: LINK → PLAY → DASH, deduplicated by target. */
     fun order(items: List<Item>): List<Item> = items.distinctBy { it.target }.sortedBy { it.target.ordinal }
 
     fun resetIfFinished() {
@@ -126,6 +132,8 @@ object UpdateAll {
     ) {
         var linkLocked = false
         var linkHandedOver = false
+        var playLocked = false
+        var playHandedOver = false
         try {
             // Phase 1: download all APKs while the network (e.g. phone Wi-Fi hotspot) is still up
             val downloaded = mutableMapOf<Target, File>()
@@ -138,11 +146,20 @@ object UpdateAll {
                         return
                     }
                     linkLocked = true
+                } else if (item.target == Target.PLAY) {
+                    if (!beginPlay()) {
+                        val msg = busyMessage(app)
+                        states[item.target] = ItemState.Failed(msg)
+                        _status.value = Status.Failed(item, msg, states.toMap(), versions)
+                        return
+                    }
+                    playLocked = true
                 }
                 states[item.target] = ItemState.Downloading(0)
                 _status.value = Status.Running(index, queue.size, item, Step.DOWNLOADING, 0, states.toMap(), versions)
                 val download = when (item.target) {
                     Target.LINK -> downloadLink
+                    Target.PLAY -> downloadPlay
                     Target.DASH -> downloadDash
                 }
                 try {
@@ -162,7 +179,7 @@ object UpdateAll {
                 }
             }
 
-            // Phase 2: install all downloaded APKs offline in strict order LINK → DASH
+            // Phase 2: install all downloaded APKs offline in strict order LINK → PLAY → DASH
             for ((index, item) in queue.withIndex()) {
                 if (!allowed(app)) {
                     val msg = valetMessage(app)
@@ -185,6 +202,14 @@ object UpdateAll {
                         onStarted = { linkHandedOver = true },
                         onTimeout = { endLink() },
                     )
+                    Target.PLAY -> installPackage(
+                        app, index, queue.size, item, apk, states, versions,
+                        install = installPlay,
+                        getListener = getPlayListener,
+                        setListener = setPlayListener,
+                        onStarted = { playHandedOver = true },
+                        onTimeout = { endPlay() },
+                    )
                     Target.DASH -> installDash(app, index, queue.size, item, apk, states, versions)
                 }
                 if (!ok) return
@@ -193,6 +218,7 @@ object UpdateAll {
             _status.value = Status.Done
         } finally {
             if (linkLocked && !linkHandedOver) endLink()
+            if (playLocked && !playHandedOver) endPlay()
         }
     }
 

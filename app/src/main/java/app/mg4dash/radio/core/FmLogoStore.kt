@@ -26,7 +26,9 @@ class FmLogoStore private constructor(context: Context) {
     private val appContext = context.applicationContext ?: context
     private val cacheDir = File(appContext.filesDir, "fm_logos").apply { mkdirs() }
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "mg4-fm-logos").apply { isDaemon = true } }
-    private val memory = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    private val memory = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 10L).toInt().coerceIn(12 * 1024 * 1024, 24 * 1024 * 1024)
+    ) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
     private val piPrefs = appContext.getSharedPreferences("mg4dash_radio", Context.MODE_PRIVATE)
@@ -39,6 +41,8 @@ class FmLogoStore private constructor(context: Context) {
     private val missedAt = ConcurrentHashMap<String, Long>()
     private val dabKnownPiCache = ConcurrentHashMap<String, Int>()
     @Volatile var stamp: Long = 0L
+        private set
+    @Volatile var resetSeq: Long = 0L
         private set
     @Volatile var onUpdated: (() -> Unit)? = null
 
@@ -99,6 +103,7 @@ class FmLogoStore private constructor(context: Context) {
         memory.evictAll()
         missedAt.clear()
         negativeMem.clear()
+        resetSeq++
         io.execute { rebuildFileIndex() }
     }
 
@@ -124,7 +129,7 @@ class FmLogoStore private constructor(context: Context) {
         private const val REVALIDATE_MS = 30L * 24L * 60L * 60L * 1000L
         private const val RETRY_MISS_MS = 6L * 60L * 60L * 1000L
         private const val MAX_DOWNLOAD_BYTES = 1024 * 1024
-        private const val LOGO_TARGET_PX = 320
+        private const val LOGO_TARGET_PX = 192
         private val EXTS = arrayOf(".png", ".svg", ".jpg", ".webp")
 
         /** ISO-2 country code -> FM-DX ITU folder code (exact parity with MG4Radio FmLogo.java). */
@@ -316,6 +321,7 @@ class FmLogoStore private constructor(context: Context) {
         synchronized(indexLock) { fileIndex = emptyMap() }
         negativeMem.clear()
         missedAt.clear()
+        resetSeq++
         stamp = System.currentTimeMillis()
         onUpdated?.invoke()
         io.execute {
@@ -410,7 +416,12 @@ class FmLogoStore private constructor(context: Context) {
     private fun decodeFile(f: File): Bitmap? = try {
         val bytes = f.readBytes()
         val ext = if (f.name.endsWith(".svg", ignoreCase = true)) ".svg" else ".png"
-        decodeBytes(bytes, ext)
+        val bmp = decodeBytes(bytes, ext) ?: return null
+        if (bmp.width > LOGO_TARGET_PX || bmp.height > LOGO_TARGET_PX) {
+            val scaled = square(bmp, LOGO_TARGET_PX)
+            if (scaled !== bmp) bmp.recycle()
+            scaled
+        } else bmp
     } catch (_: Throwable) {
         null
     }

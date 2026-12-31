@@ -61,6 +61,22 @@ internal object OldProcess {
     }
 
     /**
+     * MG4Play's old process ended, its CarPlay service started on the new code, then rui restarted
+     * so the car's projection host binds cleanly to the updated package. Off the main thread.
+     */
+    fun restartMg4Play(context: Context) {
+        waitGone(context, end(context, Mg4PlayUpdater.PKG))
+        try {
+            context.startForegroundService(
+                Intent().setComponent(ComponentName(Mg4PlayUpdater.PKG, "com.allgo.carplay.service.CarPlayService"))
+                    .putExtra("mg4play_foreground", true),
+            )
+        } catch (e: Exception) { Log.w(TAG, "MG4Play's service: ${e.message}") }
+        pause(RUI_AFTER_MS)
+        end(context, RUI)
+    }
+
+    /**
      * Radio Dash's old process ended (when requested), [onRadioReady] called so MG4Dash links to its session again,
      * then on A9 firmwares (SWI69/131/132/173) the stock launcher service restarted in the background: it drops its
      * binding to RadioMBService after a Radio Dash update and stops forwarding steering wheel keys until restarted.

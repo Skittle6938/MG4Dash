@@ -112,6 +112,7 @@ internal class EmbeddedMapAppController(private val host: MainActivity) {
         }
         EmbeddedApp.immersive(host, cn?.packageName)
         if (cn == null) {
+            setBuiltinMapVisible(true)
             pendingRebuild = false
             host.frameOf(Card.MAP)?.let { host.touchCoordinator.updateToggle(it) }
             return
@@ -128,8 +129,10 @@ internal class EmbeddedMapAppController(private val host: MainActivity) {
                 checkMapAppAlive(cn)
             }
             if (v == null) {
+                setBuiltinMapVisible(true)
                 Toasts.show(host, R.string.map_app_unavailable, long = true)
                 host.prefs.mapApp = null
+                host.frameOf(Card.MAP)?.let { host.touchCoordinator.updateToggle(it) }
                 return
             }
             // Above the map and its buttons, under the switch button
@@ -146,12 +149,35 @@ internal class EmbeddedMapAppController(private val host: MainActivity) {
             // can then get it back.
             for (delay in longArrayOf(800, 1800, 3000, 4500)) v.postDelayed({ reclaimFromApp(cn.packageName) }, delay)
         }
+        // Keep the built-in OpenStreetMap and its controls hidden behind an embedded app so
+        // moving/resizing the ActivityView SurfaceView (e.g. #273 5-finger 16:9 flip) never flashes OSM through.
+        setBuiltinMapVisible(false)
         view?.visibility = if (show) View.VISIBLE else View.GONE
         // Its SurfaceView too (30/11): on Android 9 it follows only its own visibility, so the hidden app's surface came
         // through the card shown at the same place (the Android Auto card); the app keeps running on its virtual display
         view?.let { EmbeddedApp.surfaceShown(it, show && host.currentPage == Dock.Page.HOME) }
         // At rest, the swipes over an embedded app change card (#44)
         host.frameOf(Card.MAP)?.let { host.touchCoordinator.updateToggle(it) }
+    }
+
+    /** Hide or restore the built-in OpenStreetMap views inside [host.b.mapCard] while an embedded app owns it. */
+    internal fun setBuiltinMapVisible(visible: Boolean) {
+        val vis = if (visible) View.VISIBLE else View.INVISIBLE
+        val mapCard = host.b.mapCard
+        for (i in 0 until mapCard.childCount) {
+            val child = mapCard.getChildAt(i)
+            if (child === view || child === host.navBanner) continue
+            if (child === host.b.mapEmpty) {
+                if (!visible) child.visibility = View.GONE
+                continue
+            }
+            child.visibility = vis
+        }
+        if (visible) {
+            val mapShown = host.isShown(Card.MAP) || host.floatHost.mapDetached
+            val loc = app.mg4dash.map.LocationRepo.location.value
+            host.b.mapEmpty.visibility = if (mapShown && (loc == null || !host.mapCard.available)) View.VISIBLE else View.GONE
+        }
     }
 
     fun onResumeCheck() {

@@ -511,7 +511,8 @@ class CarRadioTunerBackend(private val context: Context) : RadioTunerBackend, Au
                 // HAL 2.0 DSP (SWI173, tunerType == 1): RadioTuner.seek() is a NO-OP; use vendor parameters.
                 rt.setParameters(mapOf("function" to "seek", "direction" to if (forward) "0" else "1"))
             } else {
-                rt.seek(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false)
+                val ret = rt.seek(if (forward) RadioTuner.DIRECTION_UP else RadioTuner.DIRECTION_DOWN, false)
+                if (ret != 0) Log.w(TAG, "seekAnalog(forward=$forward) -> $ret")
             }
         } catch (t: Throwable) { Log.w(TAG, "seekAnalog: ${t.message}") }
     }

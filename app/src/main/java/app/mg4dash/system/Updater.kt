@@ -49,22 +49,30 @@ object Updater {
 
     /**
      * Latest published release (pre-releases included if [beta]), or null if none. Network: off the main thread.
-     * Results are cached per repository and channel for [maxAgeMs] to avoid unnecessary GitHub requests.
+     * Results are cached per repository, channel, and [tagPrefix] for [maxAgeMs] to avoid unnecessary GitHub requests.
      * When GitHub's API refuses or cannot be reached while github.com answers (#201: a mobile network sharing one
      * address between many users runs out of the 60 checks an hour), the latest one read from its pages, pre-releases
      * included if [beta] (#238).
      */
-    fun latest(beta: Boolean = true, api: String = API, maxAgeMs: Long = CACHE_MS): Release? {
+    fun latest(
+        beta: Boolean = true,
+        api: String = API,
+        maxAgeMs: Long = CACHE_MS,
+        tagPrefix: String = "",
+        fallbackToPre: Boolean = false,
+    ): Release? {
         val now = System.currentTimeMillis()
-        val key = api to beta
+        val cacheId = if (tagPrefix.isEmpty() && !fallbackToPre) api else "$api|$tagPrefix|${if (fallbackToPre) "pre" else ""}"
+        val key = cacheId to beta
         cache[key]?.let { if (now - it.at in 0 until maxAgeMs) return it.release }
         val limitUntil = rateLimitedUntil
         if (now < limitUntil) throw RateLimited(limitUntil)
         val result = try {
-            orFromPage(api, beta) {
+            orFromPage(api, beta, tagPrefix, fallbackToPre) {
                 val ts = System.currentTimeMillis()
-                val tags = tagsDue(api, ts)
-                latest(beta, api, tags, ::get).also { if (tags) tagsReadAt[api] = ts }
+                val tagKey = if (tagPrefix.isEmpty()) api else "$api|$tagPrefix"
+                val tags = tagsDue(tagKey, ts)
+                latest(beta, api, tags, tagPrefix, fallbackToPre, ::get).also { if (tags) tagsReadAt[tagKey] = ts }
             }
         } catch (e: RateLimited) {
             val ts = System.currentTimeMillis()
@@ -81,8 +89,17 @@ object Updater {
      * never the official one in place of the newest beta (#238: "up to date" was said to a car one beta behind): the
      * failure is told when the pages do not give it either.
      */
-    private fun orFromPage(api: String, beta: Boolean, block: () -> Release?): Release? = within(CHECK_MS) {
-        orPages(block) { if (beta) fromFeed(api, ::page, ::size) else fromPage(api, ::location, ::page, ::size) }
+    private fun orFromPage(
+        api: String,
+        beta: Boolean,
+        tagPrefix: String = "",
+        fallbackToPre: Boolean = false,
+        block: () -> Release?,
+    ): Release? = within(CHECK_MS) {
+        orPages(block) {
+            if (beta || tagPrefix.isNotEmpty()) fromFeed(api, tagPrefix, includePre = beta, fallbackToPre = fallbackToPre, page = ::page, size = ::size)
+            else fromPage(api, ::location, ::page, ::size)
+        }
     }
     internal fun orPages(block: () -> Release?, pages: () -> Release?): Release? = try { block() } catch (e: Exception) {
         if (e is Download.NoInternet) throw e
@@ -97,16 +114,34 @@ object Updater {
     internal const val TAGS_MS = 30 * 60_000L
     internal fun tagsDue(api: String, now: Long): Boolean = tagsReadAt[api]?.let { now - it !in 0 until TAGS_MS } ?: true
 
-    internal fun latest(beta: Boolean, api: String, fetch: (String) -> String): Release? = latest(beta, api, true, fetch)
+    internal fun latest(beta: Boolean, api: String, fetch: (String) -> String): Release? =
+        latest(beta, api, true, "", false, fetch)
 
     /** [tags]: also read the newest tag (at most every [TAGS_MS] outside tests). */
-    internal fun latest(beta: Boolean, api: String, tags: Boolean, fetch: (String) -> String): Release? {
-        val listed = listed(beta, JSONArray(fetch(api)))
+    internal fun latest(
+        beta: Boolean,
+        api: String,
+        tags: Boolean,
+        tagPrefix: String = "",
+        fallbackToPre: Boolean = false,
+        fetch: (String) -> String,
+    ): Release? {
+        val arr = JSONArray(fetch(api))
+        val stableListed = listed(beta, arr, tagPrefix)
+        val allowPre = beta || (fallbackToPre && stableListed == null)
+        val listed = stableListed ?: if (allowPre && !beta) listed(true, arr, tagPrefix) else null
         // GitHub's list can miss new releases for a while (02/12: beta6 and beta7 absent for hours while their tags and
         // pages existed): the newest tag as a fallback, never an error of its own
-        val tagged = if (!tags) null else try { fromTags(api, beta, listed?.version, fetch) } catch (e: Exception) { Log.w(TAG, "tags fallback: ${e.message}"); null }
+        val tagged = if (!tags) null else try { fromTags(api, allowPre, listed?.version, fetch, tagPrefix) } catch (e: Exception) { Log.w(TAG, "tags fallback: ${e.message}"); null }
         if (tagged != null) Log.i(TAG, "${tagged.version} found by its tag, not yet in GitHub's release list")
         return tagged ?: listed
+    }
+
+    /** Extracts the numeric version from [tag] matching [tagPrefix] (default: optional leading 'v'). */
+    internal fun extractVersion(tag: String, tagPrefix: String = ""): String? {
+        val v = if (tagPrefix.isEmpty()) tag.trimStart('v')
+        else if (tag.startsWith(tagPrefix)) tag.removePrefix(tagPrefix) else return null
+        return v.takeIf { it.firstOrNull()?.isDigit() == true }
     }
 
     /**
@@ -114,23 +149,28 @@ object Updater {
      * exists, is not a draft, has an APK and is allowed by [beta]; null otherwise. One small request, the second only
      * when a newer tag exists.
      */
-    internal fun fromTags(api: String, beta: Boolean, listed: String?, fetch: (String) -> String): Release? {
+    internal fun fromTags(api: String, beta: Boolean, listed: String?, fetch: (String) -> String, tagPrefix: String = ""): Release? {
         val base = api.substringBefore("/releases")
         val tags = JSONArray(fetch("$base/tags?per_page=30"))
         val names = (0 until tags.length()).mapNotNull { tags.optJSONObject(it)?.optString("name") }
-            .filter { it.trimStart('v').firstOrNull()?.isDigit() == true }
+            .filter { extractVersion(it, tagPrefix) != null }
         var newest: String? = null
-        for (n in names) if (newest == null || isNewer(n.trimStart('v'), newest.trimStart('v'))) newest = n
+        for (n in names) {
+            val v = extractVersion(n, tagPrefix) ?: continue
+            val bestV = newest?.let { extractVersion(it, tagPrefix) }
+            if (bestV == null || isNewer(v, bestV)) newest = n
+        }
         newest ?: return null
-        if (listed != null && !isNewer(newest.trimStart('v'), listed)) return null
+        val newestVer = extractVersion(newest, tagPrefix) ?: return null
+        if (listed != null && !isNewer(newestVer, listed)) return null
         val r = JSONObject(fetch("$base/releases/tags/$newest"))
         if (r.optBoolean("draft")) return null
         if (!beta && r.optBoolean("prerelease")) return null
-        return parse(r)
+        return parse(r, tagPrefix)
     }
 
     /** The highest release of GitHub's list. */
-    private fun listed(beta: Boolean, arr: JSONArray): Release? {
+    private fun listed(beta: Boolean, arr: JSONArray, tagPrefix: String = ""): Release? {
         // The highest version, not the first one: GitHub lists the same day's releases by tag name,
         // so 1.7.3-beta9 came before 1.7.3-beta10 and beta 9 did not see beta 10
         var best: Release? = null
@@ -138,7 +178,7 @@ object Updater {
             val r = arr.getJSONObject(i)
             if (r.optBoolean("draft")) continue
             if (!beta && r.optBoolean("prerelease")) continue
-            val rel = parse(r) ?: continue
+            val rel = parse(r, tagPrefix) ?: continue
             if (best == null || isNewer(rel.version, best.version)) best = rel
         }
         return best
@@ -181,24 +221,49 @@ object Updater {
         return fromAssets(base, tag, page, size)
     }
 
-    /** The highest release of github.com's release feed, pre-releases included, without the API (#238). Null without one or without an APK. */
-    internal fun fromFeed(api: String, page: (String) -> String, size: (String) -> Long): Release? {
+    internal fun fromFeed(api: String, page: (String) -> String, size: (String) -> Long): Release? =
+        fromFeed(api, tagPrefix = "", includePre = true, fallbackToPre = false, page = page, size = size)
+
+    /** The highest release of github.com's release feed, pre-releases included when [includePre] (or when [fallbackToPre] and no stable exists), without the API (#238). Null without one or without an APK. */
+    internal fun fromFeed(
+        api: String,
+        tagPrefix: String,
+        includePre: Boolean,
+        fallbackToPre: Boolean = false,
+        page: (String) -> String,
+        size: (String) -> Long,
+    ): Release? {
         val base = "$pageHost/" + api.substringAfter("/repos/").substringBefore("/releases")
-        var newest: String? = null
+        var newestStable: String? = null
+        var newestAny: String? = null
         // The notes are escaped in the feed: a link written in them is not an entry's
         for (m in Regex("href=\"" + Regex.escape("$base/releases/tag/") + "([^\"/?#]+)\"").findAll(page("$base/releases.atom"))) {
             val tag = m.groupValues[1]
-            if (tag.trimStart('v').firstOrNull()?.isDigit() != true) continue
-            if (newest == null || isNewer(tag.trimStart('v'), newest.trimStart('v'))) newest = tag
+            val decoded = java.net.URLDecoder.decode(tag, "UTF-8")
+            val ver = extractVersion(decoded, tagPrefix) ?: continue
+            val bestAny = newestAny?.let { extractVersion(java.net.URLDecoder.decode(it, "UTF-8"), tagPrefix) }
+            if (bestAny == null || isNewer(ver, bestAny)) newestAny = tag
+            if ('-' !in ver) {
+                val bestStable = newestStable?.let { extractVersion(java.net.URLDecoder.decode(it, "UTF-8"), tagPrefix) }
+                if (bestStable == null || isNewer(ver, bestStable)) newestStable = tag
+            }
         }
-        return fromAssets(base, newest ?: return null, page, size)
+        val chosen = when {
+            includePre -> newestAny
+            newestStable != null -> newestStable
+            fallbackToPre -> newestAny
+            else -> null
+        }
+        return fromAssets(base, chosen ?: return null, page, size, tagPrefix)
     }
 
     /** The release [tag] with the APK of its asset list, or null. */
-    private fun fromAssets(base: String, tag: String, page: (String) -> String, size: (String) -> Long): Release? {
+    private fun fromAssets(base: String, tag: String, page: (String) -> String, size: (String) -> Long, tagPrefix: String = ""): Release? {
         val path = Regex("""href="(/[^"]+/releases/download/[^"]+?\.apk)"""").find(page("$base/releases/expanded_assets/$tag"))?.groupValues?.get(1) ?: return null
         val url = "$pageHost$path"
-        return Release(java.net.URLDecoder.decode(tag, "UTF-8").trimStart('v'), url, try { size(url) } catch (_: Exception) { 0L }, "")
+        val decoded = java.net.URLDecoder.decode(tag, "UTF-8")
+        val ver = extractVersion(decoded, tagPrefix) ?: decoded.trimStart('v')
+        return Release(ver, url, try { size(url) } catch (_: Exception) { 0L }, "")
     }
 
     /** The redirection's target of [url] (not followed), or null. */
@@ -285,13 +350,14 @@ object Updater {
         } finally { c.disconnect() }
     }
 
-    /** Release with its APK, or null if it has none. */
-    private fun parse(r: JSONObject): Release? {
+    /** Release with its APK, or null if it has none or its tag does not match [tagPrefix]. */
+    private fun parse(r: JSONObject, tagPrefix: String = ""): Release? {
+        val ver = extractVersion(r.optString("tag_name"), tagPrefix) ?: return null
         val assets = r.optJSONArray("assets") ?: return null
         for (j in 0 until assets.length()) {
             val a = assets.getJSONObject(j)
             if (a.getString("name").endsWith(".apk")) {
-                return Release(r.getString("tag_name").trimStart('v'), a.getString("browser_download_url"),
+                return Release(ver, a.getString("browser_download_url"),
                     a.optLong("size"), r.optString("body"))
             }
         }
