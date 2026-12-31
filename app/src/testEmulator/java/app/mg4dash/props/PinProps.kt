@@ -17,6 +17,7 @@ import org.junit.Test
 class PinProps {
     // The car's real source names: radio, USB, Bluetooth, Android Auto
     private val sources = listOf("com.saicmotor.radio", "com.saicmotor.media", "com.android.bluetooth", "com.allgo.remoteui.mediabrowserservice", null)
+    private val aa = "com.allgo.remoteui.mediabrowserservice"
 
     @Test fun thePinIsTheRealSourceAfterTheWindow() = runBlocking<Unit> {
         // Each step: 0 a choice on the card, 1 the car accepts the last choice, 2 the car takes another source, 3 time passes
@@ -32,7 +33,17 @@ class PinProps {
                     else -> now += n
                 }
                 val shown = pin?.let { (p, at) -> MediaHub.pinShown(p, at, source, now, true) } ?: source
-                pin?.let { (_, at) -> if (now - at >= MediaHub.PIN_CONFIRM_MS) assertEquals("$steps", source, shown) }
+                // Hardware car sources (radio, USB, BT) expire back to the car's real source after the window;
+                // Android Auto (#282) stays pinned while connected because paused AA never takes car audio focus.
+                pin?.let { (p, at) ->
+                    if (now - at >= MediaHub.PIN_CONFIRM_MS) {
+                        val expected = if (p == aa) aa else source
+                        assertEquals("$steps", expected, shown)
+                    }
+                    if (p == aa) {
+                        assertEquals("$steps", source, MediaHub.pinShown(p, at, source, now, true, aaAvailable = false) ?: source)
+                    }
+                }
                 // Inside the window the driver's choice is what is shown
                 pin?.let { (p, at) -> if (now - at < MediaHub.PIN_CONFIRM_MS) assertEquals("$steps", p, shown) }
             }
