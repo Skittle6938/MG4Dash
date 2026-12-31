@@ -2,6 +2,12 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta5 (2026-12-31)
+
+- **Built-in Radio (FM DSP scan, #282)**: ignore repeated placeholder RDS names (e.g. `rockband` on SWI173) when no real RDS name is decoded and show the FM frequency instead; previously saved placeholder names are cleaned up automatically.
+- **Media card (Fixed Android Auto, #282)**: keep a fixed Android Auto source selected when it starts paused instead of falling back to Radio after 6 seconds, until another source plays or you switch manually.
+- **Built-in Radio (DAB+ artwork)**: crop uniform side bars on wide DAB+ slideshow covers to match standalone MG4Radio while keeping full resolution.
+
 ## 2.0.0-beta4 (2026-12-30)
 
 - ABRP telemetry: stop sending \att_temp\ since the MG4 infotainment does not expose a real pack temperature (#286)
