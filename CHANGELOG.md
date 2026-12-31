@@ -2,6 +2,14 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta7 (2026-12-31)
+
+- **Updates**: added **MG4Play (experimental)** row in Settings › Updates & Uninstall with an info badge explaining it is a pre-release seeking tester feedback. **Update all** now only updates apps that are already installed and never installs missing ones.
+- **Backup (#292)**: charge history sessions (including curves) are now saved and restored when the History option is enabled, without touching any live session in progress.
+- **Radio (#290)**: reduced decoded DAB+ logo size, raised the in-memory logo cache budget and stopped loaded DAB+ tiles from flickering back to initials while scrolling or switching pages.
+- **Radio (#290)**: possible fix for FM scan getting stuck at 87.9 MHz when the tuner reports a frequency change before locking or sends early RDS, plus a retry when a seek stalls.
+- **Home (#273)**: built-in OpenStreetMap and its controls are now hidden behind embedded map apps so they no longer flash during the 5-finger 16:9 flip.
+
 ## 2.0.0-beta6 (2026-12-31)
 
 - **Built-in Radio (UI freeze / ANR on large DAB+ lists, #290)**: pre-compiled regexes, added an ASCII fast path and caching for DAB+ logo lookups, coalesced artwork publish bursts, and skipped redundant tile image updates when artwork hasn't changed.
