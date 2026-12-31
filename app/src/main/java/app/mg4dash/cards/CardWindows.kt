@@ -113,6 +113,16 @@ object CardWindows {
         popup.toggle(a.getString(R.string.st_media_lyrics), a.getString(R.string.st_media_lyrics_desc), { prefs.mediaLyricsButton }) { prefs.mediaLyricsButton = it; lyrics() }
         popup.choice(a.getString(R.string.st_fm_logo_layout), null, listOf(a.getString(R.string.st_fm_logo_right), a.getString(R.string.st_fm_logo_watermark)),
             { prefs.fmLogoStyle }) { prefs.fmLogoStyle = it; changed() }
+        popup.section(a.getString(R.string.rd_sec_bridge))
+        popup.toggle(
+            a.getString(R.string.rd_bridge),
+            a.getString(R.string.rd_info_bridge),
+            { app.mg4dash.radio.bridge.BridgeInstall.isOn(a) },
+        ) { on ->
+            app.mg4dash.radio.bridge.BridgeInstall.setOn(a, on) {
+                if (!a.isFinishing && !a.isDestroyed) changed()
+            }
+        }
         popup.show { closed() }
     }
 
