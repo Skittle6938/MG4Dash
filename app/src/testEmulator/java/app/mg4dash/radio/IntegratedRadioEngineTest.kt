@@ -3,6 +3,7 @@ package app.mg4dash.radio
 import android.media.AudioManager
 import app.mg4dash.radio.model.DabStation
 import app.mg4dash.radio.model.RadioBands
+import app.mg4dash.radio.model.RadioStation
 import app.mg4dash.radio.model.RdsFlags
 import app.mg4dash.radio.store.RadioStore
 import app.mg4dash.radio.tuner.MockRadioTunerBackend
@@ -10,6 +11,7 @@ import app.mg4dash.radio.tuner.RadioTunerBackend
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -967,5 +969,106 @@ class IntegratedRadioEngineTest {
         dabAvailable = false
         RadioEngine.onTunerReopened()
         assertEquals(RadioBands.FM, RadioEngine.state.value.band)
+    }
+
+    @Test fun dspFmScanPlaceholderRdsPsIsDiscardedAndRealNetworksKept() {
+        // #282: HAL 2.0 DSP scan on SWI173 repeats a constant placeholder PS ("rockband") with pi == 0
+        val bogus = listOf(
+            RadioStation(87600, 0, RadioBands.FM, "rockband", piCode = 0),
+            RadioStation(90100, 0, RadioBands.FM, "rockband", piCode = 0),
+            RadioStation(95400, 0, RadioBands.FM, "rockband", piCode = 0),
+            RadioStation(104200, 0, RadioBands.FM, "rockband", piCode = 0),
+        )
+        assertEquals("rockband", RadioScanController.detectPlaceholderPs(bogus))
+
+        // Distinct real RDS names are never flagged
+        val distinct = listOf(
+            RadioStation(87800, 0, RadioBands.FM, "INTER", piCode = 0),
+            RadioStation(90400, 0, RadioBands.FM, "CULTURE", piCode = 0),
+            RadioStation(105500, 0, RadioBands.FM, "INFO", piCode = 0),
+        )
+        org.junit.Assert.assertNull(RadioScanController.detectPlaceholderPs(distinct))
+
+        // Real national network sharing one valid PI code across multiple frequencies is kept
+        val network = listOf(
+            RadioStation(87800, 0, RadioBands.FM, "INTER", piCode = 0xF201),
+            RadioStation(90400, 0, RadioBands.FM, "INTER", piCode = 0xF201),
+            RadioStation(95200, 0, RadioBands.FM, "INTER", piCode = 0xF201),
+        )
+        org.junit.Assert.assertNull(RadioScanController.detectPlaceholderPs(network))
+
+        // Full DSP scan callback strips placeholder PS, clears stale store name, and blocks live echo without PI
+        RadioEngine.stop()
+        val ctx = RuntimeEnvironment.getApplication()
+        val store = RadioStore.get(ctx)
+        store.band = RadioBands.FM
+        store.setFmName(87600, "rockband")
+        val dspBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val isDsp: Boolean = true
+            override val hasDabModule: Boolean = false
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) {}
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, dspBackend)
+        RadioEngine.startScan()
+        RadioEngine.onAnalogScanList(RadioBands.FM, bogus)
+        assertEquals(4, RadioEngine.state.value.fmStations.size)
+        assertTrue(RadioEngine.state.value.fmStations.all { it.programService.isEmpty() })
+        assertEquals("", store.fmName(87600))
+
+        // Live tune echoing "rockband" with pi == 0 is ignored; genuine RDS name is accepted
+        RadioEngine.tuneAnalog(RadioBands.FM, 90100)
+        RadioEngine.onProgramChanged(RadioBands.FM, 90100, "rockband", 0, true)
+        assertEquals("", RadioEngine.state.value.stationName)
+        RadioEngine.onProgramChanged(RadioBands.FM, 90100, "RTL", 0xF211, true)
+        assertEquals("RTL", RadioEngine.state.value.stationName)
+    }
+
+    @Test fun dabSlideshowCropsUniformSideBarsAndPreservesRealWidescreen() {
+        // 320x240 DAB+ slideshow with uniform dark-blue sidebars (40 px each side) around a 240x240 center cover
+        val pillarboxed = android.graphics.Bitmap.createBitmap(320, 240, android.graphics.Bitmap.Config.ARGB_8888)
+        pillarboxed.eraseColor(0xFF102030.toInt())
+        val centerRow = IntArray(240) { 0xFFE63946.toInt() }
+        for (y in 0 until 240) pillarboxed.setPixels(centerRow, 0, 240, 40, y, 240, 1)
+        // Simulate slight JPEG compression variation (+6 on one sidebar pixel)
+        pillarboxed.setPixel(20, 120, 0xFF162234.toInt())
+
+        val cropped = RadioLogoHelper.cropUniformSideBars(pillarboxed)
+        assertEquals(240, cropped.width)
+        assertEquals(240, cropped.height)
+        assertEquals(0xFFE63946.toInt(), cropped.getPixel(120, 120))
+
+        // Real widescreen 320x180 photo with varying colors along the sides must NOT be cropped
+        val wide = android.graphics.Bitmap.createBitmap(320, 180, android.graphics.Bitmap.Config.ARGB_8888)
+        wide.eraseColor(0xFF224466.toInt())
+        val topRow = IntArray(320) { 0xFFFFCC00.toInt() }
+        for (y in 0 until 90) wide.setPixels(topRow, 0, 320, 0, y, 320, 1)
+
+        val kept = RadioLogoHelper.cropUniformSideBars(wide)
+        assertSame(wide, kept)
+
+        // Already-square cover is untouched
+        val sq = android.graphics.Bitmap.createBitmap(200, 200, android.graphics.Bitmap.Config.ARGB_8888)
+        assertSame(sq, RadioLogoHelper.cropUniformSideBars(sq))
     }
 }

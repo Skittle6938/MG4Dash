@@ -131,4 +131,14 @@ class StartupPlaybackTest {
         assertNull(app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Car, false, radio).fixedTarget)
         assertNull(app.mg4dash.media.StartupSequence(app.mg4dash.media.StartupSequence.Mode.Auto(listOf(aa, radio)), false, radio).fixedTarget)
     }
+
+    /** #282: paused Android Auto does not take car audio focus, so its pin must not expire back to radio after 6 s. */
+    @Test fun pausedAndroidAutoPinDoesNotExpireBackToRadio() {
+        val t0 = 10_000L
+        val afterConfirm = t0 + MediaHub.PIN_CONFIRM_MS + 1_000L
+        assertEquals(aa, MediaHub.pinShown(aa, t0, radio, afterConfirm, sourceTold = true, aaAvailable = true))
+        assertNull(MediaHub.pinShown(aa, t0, radio, t0 + 1_000L, sourceTold = true, aaAvailable = false))
+        assertEquals(bt, MediaHub.pinShown(bt, t0, radio, t0 + 1_000L, sourceTold = true, aaAvailable = true))
+        assertNull(MediaHub.pinShown(bt, t0, radio, afterConfirm, sourceTold = true, aaAvailable = true))
+    }
 }

@@ -99,6 +99,50 @@ internal object RadioLogoHelper {
         return out
     }
 
+    private const val SIDE_BAR_TOLERANCE = 12
+
+    /**
+     * Crops uniform pillarbox side bars from wide DAB+ slideshow images (e.g. 320x240 with a centered
+     * square album cover) to match standalone MG4Radio's `DabTunerCallback.onDabSlideShowChanged`
+     * behaviour, keeping full native resolution. Real widescreen photos/banners are left untouched.
+     */
+    fun cropUniformSideBars(b: Bitmap): Bitmap {
+        val w = b.width
+        val h = b.height
+        if (w <= h || h < 16) return b
+        val margin = (w - h) / 2
+        if (margin <= 0) return b
+        val leftMid = margin / 2
+        val rightMid = (w - 1) - leftMid
+        val y1 = h / 4
+        val y2 = h / 2
+        val y3 = (h * 3) / 4
+        val ref = b.getPixel(0, y2)
+        val samples = intArrayOf(
+            b.getPixel(0, y1),
+            b.getPixel(0, y3),
+            b.getPixel(leftMid, y1),
+            b.getPixel(leftMid, y2),
+            b.getPixel(leftMid, y3),
+            b.getPixel(w - 1, y1),
+            b.getPixel(w - 1, y2),
+            b.getPixel(w - 1, y3),
+            b.getPixel(rightMid, y1),
+            b.getPixel(rightMid, y2),
+            b.getPixel(rightMid, y3),
+        )
+        for (c in samples) {
+            if (!closeColor(c, ref, SIDE_BAR_TOLERANCE)) return b
+        }
+        return Bitmap.createBitmap(b, margin, 0, h, h)
+    }
+
+    private fun closeColor(a: Int, b: Int, tol: Int): Boolean =
+        abs(Color.alpha(a) - Color.alpha(b)) <= tol &&
+            abs(Color.red(a) - Color.red(b)) <= tol &&
+            abs(Color.green(a) - Color.green(b)) <= tol &&
+            abs(Color.blue(a) - Color.blue(b)) <= tol
+
     fun cropBars(b: Bitmap, frameW: Int, frameH: Int): Bitmap {
         val h = b.height; val w = b.width
         if (h < 20 || w < 20) return b

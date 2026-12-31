@@ -30,6 +30,7 @@ internal class RadioScanController(
         val amFavorites: List<RadioStation>
         val dabStationCount: Int
         fun countryCode(): String?
+        fun notePlaceholderFmPs(psNorm: String)
         fun clearSubtitlesForTransition(enteringBand: Int, targetFmKhz: Int = 0)
         fun reloadLists()
         fun publish()
@@ -380,13 +381,24 @@ internal class RadioScanController(
         }
         val store = host.store
         val logos = host.logos
+        val placeholder = if (band == RadioBands.FM) detectPlaceholderPs(stations) else null
+        if (placeholder != null) host.notePlaceholderFmPs(placeholder)
         found.clear()
         for (st in stations) {
-            val decoded = Rds.decode(st.programService).orEmpty().trim()
+            val rawDecoded = Rds.decode(st.programService).orEmpty().trim()
+            val isPlaceholder = placeholder != null && st.piCode <= 0 &&
+                rawDecoded.lowercase(java.util.Locale.ROOT) == placeholder
+            val decoded = if (isPlaceholder) "" else rawDecoded
+            if (band == RadioBands.FM) {
+                if (isPlaceholder && store.fmName(st.channelNumber).lowercase(java.util.Locale.ROOT) == placeholder) {
+                    store.setFmName(st.channelNumber, "")
+                } else if (decoded.isNotEmpty()) {
+                    store.setFmName(st.channelNumber, decoded)
+                }
+            }
             val name = decoded.ifBlank {
                 if (band == RadioBands.AM) store.amName(st.channelNumber) else store.fmName(st.channelNumber)
             }
-            if (band == RadioBands.FM && decoded.isNotEmpty()) store.setFmName(st.channelNumber, decoded)
             if (band == RadioBands.FM && st.piCode > 0) {
                 logos.rememberPi(st.channelNumber, st.piCode)
                 host.countryCode()?.let { logos.requestLogo(st.piCode, it) }
@@ -600,5 +612,26 @@ internal class RadioScanController(
         private const val DAB_SCAN_MAX_MS = 30_000L
         private const val DAB_SCAN_STABLE_POLLS = 3
         private const val SCAN_DONE_DISPLAY_MS = 10_000L
+
+        /**
+         * Detects a constant placeholder RDS PS string emitted across most stations of a HAL 2.0 DSP
+         * scan (e.g. "rockband" on all 42 FM frequencies on SWI173).
+         * Returns the lowercased placeholder string if the same PS appears on at least 3 stations and
+         * at least 50% of all named stations without a shared valid PI code.
+         */
+        internal fun detectPlaceholderPs(stations: List<RadioStation>): String? {
+            val named = stations.mapNotNull { st ->
+                val ps = Rds.decode(st.programService).orEmpty().trim()
+                if (ps.isEmpty()) null else ps.lowercase(java.util.Locale.ROOT) to st.piCode
+            }
+            if (named.size < 3) return null
+            val (topPs, entries) = named.groupBy { it.first }.maxByOrNull { it.value.size } ?: return null
+            if (entries.size < 3 || entries.size * 2 < named.size || entries.size * 2 < stations.size) return null
+            val withPi = entries.filter { it.second > 0 }
+            val distinctPis = withPi.map { it.second }.toSet()
+            // A real national network repeating its PS on several frequencies shares a single valid PI.
+            if (distinctPis.size == 1 && withPi.size * 2 >= entries.size) return null
+            return topPs
+        }
     }
 }

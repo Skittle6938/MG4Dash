@@ -209,9 +209,16 @@ object MediaHub {
         policy.watchProjection(context.applicationContext)
         watchAudioSource(context)
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
-            app.mg4dash.radio.RadioEngine.state.collect {
+            var wasRadioPlaying = false
+            app.mg4dash.radio.RadioEngine.state.collect { st ->
                 if (app.mg4dash.radio.RadioEngine.isTunerActive()) {
+                    if (st.playing && !wasRadioPlaying && isAndroidAuto(pin?.first)) {
+                        pinnedPkg = null
+                    }
+                    wasRadioPlaying = st.playing
                     if (radioShown) publishRadio() else reevaluate()
+                } else {
+                    wasRadioPlaying = false
                 }
             }
         }
@@ -228,17 +235,30 @@ object MediaHub {
     @Volatile private var sourceBeforeUsb: String? = null
 
     private var pinnedPkg: String?
-        get() = pin?.let { (pkg, at) -> pinShown(pkg, at, sourcePkg, android.os.SystemClock.uptimeMillis(), sourceTold) }
+        get() = pin?.let { (pkg, at) ->
+            pinShown(pkg, at, sourcePkg, android.os.SystemClock.uptimeMillis(), sourceTold, aaAvailable = !gone(pkg))
+                .also { if (it == null) pin = null }
+        }
         set(v) {
             pin = v?.let { it to android.os.SystemClock.uptimeMillis() }
-            if (v != null && sourceTold) main.postDelayed({ reevaluate() }, PIN_CONFIRM_MS + 50)
+            if (v != null && sourceTold && !isAndroidAuto(v)) main.postDelayed({ reevaluate() }, PIN_CONFIRM_MS + 50)
         }
     @Volatile private var pin: Pair<String, Long>? = null
     @Volatile private var sourceTold = false
     internal const val PIN_CONFIRM_MS = 6_000L
 
-    internal fun pinShown(pkg: String, at: Long, source: String?, now: Long, sourceTold: Boolean): String? =
-        pkg.takeIf { !sourceTold || !carSource(pkg) || source == pkg || now - at < PIN_CONFIRM_MS }
+    internal fun pinShown(
+        pkg: String,
+        at: Long,
+        source: String?,
+        now: Long,
+        sourceTold: Boolean,
+        aaAvailable: Boolean = true,
+    ): String? =
+        pkg.takeIf {
+            if (isAndroidAuto(pkg)) aaAvailable
+            else !sourceTold || !carSource(pkg) || source == pkg || now - at < PIN_CONFIRM_MS
+        }
 
     internal fun carSource(pkg: String): Boolean =
         pkg == RADIO || pkg == RADIO_DAB || pkg == BT || pkg == USB ||
@@ -875,6 +895,9 @@ object MediaHub {
             if (watched.add(c.sessionToken)) c.registerCallback(callback, main)
         }
         val playing = candidates.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        if (playing != null && !isAndroidAuto(playing.packageName) && isAndroidAuto(pinnedPkg)) {
+            pinnedPkg = null
+        }
         pauseOthersOnStart(candidates)
         val source = effectiveSource(candidates)
         val nowUp = android.os.SystemClock.uptimeMillis()

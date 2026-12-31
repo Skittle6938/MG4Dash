@@ -52,7 +52,8 @@ internal class RadioArtworkCache(
     }
 
     fun onDabSlideshow(serviceId: Long, bitmap: Bitmap) {
-        dabSlides.put(serviceId, bitmap to SystemClock.elapsedRealtime())
+        val normalized = RadioLogoHelper.cropUniformSideBars(bitmap)
+        dabSlides.put(serviceId, normalized to SystemClock.elapsedRealtime())
         artRev++
     }
 

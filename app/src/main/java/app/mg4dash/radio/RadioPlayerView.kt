@@ -555,7 +555,9 @@ internal class RadioPlayerView(
     }
 
     private fun renderCover(srcArt: Bitmap, w: Int, h: Int, density: Float): Bitmap {
-        val cropped = RadioLogoHelper.cropBars(srcArt, w, 1)
+        val sideCropped = RadioLogoHelper.cropUniformSideBars(srcArt)
+        val cropped = RadioLogoHelper.cropBars(sideCropped, w, 1)
+        if (sideCropped !== srcArt && sideCropped !== cropped) sideCropped.recycle()
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
