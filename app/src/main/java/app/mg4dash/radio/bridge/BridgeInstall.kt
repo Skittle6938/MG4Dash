@@ -160,23 +160,11 @@ object BridgeInstall {
         return DO_INSTALL
     }
 
-    fun isOn(c: Context): Boolean = prefs(c).getBoolean(KEY_ON, true)
+    /** Integrated radio bridge is always enabled on supported firmwares (suspended automatically in maintenance mode). */
+    fun isOn(c: Context): Boolean = true
 
     fun restoreOnPref(c: Context, on: Boolean) {
-        val e = prefs(c).edit().putBoolean(KEY_ON, on)
-        if (on) e.remove(KEY_FAILURES).remove(KEY_NEUTRAL)
-        e.commit()
-    }
-
-    fun setOn(c: Context, on: Boolean, done: (() -> Unit)? = null) {
-        val e = prefs(c).edit().putBoolean(KEY_ON, on)
-        if (on) e.remove(KEY_FAILURES).remove(KEY_NEUTRAL)
-        e.apply()
-        if (!on) {
-            // Release hardware BroadcastRadio tuner BEFORE removing the bridge so stock radio reclaims it cleanly.
-            runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
-        }
-        check(c, if (on) "switch_on" else "switch_off", done)
+        if (on) prefs(c).edit().remove(KEY_FAILURES).remove(KEY_NEUTRAL).commit()
     }
 
     fun rebootPending(c: Context): Boolean = prefs(c).getBoolean(KEY_REBOOT, false)
@@ -298,8 +286,7 @@ object BridgeInstall {
             val p = prefs(c)
             val car = detectCar(c, pm)
             val neutral = !p.getString(KEY_NEUTRAL, "").isNullOrEmpty()
-            val on = p.getBoolean(KEY_ON, true)
-            val prevInstalled = p.getInt(KEY_INSTALLED, 0)
+            val on = true
 
             val (bridgeVer, shortcutVer, bundledVer) = when (car) {
                 CAR_A9 -> Triple(number(versionName(pm, A9_PKG), A9_PREFIX), -1, BUNDLED_A9_VERSION)
@@ -311,22 +298,6 @@ object BridgeInstall {
                 else -> Triple(-1, -1, 0)
             }
             val failures = failuresFor(p, bundledVer)
-            val maintSuspended = p.getBoolean(KEY_MAINT_SUSPENDED, false)
-            // If user manually uninstalled the bridge (or either APK of the _P pair) from Android Settings,
-            // respect the removal: clean up any remaining sibling APK and turn the switch off instead of re-installing.
-            // Never misclassify our own temporary removal during maintenance mode as a manual uninstall.
-            val externallyRemoved = when (car) {
-                CAR_A9 -> bridgeVer < 0
-                CAR_SWI68, CAR_SWI133 -> bridgeVer < 0 || shortcutVer < 0
-                else -> false
-            }
-            if (on && !neutral && !maintSuspended && prevInstalled > 0 && externallyRemoved) {
-                Log.i(TAG, "check($why): bridge removed externally (b=$bridgeVer s=$shortcutVer), turning switch off")
-                runCatching { app.mg4dash.radio.RadioEngine.releaseTuner() }
-                for (pkg in anyBridgePackages(c)) uninstall(c, pkg)
-                p.edit().putBoolean(KEY_ON, false).putInt(KEY_INSTALLED, 0).remove(KEY_FAILURES).commit()
-                return
-            }
             val action = decide(car, on, neutral, bridgeVer, shortcutVer, bundledVer, failures)
             Log.i(TAG, "check($why): car=$car on=$on neutral=$neutral b=$bridgeVer s=$shortcutVer target=$bundledVer -> $action")
             when (action) {

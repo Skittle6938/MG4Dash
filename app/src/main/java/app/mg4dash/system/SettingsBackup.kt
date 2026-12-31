@@ -239,7 +239,6 @@ object SettingsBackup {
             .put("dab_fallback", app.mg4dash.radio.core.DabFallback.isOn(c))
             .put("cluster_art", app.mg4dash.radio.core.ClusterOverlay.isOn(c))
             .put("cluster_fade", app.mg4dash.radio.core.ClusterOverlay.isFadeOn(c))
-            .put("bridge_on", app.mg4dash.radio.bridge.BridgeInstall.isOn(c))
     }
 
     private fun restoreRadioBackup(c: Context, r: JSONObject) {
@@ -279,7 +278,6 @@ object SettingsBackup {
         if (r.has("dab_fallback")) app.mg4dash.radio.core.DabFallback.setOn(c, r.optBoolean("dab_fallback", false))
         app.mg4dash.radio.core.ClusterOverlay.setOn(c, r.optBoolean("cluster_art", false))
         if (r.has("cluster_fade")) app.mg4dash.radio.core.ClusterOverlay.setFadeOn(c, r.optBoolean("cluster_fade", false))
-        if (r.has("bridge_on")) app.mg4dash.radio.bridge.BridgeInstall.restoreOnPref(c, r.optBoolean("bridge_on", true))
         runCatching { app.mg4dash.radio.RadioEngine.reloadFromStore() }
     }
 

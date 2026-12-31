@@ -364,7 +364,7 @@ class LegacyRadioImporterTest {
         org.junit.Assert.assertFalse(rep.hadError)
         assertEquals(61953L, store.getCurrentDab()?.serviceId)
         assertEquals("FRANCE INTER", store.getCurrentDab()?.serviceName)
-        org.junit.Assert.assertFalse("rd_bridge_on=false must carry over to BridgeInstall", app.mg4dash.radio.bridge.BridgeInstall.isOn(ctx))
+        assertTrue("BridgeInstall must stay enabled even if legacy rd_bridge_on was false", app.mg4dash.radio.bridge.BridgeInstall.isOn(ctx))
         // rd_fm_found merged with existing 91400, while hidden 107700 is excluded
         assertEquals(setOf(88200, 91400, 99300), store.getPreScanned(app.mg4dash.radio.model.RadioBands.FM).map { it.channelNumber }.toSet())
         assertEquals(setOf(864, 1206), store.getPreScanned(app.mg4dash.radio.model.RadioBands.AM).map { it.channelNumber }.toSet())

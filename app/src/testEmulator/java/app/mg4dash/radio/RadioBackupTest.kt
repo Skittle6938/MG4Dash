@@ -88,7 +88,7 @@ class RadioBackupTest {
         assertTrue(DabFallback.isOn(ctx))
         assertTrue(ClusterOverlay.isOn(ctx))
         assertTrue(ClusterOverlay.isFadeOn(ctx))
-        assertFalse(BridgeInstall.isOn(ctx))
+        assertTrue("BridgeInstall must always stay enabled after restore", BridgeInstall.isOn(ctx))
         assertTrue("restored installs skip legacy importer", restored.legacyMigrated)
     }
 

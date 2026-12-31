@@ -606,23 +606,6 @@ object RadioSettingsDialog {
                 }
                 TAB_STOCK -> {
                     val leftPanel = makePanel(activity.getString(R.string.rd_sec_bridge))
-                    val bridgeOn = BridgeInstall.isOn(activity)
-                    leftPanel.addView(switchItem(
-                        activity.getString(R.string.rd_bridge),
-                        null,
-                        bridgeOn,
-                        info = activity.getString(R.string.rd_info_bridge),
-                    ) {
-                        BridgeInstall.setOn(activity, it) {
-                            if (dismissed) {
-                                onChanged()
-                            } else {
-                                pendingRebuild = true
-                                if (!activity.isFinishing && !activity.isDestroyed && dlg.isShowing) renderTab()
-                            }
-                        }
-                    })
-                    addSep(leftPanel)
                     val installed = BridgeInstall.installedPackages(activity).joinToString(", ").ifBlank { "—" }
                     leftPanel.addView(valueItem(activity.getString(R.string.rd_bridge_active), installed, null))
                     if (BridgeInstall.rebootPending(activity)) {

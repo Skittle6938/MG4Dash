@@ -233,7 +233,7 @@ object LegacyRadioImporter {
                         is Boolean -> {
                             when (k) {
                                 "rd_fav_only" -> store.favOnly = v
-                                "rd_bridge_on" -> if (!v) BridgeInstall.restoreOnPref(context, false)
+                                "rd_bridge_on" -> Unit // Integrated radio bridge is always enabled
                                 else -> ed.putBoolean(k, v)
                             }
                             prefsCount++
