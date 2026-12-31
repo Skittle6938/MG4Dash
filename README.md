@@ -54,11 +54,11 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 
 | Firmware | Status | Notes |
 |---|---|---|
-| SWI69 | Tested daily by the author | Everything works, including [MG4Radio](https://github.com/Skittle6938/MG4Radio), which replaces the stock radio. |
+| SWI69 | Tested daily by the author | Everything works, including the built-in Radio (formerly [MG4Radio](https://github.com/Skittle6938/MG4Radio)). |
 | SWI131, SWI132, SWI173 | Beta, same car access as SWI69 | SWI173 reported in [#33](https://github.com/Skittle6938/MG4Dash/issues/33) and [#35](https://github.com/Skittle6938/MG4Dash/issues/35). |
-| SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, radio and driving aids through the stock launcher's SDK. MG4Radio takes the place of the stock radio (confirmed by users on R46, R59 and R67). |
-| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. MG4Radio as on SWI68 (confirmed on R36). |
-| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. On R11, MG4Radio takes the place of the stock radio: confirmed by a user with MG4Radio 1.6.5 (FM, AM and DAB+, the cluster and the steering wheel). |
+| SWI68 | Beta, tested by users ([#19](https://github.com/Skittle6938/MG4Dash/issues/19)) | Climate, charging, V2L, built-in radio (via bridge) and driving aids through the stock launcher's SDK. Confirmed on R46, R59 and R67. |
+| SWI133 | Beta ([#13](https://github.com/Skittle6938/MG4Dash/issues/13)) | Like SWI68; battery and range read from the car properties. Built-in radio via bridge (confirmed on R36). |
+| SWI165 | Beta, tested by users ([#28](https://github.com/Skittle6938/MG4Dash/issues/28), [#37](https://github.com/Skittle6938/MG4Dash/issues/37)) | Like SWI68. On R11, built-in radio via bridge (FM, AM, DAB+, cluster and steering wheel). |
 | SWI181 | Reported by a user ([#198](https://github.com/Skittle6938/MG4Dash/issues/198)) | Not identified by name yet: each feature is used if the car answers it; the climate answers through the old SDK, as on SWI68. |
 | Others | Not tested | Send the compatibility report (below) to help support it. |
 
@@ -68,7 +68,7 @@ It runs on every known MG4 head unit firmware (SWI69, SWI131/132/173, SWI68, SWI
 - **Charge limit** (40 to 100 %): on every firmware, for the 64 and 77 kWh cars. A 51 kWh car ignores it, so it is hidden there. MG4Dash cannot stop a charge for the car: it is shut down when the car is locked.
 - **Connection bars** (mobile network) need a readable T-box, so they are missing on older firmwares.
 - **Old firmwares** (SWI68, SWI133, SWI165): the stock launcher opens its own climate screen; MG4Dash can come back in front of it (climate card options).
-- **MG4Radio** replaces the stock radio. On SWI69 it installs over it. On SWI68, SWI133 and SWI165 R11, where the stock radio is another app, it takes its place by itself from 1.6.5-beta.20 on: the top bar, the cluster and the steering wheel then show and control MG4Radio, and the screen asks once for a restart. Its setting *Replace the stock radio* turns this off, and uninstalling it puts the stock radio back. Where it does not know the car's radio, it runs beside it, and MG4Dash switches it off in maintenance mode. It is refused only where Android cannot let it in (a newer radio, or one signed with another key).
+- **Built-in Radio** (formerly standalone [MG4Radio](https://github.com/Skittle6938/MG4Radio), archived after v1.6.6) is integrated into MG4Dash since v2.0.0. On SWI68, SWI133 and SWI165 R11, a bridge redirects the top bar, cluster and steering wheel to it (toggleable in Radio settings › *Stock radio*, and disabled in maintenance mode).
 - **Recent web engine** (for the web app card): offered on the firmwares where it can replace the car's own.
 
 All known MG4 firmwares share the screen and the system signature, so the same APK installs on every one of them.
@@ -299,6 +299,21 @@ The media card follows the car's active source (DAB / FM radio, Bluetooth, USB, 
 - **Open Android Auto from anywhere**: with a phone connected, slide one finger in from the left or right edge of the screen.
 
 **At startup** (long press the media card): the *Source at startup* is *Automatic* by default (back to the last source still available), the car's choice, or a fixed source. A fixed source (Android Auto, Bluetooth or USB) that is late or drops comes back on the card once it is there again for 5 s, unless you picked another source in the meantime. *Playback at startup* resumes as when the car was switched off, always paused or always playing. The startup sequence and the startup sound wait until the car is really in use: screen on, and READY, or playback started by you (unlocking or opening a door is not enough). Opening the boot of a locked car plays nothing ([#133](https://github.com/Skittle6938/MG4Dash/issues/133)). *Pause when leaving READY* (off by default) pauses playback when the car leaves READY; it plays again when READY comes back.
+
+### Built-in Radio (formerly MG4Radio)
+
+Since **v2.0.0**, the radio is built directly into MG4Dash (standalone [MG4Radio](https://github.com/Skittle6938/MG4Radio) stopped at v1.6.6; existing favourites and settings are imported automatically).
+
+- **Bands & favourites**: DAB+ and FM (optional AM in media card settings). Switch between **Favourites** and **All** stations; steering wheel, home media card and ◀ ▶ follow the active list. Favourites track their station across cities (DAB+ multiplex codes/city names and FM RDS PI codes).
+- **Scan & tuning**: FM/AM scan with seek and live station list, DAB+ refresh, and a manual tuning ruler with favourite dots.
+- **Station logos**: FM logos are fetched once from the [FM-DX logo collection](https://tef.noobish.eu/logos/) (fallback RadioDNS) using the RDS PI code and country from MG4Dash, then cached locally (up to 10 MB). In DAB+, slideshows show for 5 minutes before falling back to the station logo.
+- **Auto FM** (off by default, Radio settings › **DAB+**): switches to a previously heard FM frequency when DAB+ drops out, then retries DAB+ periodically.
+- **Reception & cluster**: 4-bar DAB+ signal indicator, readable station names, and optional station artwork on the instrument cluster (`SWI68`/`SWI133`, supports `com.allgo.app.androidauto.CLUSTER_YIELD`).
+- **Look & settings**: follows MG4Dash's dark/light/Auto mode, Soft/Classic style and 24 colours. On `SWI68`/`SWI133`/`SWI165 R11`, Radio settings › **Stock radio** controls replacing the stock radio via the bridge (off in maintenance mode).
+
+| DAB+ favourites | FM favourites & ruler | Light mode (all stations) |
+|---|---|---|
+| ![Built-in Radio DAB+](docs/screenshots/radio_dab.png) | ![Built-in Radio FM](docs/screenshots/radio_fm.png) | ![Built-in Radio light mode](docs/screenshots/radio_light.png) |
 
 ### Synchronized lyrics
 
@@ -555,7 +570,7 @@ It is drawn by MG4Dash over the picture, so it shows with Google Maps, Waze or a
 <details>
 <summary>MG4Radio, the recent web engine and uninstalling</summary>
 
-- **[MG4Radio](https://github.com/Skittle6938/MG4Radio)** is the radio redesigned in the MG4Dash style. It installs from the same page and replaces the stock radio. It is tested on SWI69, SWI68, SWI133 and SWI165 R11 (on SWI68 and SWI133, from 1.6.5-beta.20 on); on other firmwares it is offered after a warning, unless the car's radio cannot be replaced. Restart the head unit afterwards by holding Home about 20 s.
+- **[MG4Radio](https://github.com/Skittle6938/MG4Radio)** is now **built directly into MG4Dash** (standalone v1.6.6 is archived). Existing favourites and station lists are imported automatically. On SWI68, SWI133 and SWI165 R11, the bridge handles steering wheel and cluster integration.
 - **Recent web engine**: a further line installs Chromium 138 over the car's own WebView (Chromium 66), so that today's sites open in the web app card (ABRP, Waze…). It is a 243 MB download from [MG4Dash-WebView](https://github.com/Skittle6938/MG4Dash-WebView), best over Wi-Fi. *Back to the original* puts the car's engine back; site data is lost either way.
 - **Uninstall**: *Uninstall MG4Dash, MG4Radio or MG4Link…* on the same page, then *Hold to uninstall*. For MG4Dash, it puts the SAIC home back first, then removes MG4Dash, its rescue app and all its settings; MG4Radio and MG4Link stay installed. Reinstalling MG4Dash afterwards means a [first install](#install-mg4dash) again, from a USB stick.
 
