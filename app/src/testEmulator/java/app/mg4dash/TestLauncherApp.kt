@@ -51,5 +51,6 @@ class TestLauncherApp : LauncherApp(), TestLifecycleApplication {
         val remove = type.getMethod("removeView", View::class.java, Boolean::class.javaPrimitiveType)
         // The latest first: a window over a screen before it
         for (v in views.asReversed()) try { remove.invoke(windows, v, true) } catch (_: Exception) {}
+        app.mg4dash.system.Projection.resetForTest()
     }
 }

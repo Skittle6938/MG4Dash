@@ -1618,6 +1618,11 @@
     <string name="aa_tile_cluster">Ο επιπλέον χάρτης εμφανίζεται στον πίνακα οργάνων. Για να εμφανιστεί εδώ, επιλέξτε «Other app» στο MG4Link (Extra map &gt; Where to show it).</string>
     <string name="aa_tile_off">Ενεργοποιήστε το «Extra map» στο MG4Link για να εμφανιστεί ο χάρτης εδώ.</string>
     <string name="aa_tile_no_map">Το τηλέφωνο δεν στέλνει τον επιπλέον χάρτη. Αγγίξτε για άνοιγμα του Android Auto.</string>
+    <string name="cp_tile_waiting">Αναμονή για CarPlay. Αγγίξτε για άνοιγμα.</string>
+    <string name="cp_tile_needs">Απαιτείται πρόσφατο MG4Play</string>
+    <string name="cp_tile_cluster">Ο επιπλέον χάρτης εμφανίζεται στον πίνακα οργάνων. Για να εμφανιστεί εδώ, επιλέξτε «Other app» στο MG4Play.</string>
+    <string name="cp_tile_off">Ενεργοποιήστε το «Extra map» στο MG4Play για να εμφανιστεί ο χάρτης εδώ.</string>
+    <string name="cp_tile_no_map">Το τηλέφωνο δεν στέλνει τον επιπλέον χάρτη. Αγγίξτε για άνοιγμα του CarPlay.</string>
     <string name="cl_wheel_heat">Θερμαινόμενο τιμόνι</string>
     <string name="chg_10_80_in">10 → 80 %% σε %1$s</string>
     <string name="chg_all_history">Όλο το ιστορικό</string>

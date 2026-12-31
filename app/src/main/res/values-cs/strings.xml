@@ -1618,6 +1618,11 @@
     <string name="aa_tile_cluster">Další mapa jde na přístrojový panel. Chcete-li ji zobrazit zde, zvolte v MG4Link „Other app“ (Extra map &gt; Where to show it).</string>
     <string name="aa_tile_off">Zapněte v MG4Link „Extra map“, aby se zde zobrazila mapa.</string>
     <string name="aa_tile_no_map">Telefon neposílá další mapu. Klepnutím otevřete Android Auto.</string>
+    <string name="cp_tile_waiting">Čeká se na CarPlay. Klepnutím jej otevřete.</string>
+    <string name="cp_tile_needs">Vyžaduje aktuální MG4Play</string>
+    <string name="cp_tile_cluster">Další mapa jde na přístrojový panel. Chcete-li ji zobrazit zde, zvolte v MG4Play „Other app“.</string>
+    <string name="cp_tile_off">Zapněte v MG4Play „Extra map“, aby se zde zobrazila mapa.</string>
+    <string name="cp_tile_no_map">Telefon neposílá další mapu. Klepnutím otevřete CarPlay.</string>
     <string name="cl_wheel_heat">Vyhřívaný volant</string>
     <string name="chg_10_80_in">10 → 80 %% za %1$s</string>
     <string name="chg_all_history">Celá historie</string>

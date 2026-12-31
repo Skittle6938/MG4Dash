@@ -1618,6 +1618,11 @@
     <string name="aa_tile_cluster">O cartão extra vai para o aparelho. Para o visualizar aqui, escolha \"Outra aplicação\" em MG4Link (Mapa adicional &gt; Onde visualizar).</string>
     <string name="aa_tile_off">Active “Mapa Adicional” em MG4Link para visualizar o mapa aqui.</string>
     <string name="aa_tile_no_map">O telefone não envia o cartão adicional. Toque para abrir Android Auto.</string>
+    <string name="cp_tile_waiting">Aguarda CarPlay. Toque para abri-lo.</string>
+    <string name="cp_tile_needs">Requer uma versão recente do MG4Play</string>
+    <string name="cp_tile_cluster">O mapa adicional vai para o painel. Para o mostrar aqui, escolha «Outra app» no MG4Play.</string>
+    <string name="cp_tile_off">Active «Mapa adicional» no MG4Play para mostrar o mapa aqui.</string>
+    <string name="cp_tile_no_map">O telefone não envia o mapa adicional. Toque para abrir o CarPlay.</string>
     <string name="cl_wheel_heat">Volante aquecido</string>
     <string name="chg_10_80_in">10 → 80 %% a %1$s</string>
     <string name="chg_all_history">Toda a história</string>

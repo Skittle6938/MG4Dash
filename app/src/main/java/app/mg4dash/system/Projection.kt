@@ -7,8 +7,10 @@ import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.Parcel
 import app.mg4dash.system.Log
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Phone in projection (Android Auto / CarPlay), read only (#41).
@@ -24,11 +26,52 @@ object Projection {
     private const val TX_ACTIVE_DEVICE = 15
     private val SERVICE = ComponentName("com.allgo.rui", "com.allgo.rui.RemoteUIService")
 
+    /** Currently active phone projection reported by AllGo's RemoteUIService. */
+    enum class Kind { NONE, ANDROID_AUTO, CARPLAY }
+
     sealed class Session {
         /** AllGo answered: [target] = screen of the current projection, null = no phone. */
         data class Read(val target: ComponentName?) : Session()
         /** Service missing or silent: unknown, open as before. */
         object Unknown : Session()
+    }
+
+    private val activeKind = AtomicReference(Kind.NONE)
+    private val listeners = CopyOnWriteArrayList<(Kind) -> Unit>()
+
+    /** Last known active projection kind (updated by [session] / [publish], zero extra polling). */
+    val active: Kind get() = activeKind.get()
+
+    fun addListener(listener: (Kind) -> Unit) {
+        listeners.addIfAbsent(listener)
+    }
+
+    fun removeListener(listener: (Kind) -> Unit) {
+        listeners.remove(listener)
+    }
+
+    internal fun kindOf(target: ComponentName?): Kind = when (target) {
+        Apps.CARPLAY -> Kind.CARPLAY
+        Apps.ANDROID_AUTO -> Kind.ANDROID_AUTO
+        else -> Kind.NONE
+    }
+
+    /** Records a read session and notifies listeners when the active projection kind changes. */
+    internal fun publish(session: Session) {
+        if (session !is Session.Read) return
+        setActive(kindOf(session.target))
+    }
+
+    internal fun setActive(kind: Kind) {
+        val prev = activeKind.getAndSet(kind)
+        if (prev == kind) return
+        Log.i(TAG, "active projection: $prev → $kind")
+        listeners.forEach { it(kind) }
+    }
+
+    internal fun resetForTest() {
+        activeKind.set(Kind.NONE)
+        listeners.clear()
     }
 
     @Volatile private var binder: IBinder? = null
@@ -39,23 +82,28 @@ object Projection {
     }
 
     /** Off the main thread: the first binding waits for the service's answer (2 s at most). */
-    fun session(context: Context): Session {
+    fun session(context: Context, publish: Boolean = true): Session {
         val b = bind(context) ?: return Session.Unknown
         val data = Parcel.obtain(); val reply = Parcel.obtain()
         return try {
             data.writeInterfaceToken(DESCRIPTOR)
             b.transact(TX_ACTIVE_DEVICE, data, reply, 0)
             reply.readException()
-            if (reply.readInt() == 0) return Session.Read(null)
-            reply.readInt()          // session status
-            reply.readString()       // phone name (not kept)
-            reply.readString()       // UUID
-            reply.readString()       // adresse BT
-            when (val type = reply.readInt()) {
-                1 -> Session.Read(Apps.CARPLAY)
-                2 -> Session.Read(Apps.ANDROID_AUTO)
-                else -> { Log.i(TAG, "unknown projection type: $type"); Session.Unknown }
+            val result = if (reply.readInt() == 0) {
+                Session.Read(null)
+            } else {
+                reply.readInt()          // session status
+                reply.readString()       // phone name (not kept)
+                reply.readString()       // UUID
+                reply.readString()       // adresse BT
+                when (val type = reply.readInt()) {
+                    1 -> Session.Read(Apps.CARPLAY)
+                    2 -> Session.Read(Apps.ANDROID_AUTO)
+                    else -> { Log.i(TAG, "unknown projection type: $type"); Session.Unknown }
+                }
             }
+            if (publish) publish(result)
+            result
         } catch (e: Exception) {
             Log.w(TAG, "active device unreadable: ${e.message}"); Session.Unknown
         } finally { reply.recycle(); data.recycle() }

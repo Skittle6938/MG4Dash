@@ -6,6 +6,7 @@
     <uses-permission android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE" />
     <queries>
         <package android:name="com.allgo.app.androidauto" />
+        <package android:name="com.allgo.carplay.service" />
         <package android:name="com.saicmotor.radio" />
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />

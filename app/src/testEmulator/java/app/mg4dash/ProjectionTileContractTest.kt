@@ -244,5 +244,6 @@ class ProjectionTileContractTest {
         assertTrue(manifest.contains("""<uses-permission android:name="com.allgo.app.androidauto.permission.PROJECTION_TILE" />"""))
         val queries = manifest.substringAfter("<queries>", "").substringBefore("</queries>")
         assertTrue("queries: $queries", queries.contains("""<package android:name="com.allgo.app.androidauto" />"""))
+        assertTrue("queries: $queries", queries.contains("""<package android:name="com.allgo.carplay.service" />"""))
     }
 }

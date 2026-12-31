@@ -410,11 +410,11 @@ internal class SourcePolicyEngine(
     fun watchProjection(ctx: Context) {
         io.launch {
             while (true) {
-                val s = app.mg4dash.system.Projection.session(ctx).let {
-                    if (it is app.mg4dash.system.Projection.Session.Read && it.target != null &&
-                        app.mg4dash.system.ConnectionToggle.isOff(ctx, it.target.packageName)
-                    ) app.mg4dash.system.Projection.Session.Read(null) else it
-                }
+                val raw = app.mg4dash.system.Projection.session(ctx, publish = false)
+                val s = if (raw is app.mg4dash.system.Projection.Session.Read && raw.target != null &&
+                    app.mg4dash.system.ConnectionToggle.isOff(ctx, raw.target.packageName)
+                ) app.mg4dash.system.Projection.Session.Read(null) else raw
+                app.mg4dash.system.Projection.publish(s)
                 val live = (s as? app.mg4dash.system.Projection.Session.Read)?.let { it.target != null }
                 if (projectionLive == true && live == false) {
                     io.launch { delay(3_000); app.mg4dash.system.BtAudio.connectMusic(ctx) }

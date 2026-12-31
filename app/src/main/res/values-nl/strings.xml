@@ -1618,6 +1618,11 @@
     <string name="aa_tile_cluster">De extra kaart gaat naar het instrumentenpaneel. Kies om hem hier te tonen “Other app” in MG4Link (Extra map &gt; Where to show it).</string>
     <string name="aa_tile_off">Zet “Extra map” aan in MG4Link om de kaart hier te tonen.</string>
     <string name="aa_tile_no_map">De telefoon stuurt de extra kaart niet. Tik om Android Auto te openen.</string>
+    <string name="cp_tile_waiting">Wachten op CarPlay. Tik om het te openen.</string>
+    <string name="cp_tile_needs">Vereist een recente MG4Play</string>
+    <string name="cp_tile_cluster">De extra kaart gaat naar het instrumentenpaneel. Kies om hem hier te tonen “Other app” in MG4Play.</string>
+    <string name="cp_tile_off">Zet “Extra map” aan in MG4Play om de kaart hier te tonen.</string>
+    <string name="cp_tile_no_map">De telefoon stuurt de extra kaart niet. Tik om CarPlay te openen.</string>
     <string name="cl_wheel_heat">Stuurverwarming</string>
     <string name="chg_10_80_in">10 → 80 %% in %1$s</string>
     <string name="chg_all_history">Volledige geschiedenis</string>
