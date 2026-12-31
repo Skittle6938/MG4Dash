@@ -95,6 +95,7 @@ object SettingsBackup {
             .put("history", o.history).put("ha_token", o.haToken).put("profiles_count", maxOf(1, profileCount))
             .put("settings", settings).put("profiles", profiles).put("sound", sound).put("sound_files", files).put("picture_files", pictures)
             .put("radio", buildRadioBackup(c))
+            .apply { if (o.history) put("charge_history_gz", buildChargeHistoryBackupGz(c)) }
             .toString(1)
     }
 
@@ -164,8 +165,55 @@ object SettingsBackup {
         // A restored battery choice is taken over again into the key shared with MG4Link
         prefs(c, SETTINGS).edit().remove(BatteryStore.TAKEN_OVER).commit()
         j.optJSONObject("radio")?.let { restoreRadioBackup(c, it) }
+        if (o.history) {
+            if (j.has("charge_history_gz")) {
+                j.optString("charge_history_gz", "").takeIf { it.isNotEmpty() }?.let { restoreChargeHistoryBackupGz(c, it) }
+            } else if (j.has("charge_history")) {
+                j.optJSONArray("charge_history")?.let { restoreChargeHistoryBackup(c, it) }
+            }
+        }
         Log.i(TAG, "restored: from ${j.optString("version")}, ${skipped} unknown or bad values skipped")
         return true
+    }
+
+    private fun buildChargeHistoryBackupGz(c: Context): String {
+        val store = app.mg4dash.energy.ChargeLog.store(c)
+        val arr = JSONArray().apply {
+            for (summary in store.list()) {
+                val full = store.load(summary.id) ?: summary
+                put(full.toJson(withPoints = true))
+            }
+        }
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(out).use { it.write(arr.toString().toByteArray(Charsets.UTF_8)) }
+        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+
+    private fun restoreChargeHistoryBackupGz(c: Context, encoded: String) {
+        val arr = try {
+            val bytes = android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
+            val json = java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            JSONArray(json)
+        } catch (e: Exception) {
+            Log.w(TAG, "charge_history_gz: ${e.message}")
+            return
+        }
+        restoreChargeHistoryBackup(c, arr)
+    }
+
+    private fun restoreChargeHistoryBackup(c: Context, arr: JSONArray) {
+        val sessions = ArrayList<app.mg4dash.energy.ChargeSession>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            try {
+                val s = app.mg4dash.energy.ChargeSession.fromJson(obj)
+                if (s.id > 0L) sessions.add(s)
+            } catch (e: Exception) {
+                Log.w(TAG, "charge_history[$i]: ${e.message}")
+            }
+        }
+        if (arr.length() > 0 && sessions.isEmpty()) return
+        app.mg4dash.energy.ChargeLog.replaceAllForRestore(c, sessions)
     }
 
     private fun buildRadioBackup(c: Context): JSONObject {

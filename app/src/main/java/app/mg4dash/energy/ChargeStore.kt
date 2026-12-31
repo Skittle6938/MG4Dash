@@ -98,6 +98,31 @@ class ChargeStore(private val dir: File) {
         writeIndex(emptyList())
     }
 
+    /** Replaces all finished sessions from a settings backup without touching any live session file. */
+    fun replaceAllForRestore(sessions: List<ChargeSession>) = synchronized(lock) {
+        dir.mkdirs()
+        val summaries = mutableListOf<ChargeSession>()
+        val keepNames = HashSet<String>().apply { add(CURRENT); add(INDEX) }
+        val seen = HashSet<Long>()
+        try {
+            for (s in sessions) {
+                if (s.id <= 0L || !seen.add(s.id)) continue
+                val closed = s.copy(open = false)
+                val target = file(closed.id)
+                atomic(target, closed.toJson().toString())
+                keepNames.add(target.name)
+                summaries += closed.summary()
+            }
+            dir.listFiles { f -> f.name !in keepNames }?.forEach { it.delete() }
+            index = summaries
+            writeIndex(summaries)
+            trim()
+        } catch (e: Exception) {
+            index = null
+            throw e
+        }
+    }
+
     // ── The session in progress ──
 
     fun saveCurrent(s: ChargeSession?): Unit = synchronized(lock) {

@@ -263,6 +263,12 @@ object ChargeLog {
         scope.launch { store(c).deleteAll(); _history.value = emptyList() }
     }
 
+    /** Restores saved charge sessions from a backup synchronously and refreshes [history]. */
+    fun replaceAllForRestore(c: Context, sessions: List<ChargeSession>) {
+        store(c).replaceAllForRestore(sessions)
+        _history.value = store(c).list()
+    }
+
     /** The whole session (curve included): the one in progress, or the saved one. Off the main thread. */
     fun load(c: Context, id: Long): ChargeSession? = _live.value?.takeIf { it.id == id } ?: store(c).load(id)
 

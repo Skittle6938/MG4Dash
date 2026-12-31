@@ -183,4 +183,66 @@ class SettingsBackupTest {
         File(usb, "mg4dash_log_20261123_0852.txt").writeText("log")
         assertEquals(listOf(300L, 100L), SettingsBackup.find(c).map { it.created })
     }
+
+    @Test fun chargeHistorySavedAndRestoredOnlyWithHistoryOption() {
+        setUp()
+        val store = app.mg4dash.energy.ChargeLog.store(c)
+        store.deleteAll()
+        val s1 = app.mg4dash.energy.ChargeSession(
+            id = 1700000000000L,
+            kind = app.mg4dash.energy.ChargeKind.DC,
+            start = 1700000000000L,
+            end = 1700001800000L,
+            name = "Ionity Aire",
+            socStart = 20f,
+            socEnd = 80f,
+            kwh = 38.4f,
+            kwMax = 135f,
+            points = listOf(app.mg4dash.energy.ChargePoint(0L, 20f, 120f, 380f, 315f, 0f)),
+        )
+        store.save(s1)
+
+        // With history = true -> saved compressed & restored (including curve points)
+        val withHist = SettingsBackup.build(c, SettingsBackup.Options(history = true), "2.0.0")
+        assertTrue(withHist.contains("\"charge_history_gz\""))
+
+        // Without history -> omitted from backup and current sessions stay intact on restore
+        val withoutHist = SettingsBackup.build(c, SettingsBackup.Options(history = false), "2.0.0")
+        assertFalse(withoutHist.contains("\"charge_history_gz\""))
+
+        // Active current session must survive restore untouched
+        val liveSession = app.mg4dash.energy.ChargeSession(
+            id = 1700009999000L, kind = app.mg4dash.energy.ChargeKind.AC,
+            start = 1700009999000L, end = 1700010000000L, open = true,
+        )
+        store.saveCurrent(liveSession)
+
+        // Full reset (wipes charge history too) -> restore with history brings session & curve back
+        reset()
+        store.deleteAll()
+        assertTrue(store.list().isEmpty())
+        assertTrue(SettingsBackup.restore(c, JSONObject(withHist)))
+        val restored = store.list()
+        assertEquals(1, restored.size)
+        assertEquals("Ionity Aire", restored[0].name)
+        assertEquals(38.4f, restored[0].kwh, 0.01f)
+        assertEquals(1, store.load(s1.id)?.points?.size)
+        assertEquals(1, app.mg4dash.energy.ChargeLog.history.value.size)
+        assertEquals(liveSession.id, store.loadCurrent()?.id)
+        store.saveCurrent(null)
+
+        // Restoring a backup without history keeps current charge sessions intact
+        assertTrue(SettingsBackup.restore(c, JSONObject(withoutHist)))
+        assertEquals(1, store.list().size)
+
+        // Restoring an older backup (history=true, no charge_history_gz key) does not wipe existing sessions
+        val legacy = JSONObject(withHist).apply { remove("charge_history_gz") }
+        assertTrue(SettingsBackup.restore(c, legacy))
+        assertEquals(1, store.list().size)
+
+        // Corrupted charge_history_gz does not wipe existing sessions
+        val corrupt = JSONObject(withHist).apply { put("charge_history_gz", "not-valid-gzip") }
+        assertTrue(SettingsBackup.restore(c, corrupt))
+        assertEquals(1, store.list().size)
+    }
 }
