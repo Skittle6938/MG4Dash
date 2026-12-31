@@ -38,6 +38,10 @@ public final class Svg {
     private static final Pattern TAG = Pattern.compile("<(/?)([A-Za-z][\\w:.-]*)((?:\\s+[\\w:.-]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'))*)\\s*(/?)>", Pattern.DOTALL);
     private static final Pattern ATTR = Pattern.compile("([\\w:.-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.DOTALL);
     private static final Pattern NUM = Pattern.compile("[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?");
+    private static final Pattern XML_COMMENT = Pattern.compile("(?s)<!--.*?-->");
+    private static final Pattern XML_PI = Pattern.compile("(?s)<\\?.*?\\?>");
+    private static final Pattern XML_DOCTYPE = Pattern.compile("(?s)<!DOCTYPE.*?>");
+    private static final Pattern CSS_COMMENT = Pattern.compile("(?s)/\\*.*?\\*/");
 
     static Svg parse(String xml) {
         try {
@@ -48,7 +52,7 @@ public final class Svg {
     }
 
     private static Svg read(String xml) {
-        xml = xml.replaceAll("(?s)<!--.*?-->", "").replaceAll("(?s)<\\?.*?\\?>", "").replaceAll("(?s)<!DOCTYPE.*?>", "");
+        xml = XML_DOCTYPE.matcher(XML_PI.matcher(XML_COMMENT.matcher(xml).replaceAll("")).replaceAll("")).replaceAll("");
         // Feuilles de style internes : lues puis retirées du texte (null = règle non comprise)
         Map<String, Map<String, String>> rules = new HashMap<>();
         Matcher st = STYLE.matcher(xml);
@@ -134,7 +138,7 @@ public final class Svg {
      */
     public static boolean css(String text, Map<String, Map<String, String>> rules) {
         if (text == null) return true;
-        String t = text.replace("<![CDATA[", "").replace("]]>", "").replaceAll("(?s)/\\*.*?\\*/", "").trim();
+        String t = CSS_COMMENT.matcher(text.replace("<![CDATA[", "").replace("]]>", "")).replaceAll("").trim();
         if (t.contains("@")) return false;
         int at = 0;
         while (at < t.length()) {

@@ -95,6 +95,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
     private var tileViews = mutableListOf<Pair<RadioStationItem, RadioTileView>>()
     private var latestState = RadioSnapshot()
     private var lastGridKey = ""
+    private var lastArtRev: Long = -1L
     private var isSimpleLayout = true
     private var draggedKey: Long = -1L
 
@@ -751,11 +752,15 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             lastGridKey = gridKey
             layoutTiles(s, items)
         } else {
+            val artChanged = s.artRev != lastArtRev
+            if (artChanged) lastArtRev = s.artRev
             for ((item, tv) in tileViews) {
                 val isCurrent = isTileCurrent(item, s)
                 tv.setPlaying(isCurrent)
-                val art = RadioEngine.tileLogo(item.band, item.khz, item.sid, item.name)
-                tv.setTileImage(art?.first, art?.second ?: true)
+                if (artChanged) {
+                    val art = RadioEngine.tileLogo(item.band, item.khz, item.sid, item.name)
+                    tv.setTileImage(art?.first, art?.second ?: true)
+                }
             }
         }
     }
@@ -827,6 +832,7 @@ internal class RadioPage(private val host: PageHost) : PageContent {
     private fun layoutTiles(s: RadioSnapshot, items: List<RadioStationItem> = buildItems(s)) {
         val width = gridHost.width.takeIf { it > 0 } ?: (gridScroll.width.takeIf { it > 0 } ?: return)
         val availH = gridScroll.height.takeIf { it > 0 } ?: dp(587)
+        lastArtRev = s.artRev
         gridHost.removeAllViews()
         tileViews.clear()
         if (items.isEmpty()) {

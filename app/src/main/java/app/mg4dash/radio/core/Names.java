@@ -63,12 +63,14 @@ public final class Names {
         return vowel ? w.charAt(0) + w.substring(1).toLowerCase(Locale.ROOT) : w;
     }
 
+    private static final java.util.regex.Pattern NON_ALNUM = java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
+
     /** Initiales d'une station sans logo : le sigle s'il est court (« RTL », « E1 »), sinon l'initiale de ses deux premiers mots. */
     public static String initials(String name) {
         if (name == null) return "";
         StringBuilder out = new StringBuilder();
         int words = 0;
-        for (String w : name.trim().split("[^\\p{L}\\p{N}]+")) {
+        for (String w : NON_ALNUM.split(name.trim())) {
             if (w.isEmpty()) continue;
             if (words == 0 && w.length() <= 4 && w.equals(w.toUpperCase(Locale.ROOT))) return w;
             out.appendCodePoint(Character.toUpperCase(w.codePointAt(0)));

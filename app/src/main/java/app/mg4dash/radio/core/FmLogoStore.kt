@@ -37,6 +37,7 @@ class FmLogoStore private constructor(context: Context) {
     private val decoding = ConcurrentHashMap.newKeySet<String>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val missedAt = ConcurrentHashMap<String, Long>()
+    private val dabKnownPiCache = ConcurrentHashMap<String, Int>()
     @Volatile var stamp: Long = 0L
         private set
     @Volatile var onUpdated: (() -> Unit)? = null
@@ -155,9 +156,14 @@ class FmLogoStore private constructor(context: Context) {
     fun rememberPi(khz: Int, pi: Int) {
         if (khz > 0 && pi > 0) {
             val code = pi and 0xFFFF
-            if (piByFreq.put(khz, code) != code) {
+            val prev = piByFreq.put(khz, code)
+            if (prev != code) {
                 val serialized = piByFreq.entries.joinToString(",") { "${it.key}=${FmLogoBrands.piHex(it.value)}" }
                 piPrefs.edit().putString("rd_fm_pi_map", serialized).apply()
+                if (hasLogo(khz, code) || (prev != null && prev > 0 && hasLogo(khz, prev))) {
+                    stamp = System.currentTimeMillis()
+                    onUpdated?.invoke()
+                }
             }
         }
     }
@@ -171,14 +177,29 @@ class FmLogoStore private constructor(context: Context) {
         return forPi(pi)
     }
 
+    private fun resolveKnownDabPi(name: String): Int {
+        if (name.isEmpty()) return 0
+        dabKnownPiCache[name]?.let { return it }
+        var resolved = FmLogoBrands.knownPi(name) ?: 0
+        if (resolved == 0) {
+            for (prefix in LocalName.prefixes(name)) {
+                val kp = FmLogoBrands.KNOWN_FR_PI[prefix]
+                if (kp != null && kp > 0) {
+                    resolved = kp
+                    break
+                }
+            }
+        }
+        if (dabKnownPiCache.size >= 512) dabKnownPiCache.clear()
+        dabKnownPiCache[name] = resolved
+        return resolved
+    }
+
     fun forDab(serviceId: Long, name: String): Bitmap? {
         val pi = (serviceId and 0xFFFFL).toInt()
         if (pi > 0) forPi(pi)?.let { return it }
-        val known = FmLogoBrands.knownPi(name)
-        if (known != null) forPi(known)?.let { return it }
-        for (prefix in LocalName.prefixes(name)) {
-            FmLogoBrands.knownPi(prefix)?.let { kp -> forPi(kp)?.let { return it } }
-        }
+        val known = resolveKnownDabPi(name)
+        if (known > 0) forPi(known)?.let { return it }
         return null
     }
 
@@ -189,8 +210,7 @@ class FmLogoStore private constructor(context: Context) {
      */
     fun requestDabLogo(serviceId: Long, name: String, countryCode: String) {
         val sidPi = (serviceId and 0xFFFFL).toInt()
-        val known = FmLogoBrands.knownPi(name)
-            ?: LocalName.prefixes(name).firstNotNullOfOrNull { FmLogoBrands.knownPi(it) }
+        val known = resolveKnownDabPi(name).takeIf { it > 0 }
         if (sidPi > 0) {
             requestLogo(sidPi, countryCode, fallbackPi = known?.takeIf { it != sidPi })
         } else if (known != null) {

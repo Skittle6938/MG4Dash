@@ -91,15 +91,9 @@ internal class RadioArtworkCache(
     fun tileLogo(targetBand: Int, khz: Int, serviceId: Long, name: String): Pair<Bitmap, Boolean>? {
         val logos = logosProvider()
         return if (targetBand == RadioBands.DAB) {
-            val slide = dabSlides.get(serviceId)?.first?.takeUnless { it.isRecycled }
-            val fmLogo = logos.forDab(serviceId, name)
-            val spi = lookupDabSpiLogoAsync(serviceId)
-            when {
-                fmLogo != null -> fmLogo to true
-                spi != null -> spi to true
-                slide != null -> slide to false
-                else -> null
-            }
+            logos.forDab(serviceId, name)?.let { return it to true }
+            lookupDabSpiLogoAsync(serviceId)?.let { return it to true }
+            dabSlides.get(serviceId)?.first?.takeUnless { it.isRecycled }?.let { it to false }
         } else if (targetBand == RadioBands.FM) {
             logos.forChannel(khz)?.let { it to true }
         } else null
@@ -114,19 +108,13 @@ internal class RadioArtworkCache(
         return if (band == RadioBands.DAB) {
             val d = currentDab ?: return null
             val slide = dabSlides.get(d.serviceId)
-            val slideBmp = slide?.first?.takeUnless { it.isRecycled }
             val recentSlide = slide?.takeIf {
                 SystemClock.elapsedRealtime() - it.second < SLIDESHOW_MAX_AGE_MS
             }?.first?.takeUnless { it.isRecycled }
-            val fmLogo = logos.forDab(d.serviceId, d.serviceName)
-            val spi = lookupDabSpiLogoAsync(d.serviceId)
-            when {
-                recentSlide != null -> recentSlide to false
-                fmLogo != null -> fmLogo to true
-                spi != null -> spi to true
-                slideBmp != null -> slideBmp to false
-                else -> null
-            }
+            if (recentSlide != null) return recentSlide to false
+            logos.forDab(d.serviceId, d.serviceName)?.let { return it to true }
+            lookupDabSpiLogoAsync(d.serviceId)?.let { return it to true }
+            slide?.first?.takeUnless { it.isRecycled }?.let { it to false }
         } else if (band == RadioBands.FM) {
             logos.forChannel(currentFmKhz)?.let { it to true }
         } else null

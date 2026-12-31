@@ -6,12 +6,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Brand normalization and known RDS PI codes shared between FM logo lookup,
  * local-city DAB+ matching, and Auto FM DAB+ -> FM fallback.
  */
 public final class FmLogoBrands {
+    private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+
     private FmLogoBrands() {}
 
     /** Known French national radio PI codes (for DAB+ stations without prior FM listening). */
@@ -61,12 +64,26 @@ public final class FmLogoBrands {
     public static List<String> words(String name) {
         List<String> out = new ArrayList<>();
         if (name == null || name.isEmpty()) return out;
-        String norm = Normalizer.normalize(name, Normalizer.Form.NFD)
-                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
-                .toUpperCase(Locale.ROOT);
+        boolean ascii = true;
+        int len = name.length();
+        for (int i = 0; i < len; i++) {
+            if (name.charAt(i) >= 128) {
+                ascii = false;
+                break;
+            }
+        }
+        String norm;
+        if (ascii) {
+            norm = name;
+        } else {
+            norm = COMBINING_MARKS.matcher(Normalizer.normalize(name, Normalizer.Form.NFD))
+                    .replaceAll("")
+                    .toUpperCase(Locale.ROOT);
+        }
         StringBuilder cur = new StringBuilder();
         for (int i = 0; i < norm.length(); i++) {
             char c = norm.charAt(i);
+            if (c >= 'a' && c <= 'z') c = (char) (c - ('a' - 'A'));
             if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
                 cur.append(c);
             } else if (cur.length() > 0) {

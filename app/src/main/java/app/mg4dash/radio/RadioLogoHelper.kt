@@ -381,11 +381,13 @@ internal object RadioLogoHelper {
         return if (hasVowel) w[0] + w.substring(1).lowercase(Locale.ROOT) else w
     }
 
+    private val NON_ALNUM_REGEX = Regex("[^\\p{L}\\p{N}]+")
+
     fun initials(name: String?): String {
         if (name.isNullOrBlank()) return ""
         val out = StringBuilder()
         var words = 0
-        for (w in name.trim().split(Regex("[^\\p{L}\\p{N}]+"))) {
+        for (w in name.trim().split(NON_ALNUM_REGEX)) {
             if (w.isEmpty()) continue
             if (words == 0 && w.length <= 4 && w == w.uppercase(Locale.ROOT)) return w
             out.appendCodePoint(Character.toUpperCase(w.codePointAt(0)))

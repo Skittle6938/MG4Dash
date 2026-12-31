@@ -98,6 +98,7 @@ object RadioEngine : RadioTunerBackend.Listener {
     private const val FM_RT_SETTLE_MS = 500L
     private const val PENDING_FREQ_GUARD_MS = 1_200L
     private const val STALE_RT_GRACE_MS = 2_500L
+    private val WHITESPACE_REGEX = Regex("\\s+")
 
     private val main = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(RadioSnapshot())
@@ -114,8 +115,21 @@ object RadioEngine : RadioTunerBackend.Listener {
         main = main,
         storeProvider = { store },
         logosProvider = { logos },
-        onArtUpdated = { publish() },
+        onArtUpdated = { scheduleArtPublish() },
     )
+    private val artPublishPending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val artPublishTask = Runnable {
+        artPublishPending.set(false)
+        if (!started) return@Runnable
+        artwork.bumpRev()
+        publish()
+    }
+
+    private fun scheduleArtPublish() {
+        if (artPublishPending.compareAndSet(false, true)) {
+            main.post(artPublishTask)
+        }
+    }
     private var receptionMonitor: DabReceptionMonitor? = null
     private var fallbackSavedDab: DabStation? = null
     private var fallbackSavedFmKhz: Int = 0
@@ -200,7 +214,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         appContext = ctx
         store = RadioStore.get(ctx)
         logos = FmLogoStore.get(ctx)
-        logos.onUpdated = { main.post { artwork.bumpRev(); publish() } }
+        logos.onUpdated = { scheduleArtPublish() }
         backend = customBackend ?: if (BuildConfig.MOCK) MockRadioTunerBackend() else CarRadioTunerBackend(ctx)
         if (customBackend != null) tunerActive = false
 
@@ -363,6 +377,8 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     fun stop() {
         if (!started) return
+        main.removeCallbacks(artPublishTask)
+        artPublishPending.set(false)
         releaseTuner()
         started = false
     }
@@ -381,6 +397,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             logos.retryMissed()
         }
         artwork.clearNegativeCache()
+        artwork.bumpRev()
         band = store.band
         if (tunerActive && !backend.hasDabModule && band == RadioBands.DAB) {
             band = RadioBands.FM
@@ -1332,7 +1349,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         piCode <= 0 && decoded.isNotEmpty() && decoded.lowercase(Locale.ROOT) == placeholderFmPs
 
     private fun normalizeSubtitle(s: String): String =
-        s.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
+        s.trim().replace(WHITESPACE_REGEX, " ").lowercase(Locale.ROOT)
 
     private fun clearSubtitlesForTransition(
         enteringBand: Int,

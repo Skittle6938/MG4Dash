@@ -125,4 +125,15 @@ class RadioCoreParityTest {
         assertEquals(103500, app.mg4dash.radio.tuner.CarRadioTunerBackend.normalizeFmKhz(10350))
         assertEquals(99300, app.mg4dash.radio.tuner.CarRadioTunerBackend.normalizeFmKhz(99300))
     }
+
+    @Test fun fmLogoBrandsAsciiAndUnicodeNormalizationParity() {
+        assertEquals(listOf("CHERIE", "FM"), app.mg4dash.radio.core.FmLogoBrands.words("Chérie FM"))
+        assertEquals("CHERIE", app.mg4dash.radio.core.FmLogoBrands.brand("Chérie FM"))
+        assertEquals(0xF224, app.mg4dash.radio.core.FmLogoBrands.knownPi("Chérie FM"))
+        assertEquals(listOf("NRJ", "PARIS"), app.mg4dash.radio.core.FmLogoBrands.words("NRJ PARIS DAB"))
+        assertEquals(listOf("STRASSE"), app.mg4dash.radio.core.FmLogoBrands.words("Straße"))
+        assertEquals(listOf("KISSKISS"), app.mg4dash.radio.core.FmLogoBrands.words("KISSKISS"))
+        assertEquals(listOf("NRJ"), LocalName.prefixes("NRJ PARIS"))
+        assertEquals(0xF220, app.mg4dash.radio.core.FmLogoBrands.KNOWN_FR_PI[LocalName.prefixes("NRJ PARIS").first()])
+    }
 }
