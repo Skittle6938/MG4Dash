@@ -2,6 +2,11 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta11 (2027-01-01)
+
+- **Radio (#282)**: persisted the DSP placeholder RDS filter (e.g. `RockBand` with no PI code) and re-ran cleanup right after hardware capability detection so manually-tuned frequencies stay cleared across restarts.
+- **Radio (#282)**: on A9 firmwares (e.g. SWI173), FM/AM stations with no RDS name now send the formatted frequency (e.g. `101.4 MHz`) to the instrument cluster without duplicating the frequency on the Home media card.
+
 ## 2.0.0-beta10 (2026-12-31)
 
 - **Radio (#294)**: possible fix for stale FM RadioText (and DAB+ DLS) from the previous station reappearing on a different station after a few seconds — the previous text is now tied to its source station (frequency, PI code and brand) so late HAL echoes stay blocked on other stations.
