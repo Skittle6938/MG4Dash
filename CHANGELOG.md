@@ -2,6 +2,10 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta14 (2027-01-01)
+
+- **Radio (#282)**: added manual FM station renaming via long press on a tile in the **All** tab, or on the current station player panel (works from **Favourites** too, left or right depending on driving side). Custom names are protected from RDS overwrites and scans; clearing the field reverts to RDS / frequency.
+
 ## 2.0.0-beta13 (2027-01-01)
 
 - **Radio (#294)**: temporarily suspend hardware RDS AF during FM scans, require a frequency change before wraparound once 2+ stations are found (preventing premature scan stops on delayed callbacks), and add concise FM scan logs.
