@@ -2,6 +2,11 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta13 (2027-01-01)
+
+- **Radio (#294)**: temporarily suspend hardware RDS AF during FM scans, require a frequency change before wraparound once 2+ stations are found (preventing premature scan stops on delayed callbacks), and add concise FM scan logs.
+- **Radio (#294)**: block stale FM RadioText echoes when the new station's name/brand conflicts with the previous one even if a stale PI code carries over after an AF jump.
+
 ## 2.0.0-beta12 (2027-01-01)
 
 - **Home / Dock (CarPlay):** when **MG4Play** is installed over stock AllGo CarPlay, tapping the CarPlay button or the CarPlay map tile now opens MG4Play directly even when no phone is connected (so you can access Settings, Connect and Export logs), matching MG4Link's behaviour. Stock AllGo CarPlay still shows the No
