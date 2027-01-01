@@ -2,6 +2,10 @@
 
 Every published version of MG4Dash, newest first. English notes; each release page (https://github.com/Skittle6938/MG4Dash/releases) also has them in the other languages.
 
+## 2.0.0-beta12 (2027-01-01)
+
+- **Home / Dock (CarPlay):** when **MG4Play** is installed over stock AllGo CarPlay, tapping the CarPlay button or the CarPlay map tile now opens MG4Play directly even when no phone is connected (so you can access Settings, Connect and Export logs), matching MG4Link's behaviour. Stock AllGo CarPlay still shows the No
+
 ## 2.0.0-beta11 (2027-01-01)
 
 - **Radio (#282)**: persisted the DSP placeholder RDS filter (e.g. `RockBand` with no PI code) and re-ran cleanup right after hardware capability detection so manually-tuned frequencies stay cleared across restarts.
