@@ -90,7 +90,7 @@
     <string name="dock_energy">Energia</string>
     <string name="dock_aa">Android Auto</string>
     <string name="dock_settings">Definições</string>
-    <string name="chip_auto">AUTOMÁTICO</string>
+    <string name="chip_auto">AUTO</string>
     <string name="chip_ac">A/C</string>
     <string name="off">DESLIGADO</string>
     <string name="no_media">Nenhuma leitura atual</string>

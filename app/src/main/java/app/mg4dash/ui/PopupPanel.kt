@@ -235,10 +235,14 @@ internal class PopupPanel(base: Context) {
         // The whole height but 21 px; AUTO in the middle, a column of keys on each side, a row above and below
         fill.color = shade(Key.AUTO, key)
         Key.AUTO.let { r.set(it.x, it.y, it.x + it.w, it.y + it.h) }; (if (soft) 34f else keyRadius).let { canvas.drawRoundRect(r, it, it, fill) }
+        val maxAutoTextW = Key.AUTO.w - 24f - 46f - 8f
         style(medium, 38f, ink)
+        val rawAutoW = text.measureText(auto)
+        val autoSize = 38f * minOf(1f, maxAutoTextW / rawAutoW.coerceAtLeast(1f))
+        style(medium, autoSize, ink)
         val w = text.measureText(auto); val x = CX - (46f + 8f + w) / 2
         image(canvas, power, x + 23f, CY, 46f, ink)
-        style(medium, 38f, ink); canvas.drawText(auto, x + 54f, CY + middle(), text)
+        style(medium, autoSize, ink); canvas.drawText(auto, x + 54f, CY + middle(), text)
 
         line.color = ink; line.strokeWidth = 5.5f
         chevron(canvas, 705f, 178f, CX, 157f, 747f, 178f)
