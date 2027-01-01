@@ -138,6 +138,14 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             onNext = { stopRepeat(); tuner.cancel(); RadioEngine.retryBridgeIfNeeded(activity); RadioEngine.nextStation() },
             onNextLong = { stopRepeat(); tuner.cancel(); RadioEngine.retryBridgeIfNeeded(activity); RadioEngine.seek(true) },
             onToggleFav = { RadioEngine.toggleFavorite() },
+            onRename = {
+                val s = RadioEngine.state.value
+                if (s.band == RadioBands.FM && s.frequencyKhz > 0) {
+                    RadioSettingsDialog.editFmName(activity, s.frequencyKhz, s.stationName)
+                } else if (s.band == RadioBands.AM && s.frequencyKhz > 0) {
+                    RadioSettingsDialog.editAmName(activity, s.frequencyKhz, s.stationName)
+                }
+            },
         )
 
         val rightBox = buildStationsPane()
@@ -933,6 +941,11 @@ internal class RadioPage(private val host: PageHost) : PageContent {
             } else if (item.band == RadioBands.AM) {
                 tv.setOnLongClickListener {
                     RadioSettingsDialog.editAmName(activity, item.khz, item.name)
+                    true
+                }
+            } else if (item.band == RadioBands.FM) {
+                tv.setOnLongClickListener {
+                    RadioSettingsDialog.editFmName(activity, item.khz, item.name)
                     true
                 }
             }

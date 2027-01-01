@@ -1332,4 +1332,23 @@ class IntegratedRadioEngineTest {
         RadioEngine.onDabDlsText("Show on Station B")
         assertEquals("Show on Station B", RadioEngine.state.value.dabDls)
     }
+
+    @Test fun customFmNameProtectedFromRdsAndClearsWhenBlank() {
+        RadioEngine.setBand(RadioBands.FM)
+        RadioEngine.tuneAnalog(RadioBands.FM, 101400)
+        RadioEngine.setFmName(101400, "Hitz FM")
+        assertEquals("Hitz FM", RadioEngine.state.value.stationName)
+
+        // Subsequent RDS callbacks must NOT overwrite the user's custom FM name
+        RadioEngine.onProgramChanged(RadioBands.FM, 101400, "ROCKBAND", 0xE111, isTuned = true)
+        RadioEngine.onRdsMainInfo(101400, "OTHER", 0xE111)
+        assertEquals("Hitz FM", RadioEngine.state.value.stationName)
+
+        // Clearing the custom name reverts to frequency and allows RDS again
+        RadioEngine.setFmName(101400, "")
+        assertEquals("", RadioEngine.state.value.stationName)
+        assertEquals("101.4 MHz", RadioEngine.state.value.displayName)
+        RadioEngine.onRdsMainInfo(101400, "ERA FM", 0xE222)
+        assertEquals("ERA FM", RadioEngine.state.value.stationName)
+    }
 }

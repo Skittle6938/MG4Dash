@@ -267,7 +267,7 @@ internal class RadioScanController(
                     host.currentFmKhz = khz
                     if (khz > s.highestKhz) s.highestKhz = khz
                     val decoded = Rds.decode(psName).orEmpty().trim()
-                    if (decoded.isNotEmpty()) {
+                    if (decoded.isNotEmpty() && !store.isFmNameCustom(khz)) {
                         host.currentPsName = decoded
                         store.setFmName(khz, decoded)
                     }
@@ -321,7 +321,7 @@ internal class RadioScanController(
                 }
                 host.currentFmKhz = khz
                 val decoded = Rds.decode(psName).orEmpty().trim()
-                if (decoded.isNotEmpty()) {
+                if (decoded.isNotEmpty() && !store.isFmNameCustom(khz)) {
                     host.currentPsName = decoded
                     store.setFmName(khz, decoded)
                     if (decoded.length >= 2) s.freshPsForCurFreq = true
@@ -366,7 +366,7 @@ internal class RadioScanController(
         val khz = host.currentFmKhz
         val store = host.store
         val logos = host.logos
-        if (decoded.isNotEmpty()) {
+        if (decoded.isNotEmpty() && (khz <= 0 || !store.isFmNameCustom(khz))) {
             host.currentPsName = decoded
             if (khz > 0) store.setFmName(khz, decoded)
             if (decoded.length >= 2 && stepDwell != null) stepDwell.freshPsForCurFreq = true
@@ -428,7 +428,7 @@ internal class RadioScanController(
             val isPlaceholder = placeholder != null && st.piCode <= 0 &&
                 rawDecoded.lowercase(java.util.Locale.ROOT) == placeholder
             val decoded = if (isPlaceholder) "" else rawDecoded
-            if (band == RadioBands.FM) {
+            if (band == RadioBands.FM && !store.isFmNameCustom(st.channelNumber)) {
                 if (isPlaceholder && store.fmName(st.channelNumber).lowercase(java.util.Locale.ROOT) == placeholder) {
                     store.setFmName(st.channelNumber, "")
                 } else if (decoded.isNotEmpty()) {

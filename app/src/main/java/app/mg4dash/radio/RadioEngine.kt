@@ -949,6 +949,16 @@ object RadioEngine : RadioTunerBackend.Listener {
         publish()
     }
 
+    /** Sets or clears (when blank) a user-defined FM station name protected from RDS overwrites. */
+    fun setFmName(khz: Int, name: String) {
+        if (!started || khz <= 0) return
+        val clean = name.trim()
+        store.setFmCustomName(khz, clean)
+        if (band == RadioBands.FM && currentFmKhz == khz) currentPsName = clean
+        reloadLists()
+        publish()
+    }
+
     // ── Scan ────────────────────────────────────────────────────────────────
 
     fun startScan() {
@@ -1074,7 +1084,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             if (isTuned && (decoded.isNotEmpty() || piCode > 0)) {
                 fmRdsConfirmedForFreq = true
             }
-            if (decoded.isNotEmpty() && !isIgnoredPlaceholderPs(decoded, piCode)) {
+            if (decoded.isNotEmpty() && !isIgnoredPlaceholderPs(decoded, piCode) && !store.isFmNameCustom(khz)) {
                 currentPsName = decoded
                 store.setFmName(khz, decoded)
                 if (currentFmRadioText.isNotEmpty() && currentFmRtKhz == khz && currentFmRtBrand.isEmpty()) {
@@ -1106,7 +1116,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             if (decoded.isNotEmpty() || piCode > 0) fmRdsConfirmedForFreq = true
             if (pendingFmFreqKhz == khz) pendingFmFreqKhz = 0
         }
-        if (decoded.isNotEmpty() && !isIgnoredPlaceholderPs(decoded, piCode)) {
+        if (decoded.isNotEmpty() && !isIgnoredPlaceholderPs(decoded, piCode) && (khz <= 0 || !store.isFmNameCustom(khz))) {
             currentPsName = decoded
             if (khz > 0) {
                 store.setFmName(khz, decoded)
@@ -1457,7 +1467,7 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     private fun storedFmName(khz: Int): String {
         val raw = store.fmName(khz)
-        if (raw.isNotEmpty() && isIgnoredPlaceholderPs(raw, logos.piForFreq(khz))) {
+        if (raw.isNotEmpty() && !store.isFmNameCustom(khz) && isIgnoredPlaceholderPs(raw, logos.piForFreq(khz))) {
             store.setFmName(khz, "")
             return ""
         }

@@ -52,6 +52,7 @@ internal class RadioPlayerView(
     private val onNext: () -> Unit,
     private val onNextLong: () -> Unit,
     private val onToggleFav: () -> Unit,
+    private val onRename: (() -> Unit)? = null,
 ) : FrameLayout(context) {
 
     companion object {
@@ -151,6 +152,10 @@ internal class RadioPlayerView(
     init {
         setWillNotDraw(false)
         background = roundedRect(colPanel, panelR, colBorder, if (soft) 0f else 1.5f * d)
+        if (onRename != null) {
+            isLongClickable = true
+            setOnLongClickListener { onRename.invoke(); true }
+        }
 
         starBtn = ImageView(context).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER

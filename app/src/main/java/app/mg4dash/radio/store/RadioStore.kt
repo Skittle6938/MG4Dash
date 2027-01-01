@@ -45,6 +45,7 @@ class RadioStore(context: Context) {
         private const val KEY_DAB_CURRENT_TYPE = "dab_cur_type"
 
         const val KEY_FM_NAME_PREFIX = "rd_fm_name_"
+        const val KEY_FM_CUSTOM_NAME_PREFIX = "rd_fm_custom_"
         const val KEY_AM_NAME_PREFIX = "rd_am_name_"
         const val KEY_FAV_ORDER_PREFIX = "rd_fav_order_"
         const val KEY_FAV_DAB_PREFIX = "rd_fav_dab_"
@@ -161,6 +162,23 @@ class RadioStore(context: Context) {
         else if (n != fmName(khz)) prefs.edit().putString("$KEY_FM_NAME_PREFIX$khz", n).apply()
     }
 
+    fun isFmNameCustom(khz: Int): Boolean =
+        khz > 0 && prefs.getBoolean("$KEY_FM_CUSTOM_NAME_PREFIX$khz", false)
+
+    fun setFmCustomName(khz: Int, name: String) {
+        if (khz <= 0) return
+        val n = name.trim()
+        val e = prefs.edit()
+        if (n.isEmpty()) {
+            e.remove("$KEY_FM_CUSTOM_NAME_PREFIX$khz")
+            e.remove("$KEY_FM_NAME_PREFIX$khz")
+        } else {
+            e.putBoolean("$KEY_FM_CUSTOM_NAME_PREFIX$khz", true)
+            e.putString("$KEY_FM_NAME_PREFIX$khz", n)
+        }
+        e.apply()
+    }
+
     /** Removes every persisted FM station name matching [placeholderNorm] unless [keepFreq] keeps it (e.g. valid PI). */
     fun clearFmNamesMatching(placeholderNorm: String, keepFreq: (Int) -> Boolean) {
         val norm = placeholderNorm.trim().lowercase(java.util.Locale.ROOT)
@@ -168,6 +186,7 @@ class RadioStore(context: Context) {
         val toRemove = prefs.all.entries.mapNotNull { (k, v) ->
             if (!k.startsWith(KEY_FM_NAME_PREFIX)) return@mapNotNull null
             val khz = k.removePrefix(KEY_FM_NAME_PREFIX).toIntOrNull() ?: return@mapNotNull null
+            if (isFmNameCustom(khz)) return@mapNotNull null
             val str = (v as? String)?.trim()?.lowercase(java.util.Locale.ROOT) ?: return@mapNotNull null
             if (str == norm && !keepFreq(khz)) k else null
         }

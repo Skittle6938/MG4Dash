@@ -732,4 +732,12 @@ object RadioSettingsDialog {
             RadioEngine.setAmName(khz, typed.trim().take(32))
         }
     }
+
+    /** Dialog to rename an FM frequency station (useful when RDS is unavailable); blank restores RDS/frequency. */
+    fun editFmName(activity: Activity, khz: Int, currentName: String) {
+        val label = "${app.mg4dash.radio.core.Names.frequency(khz, false)} ${app.mg4dash.radio.core.Names.unit(false)}"
+        Ask.show(activity, label, currentName, secret = false, number = false) { typed ->
+            RadioEngine.setFmName(khz, typed.trim().take(32))
+        }
+    }
 }
