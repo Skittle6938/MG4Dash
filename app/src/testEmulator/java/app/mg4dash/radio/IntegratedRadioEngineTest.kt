@@ -1042,6 +1042,58 @@ class IntegratedRadioEngineTest {
         assertEquals("", RadioEngine.state.value.stationName)
         RadioEngine.onProgramChanged(RadioBands.FM, 90100, "RTL", 0xF211, true)
         assertEquals("RTL", RadioEngine.state.value.stationName)
+
+        // #282: placeholder filter persists across RadioEngine restarts and cleans manually-tuned
+        // frequencies even when backend.isDsp flips to true only inside start(listener) (CarRadioTunerBackend boot order)
+        assertEquals("rockband", store.placeholderFmPs)
+        RadioEngine.stop()
+        store.placeholderFmPs = null
+        store.fmChannelKhz = 101400
+        store.setFmName(101400, "RockBand")
+        var lateDspFlag = false
+        val lateDspBackend = object : RadioTunerBackend {
+            override val isMock: Boolean = false
+            override val isDsp: Boolean get() = lateDspFlag
+            override val hasDabModule: Boolean = false
+            override var isMuted: Boolean = false
+            override var hasAudioFocus: Boolean = true
+            override fun start(listener: RadioTunerBackend.Listener) { lateDspFlag = true }
+            override fun stop() {}
+            override fun openBand(band: Int): Boolean = true
+            override fun tuneAnalog(band: Int, frequencyKhz: Int) {}
+            override fun tuneDab(station: DabStation) {}
+            override fun stepAnalog(forward: Boolean) {}
+            override fun seekAnalog(forward: Boolean) {}
+            override fun scanAnalog(forward: Boolean) {}
+            override fun cancelAnalog() {}
+            override fun stepDab(forward: Boolean) {}
+            override fun scanDab(start: Boolean) {}
+            override fun queryDabStationList() {}
+            override fun setDabServiceFollow(enabled: Boolean) {}
+            override fun setDabAnnouncements(flags: Int) {}
+            override fun stopDabAnnouncement() {}
+            override fun setRdsConfig(flags: Int) {}
+            override fun setMute(muted: Boolean) { isMuted = muted }
+            override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
+            override fun abandonAudioFocus() { hasAudioFocus = false }
+        }
+        RadioEngine.start(ctx, lateDspBackend)
+        assertEquals("Manually-tuned RockBand must be purged at startup once isDsp is detected", "", RadioEngine.state.value.stationName)
+        assertEquals("", store.fmName(101400))
+        RadioEngine.onProgramChanged(RadioBands.FM, 101400, "RockBand", 0, true)
+        assertEquals("", RadioEngine.state.value.stationName)
+        assertEquals("101.4 MHz", RadioEngine.state.value.displayName)
+
+        // #282: A9 bridge publishes formatted frequency when FM has no RDS name; legacy _P keeps blank
+        val unnamedSnap = RadioEngine.state.value
+        assertEquals("101.4 MHz", app.mg4dash.radio.bridge.RadioBridgeService.stationBundleName(unnamedSnap, isA9 = true))
+        assertEquals("", app.mg4dash.radio.bridge.RadioBridgeService.stationBundleName(unnamedSnap, isA9 = false))
+
+        // Named RDS station still publishes its name on both A9 and _P
+        RadioEngine.onProgramChanged(RadioBands.FM, 101400, "HIT FM", 0xE222, true)
+        val namedSnap = RadioEngine.state.value
+        assertEquals("Hit FM", app.mg4dash.radio.bridge.RadioBridgeService.stationBundleName(namedSnap, isA9 = true))
+        assertEquals("Hit FM", app.mg4dash.radio.bridge.RadioBridgeService.stationBundleName(namedSnap, isA9 = false))
     }
 
     @Test fun dabSlideshowCropsUniformSideBarsAndPreservesRealWidescreen() {

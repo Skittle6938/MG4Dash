@@ -53,6 +53,7 @@ class RadioStore(context: Context) {
         const val KEY_FM_HIDDEN = "rd_fm_hidden"
         const val KEY_AM_HIDDEN = "rd_am_hidden"
         const val KEY_LEGACY_MIGRATED = "legacy_migrated"
+        const val KEY_PLACEHOLDER_FM_PS = "fm_placeholder_ps"
 
         @Volatile private var instance: RadioStore? = null
 
@@ -93,6 +94,15 @@ class RadioStore(context: Context) {
     var legacyMigrated: Boolean
         get() = prefs.getBoolean(KEY_LEGACY_MIGRATED, false)
         set(v) { prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, v).apply() }
+
+    var placeholderFmPs: String?
+        get() = prefs.getString(KEY_PLACEHOLDER_FM_PS, null)?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotEmpty() }
+        set(v) {
+            val clean = v?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotEmpty() }
+            val e = prefs.edit()
+            if (clean == null) e.remove(KEY_PLACEHOLDER_FM_PS) else e.putString(KEY_PLACEHOLDER_FM_PS, clean)
+            e.apply()
+        }
 
     /** Synchronously commits [KEY_LEGACY_MIGRATED] (and flushes any prior prefs writes to disk). */
     fun setLegacyMigratedSync(v: Boolean): Boolean =
@@ -149,6 +159,23 @@ class RadioStore(context: Context) {
         val n = name.trim()
         if (n.isEmpty()) prefs.edit().remove("$KEY_FM_NAME_PREFIX$khz").apply()
         else if (n != fmName(khz)) prefs.edit().putString("$KEY_FM_NAME_PREFIX$khz", n).apply()
+    }
+
+    /** Removes every persisted FM station name matching [placeholderNorm] unless [keepFreq] keeps it (e.g. valid PI). */
+    fun clearFmNamesMatching(placeholderNorm: String, keepFreq: (Int) -> Boolean) {
+        val norm = placeholderNorm.trim().lowercase(java.util.Locale.ROOT)
+        if (norm.isEmpty()) return
+        val toRemove = prefs.all.entries.mapNotNull { (k, v) ->
+            if (!k.startsWith(KEY_FM_NAME_PREFIX)) return@mapNotNull null
+            val khz = k.removePrefix(KEY_FM_NAME_PREFIX).toIntOrNull() ?: return@mapNotNull null
+            val str = (v as? String)?.trim()?.lowercase(java.util.Locale.ROOT) ?: return@mapNotNull null
+            if (str == norm && !keepFreq(khz)) k else null
+        }
+        if (toRemove.isNotEmpty()) {
+            val e = prefs.edit()
+            toRemove.forEach { e.remove(it) }
+            e.apply()
+        }
     }
 
     fun amName(khz: Int): String = prefs.getString("$KEY_AM_NAME_PREFIX$khz", "").orEmpty().trim()

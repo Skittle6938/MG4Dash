@@ -218,7 +218,10 @@ object SettingsBackup {
 
     private fun buildRadioBackup(c: Context): JSONObject {
         val store = app.mg4dash.radio.store.RadioStore.get(c)
-        val rPrefs = typed(store.prefs) { it != "legacy_migrated" }
+        val rPrefs = typed(store.prefs) {
+            it != app.mg4dash.radio.store.RadioStore.KEY_LEGACY_MIGRATED &&
+                it != app.mg4dash.radio.store.RadioStore.KEY_PLACEHOLDER_FM_PS
+        }
         fun analogArr(list: List<app.mg4dash.radio.model.RadioStation>) = JSONArray().apply {
             for (st in list) put(JSONObject().put("khz", st.channelNumber).put("sub", st.subChannel).put("band", st.band).put("ps", st.programService))
         }
@@ -244,7 +247,10 @@ object SettingsBackup {
     private fun restoreRadioBackup(c: Context, r: JSONObject) {
         val store = app.mg4dash.radio.store.RadioStore.get(c)
         r.optJSONObject("prefs")?.let { pJson ->
-            replace(store.prefs, pJson) { it != "legacy_migrated" }
+            replace(store.prefs, pJson) {
+                it != app.mg4dash.radio.store.RadioStore.KEY_LEGACY_MIGRATED &&
+                    it != app.mg4dash.radio.store.RadioStore.KEY_PLACEHOLDER_FM_PS
+            }
         }
         store.legacyMigrated = true
         fun parseAnalog(arr: JSONArray?): List<app.mg4dash.radio.model.RadioStation> {

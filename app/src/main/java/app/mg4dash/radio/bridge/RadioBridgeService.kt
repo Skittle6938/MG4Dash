@@ -247,7 +247,7 @@ class RadioBridgeService : Service() {
         putInt(BridgeProtocol.TYPE, type)
         putInt(BridgeProtocol.BAND, s.band)
         putInt(BridgeProtocol.KHZ, if (s.frequencyKhz > 0) s.frequencyKhz else 174928)
-        putString(BridgeProtocol.NAME, if (s.stationName.isNotBlank()) s.displayName else "")
+        putString(BridgeProtocol.NAME, stationBundleName(s, app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.A9))
         putString(BridgeProtocol.RT, s.radioText)
         val isDab = s.band == RadioBands.DAB
         putString(BridgeProtocol.ENSEMBLE, if (isDab) s.ensembleName else "")
@@ -323,5 +323,17 @@ class RadioBridgeService : Service() {
     companion object {
         private const val TAG = "RadioBridgeSvc"
         private const val LOGO_MAX = 256
+
+        /**
+         * Station label published to the radio bridge. On A9 firmwares (e.g. SWI69, SWI173),
+         * the instrument cluster displays `METADATA_KEY_ARTIST` (populated from `BridgeProtocol.NAME`),
+         * so fall back to the formatted frequency when an FM/AM station has no RDS name (#282).
+         * On legacy `_P` firmwares (SWI68/SWI133), keep it blank so `RadioBean.mFrequencyKhz` is not duplicated.
+         */
+        internal fun stationBundleName(s: RadioSnapshot, isA9: Boolean): String = when {
+            s.stationName.isNotBlank() -> s.displayName
+            isA9 && s.isAnalog && s.frequencyKhz > 0 -> s.displayName
+            else -> ""
+        }
     }
 }

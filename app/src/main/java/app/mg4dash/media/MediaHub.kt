@@ -1035,10 +1035,11 @@ object MediaHub {
             ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
         val analog = c.packageName == RADIO && ANALOG.matches(rawTitle.trim())
         if (rdsStation != rawTitle) { rdsStation = rawTitle; rdsText = "" }
-        val name = if (!analog) "" else rawArtist.trim().ifBlank { rdsNameFor(analogKhz(rawTitle)) }
+        val artistOnlyFreq = analog && FREQ_ONLY.matches(rawArtist.trim())
+        val name = if (!analog) "" else (if (artistOnlyFreq) "" else rawArtist.trim()).ifBlank { rdsNameFor(analogKhz(rawTitle)) }
         val swap = name.isNotBlank()
         val title = if (swap) name else rawTitle
-        val artist = if (swap) rawTitle.trim() else rawArtist
+        val artist = if (swap) rawTitle.trim() else if (artistOnlyFreq) "" else rawArtist
         val album = md?.getString(MediaMetadata.METADATA_KEY_ALBUM) ?: ""
         val (bmp, logo) = sessionArt(md)
         val dab = c.packageName == RADIO && !analog
@@ -1610,6 +1611,7 @@ object MediaHub {
     private const val USB = "com.saicmotor.media"
     private const val AA_MBS = ProjectionRelay.AA_MBS
     private val ANALOG = Regex("^(FM|AM) [0-9.,]+$")
+    private val FREQ_ONLY = Regex("^[0-9]+(?:[.,][0-9]+)?\\s*(?:MHz|kHz)$", RegexOption.IGNORE_CASE)
 
     internal fun analogKhz(title: String): Int {
         val t = title.trim()

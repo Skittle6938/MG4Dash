@@ -98,6 +98,7 @@ object RadioEngine : RadioTunerBackend.Listener {
     private const val FM_RT_SETTLE_MS = 500L
     private const val PENDING_FREQ_GUARD_MS = 1_200L
     private const val STALE_RT_GRACE_MS = 2_500L
+    private const val KNOWN_DSP_PLACEHOLDER_PS = "rockband"
     private val WHITESPACE_REGEX = Regex("\\s+")
 
     private val main = Handler(Looper.getMainLooper())
@@ -203,6 +204,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             override fun countryCode(): String? = appContext?.let { FmCountry.resolved(it) }
             override fun notePlaceholderFmPs(psNorm: String) {
                 placeholderFmPs = psNorm
+                if (this@RadioEngine::store.isInitialized) this@RadioEngine.store.placeholderFmPs = psNorm
             }
             override fun clearSubtitlesForTransition(enteringBand: Int, targetFmKhz: Int) =
                 this@RadioEngine.clearSubtitlesForTransition(enteringBand, targetFmKhz = targetFmKhz)
@@ -253,12 +255,12 @@ object RadioEngine : RadioTunerBackend.Listener {
         currentFmKhz = store.fmChannelKhz
         currentAmKhz = store.amChannelKhz
         currentPsName = when (band) {
-            RadioBands.FM -> store.fmName(currentFmKhz)
+            RadioBands.FM -> storedFmName(currentFmKhz)
             RadioBands.AM -> store.amName(currentAmKhz)
             else -> ""
         }
         currentPi = if (band == RadioBands.FM) logos.piForFreq(currentFmKhz) else 0
-        placeholderFmPs = null
+        placeholderFmPs = store.placeholderFmPs
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
         lastDabBrand = ""
@@ -287,10 +289,12 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (!backend.hasDabModule && band == RadioBands.DAB) {
             band = RadioBands.FM
             store.band = RadioBands.FM
-            currentPsName = store.fmName(currentFmKhz)
+            currentPsName = storedFmName(currentFmKhz)
             currentPi = logos.piForFreq(currentFmKhz)
             clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = currentFmKhz)
         }
+        // Re-run list cleanup now that backend.start() has probed hardware capabilities (e.g. backend.isDsp on SWI173).
+        reloadLists()
         backend.setRdsConfig(store.rdsConfig)
         if (backend.hasDabModule) {
             backend.setDabAnnouncements(store.dabAnnouncements)
@@ -420,12 +424,12 @@ object RadioEngine : RadioTunerBackend.Listener {
         currentFmKhz = store.fmChannelKhz
         currentAmKhz = store.amChannelKhz
         currentPsName = when (band) {
-            RadioBands.FM -> store.fmName(currentFmKhz)
+            RadioBands.FM -> storedFmName(currentFmKhz)
             RadioBands.AM -> store.amName(currentAmKhz)
             else -> ""
         }
         currentPi = if (band == RadioBands.FM) logos.piForFreq(currentFmKhz) else 0
-        placeholderFmPs = null
+        placeholderFmPs = store.placeholderFmPs
         lastNonEmptyDabDlsNorm = ""
         lastDabServiceId = 0L
         lastDabBrand = ""
@@ -708,7 +712,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             currentFmKhz = resolvedKhz
             store.fmChannelKhz = resolvedKhz
         }
-        currentPsName = if (b == RadioBands.AM) store.amName(resolvedKhz) else store.fmName(resolvedKhz)
+        currentPsName = if (b == RadioBands.AM) store.amName(resolvedKhz) else storedFmName(resolvedKhz)
         currentPi = if (b == RadioBands.FM) logos.piForFreq(resolvedKhz) else 0
         clearSubtitlesForTransition(
             enteringBand = b,
@@ -898,7 +902,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (exists) {
             store.removeFavorite(khz, targetBand)
         } else {
-            val saved = name.ifBlank { if (targetBand == RadioBands.AM) store.amName(khz) else store.fmName(khz) }
+            val saved = name.ifBlank { if (targetBand == RadioBands.AM) store.amName(khz) else storedFmName(khz) }
             store.addFavorite(RadioStation(khz, 0, targetBand, saved))
             if (targetBand == RadioBands.FM) {
                 val pi = if (khz == currentFmKhz && currentPi > 0) currentPi else logos.piForFreq(khz)
@@ -1060,7 +1064,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             if (khz == pendingFmFreqKhz) pendingFmFreqKhz = 0
             if (khz != currentFmKhz) {
                 clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = 0, rememberPrevFmRt = true)
-                currentPsName = store.fmName(khz)
+                currentPsName = storedFmName(khz)
                 currentPi = logos.piForFreq(khz)
             }
             if (isTuned || khz != currentFmKhz) awaitingFmSeekTarget = false
@@ -1295,9 +1299,10 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (!backend.hasDabModule && band == RadioBands.DAB) {
             band = RadioBands.FM
             store.band = RadioBands.FM
-            currentPsName = store.fmName(currentFmKhz)
+            currentPsName = storedFmName(currentFmKhz)
             currentPi = logos.piForFreq(currentFmKhz)
         }
+        reloadLists()
         clearSubtitlesForTransition(band, targetFmKhz = if (band == RadioBands.FM) currentFmKhz else 0)
         backend.setRdsConfig(store.rdsConfig)
         if (backend.hasDabModule) {
@@ -1327,7 +1332,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (band == RadioBands.DAB && !hasDabModule()) {
             band = RadioBands.FM
             store.band = RadioBands.FM
-            currentPsName = store.fmName(currentFmKhz)
+            currentPsName = storedFmName(currentFmKhz)
             currentPi = logos.piForFreq(currentFmKhz)
             clearSubtitlesForTransition(RadioBands.FM, targetFmKhz = currentFmKhz)
             if (tunerActive) backend.openBand(RadioBands.FM)
@@ -1442,8 +1447,21 @@ object RadioEngine : RadioTunerBackend.Listener {
 
     // ── Internals ───────────────────────────────────────────────────────────
 
-    private fun isIgnoredPlaceholderPs(decoded: String, piCode: Int): Boolean =
-        piCode <= 0 && decoded.isNotEmpty() && decoded.lowercase(Locale.ROOT) == placeholderFmPs
+    private fun isIgnoredPlaceholderPs(decoded: String, piCode: Int): Boolean {
+        if (piCode > 0 || decoded.isEmpty()) return false
+        val norm = decoded.lowercase(Locale.ROOT)
+        if (norm == placeholderFmPs) return true
+        return ::backend.isInitialized && backend.isDsp && norm == KNOWN_DSP_PLACEHOLDER_PS
+    }
+
+    private fun storedFmName(khz: Int): String {
+        val raw = store.fmName(khz)
+        if (raw.isNotEmpty() && isIgnoredPlaceholderPs(raw, logos.piForFreq(khz))) {
+            store.setFmName(khz, "")
+            return ""
+        }
+        return raw
+    }
 
     private fun normalizeSubtitle(s: String): String =
         s.trim().replace(WHITESPACE_REGEX, " ").lowercase(Locale.ROOT)
@@ -1537,28 +1555,29 @@ object RadioEngine : RadioTunerBackend.Listener {
                 rawFmStations.map { it.copy(piCode = logos.piForFreq(it.channelNumber)) },
             )
         } else null
-        val cleanedFmFavList = if (detectedPlaceholder != null) {
+        if (detectedPlaceholder != null) {
             placeholderFmPs = detectedPlaceholder
+            store.placeholderFmPs = detectedPlaceholder
+        }
+        val activePlaceholder = detectedPlaceholder
+            ?: placeholderFmPs
+            ?: if (::backend.isInitialized && backend.isDsp) KNOWN_DSP_PLACEHOLDER_PS else null
+        val cleanedFmFavList = if (activePlaceholder != null) {
+            store.clearFmNamesMatching(activePlaceholder) { khz -> logos.piForFreq(khz) > 0 }
             fmStations = rawFmStations.map { st ->
                 if (logos.piForFreq(st.channelNumber) <= 0 &&
-                    Rds.decode(st.programService).orEmpty().trim().lowercase(Locale.ROOT) == detectedPlaceholder
+                    Rds.decode(st.programService).orEmpty().trim().lowercase(Locale.ROOT) == activePlaceholder
                 ) {
-                    if (store.fmName(st.channelNumber).lowercase(Locale.ROOT) == detectedPlaceholder) {
-                        store.setFmName(st.channelNumber, "")
-                    }
                     st.copy(programService = "")
                 } else st
             }
-            if (currentPi <= 0 && currentPsName.trim().lowercase(Locale.ROOT) == detectedPlaceholder) {
+            if (currentPi <= 0 && currentPsName.trim().lowercase(Locale.ROOT) == activePlaceholder) {
                 currentPsName = ""
             }
             fmFavList.map { st ->
                 if (logos.piForFreq(st.channelNumber) <= 0 &&
-                    Rds.decode(st.programService).orEmpty().trim().lowercase(Locale.ROOT) == detectedPlaceholder
+                    Rds.decode(st.programService).orEmpty().trim().lowercase(Locale.ROOT) == activePlaceholder
                 ) {
-                    if (store.fmName(st.channelNumber).lowercase(Locale.ROOT) == detectedPlaceholder) {
-                        store.setFmName(st.channelNumber, "")
-                    }
                     st.copy(programService = "")
                 } else st
             }
@@ -1606,7 +1625,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         val rawName = when (band) {
             RadioBands.DAB -> currentDab?.serviceName.orEmpty()
             RadioBands.AM -> store.amName(currentAmKhz).ifBlank { currentPsName }
-            else -> currentPsName.ifBlank { store.fmName(currentFmKhz) }
+            else -> currentPsName.ifBlank { storedFmName(currentFmKhz) }
         }
         val display = if (rawName.isNotEmpty()) Names.pretty(rawName)
         else if (band != RadioBands.DAB && freq > 0) "${Names.frequency(freq, band == RadioBands.AM)} ${Names.unit(band == RadioBands.AM)}"

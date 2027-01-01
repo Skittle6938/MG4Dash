@@ -83,14 +83,18 @@ class RadioMediaBrowserService : MediaBrowserService() {
                     putString(MediaMetadata.METADATA_KEY_TITLE, s.displayName.ifBlank { freq })
                     putString(MediaMetadata.METADATA_KEY_ARTIST, s.dabDls)
                 } else if (s.band == RadioBands.FM) {
+                    val isA9 = app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.A9
                     val freqTitle = if (s.frequencyKhz > 0) "FM ${Names.frequency(s.frequencyKhz, false)}" else s.displayName
+                    val stationLabel = if (s.stationName.isNotBlank()) s.displayName else ""
                     putString(MediaMetadata.METADATA_KEY_TITLE, freqTitle)
-                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.stationName.ifBlank { s.fmRadioText })
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, stationLabel.ifBlank { s.fmRadioText }.ifBlank { if (isA9) freq else "" })
                     putString(MediaMetadata.METADATA_KEY_ALBUM, s.fmRadioText)
                 } else {
+                    val isA9 = app.mg4dash.system.Firmware.family == app.mg4dash.system.Firmware.Family.A9
                     val freqTitle = if (s.frequencyKhz > 0) "AM ${Names.frequency(s.frequencyKhz, true)}" else s.displayName
+                    val stationLabel = if (s.stationName.isNotBlank()) s.displayName else ""
                     putString(MediaMetadata.METADATA_KEY_TITLE, freqTitle)
-                    putString(MediaMetadata.METADATA_KEY_ARTIST, s.stationName)
+                    putString(MediaMetadata.METADATA_KEY_ARTIST, stationLabel.ifBlank { if (isA9) freq else "" })
                     putString(MediaMetadata.METADATA_KEY_ALBUM, "")
                 }
             }
