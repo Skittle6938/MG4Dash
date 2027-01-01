@@ -342,10 +342,17 @@ object Dock {
     fun keyboardMarginDp(context: Context): Int = DockPolicy.keyboardMarginDp(context)
 
     fun openProjection(activity: Activity, done: () -> Unit = {}) = ProjectionLauncher.openProjection(activity, done)
+    internal fun openProjection(activity: Activity, preferred: ComponentName?, done: () -> Unit = {}) =
+        ProjectionLauncher.openProjection(activity, preferred, done)
     fun pressProjection(activity: Activity, done: () -> Unit = {}) = ProjectionLauncher.pressProjection(activity, done)
     fun linkConnects(context: Context): Boolean = ProjectionLauncher.linkConnects(context)
+    fun carPlayConnects(context: Context): Boolean = ProjectionLauncher.carPlayConnects(context)
     internal fun openLinkWithoutPhone(carPlay: Boolean, mg4Link: Boolean) = ProjectionLauncher.openLinkWithoutPhone(carPlay, mg4Link)
+    internal fun openCarPlayWithoutPhone(carPlay: Boolean, mg4Play: Boolean) = ProjectionLauncher.openCarPlayWithoutPhone(carPlay, mg4Play)
+    internal fun openProjectionWithoutPhone(carPlay: Boolean, mg4Link: Boolean, mg4Play: Boolean) =
+        ProjectionLauncher.openProjectionWithoutPhone(carPlay, mg4Link, mg4Play)
     fun isMg4Link(context: Context): Boolean = ProjectionLauncher.isMg4Link(context)
+    fun isMg4Play(context: Context): Boolean = ProjectionLauncher.isMg4Play(context)
     internal fun aaChoice(target: String?): Int = ProjectionLauncher.aaChoice(target)
 
     /** The car's own screens a long press opens (#38), A9 names first then SWI68 SDK names. */

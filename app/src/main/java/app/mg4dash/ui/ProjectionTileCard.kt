@@ -19,6 +19,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.mg4dash.R
+import app.mg4dash.system.Apps
 import app.mg4dash.system.Log
 import app.mg4dash.system.Projection
 
@@ -300,7 +301,11 @@ class ProjectionTileCard(context: Context) : FrameLayout(context), app.mg4dash.c
         // Before any answer no picture can show: covered while the tile service last had one, the face otherwise
         show(if (hasRecentPicture()) Look.WAIT else Look.FACE)
         // No touch on the picture: the active projection full screen
-        setOnClickListener { (context as? Activity)?.let { Dock.openProjection(it) } }
+        setOnClickListener {
+            (context as? Activity)?.let {
+                Dock.openProjection(it, preferred = if (endpoint == ProjectionTileEndpoint.CARPLAY) Apps.CARPLAY else null)
+            }
+        }
         surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) { ready = true; attach() }
             // Resized in place (29/11, contract with MG4Link / MG4Play): attached again with the new size after a short
