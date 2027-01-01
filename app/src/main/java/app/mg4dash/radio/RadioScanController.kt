@@ -6,8 +6,10 @@ import app.mg4dash.radio.core.FmLogoStore
 import app.mg4dash.radio.core.Rds
 import app.mg4dash.radio.model.RadioBands
 import app.mg4dash.radio.model.RadioStation
+import app.mg4dash.radio.model.RdsFlags
 import app.mg4dash.radio.store.RadioStore
 import app.mg4dash.radio.tuner.RadioTunerBackend
+import app.mg4dash.system.Log
 
 /**
  * Owns the FM step/dwell and HAL 2.0 DSP auto-store scan, AM timeout scan,
@@ -90,6 +92,9 @@ internal class RadioScanController(
     val scanDoneCount: Int
         get() = (phase as? ScanPhase.DoneBanner)?.count ?: -1
 
+    val isFmStepDwell: Boolean
+        get() = phase is ScanPhase.FmStepDwell
+
     private var scanTimeout: Runnable? = null
     private var fmScanPollTask: Runnable? = null
     private var dabScanPollTask: Runnable? = null
@@ -170,6 +175,13 @@ internal class RadioScanController(
                         lastMoveAtMs = now,
                         seekIssuedAtMs = now,
                     )
+                    // Temporarily suspend hardware RDS AF during FM scan so the tuner never jumps
+                    // backward to an alternative frequency mid-scan (#294).
+                    val rdsCfg = host.store.rdsConfig
+                    if ((rdsCfg and RdsFlags.AF) != 0) {
+                        backend.setRdsConfig(rdsCfg and RdsFlags.AF.inv())
+                    }
+                    Log.i(TAG, "FM step-dwell scan started (before=${host.currentFmKhz} kHz)")
                     host.currentFmKhz = RadioBands.FM_MIN_KHZ
                     host.currentPsName = ""
                     host.currentPi = 0
@@ -207,6 +219,9 @@ internal class RadioScanController(
             }
             is ScanPhase.FmStepDwell, is ScanPhase.FmDsp -> {
                 backend.cancelAnalog()
+                if (active is ScanPhase.FmStepDwell && (host.store.rdsConfig and RdsFlags.AF) != 0) {
+                    backend.setRdsConfig(host.store.rdsConfig)
+                }
                 val beforeKhz = if (active is ScanPhase.FmStepDwell) active.beforeKhz else (active as ScanPhase.FmDsp).beforeKhz
                 if (restore && beforeKhz > 0) {
                     host.currentFmKhz = beforeKhz
@@ -276,20 +291,21 @@ internal class RadioScanController(
                     return
                 }
                 if (s.highestKhz > 88_500 && khz < s.highestKhz - 1_000) {
-                    finishFmScan()
+                    finishFmScan("wraparound:$khz<${s.highestKhz}")
                     return
                 }
                 val seekElapsed = now - s.seekIssuedAtMs
-                // Require the tuner to have moved (or elapsed >= 1.5 s after seek) so RDS updates on the
-                // current station right after issuing seekAnalog(true) never falsely trip wraparound.
-                // Check settledFound (stations already dwelt on from previous seeks) so an onFmRdsMainInfo
-                // arriving on the current seek target before isTuned=true never falsely trips wraparound (#290).
+                // Require the tuner to have moved off seekStartKhz whenever >= 2 stations are settled,
+                // so a delayed callback on the frequency we just left never falsely terminates the scan (#294).
+                // For a single-station band (settledFound.size == 1), allow same-frequency wraparound after 4 s.
                 val movedFromSeekStart = khz != s.seekStartKhz
+                val singleStationWrap = !movedFromSeekStart && s.settledFound.size == 1 && (backend.isMock || seekElapsed >= 4_000L)
+                val multiStationWrap = movedFromSeekStart && (backend.isMock || seekElapsed >= 300L)
                 val singleOrNarrowWrap = !s.initialTune && isTuned && s.waitingSeek &&
-                    (backend.isMock || (movedFromSeekStart && seekElapsed >= 300L) || seekElapsed >= 1_500L) &&
+                    (singleStationWrap || multiStationWrap) &&
                     (s.settledFound.contains(khz) || (s.highestKhz > RadioBands.FM_MIN_KHZ && khz < s.highestKhz))
                 if (singleOrNarrowWrap) {
-                    finishFmScan()
+                    finishFmScan("narrow-wrap:$khz")
                     return
                 }
                 val moved = khz != s.lastSeenKhz
@@ -512,7 +528,7 @@ internal class RadioScanController(
                 if (host.band != RadioBands.FM) return
                 val now = SystemClock.elapsedRealtime()
                 if (now - s.startedAtMs >= FM_SCAN_MAX_TOTAL_MS) {
-                    finishFmScan()
+                    finishFmScan("max-total")
                     return
                 }
                 if (s.initialTune) {
@@ -529,13 +545,14 @@ internal class RadioScanController(
                     return
                 }
                 if (now - s.lastMoveAtMs >= FM_SCAN_STALL_TIMEOUT_MS) {
-                    finishFmScan()
+                    finishFmScan("stall@${host.currentFmKhz}")
                     return
                 }
                 if (s.waitingSeek) {
                     if (!host.backend.isMock && !s.seekRetried && now - s.seekIssuedAtMs >= FM_SCAN_SEEK_RETRY_MS) {
                         s.seekRetried = true
                         s.seekIssuedAtMs = now
+                        Log.i(TAG, "FM scan seek retry from ${host.currentFmKhz} kHz (found=${s.found.size})")
                         host.backend.cancelAnalog()
                         host.backend.seekAnalog(true)
                     }
@@ -545,7 +562,7 @@ internal class RadioScanController(
                         (dwell >= FM_SCAN_MIN_DWELL_MS && s.freshPsForCurFreq)
                     if (ready) {
                         if (host.currentFmKhz >= RadioBands.FM_MAX_KHZ) {
-                            finishFmScan()
+                            finishFmScan("max-freq")
                             return
                         }
                         if (s.found.containsKey(host.currentFmKhz)) s.settledFound.add(host.currentFmKhz)
@@ -566,10 +583,11 @@ internal class RadioScanController(
         main.postDelayed(r, FM_SCAN_POLL_MS)
     }
 
-    private fun finishFmScan() {
-        val (beforeKhz, found) = when (val s = phase) {
-            is ScanPhase.FmStepDwell -> s.beforeKhz to s.found
-            is ScanPhase.FmDsp -> s.beforeKhz to s.found
+    private fun finishFmScan(reason: String = "done") {
+        val active = phase
+        val (beforeKhz, found) = when (active) {
+            is ScanPhase.FmStepDwell -> active.beforeKhz to active.found
+            is ScanPhase.FmDsp -> active.beforeKhz to active.found
             else -> return
         }
         phase = ScanPhase.Idle
@@ -577,7 +595,11 @@ internal class RadioScanController(
         scanTimeout?.let { main.removeCallbacks(it) }
         scanTimeout = null
         host.backend.cancelAnalog()
+        if (active is ScanPhase.FmStepDwell && (host.store.rdsConfig and RdsFlags.AF) != 0) {
+            host.backend.setRdsConfig(host.store.rdsConfig)
+        }
         val foundCount = found.size
+        Log.i(TAG, "FM scan finished ($reason): found=$foundCount, restoring=$beforeKhz kHz")
         // Preserve existing pre-scanned FM list if scan found 0 stations (e.g. underground garage).
         if (foundCount > 0) {
             val merged = LinkedHashMap<Int, RadioStation>()
@@ -633,6 +655,7 @@ internal class RadioScanController(
     }
 
     companion object {
+        private const val TAG = "RadioScan"
         private const val FM_SCAN_POLL_MS = 500L
         private const val FM_SCAN_MIN_DWELL_MS = 1_000L
         private const val FM_SCAN_MAX_DWELL_MS = 5_000L

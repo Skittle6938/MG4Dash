@@ -1130,6 +1130,7 @@ class IntegratedRadioEngineTest {
         val ctx = RuntimeEnvironment.getApplication()
         RadioStore.get(ctx).band = RadioBands.FM
         val seeks = mutableListOf<Boolean>()
+        val rdsConfigs = mutableListOf<Int>()
         val backend = object : RadioTunerBackend {
             override val isMock: Boolean = false
             override val isDsp: Boolean = false
@@ -1151,15 +1152,17 @@ class IntegratedRadioEngineTest {
             override fun setDabServiceFollow(enabled: Boolean) {}
             override fun setDabAnnouncements(flags: Int) {}
             override fun stopDabAnnouncement() {}
-            override fun setRdsConfig(flags: Int) {}
+            override fun setRdsConfig(flags: Int) { rdsConfigs.add(flags) }
             override fun setMute(muted: Boolean) { isMuted = muted }
             override fun requestAudioFocus(band: Int): Boolean { hasAudioFocus = true; return true }
             override fun abandonAudioFocus() { hasAudioFocus = false }
         }
         RadioEngine.start(ctx, backend)
         RadioEngine.tuneAnalog(RadioBands.FM, 102700)
+        rdsConfigs.clear()
         RadioEngine.startScan()
         assertTrue(RadioEngine.state.value.scanning)
+        assertTrue("RDS AF must be temporarily disabled during FM scan", rdsConfigs.isNotEmpty() && (rdsConfigs.last() and RdsFlags.AF) == 0)
 
         // Advance past initial 87.5 MHz settle -> first seekAnalog(true) issued
         ShadowLooper.idleMainLooper(500L, TimeUnit.MILLISECONDS)
@@ -1189,11 +1192,17 @@ class IntegratedRadioEngineTest {
         ShadowLooper.idleMainLooper(5_500L, TimeUnit.MILLISECONDS)
         assertEquals("Scan must advance to 3rd seek after 88.5 MHz dwell", 3, seeks.size)
 
+        // #294: delayed callback on seekStartKhz (88.5 MHz) after 2 s when 2 stations are settled must NOT abort scan
+        ShadowLooper.idleMainLooper(2_000L, TimeUnit.MILLISECONDS)
+        RadioEngine.onProgramChanged(RadioBands.FM, 88500, "", 0, isTuned = true)
+        assertTrue("Delayed same-frequency callback after 2 stations must not abort FM scan", RadioEngine.state.value.scanning)
+
         // Narrow-band wraparound back to settled 87.9 MHz where early onRdsMainInfo arrives BEFORE isTuned=true
         ShadowLooper.idleMainLooper(400L, TimeUnit.MILLISECONDS)
         RadioEngine.onProgramChanged(RadioBands.FM, 87900, "", 0, isTuned = false)
         RadioEngine.onRdsMainInfo(87900, "RADIO 1", 0x5201)
         assertFalse("Scan must finish cleanly on narrow-band wraparound via early RDS", RadioEngine.state.value.scanning)
+        assertTrue("RDS AF must be restored after FM scan completes", (rdsConfigs.last() and RdsFlags.AF) != 0)
         assertEquals(2, RadioEngine.state.value.fmStations.size)
         assertEquals(102700, RadioEngine.state.value.frequencyKhz)
     }
@@ -1216,6 +1225,12 @@ class IntegratedRadioEngineTest {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
         RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
         assertEquals("Stale RT from RNE 1 must never leak onto Vida FM", "", RadioEngine.state.value.radioText)
+
+        // #294: even if hardware AF jump leaves RNE 1's PI (0xE211) on Vida FM, conflicting brand blocks stale RT
+        RadioEngine.onProgramChanged(RadioBands.FM, 94200, "Vida FM", 0xE211, isTuned = true)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(15))
+        RadioEngine.onRdsText("Las Tardes En Rne (David Cantero, Marta Solano)")
+        assertEquals("Conflicting station brand must block stale RT even with stale matching PI", "", RadioEngine.state.value.radioText)
 
         // Multi-hop switch to a 3rd station with no RT still blocks RNE 1's buffered RT
         RadioEngine.tuneAnalog(RadioBands.FM, 98100)

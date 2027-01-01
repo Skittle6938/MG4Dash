@@ -968,7 +968,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         val next = if (enabled) cur or flag else cur and flag.inv()
         store.rdsConfig = next
         if (tunerActive) {
-            backend.setRdsConfig(next)
+            backend.setRdsConfig(if (scan.isFmStepDwell) next and RdsFlags.AF.inv() else next)
             if (flag == RdsFlags.SERVICE_FOLLOW && backend.hasDabModule) backend.setDabServiceFollow(enabled)
         }
         publish()
@@ -1156,7 +1156,7 @@ object RadioEngine : RadioTunerBackend.Listener {
         if (isDabEcho) {
             val samePi = currentPi > 0 && lastDabServiceId > 0L &&
                 (currentPi and 0xFFFF) == (lastDabServiceId and 0xFFFFL).toInt()
-            val curBrand = FmLogoBrands.brand(currentPsName.ifBlank { store.fmName(currentFmKhz) })
+            val curBrand = FmLogoBrands.brand(currentPsName.ifBlank { storedFmName(currentFmKhz) })
             val sameBrand = lastDabBrand.isNotEmpty() && curBrand.isNotEmpty() && curBrand == lastDabBrand
             val acceptedWindow = RadioSubtitleFilter.shouldAcceptAnalogRt(
                 candidateRt = norm,
@@ -1175,10 +1175,11 @@ object RadioEngine : RadioTunerBackend.Listener {
         // the same frequency or shares the same PI / brand (simulcast relay) past the grace window.
         if (RadioSubtitleFilter.isEchoOfPreviousDabText(norm, prevFmRtNorm)) {
             val sameFreq = prevFmRtKhz > 0 && currentFmKhz == prevFmRtKhz
-            val samePi = currentPi > 0 && prevFmRtPi > 0 &&
-                (currentPi and 0xFFFF) == (prevFmRtPi and 0xFFFF)
-            val curBrand = FmLogoBrands.brand(currentPsName.ifBlank { store.fmName(currentFmKhz) })
+            val curBrand = FmLogoBrands.brand(currentPsName.ifBlank { storedFmName(currentFmKhz) })
+            val brandsConflict = prevFmRtBrand.isNotEmpty() && curBrand.isNotEmpty() && curBrand != prevFmRtBrand
             val sameBrand = prevFmRtBrand.isNotEmpty() && curBrand.isNotEmpty() && curBrand == prevFmRtBrand
+            val samePi = !brandsConflict && currentPi > 0 && prevFmRtPi > 0 &&
+                (currentPi and 0xFFFF) == (prevFmRtPi and 0xFFFF)
             val pastGrace = now - fmTuneAtMs >= STALE_RT_GRACE_MS
             val allowed = pastGrace && (sameFreq || ((samePi || sameBrand) && fmRdsConfirmedForFreq))
             if (!allowed) {
@@ -1194,7 +1195,7 @@ object RadioEngine : RadioTunerBackend.Listener {
             prevFmRtBrand = ""
             currentFmRtKhz = currentFmKhz
             currentFmRtPi = currentPi
-            currentFmRtBrand = FmLogoBrands.brand(currentPsName.ifBlank { store.fmName(currentFmKhz) })
+            currentFmRtBrand = FmLogoBrands.brand(currentPsName.ifBlank { storedFmName(currentFmKhz) })
         } else {
             currentFmRtKhz = 0
             currentFmRtPi = 0
