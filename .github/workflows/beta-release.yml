@@ -2,9 +2,9 @@ name: Publish beta
 run-name: Publish MG4Dash ${{ inputs.version }} (${{ inputs.dry_run && 'dry run' || 'publish' }})
 # Two jobs (docs/RELEASE.md). "build" checks that main is still at the commit given, builds, tests, signs and
 # prepares the version commit (CHANGELOG, README, versionCode) without pushing it; a real run then puts the
-# release up as a draft. "publish" waits for the owner's approval on GitHub ("publish" environment), then pushes the
-# version commit and makes the release visible: nothing is pushed or tagged before that, so a failure leaves at
-# most a draft, invisible to the cars' updater, which the next run replaces.
+# release up as a draft. "publish" then pushes the version commit and makes the release visible automatically once
+# "build" succeeds: nothing is pushed or tagged before that, so a failure leaves at most a draft, invisible to the
+# cars' updater, which the next run replaces.
 on:
   workflow_dispatch:
     inputs:
@@ -183,13 +183,11 @@ jobs:
           if len([a for a in release['assets'] if a['name'] == apk.name and a['digest'] == expected]) != 1:
               raise SystemExit('Uploaded APK digest verification failed; the release stays a draft')
           PY
-          echo "## Draft MG4Dash $VERSION ready: approve the publish job to publish it" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Draft MG4Dash $VERSION ready: publishing automatically" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: build
     if: ${{ !inputs.dry_run }}
-    # Waits for the owner's approval on GitHub ("publish" environment, required reviewer)
-    environment: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
